@@ -1023,9 +1023,11 @@
 
     /* Avatar: a --size square (24, 32, 40, 48, 64px), clipped to its shape. Initials are 40% of
        the size, the fallback icon 60%, and the image covers the box. Its letters are set in the
-       sans font, like the other boxed components, not in the font of the page around it. */
+       sans font, like the other boxed components, not in the font of the page around it. A label
+       of more than three characters (the "+1247" of a group, which sets --vane-avatar-chars) is
+       set smaller, in proportion to its length, so it stays inside the circle. */
     .vane-avatar { font-family: var(--font-sans); }
-    .vane-avatar[data-size] { --br: calc(var(--size) * 0.25 * var(--br-scale)); font-size: calc(var(--size) * 0.4); line-height: 1; }
+    .vane-avatar[data-size] { --br: calc(var(--size) * 0.25 * var(--br-scale)); font-size: calc(var(--size) * min(0.4, 1.25 / var(--vane-avatar-chars, 1))); line-height: 1; }
     .vane-avatar[data-size="xs"] { --size-unit: 6; }
     .vane-avatar[data-size="sm"] { --size-unit: 8; }
     .vane-avatar[data-size="md"] { --size-unit: 10; }
@@ -1035,10 +1037,23 @@
     .vane-avatar :where(svg:not([class*='size-'])) { width: 60%; height: 60%; }
 
     /* AvatarGroup: avatars overlap by a quarter of their size, each ringed in the color of the
-       surface behind the group (resolved on the group, so the avatars' own --bg-color is not it). */
+       surface behind the group (resolved on the group, so the avatars' own --bg-color is not it).
+       Each avatar overlaps the one before it on the side that faces it: the start side in a row,
+       the end side in a reversed row, the top or bottom in a column. */
     .vane-avatar-group { --avatar-ring-color: var(--bg-color); }
     .vane-avatar-group > .vane-avatar { outline: calc(var(--size) * 0.05 + 1px) solid var(--avatar-ring-color); }
     .vane-avatar-group > .vane-avatar + .vane-avatar { margin-inline-start: calc(var(--size) * -0.25); }
+    .vane-avatar-group.flex-row-reverse > .vane-avatar + .vane-avatar { margin-inline: 0 calc(var(--size) * -0.25); }
+    .vane-avatar-group.flex-col > .vane-avatar + .vane-avatar { margin-inline-start: 0; margin-block-start: calc(var(--size) * -0.25); }
+    .vane-avatar-group.flex-col-reverse > .vane-avatar + .vane-avatar { margin-inline-start: 0; margin-block-end: calc(var(--size) * -0.25); }
+    /* In a row the next avatar and its ring cover the end of each avatar before it, across the
+       letters. The covered side is padding (28% of the size, which centers the letters in the
+       lens that shows), and the letters of a row group are set a step smaller (33% of the size),
+       so two wide ones ("MW") fit in that part at every size. The fallback icon moves with them;
+       an image still covers the whole circle. */
+    .vane-avatar-group:not(.flex-col, .flex-col-reverse) > .vane-avatar[data-size] { font-size: calc(var(--size) * min(0.33, 1.25 / var(--vane-avatar-chars, 1))); }
+    .vane-avatar-group:not(.flex-col, .flex-col-reverse) > .vane-avatar:has(+ .vane-avatar):not(:has(> .vane-avatar-image)) { padding-inline-end: calc(var(--size) * 0.28); }
+    .vane-avatar-group.flex-row-reverse > .vane-avatar:has(+ .vane-avatar):not(:has(> .vane-avatar-image)) { padding-inline: calc(var(--size) * 0.28) 0; }
 
     /* Breadcrumb: a plain list (no markers or indent, also without a preflight), and a separator
        icon at the text size. */

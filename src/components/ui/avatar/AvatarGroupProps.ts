@@ -25,7 +25,7 @@ export type AvatarGroupProps = BaseProps &
   FlexDirectionProps &
   MarginProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> & {
-  /** Show at most this many avatars; the rest become one "+N" avatar */
+  /** Show at most this many avatars; the rest become one "+N" avatar, read as "N more" */
   max?: number;
   /** Total count when the children are only the first few (a server sends 5 of 120); the "+N" counts the rest */
   total?: number;

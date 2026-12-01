@@ -236,6 +236,21 @@ describe('AvatarGroup', () => {
     expect(shown[2]).toHaveTextContent('+118');
   });
 
+  it('should name the "+N" avatar for the people it stands for, and pass its length to the stylesheet', () => {
+    const { container } = renderUi(
+      <AvatarGroup total={1250}>
+        <Avatar name="A" />
+        <Avatar name="B" />
+        <Avatar name="C" />
+      </AvatarGroup>
+    );
+    const counted = avatars(container)[3];
+    expect(counted).toHaveTextContent('+1247');
+    expect(counted).toHaveAttribute('role', 'img');
+    expect(counted).toHaveAttribute('aria-label', '1247 more');
+    expect(counted.style.getPropertyValue('--vane-avatar-chars')).toBe('5');
+  });
+
   it('should add no "+N" avatar when everything shows, and ignore empty children', () => {
     const { container } = renderUi(
       <AvatarGroup max={5}>

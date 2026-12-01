@@ -90,6 +90,55 @@ test.describe('AvatarGroup', () => {
     const first = await box(avatars.nth(0));
     expect(counted.width).toBe(first.width);
   });
+
+  test('keeps a long count inside its circle and names it for the people it stands for', async ({ page }) => {
+    for (const size of ['xs', 'md']) {
+      const counted = page.getByTestId(`avatar-group-many-${size}`).locator('.vane-avatar').last();
+      await expect(counted).toHaveText('+1247');
+      await expect(counted).toHaveAttribute('role', 'img');
+      await expect(counted).toHaveAttribute('aria-label', '1247 more');
+      const [text, circle] = await counted.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const t = range.getBoundingClientRect();
+        const c = el.getBoundingClientRect();
+        return [{ left: t.left, right: t.right }, { left: c.left, right: c.right, width: c.width }];
+      });
+      // a tenth of the circle free on each side, so the count stays clear of the curve
+      expect(text.left - circle.left).toBeGreaterThan(circle.width * 0.1);
+      expect(circle.right - text.right).toBeGreaterThan(circle.width * 0.1);
+    }
+  });
+
+  test('overlaps each avatar by a quarter of its size in every direction', async ({ page }) => {
+    for (const direction of ['rowReverse', 'column', 'columnReverse']) {
+      const avatars = page.getByTestId(`avatar-group-${direction}`).locator('.vane-avatar');
+      const rects = await avatars.evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON() as DOMRect));
+      const vertical = direction !== 'rowReverse';
+      const start = (r: DOMRect) => (vertical ? r.top : r.left);
+      const end = (r: DOMRect) => (vertical ? r.bottom : r.right);
+      const along = [...rects].sort((a, b) => start(a) - start(b));
+      for (let i = 1; i < along.length; i++) {
+        expect(end(along[i - 1]) - start(along[i]), direction).toBeCloseTo(along[i].width * 0.25, 0);
+      }
+    }
+  });
+
+  test('keeps the initials of a covered avatar clear of the avatar over it', async ({ page }) => {
+    for (const id of ['avatar-group-many-xs', 'avatar-group-many-md', 'avatar-group-rowReverse']) {
+      const reversed = id.endsWith('rowReverse');
+      const clearances = await page.getByTestId(id).locator('.vane-avatar').evaluateAll((els, rev) => els.slice(0, -1).map((el, i) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect();
+        const next = els[i + 1];
+        const over = next.getBoundingClientRect();
+        const ring = parseFloat(getComputedStyle(next).outlineWidth);
+        return rev ? text.left - (over.right + ring) : (over.left - ring) - text.right;
+      }), reversed);
+      for (const clearance of clearances) expect(clearance, id).toBeGreaterThan(-1);
+    }
+  });
 });
 
 test.describe('Breadcrumb', () => {

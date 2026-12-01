@@ -1,4 +1,5 @@
 import { Children, forwardRef, isValidElement } from 'react';
+import type React from 'react';
 import type { AvatarGroupProps } from "./AvatarGroupProps";
 import type { SizeKey } from "../props";
 import { ThemedComponent } from "../../themedComponent";
@@ -24,12 +25,22 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
     const shown = items.slice(0, limit);
     const count = Math.max(typeof total === 'number' && Number.isFinite(total) ? Math.floor(total) : 0, items.length);
     const rest = count - shown.length;
+    // The "+N" avatar is one picture named for the people it stands for. The stylesheet sets a
+    // long count smaller from its length (--vane-avatar-chars), so it stays inside the circle.
+    const restLabel = `+${rest}`;
 
     return (
       <AvatarGroupContext.Provider value={size}>
         <ThemedComponent ref={ref} theme={groupTheme} role="group" {...props}>
           {shown}
-          {rest > 0 ? <Avatar>{`+${rest}`}</Avatar> : null}
+          {rest > 0 ? (
+            <Avatar
+              name={`${rest} more`}
+              style={{ '--vane-avatar-chars': restLabel.length } as React.CSSProperties}
+            >
+              {restLabel}
+            </Avatar>
+          ) : null}
         </ThemedComponent>
       </AvatarGroupContext.Provider>
     );

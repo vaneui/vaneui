@@ -1337,6 +1337,20 @@ function QuickAdditionsFixtures() {
       <div style={{ fontFamily: 'Georgia, serif' }} data-testid="avatar-serif-page">
         <Avatar name="Ada Lovelace" data-testid="avatar-serif" />
       </div>
+      {(['xs', 'md'] as const).map(size => (
+        <AvatarGroup key={size} {...{ [size]: true }} aria-label="Team" total={1250} data-testid={`avatar-group-many-${size}`}>
+          <Avatar name="Mia Wong" />
+          <Avatar name="Will Moore" />
+          <Avatar name="Max Walsh" />
+        </AvatarGroup>
+      ))}
+      {(['rowReverse', 'column', 'columnReverse'] as const).map(direction => (
+        <AvatarGroup key={direction} {...{ [direction]: true }} aria-label="Team" data-testid={`avatar-group-${direction}`}>
+          <Avatar name="Mia Wong" />
+          <Avatar name="Will Moore" />
+          <Avatar name="Max Walsh" />
+        </AvatarGroup>
+      ))}
 
       <Breadcrumb data-testid="breadcrumb">
         <BreadcrumbItem href="#home" data-testid="breadcrumb-link">Home</BreadcrumbItem>
