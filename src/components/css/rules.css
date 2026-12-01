@@ -1022,7 +1022,9 @@
     .vane-progress[data-size="xl"] { --size-unit: 4; }
 
     /* Avatar: a --size square (24, 32, 40, 48, 64px), clipped to its shape. Initials are 40% of
-       the size, the fallback icon 60%, and the image covers the box. */
+       the size, the fallback icon 60%, and the image covers the box. Its letters are set in the
+       sans font, like the other boxed components, not in the font of the page around it. */
+    .vane-avatar { font-family: var(--font-sans); }
     .vane-avatar[data-size] { --br: calc(var(--size) * 0.25 * var(--br-scale)); font-size: calc(var(--size) * 0.4); line-height: 1; }
     .vane-avatar[data-size="xs"] { --size-unit: 6; }
     .vane-avatar[data-size="sm"] { --size-unit: 8; }

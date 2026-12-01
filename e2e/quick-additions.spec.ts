@@ -58,6 +58,19 @@ test.describe('Avatar', () => {
     const inner = await box(img);
     expect(inner.width).toBeGreaterThan(outer.width - 3);
   });
+
+  test('sets its letters in the sans font, not the font of the page around it', async ({ page }) => {
+    const [own, sans, around] = await page.getByTestId('avatar-serif').evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.fontFamily = 'var(--font-sans)';
+      el.parentElement!.appendChild(probe);
+      const fonts = [getComputedStyle(el).fontFamily, getComputedStyle(probe).fontFamily, getComputedStyle(el.parentElement!).fontFamily];
+      probe.remove();
+      return fonts;
+    });
+    expect(own).toBe(sans);
+    expect(own).not.toBe(around);
+  });
 });
 
 test.describe('AvatarGroup', () => {

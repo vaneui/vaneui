@@ -1334,6 +1334,9 @@ function QuickAdditionsFixtures() {
         <Avatar name="Alan Turing" data-testid="avatar-group-second" />
         <Avatar name="Grace Hopper" />
       </AvatarGroup>
+      <div style={{ fontFamily: 'Georgia, serif' }} data-testid="avatar-serif-page">
+        <Avatar name="Ada Lovelace" data-testid="avatar-serif" />
+      </div>
 
       <Breadcrumb data-testid="breadcrumb">
         <BreadcrumbItem href="#home" data-testid="breadcrumb-link">Home</BreadcrumbItem>
