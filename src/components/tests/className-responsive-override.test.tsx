@@ -279,6 +279,43 @@ describe('className against the theme\'s responsive classes', () => {
     });
   });
 
+  // extraClasses from a ThemeProvider land in the same class list as className, so an extra
+  // class that overrides a responsive value has to take out the whole triple too
+  describe('ThemeProvider extraClasses', () => {
+    const withExtra = (extraClasses: object, ui: React.ReactElement) => Array.from((render(
+      <ThemeProvider theme={defaultTheme} extraClasses={extraClasses}>{ui}</ThemeProvider>
+    ).container.firstElementChild as HTMLElement).classList);
+
+    it('replace the padding and gap triples of a Section', () => {
+      const classes = withExtra({ section: { md: 'py-2 gap-2' } }, <Section>content</Section>);
+      expectAll(classes, ['py-2', 'gap-2', ...PX]);
+      expectNone(classes, [...PY, ...GAP]);
+    });
+
+    it('replace the font-size triple of a Title', () => {
+      const classes = withExtra({ title: { md: 'text-4xl' } }, <Title>Heading</Title>);
+      expect(classes).toContain('text-4xl');
+      expectNone(classes, FS);
+    });
+
+    it('replace the padding triples of a sub-theme (card.main)', () => {
+      const classes = withExtra({ card: { main: { md: 'px-1 py-1' } } }, <Card>content</Card>);
+      expectAll(classes, ['px-1', 'py-1', ...GAP]);
+      expectNone(classes, [...PY, ...PX]);
+    });
+
+    it('combine with className: each takes out the triple it overrides', () => {
+      const classes = withExtra({ section: { md: 'gap-2' } }, <Section className="py-8">content</Section>);
+      expectAll(classes, ['gap-2', 'py-8', ...PX]);
+      expectNone(classes, [...PY, ...GAP]);
+    });
+
+    it('that override nothing leave the triples in place', () => {
+      const classes = withExtra({ section: { md: 'min-h-screen' } }, <Section>content</Section>);
+      expectAll(classes, ['min-h-screen', ...PY, ...PX, ...GAP]);
+    });
+  });
+
   describe('a customized theme', () => {
     it('drops a below-breakpoint class that themeOverride rewrote', () => {
       const rewritten = withVariant('max-tablet', 'py-4');

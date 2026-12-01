@@ -253,6 +253,11 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
 
   getClasses(props: P, precomputedKeys?: Record<string, string>): string[] {
     const extractedKeys = precomputedKeys ?? this.resolveExtractedKeys(props);
+    return [...this.themeClasses(extractedKeys), ...this.extraClassList(extractedKeys)];
+  }
+
+  /* The base classes and the mapper output for the resolved keys (cached per key set). */
+  private themeClasses(extractedKeys: Record<string, string>): string[] {
     const state = this.resolutionState();
 
     const classes: string[] = state.baseClasses.slice();
@@ -291,18 +296,20 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     }
     classes.push(...walkClasses);
 
-    // extraClasses are applied per call (never cached) so the cached walk
-    // output stays valid even if extraClasses are replaced on this instance
-    for (const [, value] of Object.entries(extractedKeys)) {
-      if (value && this.extraClasses[value as keyof P]) {
-        const existingClasses = this.extraClasses[value as keyof P];
-        if (existingClasses !== undefined) {
-          classes.push(...existingClasses.split(/\s+/));
-        }
+    return classes;
+  }
+
+  /* The ThemeProvider extraClasses of the resolved keys. Applied per call (never cached), so the
+     cached walk output stays valid even if extraClasses are replaced on this instance. */
+  private extraClassList(extractedKeys: Record<string, string>): string[] {
+    const classes: string[] = [];
+    for (const value of Object.values(extractedKeys)) {
+      const existingClasses = value ? this.extraClasses[value as keyof P] : undefined;
+      if (existingClasses) {
+        classes.push(...existingClasses.split(/\s+/).filter(Boolean));
       }
     }
-
-    return classes.filter(Boolean);
+    return classes;
   }
 
   /* The classes this theme can emit that only repeat a value below a breakpoint. */
@@ -426,11 +433,16 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       }
     }
 
-    let themeGeneratedClasses: readonly string[] = this.getClasses(props, extractedKeys);
-    if (className) {
-      // a className that overrides a responsive value also takes out the theme's
-      // below-breakpoint classes for it, which twMerge leaves in (different variants never conflict)
-      themeGeneratedClasses = dropOverriddenResponsiveClasses(themeGeneratedClasses, this.responsiveClasses(), className);
+    const extraClasses = this.extraClassList(extractedKeys);
+    let themeGeneratedClasses: readonly string[] = [...this.themeClasses(extractedKeys), ...extraClasses];
+    // a className or a ThemeProvider extraClasses entry that overrides a responsive value also
+    // takes out the theme's below-breakpoint classes for it, which twMerge leaves in (different
+    // variants never conflict)
+    const overrides = extraClasses.length > 0
+      ? (className ? `${extraClasses.join(' ')} ${className}` : extraClasses.join(' '))
+      : className;
+    if (overrides) {
+      themeGeneratedClasses = dropOverriddenResponsiveClasses(themeGeneratedClasses, this.responsiveClasses(), overrides);
     }
     const finalClasses = twMerge(...themeGeneratedClasses, className);
 
