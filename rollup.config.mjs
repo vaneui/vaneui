@@ -30,19 +30,23 @@ const entries = await glob([
   "src/components/ui/layout.tsx",
 ]);
 
-/** Adds 'use client' only to chunks that import from react at runtime. */
+/*
+ * A runtime import of React itself, in the ESM or the CJS output. Hooks, context and forwardRef
+ * come from there, so a module that has one runs only on the client. `react/jsx-runtime` does not
+ * count: JSX alone also renders in a React Server Component.
+ */
+const RUNTIME_REACT_IMPORT = /\bfrom\s*['"]react['"]|\bimport\s*['"]react['"]|\brequire\(\s*['"]react['"]\s*\)/;
+
+/**
+ * Adds 'use client' only to chunks that import React itself at runtime. A chunk whose only React
+ * import is the JSX runtime (the icon parts of a theme, which hold an SVG) stays a plain module, so
+ * a Server Component that reads `defaultTheme` gets the theme node, not a client reference.
+ */
 function useClientPlugin() {
   return {
     name: "use-client",
     renderChunk(code) {
-      if (
-        code.includes("from 'react'") ||
-        code.includes('from "react"') ||
-        code.includes("from 'react/jsx-runtime'") ||
-        code.includes('from "react/jsx-runtime"') ||
-        code.includes("require('react')") ||
-        code.includes("require('react/jsx-runtime')")
-      ) {
+      if (RUNTIME_REACT_IMPORT.test(code)) {
         const s = new MagicString(code);
         s.prepend("'use client';\n");
         return { code: s.toString(), map: s.generateMap({ hires: true }) };

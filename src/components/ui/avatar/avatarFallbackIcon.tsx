@@ -1,9 +1,9 @@
 import type { ReactElement } from "react";
 
 /**
- * The person icon an Avatar shows with no image, initials or children. It lives apart from
- * `defaultAvatarTheme` so the theme module stays free of React: the build marks every module
- * that imports React `'use client'`, and a Server Component reading `defaultTheme.avatar`
+ * The person icon an Avatar shows with no image, initials or children. Like the theme module it
+ * imports nothing from React at runtime (JSX needs only the JSX runtime): the build marks a module
+ * that imports React itself `'use client'`, and a Server Component reading `defaultTheme.avatar`
  * would get a client reference instead of the theme.
  */
 export const avatarFallbackIcon = (): ReactElement =>

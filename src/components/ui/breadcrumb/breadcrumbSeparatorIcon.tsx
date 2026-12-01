@@ -1,9 +1,9 @@
 import type { ReactElement } from "react";
 
 /**
- * The chevron drawn between Breadcrumb items. It lives apart from
- * `defaultBreadcrumbSeparatorTheme` so the theme module stays free of React and readable from
- * a Server Component (the build marks every module that imports React `'use client'`).
+ * The chevron drawn between Breadcrumb items. Like the theme module it imports nothing from React
+ * at runtime (JSX needs only the JSX runtime), so `defaultTheme.breadcrumb` stays readable from a
+ * Server Component (the build marks a module that imports React itself `'use client'`).
  */
 export const breadcrumbSeparatorIcon = (): ReactElement =>
   <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
