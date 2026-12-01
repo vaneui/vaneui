@@ -42,8 +42,15 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
     };
 
     // Without an image the avatar is a picture made of text or an icon: with a name it is
-    // announced as one image of that name, and its letters are not read out one by one.
-    const pictureRole = !showImage && label ? { role: 'img' as const, 'aria-label': label } : undefined;
+    // announced as one image of that name, and its letters are not read out one by one. An
+    // empty alt marks it as decorative, like the empty alt of its image: hidden from assistive tech.
+    const pictureRole = showImage
+      ? undefined
+      : label
+        ? { role: 'img' as const, 'aria-label': label }
+        : alt === ''
+          ? { 'aria-hidden': true as const }
+          : undefined;
 
     let content: React.ReactNode;
     if (showImage) {

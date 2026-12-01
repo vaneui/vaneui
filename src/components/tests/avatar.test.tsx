@@ -76,6 +76,28 @@ describe('Avatar', () => {
       expect(avatar).not.toHaveAttribute('role');
     });
 
+    it('should hide a decorative avatar (empty alt) from assistive tech, image or not', () => {
+      const { container } = renderUi(
+        <>
+          <Avatar alt="" name="Ada Lovelace" />
+          <Avatar alt="" />
+          <Avatar alt="" src="/broken.png" name="Grace Hopper" />
+        </>
+      );
+      const [initials, icon, broken] = avatars(container);
+      for (const avatar of [initials, icon]) {
+        expect(avatar).toHaveAttribute('aria-hidden', 'true');
+        expect(avatar).not.toHaveAttribute('role');
+        expect(avatar).not.toHaveAttribute('aria-label');
+      }
+      expect(initials).toHaveTextContent('AL');
+      // with its image the empty alt of the image does it; once the image fails, the avatar does
+      expect(broken.querySelector('img')).toHaveAttribute('alt', '');
+      fireEvent.error(broken.querySelector('img') as HTMLImageElement);
+      expect(broken).toHaveTextContent('GH');
+      expect(broken).toHaveAttribute('aria-hidden', 'true');
+    });
+
     it('should let a role passed in win over the picture role', () => {
       const { container } = renderUi(<Avatar name="Ada" role="presentation" />);
       expect(avatars(container)[0]).toHaveAttribute('role', 'presentation');

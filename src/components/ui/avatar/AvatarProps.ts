@@ -39,7 +39,7 @@ export type AvatarProps = BaseProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLSpanElement>> & {
   /** Image URL. If it is missing or fails to load, the avatar shows its `children`, else the initials of `name`, else a person icon */
   src?: string;
-  /** Text alternative of the image; defaults to `name` */
+  /** Text alternative of the image; defaults to `name`. An empty `alt` marks the avatar as decorative: assistive tech skips it, image or initials */
   alt?: string;
   /** Name of the person or thing: the accessible name, and the source of the initials (up to two letters) */
   name?: string;
