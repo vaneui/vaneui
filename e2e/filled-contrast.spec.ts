@@ -1,4 +1,4 @@
-import { test, expect, getColor, getStyle, getContrastRatio } from './base';
+import { test, expect, getColor, getStyle, getContrastRatio, type Page } from './base';
 
 // WCAG AA requires 4.5:1 for normal text, 3:1 for large text.
 // Filled text is often small (a Badge, a Chip, a small Button label), so the
@@ -211,5 +211,62 @@ test.describe('Field text on a filled surface', () => {
     const body = page.locator('[data-testid="tier2-field"]');
     // still the pinned secondary token, not the surface color, when nothing is filled
     expect(await getColor(description)).not.toBe(await getColor(body));
+  });
+});
+
+// =========================================================================
+// Parts that paint no surface of their own, on a fill
+// =========================================================================
+
+test.describe('Breadcrumb, Table header cells and NavLink on a fill', () => {
+  /** Contrast of the text against what is painted behind it: the element's own translucent
+   *  background (a NavLink's active tint) composited over the surface's fill */
+  async function contrastOn(page: Page, textId: string, surfaceId: string): Promise<number> {
+    return page.evaluate(([textSel, surfaceSel]) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d')!;
+      const paint = (...colors: string[]) => {
+        ctx.clearRect(0, 0, 1, 1);
+        for (const color of colors) {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        return [r, g, b];
+      };
+      const lum = (rgb: number[]) => rgb
+        .map((v) => {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        })
+        .reduce((acc, v, i) => acc + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const text = document.querySelector(textSel) as HTMLElement;
+      const surface = document.querySelector(surfaceSel) as HTMLElement;
+      const bg = paint(getComputedStyle(surface).backgroundColor, getComputedStyle(text).backgroundColor);
+      const fg = paint(getComputedStyle(surface).backgroundColor, getComputedStyle(text).backgroundColor, getComputedStyle(text).color);
+      const [a, b] = [lum(fg), lum(bg)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }, [`[data-testid="${textId}"]`, `[data-testid="${surfaceId}"]`]);
+  }
+
+  for (const appearance of ['primary', 'success'] as const) {
+    test(`${appearance} filled Card: the trail, the current page, a header cell and NavLinks are readable`, async ({ page }) => {
+      const surface = `fill-parts-${appearance}`;
+      for (const part of ['crumb', 'current', 'th', 'nav', 'nav-active']) {
+        const ratio = await contrastOn(page, `${surface}-${part}`, surface);
+        expect(ratio, `${part} on a ${appearance} fill`).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
+      }
+    });
+  }
+
+  test('a Breadcrumb\'s own filled or ghost variant keeps the outline text colors', async ({ page }) => {
+    const outlineLink = await getColor(page.locator('[data-testid="bc-own-outline-link"]'));
+    const outlineCurrent = await getColor(page.locator('[data-testid="bc-own-outline-current"]'));
+    // the trail is muted, the current page in the strong color
+    expect(outlineLink).not.toBe(outlineCurrent);
+    expect(await getColor(page.locator('[data-testid="bc-own-filled-link"]'))).toBe(outlineLink);
+    expect(await getColor(page.locator('[data-testid="bc-own-filled-current"]'))).toBe(outlineCurrent);
+    expect(await getColor(page.locator('[data-testid="bc-own-ghost-link"]'))).toBe(outlineLink);
   });
 });

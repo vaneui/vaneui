@@ -1295,15 +1295,38 @@
         --text-color: inherit;
     }
 
-    /* Muted typography and neutral ghost buttons on a fill take the nearest surface's text color. */
-    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote):is([data-appearance="secondary"], [data-appearance="tertiary"]),
-    [data-variant="filled"] :is(.vane-button, .vane-icon-button):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="ghost"] {
+    /* A Breadcrumb paints no surface, so its own variant does not change its text: a filled or
+       ghost trail keeps the text color of its appearance, as outline does. */
+    .vane-breadcrumb[data-variant] {
+        --text-color: var(--app-text);
+    }
+
+    /* Muted typography and neutral ghost buttons on a fill take the nearest surface's text color,
+       and so do the parts that paint no surface of their own: a Breadcrumb trail, the header
+       cells of a Table that is not filled itself, and an outline or ghost NavLink. */
+    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote, .vane-breadcrumb):is([data-appearance="secondary"], [data-appearance="tertiary"]),
+    [data-variant="filled"] .vane-table:not([data-variant="filled"]):is([data-appearance="secondary"], [data-appearance="tertiary"]),
+    [data-variant="filled"] :is(.vane-button, .vane-icon-button):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="ghost"],
+    [data-variant="filled"] .vane-nav-link:is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]):is([data-variant="outline"], [data-variant="ghost"]) {
         --text-color: inherit;
     }
     [data-variant="filled"] :is(.vane-button, .vane-icon-button)[data-variant="ghost"] {
         --bg-hover-color: color-mix(in oklab, currentColor 12%, transparent);
         --bg-active-color: color-mix(in oklab, currentColor 20%, transparent);
     }
+    /* A NavLink's hover and active tints come from the fill's own palette (its hover and pressed
+       steps), which keep the fill's text readable; an active one keeps its tint on hover. */
+    [data-variant="filled"] .vane-nav-link:is([data-variant="outline"], [data-variant="ghost"]) {
+        --bg-hover-color: inherit;
+        --bg-active-color: inherit;
+    }
+    [data-variant="filled"] .vane-nav-link[data-active][data-variant="outline"] {
+        --bg-hover-color: var(--bg-active-color);
+    }
+    /* The current page and a hovered link take the strong text color off a fill, the trail's own
+       color on one (BreadcrumbItem reads --breadcrumb-strong-color). */
+    .vane-breadcrumb-item { --breadcrumb-strong-color: var(--color-text-primary); }
+    [data-variant="filled"] .vane-breadcrumb .vane-breadcrumb-item { --breadcrumb-strong-color: currentColor; }
 
     /* Row rules on a fill. A fill has no border color, so the cells that follow a filled Table,
        section or row draw their rule in the divider scrim, the color Divider takes on a fill.

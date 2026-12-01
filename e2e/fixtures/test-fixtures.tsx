@@ -2158,6 +2158,27 @@ export function TestHarness() {
           <NavLink danger filled active data-testid="navlink-active-danger-filled">Danger Filled NavLink (active)</NavLink>
         </section>
 
+        {/* ── Parts that paint no surface, on a fill: a Breadcrumb trail, a Table's header
+            cells and an outline NavLink take the fill's text color. A Breadcrumb's own variant
+            does not turn its text into fill text. ── */}
+        <section data-testid="fill-parts">
+          <Card filled data-testid="fill-parts-primary">
+            <Breadcrumb><BreadcrumbItem href="#fp" data-testid="fill-parts-primary-crumb">Home</BreadcrumbItem><BreadcrumbItem data-testid="fill-parts-primary-current">Here</BreadcrumbItem></Breadcrumb>
+            <Table><Thead><Tr><Th data-testid="fill-parts-primary-th">Head</Th></Tr></Thead><Tbody><Tr><Td>Cell</Td></Tr></Tbody></Table>
+            <NavLink href="#fp-nav" data-testid="fill-parts-primary-nav">Nav</NavLink>
+            <NavLink href="#fp-nav-active" active data-testid="fill-parts-primary-nav-active">Active</NavLink>
+          </Card>
+          <Card success filled data-testid="fill-parts-success">
+            <Breadcrumb><BreadcrumbItem href="#fs" data-testid="fill-parts-success-crumb">Home</BreadcrumbItem><BreadcrumbItem data-testid="fill-parts-success-current">Here</BreadcrumbItem></Breadcrumb>
+            <Table><Thead><Tr><Th data-testid="fill-parts-success-th">Head</Th></Tr></Thead><Tbody><Tr><Td>Cell</Td></Tr></Tbody></Table>
+            <NavLink href="#fs-nav" data-testid="fill-parts-success-nav">Nav</NavLink>
+            <NavLink href="#fs-nav-active" active data-testid="fill-parts-success-nav-active">Active</NavLink>
+          </Card>
+          <Breadcrumb data-testid="bc-own-outline"><BreadcrumbItem href="#oo" data-testid="bc-own-outline-link">Home</BreadcrumbItem><BreadcrumbItem data-testid="bc-own-outline-current">Here</BreadcrumbItem></Breadcrumb>
+          <Breadcrumb filled data-testid="bc-own-filled"><BreadcrumbItem href="#of" data-testid="bc-own-filled-link">Home</BreadcrumbItem><BreadcrumbItem data-testid="bc-own-filled-current">Here</BreadcrumbItem></Breadcrumb>
+          <Breadcrumb ghost data-testid="bc-own-ghost"><BreadcrumbItem href="#og" data-testid="bc-own-ghost-link">Home</BreadcrumbItem><BreadcrumbItem>Here</BreadcrumbItem></Breadcrumb>
+        </section>
+
         {/* ── Variant inheritance: filled layout → outline children ── */}
 
         <section data-testid="variant-inherit">
