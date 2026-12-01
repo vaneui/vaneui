@@ -105,6 +105,15 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+test.describe('compound Card with a fixed gap step', () => {
+  test('gapLg puts no gap between the parts; a Row inside and a plain Card keep theirs', async ({ page }) => {
+    // the fixed steps read their own variables, which the compound rule left alone (24px between the parts)
+    expect(await gap(byId(page, 'cc-gaplg'))).toBe(0);
+    expect(await getStyle(byId(page, 'cc-gaplg-row'), 'column-gap').then(parseFloat)).toBe(24);
+    expect(await gap(byId(page, 'cc-gaplg-plain'))).toBe(24);
+  });
+});
+
 test.describe('compound Card with responsiveSizing off', () => {
   // non-responsive padding reads --py/--px, which un-sized parts inherit from the Card
   test('the Card inset is zeroed while the parts keep the Card value', async ({ page }) => {

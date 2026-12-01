@@ -870,9 +870,12 @@
     :is(.vane-card-body, .vane-modal-body):not([data-variant="filled"], [class*="border-b-"], [class*="border-y-"], [class*="border-[length"]) + :is(.vane-card-footer, .vane-modal-footer):not([data-variant="filled"], [class*="border-t-"], [class*="border-y-"], [class*="border-[length"]) {
         --part-pt: 0;
     }
+    /* The fixed gap steps (gapXs-gapXl) read --gap-unit-*, so they go to zero too. The parts and
+       every other component re-declare that ramp, so nothing inside inherits the zero. */
     :is(.vane-card, .vane-modal):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal-header, .vane-modal-body, .vane-modal-footer)) {
         --gap: 0px;
         --gap-desktop: 0px; --gap-tablet: 0px; --gap-mobile: 0px;
+        --gap-unit-xs: 0; --gap-unit-sm: 0; --gap-unit-md: 0; --gap-unit-lg: 0; --gap-unit-xl: 0;
     }
     .vane-card-header {
         flex-shrink: 0;

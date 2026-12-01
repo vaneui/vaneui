@@ -1555,6 +1555,12 @@ function ThemeEngineFixtures() {
     <section data-testid="theme-engine-section">
       {/* Compound Card: the parts own the inset however they reach the Card. */}
       <Card data-testid="cc-plain">plain</Card>
+      {/* a fixed gap step does not put a gap between the parts either; a Row inside keeps its own */}
+      <Card gapLg data-testid="cc-gaplg">
+        <CardHeader>header</CardHeader>
+        <CardBody><Row gapLg data-testid="cc-gaplg-row"><span>a</span><span>b</span></Row></CardBody>
+      </Card>
+      <Card gapLg data-testid="cc-gaplg-plain">plain</Card>
       <Card data-testid="cc-direct">
         <CardHeader data-testid="cc-direct-header">header</CardHeader>
         <CardBody data-testid="cc-direct-body">body</CardBody>
