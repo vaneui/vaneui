@@ -6,6 +6,7 @@ import { useTheme } from "../../themeContext";
 import { useModalContext } from './ModalContext';
 import { getModalPart, markModalPart } from './modalParts';
 import { defaultModalHeaderTheme } from './defaultModalHeaderTheme';
+import { SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
 
 export const ModalHeader = forwardRef<HTMLDivElement, ModalHeaderProps>(
   function ModalHeader(props, ref) {
@@ -42,9 +43,13 @@ export const ModalHeader = forwardRef<HTMLDivElement, ModalHeaderProps>(
       return () => { ctx?.setTitleMounted(false); };
     }, [ctx, hasTitle]);
 
+    // In a skeleton Modal the title is a placeholder and the close button stays usable, so the
+    // dialog can be closed while it loads. A header with a skeleton prop of its own is all placeholder.
+    const titlePlaceholder = ctx?.skeleton && rest.skeleton === undefined ? SKELETON_PLACEHOLDER_PROPS : undefined;
+
     return (
       <ThemedComponent theme={theme?.modal.header ?? defaultModalHeaderTheme} ref={ref} {...rest}>
-        <span id={ctx?.titleId} className="contents">{titleChildren}</span>
+        <span id={ctx?.titleId} className="contents" {...titlePlaceholder}>{titleChildren}</span>
         {actionChildren}
       </ThemedComponent>
     );

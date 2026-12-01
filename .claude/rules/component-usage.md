@@ -428,6 +428,13 @@ over text placed straight in a `Row`, `Col`, `Card`, `Stack`, `Section` or `Cont
 line. The placeholders pulse, and stand still with reduced motion. Set `--skeleton-color`
 to tint them.
 
+On a `Modal` or a `Popup`, `skeleton` makes the content the placeholder, not the dialog, so the
+dialog can still take focus and be closed while it loads. The dialog gets `aria-busy="true"`; a
+Modal's body, footer and title turn into placeholders and its close button stays usable (a part
+with its own `skeleton` prop keeps it), and a Popup's content box does. When `skeleton` turns off,
+the dialog's initial focus (`initialFocus`, or its first control) runs again, unless the user has
+moved focus since.
+
 `Skeleton` is a box for an area with no component of its own. It is full width and one line of
 text tall at its size; aspect props, a height or a class set its shape.
 

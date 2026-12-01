@@ -85,6 +85,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       title,
       footer,
       withCloseButton,
+      skeleton = false,
       children,
       ...props
     },
@@ -123,9 +124,10 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
     useScrollLock(effectiveOpen && scrollLock);
 
+    // while the content is a placeholder it takes no focus; the initial focus runs again when it loads
     const focusTrapOptions = useMemo(
-      () => ({ returnFocus, initialFocus }),
-      [returnFocus, initialFocus]
+      () => ({ returnFocus, initialFocus, contentPending: skeleton }),
+      [returnFocus, initialFocus, skeleton]
     );
     // neutralize the page behind the dialog for AT/focus (the focus trap only
     // guards the Tab boundary); skips the dialog's own portal and any overlay
@@ -208,8 +210,8 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
     // must run unconditionally before early return
     const contextValue = useMemo(
-      () => ({ onClose, titleId, bodyId, setTitleMounted, setBodyMounted }),
-      [onClose, titleId, bodyId]
+      () => ({ onClose, titleId, bodyId, setTitleMounted, setBodyMounted, skeleton }),
+      [onClose, titleId, bodyId, skeleton]
     );
 
     const isCompoundMode = containsModalSection(children);
@@ -293,6 +295,9 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           aria-modal="true"
           aria-labelledby={titleMounted ? titleId : undefined}
           aria-describedby={bodyMounted ? bodyId : undefined}
+          // `skeleton` goes to the parts (ModalContext), not to the dialog: an inert dialog could
+          // be neither focused nor closed, and the placeholder pulse replaced its open animation
+          aria-busy={skeleton || undefined}
           data-state={isHidden ? undefined : contentTransition.state}
           {...{
             ...restProps,
