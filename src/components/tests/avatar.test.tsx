@@ -94,6 +94,23 @@ describe('Avatar', () => {
     ])('%j -> %j', (name, expected) => {
       expect(getInitials(name)).toBe(expected);
     });
+
+    it('should not follow the host locale, so server and browser render the same letters', () => {
+      // a host whose default locale is Turkish upper-cases "i" to "İ"
+      const original = String.prototype.toLocaleUpperCase;
+      const turkishHost = jest.spyOn(String.prototype, 'toLocaleUpperCase')
+        .mockImplementation(function (this: string, locales?: Intl.LocalesArgument) {
+          return original.call(this, locales ?? 'tr-TR');
+        });
+      try {
+        expect('i'.toLocaleUpperCase()).toBe('İ');
+        expect(getInitials('ilker yilmaz')).toBe('IY');
+        const { container } = renderUi(<Avatar name="ilker yilmaz" />);
+        expect(avatars(container)[0]).toHaveTextContent('IY');
+      } finally {
+        turkishHost.mockRestore();
+      }
+    });
   });
 
   describe('styling', () => {
