@@ -980,6 +980,12 @@ function LayoutAdditionsFixtures() {
       </Col>
       <Button tabletShow data-testid="button-tablet-show">Menu</Button>
       <Row mobileHide tabletShow data-testid="row-tablet-band">Tablet band</Row>
+      <Col noGap style={{ width: 240 }} data-testid="col-divider-padded">
+        <Divider padding data-testid="divider-padded" />
+      </Col>
+      <Row noGap style={{ height: 80 }} data-testid="row-divider-padded">
+        <Divider vertical padding data-testid="divider-padded-vertical" />
+      </Row>
     </section>
   );
 }

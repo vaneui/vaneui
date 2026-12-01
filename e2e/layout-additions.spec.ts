@@ -186,3 +186,20 @@ test.describe('Responsive width and show', () => {
     await expect(band).toBeHidden();
   });
 });
+
+test.describe('Padded Divider', () => {
+  test('a padded line stays inside its parent and is inset by the padding on both ends', async ({ page }) => {
+    for (const [divider, parent, side, size] of [
+      ['divider-padded', 'col-divider-padded', 'padding-left', 'width'],
+      ['divider-padded-vertical', 'row-divider-padded', 'padding-top', 'height'],
+    ] as const) {
+      const box = (await byId(page, divider).boundingBox())!;
+      const outer = (await byId(page, parent).boundingBox())!;
+      const padding = parseFloat(await getStyle(byId(page, divider), side));
+      const line = parseFloat(await getStyle(byId(page, divider), size));
+      expect(padding).toBeGreaterThan(0);
+      expect(box[size]).toBeCloseTo(outer[size], 1);
+      expect(line).toBeCloseTo(outer[size] - 2 * padding, 1);
+    }
+  });
+});
