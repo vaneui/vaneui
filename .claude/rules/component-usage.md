@@ -577,7 +577,7 @@ const [open, setOpen] = useState(false);
 </Modal>
 ```
 
-An open Modal makes the rest of the page inert. VaneUI's own overlays stay usable. A child of `<body>` that has to stay usable too (a toast region, a container another library portals there) takes the `data-vane-overlay` attribute, or registers itself with the ref from `useOverlayRegistration()`. `inertBackground={false}` turns the inert pass off for one modal.
+An open Modal makes the rest of the page inert. VaneUI's own overlays stay usable. A child of `<body>` that has to stay usable too (a toast region, a container another library portals there) takes the `data-vane-overlay` attribute, or registers itself with the ref from `useOverlayRegistration()`. A registered element deeper in the page (a toast region rendered inside the app root) stays usable too, and the rest of the page around it is still made inert. `inertBackground={false}` turns the inert pass off for one modal.
 
 ### Dropdown menu
 

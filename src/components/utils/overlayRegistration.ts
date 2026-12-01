@@ -10,8 +10,9 @@ export type OverlayRegistrationRef = (element: HTMLElement | null) => void;
  *
  * An open `Modal` makes the rest of the page inert and only spares overlays it knows about. Attach
  * the returned ref to the other library's element and it is treated like one of VaneUI's own
- * overlays for as long as it is mounted: the Modal leaves it, and the body-level container it sits
- * in, usable.
+ * overlays for as long as it is mounted: the Modal leaves it, and the containers it sits in, usable.
+ * Whatever else those containers hold is still made inert, so a region rendered in place inside the
+ * app root does not keep the whole page usable.
  *
  * ```tsx
  * const overlayRef = useOverlayRegistration();

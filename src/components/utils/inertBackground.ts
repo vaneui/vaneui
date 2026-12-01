@@ -61,8 +61,13 @@ function release(el: HTMLElement, holder: object): void {
 // are not in the overlay stack. Two ways keep them live:
 //  - the `data-vane-overlay` attribute on the portal's own element, when that
 //    element is a direct child of document.body;
-//  - `useOverlayRegistration()`, which registers any element (its body-level
-//    container is then left alone, as for VaneUI's own overlays).
+//  - `useOverlayRegistration()`, which registers any element.
+//
+// A registered overlay that is not a child of <body> (a toast region rendered in
+// place inside the app root, or a popup with `portal={false}`) stays usable, but
+// the body child around it is not spared whole: the pass goes down the path to
+// the overlay and neutralizes every sibling along it, so the rest of the page is
+// still inert. Those containers are watched for children added later too.
 
 /** A direct child of document.body carrying this attribute is never made inert by a Modal. */
 export const OVERLAY_ATTRIBUTE = 'data-vane-overlay';
@@ -74,30 +79,58 @@ export function useInertBackground(
   useEffect(() => {
     if (!enabled || typeof document === 'undefined') return;
 
-    // the body children this dialog holds; the set itself is its token in `holds`
+    // the elements this dialog holds; the set itself is its token in `holds`
     const held = new Set<HTMLElement>();
+    // the containers on the way down to a registered overlay, watched for added children
+    let watchedPaths: Element[] = [];
+    const pathObserver = new MutationObserver(() => reconcile());
+
+    const watchPaths = (paths: Element[]): void => {
+      if (paths.length === watchedPaths.length && paths.every((p, i) => p === watchedPaths[i])) return;
+      pathObserver.disconnect();
+      for (const path of paths) pathObserver.observe(path, { childList: true });
+      watchedPaths = paths;
+    };
 
     const reconcile = (): void => {
       const self = selfRef.current;
       const overlays = getActiveOverlayPortals();
-      const isProtected = (child: Element): boolean => {
-        if (self && (child === self || child.contains(self) || self.contains(child))) return true;
-        if (child.hasAttribute(OVERLAY_ATTRIBUTE)) return true;
-        return overlays.some((o) => child === o || child.contains(o) || o.contains(child));
-      };
+      // the dialog's own portal, or a body child it is rendered in (portal off)
+      const holdsSelf = (child: Element): boolean =>
+        !!self && (child === self || child.contains(self) || self.contains(child));
+      const isOverlay = (el: Element): boolean => overlays.some((o) => el === o || o.contains(el));
+      const holdsOverlay = (el: Element): boolean => overlays.some((o) => el !== o && el.contains(o));
 
-      for (const child of Array.from(document.body.children)) {
-        if (!(child instanceof HTMLElement)) continue;
-        if (isProtected(child)) {
-          // a child we previously neutralized has since become a protected
-          // overlay (e.g. it just registered) → release it
-          if (held.delete(child)) release(child, held);
-          continue;
+      const neutralize = new Set<HTMLElement>();
+      const paths: Element[] = [];
+      const visit = (parent: Element, isBody: boolean): void => {
+        for (const child of Array.from(parent.children)) {
+          if (!(child instanceof HTMLElement)) continue;
+          if (isBody && (holdsSelf(child) || child.hasAttribute(OVERLAY_ATTRIBUTE))) continue;
+          if (isOverlay(child)) continue;
+          if (holdsOverlay(child)) {
+            // spare the overlay, not everything around it
+            paths.push(child);
+            visit(child, false);
+            continue;
+          }
+          neutralize.add(child);
         }
-        if (held.has(child)) continue; // already neutralized
-        held.add(child);
-        acquire(child, held);
+      };
+      visit(document.body, true);
+
+      // one that has become protected (an overlay that just registered) or left the page is let go
+      for (const el of Array.from(held)) {
+        if (neutralize.has(el)) continue;
+        held.delete(el);
+        release(el, held);
       }
+      for (const el of neutralize) {
+        if (held.has(el)) continue; // already neutralized
+        held.add(el);
+        acquire(el, held);
+      }
+      watchPaths(paths);
     };
 
     reconcile();
@@ -115,6 +148,7 @@ export function useInertBackground(
       unsubscribe();
       observer.disconnect();
       markerObserver.disconnect();
+      pathObserver.disconnect();
       for (const el of held) release(el, held);
       held.clear();
     };
