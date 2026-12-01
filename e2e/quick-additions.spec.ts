@@ -256,6 +256,22 @@ test.describe('srOnly, aspect ratio and fixed gaps', () => {
     await expect(text).toHaveText('Only for screen readers');
   });
 
+  test('srOnly on a Label around its control hides only the label text', async ({ page }) => {
+    const input = page.getByTestId('label-sr-only-input');
+    const field = await box(input);
+    expect(field.width).toBeGreaterThan(100);
+    expect(field.height).toBeGreaterThan(20);
+    const text = await box(page.getByTestId('label-sr-only-wrap').locator('.vane-label-text'));
+    expect(text.width).toBeLessThanOrEqual(1);
+    expect(text.height).toBeLessThanOrEqual(1);
+    await expect(input).toHaveAccessibleName('Email');
+    // a Label that holds only its text still leaves the layout as a whole
+    const label = page.getByTestId('label-sr-only-text');
+    expect(await getStyle(label, 'position')).toBe('absolute');
+    expect((await box(label)).width).toBeLessThanOrEqual(1);
+    await expect(page.getByTestId('label-sr-only-for')).toHaveAccessibleName('Name');
+  });
+
   test('aspect props fix the shape', async ({ page }) => {
     const img = await box(page.getByTestId('img-aspect-square'));
     expect(Math.abs(img.width - img.height)).toBeLessThan(0.5);

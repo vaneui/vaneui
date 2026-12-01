@@ -775,6 +775,9 @@ These are on/off switches. Check defaults before using — many are already true
 <Text srOnly>Read by screen readers, not shown</Text>
 ```
 
+On a `Label` that wraps its control, `srOnly` hides only the label text: `<Label srOnly>Email <Input /></Label>`
+keeps the field in view and named "Email".
+
 ## Text Alignment & RTL
 
 Start/end-intent styling is logical by default: the List marker indent, the Blockquote accent border, and the ListItem icon margin use CSS logical properties, so they render identically in LTR and flip automatically under `dir="rtl"`.

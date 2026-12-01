@@ -1248,6 +1248,11 @@ function QuickAdditionsFixtures() {
       </Col>
 
       <Text srOnly data-testid="text-sr-only">Only for screen readers</Text>
+      <Col style={{ width: 300 }}>
+        <Label srOnly data-testid="label-sr-only-wrap">Email <Input placeholder="you@example.com" data-testid="label-sr-only-input" /></Label>
+        <Label srOnly htmlFor="label-sr-only-for" data-testid="label-sr-only-text">Name</Label>
+        <Input id="label-sr-only-for" data-testid="label-sr-only-for" />
+      </Col>
 
       <Row itemsStart>
         <Img aspectSquare src={AVATAR_PHOTO} alt="" style={{ width: 80 }} data-testid="img-aspect-square" />

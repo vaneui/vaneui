@@ -162,7 +162,7 @@ Props are grouped into **mutually exclusive categories** — only one value per 
 | **fontWeight** | `fontThin` through `fontBlack` |
 | **textAlign** | `textLeft`, `textCenter`, `textRight`, `textJustify` |
 
-Additional toggle props: `gap`/`noGap` (`gapXs`–`gapXl` fix the step at every size), `padding`/`noPadding`, `shadow`/`noShadow` (`shadowXs`–`shadowXl` fix the size), `insetRing`/`noInsetRing`, `border`/`noBorder`, `underline`, `uppercase`, `italic`, `fontBold`, `fontSemibold`, `fontMono`, `transparent`, `responsiveSizing`, `sticky`, `flexWrap`, `itemsCenter`, `justifyBetween`, `srOnly` (typography and Label), etc.
+Additional toggle props: `gap`/`noGap` (`gapXs`–`gapXl` fix the step at every size), `padding`/`noPadding`, `shadow`/`noShadow` (`shadowXs`–`shadowXl` fix the size), `insetRing`/`noInsetRing`, `border`/`noBorder`, `underline`, `uppercase`, `italic`, `fontBold`, `fontSemibold`, `fontMono`, `transparent`, `responsiveSizing`, `sticky`, `flexWrap`, `itemsCenter`, `justifyBetween`, `srOnly` (typography and Label; a Label around its control hides only its text), etc.
 
 Layout extras: `divided` (Grid2–6: 1px lines instead of the gap), `strongBorder` (border in the appearance's strong color), `pointerEvents*` and `whitespace*` on layout components. NavLink takes `indicatorStart` (rail, accent mark when active or `aria-selected`) or `indicatorBottom` (tab bar). `aspectSquare`/`aspectVideo`/`aspectAuto` on Img, Card, Row, Col and Stack.
 

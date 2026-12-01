@@ -1482,6 +1482,34 @@
     border-width: 0;
 }
 
+/* A Label that wraps its control hides only its own text, so the control stays in view: the
+   Label keeps the box its layered styles give it, and its text runs take the srOnly rule. */
+.vane-label.vane-sr-only:has(:is(input:not([type="hidden"]), select, textarea)) {
+    position: revert-layer;
+    width: revert-layer;
+    height: revert-layer;
+    padding: revert-layer;
+    margin: revert-layer;
+    overflow: revert-layer;
+    clip: revert-layer;
+    clip-path: revert-layer;
+    white-space: revert-layer;
+    border-width: revert-layer;
+}
+
+.vane-label.vane-sr-only:has(:is(input:not([type="hidden"]), select, textarea)) > .vane-label-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+}
+
 /* LOADING BUTTON — also unlayered, so a child's own opacity or color utility cannot show through.
    The children stay where they are while a Button or IconButton loads: the button keeps its idle
    size and layout, and the children keep their state. They turn transparent under the spinner
