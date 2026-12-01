@@ -1086,6 +1086,12 @@
     .vane-segmented-control-item:not([data-variant="ghost"]):has(> .vane-segmented-control-input:checked) {
         box-shadow: var(--shadow-base), inset 0 0 0 1px var(--border-color);
     }
+    /* On an outline or ghost segment the appearance's text color alone fell below 4.5:1 on some
+       tints (a light ghost tint, a dark raised segment, the tertiary gray); drawn 30% toward the
+       body text color it keeps at least 4.5:1 for every appearance in both schemes. */
+    .vane-segmented-control-item:not([data-variant="filled"]):has(> .vane-segmented-control-input:checked) {
+        color: color-mix(in oklab, var(--text-color), var(--color-text-primary) 30%);
+    }
     /* In a read-only Field the control is dimmed like a read-only field and a segment does not
        react to the pointer; with the Field's error the track takes the danger ring of a field. */
     .vane-segmented-control[aria-readonly="true"] { opacity: 0.7; }

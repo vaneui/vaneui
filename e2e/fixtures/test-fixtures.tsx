@@ -1053,6 +1053,29 @@ function RadiusFixtures() {
   );
 }
 
+const SEGMENT_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
+const SEGMENT_VARIANTS = ['outline', 'filled', 'ghost'] as const;
+
+/** Every appearance x variant of a SegmentedControl on a page surface, for the contrast loop */
+function SegmentedControlGrid({ scheme }: { scheme: string }) {
+  return (
+    <Section primary data-testid={`seg-grid-${scheme}`}>
+      {SEGMENT_VARIANTS.map(variant => SEGMENT_APPEARANCES.map(appearance => (
+        <SegmentedControl
+          key={`${variant}-${appearance}`}
+          {...{ [variant]: true, [appearance]: true }}
+          aria-label={`${scheme} ${variant} ${appearance}`}
+          defaultValue="b"
+          data-testid={`seg-grid-${scheme}-${variant}-${appearance}`}
+        >
+          <SegmentedControlItem value="a">List</SegmentedControlItem>
+          <SegmentedControlItem value="b">Board</SegmentedControlItem>
+        </SegmentedControl>
+      )))}
+    </Section>
+  );
+}
+
 function SegmentedControlFixtures() {
   const [view, setView] = useState('week');
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -1134,6 +1157,11 @@ function SegmentedControlFixtures() {
         </SegmentedControl>
       </Field>
       <Button lg data-testid="seg-field-button">Button lg</Button>
+
+      <SegmentedControlGrid scheme="light" />
+      <div data-theme="dark">
+        <SegmentedControlGrid scheme="dark" />
+      </div>
 
       <div data-theme="dark" data-testid="seg-dark-box">
         <Card data-testid="seg-dark-card">
