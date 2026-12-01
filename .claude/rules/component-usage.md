@@ -631,7 +631,7 @@ With a part as its direct child, the Card drops its own padding and the parts ca
 
 The parts of a Card or a Modal meet one inset apart: the body keeps its padding, the header drops its bottom padding and the footer its top padding, and the surface puts no gap between them. For a divider, add `borderB` to the header or `borderT` to the footer; a part with a line (or a `filled` part) keeps its padding on that side.
 
-A Card or a Modal reads at a smaller scale than the page. A `Title` in the surface, in one of its parts or in a `Col`, `Stack` or `Row` there is 18px by default (14/16/18/20/24px from `xs` to `xl`, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). Text placed straight in the surface, without a `Text`, keeps the page size, so wrap card copy in `Text`.
+A Card or a Modal reads at a smaller scale than the page. A `Title` in the surface, in one of its parts or inside `Col`, `Stack`, `Row` or `Grid` wrappers there (up to four deep, such as a `Row` with an `Avatar` and a `Col` of name and role) is 18px by default (14/16/18/20/24px from `xs` to `xl`, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). Text placed straight in the surface, without a `Text`, keeps the page size, so wrap card copy in `Text`.
 
 ## Responsive Layout
 

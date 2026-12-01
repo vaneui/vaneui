@@ -1724,6 +1724,26 @@ function PanelTypeFixtures() {
         <CardHeader><Title data-testid="pt-parts-title">Parts title</Title></CardHeader>
         <CardBody><Text data-testid="pt-parts-text">Parts text</Text></CardBody>
       </Card>
+      {/* layout wrappers nested in the surface still count, up to four deep */}
+      <Card>
+        <Row>
+          <Avatar name="Ada Lovelace" />
+          <Col noGap>
+            <Title data-testid="pt-row-col-title">Ada Lovelace</Title>
+            <Text data-testid="pt-row-col-text">Head of research</Text>
+          </Col>
+        </Row>
+        <Grid2>
+          <Title data-testid="pt-grid-title">In a Grid</Title>
+          <Text data-testid="pt-grid-text">Grid text</Text>
+        </Grid2>
+        <Row><Col><Stack><Row><Title data-testid="pt-deep4-title">Four deep</Title></Row></Stack></Col></Row>
+        <Row><Col><Stack><Row><Col><Title data-testid="pt-deep5-title">Five deep</Title></Col></Row></Stack></Col></Row>
+        <Alert><Col><Title data-testid="pt-alert-col-title">In an Alert</Title></Col></Alert>
+      </Card>
+      <Card>
+        <CardBody><Row><Col><Title data-testid="pt-body-row-col-title">Body row col</Title></Col></Row></CardBody>
+      </Card>
       <button data-testid="pt-modal-open" onClick={() => setOpen(true)}>open panel modal</button>
       <Modal open={open} onClose={() => setOpen(false)} noAnimation data-testid="pt-modal">
         <ModalHeader><Title data-testid="pt-modal-title">Modal title</Title></ModalHeader>
