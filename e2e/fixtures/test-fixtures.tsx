@@ -1240,6 +1240,15 @@ function QuickAdditionsFixtures() {
         </Tbody>
       </Table>
 
+      {/* Striped and hoverable on a fill (danger: the fill where a light tint moves the least) */}
+      <Table danger filled striped hoverable data-testid="table-striped-filled">
+        <Tbody>
+          <Tr data-testid="table-striped-filled-row-1"><Td>1</Td></Tr>
+          <Tr data-testid="table-striped-filled-row-2"><Td>2</Td></Tr>
+          <Tr data-testid="table-striped-filled-row-3"><Td>3</Td></Tr>
+        </Tbody>
+      </Table>
+
       <Row>
         <Badge success dot data-testid="badge-dot">Online</Badge>
         <Badge success dot aria-label="Online" data-testid="badge-dot-only" />

@@ -201,6 +201,65 @@ test.describe('Table striped and hoverable', () => {
     await row.hover();
     expect(isVisibleColor(await getBg(row))).toBe(true);
   });
+
+  /** How far a row's background moves the lightness (OKLab L) of what is painted behind it, and
+   *  the contrast of the row's text on it */
+  const rowTint = (row: Locator) => row.evaluate((el) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d')!;
+    const paint = (...colors: string[]) => {
+      ctx.clearRect(0, 0, 1, 1);
+      for (const color of colors) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    const linear = (rgb: number[]) => rgb.map((v) => {
+      v /= 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    const lightness = (rgb: number[]) => {
+      const [r, g, b] = linear(rgb);
+      const l = Math.cbrt(0.4122214708 * r + 0.5363711680 * g + 0.0514459244 * b);
+      const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+      const s = Math.cbrt(0.0883024619 * r + 0.2817104540 * g + 0.6299787602 * b);
+      return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    };
+    const luminance = (rgb: number[]) => linear(rgb).reduce((acc, v, i) => acc + v * [0.2126, 0.7152, 0.0722][i], 0);
+    let surface = 'rgb(255, 255, 255)';
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      const bg = getComputedStyle(node).backgroundColor;
+      if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') { surface = bg; break; }
+    }
+    const behind = paint(surface);
+    const row = paint(surface, getComputedStyle(el).backgroundColor);
+    const text = paint(surface, getComputedStyle(el).backgroundColor, getComputedStyle(el).color);
+    const [a, b] = [luminance(text), luminance(row)];
+    return {
+      step: Math.abs(lightness(row) - lightness(behind)),
+      contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+    };
+  });
+
+  test('on a filled table the stripe and the hover show as clearly as on a plain table, the text stays readable', async ({ page }) => {
+    // 4% of the text color on a danger fill stepped a sixth as far as a plain stripe
+    const plainStripe = await rowTint(page.getByTestId('table-striped-row-2'));
+    const filledStripe = await rowTint(page.getByTestId('table-striped-filled-row-2'));
+    expect(plainStripe.step).toBeGreaterThan(0.02);
+    expect(filledStripe.step).toBeGreaterThanOrEqual(plainStripe.step);
+    expect(filledStripe.contrast).toBeGreaterThanOrEqual(4.5);
+
+    const plainRow = page.getByTestId('table-striped-row-3');
+    await plainRow.hover();
+    const plainHover = await rowTint(plainRow);
+    const filledRow = page.getByTestId('table-striped-filled-row-3');
+    await filledRow.hover();
+    const filledHover = await rowTint(filledRow);
+    expect(filledHover.step).toBeGreaterThanOrEqual(plainHover.step);
+    expect(filledHover.contrast).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 test.describe('Badge dot', () => {

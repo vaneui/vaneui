@@ -395,14 +395,25 @@
     .vane-table-caption[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
 
     /* Striped and hoverable tables: a tint of the row's own text color, so it reads on any
-       appearance, on a fill and in dark mode. Components layer on purpose: a row or cell fill
+       appearance and in dark mode. Components layer on purpose: a row or cell fill
        (an appearance on Tr, a filled Td, a bg-* class) is a utility and wins. Hover comes last
        so a hovered stripe still changes. */
     .vane-table-striped > tbody > tr:nth-child(even) {
         background-color: color-mix(in oklab, currentColor 4%, transparent);
     }
+    /* On a fill a tint of the text color hardly shows on a mid or saturated color (on a danger
+       fill it stepped a sixth as far as a plain stripe), and a stronger one draws the row toward
+       the text and lowers its contrast. There the rows take the fill's own hover step, and its
+       pressed step under the pointer: the colors a filled Button takes, which keep the text
+       readable. The rows inherit them from the filled Table or Tbody. */
+    :is(.vane-table-striped[data-variant="filled"] > tbody, .vane-table-striped > tbody[data-variant="filled"]) > tr:nth-child(even) {
+        background-color: var(--bg-hover-color);
+    }
     .vane-table-hoverable > tbody > tr:hover {
         background-color: color-mix(in oklab, currentColor 8%, transparent);
+    }
+    :is(.vane-table-hoverable[data-variant="filled"] > tbody, .vane-table-hoverable > tbody[data-variant="filled"]) > tr:hover {
+        background-color: var(--bg-active-color);
     }
 
     /* List: --py-unit drives the marker gutter (--pl); wide enough that bullets and "10." stay inside the box. */
