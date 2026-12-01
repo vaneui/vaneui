@@ -33,7 +33,9 @@ export function PopupTrigger({
   const anchorRef = useRef<HTMLElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const generatedId = useId().replace(/:/g, '-');
-  const popupId = popupIdProp || `popup-trigger-${generatedId}`;
+  // popupProps.id is spread onto the Popup after popupId, so it is the id the popup ends up with,
+  // and the one aria-controls / aria-describedby must reference
+  const popupId = popupProps?.id || popupIdProp || `popup-trigger-${generatedId}`;
   const prevOpenRef = useRef(false);
   // set only while we programmatically return focus to the trigger on close, so
   // a hover/focus trigger's onFocus doesn't immediately re-open the popup

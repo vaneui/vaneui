@@ -36,7 +36,10 @@ export function Menu({
     contentRef.current = node;
     setContentEl(node);
   }, []);
-  const menuId = `menu-${useId().replace(/:/g, '-')}`;
+  // an id passed to the Menu is the popup's id (it is spread onto the Popup), so the trigger's
+  // aria-controls has to point at it too
+  const generatedMenuId = `menu-${useId().replace(/:/g, '-')}`;
+  const menuId = (popupProps as { id?: string }).id || generatedMenuId;
 
   const [open, setOpen] = useControllableState({
     value: openProp,

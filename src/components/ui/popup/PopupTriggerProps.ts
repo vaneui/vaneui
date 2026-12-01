@@ -25,7 +25,7 @@ export interface PopupTriggerProps {
   closeDelay?: number;
   /** Props passed to the internal Popup component */
   popupProps?: Partial<Omit<PopupProps, 'open' | 'onClose' | 'anchorRef' | 'children'>>;
-  /** Override the generated popup id for aria-controls (default: auto-generated) */
+  /** Override the generated popup id for aria-controls (default: auto-generated). An id in `popupProps` takes its place */
   popupId?: string;
   /** Prevent popup from opening (default: false) */
   disabled?: boolean;
