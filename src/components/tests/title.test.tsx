@@ -677,6 +677,38 @@ describe('Title Components Tests', () => {
     });
   });
 
+  // text-balance (base class of the titles) resets the wrap mode that truncate turns off, so a
+  // truncated title wrapped instead of ending in an ellipsis when it came later in the stylesheet
+  describe.each([
+    ['Title', Title, 'h3'],
+    ['SectionTitle', SectionTitle, 'h2'],
+    ['PageTitle', PageTitle, 'h1'],
+  ] as const)('%s truncate', (_name, Component, tag) => {
+    it('stays on one line: no text-balance next to truncate', () => {
+      const { container } = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Component wFull truncate>A heading long enough to need an ellipsis</Component>
+        </ThemeProvider>
+      );
+      const heading = container.querySelector(tag);
+      expect(heading).toHaveClass('truncate', 'text-nowrap');
+      expect(heading).not.toHaveClass('text-balance');
+    });
+
+    it('keeps text-balance without truncate and with a line clamp', () => {
+      const { container } = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Component>Plain</Component>
+          <Component lineClamp2>Clamped</Component>
+        </ThemeProvider>
+      );
+      for (const heading of Array.from(container.querySelectorAll(tag))) {
+        expect(heading).toHaveClass('text-balance');
+        expect(heading).not.toHaveClass('text-nowrap');
+      }
+    });
+  });
+
   describe('Width Props', () => {
     it('should apply wFull class for full width', () => {
       const {container} = render(

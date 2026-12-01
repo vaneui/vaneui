@@ -2,8 +2,10 @@ import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, TruncateKey } from "../../props";
 
 export class TruncateClassMapper extends BaseClassMapper implements Record<TruncateKey, string> {
-  /** Single line truncation with ellipsis */
-  truncate: string = "truncate";
+  /** Single line truncation with ellipsis. `text-nowrap` takes out a `text-balance` or
+   *  `text-pretty` in the base classes (the titles have one): `text-wrap: balance` resets the
+   *  wrap mode, so it made the line wrap again when it came after `truncate` in the stylesheet. */
+  truncate: string = "truncate text-nowrap";
   /** Truncate at 2 lines */
   lineClamp2: string = "line-clamp-2";
   /** Truncate at 3 lines */
