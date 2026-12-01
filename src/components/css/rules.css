@@ -468,6 +468,9 @@
         /* the corners of an Img on the Card's edge (CARD MEDIA below): the Card's, less its border */
         --card-corner: max(0px, var(--br) - var(--bw));
     }
+    /* A Card with no border class (noBorder, or a class such as border-0 that replaced it) has
+       no border to take off. Its --bw is still 1px: the variable is inherited, so it is not set to 0. */
+    .vane-card:not([class*="[length:var(--bw)]"]) { --card-corner: var(--br); }
     .vane-card[data-size="xs"] { --gap-unit: 1.5;  --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3; --py-unit-mobile: 2; }
     .vane-card[data-size="sm"] { --gap-unit: 2.25; --py-unit: 4.5; --py-unit-desktop: 4.5; --py-unit-tablet: 4; --py-unit-mobile: 3; }
     .vane-card[data-size="md"] { --gap-unit: 3;    --py-unit: 6;   --py-unit-desktop: 6;   --py-unit-tablet: 5; --py-unit-mobile: 4; }

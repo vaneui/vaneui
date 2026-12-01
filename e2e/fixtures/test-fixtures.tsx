@@ -1048,6 +1048,10 @@ function RadiusFixtures() {
           <Img sharp src={RADIUS_IMG} alt="" height={64} style={{ width: '100%' }} data-testid="radius-media-sharp-img" />
           <CardBody><Text>A sharp image stays sharp</Text></CardBody>
         </Card>
+        <Card noBorder style={{ width: 224 }} data-testid="radius-media-noborder">
+          <Img src={RADIUS_IMG} alt="" height={64} style={{ width: '100%' }} data-testid="radius-media-noborder-img" />
+          <CardBody><Text>No border to take off</Text></CardBody>
+        </Card>
       </Row>
     </Section>
   );
