@@ -99,7 +99,7 @@ This themes the whole page, including portaled content and native controls (`col
 
 Tokens are CSS custom properties, so the dark values inherit down the wrapper's subtree. Give the subtree a surface: a `Card`, or a `Section` with an explicit appearance (`<Section primary>`). A bare `Section` and the wrapper div paint nothing.
 
-**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` paint `--color-bg-raised` (gray-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, gray-950). The primary hover (gray-800) and pressed color (gray-700) sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. To change the dark step, set `--color-bg-raised` under your dark selector. Fields keep `--color-bg-form`, the page color.
+**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` or `IconButton` paint `--color-bg-raised` (gray-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, gray-950). The primary hover (gray-800) and pressed color (gray-700) sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. To change the dark step, set `--color-bg-raised` under your dark selector. Fields keep `--color-bg-form`, the page color.
 
 **Portal caveat:** `Modal`, `Popup`, and `Overlay` render into a portal at the end of `<body>`, so they resolve the theme of `<html>`/`<body>`, not an inner wrapper's. `<html data-theme="dark">` is the primary supported mode; subtree theming covers in-flow content.
 
@@ -151,7 +151,7 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 | Body text | `Text` | Renders `<p>` |
 | Hyperlink | `Link` | Renders `<a>`, underline by default, blue link color by default |
 | Status indicator | `Badge` | Pill-shaped, semibold (normal case; add `uppercase` for status-chip look). `dot` adds a status dot; with no text and an `aria-label` the badge is the dot |
-| Person or team picture | `Avatar` | Image (`src`), else initials of `name`, else a person icon. `name` is the text alternative. Circle by default, `rounded` for a square |
+| Person or team picture | `Avatar` | Image (`src`), else its children, else initials of `name`, else a person icon. `name` is the text alternative. Circle by default, `rounded` for a square |
 | Loading placeholder | `skeleton` prop, or `Skeleton` | `skeleton` on a component (or a container) draws it and everything inside as a placeholder in the same layout. `Skeleton` is a plain box for an area with no component, such as a chart |
 | Overlapping avatars | `AvatarGroup` | Takes the size for its avatars; `max` and `total` add a "+N" avatar. Give it an `aria-label` |
 | Tag / filter token | `Chip` | Rounded, sans-serif, secondary by default |
@@ -322,7 +322,7 @@ An empty string for `error` or `description` means no message, so `error={errors
 <Button danger>Danger outline</Button>
 <Button danger filled>Danger filled</Button>
 <Button success filled lg>Large success</Button>
-<Button href="/docs">Link button (renders <a>)</Button>
+<Button href="/docs">Link button</Button>  {/* renders an <a> */}
 <Button pill>Pill shaped</Button>
 <Button sharp>Sharp corners</Button>
 ```
@@ -439,12 +439,18 @@ text tall at its size; aspect props, a height or a class set its shape.
 ### Breadcrumb
 
 ```tsx
+import NextLink from 'next/link'; // your router's link component
+
 <Breadcrumb>
-  <BreadcrumbItem href="/" tag={Link}>Home</BreadcrumbItem>
-  <BreadcrumbItem href="/docs" tag={Link}>Docs</BreadcrumbItem>
+  <BreadcrumbItem href="/" tag={NextLink}>Home</BreadcrumbItem>
+  <BreadcrumbItem href="/docs" tag={NextLink}>Docs</BreadcrumbItem>
   <BreadcrumbItem>Button</BreadcrumbItem>
 </Breadcrumb>
 ```
+
+`tag` takes a router's link component for client-side navigation. VaneUI's own `Link` is not
+meant here: it brings the link color and underline, and the item would no longer read as part of
+the trail. Without `tag` an item with `href` renders a plain `<a>`.
 
 ### Segmented control
 
@@ -691,7 +697,7 @@ All components support size props. Only one is active at a time. If two props of
 <Text xl>Extra large</Text>
 ```
 
-Defaults vary by component: most default to `md`, but the controls and the dense components default to `sm`: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Label`, `MenuItem`, `MenuLabel`, `NavLink`, `Tooltip`, `Badge` and `Table` (a bare `<Button>` or `<Input>` has 14px text). `Icon` has its own scale: 12, 16, 20, 24 and 32px, 20px by default. Size controls font-size, padding, gap, and border-radius simultaneously via CSS variables. Do not use Tailwind size classes to override these.
+Defaults vary by component: most default to `md`, but the controls and the dense components default to `sm`: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Label`, `MenuItem`, `MenuLabel`, `NavLink`, `Tooltip`, `Badge`, `Table`, `Breadcrumb` and `SegmentedControl` (a bare `<Button>` or `<Input>` has 14px text). `Icon` has its own scale: 12, 16, 20, 24 and 32px, 20px by default. Size controls font-size, padding, gap, and border-radius simultaneously via CSS variables. Do not use Tailwind size classes to override these.
 
 ## Appearance Props
 
