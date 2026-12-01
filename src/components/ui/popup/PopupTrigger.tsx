@@ -4,6 +4,7 @@ import { Popup } from './Popup';
 import { useControllableState } from '../../utils/controllableState';
 import { composeRefs, getElementRef } from '../../utils/composeRefs';
 import { useTriggerLabelId } from '../../utils/triggerLabel';
+import { isInOverlayFamily } from '../../utils/overlayStack';
 
 export function PopupTrigger({
   children,
@@ -78,22 +79,24 @@ export function PopupTrigger({
   }, [disabled, open, canReportClose, clearTimers, setOpen]);
 
   // Return focus to the trigger when the popup closes and focus would otherwise
-  // be lost (Escape / click-outside) or trapped in the now-removed popup. Click
-  // mode always returns (its prior contract), unless the popup closed because it
-  // was disabled; for hover/focus modes the suppress flag stops the returned
-  // focus from re-opening the popup.
+  // be lost (Escape / click-outside) or trapped in the now-removed popup (or a
+  // popup opened from it). Focus that something else took on purpose stays: a
+  // field the popup's action showed, or what a press outside landed on. For
+  // hover/focus modes the suppress flag stops the returned focus from
+  // re-opening the popup.
   useEffect(() => {
     if (prevOpenRef.current && !open && anchorRef.current) {
       const active = document.activeElement;
+      const popup = popupRef.current;
       const focusLostOrInPopup =
-        !active || active === document.body || !!popupRef.current?.contains(active);
-      if ((useClick && !disabled) || focusLostOrInPopup) {
+        !active || active === document.body || (!!popup && isInOverlayFamily(active, popup));
+      if (focusLostOrInPopup) {
         if (!useClick) suppressOpenRef.current = true;
         anchorRef.current.focus();
       }
     }
     prevOpenRef.current = open;
-  }, [open, useClick, disabled]);
+  }, [open, useClick]);
 
   const handleToggle = useCallback(() => {
     if (open) handleClose();

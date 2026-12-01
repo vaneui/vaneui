@@ -80,9 +80,10 @@ export function createScopedKeydownHandler(
     const parent = target.closest(parentSelector);
     if (!parent) return;
 
+    // a sibling inside an inert subtree (a skeleton placeholder) cannot take focus
     const siblings = Array.from(
       parent.querySelectorAll<HTMLElement>(siblingSelector)
-    );
+    ).filter((sibling) => sibling === target || !sibling.closest('[inert]'));
 
     const currentIndex = siblings.indexOf(target);
     if (currentIndex === -1) return;
