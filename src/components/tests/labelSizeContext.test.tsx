@@ -9,6 +9,9 @@ import {
   Select,
   Text,
   Button,
+  Field,
+  RadioGroup,
+  Radio,
   ThemeProvider,
   defaultTheme,
 } from '../../index';
@@ -199,6 +202,38 @@ describe('Label size propagation semantics', () => {
       const inner = container.querySelector('[data-testid="inner"]')!;
       expect(inner).toHaveAttribute('data-size', 'sm');
       expect(container.querySelector('input')).toHaveAttribute('data-size', 'sm');
+    });
+  });
+
+  describe('(d2) a Label inside a Field takes the Field size', () => {
+    it('a RadioGroup option written as <Label row><Radio/></Label> follows the Field size', () => {
+      const { container } = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Field lg label="Plan">
+            <RadioGroup defaultValue="free">
+              <Label row data-testid="option"><Radio value="free" /> Free</Label>
+              <Label row sm data-testid="own"><Radio value="pro" /> Pro</Label>
+            </RadioGroup>
+          </Field>
+        </ThemeProvider>
+      );
+      expect(container.querySelector('[data-testid="option"]')).toHaveAttribute('data-size', 'lg');
+      expect(container.querySelector('[data-testid="option"] input')).toHaveAttribute('data-size', 'lg');
+      // an explicit size on the Label still wins, and its radio follows it
+      expect(container.querySelector('[data-testid="own"]')).toHaveAttribute('data-size', 'sm');
+      expect(container.querySelector('[data-testid="own"] input')).toHaveAttribute('data-size', 'sm');
+    });
+
+    it('a Label wrapping a Checkbox in a Field follows the Field size', () => {
+      const { container } = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Field xl label="Terms">
+            <Label row data-testid="option"><Checkbox /> I agree</Label>
+          </Field>
+        </ThemeProvider>
+      );
+      expect(container.querySelector('[data-testid="option"]')).toHaveAttribute('data-size', 'xl');
+      expect(container.querySelector('[data-testid="option"] input')).toHaveAttribute('data-size', 'xl');
     });
   });
 
