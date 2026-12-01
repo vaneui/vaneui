@@ -17,6 +17,10 @@ let listenerAttached = false;
 
 function handleKeyDown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || stack.length === 0) return;
+  // The key belongs to something else: an IME composition it cancels (some engines report the
+  // key as Escape with keyCode 229 just after the composition ends), or a widget inside the layer
+  // that already handled it, such as a combobox closing its list.
+  if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
 
   const activeEls = new Set(stack.map((s) => s.el).filter((el): el is HTMLElement => el != null));
   const hasActiveDescendant = (el: HTMLElement | null) =>
