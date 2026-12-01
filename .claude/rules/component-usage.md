@@ -257,7 +257,7 @@ In a `Row` of Fields where only some have help or error text, use `<Row itemsSta
 
 `startSection` and `endSection` put content inside an `Input`: an icon, a prefix, a unit or a
 button. The field reserves the section's measured width, and the section follows the field's
-size. `Select` takes `startSection` only (its end holds the chevron), and `Field` passes both to
+size and font. `Select` takes `startSection` only (its end holds the chevron), and `Field` passes both to
 the control it renders. A section ignores the pointer, so a click on an icon focuses the field;
 a button or link in a section stays clickable.
 

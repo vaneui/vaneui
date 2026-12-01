@@ -4,14 +4,12 @@ import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
-import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { defaultInputTheme } from "./defaultInputTheme";
 import { defaultInputErrorIconTheme } from "./defaultInputErrorIconTheme";
 import { defaultInputWrapperTheme } from "./defaultInputWrapperTheme";
 import { defaultInputSectionTheme } from "./defaultInputSectionTheme";
-import { hasSection, splitWrapperProps, useSectionWidths } from "./fieldSections";
+import { hasSection, sectionKeysOf, splitWrapperProps, useSectionWidths } from "./fieldSections";
 import type { InputWrapperProps } from "./InputWrapperProps";
-import type { InputSectionProps } from "./InputSectionProps";
 
 // The wrapper's state while the input is valid and has no section — a state key, not a visual
 // default: its themed box (inputWrapperDefaults) only exists to position the overlays.
@@ -64,12 +62,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const invalid = !!props.invalid;
     const { xs, sm, md, lg, xl } = props;
     const iconSize = { xs, sm, md, lg, xl };
-    const fieldSize = pickFirstTruthyKeyByCategory(
+    const sectionKeys = sectionKeysOf(
       props as unknown as Record<string, unknown>,
-      inputTheme.defaults as unknown as Record<string, unknown>,
-      'size'
+      inputTheme.defaults as unknown as Record<string, unknown>
     );
-    const sectionSize = (fieldSize ? { [fieldSize]: true } : {}) as Partial<InputSectionProps>;
 
     const { wrapperProps, fieldProps } = sectioned
       ? splitWrapperProps(props as unknown as Record<string, unknown>)
@@ -84,7 +80,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         data-end-section={hasEnd ? '' : undefined}
       >
         {hasStart ? (
-          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionSize}>
+          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
             {startSection}
           </ThemedComponent>
         ) : null}
@@ -95,7 +91,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           </ThemedComponent>
         ) : null}
         {hasEnd ? (
-          <ThemedComponent ref={endRef} theme={sectionTheme} data-side="end" {...sectionSize}>
+          <ThemedComponent ref={endRef} theme={sectionTheme} data-side="end" {...sectionKeys}>
             {endSection}
           </ThemedComponent>
         ) : null}

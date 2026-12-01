@@ -10,8 +10,7 @@ import { defaultSelectTheme } from "./defaultSelectTheme";
 import { defaultSelectChevronTheme } from "./defaultSelectChevronTheme";
 import { defaultSelectWrapperTheme } from "./defaultSelectWrapperTheme";
 import { defaultInputSectionTheme } from "../input/defaultInputSectionTheme";
-import { hasSection, splitStyle, useSectionWidths } from "../input/fieldSections";
-import type { InputSectionProps } from "../input/InputSectionProps";
+import { hasSection, sectionKeysOf, splitStyle, useSectionWidths } from "../input/fieldSections";
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select(rawProps, ref) {
@@ -34,6 +33,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       'size'
     );
     const chevronSize = (fieldSize ? { [fieldSize]: true } : {}) as Partial<SelectChevronProps>;
+    // a start section takes the field's size, font family and weight
+    const sectionKeys = sectionKeysOf(
+      props as unknown as Record<string, unknown>,
+      selectTheme.defaults as unknown as Record<string, unknown>
+    );
 
     // The dropdown is a pseudo-element, so it cannot take the shape prop's class; publish the
     // resolved shape as an attribute the picker rules can read.
@@ -105,7 +109,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <ThemedComponent ref={wrapperRef} theme={wrapperTheme} {...wrapperProps} data-start-section={hasStart ? '' : undefined}>
         {hasStart ? (
-          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...(chevronSize as Partial<InputSectionProps>)}>
+          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
             {startSection}
           </ThemedComponent>
         ) : null}

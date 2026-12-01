@@ -1,6 +1,22 @@
 import type React from 'react';
 import type { CSSProperties } from 'react';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
+import { pickFirstTruthyKeyByCategory } from '../../utils/componentUtils';
+import type { InputSectionProps } from './InputSectionProps';
+
+// What a section takes from its field: the size ramp and the font, so a prefix or a unit reads
+// like the value next to it and not like the Label or page text around the field
+const SECTION_CATEGORIES = ['size', 'fontFamily', 'fontWeight'] as const;
+
+/** The field's resolved size, font family and weight (own prop > Label size > theme default), as section props */
+export function sectionKeysOf(props: Record<string, unknown>, defaults: Record<string, unknown>): Partial<InputSectionProps> {
+  const keys: Record<string, boolean> = {};
+  for (const category of SECTION_CATEGORIES) {
+    const key = pickFirstTruthyKeyByCategory(props, defaults, category);
+    if (key) keys[key] = true;
+  }
+  return keys as Partial<InputSectionProps>;
+}
 
 // Inline style that sizes the control or places it in its parent's layout. Like the width props,
 // it belongs on the wrapper: on the field a width narrowed the field inside the full-width

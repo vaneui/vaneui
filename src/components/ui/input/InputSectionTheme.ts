@@ -2,6 +2,7 @@ import type { BaseComponentTheme, DefaultLayoutClassMappers } from "../theme/com
 import type { SimpleConsumerClassMapper } from "../theme/appearance";
 import type { FontSizeClassMapper, GapClassMapper } from "../theme/size";
 import type { PointerEventsClassMapper, WhitespaceClassMapper } from "../theme/layout";
+import type { FontFamilyClassMapper, FontWeightClassMapper } from "../theme/typography";
 
 /** Theme interface for the input section element (startSection / endSection) */
 export interface InputSectionTheme extends BaseComponentTheme {
@@ -15,5 +16,9 @@ export interface InputSectionTheme extends BaseComponentTheme {
   layout: DefaultLayoutClassMappers & {
     pointerEvents: PointerEventsClassMapper;
     whitespace: WhitespaceClassMapper;
+  };
+  typography: {
+    fontFamily: FontFamilyClassMapper;
+    fontWeight: FontWeightClassMapper;
   };
 }
