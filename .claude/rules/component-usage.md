@@ -271,8 +271,8 @@ a button or link in a section stays clickable.
 With a section, `className`, the width props and the sizing part of `style` (width, margin,
 flex) apply to the wrapper around the field, as on `Select`.
 
-`<Textarea autosize>` grows with its text and has no resize handle. `resizeNone`, `resizeX` and
-`resize` change the handle; the default is `resizeY`.
+`<Textarea autosize>` grows with its text and has no resize handle; `rows` sets the height it
+starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default is `resizeY`.
 
 Mark a field's validation state with the `invalid` validity prop — it layers a danger border/ring over the input's current appearance: `<Input invalid />`.
 

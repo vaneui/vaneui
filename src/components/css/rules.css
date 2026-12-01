@@ -245,6 +245,10 @@
     .vane-textarea { --lh: var(--lh-base); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.1923; min-height: calc(var(--fs) * var(--lh) * 3); }
     /* An explicit rows count sizes the box itself; the three-line floor is only for the default. */
     .vane-textarea[rows] { min-height: 0; }
+    /* field-sizing: content ignores rows, so an autosize box takes them as its minimum: that many
+       lines plus the padding, the height of the same box without autosize. The component publishes
+       the count as --textarea-rows. */
+    .vane-textarea.field-sizing-content[rows] { min-height: calc(var(--textarea-rows, 1) * var(--fs) * var(--lh) + 2 * var(--py)); }
     .vane-textarea[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
     .vane-textarea[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
     .vane-textarea[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }

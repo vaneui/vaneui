@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import * as fs from 'fs';
 import * as path from 'path';
 import { type ReactElement } from 'react';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 
 import {
   Badge, Card, Col, Img, Label, Progress, Row, Stack, Table, Tbody, Td, Text, Textarea, Title, Tr,
@@ -78,6 +78,51 @@ describe('Textarea resize and autosize', () => {
       expect(textarea.style.height).toBe('168px');
       unmount();
       expect(textarea.style.height).toBe('');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('should publish rows as the minimum of an autosize box', () => {
+    const { container } = renderUi(<Textarea aria-label="Bio" autosize rows={3} style={{ color: 'red' }} />);
+    const textarea = textareaOf(container);
+    expect(textarea.style.getPropertyValue('--textarea-rows')).toBe('3');
+    expect(textarea).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+    expect(textarea).toHaveAttribute('rows', '3');
+    // field-sizing ignores rows, so the stylesheet turns the count into a minimum height
+    expect(rulesCss).toMatch(/\.vane-textarea\.field-sizing-content\[rows\]\s*\{\s*min-height:\s*calc\(var\(--textarea-rows/);
+  });
+
+  it('should publish no rows without rows', () => {
+    const { container } = renderUi(<Textarea aria-label="Bio" autosize />);
+    expect(textareaOf(container).style.getPropertyValue('--textarea-rows')).toBe('');
+  });
+
+  it('should fit the height again after a form reset where field-sizing is not supported', async () => {
+    let scrollHeight = 120;
+    const spy = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => scrollHeight);
+    try {
+      const { container } = renderUi(<form><Textarea aria-label="Bio" autosize defaultValue={'a\nb\nc'} /></form>);
+      const textarea = textareaOf(container);
+      expect(textarea.style.height).toBe('120px');
+      scrollHeight = 48;
+      fireEvent.input(textarea, { target: { value: 'a' } });
+      expect(textarea.style.height).toBe('48px');
+      // the reset puts the default value back without an input event
+      scrollHeight = 120;
+      (container.querySelector('form') as HTMLFormElement).reset();
+      await waitFor(() => expect(textarea.style.height).toBe('120px'));
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('should leave a hidden box alone where field-sizing is not supported, so it does not collapse', () => {
+    // a box under display: none has no scroll height to measure
+    const spy = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(0);
+    try {
+      const { container } = renderUi(<div hidden><Textarea aria-label="Bio" autosize rows={2} /></div>);
+      expect(textareaOf(container).style.height).toBe('');
     } finally {
       spy.mockRestore();
     }

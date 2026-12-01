@@ -109,7 +109,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Autosize prop for the Textarea",
     "props": {
       "autosize": {
-        "description": "Grow and shrink with the content, with no resize handle (field-sizing: content)"
+        "description": "Grow and shrink with the content, with no resize handle (field-sizing: content); `rows` sets the minimum height"
       }
     }
   },
