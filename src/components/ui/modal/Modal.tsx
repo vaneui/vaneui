@@ -8,7 +8,8 @@ import { defaultModalOverlayTheme } from './defaultModalOverlayTheme';
 import { useScrollLock } from '../../utils/scrollLock';
 import { useFocusTrap } from '../../utils/focusTrap';
 import { useInertBackground } from '../../utils/inertBackground';
-import { registerOverlay, getDescendantOverlays, getOutsidePressDismissals } from '../../utils/overlayStack';
+import { registerOverlay, getDescendantOverlays, getOutsidePressDismissals, findOverlayContaining } from '../../utils/overlayStack';
+import { useFocusedAtOpen } from '../../utils/focusedAtOpen';
 import { useControllableState } from '../../utils/controllableState';
 import { useTransition } from '../../utils/transition';
 import { useStackingContext } from '../../utils/stackingContext';
@@ -138,12 +139,17 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     // simultaneously-open modals would inert each other's dialog).
     // A modal rendered in place (portal off) inside another overlay is that
     // overlay's child: it runs its effects first, so without the link Escape
-    // would reach the outer overlay before this one.
+    // would reach the outer overlay before this one. A portaled modal is the
+    // child of the overlay it was opened from (a button in a popup): without
+    // the link a press in the dialog is a press outside that popup, which
+    // closes the popup and, when the modal is rendered inside it, the modal too.
+    const focusedAtOpenRef = useFocusedAtOpen(effectiveOpen);
     useEffect(() => {
       if (!effectiveOpen) return;
       const el = overlayRef.current;
       if (!el) return;
-      const parent = el.parentElement?.closest('.vane-overlay, .vane-popup') as HTMLElement | null | undefined;
+      const parent = (el.parentElement?.closest('.vane-overlay, .vane-popup') as HTMLElement | null | undefined)
+        ?? findOverlayContaining(focusedAtOpenRef.current);
       return registerOverlay(el, parent ?? null, contentRef.current);
     }, [effectiveOpen]);
 
