@@ -76,6 +76,50 @@ describe('Breadcrumb', () => {
     }
   });
 
+  it('should give the items inside a Fragment each their own place in the trail', () => {
+    const showProject = true;
+    const { container } = renderUi(
+      <Breadcrumb>
+        <>
+          <BreadcrumbItem href="/">Home</BreadcrumbItem>
+          <BreadcrumbItem href="/org">Org</BreadcrumbItem>
+        </>
+        <BreadcrumbItem href="/docs">Docs</BreadcrumbItem>
+        {showProject && (
+          <>
+            <BreadcrumbItem href="/project">Project</BreadcrumbItem>
+            <>
+              <BreadcrumbItem>Settings</BreadcrumbItem>
+            </>
+          </>
+        )}
+      </Breadcrumb>
+    );
+    const items = Array.from(container.querySelectorAll('li'));
+    expect(items.map(li => li.textContent)).toEqual(['Home', 'Org', 'Docs', 'Project', 'Settings']);
+    expect(items.map(li => li.querySelector('.vane-breadcrumb-separator') !== null))
+      .toEqual([false, true, true, true, true]);
+    // only the last item of the trail is the current page
+    const current = container.querySelectorAll('[aria-current="page"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Settings');
+  });
+
+  it('should let an item in a Fragment set the current page for the whole trail', () => {
+    const { container } = renderUi(
+      <Breadcrumb>
+        <BreadcrumbItem href="/">Home</BreadcrumbItem>
+        <>
+          <BreadcrumbItem href="/docs" current>Docs</BreadcrumbItem>
+          <BreadcrumbItem href="/docs/button">Button</BreadcrumbItem>
+        </>
+      </Breadcrumb>
+    );
+    const current = container.querySelectorAll('[aria-current="page"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Docs');
+  });
+
   it('should draw a custom separator', () => {
     const { container } = renderUi(
       <Breadcrumb separator="/">
