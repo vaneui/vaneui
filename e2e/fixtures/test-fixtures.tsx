@@ -3027,6 +3027,21 @@ export function TestHarness() {
             <Text wFull textEnd data-testid="rtl-text-end">End-aligned text</Text>
             <Text wFull textLeft data-testid="rtl-text-left">Left-aligned text</Text>
           </div>
+
+          {/* Direction-driven variables (NavLink indicator, Switch thumb travel) follow each
+              element's own direction: a dir="ltr" region inside an RTL page stays LTR. */}
+          <div data-testid="rtl-direction-vars">
+            <NavLink href="#ltr-rail" indicatorStart active data-testid="dir-ltr-nav">LTR rail</NavLink>
+            <Switch defaultChecked aria-label="LTR switch" data-testid="dir-ltr-switch" />
+            <div dir="rtl">
+              <NavLink href="#rtl-rail" indicatorStart active data-testid="dir-rtl-nav">RTL rail</NavLink>
+              <Switch defaultChecked aria-label="RTL switch" data-testid="dir-rtl-switch" />
+              <div dir="ltr">
+                <NavLink href="#island-rail" indicatorStart active data-testid="dir-island-nav">LTR island rail</NavLink>
+                <Switch defaultChecked aria-label="LTR island switch" data-testid="dir-island-switch" />
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* ── Dark portal: PORTALED floating content for the html-level dark

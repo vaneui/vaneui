@@ -327,7 +327,8 @@
         margin-inline-start: var(--switch-pad);
         --br: max(0px, var(--switch-br) - var(--switch-pad));
     }
-    [dir="rtl"] .vane-switch-thumb { --switch-travel: calc(var(--size) - var(--switch-w)); }
+    /* :dir() reads the element's own direction, so an LTR region inside an RTL page keeps the LTR travel. */
+    .vane-switch-thumb:dir(rtl) { --switch-travel: calc(var(--size) - var(--switch-w)); }
 
     /* Field: tighter than the layout gap curve, so label/control/help read as one unit. */
     .vane-field { --gap-unit: 1.5; }
@@ -689,8 +690,9 @@
        outrank this layer), and a bottom-* class means a bottom-sticky element, so it gets no top. */
     .sticky:where([data-vane-type]):not([class*="bottom-"]) { top: var(--sticky-top, 0px); }
 
-    /* NavLink indicators flip to the right edge in right-to-left text. */
-    [dir="rtl"] .vane-nav-link { --indicator-dir: -1; }
+    /* NavLink indicators flip to the right edge in right-to-left text. :dir() reads the link's own
+       direction, so a dir="ltr" region inside an RTL page keeps them on the left. */
+    .vane-nav-link:dir(rtl) { --indicator-dir: -1; }
 
     /* MenuLabel: compact non-interactive heading; vertical padding ramps 3/3.5/4/5/6px so sm doesn't collide with md. */
     .vane-menu-label { --lh: var(--lh-base); --py-unit: 1; --aspect-ratio: 2; --br-unit: 0.15; }
