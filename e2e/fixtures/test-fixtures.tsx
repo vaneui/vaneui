@@ -912,6 +912,7 @@ function SkeletonFixtures() {
         <Button skeleton data-testid="skeleton-button">Save</Button>
         <Text skeleton data-testid="skeleton-text">Loading text</Text>
         <Input skeleton aria-label="Name" endSection="kg" data-testid="skeleton-input" />
+        <Textarea skeleton aria-label="Bio" defaultValue="Some text" data-testid="skeleton-textarea" />
         <Switch skeleton aria-label="On" defaultChecked data-testid="skeleton-switch" />
         <Progress skeleton value={60} aria-label="Done" data-testid="skeleton-progress" />
         <Img skeleton src={AVATAR_PHOTO} alt="" aspectSquare className="w-16" data-testid="skeleton-img" />

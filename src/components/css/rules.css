@@ -1539,6 +1539,11 @@
     box-shadow: none;
 }
 
+/* A placeholder Textarea is a plain shape: no resize grip in its corner. */
+.vane-textarea:is([data-skeleton], [data-skeleton] *) {
+    resize: none;
+}
+
 /* What a box holds is hidden: the label and icon of a Button, the image or initials of an Avatar,
    the fill of a Progress, the drawing of an icon. An image is moved out of its own box. */
 :is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton, svg):is([data-skeleton], [data-skeleton] *) * {

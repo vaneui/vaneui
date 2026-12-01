@@ -142,6 +142,12 @@ test.describe('skeleton on single components', () => {
     expect(await getStyle(page.getByTestId('skeleton-progress').locator('> *').first(), 'visibility')).toBe('hidden');
   });
 
+  test('drops the resize grip of a Textarea', async ({ page }) => {
+    const textarea = page.getByTestId('skeleton-textarea');
+    expect(await getBg(textarea)).toBe(await decorationColor(textarea));
+    expect(await getStyle(textarea, 'resize')).toBe('none');
+  });
+
   test('moves the picture of an image out of its box', async ({ page }) => {
     const img = page.getByTestId('skeleton-img');
     const [x] = (await getStyle(img, 'object-position')).split(' ');
