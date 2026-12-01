@@ -1031,6 +1031,10 @@ function SkeletonFixtures() {
         <div data-theme="dark">
           {profile({ skeleton: true, testId: 'skeleton-dark' })}
         </div>
+        <Card filled skeleton data-testid="skeleton-filled" className="w-96">
+          <Title data-testid="skeleton-filled-title">Ada Lovelace</Title>
+          <Button data-testid="skeleton-filled-button">Follow</Button>
+        </Card>
       </Row>
       <Row flexWrap>
         <Button skeleton data-testid="skeleton-button">Save</Button>

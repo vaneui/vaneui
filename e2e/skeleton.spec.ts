@@ -32,6 +32,12 @@ const luminance = (page: Page, color: string) => page.evaluate((c) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }, color);
 
+/** WCAG contrast ratio of two resolved colors. */
+const contrast = async (page: Page, a: string, b: string) => {
+  const [la, lb] = [await luminance(page, a), await luminance(page, b)];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+};
+
 test.describe('skeleton on a container', () => {
   test('keeps the surface and border of the container', async ({ page }) => {
     const on = page.getByTestId('skeleton-card');
@@ -122,6 +128,26 @@ test.describe('skeleton on a container', () => {
     const dark = await decorationColor(page.getByTestId('skeleton-dark-title'));
     expect(await luminance(page, dark)).toBeLessThan(await luminance(page, light));
     expect(await getBg(page.getByTestId('skeleton-dark-button'))).toBe(dark);
+  });
+
+  test('tints the surface it sits on, so a raised dark Card shows its bars as clearly as the page', async ({ page }) => {
+    const card = page.getByTestId('skeleton-dark');
+    const fill = await decorationColor(page.getByTestId('skeleton-dark-title'));
+    const onCard = await contrast(page, fill, await getBg(card));
+    const onPage = await contrast(page, await decorationColor(page.getByTestId('skeleton-card-title')), await getBg(page.getByTestId('skeleton-card')));
+    expect(onCard).toBeGreaterThan(1.3);
+    expect(Math.abs(onCard - onPage)).toBeLessThan(0.25);
+  });
+
+  test('on a fill, draws the bars and boxes as a tint of the fill, not as light bars', async ({ page }) => {
+    const card = page.getByTestId('skeleton-filled');
+    const fill = await decorationColor(page.getByTestId('skeleton-filled-title'));
+    const ratio = await contrast(page, fill, await getBg(card));
+    expect(ratio).toBeGreaterThan(1.3);
+    expect(ratio).toBeLessThan(2.5);
+    expect(await getBg(page.getByTestId('skeleton-filled-button'))).toBe(fill);
+    // a light page keeps its fill
+    expect(await decorationColor(page.getByTestId('skeleton-card-title'))).not.toBe(fill);
   });
 
   test('keeps the surface of a nav item and draws its icon as a shape', async ({ page }) => {

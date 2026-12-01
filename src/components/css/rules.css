@@ -1609,8 +1609,24 @@
     initial-value: 1;
 }
 
+/* The fill is a tint of the surface the placeholder sits on: the nearest element that paints its
+   --bg-color (a Card, an Alert, a Section with an appearance, any fill), resolved there and
+   inherited, else the page. So a placeholder on a raised dark Card or on a fill shows against that
+   surface, not against the page color. A box is not a surface (it is the placeholder itself), and
+   ghost paints nothing. On a fill the tint is the fill's own text color, on any other surface the
+   secondary text color. */
+[data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
+    --vane-skeleton-surface: var(--bg-color);
+    --vane-skeleton-ink: var(--color-text-secondary);
+}
+
+[data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
+    --vane-skeleton-surface: var(--bg-color);
+    --vane-skeleton-ink: var(--text-color);
+}
+
 :is([data-skeleton], [data-skeleton] *) {
-    --vane-skeleton-fill: color-mix(in oklab, var(--skeleton-color, var(--color-text-secondary)) calc(var(--vane-skeleton-pulse) * 20%), var(--color-bg-primary));
+    --vane-skeleton-fill: color-mix(in oklab, var(--skeleton-color, var(--vane-skeleton-ink, var(--color-text-secondary))) calc(var(--vane-skeleton-pulse) * 20%), var(--vane-skeleton-surface, var(--color-bg-primary)));
     color: transparent;
     text-decoration: line-through solid var(--vane-skeleton-fill) 0.7em;
     text-shadow: none;
