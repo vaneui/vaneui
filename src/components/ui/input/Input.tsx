@@ -1,4 +1,4 @@
-import { forwardRef, useMemo, useRef } from 'react';
+import { forwardRef, useMemo, useRef, type CSSProperties } from 'react';
 import type { InputProps } from "./InputProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
@@ -8,7 +8,7 @@ import { defaultInputTheme } from "./defaultInputTheme";
 import { defaultInputErrorIconTheme } from "./defaultInputErrorIconTheme";
 import { defaultInputWrapperTheme } from "./defaultInputWrapperTheme";
 import { defaultInputSectionTheme } from "./defaultInputSectionTheme";
-import { hasSection, sectionKeysOf, splitWrapperProps, useSectionWidths } from "./fieldSections";
+import { hasSection, sectionKeysOf, splitWrapperProps, useSectionWidths, withSectionEstimates } from "./fieldSections";
 import type { InputWrapperProps } from "./InputWrapperProps";
 
 // The wrapper's state while the input is valid and has no section — a state key, not a visual
@@ -70,12 +70,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const { wrapperProps, fieldProps } = sectioned
       ? splitWrapperProps(props as unknown as Record<string, unknown>)
       : { wrapperProps: invalid ? {} : BOXLESS_WRAPPER, fieldProps: props };
+    // until the sections are measured (server markup), a text section reserves its estimated width
+    const wrapperStyle = sectioned
+      ? withSectionEstimates((wrapperProps as { style?: CSSProperties }).style, startSection, endSection)
+      : undefined;
 
     return (
       <ThemedComponent
         ref={wrapperRef}
         theme={wrapperTheme}
         {...wrapperProps}
+        {...(sectioned ? { style: wrapperStyle } : {})}
         data-start-section={hasStart ? '' : undefined}
         data-end-section={hasEnd ? '' : undefined}
       >

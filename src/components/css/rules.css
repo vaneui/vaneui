@@ -1440,23 +1440,25 @@
 
 /* SECTIONS — unlayered for the same reason. The field reserves the measured width of each
    section (--field-start-section / --field-end-section, set on the wrapper by the component)
-   plus one inset. Until it is measured (server markup) it reserves one icon. The section's own
-   outer inset is two thirds of --px, so an icon sits in a square as tall as the field. */
+   plus one inset. Until it is measured (server markup) a text section reserves the width the
+   component estimates from its length (--field-start-text / --field-end-text, one ch a character)
+   and any other section one icon. The section's own outer inset is two thirds of --px, so an icon
+   sits in a square as tall as the field. */
 :is(.vane-input-wrapper, .vane-select-wrapper)[data-start-section] > :is(.vane-input, .vane-select) {
-    padding-inline-start: calc(var(--field-start-section, calc(var(--icon-size) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    padding-inline-start: calc(var(--field-start-section, calc(var(--field-start-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
 }
 
 .vane-input-wrapper[data-end-section] > .vane-input {
-    padding-inline-end: calc(var(--field-end-section, calc(var(--icon-size) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    padding-inline-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
 }
 
 /* With an end section, the error icon sits just inside it and the field reserves both. */
 .vane-input-wrapper[data-end-section] > .vane-input[data-status="error"] {
-    padding-inline-end: calc(var(--field-end-section, calc(var(--icon-size) + var(--px) * 2 / 3)) + var(--icon-size) + var(--gap) + var(--px) * 2 / 3);
+    padding-inline-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--icon-size) + var(--gap) + var(--px) * 2 / 3);
 }
 
 .vane-input-wrapper[data-end-section] > .vane-input-error-icon {
-    inset-inline-end: calc(var(--field-end-section, calc(var(--icon-size) + var(--px) * 2 / 3)) + var(--gap) / 2);
+    inset-inline-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--gap) / 2);
 }
 
 /* Also unlayered: the chevron is a sibling, so the field's error state has to be

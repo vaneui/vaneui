@@ -87,11 +87,44 @@ export function hasSection(node: React.ReactNode): boolean {
 const START_VAR = '--field-start-section';
 const END_VAR = '--field-end-section';
 
+/** The custom properties a text section's estimated width goes in, until it is measured */
+const START_TEXT_VAR = '--field-start-text';
+const END_TEXT_VAR = '--field-end-text';
+
+/**
+ * The width of a text section's text before it is measured (server markup, until hydration):
+ * one `ch` per character, resolved in the field's font, so a prefix or unit like "https://"
+ * does not overprint the value. The stylesheet adds the section's inset. An icon or other
+ * element keeps the stylesheet's one-icon reservation. No var() in the value: a custom property
+ * resolves its var() references where it is declared, on the wrapper, not on the field.
+ */
+function estimateWidth(node: React.ReactNode): string | undefined {
+  if (typeof node !== 'string' && typeof node !== 'number') return undefined;
+  return `${String(node).length}ch`;
+}
+
+/** The wrapper's inline style with the estimated widths of its text sections; a measured width takes over */
+export function withSectionEstimates(
+  style: CSSProperties | undefined,
+  startSection: React.ReactNode,
+  endSection: React.ReactNode,
+): CSSProperties | undefined {
+  const start = estimateWidth(startSection);
+  const end = estimateWidth(endSection);
+  if (!start && !end) return style;
+  return {
+    ...(start ? { [START_TEXT_VAR]: start } : {}),
+    ...(end ? { [END_TEXT_VAR]: end } : {}),
+    ...style,
+  } as CSSProperties;
+}
+
 /**
  * Publishes each section's width on the wrapper, so the field reserves exactly that much
  * room for it: a prefix like "https://" is wider than an icon. Measured before paint and
- * again whenever a section resizes. Without a measurement (server markup, no
- * ResizeObserver) the stylesheet reserves one icon's width.
+ * again whenever a section resizes. Without a measurement (server markup, no ResizeObserver)
+ * a text section reserves its estimated width (withSectionEstimates) and any other section
+ * one icon's width (rules.css).
  */
 export function useSectionWidths(
   wrapperRef: React.RefObject<HTMLElement | null>,
