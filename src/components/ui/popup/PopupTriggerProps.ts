@@ -19,7 +19,7 @@ export interface PopupTriggerProps {
   triggerOnHover?: boolean;
   /** Open popup on focus (for inputs with autocomplete/suggestions) */
   triggerOnFocus?: boolean;
-  /** Delay before showing on hover in ms (default: 0) */
+  /** Delay before showing on hover in ms (default: 0). Keyboard focus (triggerOnHover or triggerOnFocus) shows the popup at once */
   openDelay?: number;
   /** Delay before hiding on hover in ms (default: 150) */
   closeDelay?: number;

@@ -21,6 +21,14 @@ export function PopupTrigger({
   popupId: popupIdProp,
   disabled = false,
 }: PopupTriggerProps) {
+  const popupRole = popupProps?.role || 'dialog';
+  // tooltip semantics differ from disclosure semantics: the trigger is
+  // DESCRIBED BY the tooltip, and aria-haspopup/aria-expanded do not apply
+  // (haspopup has no "tooltip" value). aria-controls/aria-describedby are
+  // emitted only while the popup is open — the popup unmounts when closed, so
+  // referencing its id while closed would be a dangling IDREF (worse than
+  // absent). aria-haspopup + aria-expanded already advertise the relationship.
+  const isTooltip = popupRole === 'tooltip';
   const isHover = triggerOnHover ?? false;
   const isFocus = triggerOnFocus ?? false;
   const useClick = triggerOnClick ?? (!isHover && !isFocus);
@@ -115,10 +123,33 @@ export function PopupTrigger({
     handleClose();
   }, [handleClose]);
 
-  const handleTriggerFocus = useCallback(() => {
+  // A tap fires the compatibility mouse events and focuses the trigger, so it opened a tooltip that
+  // then stayed open until the next tap elsewhere. A tooltip is for hover and keyboard focus: the
+  // pointer type of the last press or entry tells a tap from a mouse, and blur clears it.
+  const touchRef = useRef(false);
+  const notePointerType = useCallback((e: React.PointerEvent) => {
+    touchRef.current = e.pointerType === 'touch';
+  }, []);
+  const ignoresTouch = isTooltip;
+
+  const handleTriggerFocus = useCallback((e: React.FocusEvent) => {
     if (suppressOpenRef.current) { suppressOpenRef.current = false; return; }
-    handleOpen();
-  }, [handleOpen]);
+    if (ignoresTouch && touchRef.current) return;
+    // Keyboard focus shows the popup at once: the delay is for a pointer passing over, and a
+    // screen reader reads a tooltip's description as focus lands, which a delay would miss.
+    let keyboardFocus = false;
+    try {
+      keyboardFocus = (e.currentTarget as Element).matches(':focus-visible');
+    } catch {
+      // an engine without :focus-visible keeps the delay
+    }
+    if (keyboardFocus) {
+      clearTimers();
+      setOpen(true);
+    } else {
+      handleOpen();
+    }
+  }, [handleOpen, clearTimers, setOpen, ignoresTouch]);
 
   const triggerHandlers: Record<string, React.EventHandler<React.SyntheticEvent>> = {};
 
@@ -136,24 +167,25 @@ export function PopupTrigger({
       triggerHandlers.onClick = compose('onClick', () => handleToggle());
     }
     if (isHover) {
-      triggerHandlers.onMouseEnter = compose('onMouseEnter', () => handleOpen());
+      triggerHandlers.onMouseEnter = compose('onMouseEnter', () => {
+        if (!(ignoresTouch && touchRef.current)) handleOpen();
+      });
       triggerHandlers.onMouseLeave = compose('onMouseLeave', () => handleClose());
     }
     // keyboard focus opens in hover mode too; blur uses the focus-group check
     if (isHover || isFocus) {
-      triggerHandlers.onFocus = compose('onFocus', () => handleTriggerFocus());
-      triggerHandlers.onBlur = compose('onBlur', (e) => handleFocusOut(e as React.FocusEvent));
+      triggerHandlers.onFocus = compose('onFocus', (e) => handleTriggerFocus(e as React.FocusEvent));
+      triggerHandlers.onBlur = compose('onBlur', (e) => {
+        touchRef.current = false;
+        handleFocusOut(e as React.FocusEvent);
+      });
+      if (ignoresTouch) {
+        triggerHandlers.onPointerEnter = compose('onPointerEnter', (e) => notePointerType(e as React.PointerEvent));
+        triggerHandlers.onPointerDown = compose('onPointerDown', (e) => notePointerType(e as React.PointerEvent));
+      }
     }
   }
 
-  const popupRole = popupProps?.role || 'dialog';
-  // tooltip semantics differ from disclosure semantics: the trigger is
-  // DESCRIBED BY the tooltip, and aria-haspopup/aria-expanded do not apply
-  // (haspopup has no "tooltip" value). aria-controls/aria-describedby are
-  // emitted only while the popup is open — the popup unmounts when closed, so
-  // referencing its id while closed would be a dangling IDREF (worse than
-  // absent). aria-haspopup + aria-expanded already advertise the relationship.
-  const isTooltip = popupRole === 'tooltip';
 
   // aria-haspopup / aria-expanded are only valid on button-like roles, not on a
   // plain <input> textbox or generic div/span (axe aria-allowed-attr). When the
