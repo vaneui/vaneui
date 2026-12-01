@@ -1121,6 +1121,20 @@ function SegmentedControlFixtures() {
         <SegmentedControlItem value="b">Week</SegmentedControlItem>
       </SegmentedControl>
 
+      <Field lg label="View" error="Pick a view" readOnly data-testid="seg-field">
+        <SegmentedControl defaultValue="list" data-testid="seg-field-control">
+          <SegmentedControlItem value="list" data-testid="seg-field-list">List</SegmentedControlItem>
+          <SegmentedControlItem value="grid" data-testid="seg-field-grid">Grid</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+      <Field lg label="View" data-testid="seg-field-plain">
+        <SegmentedControl defaultValue="list" data-testid="seg-field-plain-control">
+          <SegmentedControlItem value="list">List</SegmentedControlItem>
+          <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+      <Button lg data-testid="seg-field-button">Button lg</Button>
+
       <div data-theme="dark" data-testid="seg-dark-box">
         <Card data-testid="seg-dark-card">
           <SegmentedControl aria-label="Dark" defaultValue="a" data-testid="seg-dark">

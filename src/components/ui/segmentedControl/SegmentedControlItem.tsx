@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, type ChangeEvent } from 'react';
+import { forwardRef, useCallback, type ChangeEvent, type MouseEvent } from 'react';
 import type { SegmentedControlItemProps } from "./SegmentedControlItemProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
@@ -20,7 +20,7 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
     const itemTheme = theme?.segmentedControl?.item ?? defaultSegmentedControlItemTheme;
     const group = useSegmentedControlContext();
     const {
-      value, disabled: ownDisabled, checked, defaultChecked, name, required, onChange,
+      value, disabled: ownDisabled, checked, defaultChecked, name, required, onChange, onClick,
       className, style, tag, children, ...other
     } = props;
 
@@ -41,9 +41,12 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
     const disabled = ownDisabled ?? group?.disabled;
     // the segment shows the disabled state; the radio carries the native attribute
     themeProps.disabled = disabled;
-    // the segment's default pointer would outrank the disabled cursor
-    if (disabled && !pickFirstTruthyKeyByCategory(themeProps, {}, 'cursor')) {
-      themeProps.cursorNotAllowed = true;
+    // a read-only Field around the control keeps the selection (rules.css dims the control)
+    const readOnly = !!group?.readOnly;
+    // the segment's default pointer would outrank the disabled or read-only cursor
+    if (!pickFirstTruthyKeyByCategory(themeProps, {}, 'cursor')) {
+      if (disabled) themeProps.cursorNotAllowed = true;
+      else if (readOnly) themeProps.cursorDefault = true;
     }
     themeProps.style = style;
     const groupOnChange = group?.onChange;
@@ -51,6 +54,11 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
       onChange?.(event);
       groupOnChange?.(event);
     }, [onChange, groupOnChange]);
+    // a radio has no native read-only state: cancel the click, which the arrow keys send too
+    const handleClick = useCallback((event: MouseEvent<HTMLInputElement>) => {
+      if (readOnly) event.preventDefault();
+      onClick?.(event);
+    }, [readOnly, onClick]);
 
     // a control `value` makes every segment controlled; `defaultValue` only seeds an uncontrolled one
     const resolvedChecked = checked ?? (group?.value !== undefined ? group.value === value : undefined);
@@ -69,8 +77,12 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
           checked={resolvedChecked}
           defaultChecked={resolvedDefaultChecked}
           disabled={disabled}
+          // inert on a radio, but it tells React the controlled radio has no onChange on purpose
+          readOnly={readOnly || undefined}
           required={required ?? group?.required}
-          onChange={onChange || groupOnChange ? handleChange : undefined}
+          // read-only reports no change: React builds onChange from the click before it is cancelled
+          onChange={!readOnly && (onChange || groupOnChange) ? handleChange : undefined}
+          onClick={readOnly || onClick ? handleClick : undefined}
           {...inputProps}
         />
         {wrapTextRuns(children)}

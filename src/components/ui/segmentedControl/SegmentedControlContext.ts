@@ -12,6 +12,8 @@ export interface SegmentedControlContextValue {
   onChange?: ChangeEventHandler<HTMLInputElement>;
   /** Set on the control or by an enclosing Field; a segment's own `disabled` wins */
   disabled?: boolean;
+  /** Set by an enclosing read-only Field: the selection stays as it is */
+  readOnly?: boolean;
   required?: boolean;
   /** The size, appearance, variant and shape the segments follow, by category; a segment's own prop wins */
   itemKeys: Readonly<Record<string, string>>;

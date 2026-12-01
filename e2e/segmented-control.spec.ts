@@ -195,6 +195,40 @@ test.describe('SegmentedControl colors', () => {
   });
 });
 
+test.describe('SegmentedControl in a Field', () => {
+  test('takes the size of the Field', async ({ page }) => {
+    const control = page.getByTestId('seg-field-plain-control');
+    await expect(control).toHaveAttribute('data-size', 'lg');
+    expect(Math.abs((await box(control)).height - (await box(page.getByTestId('seg-field-button'))).height)).toBeLessThan(0.5);
+  });
+
+  test('is named by the label, with no for that points at nothing', async ({ page }) => {
+    const label = page.getByTestId('seg-field').locator(':scope > label');
+    expect(await label.getAttribute('for')).toBeNull();
+    await expect(page.getByTestId('seg-field-control')).toHaveAccessibleName('View');
+  });
+
+  test('rings the track and marks it invalid with the Field error', async ({ page }) => {
+    const control = page.getByTestId('seg-field-control');
+    await expect(control).toHaveAttribute('aria-invalid', 'true');
+    expect(await getStyle(control, 'box-shadow')).not.toBe('none');
+    expect(await getStyle(page.getByTestId('seg-field-plain-control'), 'box-shadow')).toBe('none');
+  });
+
+  test('keeps its selection in a read-only Field, by pointer and by keyboard', async ({ page }) => {
+    const control = page.getByTestId('seg-field-control');
+    await expect(control).toHaveAttribute('aria-readonly', 'true');
+    expect(await px(control, 'opacity')).toBeLessThan(1);
+    expect(await getStyle(segment(page, 'seg-field-grid'), 'cursor')).toBe('default');
+    await segment(page, 'seg-field-grid').click();
+    await expect(page.getByTestId('seg-field-list')).toBeChecked();
+    await page.getByTestId('seg-field-list').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('seg-field-list')).toBeChecked();
+    await expect(page.getByTestId('seg-field-grid')).not.toBeChecked();
+  });
+});
+
 test.describe('SegmentedControl behavior', () => {
   test('selects a segment on a click anywhere on it', async ({ page }) => {
     const open = segment(page, 'seg-default-open');

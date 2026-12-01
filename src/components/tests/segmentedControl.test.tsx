@@ -215,6 +215,107 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: 'Day' })).not.toHaveAttribute('id');
   });
 
+  it('should take the size of a Field, for the track and its segments', () => {
+    renderUi(
+      <Field lg label="View">
+        <SegmentedControl defaultValue="day">
+          <SegmentedControlItem value="day">Day</SegmentedControlItem>
+          <SegmentedControlItem value="week" xs>Week</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('data-size', 'lg');
+    expect(segment('Day')).toHaveAttribute('data-size', 'lg');
+    // a segment's own size still wins
+    expect(segment('Week')).toHaveAttribute('data-size', 'xs');
+  });
+
+  it('should keep its own size inside a Field', () => {
+    renderUi(
+      <Field lg label="View">
+        <SegmentedControl sm defaultValue="day">
+          <SegmentedControlItem value="day">Day</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('data-size', 'sm');
+    expect(segment('Day')).toHaveAttribute('data-size', 'sm');
+  });
+
+  it('should be named by the Field label by reference, with no for that points at nothing', () => {
+    const { container } = renderUi(
+      <Field label="View">
+        <SegmentedControl defaultValue="day">
+          <SegmentedControlItem value="day">Day</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+    );
+    const label = container.querySelector('label[id$="-label"]') as HTMLLabelElement;
+    expect(label).not.toHaveAttribute('for');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-labelledby', label.id);
+  });
+
+  it('should mark the group invalid with the Field error', () => {
+    renderUi(
+      <Field label="View" error="Pick a view">
+        <SegmentedControl defaultValue="day">
+          <SegmentedControlItem value="day">Day</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+    );
+    const group = screen.getByRole('radiogroup', { name: 'View' });
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(group).toHaveAccessibleDescription('Pick a view');
+  });
+
+  it('should keep the selection in a read-only Field and report no change', () => {
+    const onChange = jest.fn();
+    renderUi(
+      <Field label="View" readOnly>
+        <SegmentedControl onChange={onChange}>
+          <SegmentedControlItem value="day">Day</SegmentedControlItem>
+          <SegmentedControlItem value="week">Week</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-readonly', 'true');
+    expect(segment('Week')).toHaveClass('cursor-default');
+    // jsdom puts back a cancelled click only when no radio was checked (the browser test covers the rest)
+    fireEvent.click(screen.getByRole('radio', { name: 'Week' }));
+    expect(screen.getByRole('radio', { name: 'Week' })).not.toBeChecked();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('should keep a controlled selection in a read-only Field', () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      renderUi(
+        <Field label="View" readOnly>
+          <SegmentedControl value="day">
+            <SegmentedControlItem value="day">Day</SegmentedControlItem>
+            <SegmentedControlItem value="week">Week</SegmentedControlItem>
+          </SegmentedControl>
+        </Field>
+      );
+      fireEvent.click(screen.getByRole('radio', { name: 'Week' }));
+      expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
+      // a controlled radio with no onChange is read-only on purpose here, which React is told
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
+  it('should leave the state alone outside a read-only or invalid Field', () => {
+    renderUi(statuses());
+    const group = screen.getByRole('radiogroup');
+    expect(group).not.toHaveAttribute('aria-readonly');
+    expect(group).not.toHaveAttribute('aria-invalid');
+    expect(screen.getAllByRole('radio').some(radio => radio.hasAttribute('readonly'))).toBe(false);
+    fireEvent.click(screen.getByRole('radio', { name: 'Open' }));
+    expect(screen.getByRole('radio', { name: 'Open' })).toBeChecked();
+  });
+
   it('should put the text of a segment in a text run, next to an icon', () => {
     renderUi(
       <SegmentedControl aria-label="Layout">

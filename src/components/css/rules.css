@@ -1086,6 +1086,11 @@
     .vane-segmented-control-item:not([data-variant="ghost"]):has(> .vane-segmented-control-input:checked) {
         box-shadow: var(--shadow-base), inset 0 0 0 1px var(--border-color);
     }
+    /* In a read-only Field the control is dimmed like a read-only field and a segment does not
+       react to the pointer; with the Field's error the track takes the danger ring of a field. */
+    .vane-segmented-control[aria-readonly="true"] { opacity: 0.7; }
+    .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--color-text-secondary); }
+    .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--color-text-danger); }
     /* The focus ring hugs the segment, so it stays inside the track */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:focus-visible) {
         outline: 2px solid var(--focus-color);

@@ -5,6 +5,7 @@ import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory, collectTruthyKeysByCategory, MULTI_VALUE_CATEGORIES, resetConflictKey } from "../../utils/componentUtils";
 import { ComponentKeys } from "../props";
 import { LabelSizeContext } from "../label/LabelSizeContext";
+import { SegmentedControl } from "../segmentedControl/SegmentedControl";
 import { FieldControlContext } from "./FieldContext";
 import { FIELD_CATEGORIES } from "./FieldCategories";
 import { resolveControl, FIELD_CONTROLS } from "./fieldControls";
@@ -23,6 +24,8 @@ const LAYOUT_KEYS = new Set<string>(
     .filter(k => !SURFACE_KEYS.has(k) && !CONTROL_KEYS.has(k))
 );
 const CONTROL_COMPONENTS = new Set<unknown>(Object.values(FIELD_CONTROLS).map(d => d.Component));
+// Children that are a group of radios: not labelable, so the label names them by reference
+const GROUP_COMPONENTS = new Set<unknown>([FIELD_CONTROLS.radiogroup.Component, SegmentedControl]);
 // A text field's value takes the alignment (an amount aligned right): a form control does not
 // inherit text-align, so on the wrapper it changed nothing. Toggles and radios keep it on the
 // wrapper, where it aligns their label text.
@@ -220,10 +223,11 @@ export const Field = forwardRef<FieldElement, FieldProps>(
     const authorDirection = pickFirstTruthyKeyByCategory(rest as Record<string, unknown>, {}, 'flexDirection');
     const inline = control?.descriptor.layout === 'inline' && !authorDirection;
 
-    // a radiogroup (self-rendered or child) never claims controlId; aria-labelledby covers it
+    // a radiogroup (self-rendered, or a child RadioGroup or SegmentedControl) never claims
+    // controlId; aria-labelledby covers it
     const isRadioGroup = control
       ? control.key === 'radiogroup'
-      : Children.toArray(children).some(c => isValidElement(c) && c.type === FIELD_CONTROLS.radiogroup.Component);
+      : Children.toArray(children).some(c => isValidElement(c) && GROUP_COMPONENTS.has(c.type));
     const labelElement = hasLabel && (
       <ThemedComponent
         theme={labelTheme}

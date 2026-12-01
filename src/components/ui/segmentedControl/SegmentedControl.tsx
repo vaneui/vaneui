@@ -4,6 +4,7 @@ import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { FieldControlContext, useFieldGroupProps } from "../field/FieldContext";
+import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { SegmentedControlContext } from "./SegmentedControlContext";
 import { defaultSegmentedControlTheme } from "./defaultSegmentedControlTheme";
 import { segmentedControlDefaults } from "./segmentedControlDefaults";
@@ -18,10 +19,20 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
     const props = useFieldGroupProps(rawProps);
     const field = useContext(FieldControlContext);
     const theme = useTheme();
-    const mainTheme = theme?.segmentedControl?.main ?? defaultSegmentedControlTheme;
+    const mainThemeBase = theme?.segmentedControl?.main ?? defaultSegmentedControlTheme;
+    // inside a Field (or a Label) the enclosing size becomes the control's size default, and with
+    // it the segments'; an explicit size prop still wins
+    const labelSize = useLabelSizeContext();
+    const mainTheme = useMemo(
+      () => withLabelSizeDefault(mainThemeBase, labelSize),
+      [mainThemeBase, labelSize]
+    );
     const { name, value, defaultValue, onChange, disabled: ownDisabled, required: ownRequired, ...rest } = props;
     const disabled = ownDisabled ?? field?.disabled;
     const required = ownRequired ?? field?.required;
+    // a Field's readOnly keeps the selection, and its error marks the group invalid
+    const readOnly = field?.readOnly || undefined;
+    const invalid = field?.invalid || undefined;
     // radios are only mutually exclusive when they share a name
     const generatedName = useId();
 
@@ -44,11 +55,12 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
       defaultValue,
       onChange,
       disabled,
+      readOnly,
       required,
       itemKeys: Object.fromEntries(
         itemKeySignature ? itemKeySignature.split(' ').map(entry => entry.split(':')) : []
       ) as Record<string, string>,
-    }), [name, generatedName, value, defaultValue, onChange, disabled, required, itemKeySignature]);
+    }), [name, generatedName, value, defaultValue, onChange, disabled, readOnly, required, itemKeySignature]);
 
     return (
       <SegmentedControlContext.Provider value={group}>
@@ -58,7 +70,11 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
             theme={mainTheme}
             role="radiogroup"
             aria-disabled={disabled || undefined}
+            // radiogroup supports these states in ARIA 1.2; rules.css dims a read-only control and
+            // rings an invalid one
+            aria-readonly={readOnly}
             aria-required={required || undefined}
+            aria-invalid={invalid}
             {...rest}
           />
         </FieldControlContext.Provider>
