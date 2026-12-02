@@ -18,6 +18,8 @@ const RESOLVES_WITHOUT_VARIANT = new Set([
   'link',
   // the track stays neutral; its progress.fill sub-theme (filled by default) carries the colour
   'progress',
+  // a trail paints no surface: .vane-breadcrumb takes the outline mapping in rules.css directly
+  'breadcrumb',
 ]);
 
 function defaultsFor(key: string): Record<string, unknown> | null {

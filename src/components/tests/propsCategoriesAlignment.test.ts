@@ -32,6 +32,7 @@ import type { InputProps, InputSectionProps } from '../ui/input';
 import type { TextareaProps } from '../ui/textarea';
 import type { AvatarProps, AvatarGroupProps } from '../ui/avatar';
 import type { BreadcrumbProps, BreadcrumbItemProps, BreadcrumbListProps, BreadcrumbSeparatorProps } from '../ui/breadcrumb';
+import type { DeprecatedBreadcrumbVariantProps } from '../ui/breadcrumb/BreadcrumbProps';
 import { INPUT_SECTION_CATEGORIES } from '../ui/input/InputSectionCategories';
 import { TEXTAREA_CATEGORIES } from '../ui/textarea/TextareaCategories';
 import { AVATAR_CATEGORIES } from '../ui/avatar/AvatarCategories';
@@ -200,7 +201,8 @@ const reverseAssertions: true[] = [
   true as AssertNoExtraCategoryFlags<AvatarProps, typeof AVATAR_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AvatarGroupProps, typeof AVATAR_GROUP_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<SkeletonProps, typeof SKELETON_CATEGORIES>,
-  true as AssertNoExtraCategoryFlags<BreadcrumbProps, typeof BREADCRUMB_CATEGORIES>,
+  // filled, outline and ghost stay on BreadcrumbProps as deprecated, ignored props until the next major
+  true as AssertNoExtraCategoryFlags<Omit<BreadcrumbProps, keyof DeprecatedBreadcrumbVariantProps>, typeof BREADCRUMB_CATEGORIES>,
 ];
 
 describe('Props/Categories alignment', () => {

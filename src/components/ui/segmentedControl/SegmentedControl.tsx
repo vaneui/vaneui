@@ -27,12 +27,13 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
       () => withLabelSizeDefault(mainThemeBase, labelSize),
       [mainThemeBase, labelSize]
     );
-    const { name, value, defaultValue, onChange, disabled: ownDisabled, required: ownRequired, ...rest } = props;
+    const { name, value, defaultValue, onChange, disabled: ownDisabled, readOnly: ownReadOnly, required: ownRequired, invalid: ownInvalid, ...rest } = props;
     const disabled = ownDisabled ?? field?.disabled;
     const required = ownRequired ?? field?.required;
-    // a Field's readOnly keeps the selection, and its error marks the group invalid
-    const readOnly = field?.readOnly || undefined;
-    const invalid = field?.invalid || undefined;
+    // readOnly keeps the selection, and invalid (or a Field's error) marks the group invalid; the
+    // control's own props win over the Field's
+    const readOnly = (ownReadOnly ?? field?.readOnly) || undefined;
+    const invalid = (ownInvalid ?? field?.invalid) || undefined;
     // radios are only mutually exclusive when they share a name
     const generatedName = useId();
 

@@ -306,6 +306,45 @@ describe('SegmentedControl', () => {
     }
   });
 
+  it('should take readOnly and invalid as its own props', () => {
+    const onChange = jest.fn();
+    renderUi(statuses({ readOnly: true, invalid: true, onChange }));
+    const group = screen.getByRole('radiogroup');
+    expect(group).toHaveAttribute('aria-readonly', 'true');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(group).not.toHaveAttribute('readonly');
+    expect(group).not.toHaveAttribute('invalid');
+    expect(segment('Open')).toHaveClass('cursor-default');
+    fireEvent.click(screen.getByRole('radio', { name: 'Open' }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('should let its own readOnly and invalid win over the Field', () => {
+    renderUi(
+      <Field label="View" readOnly error="Pick a view">
+        <SegmentedControl readOnly={false} invalid={false} defaultValue="day">
+          <SegmentedControlItem value="day">Day</SegmentedControlItem>
+          <SegmentedControlItem value="week">Week</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+    );
+    const group = screen.getByRole('radiogroup', { name: 'View' });
+    expect(group).not.toHaveAttribute('aria-readonly');
+    expect(group).not.toHaveAttribute('aria-invalid');
+    fireEvent.click(screen.getByRole('radio', { name: 'Week' }));
+    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked();
+  });
+
+  it('should be as wide as its segments unless wFull is set', () => {
+    const { unmount } = renderUi(statuses());
+    expect(screen.getByRole('radiogroup')).toHaveClass('w-fit');
+    expect(screen.getByRole('radiogroup')).not.toHaveClass('w-full');
+    unmount();
+    renderUi(statuses({ wFull: true }));
+    expect(screen.getByRole('radiogroup')).toHaveClass('w-full');
+    expect(screen.getByRole('radiogroup')).not.toHaveClass('w-fit');
+  });
+
   it('should leave the state alone outside a read-only or invalid Field', () => {
     renderUi(statuses());
     const group = screen.getByRole('radiogroup');

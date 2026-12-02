@@ -260,7 +260,7 @@ test.describe('Breadcrumb, Table header cells and NavLink on a fill', () => {
     });
   }
 
-  test('a Breadcrumb\'s own filled or ghost variant keeps the outline text colors', async ({ page }) => {
+  test('a Breadcrumb ignores the deprecated filled and ghost props and keeps its text colors', async ({ page }) => {
     const outlineLink = await getColor(page.locator('[data-testid="bc-own-outline-link"]'));
     const outlineCurrent = await getColor(page.locator('[data-testid="bc-own-outline-current"]'));
     // the trail is muted, the current page in the strong color

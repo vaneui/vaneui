@@ -111,6 +111,22 @@ function isAtStop(active: Element | null, stop: HTMLElement, container: HTMLElem
   return !!group && group.includes(active as HTMLInputElement);
 }
 
+/**
+ * Focus the first or the last place Tab stops on in `container`, else the container itself. A focus
+ * guard calls it: an invisible stop just outside the dialog that focus reaches only when it left the
+ * dialog where the keydown handler cannot see the Tab key (from inside an iframe).
+ */
+export function focusEdgeStop(container: HTMLElement, edge: 'first' | 'last'): void {
+  const stops = getTabStops(container);
+  const target = edge === 'first' ? stops[0] : stops[stops.length - 1];
+  if (target) {
+    target.focus();
+  } else {
+    container.setAttribute('tabindex', '-1');
+    container.focus();
+  }
+}
+
 export interface FocusTrapOptions {
   returnFocus?: boolean;
   initialFocus?: RefObject<HTMLElement | null>;

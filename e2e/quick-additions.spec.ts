@@ -163,6 +163,26 @@ test.describe('Breadcrumb', () => {
     expect(await getColor(page.getByTestId('breadcrumb-current')))
       .not.toBe(await getColor(page.getByTestId('breadcrumb-link')));
   });
+
+  test('wraps a long item inside a narrow Card and keeps short items whole', async ({ page }) => {
+    const card = page.getByTestId('breadcrumb-long-box');
+    const scroll = await card.evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(scroll.scroll).toBeLessThanOrEqual(scroll.client);
+    const inner = await card.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return { left: r.left + parseFloat(s.paddingLeft), right: r.right - parseFloat(s.paddingRight) };
+    });
+    const first = await box(page.getByTestId('breadcrumb-long-first'));
+    const second = await box(page.getByTestId('breadcrumb-long-second'));
+    const last = await box(page.getByTestId('breadcrumb-long-last'));
+    expect(last.x).toBeGreaterThanOrEqual(inner.left - 0.5);
+    expect(last.x + last.width).toBeLessThanOrEqual(inner.right + 0.5);
+    // the long item takes two lines or more; the short ones one line each, side by side
+    expect(last.height).toBeGreaterThan(first.height * 1.5);
+    expect(second.height).toBeCloseTo(first.height, 0);
+    expect(Math.abs(second.y - first.y)).toBeLessThan(1);
+  });
 });
 
 test.describe('Input and Select sections', () => {
@@ -319,6 +339,25 @@ test.describe('Table striped and hoverable', () => {
     const filledHover = await rowTint(filledRow);
     expect(filledHover.step).toBeGreaterThanOrEqual(plainHover.step);
     expect(filledHover.contrast).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('a table that is not filled takes the stripe and hover steps of the fill it sits on', async ({ page }) => {
+    // a 4% tint of the white text on the danger Card stepped half as far as a plain stripe
+    const plainStripe = await rowTint(page.getByTestId('table-striped-row-2'));
+    const onFill = await rowTint(page.getByTestId('table-on-fill-row-2'));
+    expect(onFill.step).toBeGreaterThanOrEqual(plainStripe.step);
+    expect(onFill.contrast).toBeGreaterThanOrEqual(4.5);
+    expect(await getBg(page.getByTestId('table-on-fill-row-2')))
+      .toBe(await getBg(page.getByTestId('table-striped-filled-row-2')));
+
+    const row = page.getByTestId('table-on-fill-row-3');
+    await row.hover();
+    const hover = await rowTint(row);
+    expect(hover.step).toBeGreaterThan(onFill.step);
+    expect(hover.contrast).toBeGreaterThanOrEqual(4.5);
+
+    // an outline Card inside the fill is a surface of its own: the plain tint again
+    expect(await getBg(page.getByTestId('table-in-outline-row-2'))).toMatch(/\/ 0\.04\)$/);
   });
 });
 

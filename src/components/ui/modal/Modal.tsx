@@ -6,7 +6,7 @@ import { ThemedComponent } from '../../themedComponent';
 import { defaultModalContentTheme } from './defaultModalContentTheme';
 import { defaultModalOverlayTheme } from './defaultModalOverlayTheme';
 import { useScrollLock } from '../../utils/scrollLock';
-import { useFocusTrap } from '../../utils/focusTrap';
+import { focusEdgeStop, useFocusTrap } from '../../utils/focusTrap';
 import { useInertBackground } from '../../utils/inertBackground';
 import { registerOverlay, getDescendantOverlays, getOutsidePressDismissals, findOverlayContaining } from '../../utils/overlayStack';
 import { useFocusedAtOpen } from '../../utils/focusedAtOpen';
@@ -273,6 +273,19 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       ? { '--transition-duration': `${transitionDuration}ms` } as React.CSSProperties
       : undefined;
 
+    // Tab pressed inside an iframe never reaches this document, so focus would leave the dialog from
+    // an iframe at either end. A guard on each side of the dialog takes it and sends it back: the
+    // guard after the dialog to its first stop, the one before it to its last.
+    const focusGuards = effectiveOpen && focusTrap && !isHidden;
+    const focusGuard = (edge: 'first' | 'last') => (
+      <span
+        tabIndex={0}
+        className="vane-focus-guard"
+        data-vane-focus-guard=""
+        onFocus={() => { if (contentRef.current) focusEdgeStop(contentRef.current, edge); }}
+      />
+    );
+
     const content = (
       <ThemedComponent
         ref={overlayRef}
@@ -288,6 +301,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           style: { ...cssVars, ...overlayStyle },
         }}
       >
+        {focusGuards && focusGuard('last')}
         <ThemedComponent
           ref={mergedRef}
           theme={theme?.modal.content ?? defaultModalContentTheme}
@@ -330,6 +344,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
             )}
           </ModalContext.Provider>
         </ThemedComponent>
+        {focusGuards && focusGuard('first')}
       </ThemedComponent>
     );
 

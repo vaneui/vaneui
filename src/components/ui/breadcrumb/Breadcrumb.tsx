@@ -21,7 +21,8 @@ const trailItems = (nodes: React.ReactNode, prefix = ''): { key: string; item: R
   });
 
 export const Breadcrumb = forwardRef<HTMLElement, BreadcrumbProps>(
-  function Breadcrumb({ separator, children, ...props }, ref) {
+  // filled, outline and ghost are deprecated and ignored: a trail has no variant
+  function Breadcrumb({ separator, children, filled: _filled, outline: _outline, ghost: _ghost, ...props }, ref) {
     const theme = useTheme();
     const mainTheme = theme?.breadcrumb?.main ?? defaultBreadcrumbTheme;
     const listTheme = theme?.breadcrumb?.list ?? defaultBreadcrumbListTheme;

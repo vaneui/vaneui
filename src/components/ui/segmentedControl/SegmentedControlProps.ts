@@ -45,6 +45,10 @@ export type SegmentedControlProps = BaseProps &
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
   /** Disables every segment; a segment's own `disabled` wins */
   disabled?: boolean;
+  /** Keeps the selection: the segments stay focusable, but a click or an arrow key changes nothing */
+  readOnly?: boolean;
   /** Requires a selection when the control is in a form */
   required?: boolean;
+  /** Marks the control invalid: a danger ring and `aria-invalid` */
+  invalid?: boolean;
 };

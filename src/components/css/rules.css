@@ -399,18 +399,20 @@
        (an appearance on Tr, a filled Td, a bg-* class) is a utility and wins. Hover comes last
        so a hovered stripe still changes. */
     .vane-table-striped > tbody > tr:nth-child(even) {
-        background-color: color-mix(in oklab, currentColor 4%, transparent);
+        background-color: var(--vane-table-stripe, color-mix(in oklab, currentColor 4%, transparent));
     }
     /* On a fill a tint of the text color hardly shows on a mid or saturated color (on a danger
        fill it stepped a sixth as far as a plain stripe), and a stronger one draws the row toward
        the text and lowers its contrast. There the rows take the fill's own hover step, and its
        pressed step under the pointer: the colors a filled Button takes, which keep the text
-       readable. The rows inherit them from the filled Table or Tbody. */
+       readable. The rows inherit them from the filled Table or Tbody, and a Table that is not
+       filled takes them from the fill it sits on (--vane-table-stripe and --vane-table-hover, set
+       on every surface with the placeholder colors below). */
     :is(.vane-table-striped[data-variant="filled"] > tbody, .vane-table-striped > tbody[data-variant="filled"]) > tr:nth-child(even) {
         background-color: var(--bg-hover-color);
     }
     .vane-table-hoverable > tbody > tr:hover {
-        background-color: color-mix(in oklab, currentColor 8%, transparent);
+        background-color: var(--vane-table-hover, color-mix(in oklab, currentColor 8%, transparent));
     }
     :is(.vane-table-hoverable[data-variant="filled"] > tbody, .vane-table-hoverable > tbody[data-variant="filled"]) > tr:hover {
         background-color: var(--bg-active-color);
@@ -1047,9 +1049,19 @@
     .vane-avatar-group.flex-col > .vane-avatar + .vane-avatar { margin-inline-start: 0; margin-block-start: calc(var(--size) * -0.25); }
     .vane-avatar-group.flex-col-reverse > .vane-avatar + .vane-avatar { margin-inline-start: 0; margin-block-end: calc(var(--size) * -0.25); }
 
+    /* The focus guards on each side of a Modal's dialog: stops that cannot be seen or clicked, which
+       send focus that left the dialog from inside an iframe back into it. */
+    .vane-focus-guard {
+        position: fixed; top: 0; left: 0; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+        overflow: hidden; clip-path: inset(50%); white-space: nowrap; opacity: 0; outline: none; pointer-events: none;
+    }
+
     /* Breadcrumb: a plain list (no markers or indent, also without a preflight), and a separator
        icon at the text size. */
     .vane-breadcrumb-list { list-style: none; margin: 0; padding: 0; }
+    /* A long item wraps onto more lines, between words and inside a word too long for the line,
+       so the trail stays inside a phone screen. Items still move to the next line whole first. */
+    .vane-breadcrumb-item { overflow-wrap: anywhere; }
     /* The text follows the size prop: 12/14/16/18/20px from xs to xl, 14px by default. */
     .vane-breadcrumb[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-breadcrumb[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
@@ -1276,7 +1288,9 @@
     }
     /* AXIS 2: VARIANT — maps --app-* palette to final consumer variables */
     /* A table row or section has no variant of its own (it follows its Table), so one that sets
-       an appearance and no variant paints it as outline, like the Table and its cells do. */
+       an appearance and no variant paints it as outline, like the Table and its cells do. A
+       Breadcrumb has no variant at all (it paints no surface) and takes these colors too. */
+    .vane-breadcrumb,
     :is(.vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-appearance]:not([data-variant]),
     .vane-table-cell:not([data-appearance]):not(.vane-table *),
     [data-variant="outline"] {
@@ -1324,12 +1338,6 @@
        surface — the Field itself or a Card/Row above it — they take that surface's text color. */
     [data-variant="filled"] :is(.vane-field-description, .vane-field-error) {
         --text-color: inherit;
-    }
-
-    /* A Breadcrumb paints no surface, so its own variant does not change its text: a filled or
-       ghost trail keeps the text color of its appearance, as outline does. */
-    .vane-breadcrumb[data-variant] {
-        --text-color: var(--app-text);
     }
 
     /* Muted typography and neutral ghost buttons on a fill take the nearest surface's text color,
@@ -1626,15 +1634,22 @@
    inherited, else the page. So a placeholder on a raised dark Card or on a fill shows against that
    surface, not against the page color. A box is not a surface (it is the placeholder itself), and
    ghost paints nothing. On a fill the tint is the fill's own text color, on any other surface the
-   secondary text color. */
+   secondary text color.
+   The same surfaces give the rows of a striped or hoverable Table their colors: on a fill its
+   hover and pressed steps (a tint hardly shows on a mid or saturated fill), on any other surface
+   none, so the rows take a tint of their text color. */
 [data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-skeleton-surface: var(--bg-color);
     --vane-skeleton-ink: var(--color-text-secondary);
+    --vane-table-stripe: initial;
+    --vane-table-hover: initial;
 }
 
 [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-skeleton-surface: var(--bg-color);
     --vane-skeleton-ink: var(--text-color);
+    --vane-table-stripe: var(--bg-hover-color);
+    --vane-table-hover: var(--bg-active-color);
 }
 
 :is([data-skeleton], [data-skeleton] *) {

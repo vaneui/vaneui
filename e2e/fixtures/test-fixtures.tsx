@@ -735,7 +735,7 @@ if (typeof customElements !== 'undefined' && !customElements.get('of-date-picker
   });
 }
 
-type TabTail = 'skeleton' | 'fieldset' | 'details' | 'editor' | 'shadow' | 'video';
+type TabTail = 'skeleton' | 'fieldset' | 'details' | 'editor' | 'shadow' | 'video' | 'iframe';
 
 function tabTail(tail: TabTail) {
   switch (tail) {
@@ -747,6 +747,7 @@ function tabTail(tail: TabTail) {
     );
     case 'shadow': return React.createElement('of-date-picker', { 'data-testid': 'of-tab-shadow' });
     case 'video': return <video controls width={200} height={60} data-testid="of-tab-video" />;
+    case 'iframe': return <iframe title="Preview" srcDoc="<button>Inside</button>" width={200} height={60} data-testid="of-tab-iframe" />;
   }
 }
 
@@ -776,8 +777,8 @@ function OverlayFocusFixtures() {
   return (
     <section data-testid="overlay-focus-section">
       {/* Tab stops: a dialog whose last content is a placeholder, a disabled fieldset, a closed
-          details element, an editing host, a control in a shadow root or a video. */}
-      {(['skeleton', 'fieldset', 'details', 'editor', 'shadow', 'video'] as const).map((t) => (
+          details element, an editing host, a control in a shadow root, a video or an iframe. */}
+      {(['skeleton', 'fieldset', 'details', 'editor', 'shadow', 'video', 'iframe'] as const).map((t) => (
         <button key={t} data-testid={`of-tab-open-${t}`} onClick={() => setTail(t)}>open {t} dialog</button>
       ))}
       <Modal open={tail !== null} onClose={() => setTail(null)} title="Comment" noAnimation data-testid="of-tab-modal">
@@ -1253,6 +1254,15 @@ function SegmentedControlFixtures() {
         </SegmentedControl>
       </div>
 
+      <div style={{ width: 420 }}>
+        <Col data-testid="seg-col">
+          <SegmentedControl aria-label="In a column" defaultValue="a" data-testid="seg-col-control">
+            <SegmentedControlItem value="a" data-testid="seg-col-a">Day</SegmentedControlItem>
+            <SegmentedControlItem value="b" data-testid="seg-col-b">Week</SegmentedControlItem>
+          </SegmentedControl>
+        </Col>
+      </div>
+
       <SegmentedControl aria-label="View" value={view} onChange={event => setView(event.target.value)} data-testid="seg-controlled">
         <SegmentedControlItem value="day" data-testid="seg-controlled-day">Day</SegmentedControlItem>
         <SegmentedControlItem value="week" data-testid="seg-controlled-week">Week</SegmentedControlItem>
@@ -1358,6 +1368,14 @@ function QuickAdditionsFixtures() {
         <BreadcrumbItem data-testid="breadcrumb-current">Button</BreadcrumbItem>
       </Breadcrumb>
 
+      <Card style={{ width: 320 }} data-testid="breadcrumb-long-box">
+        <Breadcrumb data-testid="breadcrumb-long">
+          <BreadcrumbItem href="#settings" data-testid="breadcrumb-long-first">Settings</BreadcrumbItem>
+          <BreadcrumbItem href="#security" data-testid="breadcrumb-long-second">Security</BreadcrumbItem>
+          <BreadcrumbItem data-testid="breadcrumb-long-last">Configuring single sign-on for your organization</BreadcrumbItem>
+        </Breadcrumb>
+      </Card>
+
       <Col itemsStart style={{ width: 320 }}>
         <Input aria-label="plain" data-testid="input-plain" />
         <Input aria-label="start icon" startSection={<StarIcon />} data-testid="input-start-icon" />
@@ -1393,6 +1411,25 @@ function QuickAdditionsFixtures() {
           <Tr data-testid="table-striped-filled-row-3"><Td>3</Td></Tr>
         </Tbody>
       </Table>
+
+      {/* A Table that is not filled, on a filled Card, and on an outline Card inside that fill */}
+      <Card danger filled data-testid="table-on-fill-card">
+        <Table striped hoverable data-testid="table-on-fill">
+          <Tbody>
+            <Tr data-testid="table-on-fill-row-1"><Td>1</Td></Tr>
+            <Tr data-testid="table-on-fill-row-2"><Td>2</Td></Tr>
+            <Tr data-testid="table-on-fill-row-3"><Td>3</Td></Tr>
+          </Tbody>
+        </Table>
+        <Card data-testid="table-in-outline-card">
+          <Table striped data-testid="table-in-outline">
+            <Tbody>
+              <Tr><Td>1</Td></Tr>
+              <Tr data-testid="table-in-outline-row-2"><Td>2</Td></Tr>
+            </Tbody>
+          </Table>
+        </Card>
+      </Card>
 
       <Row>
         <Badge success dot data-testid="badge-dot">Online</Badge>

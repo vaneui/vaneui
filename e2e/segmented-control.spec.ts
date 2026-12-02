@@ -103,6 +103,15 @@ test.describe('SegmentedControl size', () => {
     expect(Math.abs(total + 2 * inset - outer.width)).toBeLessThan(1);
   });
 
+  test('stays as wide as its segments in a column, which stretches its children', async ({ page }) => {
+    const control = await box(page.getByTestId('seg-col-control'));
+    expect(control.width).toBeLessThan((await box(page.getByTestId('seg-col'))).width / 2);
+    const inset = await px(page.getByTestId('seg-col-control'), 'padding-left');
+    let total = 0;
+    for (const id of ['seg-col-a', 'seg-col-b']) total += (await box(segment(page, id))).width;
+    expect(Math.abs(total + 2 * inset - control.width)).toBeLessThan(1);
+  });
+
   test('sizes an icon by the text of the segment', async ({ page }) => {
     const svg = segment(page, 'seg-icons-list').locator('svg');
     const rect = await box(svg);

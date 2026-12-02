@@ -47,6 +47,17 @@ test.describe('Modal Tab order', () => {
       await expect(close).toBeFocused();
     });
   }
+
+  test('takes focus back to Close when Tab leaves an iframe at the end of the dialog', async ({ page }) => {
+    await page.locator(T('of-tab-open-iframe')).click();
+    const dialog = page.locator(T('of-tab-modal'));
+    await waitForFocusIn(dialog);
+    const close = dialog.getByRole('button', { name: 'Close' });
+    // Tab pressed inside the iframe never reaches the page: the guard after the dialog takes it
+    await page.frameLocator(T('of-tab-iframe')).getByRole('button', { name: 'Inside' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+  });
 });
 
 test.describe('Modal first focus and focus return', () => {

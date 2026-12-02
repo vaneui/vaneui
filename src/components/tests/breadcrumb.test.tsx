@@ -154,7 +154,35 @@ describe('Breadcrumb', () => {
     expect(nav).toHaveAttribute('data-appearance', 'secondary');
     expect(nav).toHaveClass('text-(length:--fs)');
     const link = screen.getByRole('link', { name: 'Home' });
-    expect(link).toHaveClass('vane-breadcrumb-item', 'whitespace-nowrap', 'focus-visible:outline-2');
+    expect(link).toHaveClass('vane-breadcrumb-item', 'focus-visible:outline-2');
+  });
+
+  it('should let a long item wrap by default, and keep one on a line with whitespaceNowrap', () => {
+    renderUi(
+      <Breadcrumb>
+        <BreadcrumbItem href="/">Home</BreadcrumbItem>
+        <BreadcrumbItem whitespaceNowrap>Configuring single sign-on for your organization</BreadcrumbItem>
+      </Breadcrumb>
+    );
+    expect(screen.getByRole('link', { name: 'Home' }).className).not.toMatch(/whitespace-/);
+    expect(screen.getByText('Configuring single sign-on for your organization')).toHaveClass('whitespace-nowrap');
+  });
+
+  it('should have no variant, and ignore the deprecated filled, outline and ghost props', () => {
+    const { rerender } = renderUi(trail);
+    expect(screen.getByRole('navigation')).not.toHaveAttribute('data-variant');
+    for (const variant of ['filled', 'outline', 'ghost'] as const) {
+      rerender(
+        <ThemeProvider theme={defaultTheme}>
+          <Breadcrumb {...{ [variant]: true }} data-testid="trail">
+            <BreadcrumbItem href="/">Home</BreadcrumbItem>
+          </Breadcrumb>
+        </ThemeProvider>
+      );
+      const nav = screen.getByTestId('trail');
+      expect(nav).not.toHaveAttribute('data-variant');
+      expect(nav).not.toHaveAttribute(variant);
+    }
   });
 
   it('should take size and appearance props on the root', () => {
