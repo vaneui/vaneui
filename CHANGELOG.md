@@ -10,6 +10,129 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Fixed
+
+- `Modal`, `Popup`, `Menu`, `PopupTrigger`: Escape closed the top overlay during an IME composition,
+  or after a widget inside it had already handled the key with `preventDefault()`. Those presses are
+  now left alone.
+- `Modal`: a field with `autoFocus` lost focus to the first control a frame later, and closing
+  returned focus to that field instead of the button that opened the dialog. The field keeps focus
+  and the opener gets it back.
+- `Modal` and modal `Popup`: Tab wrapped at stops the browser skips (a `skeleton` placeholder, a
+  disabled fieldset, the content of a closed `details`), so focus left the dialog. An iframe, a
+  video with controls, an editing host or a control in an open shadow root was never a stop. The
+  trap now wraps at the real first and last stops and includes those.
+- `Modal`: a Modal opened from a button inside a `PopupTrigger` popup closed with the popup on the
+  first click inside the dialog. A press in the dialog now keeps both open, and Escape closes the
+  dialog first.
+- `Menu` and click `PopupTrigger`: closing moved focus back to the trigger even after an action had
+  moved it on purpose, such as a rename field a menu item showed. Focus now returns only when it was
+  still in the popup or went down with it.
+- `Menu`: a `skeleton` item took the first focus and stopped the arrow keys. The first focus and the
+  arrow keys now pass over placeholder items.
+- `Modal` and `Popup`: `skeleton` made the whole dialog inert, so it could not be focused or closed,
+  and the initial focus never ran once the content loaded. Now the dialog is marked `aria-busy`, its
+  body, footer and title are inert placeholders, the close button stays usable, and focus moves to
+  the initial target when `skeleton` turns off.
+- `Menu`, `PopupTrigger`, `Tooltip`: with an `id` on the Menu, in `popupProps` or on the Tooltip,
+  the popup took that id but the trigger's `aria-controls` / `aria-describedby` still pointed at the
+  generated one. They now follow the popup's id.
+- `Tooltip`: a tap on a touch screen opened the tooltip. A tap no longer does, and a hovering mouse
+  still does.
+- `Tooltip`: keyboard focus waited for the 300ms hover delay, so a screen reader read the trigger
+  without its description. Keyboard focus now shows it at once, and the delay stays for hover and
+  for focus from a pointer press.
+- `Modal`: an element registered with `useOverlayRegistration` or marked `data-vane-overlay`, or a
+  popup rendered in place inside the app root, kept the whole root usable behind an open Modal. Only
+  those elements and the path to them are spared now.
+- Docs: `clampHeight` was described as the only height cap. A Popup's content box is always capped
+  at 20rem; `clampHeight` adds the padding to that cap on a Popup and is the only cap on a Menu.
+- `Textarea`: `autosize` ignored `rows` wherever the browser supports `field-sizing`, so `<Textarea
+  autosize rows={4}>` started one line tall. An autosize box now starts at its `rows`, as tall as
+  the same box without `autosize`, and grows from there.
+- `Textarea`: in browsers without `field-sizing`, an `autosize` box kept its typed height after a
+  form reset, clipped its text when it got narrower, kept its hidden height when shown after
+  `display: none`, and scrolled the page while typing. It now fits its text again in all four cases
+  and leaves the scroll position alone.
+- `Textarea`: a skeleton Textarea still showed its resize grip on the placeholder shape. It is now a
+  plain shape.
+- `SegmentedControl`: in a `Field` it kept its own `sm` size, ignored the Field's `error` and
+  `readOnly`, and the Field's label had a `for` that pointed at nothing. It now takes the Field's
+  size, `error` (danger ring and `aria-invalid`) and `readOnly` (`aria-readonly`, selection kept by
+  pointer and keyboard), and the label names it through `aria-labelledby`.
+- `SegmentedControl`: the selected segment's text on an `outline` or `ghost` control fell below
+  4.5:1 for several appearances (as low as 3.3:1 for ghost tertiary). It is now drawn toward the
+  body text color and stays at 4.5:1 or more for every appearance in both schemes.
+- `Label`: a Label inside a `Field` stayed `sm`, so RadioGroup options written as `<Label
+  row><Radio/>…</Label>` (and a Label around a Checkbox) did not grow with an `lg` or `xl` Field. A
+  Label now takes the Field's size, and passes it to the control inside it.
+- `Input`, `Select`: section text such as "https://" or "kg" took its font family and weight from
+  around the field: medium inside a `Label`, serif on a serif page. A section now uses the field's
+  font family and weight.
+- `Input`, `Select`: in server-rendered markup, before hydration, a text section reserved one icon's
+  width and overprinted the value. The field now reserves an estimate from the text length until it
+  is measured.
+- `Label`: `srOnly` on a Label that wraps its control hid the control too. It now hides only the
+  label text; the control stays visible and keeps the text as its name.
+- `ThemeProvider` `extraClasses`: a class that overrides a padding, gap or font size of a responsive
+  component (`Section`, `Card`, `Stack`, `Container`, `Alert`, `Modal`, `Popup`, the titles) held
+  only from 1024px up, and the theme's tablet and mobile values came back below that. It now holds
+  at every width, like the same class given through `className`.
+- `Title`, `SectionTitle` and `PageTitle`: `truncate` wrapped the heading onto several lines instead
+  of ending it in an ellipsis, because the titles' balanced wrapping turned wrapping back on. They
+  now stay on one line.
+- `NavLink` `indicatorStart` and `indicatorBottom`, and the `Switch` thumb, took their direction
+  from any `dir="rtl"` ancestor. In a `dir="ltr"` region of a right-to-left page the rail sat on the
+  right and the checked thumb slid off the track. They now follow the element's own direction.
+- Server Components: the build marked the modules that render the Avatar fallback icon, the
+  Breadcrumb separator, the Checkbox marks, the Input error icon, the Radio dot and the Select
+  chevron as client code because they use JSX. So `defaultTheme` read in a Server Component held
+  client references for those parts. Only modules that import React itself are client modules now.
+- On a filled surface, three parts kept the muted text of a light surface, down to about 1.1:1
+  against the fill: the `Breadcrumb` trail, the header cells of a `Table` that is not filled itself,
+  and an outline or ghost `NavLink`. They now take the fill's text color. A `NavLink`'s hover and
+  active tints use the fill's own hover and pressed colors.
+- `Breadcrumb` with `filled` paints no surface, yet drew its links in fill text, near-white on a
+  light page (about 1.1:1). Its own variant no longer changes its text color; a Breadcrumb on a
+  filled surface still follows that fill.
+- `Card` and `Modal`: the smaller type inside them stopped one wrapper deep. A `Title` in a `Row`
+  and `Col` (an Avatar next to a name and role) or in a `Grid` was 24px, next to 18px titles in the
+  same Card. The smaller type now reaches through up to four nested `Col`, `Stack`, `Row` and `Grid`
+  wrappers.
+- `Card` and `Modal` built from parts: `gapXs` to `gapXl` opened a gap between the header, body and
+  footer (24px with `gapLg`). The parts now meet as they do with the default gap.
+- `Table` with `striped` or `hoverable` on a fill: the stripes hardly showed on a colored fill and
+  took the text below 4.5:1 on six of the eight fills. Striped rows now take the fill's hover color
+  and the hovered row its pressed color, the colors of a filled Button.
+- `Card` `noBorder` with an `Img` on its edge: the image corners were 1px tighter than the Card's,
+  so a sliver of the Card showed along the curve. They now match.
+- `Breadcrumb`: items inside a Fragment each get their own separator, and only the last item of the
+  whole trail (or the one with `current`) is the current page.
+- `Avatar`: initials are upper-cased the same way in every locale, so the server and the browser
+  render the same letters (`IY`, not `İY`, on a Turkish-locale host).
+- `Avatar`: `alt=""` hides the avatar from assistive tech when it shows initials or the icon, not
+  only when it shows the image.
+- `Divider`: a padded Divider (`padding`, `paddingX`, or `paddingY` when vertical) stays inside its
+  parent, with the line inset by the padding at both ends. Before, it was wider than its parent by
+  twice the padding.
+- `skeleton`: the placeholder fill is a tint of the surface it sits on, so bars show on a raised
+  dark Card and on a fill. Before, they all but vanished on a dark Card and were pale bars on a
+  filled Card or Alert. A light page looks the same.
+- `Avatar`: initials are set in the sans font instead of the font of the surrounding page.
+- `AvatarGroup`: the "+N" avatar is read as "N more", and a long count such as "+1247" stays inside
+  its circle.
+- `AvatarGroup`: `rowReverse`, `column` and `columnReverse` groups overlap each avatar by the same
+  amount. Before, the overlap was uneven, and missing in a column.
+- `AvatarGroup`: in a row, the initials of a covered avatar are no longer hidden under the next
+  avatar.
+- `Progress`: an indeterminate bar runs right to left on any `dir="rtl"` page, including when a
+  build for older browsers turns `:dir()` into `:lang()`. An LTR block inside an RTL page runs left
+  to right.
+- Docs: the usage guide's link-button sample did not compile, because its label held a bare `<a>`,
+  and its list of components that default to `sm` missed `Breadcrumb` and `SegmentedControl`. The
+  1.8.0 entry below listed the Avatar fallbacks in the wrong order: an Avatar shows its children
+  before the initials.
+
 ## 1.8.3
 
 `2026-11-26`
@@ -80,8 +203,8 @@ every radius.
 
 ### Added
 
-- `Avatar`: a picture of a person or thing. It shows `src`, then the initials of `name` when
-  there is no image or it fails to load, then its children, then a person icon. The `name` is the
+- `Avatar`: a picture of a person or thing. It shows `src`, then its children when there is no
+  image or it fails to load, then the initials of `name`, then a person icon. The `name` is the
   image's text alternative (or `alt`), and initials or children get `role="img"` with the name as
   their label. It takes the size, appearance, variant and shape props (a circle by default,
   `rounded` for a square with size-driven corners), and `imgProps` for the `<img>`.
