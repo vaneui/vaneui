@@ -10,6 +10,14 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.8.4
+
+`2026-12-02`
+
+Fixes from an independent review of 1.8.3: overlays and focus, forms, colors on a fill, avatars,
+RTL and Server Components. SegmentedControl is as wide as its segments, long Breadcrumb items wrap,
+and a Modal keeps focus that leaves an iframe.
+
 ### Changed
 
 - `SegmentedControl`: the control is as wide as its segments by default (`wFit`). In a `Card`,
