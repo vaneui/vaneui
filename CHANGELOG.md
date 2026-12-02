@@ -10,7 +10,34 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Changed
+
+- `SegmentedControl`: the control is as wide as its segments by default (`wFit`). In a `Card`,
+  `Col`, `Stack` or `Field`, which stretch their children, it ran to the full width, so it looked
+  like a `wFull` control. `wFull` still stretches the segments to fill the width.
+- `Breadcrumb`: a long item wraps onto more lines, so the trail stays inside a phone screen. Items
+  kept to one line (`whitespaceNowrap`), and a long current page ran past the edge of a 320px
+  screen. Short items still move to the next line whole. `whitespaceNowrap` on an item keeps it on
+  one line.
+- `Breadcrumb`: `filled`, `outline` and `ghost` are deprecated. A trail paints no surface, so they
+  never changed it; they are no longer in the props tables and are ignored until the next major
+  version, which removes them.
+
+### Added
+
+- `SegmentedControl`: `readOnly` and `invalid` props of its own. It took them only from a `Field`
+  around it; a prop on the control wins over the Field.
+
 ### Fixed
+
+- `Table` with `striped` or `hoverable` that is not filled itself, on a filled `Card` or another
+  fill: the stripes took a 4% tint of the fill's text color and hardly showed on a saturated fill.
+  They now take the fill's hover step, and the hovered row its pressed step, as on a filled Table.
+- `Modal`: Tab pressed inside an iframe at the end (or Shift+Tab at the start) of a dialog moved
+  focus out of the dialog, because the page never sees a key pressed in an iframe. A focus guard on
+  each side of the dialog, inside its overlay, now sends that focus back to the dialog's first (or
+  last) stop. The guards are two `span` elements with `tabindex="0"` and the `vane-focus-guard`
+  class, rendered only while the dialog is open with its focus trap.
 
 - `Modal`, `Popup`, `Menu`, `PopupTrigger`: Escape closed the top overlay during an IME composition,
   or after a widget inside it had already handled the key with `preventDefault()`. Those presses are

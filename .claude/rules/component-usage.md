@@ -460,6 +460,10 @@ import NextLink from 'next/link'; // your router's link component
 meant here: it brings the link color and underline, and the item would no longer read as part of
 the trail. Without `tag` an item with `href` renders a plain `<a>`.
 
+A long item wraps onto more lines, so the trail fits a phone screen; `whitespaceNowrap` on an item
+keeps it on one line. A Breadcrumb has no variant (it paints no surface): `filled`, `outline` and
+`ghost` are deprecated and change nothing.
+
 ### Segmented control
 
 ```tsx
@@ -476,14 +480,18 @@ Each segment is a native radio, so the arrow keys move the selection and a form 
 value under `name`. The control is as tall as a Button of its size (`sm` by default), and its size,
 appearance, variant and shape reach the segments: `<SegmentedControl accent filled>` fills the
 selected segment with the accent color, and `ghost` drops the track and tints the selected segment. A segment with its own appearance keeps it, `disabled` on a
-segment skips it, and `wFull` stretches the segments to fill the width. A segment's `className`
-and `style` go to its `<label>`; `ref` and the other attributes go to its radio. In a `Field` the
-control takes the Field's size, its `error` (a danger ring and `aria-invalid`) and `readOnly`, and the
-Field's label names it.
+segment skips it. The control is as wide as its segments, also in a `Card`, `Col` or `Field`, and
+`wFull` stretches the segments to fill the width. A segment's `className`
+and `style` go to its `<label>`; `ref` and the other attributes go to its radio. `readOnly` keeps
+the selection and `invalid` draws a danger ring with `aria-invalid`. In a `Field` the
+control takes the Field's size, its `error` (as `invalid`) and `readOnly`, and the
+Field's label names it; the control's own `readOnly` or `invalid` wins.
 
 ### Tables
 
-`<Table striped>` tints every other body row, `<Table hoverable>` the row under the pointer.
+`<Table striped>` tints every other body row, `<Table hoverable>` the row under the pointer. On a
+fill (a filled Table, or a filled Card around a Table) the rows take the fill's hover and pressed
+colors instead of a tint, so they show on any appearance.
 
 ### List
 
@@ -579,6 +587,11 @@ const [open, setOpen] = useState(false);
 ```
 
 An open Modal makes the rest of the page inert. VaneUI's own overlays stay usable. A child of `<body>` that has to stay usable too (a toast region, a container another library portals there) takes the `data-vane-overlay` attribute, or registers itself with the ref from `useOverlayRegistration()`. A registered element deeper in the page (a toast region rendered inside the app root) stays usable too, and the rest of the page around it is still made inert. `inertBackground={false}` turns the inert pass off for one modal.
+
+The focus trap keeps Tab inside the dialog. Two invisible focus guards (`span.vane-focus-guard`)
+sit before and after the dialog in its overlay: a key pressed inside an iframe never reaches the
+page, so when Tab leaves an iframe at the end of the dialog the guard sends focus back to its first
+stop.
 
 ### Dropdown menu
 
