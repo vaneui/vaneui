@@ -128,7 +128,34 @@ interface ResolutionState {
   walkCache: Map<string, readonly string[]>;
   /** every mapper's below-breakpoint repeat classes (BaseClassMapper.responsiveClasses), collected on first use */
   responsiveClasses?: ReadonlySet<string>;
+  /** index into `categories` of every boolean key the theme reads */
+  keyCategory: ReadonlyMap<string, number>;
+  /** the `defaults` object `fallbackKeys` was resolved from */
+  fallbackDefaults?: object;
+  /** per category: the key it resolves to when no prop names a key of it */
+  fallbackKeys?: readonly (string | undefined)[];
+  /** extracted-keys signature → merged class string, for renders without className or extraClasses */
+  classCache: Map<string, string>;
 }
+
+/* Signature of the resolved keys. for...in (not Object.keys) so any enumerable inherited key on a
+   caller-supplied precomputedKeys object is captured too — mappers read keys via plain property
+   access, which also sees the prototype chain, and the signature must cover everything the walk
+   can observe. Both internal paths build plain objects in stable `categories` order, so
+   signatures are stable per instance. */
+function signatureOf(extractedKeys: Record<string, string>): string {
+  let signature = '';
+  for (const category in extractedKeys) {
+    signature += category;
+    signature += ':';
+    signature += extractedKeys[category];
+    signature += '|';
+  }
+  return signature;
+}
+
+const NO_PROPS: Record<string, boolean> = Object.freeze({}) as Record<string, boolean>;
+const NO_CLASSES: readonly string[] = Object.freeze([]) as readonly string[];
 
 /* Resolution state keyed by instance identity in a module-level WeakMap, not on the instance: deepClone/deepMerge copy instances generically, so instance state would leak into clones or break (Set/Map slots don't survive). Every clone/withDefaults() starts cold. */
 const resolutionStateMap = new WeakMap<object, ResolutionState>();
@@ -142,7 +169,9 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
   base: string;
   readonly themes: TTheme;
   readonly vaneType?: VaneComponentType;
-  // fallback for pickFirstTruthyKeyByCategory when props omit a category; merged via ThemeProvider
+  // fallback for pickFirstTruthyKeyByCategory when props omit a category; merged via ThemeProvider.
+  // The categories no prop names resolve from it once per object, so replace the object
+  // (`theme.defaults = { ...theme.defaults, lg: true }`) rather than editing it after a render.
   defaults: Partial<P>;
   // the defaults the theme was built with, before a ThemeProvider merged its own into `defaults`
   private readonly ownDefaults: Partial<P>;
@@ -187,49 +216,87 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
   private resolutionState(): ResolutionState {
     let state = resolutionStateMap.get(this);
     if (state === undefined) {
+      const keyCategory = new Map<string, number>();
+      this.categories.forEach((category, index) => {
+        for (const key of ComponentKeys[category]) keyCategory.set(key, index);
+      });
       state = {
-        omitKeys: new Set<string>(this.categories.flatMap(category => ComponentKeys[category])),
+        omitKeys: new Set<string>(keyCategory.keys()),
         baseClasses: this.base ? this.base.split(/\s+/).filter(Boolean) : [],
         walkCache: new Map(),
+        keyCategory,
+        classCache: new Map(),
       };
       resolutionStateMap.set(this, state);
     }
     return state;
   }
 
-  /* Resolve the active key per category (props win over defaults) and expand `inherit` into inheritColor/Bg/Border. Shared by getClasses + getComponentConfig so both see the same key set. */
+  /* The active key of one category (props win over defaults). Border and margin compose: all their active side keys, space-joined, for the mapper to union. */
+  private resolveCategory(
+    componentProps: Record<string, boolean>,
+    defaults: Record<string, boolean>,
+    ownDefaults: Record<string, boolean>,
+    category: ComponentCategoryKey
+  ): string | undefined {
+    if (MULTI_VALUE_CATEGORIES.has(category)) {
+      const collected = collectTruthyKeysByCategory(componentProps, defaults, category);
+      return collected.length > 0 ? collected.join(' ') : undefined;
+    }
+    let key: string | undefined = pickFirstTruthyKeyByCategory(componentProps, defaults, category);
+    if (key === undefined && hasFalseProp(componentProps, category)) {
+      // A provider that picks a key turns the component's own one off (mergeDefaults), so a
+      // prop that then turns the provider's key off left nothing. The component's own default
+      // comes back, unless it is the key the prop turned off.
+      key = pickFirstTruthyKeyByCategory(componentProps, ownDefaults, category);
+      // a variant can be replaced but not removed: without one the appearance maps no colors
+      if (key === undefined && category === 'variant' && hasTrueKey(ownDefaults, category)) {
+        key = ComponentKeys.variant.find(k => componentProps[k] !== false);
+      }
+    }
+    // The padding mappers read an unset category as padded (a theme without a padding default
+    // stays padded), so `padding={false}` or a provider's `padding: false` must resolve to the
+    // reset. `noPadding={false}` turns the reset off and keeps the padding.
+    if (key === undefined && category === 'padding' && PADDING_ON_KEYS.some(k => componentProps[k] === false || defaults[k] === false)) {
+      key = 'noPadding';
+    }
+    return key;
+  }
+
+  /* Resolve the active key per category (props win over defaults) and expand `inherit` into inheritColor/Bg/Border. Shared by getClasses + getComponentConfig so both see the same key set.
+     Only the categories the props name a key of are resolved per call: a category no prop touches
+     resolves from the defaults alone, and that answer is computed once per `defaults` object. */
   private resolveExtractedKeys(props: P): Record<string, string> {
     const componentProps = props as unknown as Record<string, boolean>;
     const defaults = this.defaults as Record<string, boolean>;
     const ownDefaults = this.ownDefaults as Record<string, boolean>;
+    const state = this.resolutionState();
+
+    if (state.fallbackKeys === undefined || state.fallbackDefaults !== defaults) {
+      state.fallbackKeys = this.categories.map(category => this.resolveCategory(NO_PROPS, defaults, ownDefaults, category));
+      state.fallbackDefaults = defaults;
+    }
+    const fallbackKeys = state.fallbackKeys;
+
+    // the categories a prop names a key of, as `true` or `false` (undefined counts as not set)
+    let touched: boolean[] | undefined;
+    for (const name in componentProps) {
+      const index = state.keyCategory.get(name);
+      if (index !== undefined) {
+        const value = componentProps[name];
+        if (value === true || value === false) {
+          (touched ??= [])[index] = true;
+        }
+      }
+    }
 
     const extractedKeys: Record<string, string> = {};
-    for (const category of this.categories) {
-      if (MULTI_VALUE_CATEGORIES.has(category)) {
-        // border/margin compose: store all active side keys space-joined for the mapper to union
-        const collected = collectTruthyKeysByCategory(componentProps, defaults, category);
-        if (collected.length > 0) {
-          extractedKeys[category] = collected.join(' ');
-        }
-        continue;
-      }
-      let key: string | undefined = pickFirstTruthyKeyByCategory(componentProps, defaults, category);
-      if (key === undefined && hasFalseProp(componentProps, category)) {
-        // A provider that picks a key turns the component's own one off (mergeDefaults), so a
-        // prop that then turns the provider's key off left nothing. The component's own default
-        // comes back, unless it is the key the prop turned off.
-        key = pickFirstTruthyKeyByCategory(componentProps, ownDefaults, category);
-        // a variant can be replaced but not removed: without one the appearance maps no colors
-        if (key === undefined && category === 'variant' && hasTrueKey(ownDefaults, category)) {
-          key = ComponentKeys.variant.find(k => componentProps[k] !== false);
-        }
-      }
-      // The padding mappers read an unset category as padded (a theme without a padding default
-      // stays padded), so `padding={false}` or a provider's `padding: false` must resolve to the
-      // reset. `noPadding={false}` turns the reset off and keeps the padding.
-      if (key === undefined && category === 'padding' && PADDING_ON_KEYS.some(k => componentProps[k] === false || defaults[k] === false)) {
-        key = 'noPadding';
-      }
+    const categories = this.categories;
+    for (let index = 0; index < categories.length; index++) {
+      const category = categories[index];
+      const key = touched !== undefined && touched[index]
+        ? this.resolveCategory(componentProps, defaults, ownDefaults, category)
+        : fallbackKeys[index];
       if (key !== undefined) {
         extractedKeys[category] = key;
       }
@@ -257,24 +324,10 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
   }
 
   /* The base classes and the mapper output for the resolved keys (cached per key set). */
-  private themeClasses(extractedKeys: Record<string, string>): string[] {
+  private themeClasses(extractedKeys: Record<string, string>, signature: string = signatureOf(extractedKeys)): string[] {
     const state = this.resolutionState();
 
     const classes: string[] = state.baseClasses.slice();
-
-    // Signature of the resolved keys. for...in (not Object.keys) so any
-    // enumerable inherited key on a caller-supplied precomputedKeys object is
-    // captured too — mappers read keys via plain property access, which also
-    // sees the prototype chain, and the signature must cover everything the
-    // walk can observe. Both internal paths build plain objects in stable
-    // `categories` order, so signatures are stable per instance.
-    let signature = '';
-    for (const category in extractedKeys) {
-      signature += category;
-      signature += ':';
-      signature += extractedKeys[category];
-      signature += '|';
-    }
 
     let walkClasses = state.walkCache.get(signature);
     if (walkClasses === undefined) {
@@ -301,7 +354,15 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
 
   /* The ThemeProvider extraClasses of the resolved keys. Applied per call (never cached), so the
      cached walk output stays valid even if extraClasses are replaced on this instance. */
-  private extraClassList(extractedKeys: Record<string, string>): string[] {
+  private extraClassList(extractedKeys: Record<string, string>): readonly string[] {
+    let hasExtraClasses = false;
+    for (const _ in this.extraClasses) {
+      hasExtraClasses = true;
+      break;
+    }
+    if (!hasExtraClasses) {
+      return NO_CLASSES;
+    }
     const classes: string[] = [];
     for (const value of Object.values(extractedKeys)) {
       const existingClasses = value ? this.extraClasses[value as keyof P] : undefined;
@@ -434,19 +495,32 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     }
 
     const extraClasses = this.extraClassList(extractedKeys);
-    let themeGeneratedClasses: readonly string[] = [...this.themeClasses(extractedKeys), ...extraClasses];
-    // a className or a ThemeProvider extraClasses entry that overrides a responsive value also
-    // takes out the theme's below-breakpoint classes for it, which twMerge leaves in (different
-    // variants never conflict)
-    const overrides = extraClasses.length > 0
-      ? (className ? `${extraClasses.join(' ')} ${className}` : extraClasses.join(' '))
-      : className;
-    if (overrides) {
-      themeGeneratedClasses = dropOverriddenResponsiveClasses(themeGeneratedClasses, this.responsiveClasses(), overrides);
+    const signature = signatureOf(extractedKeys);
+    let finalClasses: string;
+    if (extraClasses.length === 0 && !className) {
+      // nothing to merge in: the merged theme classes depend on the resolved keys alone
+      const classCache = this.resolutionState().classCache;
+      let cached = classCache.get(signature);
+      if (cached === undefined) {
+        cached = twMerge(...this.themeClasses(extractedKeys, signature));
+        classCache.set(signature, cached);
+      }
+      finalClasses = cached;
+    } else {
+      let themeGeneratedClasses: readonly string[] = [...this.themeClasses(extractedKeys, signature), ...extraClasses];
+      // a className or a ThemeProvider extraClasses entry that overrides a responsive value also
+      // takes out the theme's below-breakpoint classes for it, which twMerge leaves in (different
+      // variants never conflict)
+      const overrides = extraClasses.length > 0
+        ? (className ? `${extraClasses.join(' ')} ${className}` : extraClasses.join(' '))
+        : className;
+      if (overrides) {
+        themeGeneratedClasses = dropOverriddenResponsiveClasses(themeGeneratedClasses, this.responsiveClasses(), overrides);
+      }
+      finalClasses = twMerge(...themeGeneratedClasses, className);
     }
-    const finalClasses = twMerge(...themeGeneratedClasses, className);
 
-    const dataAttributes: Record<string, string> = {};
+    const dataAttributes = other as Record<string, unknown>;
     if (this.vaneType) {
       dataAttributes['data-vane-type'] = this.vaneType;
     }
@@ -502,7 +576,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     return {
       Tag: componentTag,
       finalClasses,
-      finalProps: { ...other, ...dataAttributes },
+      finalProps: other,
     };
   }
 }

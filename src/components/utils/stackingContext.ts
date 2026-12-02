@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useIsomorphicLayoutEffect } from './isomorphicLayoutEffect';
 
 export type ZLayer = 'overlay' | 'modal' | 'popup';
@@ -77,12 +77,18 @@ export function useStackingContext(
   getParent: () => HTMLElement | null = () => null,
 ): number {
   const [zIndex, setZIndex] = useState(LAYER_DEFAULTS[layer]);
+  const openedRef = useRef(false);
 
   useIsomorphicLayoutEffect(() => {
     if (!open) {
-      setZIndex(getLayerBaseZ(layer));
+      // Back to the base value once the element closes (it stays mounted while it animates out).
+      // An element that has never been open shows nothing, so it skips the read: getComputedStyle
+      // in a layout effect makes the browser recalculate styles in the middle of the commit, and
+      // every closed Modal, Popup and Overlay on a page would pay for it when it mounts.
+      if (openedRef.current) setZIndex(getLayerBaseZ(layer));
       return;
     }
+    openedRef.current = true;
 
     const currentMax = entries.length ? Math.max(...entries.map((e) => e.z)) : 0;
     const baseZ = Math.max(getLayerBaseZ(layer) + 1, currentMax + 1);

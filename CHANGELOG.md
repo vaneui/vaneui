@@ -10,6 +10,26 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Changed
+
+- Faster prop resolution. On every render a component resolved each of its prop categories by
+  checking every prop name of the category in its props and again in its defaults: about 40
+  categories and 180 names for a Button, the largest part of a re-render. A component now resolves
+  only the categories its props name and takes the others from an answer worked out once per
+  theme, and it reuses the merged class string of a prop combination when there is no `className`
+  or `extraClasses`. Resolution is about 12 times faster per component, re-rendering a page of
+  components takes about a quarter of the time, and the rendered classes and attributes are the
+  same. A theme's `defaults` can still be replaced (`theme.defaults = { ... }`); an edit to the
+  defaults object itself after the theme has rendered is not picked up, as with `base` already.
+
+### Fixed
+
+- `Modal`, `Overlay` and `Popup` (with the `Menu` and `Tooltip` built on it) no longer read
+  computed styles when they mount closed. Each one read its z-index variable with
+  `getComputedStyle` in a layout effect, which made the browser recalculate styles in the middle
+  of a render, once for every closed overlay on the page. The variable is read when the overlay
+  opens and when it closes, as before.
+
 ## 1.8.4
 
 `2026-12-02`
