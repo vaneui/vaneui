@@ -394,10 +394,8 @@ for (const path of ['css-anchor', 'js-fallback'] as const) {
   });
 }
 
-// An open Modal makes the rest of the page inert. The page keeps a few dialogs open in place for
-// other specs, and they already make every unknown child of <body> inert, so these tests look at
-// what must be spared; turning the pass off with `inertBackground={false}` cannot be told apart
-// here and is covered by the unit tests.
+// An open Modal makes the rest of the page inert. The dialogs the page keeps open for other specs
+// turn the pass off, so the one these tests open is the only one that makes the page inert.
 test.describe('What an open Modal leaves usable', () => {
   test.beforeEach(async ({ page }) => {
     await page.locator(T('ob-inert-open')).click();
@@ -423,6 +421,12 @@ test.describe('What an open Modal leaves usable', () => {
     await page.keyboard.press('Escape');
     await expect(overlay).toHaveCount(0);
     await expect(page.locator(T('ob-inert-modal'))).toBeVisible();
+  });
+
+  test('makes the rest of the app root inert around the popups open in place', async ({ page }) => {
+    const inertAround = (id: string) => page.locator(T(id)).locator('xpath=ancestor-or-self::*[@inert]');
+    await expect(inertAround('ob-inert-open')).not.toHaveCount(0);
+    await expect(inertAround('z-popup-standalone')).toHaveCount(0);
   });
 
   test('a portal of another library stays usable when it is marked or registered', async ({ page }) => {

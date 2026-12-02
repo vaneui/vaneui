@@ -115,6 +115,7 @@ function ZIndexFixtures() {
         closeOnEscape={false}
         scrollLock={false}
         focusTrap={false}
+        inertBackground={false}
         overlayProps={{
           pointerEventsNone: true,
           'data-testid': 'z-modal-overlay',
@@ -715,6 +716,123 @@ function OverlayBehaviorFixtures() {
           <MenuItem>Archive</MenuItem>
         </Menu>
       </Modal>
+    </section>
+  );
+}
+
+/* ── Overlay focus fixtures (overlay-focus.spec.ts) ─────────────────────────────
+   Focus, Tab order and input modality in a real browser: what jsdom cannot show (inert, the
+   :focus-visible heuristic, touch). Everything stays closed until a spec opens it. */
+
+/** A control in an open shadow root, as a date picker built as a custom element renders it. */
+if (typeof customElements !== 'undefined' && !customElements.get('of-date-picker')) {
+  customElements.define('of-date-picker', class extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      const root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = '<button id="of-shadow-button">Pick date</button>';
+    }
+  });
+}
+
+type TabTail = 'skeleton' | 'fieldset' | 'details' | 'editor' | 'shadow' | 'video';
+
+function tabTail(tail: TabTail) {
+  switch (tail) {
+    case 'skeleton': return <Row skeleton><Button filled>Save</Button></Row>;
+    case 'fieldset': return <fieldset disabled style={{ border: 0, padding: 0 }}><Button filled>Save</Button></fieldset>;
+    case 'details': return <details><summary data-testid="of-tab-summary">Advanced</summary><Input aria-label="Advanced" /></details>;
+    case 'editor': return (
+      <div contentEditable suppressContentEditableWarning role="textbox" aria-label="Comment" data-testid="of-tab-editor">Write here</div>
+    );
+    case 'shadow': return React.createElement('of-date-picker', { 'data-testid': 'of-tab-shadow' });
+    case 'video': return <video controls width={200} height={60} data-testid="of-tab-video" />;
+  }
+}
+
+/** Opens a Modal with an edit button; rendered inside a popup's content. */
+function OfEditNote() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button data-testid="of-pm-edit" onClick={() => setOpen(true)}>Edit note</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Edit note" noAnimation data-testid="of-pm-modal">
+        <Input data-testid="of-pm-note" aria-label="Note" />
+      </Modal>
+    </>
+  );
+}
+
+function OverlayFocusFixtures() {
+  const [tail, setTail] = useState<TabTail | null>(null);
+  const [afOpen, setAfOpen] = useState(false);
+  const [skelOpen, setSkelOpen] = useState(false);
+  const [skelLoading, setSkelLoading] = useState(true);
+  const skelNameRef = useRef<HTMLInputElement>(null);
+  const [renaming, setRenaming] = useState(false);
+  React.useEffect(() => {
+    (window as unknown as { __ofSkeletonLoaded?: () => void }).__ofSkeletonLoaded = () => setSkelLoading(false);
+  }, []);
+  return (
+    <section data-testid="overlay-focus-section">
+      {/* Tab stops: a dialog whose last content is a placeholder, a disabled fieldset, a closed
+          details element, an editing host, a control in a shadow root or a video. */}
+      {(['skeleton', 'fieldset', 'details', 'editor', 'shadow', 'video'] as const).map((t) => (
+        <button key={t} data-testid={`of-tab-open-${t}`} onClick={() => setTail(t)}>open {t} dialog</button>
+      ))}
+      <Modal open={tail !== null} onClose={() => setTail(null)} title="Comment" noAnimation data-testid="of-tab-modal">
+        <Input data-testid="of-tab-field" aria-label="Subject" />
+        {tail && tabTail(tail)}
+      </Modal>
+
+      {/* A field with autoFocus in a dialog. */}
+      <Button data-testid="of-af-open" onClick={() => setAfOpen(true)}>Rename</Button>
+      <Modal open={afOpen} onClose={() => setAfOpen(false)} title="Rename file" noAnimation data-testid="of-af-modal">
+        <Input data-testid="of-af-name" aria-label="Name" defaultValue="report.pdf" autoFocus />
+      </Modal>
+
+      {/* A dialog that opens as a placeholder; window.__ofSkeletonLoaded() loads it. */}
+      <Button data-testid="of-skel-open" onClick={() => { setSkelLoading(true); setSkelOpen(true); }}>Profile</Button>
+      <Modal
+        open={skelOpen}
+        onClose={() => setSkelOpen(false)}
+        title="Profile"
+        skeleton={skelLoading}
+        initialFocus={skelNameRef}
+        noAnimation
+        data-testid="of-skel-modal"
+        footer={<Button filled data-testid="of-skel-save">Save</Button>}
+      >
+        <Input ref={skelNameRef} data-testid="of-skel-name" aria-label="Display name" defaultValue="Ada" />
+      </Modal>
+
+      {/* A Modal opened from a button inside a popup (and rendered inside its content). */}
+      <PopupTrigger popup={<Col><Text>Buy milk</Text><OfEditNote /></Col>} popupProps={{ noAnimation: true }}>
+        <Button data-testid="of-pm-trigger">Note</Button>
+      </PopupTrigger>
+
+      {/* A menu item that shows an inline rename field. */}
+      <Row>
+        {renaming ? <Input data-testid="of-mr-input" aria-label="File name" defaultValue="report.pdf" autoFocus /> : <Text>report.pdf</Text>}
+        <Menu trigger={<Button data-testid="of-mr-trigger">File actions</Button>}>
+          <MenuItem data-testid="of-mr-rename" onClick={() => setRenaming(true)}>Rename</MenuItem>
+          <MenuItem>Duplicate</MenuItem>
+        </Menu>
+      </Row>
+
+      {/* A menu whose first and third items are still loading. */}
+      <Menu trigger={<Button data-testid="of-sm-trigger">Loading menu</Button>}>
+        <MenuItem skeleton>Loading</MenuItem>
+        <MenuItem data-testid="of-sm-edit">Edit</MenuItem>
+        <MenuItem skeleton>Loading</MenuItem>
+        <MenuItem data-testid="of-sm-delete">Delete</MenuItem>
+      </Menu>
+
+      {/* A tooltip at its default delays. */}
+      <button data-testid="of-tip-before">before</button>
+      <Tooltip content="Save the draft">
+        <Button data-testid="of-tip-trigger">Save</Button>
+      </Tooltip>
     </section>
   );
 }
@@ -2171,6 +2289,7 @@ export function TestHarness() {
 
         {/* ── Overlay behavior: lifecycle, anchors, dismissal, focus return, menu scroll, naming, inert ── */}
         <OverlayBehaviorFixtures />
+        <OverlayFocusFixtures />
 
         {/* ── NavLink icon sizing ── */}
 
@@ -3114,8 +3233,9 @@ export function TestHarness() {
             stacking-counter z-index values of the earlier always-open
             fixtures stay stable. The overlay is pointerEventsNone and the
             content inherits it, so hit-testing in other specs passes through;
-            scrollLock/focusTrap/Escape handling are off so this fixture never
-            captures page-level interactions from other tests. */}
+            scrollLock/focusTrap/Escape handling and the inert background are
+            off so this fixture never captures page-level interactions from
+            other tests. */}
         <section data-testid="dark-portal-section">
           <Modal
             open
@@ -3124,6 +3244,7 @@ export function TestHarness() {
             closeOnEscape={false}
             scrollLock={false}
             focusTrap={false}
+            inertBackground={false}
             overlayProps={{
               pointerEventsNone: true,
               'data-testid': 'dark-portal-modal-overlay',
