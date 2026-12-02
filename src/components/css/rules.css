@@ -1046,14 +1046,6 @@
     .vane-avatar-group.flex-row-reverse > .vane-avatar + .vane-avatar { margin-inline: 0 calc(var(--size) * -0.25); }
     .vane-avatar-group.flex-col > .vane-avatar + .vane-avatar { margin-inline-start: 0; margin-block-start: calc(var(--size) * -0.25); }
     .vane-avatar-group.flex-col-reverse > .vane-avatar + .vane-avatar { margin-inline-start: 0; margin-block-end: calc(var(--size) * -0.25); }
-    /* In a row the next avatar and its ring cover the end of each avatar before it, across the
-       letters. The covered side is padding (28% of the size, which centers the letters in the
-       lens that shows), and the letters of a row group are set a step smaller (33% of the size),
-       so two wide ones ("MW") fit in that part at every size. The fallback icon moves with them;
-       an image still covers the whole circle. */
-    .vane-avatar-group:not(.flex-col, .flex-col-reverse) > .vane-avatar[data-size] { font-size: calc(var(--size) * min(0.33, 1.25 / var(--vane-avatar-chars, 1))); }
-    .vane-avatar-group:not(.flex-col, .flex-col-reverse) > .vane-avatar:has(+ .vane-avatar):not(:has(> .vane-avatar-image)) { padding-inline-end: calc(var(--size) * 0.28); }
-    .vane-avatar-group.flex-row-reverse > .vane-avatar:has(+ .vane-avatar):not(:has(> .vane-avatar-image)) { padding-inline: calc(var(--size) * 0.28) 0; }
 
     /* Breadcrumb: a plain list (no markers or indent, also without a preflight), and a separator
        icon at the text size. */

@@ -124,21 +124,19 @@ test.describe('AvatarGroup', () => {
     }
   });
 
-  test('keeps the initials of a covered avatar clear of the avatar over it', async ({ page }) => {
+  test('centers the initials of every avatar in its circle, also where the next one covers it', async ({ page }) => {
     for (const id of ['avatar-group-many-xs', 'avatar-group-many-md', 'avatar-group-rowReverse']) {
-      const reversed = id.endsWith('rowReverse');
-      const clearances = await page.getByTestId(id).locator('.vane-avatar').evaluateAll((els, rev) => els.slice(0, -1).map((el, i) => {
+      const offsets = await page.getByTestId(id).locator('.vane-avatar').evaluateAll(els => els.map((el) => {
         const range = document.createRange();
         range.selectNodeContents(el);
         const text = range.getBoundingClientRect();
-        const next = els[i + 1];
-        const over = next.getBoundingClientRect();
-        const ring = parseFloat(getComputedStyle(next).outlineWidth);
-        return rev ? text.left - (over.right + ring) : (over.left - ring) - text.right;
-      }), reversed);
-      for (const clearance of clearances) expect(clearance, id).toBeGreaterThan(-1);
+        const circle = el.getBoundingClientRect();
+        return (text.left + text.right) / 2 - (circle.left + circle.right) / 2;
+      }));
+      for (const offset of offsets) expect(Math.abs(offset), id).toBeLessThan(1);
     }
   });
+
 });
 
 test.describe('Breadcrumb', () => {

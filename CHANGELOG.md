@@ -123,8 +123,6 @@ rather than on a fixed calendar.
   its circle.
 - `AvatarGroup`: `rowReverse`, `column` and `columnReverse` groups overlap each avatar by the same
   amount. Before, the overlap was uneven, and missing in a column.
-- `AvatarGroup`: in a row, the initials of a covered avatar are no longer hidden under the next
-  avatar.
 - `Progress`: an indeterminate bar runs right to left on any `dir="rtl"` page, including when a
   build for older browsers turns `:dir()` into `:lang()`. An LTR block inside an RTL page runs left
   to right.
