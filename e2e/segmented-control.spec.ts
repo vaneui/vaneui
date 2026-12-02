@@ -103,6 +103,15 @@ test.describe('SegmentedControl size', () => {
     expect(Math.abs(total + 2 * inset - outer.width)).toBeLessThan(1);
   });
 
+  test('stays as wide as its segments in a column, which stretches its children', async ({ page }) => {
+    const control = await box(page.getByTestId('seg-col-control'));
+    expect(control.width).toBeLessThan((await box(page.getByTestId('seg-col'))).width / 2);
+    const inset = await px(page.getByTestId('seg-col-control'), 'padding-left');
+    let total = 0;
+    for (const id of ['seg-col-a', 'seg-col-b']) total += (await box(segment(page, id))).width;
+    expect(Math.abs(total + 2 * inset - control.width)).toBeLessThan(1);
+  });
+
   test('sizes an icon by the text of the segment', async ({ page }) => {
     const svg = segment(page, 'seg-icons-list').locator('svg');
     const rect = await box(svg);
@@ -192,6 +201,89 @@ test.describe('SegmentedControl colors', () => {
   test('takes the light colors again in a light subtree inside a dark one', async ({ page }) => {
     expect(await getBg(page.getByTestId('seg-light-in-dark'))).toBe(await getBg(page.getByTestId('seg-default')));
     expect(await getBg(segment(page, 'seg-light-in-dark-a'))).toBe(await getBg(segment(page, 'seg-default-all')));
+  });
+});
+
+const APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'];
+const VARIANTS = ['outline', 'filled', 'ghost'];
+
+test.describe('SegmentedControl contrast', () => {
+  test('keeps 4.5:1 text on every segment, for every appearance and variant in both schemes', async ({ page }) => {
+    const ids = ['light', 'dark'].flatMap(scheme => VARIANTS.flatMap(variant =>
+      APPEARANCES.map(appearance => `seg-grid-${scheme}-${variant}-${appearance}`)));
+    const ratios = await page.evaluate((testIds) => {
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      const rgba = (color: string) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = Array.from(ctx.getImageData(0, 0, 1, 1).data);
+        return [r, g, b, a / 255];
+      };
+      const over = (top: number[], bottom: number[]) => [0, 1, 2].map(i => top[i] * top[3] + bottom[i] * (1 - top[3]));
+      // the color behind an element: its own background over those of its ancestors, on white
+      const backdrop = (el: Element) => {
+        const layers: number[][] = [];
+        for (let node: Element | null = el; node; node = node.parentElement) layers.push(rgba(getComputedStyle(node).backgroundColor));
+        return layers.reverse().reduce((acc, layer) => over(layer, acc), [255, 255, 255]);
+      };
+      const lum = (c: number[]) => {
+        const [r, g, b] = c.map(v => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (el: Element) => {
+        const bg = backdrop(el);
+        const [l1, l2] = [lum(over(rgba(getComputedStyle(el).color), bg)), lum(bg)].sort((x, y) => y - x);
+        return (l1 + 0.05) / (l2 + 0.05);
+      };
+      return testIds.map(id => {
+        const [other, selected] = Array.from(document.querySelectorAll(`[data-testid="${id}"] .vane-segmented-control-item`));
+        return { id, selected: ratio(selected), other: ratio(other) };
+      });
+    }, ids);
+    expect(ratios).toHaveLength(48);
+    const low = ratios.flatMap(r => [
+      ...(r.selected < 4.5 ? [`${r.id} selected ${r.selected.toFixed(2)}`] : []),
+      ...(r.other < 4.5 ? [`${r.id} other ${r.other.toFixed(2)}`] : []),
+    ]);
+    expect(low).toEqual([]);
+  });
+});
+
+test.describe('SegmentedControl in a Field', () => {
+  test('takes the size of the Field', async ({ page }) => {
+    const control = page.getByTestId('seg-field-plain-control');
+    await expect(control).toHaveAttribute('data-size', 'lg');
+    expect(Math.abs((await box(control)).height - (await box(page.getByTestId('seg-field-button'))).height)).toBeLessThan(0.5);
+  });
+
+  test('is named by the label, with no for that points at nothing', async ({ page }) => {
+    const label = page.getByTestId('seg-field').locator(':scope > label');
+    expect(await label.getAttribute('for')).toBeNull();
+    await expect(page.getByTestId('seg-field-control')).toHaveAccessibleName('View');
+  });
+
+  test('rings the track and marks it invalid with the Field error', async ({ page }) => {
+    const control = page.getByTestId('seg-field-control');
+    await expect(control).toHaveAttribute('aria-invalid', 'true');
+    expect(await getStyle(control, 'box-shadow')).not.toBe('none');
+    expect(await getStyle(page.getByTestId('seg-field-plain-control'), 'box-shadow')).toBe('none');
+  });
+
+  test('keeps its selection in a read-only Field, by pointer and by keyboard', async ({ page }) => {
+    const control = page.getByTestId('seg-field-control');
+    await expect(control).toHaveAttribute('aria-readonly', 'true');
+    expect(await px(control, 'opacity')).toBeLessThan(1);
+    expect(await getStyle(segment(page, 'seg-field-grid'), 'cursor')).toBe('default');
+    await segment(page, 'seg-field-grid').click();
+    await expect(page.getByTestId('seg-field-list')).toBeChecked();
+    await page.getByTestId('seg-field-list').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('seg-field-list')).toBeChecked();
+    await expect(page.getByTestId('seg-field-grid')).not.toBeChecked();
   });
 });
 

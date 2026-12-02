@@ -15,6 +15,7 @@ import { pushEscapeHandler, ignoreEscape } from '../../utils/escapeStack';
 import { getFocusableElements, useFocusTrap } from '../../utils/focusTrap';
 import { registerOverlay, isInOverlayFamily, setOverlayOpener, recordOutsidePressDismissal } from '../../utils/overlayStack';
 import { addAnchorName } from '../../utils/anchorName';
+import { SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
 
 type PopupPlacement =
   | 'top'
@@ -312,6 +313,18 @@ function anchorSelfProps(placement: PopupPlacement): Record<string, boolean> {
   return out;
 }
 
+// Focus the first control of a popup's content; the scroll box is a tab stop only for scrolling.
+// With nothing focusable (or content that is still a placeholder), the popup itself takes focus.
+function focusPopupContent(popup: HTMLElement): void {
+  const focusable = getFocusableElements(popup).filter(el => !el.classList.contains('vane-popup-scroll'));
+  if (focusable.length > 0) {
+    focusable[0].focus();
+  } else {
+    popup.setAttribute('tabindex', '-1');
+    popup.focus();
+  }
+}
+
 export const Popup = forwardRef<HTMLDivElement, PopupProps>(
   function Popup(
     {
@@ -336,6 +349,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       onEnterComplete,
       onExitComplete,
       hideWhenDetached = false,
+      skeleton = false,
       children,
       ...props
     },
@@ -397,23 +411,27 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       const raf = requestAnimationFrame(() => {
         const popup = popupRef.current;
         if (!popup || popup.contains(document.activeElement)) return;
-
-        // the scroll box is a tab stop only for scrolling; the first real control is the target
-        const focusable = getFocusableElements(popup).filter(el => !el.classList.contains('vane-popup-scroll'));
-        if (focusable.length > 0) {
-          focusable[0].focus();
-        } else {
-          popup.setAttribute('tabindex', '-1');
-          popup.focus();
-        }
+        focusPopupContent(popup);
       });
 
       return () => cancelAnimationFrame(raf);
     }, [effectiveOpen, autoFocus, modal]);
 
+    // A placeholder (skeleton) content takes no focus, so autoFocus put it on the popup itself; when
+    // the content loads, focus moves on into it, unless the user has moved it since.
+    const wasSkeletonRef = useRef(skeleton);
+    useEffect(() => {
+      const wasSkeleton = wasSkeletonRef.current;
+      wasSkeletonRef.current = skeleton;
+      if (!wasSkeleton || skeleton || !effectiveOpen || !autoFocus || modal) return;
+      const popup = popupRef.current;
+      const active = document.activeElement;
+      if (popup && (active === popup || !active || active === document.body)) focusPopupContent(popup);
+    }, [skeleton, effectiveOpen, autoFocus, modal]);
+
     // modal Popup-as-dialog: trap Tab focus, move focus in on open, return it
     // on close (mirrors Modal). A non-modal Popup keeps its lightweight autoFocus.
-    useFocusTrap(popupRef, effectiveOpen && modal, { returnFocus: true });
+    useFocusTrap(popupRef, effectiveOpen && modal, { returnFocus: true, contentPending: skeleton });
 
     // dev-only: a dialog with no accessible name is an ARIA violation. PopupTrigger and Menu name
     // their popup by the trigger; a Popup used on its own has to be given a name.
@@ -653,7 +671,10 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       ...props.style,
       ...positionStyles,
     } as React.CSSProperties;
-    const mergedProps = { ...props, style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
+    // `skeleton` makes the content a placeholder, not the popup: an inert popup could not take
+    // focus, and the placeholder pulse replaced its open animation
+    const busy = skeleton && (props as Record<string, unknown>)['aria-busy'] === undefined ? { 'aria-busy': true } : {};
+    const mergedProps = { ...busy, ...props, style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
 
     // Composite-widget popups (Menu etc.) own their own focusable items, so the
     // scroll box must NOT be a tab stop (it would break the role's required
@@ -673,7 +694,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         {...mergedProps}
       >
         {/* Inner scroll box so clamping never clips the arrow (on the outer, overflow-visible box); tabindex keeps it keyboard-scrollable. */}
-        <div className="vane-popup-scroll" tabIndex={scrollTabIndex}>{children}</div>
+        <div className="vane-popup-scroll" tabIndex={scrollTabIndex} {...(skeleton ? SKELETON_PLACEHOLDER_PROPS : undefined)}>{children}</div>
         {arrow && (
           <div className="vane-popup-arrow" aria-hidden="true" />
         )}

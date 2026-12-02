@@ -1,4 +1,4 @@
-import { test, expect, getStyle, type Locator } from './base';
+import { test, expect, getStyle, type Locator, type Page } from './base';
 
 // ── RTL: logical utilities flip under dir="rtl" ──────────────────────────────
 //
@@ -148,5 +148,48 @@ test.describe('Text alignment under RTL', () => {
     expect(left.fromLeft).toBeLessThan(HUG_PX);
     expect(left.fromRight).toBeGreaterThan(FAR_PX);
     expect(await getStyle(page.locator('[data-testid="ltr-text-left"]'), 'text-align')).toBe('left');
+  });
+});
+
+// ── Direction-driven variables: NavLink indicator, Switch thumb travel ───────
+//
+// Both flip through a custom property set for right-to-left elements. It is keyed to the
+// element's own direction (:dir(rtl)), not to any [dir="rtl"] ancestor, so a dir="ltr" region
+// inside an RTL page keeps the LTR indicator edge and thumb travel.
+
+test.describe('NavLink indicator and Switch thumb follow the element\'s own direction', () => {
+  /** The inset rail of an active indicatorStart NavLink: +2px on the left edge, -2px on the right */
+  async function railOffset(locator: Locator): Promise<number> {
+    const shadow = await getStyle(locator, 'box-shadow');
+    const match = shadow.match(/(-?\d+(?:\.\d+)?)px 0px 0px 0px inset/);
+    expect(match, `no inset rail in "${shadow}"`).not.toBeNull();
+    return parseFloat(match![1]);
+  }
+
+  /** Where the checked thumb sits in its track: -1 at the left end, +1 at the right end */
+  async function thumbSide(page: Page, testid: string): Promise<number> {
+    const input = page.locator(`[data-testid="${testid}"]`);
+    const track = await input.boundingBox();
+    const thumb = await page.locator(`[data-testid="${testid}"] + .vane-switch-thumb`).boundingBox();
+    expect(track && thumb).toBeTruthy();
+    // the thumb stays inside the track
+    expect(thumb!.x).toBeGreaterThanOrEqual(track!.x - 0.5);
+    expect(thumb!.x + thumb!.width).toBeLessThanOrEqual(track!.x + track!.width + 0.5);
+    return Math.sign((thumb!.x + thumb!.width / 2) - (track!.x + track!.width / 2));
+  }
+
+  test('LTR: rail on the left, checked thumb at the right end', async ({ page }) => {
+    expect(await railOffset(page.locator('[data-testid="dir-ltr-nav"]'))).toBeGreaterThan(0);
+    expect(await thumbSide(page, 'dir-ltr-switch')).toBe(1);
+  });
+
+  test('RTL: rail on the right, checked thumb at the left end', async ({ page }) => {
+    expect(await railOffset(page.locator('[data-testid="dir-rtl-nav"]'))).toBeLessThan(0);
+    expect(await thumbSide(page, 'dir-rtl-switch')).toBe(-1);
+  });
+
+  test('a dir="ltr" region inside an RTL page stays LTR', async ({ page }) => {
+    expect(await railOffset(page.locator('[data-testid="dir-island-nav"]'))).toBeGreaterThan(0);
+    expect(await thumbSide(page, 'dir-island-switch')).toBe(1);
   });
 });

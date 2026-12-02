@@ -68,6 +68,15 @@ test.describe('Card media', () => {
     expect(await px(img, 'border-top-left-radius')).toBe(0);
   });
 
+  test('an Img on the edge of a Card with no border takes the Card\'s corners in full', async ({ page }) => {
+    // the border width came off the corners although the Card had no border (11px in a 12px Card)
+    const card = await px(byId(page, 'radius-media-noborder'));
+    const img = byId(page, 'radius-media-noborder-img');
+    expect(await px(img, 'border-top-left-radius')).toBeCloseTo(card, 1);
+    expect(await px(img, 'border-top-right-radius')).toBeCloseTo(card, 1);
+    expect(await px(img, 'border-bottom-left-radius')).toBe(0);
+  });
+
   test('an inset Img and a sharp Img keep their own corners', async ({ page }) => {
     const padded = byId(page, 'radius-media-padded-img');
     const own = await px(padded, 'border-top-left-radius');

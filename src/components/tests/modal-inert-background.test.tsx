@@ -187,6 +187,46 @@ describe('Modal inert background', () => {
       expect(portal.container).not.toHaveAttribute('inert');
     });
 
+    // A toast region rendered in place inside the app root: sparing the root whole left the page
+    // usable behind the dialog. Only the region and the containers it sits in stay out.
+    it('should keep the rest of the page inert around a registered element rendered in place', async () => {
+      function App({ toasts = true }: { toasts?: boolean }) {
+        const overlayRef = useOverlayRegistration();
+        return (
+          <main data-testid="main">
+            <button data-testid="delete">Delete account</button>
+            <div data-testid="layout">
+              <nav data-testid="nav">Nav</nav>
+              {toasts && <section ref={overlayRef} data-testid="toasts" aria-live="polite">Saved</section>}
+            </div>
+          </main>
+        );
+      }
+      const app = render(<App />, { container: addToBody() });
+      const view = render(wrap(<Modal open onClose={() => {}} title="Settings">content</Modal>));
+
+      expect(app.container).not.toHaveAttribute('inert');
+      expect(app.getByTestId('toasts').closest('[inert]')).toBeNull();
+      expect(app.getByTestId('delete')).toHaveAttribute('inert');
+      expect(app.getByTestId('delete')).toHaveAttribute('aria-hidden', 'true');
+      expect(app.getByTestId('nav')).toHaveAttribute('inert');
+
+      // content added beside the region later is made inert too
+      const late = document.createElement('aside');
+      app.getByTestId('layout').appendChild(late);
+      await waitFor(() => expect(late).toHaveAttribute('inert'));
+
+      // once the region is gone the whole body child is the background again
+      app.rerender(<App toasts={false} />);
+      expect(app.container).toHaveAttribute('inert');
+      expect(app.getByTestId('delete')).not.toHaveAttribute('inert');
+
+      view.unmount();
+      expect(app.container).not.toHaveAttribute('inert');
+      expect(app.container.querySelector('[inert], [aria-hidden]')).toBeNull();
+      late.remove();
+    });
+
     it('should register an element that mounts after the Modal opened, and drop it when it unmounts', () => {
       const portal = renderPortal(<ThirdPartyPortal shown={false} />);
       render(wrap(<Modal open onClose={() => {}} title="Dialog">content</Modal>));

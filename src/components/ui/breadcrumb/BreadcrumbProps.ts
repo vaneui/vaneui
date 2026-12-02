@@ -9,12 +9,22 @@ import type {
   DisplayProps,
   OverflowProps,
   AppearanceProps,
-  VariantProps,
   MarginProps,
   FontFamilyProps,
   FontWeightProps,
 } from "../props";
 import type { CleanHTMLProps } from "../props/baseProps";
+
+/** Variant props a Breadcrumb used to take. A trail paints no surface, so they never changed it;
+ *  they are accepted and ignored until the next major version. */
+export interface DeprecatedBreadcrumbVariantProps {
+  /** @deprecated A Breadcrumb has no variant: this prop changes nothing and will be removed */
+  filled?: boolean;
+  /** @deprecated A Breadcrumb has no variant: this prop changes nothing and will be removed */
+  outline?: boolean;
+  /** @deprecated A Breadcrumb has no variant: this prop changes nothing and will be removed */
+  ghost?: boolean;
+}
 
 /** Breadcrumb component props */
 export type BreadcrumbProps = BaseProps &
@@ -26,7 +36,7 @@ export type BreadcrumbProps = BaseProps &
   DisplayProps &
   OverflowProps &
   AppearanceProps &
-  VariantProps &
+  DeprecatedBreadcrumbVariantProps &
   MarginProps &
   FontFamilyProps &
   FontWeightProps &

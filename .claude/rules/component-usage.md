@@ -99,7 +99,7 @@ This themes the whole page, including portaled content and native controls (`col
 
 Tokens are CSS custom properties, so the dark values inherit down the wrapper's subtree. Give the subtree a surface: a `Card`, or a `Section` with an explicit appearance (`<Section primary>`). A bare `Section` and the wrapper div paint nothing.
 
-**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` paint `--color-bg-raised` (gray-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, gray-950). The primary hover (gray-800) and pressed color (gray-700) sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. To change the dark step, set `--color-bg-raised` under your dark selector. Fields keep `--color-bg-form`, the page color.
+**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` or `IconButton` paint `--color-bg-raised` (gray-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, gray-950). The primary hover (gray-800) and pressed color (gray-700) sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. To change the dark step, set `--color-bg-raised` under your dark selector. Fields keep `--color-bg-form`, the page color.
 
 **Portal caveat:** `Modal`, `Popup`, and `Overlay` render into a portal at the end of `<body>`, so they resolve the theme of `<html>`/`<body>`, not an inner wrapper's. `<html data-theme="dark">` is the primary supported mode; subtree theming covers in-flow content.
 
@@ -151,9 +151,9 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 | Body text | `Text` | Renders `<p>` |
 | Hyperlink | `Link` | Renders `<a>`, underline by default, blue link color by default |
 | Status indicator | `Badge` | Pill-shaped, semibold (normal case; add `uppercase` for status-chip look). `dot` adds a status dot; with no text and an `aria-label` the badge is the dot |
-| Person or team picture | `Avatar` | Image (`src`), else initials of `name`, else a person icon. `name` is the text alternative. Circle by default, `rounded` for a square |
+| Person or team picture | `Avatar` | Image (`src`), else its children, else initials of `name`, else a person icon. `name` is the text alternative, and `alt=""` makes the avatar decorative (hidden from assistive tech). Circle by default, `rounded` for a square |
 | Loading placeholder | `skeleton` prop, or `Skeleton` | `skeleton` on a component (or a container) draws it and everything inside as a placeholder in the same layout. `Skeleton` is a plain box for an area with no component, such as a chart |
-| Overlapping avatars | `AvatarGroup` | Takes the size for its avatars; `max` and `total` add a "+N" avatar. Give it an `aria-label` |
+| Overlapping avatars | `AvatarGroup` | Takes the size for its avatars; `max` and `total` add a "+N" avatar, read as "N more". Give it an `aria-label` |
 | Tag / filter token | `Chip` | Rounded, sans-serif, secondary by default |
 | Inline code | `Code` | Monospace, rounded, with padding |
 | Keyboard shortcut | `Kbd` | Monospace, bordered, 3D effect |
@@ -165,7 +165,7 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 | Inline status message | `Alert` | Live region: `role="alert"`, or `role="status"` with `polite` |
 | Busy indicator | `Spinner` | `role="status"`; give it an `aria-label` |
 | Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. The fill takes the appearance color; restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
-| Hover/focus hint | `Tooltip` + trigger | Ink label that describes its trigger (no `aria-haspopup`/`aria-expanded`). Takes size, appearance and `place*` props directly: `<Tooltip lg placeBottom>` |
+| Hover/focus hint | `Tooltip` + trigger | Ink label that describes its trigger (no `aria-haspopup`/`aria-expanded`). Shows on hover after `openDelay` and at once on keyboard focus; a tap does not show it. Takes size, appearance and `place*` props directly: `<Tooltip lg placeBottom>` |
 | Input label | `Label` | Flex **column** (label above field) with gap, sm size, `inheritAppearance`. Use `row` for inline controls (e.g. Checkbox) |
 | Bullet/number list | `List` + `ListItem` | `<ul>` default, `<ol>` with `listDecimal` |
 | Horizontal rule | `Divider` | Thin line separator |
@@ -257,7 +257,7 @@ In a `Row` of Fields where only some have help or error text, use `<Row itemsSta
 
 `startSection` and `endSection` put content inside an `Input`: an icon, a prefix, a unit or a
 button. The field reserves the section's measured width, and the section follows the field's
-size. `Select` takes `startSection` only (its end holds the chevron), and `Field` passes both to
+size and font. `Select` takes `startSection` only (its end holds the chevron), and `Field` passes both to
 the control it renders. A section ignores the pointer, so a click on an icon focuses the field;
 a button or link in a section stays clickable.
 
@@ -271,8 +271,8 @@ a button or link in a section stays clickable.
 With a section, `className`, the width props and the sizing part of `style` (width, margin,
 flex) apply to the wrapper around the field, as on `Select`.
 
-`<Textarea autosize>` grows with its text and has no resize handle. `resizeNone`, `resizeX` and
-`resize` change the handle; the default is `resizeY`.
+`<Textarea autosize>` grows with its text and has no resize handle; `rows` sets the height it
+starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default is `resizeY`.
 
 Mark a field's validation state with the `invalid` validity prop — it layers a danger border/ring over the input's current appearance: `<Input invalid />`.
 
@@ -322,7 +322,7 @@ An empty string for `error` or `description` means no message, so `error={errors
 <Button danger>Danger outline</Button>
 <Button danger filled>Danger filled</Button>
 <Button success filled lg>Large success</Button>
-<Button href="/docs">Link button (renders <a>)</Button>
+<Button href="/docs">Link button</Button>  {/* renders an <a> */}
 <Button pill>Pill shaped</Button>
 <Button sharp>Sharp corners</Button>
 ```
@@ -425,8 +425,16 @@ it. An empty Button, Badge, Chip, Code, Kbd or Mark takes the room of a 6-charac
 (`--skeleton-label-width`). Placeholder text of the expected length matches the loaded layout
 more closely. Keep text in a component of its own (`Text`, `Title`, a cell): Safari draws the bar
 over text placed straight in a `Row`, `Col`, `Card`, `Stack`, `Section` or `Container` as a thin
-line. The placeholders pulse, and stand still with reduced motion. Set `--skeleton-color`
-to tint them.
+line. The placeholders pulse, and stand still with reduced motion. Their fill is a tint of the
+surface they sit on (the page, a Card, an Alert, a fill), so they show on a dark Card or a filled
+one too. Set `--skeleton-color` to change the tint.
+
+On a `Modal` or a `Popup`, `skeleton` makes the content the placeholder, not the dialog, so the
+dialog can still take focus and be closed while it loads. The dialog gets `aria-busy="true"`; a
+Modal's body, footer and title turn into placeholders and its close button stays usable (a part
+with its own `skeleton` prop keeps it), and a Popup's content box does. When `skeleton` turns off,
+the dialog's initial focus (`initialFocus`, or its first control) runs again, unless the user has
+moved focus since.
 
 `Skeleton` is a box for an area with no component of its own. It is full width and one line of
 text tall at its size; aspect props, a height or a class set its shape.
@@ -439,12 +447,22 @@ text tall at its size; aspect props, a height or a class set its shape.
 ### Breadcrumb
 
 ```tsx
+import NextLink from 'next/link'; // your router's link component
+
 <Breadcrumb>
-  <BreadcrumbItem href="/" tag={Link}>Home</BreadcrumbItem>
-  <BreadcrumbItem href="/docs" tag={Link}>Docs</BreadcrumbItem>
+  <BreadcrumbItem href="/" tag={NextLink}>Home</BreadcrumbItem>
+  <BreadcrumbItem href="/docs" tag={NextLink}>Docs</BreadcrumbItem>
   <BreadcrumbItem>Button</BreadcrumbItem>
 </Breadcrumb>
 ```
+
+`tag` takes a router's link component for client-side navigation. VaneUI's own `Link` is not
+meant here: it brings the link color and underline, and the item would no longer read as part of
+the trail. Without `tag` an item with `href` renders a plain `<a>`.
+
+A long item wraps onto more lines, so the trail fits a phone screen; `whitespaceNowrap` on an item
+keeps it on one line. A Breadcrumb has no variant (it paints no surface): `filled`, `outline` and
+`ghost` are deprecated and change nothing.
 
 ### Segmented control
 
@@ -462,12 +480,18 @@ Each segment is a native radio, so the arrow keys move the selection and a form 
 value under `name`. The control is as tall as a Button of its size (`sm` by default), and its size,
 appearance, variant and shape reach the segments: `<SegmentedControl accent filled>` fills the
 selected segment with the accent color, and `ghost` drops the track and tints the selected segment. A segment with its own appearance keeps it, `disabled` on a
-segment skips it, and `wFull` stretches the segments to fill the width. A segment's `className`
-and `style` go to its `<label>`; `ref` and the other attributes go to its radio.
+segment skips it. The control is as wide as its segments, also in a `Card`, `Col` or `Field`, and
+`wFull` stretches the segments to fill the width. A segment's `className`
+and `style` go to its `<label>`; `ref` and the other attributes go to its radio. `readOnly` keeps
+the selection and `invalid` draws a danger ring with `aria-invalid`. In a `Field` the
+control takes the Field's size, its `error` (as `invalid`) and `readOnly`, and the
+Field's label names it; the control's own `readOnly` or `invalid` wins.
 
 ### Tables
 
-`<Table striped>` tints every other body row, `<Table hoverable>` the row under the pointer.
+`<Table striped>` tints every other body row, `<Table hoverable>` the row under the pointer. On a
+fill (a filled Table, or a filled Card around a Table) the rows take the fill's hover and pressed
+colors instead of a tint, so they show on any appearance.
 
 ### List
 
@@ -562,7 +586,12 @@ const [open, setOpen] = useState(false);
 </Modal>
 ```
 
-An open Modal makes the rest of the page inert. VaneUI's own overlays stay usable. A child of `<body>` that has to stay usable too (a toast region, a container another library portals there) takes the `data-vane-overlay` attribute, or registers itself with the ref from `useOverlayRegistration()`. `inertBackground={false}` turns the inert pass off for one modal.
+An open Modal makes the rest of the page inert. VaneUI's own overlays stay usable. A child of `<body>` that has to stay usable too (a toast region, a container another library portals there) takes the `data-vane-overlay` attribute, or registers itself with the ref from `useOverlayRegistration()`. A registered element deeper in the page (a toast region rendered inside the app root) stays usable too, and the rest of the page around it is still made inert. `inertBackground={false}` turns the inert pass off for one modal.
+
+The focus trap keeps Tab inside the dialog. Two invisible focus guards (`span.vane-focus-guard`)
+sit before and after the dialog in its overlay: a key pressed inside an iframe never reaches the
+page, so when Tab leaves an iframe at the end of the dialog the guard sends focus back to its first
+stop.
 
 ### Dropdown menu
 
@@ -599,7 +628,7 @@ const [open, setOpen] = useState(false);
 </Popup>
 ```
 
-For size-driven floating dimensions, `constrainWidth` applies a size-dependent minimum width and `clampHeight` a size-dependent maximum height.
+For size-driven floating dimensions, `constrainWidth` applies a size-dependent minimum width and `clampHeight` a size-dependent maximum height (12rem at `xs` to 28rem at `xl`, 20rem at `md`). A Popup's content already scrolls past that height without it, so on a Popup `clampHeight` only takes the padding into the cap. A Menu grows with its items until the room beside its trigger runs out; `clampHeight` caps it at that height.
 
 ### Card with sub-components
 
@@ -623,7 +652,7 @@ With a part as its direct child, the Card drops its own padding and the parts ca
 
 The parts of a Card or a Modal meet one inset apart: the body keeps its padding, the header drops its bottom padding and the footer its top padding, and the surface puts no gap between them. For a divider, add `borderB` to the header or `borderT` to the footer; a part with a line (or a `filled` part) keeps its padding on that side.
 
-A Card or a Modal reads at a smaller scale than the page. A `Title` in the surface, in one of its parts or in a `Col`, `Stack` or `Row` there is 18px by default (14/16/18/20/24px from `xs` to `xl`, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). Text placed straight in the surface, without a `Text`, keeps the page size, so wrap card copy in `Text`.
+A Card or a Modal reads at a smaller scale than the page. A `Title` in the surface, in one of its parts or inside `Col`, `Stack`, `Row` or `Grid` wrappers there (up to four deep, such as a `Row` with an `Avatar` and a `Col` of name and role) is 18px by default (14/16/18/20/24px from `xs` to `xl`, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). Text placed straight in the surface, without a `Text`, keeps the page size, so wrap card copy in `Text`.
 
 ## Responsive Layout
 
@@ -689,7 +718,7 @@ All components support size props. Only one is active at a time. If two props of
 <Text xl>Extra large</Text>
 ```
 
-Defaults vary by component: most default to `md`, but the controls and the dense components default to `sm`: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Label`, `MenuItem`, `MenuLabel`, `NavLink`, `Tooltip`, `Badge` and `Table` (a bare `<Button>` or `<Input>` has 14px text). `Icon` has its own scale: 12, 16, 20, 24 and 32px, 20px by default. Size controls font-size, padding, gap, and border-radius simultaneously via CSS variables. Do not use Tailwind size classes to override these.
+Defaults vary by component: most default to `md`, but the controls and the dense components default to `sm`: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Label`, `MenuItem`, `MenuLabel`, `NavLink`, `Tooltip`, `Badge`, `Table`, `Breadcrumb` and `SegmentedControl` (a bare `<Button>` or `<Input>` has 14px text). `Icon` has its own scale: 12, 16, 20, 24 and 32px, 20px by default. Size controls font-size, padding, gap, and border-radius simultaneously via CSS variables. Do not use Tailwind size classes to override these.
 
 ## Appearance Props
 
@@ -772,6 +801,9 @@ These are on/off switches. Check defaults before using — many are already true
 <Text textRight>Right-aligned</Text>
 <Text srOnly>Read by screen readers, not shown</Text>
 ```
+
+On a `Label` that wraps its control, `srOnly` hides only the label text: `<Label srOnly>Email <Input /></Label>`
+keeps the field in view and named "Email".
 
 ## Text Alignment & RTL
 
@@ -958,4 +990,4 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 <Row sticky primary className="z-10">Sticky header</Row>  {/* sticks at top: 0 (set --sticky-top to clear a fixed bar); primary paints a surface so content doesn't show through */}
 ```
 
-User `className` always wins over theme classes via `twMerge`. That holds at every width: a responsive component (`Section`, `Card`, `Stack`, `Container`, `Alert`, `Modal`, `Popup`, the titles) repeats its padding, gap and font size for tablet and mobile, and a class that overrides one of those values replaces all three, so `<Section className="py-8">` keeps `py-8` on a phone. Override the whole value (`py-*`, `px-*`, `p-*`, `gap-*`, a font-size class): a one-sided class such as `pt-*` or `gap-x-*` still gives way to the theme below 1024px. Explicit responsive props (`mobileStack`, `tabletHide`, `mobileWFull`) and the Grid column collapse are not overridden by a class without a breakpoint.
+User `className` always wins over theme classes via `twMerge`. That holds at every width: a responsive component (`Section`, `Card`, `Stack`, `Container`, `Alert`, `Modal`, `Popup`, the titles) repeats its padding, gap and font size for tablet and mobile, and a class that overrides one of those values replaces all three, so `<Section className="py-8">` keeps `py-8` on a phone, and so does a `py-8` given through the ThemeProvider's `extraClasses`. Override the whole value (`py-*`, `px-*`, `p-*`, `gap-*`, a font-size class): a one-sided class such as `pt-*` or `gap-x-*` still gives way to the theme below 1024px. Explicit responsive props (`mobileStack`, `tabletHide`, `mobileWFull`) and the Grid column collapse are not overridden by a class without a breakpoint.

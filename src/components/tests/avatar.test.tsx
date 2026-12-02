@@ -76,6 +76,28 @@ describe('Avatar', () => {
       expect(avatar).not.toHaveAttribute('role');
     });
 
+    it('should hide a decorative avatar (empty alt) from assistive tech, image or not', () => {
+      const { container } = renderUi(
+        <>
+          <Avatar alt="" name="Ada Lovelace" />
+          <Avatar alt="" />
+          <Avatar alt="" src="/broken.png" name="Grace Hopper" />
+        </>
+      );
+      const [initials, icon, broken] = avatars(container);
+      for (const avatar of [initials, icon]) {
+        expect(avatar).toHaveAttribute('aria-hidden', 'true');
+        expect(avatar).not.toHaveAttribute('role');
+        expect(avatar).not.toHaveAttribute('aria-label');
+      }
+      expect(initials).toHaveTextContent('AL');
+      // with its image the empty alt of the image does it; once the image fails, the avatar does
+      expect(broken.querySelector('img')).toHaveAttribute('alt', '');
+      fireEvent.error(broken.querySelector('img') as HTMLImageElement);
+      expect(broken).toHaveTextContent('GH');
+      expect(broken).toHaveAttribute('aria-hidden', 'true');
+    });
+
     it('should let a role passed in win over the picture role', () => {
       const { container } = renderUi(<Avatar name="Ada" role="presentation" />);
       expect(avatars(container)[0]).toHaveAttribute('role', 'presentation');
@@ -93,6 +115,23 @@ describe('Avatar', () => {
       ['   ', ''],
     ])('%j -> %j', (name, expected) => {
       expect(getInitials(name)).toBe(expected);
+    });
+
+    it('should not follow the host locale, so server and browser render the same letters', () => {
+      // a host whose default locale is Turkish upper-cases "i" to "İ"
+      const original = String.prototype.toLocaleUpperCase;
+      const turkishHost = jest.spyOn(String.prototype, 'toLocaleUpperCase')
+        .mockImplementation(function (this: string, locales?: Intl.LocalesArgument) {
+          return original.call(this, locales ?? 'tr-TR');
+        });
+      try {
+        expect('i'.toLocaleUpperCase()).toBe('İ');
+        expect(getInitials('ilker yilmaz')).toBe('IY');
+        const { container } = renderUi(<Avatar name="ilker yilmaz" />);
+        expect(avatars(container)[0]).toHaveTextContent('IY');
+      } finally {
+        turkishHost.mockRestore();
+      }
     });
   });
 
@@ -195,6 +234,21 @@ describe('AvatarGroup', () => {
     const shown = avatars(container);
     expect(shown).toHaveLength(3);
     expect(shown[2]).toHaveTextContent('+118');
+  });
+
+  it('should name the "+N" avatar for the people it stands for, and pass its length to the stylesheet', () => {
+    const { container } = renderUi(
+      <AvatarGroup total={1250}>
+        <Avatar name="A" />
+        <Avatar name="B" />
+        <Avatar name="C" />
+      </AvatarGroup>
+    );
+    const counted = avatars(container)[3];
+    expect(counted).toHaveTextContent('+1247');
+    expect(counted).toHaveAttribute('role', 'img');
+    expect(counted).toHaveAttribute('aria-label', '1247 more');
+    expect(counted.style.getPropertyValue('--vane-avatar-chars')).toBe('5');
   });
 
   it('should add no "+N" avatar when everything shows, and ignore empty children', () => {

@@ -7,6 +7,8 @@
  * the whole public API — the rest of the suite runs in jsdom where SSR
  * breakage is structurally invisible.
  */
+import * as fs from 'fs';
+import * as path from 'path';
 import { renderToString } from 'react-dom/server';
 import * as VaneUI from '../../index';
 import {
@@ -200,6 +202,28 @@ describe('SSR rendering', () => {
     expect(html).toContain('<span class="vane-text-run">Save</span>');
     // one span for text nodes that touch, as on the client
     expect(renderSSR(<Badge>{3} new</Badge>)).toMatch(/<span class="vane-text-run">3(<!-- -->)? new<\/span>/);
+  });
+
+  it('should reserve the estimated width of a text section of a field, so it does not overprint the value', () => {
+    const html = renderSSR(
+      <>
+        <Input startSection="https://" endSection={7} aria-label="Site" style={{ width: 200 }} />
+        <Select startSection="EU" aria-label="Region"><option>West</option></Select>
+        <Input startSection={<svg />} aria-label="Search" />
+      </>
+    );
+    const styles = Array.from(html.matchAll(/class="vane-(?:input|select)-wrapper[^"]*"(?: style="([^"]*)")?/g), m => m[1]);
+    // one ch a character, resolved in the field's font; rules.css adds the section's inset
+    expect(styles[0]).toContain('--field-start-text:8ch');
+    expect(styles[0]).toContain('--field-end-text:1ch');
+    expect(styles[0]).toContain('width:200px');
+    expect(styles[1]).toBe('--field-start-text:2ch');
+    // an icon keeps the stylesheet's one-icon reservation
+    expect(styles[2]).toBeUndefined();
+    // the stylesheet reserves that width, plus the inset, until the measured width replaces it
+    const rulesCss = fs.readFileSync(path.resolve(__dirname, '../css/rules.css'), 'utf-8');
+    expect(rulesCss).toContain('var(--field-start-section, calc(var(--field-start-text, var(--icon-size))');
+    expect(rulesCss).toContain('var(--field-end-section, calc(var(--field-end-text, var(--icon-size))');
   });
 
   it('should cover every component export of the package in this smoke test', () => {

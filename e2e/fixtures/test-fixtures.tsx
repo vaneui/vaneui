@@ -115,6 +115,7 @@ function ZIndexFixtures() {
         closeOnEscape={false}
         scrollLock={false}
         focusTrap={false}
+        inertBackground={false}
         overlayProps={{
           pointerEventsNone: true,
           'data-testid': 'z-modal-overlay',
@@ -719,6 +720,124 @@ function OverlayBehaviorFixtures() {
   );
 }
 
+/* ── Overlay focus fixtures (overlay-focus.spec.ts) ─────────────────────────────
+   Focus, Tab order and input modality in a real browser: what jsdom cannot show (inert, the
+   :focus-visible heuristic, touch). Everything stays closed until a spec opens it. */
+
+/** A control in an open shadow root, as a date picker built as a custom element renders it. */
+if (typeof customElements !== 'undefined' && !customElements.get('of-date-picker')) {
+  customElements.define('of-date-picker', class extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      const root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = '<button id="of-shadow-button">Pick date</button>';
+    }
+  });
+}
+
+type TabTail = 'skeleton' | 'fieldset' | 'details' | 'editor' | 'shadow' | 'video' | 'iframe';
+
+function tabTail(tail: TabTail) {
+  switch (tail) {
+    case 'skeleton': return <Row skeleton><Button filled>Save</Button></Row>;
+    case 'fieldset': return <fieldset disabled style={{ border: 0, padding: 0 }}><Button filled>Save</Button></fieldset>;
+    case 'details': return <details><summary data-testid="of-tab-summary">Advanced</summary><Input aria-label="Advanced" /></details>;
+    case 'editor': return (
+      <div contentEditable suppressContentEditableWarning role="textbox" aria-label="Comment" data-testid="of-tab-editor">Write here</div>
+    );
+    case 'shadow': return React.createElement('of-date-picker', { 'data-testid': 'of-tab-shadow' });
+    case 'video': return <video controls width={200} height={60} data-testid="of-tab-video" />;
+    case 'iframe': return <iframe title="Preview" srcDoc="<button>Inside</button>" width={200} height={60} data-testid="of-tab-iframe" />;
+  }
+}
+
+/** Opens a Modal with an edit button; rendered inside a popup's content. */
+function OfEditNote() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button data-testid="of-pm-edit" onClick={() => setOpen(true)}>Edit note</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Edit note" noAnimation data-testid="of-pm-modal">
+        <Input data-testid="of-pm-note" aria-label="Note" />
+      </Modal>
+    </>
+  );
+}
+
+function OverlayFocusFixtures() {
+  const [tail, setTail] = useState<TabTail | null>(null);
+  const [afOpen, setAfOpen] = useState(false);
+  const [skelOpen, setSkelOpen] = useState(false);
+  const [skelLoading, setSkelLoading] = useState(true);
+  const skelNameRef = useRef<HTMLInputElement>(null);
+  const [renaming, setRenaming] = useState(false);
+  React.useEffect(() => {
+    (window as unknown as { __ofSkeletonLoaded?: () => void }).__ofSkeletonLoaded = () => setSkelLoading(false);
+  }, []);
+  return (
+    <section data-testid="overlay-focus-section">
+      {/* Tab stops: a dialog whose last content is a placeholder, a disabled fieldset, a closed
+          details element, an editing host, a control in a shadow root, a video or an iframe. */}
+      {(['skeleton', 'fieldset', 'details', 'editor', 'shadow', 'video', 'iframe'] as const).map((t) => (
+        <button key={t} data-testid={`of-tab-open-${t}`} onClick={() => setTail(t)}>open {t} dialog</button>
+      ))}
+      <Modal open={tail !== null} onClose={() => setTail(null)} title="Comment" noAnimation data-testid="of-tab-modal">
+        <Input data-testid="of-tab-field" aria-label="Subject" />
+        {tail && tabTail(tail)}
+      </Modal>
+
+      {/* A field with autoFocus in a dialog. */}
+      <Button data-testid="of-af-open" onClick={() => setAfOpen(true)}>Rename</Button>
+      <Modal open={afOpen} onClose={() => setAfOpen(false)} title="Rename file" noAnimation data-testid="of-af-modal">
+        <Input data-testid="of-af-name" aria-label="Name" defaultValue="report.pdf" autoFocus />
+      </Modal>
+
+      {/* A dialog that opens as a placeholder; window.__ofSkeletonLoaded() loads it. */}
+      <Button data-testid="of-skel-open" onClick={() => { setSkelLoading(true); setSkelOpen(true); }}>Profile</Button>
+      <Modal
+        open={skelOpen}
+        onClose={() => setSkelOpen(false)}
+        title="Profile"
+        skeleton={skelLoading}
+        initialFocus={skelNameRef}
+        noAnimation
+        data-testid="of-skel-modal"
+        footer={<Button filled data-testid="of-skel-save">Save</Button>}
+      >
+        <Input ref={skelNameRef} data-testid="of-skel-name" aria-label="Display name" defaultValue="Ada" />
+      </Modal>
+
+      {/* A Modal opened from a button inside a popup (and rendered inside its content). */}
+      <PopupTrigger popup={<Col><Text>Buy milk</Text><OfEditNote /></Col>} popupProps={{ noAnimation: true }}>
+        <Button data-testid="of-pm-trigger">Note</Button>
+      </PopupTrigger>
+
+      {/* A menu item that shows an inline rename field. */}
+      <Row>
+        {renaming ? <Input data-testid="of-mr-input" aria-label="File name" defaultValue="report.pdf" autoFocus /> : <Text>report.pdf</Text>}
+        <Menu trigger={<Button data-testid="of-mr-trigger">File actions</Button>}>
+          <MenuItem data-testid="of-mr-rename" onClick={() => setRenaming(true)}>Rename</MenuItem>
+          <MenuItem>Duplicate</MenuItem>
+        </Menu>
+      </Row>
+
+      {/* A menu whose first and third items are still loading. */}
+      <Menu trigger={<Button data-testid="of-sm-trigger">Loading menu</Button>}>
+        <MenuItem skeleton>Loading</MenuItem>
+        <MenuItem data-testid="of-sm-edit">Edit</MenuItem>
+        <MenuItem skeleton>Loading</MenuItem>
+        <MenuItem data-testid="of-sm-delete">Delete</MenuItem>
+      </Menu>
+
+      {/* A tooltip at its default delays. */}
+      <button data-testid="of-tip-before">before</button>
+      <Tooltip content="Save the draft">
+        <Button data-testid="of-tip-trigger">Save</Button>
+      </Tooltip>
+    </section>
+  );
+}
+
 /** Interactive nested-submenu fixture (B2): opened via click/keyboard in e2e. */
 function SubmenuFixtures() {
   return (
@@ -862,6 +981,12 @@ function LayoutAdditionsFixtures() {
       </Col>
       <Button tabletShow data-testid="button-tablet-show">Menu</Button>
       <Row mobileHide tabletShow data-testid="row-tablet-band">Tablet band</Row>
+      <Col noGap style={{ width: 240 }} data-testid="col-divider-padded">
+        <Divider padding data-testid="divider-padded" />
+      </Col>
+      <Row noGap style={{ height: 80 }} data-testid="row-divider-padded">
+        <Divider vertical padding data-testid="divider-padded-vertical" />
+      </Row>
     </section>
   );
 }
@@ -907,11 +1032,16 @@ function SkeletonFixtures() {
         <div data-theme="dark">
           {profile({ skeleton: true, testId: 'skeleton-dark' })}
         </div>
+        <Card filled skeleton data-testid="skeleton-filled" className="w-96">
+          <Title data-testid="skeleton-filled-title">Ada Lovelace</Title>
+          <Button data-testid="skeleton-filled-button">Follow</Button>
+        </Card>
       </Row>
       <Row flexWrap>
         <Button skeleton data-testid="skeleton-button">Save</Button>
         <Text skeleton data-testid="skeleton-text">Loading text</Text>
         <Input skeleton aria-label="Name" endSection="kg" data-testid="skeleton-input" />
+        <Textarea skeleton aria-label="Bio" defaultValue="Some text" data-testid="skeleton-textarea" />
         <Switch skeleton aria-label="On" defaultChecked data-testid="skeleton-switch" />
         <Progress skeleton value={60} aria-label="Done" data-testid="skeleton-progress" />
         <Img skeleton src={AVATAR_PHOTO} alt="" aspectSquare className="w-16" data-testid="skeleton-img" />
@@ -962,6 +1092,36 @@ function SkeletonFixtures() {
         <BreadcrumbItem href="#docs">Docs</BreadcrumbItem>
         <BreadcrumbItem>Button</BreadcrumbItem>
       </Breadcrumb>
+    </section>
+  );
+}
+
+// Textarea autosize: rows as the minimum, and the script fallback for browsers without
+// field-sizing (textarea-autosize.spec.ts turns field-sizing off for that part)
+const AUTOSIZE_FIVE_LINES = 'one\ntwo\nthree\nfour\nfive';
+const AUTOSIZE_LONG_TEXT = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n');
+
+function TextareaAutosizeFixtures() {
+  return (
+    <section data-testid="textarea-autosize-section" style={{ width: 380 }}>
+      <Textarea autosize rows={2} aria-label="autosize two rows" data-testid="autosize-rows-2" />
+      <Textarea rows={2} aria-label="two rows" data-testid="plain-rows-2" />
+      <Textarea autosize rows={4} aria-label="autosize four rows" data-testid="autosize-rows-4" />
+      <Textarea rows={4} aria-label="four rows" data-testid="plain-rows-4" />
+      <form data-testid="autosize-form">
+        <Textarea autosize defaultValue={AUTOSIZE_FIVE_LINES} aria-label="autosize reset" data-testid="autosize-reset" />
+      </form>
+      <div style={{ width: 380 }} data-testid="autosize-width-box">
+        <Textarea autosize defaultValue={'word '.repeat(24)} aria-label="autosize width" data-testid="autosize-width" />
+      </div>
+      <div hidden data-testid="autosize-hidden-box">
+        <Textarea autosize rows={2} defaultValue={AUTOSIZE_FIVE_LINES} aria-label="autosize hidden" data-testid="autosize-hidden" />
+      </div>
+      <Textarea autosize defaultValue={AUTOSIZE_FIVE_LINES} aria-label="autosize shown" data-testid="autosize-shown" />
+      <div style={{ height: 200, overflow: 'auto' }} data-testid="autosize-scroller">
+        <div style={{ height: 400 }} />
+        <Textarea autosize defaultValue={AUTOSIZE_LONG_TEXT} aria-label="autosize long" data-testid="autosize-scroll" />
+      </div>
     </section>
   );
 }
@@ -1017,7 +1177,34 @@ function RadiusFixtures() {
           <Img sharp src={RADIUS_IMG} alt="" height={64} style={{ width: '100%' }} data-testid="radius-media-sharp-img" />
           <CardBody><Text>A sharp image stays sharp</Text></CardBody>
         </Card>
+        <Card noBorder style={{ width: 224 }} data-testid="radius-media-noborder">
+          <Img src={RADIUS_IMG} alt="" height={64} style={{ width: '100%' }} data-testid="radius-media-noborder-img" />
+          <CardBody><Text>No border to take off</Text></CardBody>
+        </Card>
       </Row>
+    </Section>
+  );
+}
+
+const SEGMENT_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
+const SEGMENT_VARIANTS = ['outline', 'filled', 'ghost'] as const;
+
+/** Every appearance x variant of a SegmentedControl on a page surface, for the contrast loop */
+function SegmentedControlGrid({ scheme }: { scheme: string }) {
+  return (
+    <Section primary data-testid={`seg-grid-${scheme}`}>
+      {SEGMENT_VARIANTS.map(variant => SEGMENT_APPEARANCES.map(appearance => (
+        <SegmentedControl
+          key={`${variant}-${appearance}`}
+          {...{ [variant]: true, [appearance]: true }}
+          aria-label={`${scheme} ${variant} ${appearance}`}
+          defaultValue="b"
+          data-testid={`seg-grid-${scheme}-${variant}-${appearance}`}
+        >
+          <SegmentedControlItem value="a">List</SegmentedControlItem>
+          <SegmentedControlItem value="b">Board</SegmentedControlItem>
+        </SegmentedControl>
+      )))}
     </Section>
   );
 }
@@ -1067,6 +1254,15 @@ function SegmentedControlFixtures() {
         </SegmentedControl>
       </div>
 
+      <div style={{ width: 420 }}>
+        <Col data-testid="seg-col">
+          <SegmentedControl aria-label="In a column" defaultValue="a" data-testid="seg-col-control">
+            <SegmentedControlItem value="a" data-testid="seg-col-a">Day</SegmentedControlItem>
+            <SegmentedControlItem value="b" data-testid="seg-col-b">Week</SegmentedControlItem>
+          </SegmentedControl>
+        </Col>
+      </div>
+
       <SegmentedControl aria-label="View" value={view} onChange={event => setView(event.target.value)} data-testid="seg-controlled">
         <SegmentedControlItem value="day" data-testid="seg-controlled-day">Day</SegmentedControlItem>
         <SegmentedControlItem value="week" data-testid="seg-controlled-week">Week</SegmentedControlItem>
@@ -1089,6 +1285,25 @@ function SegmentedControlFixtures() {
         <SegmentedControlItem value="a" data-testid="seg-skeleton-a">Day</SegmentedControlItem>
         <SegmentedControlItem value="b">Week</SegmentedControlItem>
       </SegmentedControl>
+
+      <Field lg label="View" error="Pick a view" readOnly data-testid="seg-field">
+        <SegmentedControl defaultValue="list" data-testid="seg-field-control">
+          <SegmentedControlItem value="list" data-testid="seg-field-list">List</SegmentedControlItem>
+          <SegmentedControlItem value="grid" data-testid="seg-field-grid">Grid</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+      <Field lg label="View" data-testid="seg-field-plain">
+        <SegmentedControl defaultValue="list" data-testid="seg-field-plain-control">
+          <SegmentedControlItem value="list">List</SegmentedControlItem>
+          <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+        </SegmentedControl>
+      </Field>
+      <Button lg data-testid="seg-field-button">Button lg</Button>
+
+      <SegmentedControlGrid scheme="light" />
+      <div data-theme="dark">
+        <SegmentedControlGrid scheme="dark" />
+      </div>
 
       <div data-theme="dark" data-testid="seg-dark-box">
         <Card data-testid="seg-dark-card">
@@ -1129,12 +1344,37 @@ function QuickAdditionsFixtures() {
         <Avatar name="Alan Turing" data-testid="avatar-group-second" />
         <Avatar name="Grace Hopper" />
       </AvatarGroup>
+      <div style={{ fontFamily: 'Georgia, serif' }} data-testid="avatar-serif-page">
+        <Avatar name="Ada Lovelace" data-testid="avatar-serif" />
+      </div>
+      {(['xs', 'md'] as const).map(size => (
+        <AvatarGroup key={size} {...{ [size]: true }} aria-label="Team" total={1250} data-testid={`avatar-group-many-${size}`}>
+          <Avatar name="Mia Wong" />
+          <Avatar name="Will Moore" />
+          <Avatar name="Max Walsh" />
+        </AvatarGroup>
+      ))}
+      {(['rowReverse', 'column', 'columnReverse'] as const).map(direction => (
+        <AvatarGroup key={direction} {...{ [direction]: true }} aria-label="Team" data-testid={`avatar-group-${direction}`}>
+          <Avatar name="Mia Wong" />
+          <Avatar name="Will Moore" />
+          <Avatar name="Max Walsh" />
+        </AvatarGroup>
+      ))}
 
       <Breadcrumb data-testid="breadcrumb">
         <BreadcrumbItem href="#home" data-testid="breadcrumb-link">Home</BreadcrumbItem>
         <BreadcrumbItem href="#docs">Docs</BreadcrumbItem>
         <BreadcrumbItem data-testid="breadcrumb-current">Button</BreadcrumbItem>
       </Breadcrumb>
+
+      <Card style={{ width: 320 }} data-testid="breadcrumb-long-box">
+        <Breadcrumb data-testid="breadcrumb-long">
+          <BreadcrumbItem href="#settings" data-testid="breadcrumb-long-first">Settings</BreadcrumbItem>
+          <BreadcrumbItem href="#security" data-testid="breadcrumb-long-second">Security</BreadcrumbItem>
+          <BreadcrumbItem data-testid="breadcrumb-long-last">Configuring single sign-on for your organization</BreadcrumbItem>
+        </Breadcrumb>
+      </Card>
 
       <Col itemsStart style={{ width: 320 }}>
         <Input aria-label="plain" data-testid="input-plain" />
@@ -1163,6 +1403,34 @@ function QuickAdditionsFixtures() {
         </Tbody>
       </Table>
 
+      {/* Striped and hoverable on a fill (danger: the fill where a light tint moves the least) */}
+      <Table danger filled striped hoverable data-testid="table-striped-filled">
+        <Tbody>
+          <Tr data-testid="table-striped-filled-row-1"><Td>1</Td></Tr>
+          <Tr data-testid="table-striped-filled-row-2"><Td>2</Td></Tr>
+          <Tr data-testid="table-striped-filled-row-3"><Td>3</Td></Tr>
+        </Tbody>
+      </Table>
+
+      {/* A Table that is not filled, on a filled Card, and on an outline Card inside that fill */}
+      <Card danger filled data-testid="table-on-fill-card">
+        <Table striped hoverable data-testid="table-on-fill">
+          <Tbody>
+            <Tr data-testid="table-on-fill-row-1"><Td>1</Td></Tr>
+            <Tr data-testid="table-on-fill-row-2"><Td>2</Td></Tr>
+            <Tr data-testid="table-on-fill-row-3"><Td>3</Td></Tr>
+          </Tbody>
+        </Table>
+        <Card data-testid="table-in-outline-card">
+          <Table striped data-testid="table-in-outline">
+            <Tbody>
+              <Tr><Td>1</Td></Tr>
+              <Tr data-testid="table-in-outline-row-2"><Td>2</Td></Tr>
+            </Tbody>
+          </Table>
+        </Card>
+      </Card>
+
       <Row>
         <Badge success dot data-testid="badge-dot">Online</Badge>
         <Badge success dot aria-label="Online" data-testid="badge-dot-only" />
@@ -1172,9 +1440,17 @@ function QuickAdditionsFixtures() {
       <Col style={{ width: 300 }}>
         <Progress indeterminate aria-label="loading" data-testid="progress-indeterminate" />
         <div dir="rtl"><Progress indeterminate aria-label="loading rtl" data-testid="progress-indeterminate-rtl" /></div>
+        <div dir="rtl">
+          <div dir="ltr"><Progress indeterminate aria-label="loading ltr" data-testid="progress-indeterminate-ltr-island" /></div>
+        </div>
       </Col>
 
       <Text srOnly data-testid="text-sr-only">Only for screen readers</Text>
+      <Col style={{ width: 300 }}>
+        <Label srOnly data-testid="label-sr-only-wrap">Email <Input placeholder="you@example.com" data-testid="label-sr-only-input" /></Label>
+        <Label srOnly htmlFor="label-sr-only-for" data-testid="label-sr-only-text">Name</Label>
+        <Input id="label-sr-only-for" data-testid="label-sr-only-for" />
+      </Col>
 
       <Row itemsStart>
         <Img aspectSquare src={AVATAR_PHOTO} alt="" style={{ width: 80 }} data-testid="img-aspect-square" />
@@ -1477,6 +1753,12 @@ function ThemeEngineFixtures() {
     <section data-testid="theme-engine-section">
       {/* Compound Card: the parts own the inset however they reach the Card. */}
       <Card data-testid="cc-plain">plain</Card>
+      {/* a fixed gap step does not put a gap between the parts either; a Row inside keeps its own */}
+      <Card gapLg data-testid="cc-gaplg">
+        <CardHeader>header</CardHeader>
+        <CardBody><Row gapLg data-testid="cc-gaplg-row"><span>a</span><span>b</span></Row></CardBody>
+      </Card>
+      <Card gapLg data-testid="cc-gaplg-plain">plain</Card>
       <Card data-testid="cc-direct">
         <CardHeader data-testid="cc-direct-header">header</CardHeader>
         <CardBody data-testid="cc-direct-body">body</CardBody>
@@ -1645,6 +1927,26 @@ function PanelTypeFixtures() {
       <Card>
         <CardHeader><Title data-testid="pt-parts-title">Parts title</Title></CardHeader>
         <CardBody><Text data-testid="pt-parts-text">Parts text</Text></CardBody>
+      </Card>
+      {/* layout wrappers nested in the surface still count, up to four deep */}
+      <Card>
+        <Row>
+          <Avatar name="Ada Lovelace" />
+          <Col noGap>
+            <Title data-testid="pt-row-col-title">Ada Lovelace</Title>
+            <Text data-testid="pt-row-col-text">Head of research</Text>
+          </Col>
+        </Row>
+        <Grid2>
+          <Title data-testid="pt-grid-title">In a Grid</Title>
+          <Text data-testid="pt-grid-text">Grid text</Text>
+        </Grid2>
+        <Row><Col><Stack><Row><Title data-testid="pt-deep4-title">Four deep</Title></Row></Stack></Col></Row>
+        <Row><Col><Stack><Row><Col><Title data-testid="pt-deep5-title">Five deep</Title></Col></Row></Stack></Col></Row>
+        <Alert><Col><Title data-testid="pt-alert-col-title">In an Alert</Title></Col></Alert>
+      </Card>
+      <Card>
+        <CardBody><Row><Col><Title data-testid="pt-body-row-col-title">Body row col</Title></Col></Row></CardBody>
       </Card>
       <button data-testid="pt-modal-open" onClick={() => setOpen(true)}>open panel modal</button>
       <Modal open={open} onClose={() => setOpen(false)} noAnimation data-testid="pt-modal">
@@ -2054,6 +2356,7 @@ export function TestHarness() {
 
         {/* ── Overlay behavior: lifecycle, anchors, dismissal, focus return, menu scroll, naming, inert ── */}
         <OverlayBehaviorFixtures />
+        <OverlayFocusFixtures />
 
         {/* ── NavLink icon sizing ── */}
 
@@ -2078,6 +2381,27 @@ export function TestHarness() {
           <NavLink danger filled data-testid="navlink-idle-danger-filled">Danger Filled NavLink (idle)</NavLink>
           <NavLink danger active data-testid="navlink-active-danger">Danger NavLink (active)</NavLink>
           <NavLink danger filled active data-testid="navlink-active-danger-filled">Danger Filled NavLink (active)</NavLink>
+        </section>
+
+        {/* ── Parts that paint no surface, on a fill: a Breadcrumb trail, a Table's header
+            cells and an outline NavLink take the fill's text color. A Breadcrumb's own variant
+            does not turn its text into fill text. ── */}
+        <section data-testid="fill-parts">
+          <Card filled data-testid="fill-parts-primary">
+            <Breadcrumb><BreadcrumbItem href="#fp" data-testid="fill-parts-primary-crumb">Home</BreadcrumbItem><BreadcrumbItem data-testid="fill-parts-primary-current">Here</BreadcrumbItem></Breadcrumb>
+            <Table><Thead><Tr><Th data-testid="fill-parts-primary-th">Head</Th></Tr></Thead><Tbody><Tr><Td>Cell</Td></Tr></Tbody></Table>
+            <NavLink href="#fp-nav" data-testid="fill-parts-primary-nav">Nav</NavLink>
+            <NavLink href="#fp-nav-active" active data-testid="fill-parts-primary-nav-active">Active</NavLink>
+          </Card>
+          <Card success filled data-testid="fill-parts-success">
+            <Breadcrumb><BreadcrumbItem href="#fs" data-testid="fill-parts-success-crumb">Home</BreadcrumbItem><BreadcrumbItem data-testid="fill-parts-success-current">Here</BreadcrumbItem></Breadcrumb>
+            <Table><Thead><Tr><Th data-testid="fill-parts-success-th">Head</Th></Tr></Thead><Tbody><Tr><Td>Cell</Td></Tr></Tbody></Table>
+            <NavLink href="#fs-nav" data-testid="fill-parts-success-nav">Nav</NavLink>
+            <NavLink href="#fs-nav-active" active data-testid="fill-parts-success-nav-active">Active</NavLink>
+          </Card>
+          <Breadcrumb data-testid="bc-own-outline"><BreadcrumbItem href="#oo" data-testid="bc-own-outline-link">Home</BreadcrumbItem><BreadcrumbItem data-testid="bc-own-outline-current">Here</BreadcrumbItem></Breadcrumb>
+          <Breadcrumb filled data-testid="bc-own-filled"><BreadcrumbItem href="#of" data-testid="bc-own-filled-link">Home</BreadcrumbItem><BreadcrumbItem data-testid="bc-own-filled-current">Here</BreadcrumbItem></Breadcrumb>
+          <Breadcrumb ghost data-testid="bc-own-ghost"><BreadcrumbItem href="#og" data-testid="bc-own-ghost-link">Home</BreadcrumbItem><BreadcrumbItem>Here</BreadcrumbItem></Breadcrumb>
         </section>
 
         {/* ── Variant inheritance: filled layout → outline children ── */}
@@ -2949,6 +3273,21 @@ export function TestHarness() {
             <Text wFull textEnd data-testid="rtl-text-end">End-aligned text</Text>
             <Text wFull textLeft data-testid="rtl-text-left">Left-aligned text</Text>
           </div>
+
+          {/* Direction-driven variables (NavLink indicator, Switch thumb travel) follow each
+              element's own direction: a dir="ltr" region inside an RTL page stays LTR. */}
+          <div data-testid="rtl-direction-vars">
+            <NavLink href="#ltr-rail" indicatorStart active data-testid="dir-ltr-nav">LTR rail</NavLink>
+            <Switch defaultChecked aria-label="LTR switch" data-testid="dir-ltr-switch" />
+            <div dir="rtl">
+              <NavLink href="#rtl-rail" indicatorStart active data-testid="dir-rtl-nav">RTL rail</NavLink>
+              <Switch defaultChecked aria-label="RTL switch" data-testid="dir-rtl-switch" />
+              <div dir="ltr">
+                <NavLink href="#island-rail" indicatorStart active data-testid="dir-island-nav">LTR island rail</NavLink>
+                <Switch defaultChecked aria-label="LTR island switch" data-testid="dir-island-switch" />
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* ── Dark portal: PORTALED floating content for the html-level dark
@@ -2961,8 +3300,9 @@ export function TestHarness() {
             stacking-counter z-index values of the earlier always-open
             fixtures stay stable. The overlay is pointerEventsNone and the
             content inherits it, so hit-testing in other specs passes through;
-            scrollLock/focusTrap/Escape handling are off so this fixture never
-            captures page-level interactions from other tests. */}
+            scrollLock/focusTrap/Escape handling and the inert background are
+            off so this fixture never captures page-level interactions from
+            other tests. */}
         <section data-testid="dark-portal-section">
           <Modal
             open
@@ -2971,6 +3311,7 @@ export function TestHarness() {
             closeOnEscape={false}
             scrollLock={false}
             focusTrap={false}
+            inertBackground={false}
             overlayProps={{
               pointerEventsNone: true,
               'data-testid': 'dark-portal-modal-overlay',
@@ -3133,6 +3474,8 @@ export function TestHarness() {
         <SkeletonFixtures />
 
         <SegmentedControlFixtures />
+
+        <TextareaAutosizeFixtures />
 
         <RadiusFixtures />
 

@@ -6,9 +6,10 @@ import { ThemedComponent } from '../../themedComponent';
 import { defaultModalContentTheme } from './defaultModalContentTheme';
 import { defaultModalOverlayTheme } from './defaultModalOverlayTheme';
 import { useScrollLock } from '../../utils/scrollLock';
-import { useFocusTrap } from '../../utils/focusTrap';
+import { focusEdgeStop, useFocusTrap } from '../../utils/focusTrap';
 import { useInertBackground } from '../../utils/inertBackground';
-import { registerOverlay, getDescendantOverlays, getOutsidePressDismissals } from '../../utils/overlayStack';
+import { registerOverlay, getDescendantOverlays, getOutsidePressDismissals, findOverlayContaining } from '../../utils/overlayStack';
+import { useFocusedAtOpen } from '../../utils/focusedAtOpen';
 import { useControllableState } from '../../utils/controllableState';
 import { useTransition } from '../../utils/transition';
 import { useStackingContext } from '../../utils/stackingContext';
@@ -84,6 +85,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       title,
       footer,
       withCloseButton,
+      skeleton = false,
       children,
       ...props
     },
@@ -122,9 +124,10 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
     useScrollLock(effectiveOpen && scrollLock);
 
+    // while the content is a placeholder it takes no focus; the initial focus runs again when it loads
     const focusTrapOptions = useMemo(
-      () => ({ returnFocus, initialFocus }),
-      [returnFocus, initialFocus]
+      () => ({ returnFocus, initialFocus, contentPending: skeleton }),
+      [returnFocus, initialFocus, skeleton]
     );
     // neutralize the page behind the dialog for AT/focus (the focus trap only
     // guards the Tab boundary); skips the dialog's own portal and any overlay
@@ -138,12 +141,17 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     // simultaneously-open modals would inert each other's dialog).
     // A modal rendered in place (portal off) inside another overlay is that
     // overlay's child: it runs its effects first, so without the link Escape
-    // would reach the outer overlay before this one.
+    // would reach the outer overlay before this one. A portaled modal is the
+    // child of the overlay it was opened from (a button in a popup): without
+    // the link a press in the dialog is a press outside that popup, which
+    // closes the popup and, when the modal is rendered inside it, the modal too.
+    const focusedAtOpenRef = useFocusedAtOpen(effectiveOpen);
     useEffect(() => {
       if (!effectiveOpen) return;
       const el = overlayRef.current;
       if (!el) return;
-      const parent = el.parentElement?.closest('.vane-overlay, .vane-popup') as HTMLElement | null | undefined;
+      const parent = (el.parentElement?.closest('.vane-overlay, .vane-popup') as HTMLElement | null | undefined)
+        ?? findOverlayContaining(focusedAtOpenRef.current);
       return registerOverlay(el, parent ?? null, contentRef.current);
     }, [effectiveOpen]);
 
@@ -202,8 +210,8 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
     // must run unconditionally before early return
     const contextValue = useMemo(
-      () => ({ onClose, titleId, bodyId, setTitleMounted, setBodyMounted }),
-      [onClose, titleId, bodyId]
+      () => ({ onClose, titleId, bodyId, setTitleMounted, setBodyMounted, skeleton }),
+      [onClose, titleId, bodyId, skeleton]
     );
 
     const isCompoundMode = containsModalSection(children);
@@ -265,6 +273,19 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       ? { '--transition-duration': `${transitionDuration}ms` } as React.CSSProperties
       : undefined;
 
+    // Tab pressed inside an iframe never reaches this document, so focus would leave the dialog from
+    // an iframe at either end. A guard on each side of the dialog takes it and sends it back: the
+    // guard after the dialog to its first stop, the one before it to its last.
+    const focusGuards = effectiveOpen && focusTrap && !isHidden;
+    const focusGuard = (edge: 'first' | 'last') => (
+      <span
+        tabIndex={0}
+        className="vane-focus-guard"
+        data-vane-focus-guard=""
+        onFocus={() => { if (contentRef.current) focusEdgeStop(contentRef.current, edge); }}
+      />
+    );
+
     const content = (
       <ThemedComponent
         ref={overlayRef}
@@ -280,6 +301,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           style: { ...cssVars, ...overlayStyle },
         }}
       >
+        {focusGuards && focusGuard('last')}
         <ThemedComponent
           ref={mergedRef}
           theme={theme?.modal.content ?? defaultModalContentTheme}
@@ -287,6 +309,9 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           aria-modal="true"
           aria-labelledby={titleMounted ? titleId : undefined}
           aria-describedby={bodyMounted ? bodyId : undefined}
+          // `skeleton` goes to the parts (ModalContext), not to the dialog: an inert dialog could
+          // be neither focused nor closed, and the placeholder pulse replaced its open animation
+          aria-busy={skeleton || undefined}
           data-state={isHidden ? undefined : contentTransition.state}
           {...{
             ...restProps,
@@ -319,6 +344,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
             )}
           </ModalContext.Provider>
         </ThemedComponent>
+        {focusGuards && focusGuard('first')}
       </ThemedComponent>
     );
 

@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { createRef, useState, type ReactElement } from 'react';
 import { render, fireEvent } from '@testing-library/react';
 
-import { Field, Input, Select, ThemeProvider, defaultTheme } from '../../index';
+import { Field, Input, Label, Select, ThemeProvider, defaultTheme } from '../../index';
 
 const renderUi = (ui: ReactElement) =>
   render(<ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>);
@@ -85,6 +85,17 @@ describe('Input sections', () => {
     expect(container.querySelector('input')).toHaveAttribute('data-size', 'lg');
   });
 
+  it('should give the section the font family and weight of the field, not of the text around it', () => {
+    const { container } = renderUi(<Label>Website <Input startSection="https://" endSection="/" aria-label="Site" /></Label>);
+    for (const section of sections(container)) {
+      expect(section).toHaveClass('font-sans', 'font-normal');
+      expect(section).not.toHaveClass('font-medium');
+    }
+    const { container: mono } = renderUi(<Input fontMono fontBold startSection="#" aria-label="Color" />);
+    expect(sections(mono)[0]).toHaveClass('font-mono', 'font-bold');
+    expect(sections(mono)[0]).not.toHaveClass('font-sans');
+  });
+
   it('should style the section as an overlay that lets clicks through to the input', () => {
     const { container } = renderUi(<Input startSection={<Icon />} aria-label="Search" />);
     const section = sections(container)[0];
@@ -145,6 +156,14 @@ describe('Select start section', () => {
     expect(wrapper).toHaveAttribute('data-start-section', '');
     expect(start).toHaveAttribute('data-size', 'sm');
     expect(container.querySelector('select')).not.toHaveAttribute('startsection');
+  });
+
+  it('should give the section the font family and weight of the select', () => {
+    const { container } = renderUi(
+      <Label>Region <Select startSection="EU" aria-label="Region"><option>West</option></Select></Label>
+    );
+    expect(sections(container)[0]).toHaveClass('font-sans', 'font-normal');
+    expect(sections(container)[0]).not.toHaveClass('font-medium');
   });
 
   it('should render no section without one', () => {

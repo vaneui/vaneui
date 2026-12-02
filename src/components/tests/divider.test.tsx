@@ -112,6 +112,42 @@ describe('Divider Component Tests', () => {
       expect(divider).not.toHaveClass('py-(--py)');
       expect(divider).not.toHaveClass('px-(--px)');
     });
+
+    it('should keep a padded line inside its box: the padding along the line insets it', () => {
+      const {container} = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Divider padding/>
+          <Divider paddingX/>
+          <Divider vertical padding/>
+          <Divider vertical paddingY/>
+        </ThemeProvider>
+      );
+
+      const [padded, paddedX, vertical, verticalY] = Array.from(container.querySelectorAll('.vane-divider'));
+      for (const divider of [padded, paddedX]) {
+        expect(divider).toHaveClass('w-full', 'max-w-[calc(100%-2*var(--px))]');
+        expect(divider.className).not.toContain('max-h-[');
+      }
+      for (const divider of [vertical, verticalY]) {
+        expect(divider).toHaveClass('h-full', 'max-h-[calc(100%-2*var(--py))]');
+        expect(divider.className).not.toContain('max-w-[');
+      }
+    });
+
+    it('should not inset a line whose padding runs across it, or an unpadded line', () => {
+      const {container} = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Divider/>
+          <Divider paddingY/>
+          <Divider vertical/>
+          <Divider vertical paddingX/>
+        </ThemeProvider>
+      );
+
+      for (const divider of Array.from(container.querySelectorAll('.vane-divider'))) {
+        expect(divider.className).not.toMatch(/max-[wh]-\[/);
+      }
+    });
   });
 
   describe('Divider Appearance Variants', () => {

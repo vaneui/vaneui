@@ -350,3 +350,115 @@ describe('createFocusTrap with a radio group', () => {
     cleanup();
   });
 });
+
+// The tab stops a trap wraps between are the ones the browser visits: nothing inside an inert
+// subtree (a skeleton placeholder), a disabled fieldset or a closed <details>; an editing host, a
+// <summary>, media controls and an iframe are stops; the controls in an open shadow root count
+// where their host stands.
+describe('createFocusTrap tab stops', () => {
+  let container: HTMLElement;
+  let offsetParent: PropertyDescriptor | undefined;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    // jsdom has no layout: report a parent, so the controls count as focusable
+    offsetParent = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent');
+    Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
+      configurable: true,
+      get(this: HTMLElement) { return this.parentNode ?? (this.getRootNode() as ShadowRoot).host ?? null; },
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    container.remove();
+    if (offsetParent) Object.defineProperty(HTMLElement.prototype, 'offsetParent', offsetParent);
+    jest.useRealTimers();
+  });
+
+  const tab = (shiftKey = false) => {
+    const evt = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+    document.activeElement!.dispatchEvent(evt);
+    return evt;
+  };
+  const button = (text: string) => {
+    const el = document.createElement('button');
+    el.textContent = text;
+    return el;
+  };
+
+  it.each([
+    ['an inert subtree', () => { const d = document.createElement('div'); d.setAttribute('inert', ''); d.append(button('Next')); return d; }],
+    ['a skeleton placeholder', () => { const d = document.createElement('div'); d.setAttribute('data-skeleton', ''); d.setAttribute('inert', ''); d.append(button('Save')); return d; }],
+    ['a disabled fieldset', () => { const f = document.createElement('fieldset'); f.disabled = true; f.append(button('Save')); return f; }],
+    ['a closed details element', () => {
+      const d = document.createElement('details');
+      const s = document.createElement('summary');
+      s.textContent = 'Advanced';
+      d.append(s, document.createElement('input'));
+      return d;
+    }],
+  ])('should not count a control inside %s as the last stop', (_, build) => {
+    const name = document.createElement('input');
+    const tail = build();
+    container.append(button('Close'), name, tail);
+    const cleanup = createFocusTrap(container, null);
+
+    // the summary of a closed details element is a stop; the field inside it is not
+    const summary = tail.querySelector('summary');
+    const last = summary ?? name;
+    last.focus();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(container.querySelector('button'));
+
+    container.querySelector('button')!.focus();
+    tab(true);
+    expect(document.activeElement).toBe(last);
+    cleanup();
+  });
+
+  // jsdom cannot focus an editing host or a video; e2e/overlay-focus.spec.ts covers them
+  it('should take an iframe as a stop', () => {
+    const close = button('Close');
+    const frame = document.createElement('iframe');
+    container.append(close, document.createElement('input'), frame);
+    const cleanup = createFocusTrap(container, null);
+
+    close.focus();
+    tab(true);
+    expect(document.activeElement).toBe(frame);
+    cleanup();
+  });
+
+  it('should reach the controls in an open shadow root at the end of the dialog', () => {
+    const close = button('Close');
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    const pick = button('Pick date');
+    shadow.append(pick);
+    container.append(close, document.createElement('input'), host);
+    const cleanup = createFocusTrap(container, null);
+
+    close.focus();
+    tab(true);
+    expect(shadow.activeElement).toBe(pick);
+
+    // Tab from the last stop, which the document only sees as the host
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(close);
+    cleanup();
+  });
+
+  it('should keep the focus an autoFocus field took when the trap opened', () => {
+    const close = button('Close');
+    const name = document.createElement('input');
+    container.append(close, name);
+    name.focus();
+
+    const cleanup = createFocusTrap(container, null);
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement).toBe(name);
+    cleanup();
+  });
+});

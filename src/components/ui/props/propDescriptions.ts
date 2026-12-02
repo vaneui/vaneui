@@ -109,7 +109,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Autosize prop for the Textarea",
     "props": {
       "autosize": {
-        "description": "Grow and shrink with the content, with no resize handle (field-sizing: content)"
+        "description": "Grow and shrink with the content, with no resize handle (field-sizing: content); `rows` sets the minimum height"
       }
     }
   },
@@ -679,10 +679,10 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "clampHeight": {
     "name": "Clamp Height",
-    "description": "Clamp-height props for components.\nWhen enabled, applies a size-dependent maximum height via --max-height CSS variable.",
+    "description": "Clamp-height props for floating components.\nWhen enabled, caps the whole box, padding included, at a size-dependent height via the --max-height CSS variable (12rem at xs to 28rem at xl).",
     "props": {
       "clampHeight": {
-        "description": "Clamp to a size-dependent maximum height (uses --max-height CSS variable)"
+        "description": "Cap the whole box, padding included, at a size-dependent height (uses --max-height CSS variable). A Popup's content scrolls past that height even without it; a Menu, which otherwise grows to the room beside its trigger, is capped only with it"
       }
     }
   },
@@ -1027,7 +1027,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Visually hidden prop",
     "props": {
       "srOnly": {
-        "description": "Hide visually and keep it for screen readers (sr-only)"
+        "description": "Hide visually and keep it for screen readers (sr-only). On a Label that wraps its control, only the label text is hidden"
       }
     }
   },

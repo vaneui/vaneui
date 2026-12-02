@@ -76,6 +76,50 @@ describe('Breadcrumb', () => {
     }
   });
 
+  it('should give the items inside a Fragment each their own place in the trail', () => {
+    const showProject = true;
+    const { container } = renderUi(
+      <Breadcrumb>
+        <>
+          <BreadcrumbItem href="/">Home</BreadcrumbItem>
+          <BreadcrumbItem href="/org">Org</BreadcrumbItem>
+        </>
+        <BreadcrumbItem href="/docs">Docs</BreadcrumbItem>
+        {showProject && (
+          <>
+            <BreadcrumbItem href="/project">Project</BreadcrumbItem>
+            <>
+              <BreadcrumbItem>Settings</BreadcrumbItem>
+            </>
+          </>
+        )}
+      </Breadcrumb>
+    );
+    const items = Array.from(container.querySelectorAll('li'));
+    expect(items.map(li => li.textContent)).toEqual(['Home', 'Org', 'Docs', 'Project', 'Settings']);
+    expect(items.map(li => li.querySelector('.vane-breadcrumb-separator') !== null))
+      .toEqual([false, true, true, true, true]);
+    // only the last item of the trail is the current page
+    const current = container.querySelectorAll('[aria-current="page"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Settings');
+  });
+
+  it('should let an item in a Fragment set the current page for the whole trail', () => {
+    const { container } = renderUi(
+      <Breadcrumb>
+        <BreadcrumbItem href="/">Home</BreadcrumbItem>
+        <>
+          <BreadcrumbItem href="/docs" current>Docs</BreadcrumbItem>
+          <BreadcrumbItem href="/docs/button">Button</BreadcrumbItem>
+        </>
+      </Breadcrumb>
+    );
+    const current = container.querySelectorAll('[aria-current="page"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Docs');
+  });
+
   it('should draw a custom separator', () => {
     const { container } = renderUi(
       <Breadcrumb separator="/">
@@ -110,7 +154,35 @@ describe('Breadcrumb', () => {
     expect(nav).toHaveAttribute('data-appearance', 'secondary');
     expect(nav).toHaveClass('text-(length:--fs)');
     const link = screen.getByRole('link', { name: 'Home' });
-    expect(link).toHaveClass('vane-breadcrumb-item', 'whitespace-nowrap', 'focus-visible:outline-2');
+    expect(link).toHaveClass('vane-breadcrumb-item', 'focus-visible:outline-2');
+  });
+
+  it('should let a long item wrap by default, and keep one on a line with whitespaceNowrap', () => {
+    renderUi(
+      <Breadcrumb>
+        <BreadcrumbItem href="/">Home</BreadcrumbItem>
+        <BreadcrumbItem whitespaceNowrap>Configuring single sign-on for your organization</BreadcrumbItem>
+      </Breadcrumb>
+    );
+    expect(screen.getByRole('link', { name: 'Home' }).className).not.toMatch(/whitespace-/);
+    expect(screen.getByText('Configuring single sign-on for your organization')).toHaveClass('whitespace-nowrap');
+  });
+
+  it('should have no variant, and ignore the deprecated filled, outline and ghost props', () => {
+    const { rerender } = renderUi(trail);
+    expect(screen.getByRole('navigation')).not.toHaveAttribute('data-variant');
+    for (const variant of ['filled', 'outline', 'ghost'] as const) {
+      rerender(
+        <ThemeProvider theme={defaultTheme}>
+          <Breadcrumb {...{ [variant]: true }} data-testid="trail">
+            <BreadcrumbItem href="/">Home</BreadcrumbItem>
+          </Breadcrumb>
+        </ThemeProvider>
+      );
+      const nav = screen.getByTestId('trail');
+      expect(nav).not.toHaveAttribute('data-variant');
+      expect(nav).not.toHaveAttribute(variant);
+    }
   });
 
   it('should take size and appearance props on the root', () => {

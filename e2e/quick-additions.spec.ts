@@ -58,6 +58,19 @@ test.describe('Avatar', () => {
     const inner = await box(img);
     expect(inner.width).toBeGreaterThan(outer.width - 3);
   });
+
+  test('sets its letters in the sans font, not the font of the page around it', async ({ page }) => {
+    const [own, sans, around] = await page.getByTestId('avatar-serif').evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.fontFamily = 'var(--font-sans)';
+      el.parentElement!.appendChild(probe);
+      const fonts = [getComputedStyle(el).fontFamily, getComputedStyle(probe).fontFamily, getComputedStyle(el.parentElement!).fontFamily];
+      probe.remove();
+      return fonts;
+    });
+    expect(own).toBe(sans);
+    expect(own).not.toBe(around);
+  });
 });
 
 test.describe('AvatarGroup', () => {
@@ -77,6 +90,53 @@ test.describe('AvatarGroup', () => {
     const first = await box(avatars.nth(0));
     expect(counted.width).toBe(first.width);
   });
+
+  test('keeps a long count inside its circle and names it for the people it stands for', async ({ page }) => {
+    for (const size of ['xs', 'md']) {
+      const counted = page.getByTestId(`avatar-group-many-${size}`).locator('.vane-avatar').last();
+      await expect(counted).toHaveText('+1247');
+      await expect(counted).toHaveAttribute('role', 'img');
+      await expect(counted).toHaveAttribute('aria-label', '1247 more');
+      const [text, circle] = await counted.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const t = range.getBoundingClientRect();
+        const c = el.getBoundingClientRect();
+        return [{ left: t.left, right: t.right }, { left: c.left, right: c.right, width: c.width }];
+      });
+      // a tenth of the circle free on each side, so the count stays clear of the curve
+      expect(text.left - circle.left).toBeGreaterThan(circle.width * 0.1);
+      expect(circle.right - text.right).toBeGreaterThan(circle.width * 0.1);
+    }
+  });
+
+  test('overlaps each avatar by a quarter of its size in every direction', async ({ page }) => {
+    for (const direction of ['rowReverse', 'column', 'columnReverse']) {
+      const avatars = page.getByTestId(`avatar-group-${direction}`).locator('.vane-avatar');
+      const rects = await avatars.evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON() as DOMRect));
+      const vertical = direction !== 'rowReverse';
+      const start = (r: DOMRect) => (vertical ? r.top : r.left);
+      const end = (r: DOMRect) => (vertical ? r.bottom : r.right);
+      const along = [...rects].sort((a, b) => start(a) - start(b));
+      for (let i = 1; i < along.length; i++) {
+        expect(end(along[i - 1]) - start(along[i]), direction).toBeCloseTo(along[i].width * 0.25, 0);
+      }
+    }
+  });
+
+  test('centers the initials of every avatar in its circle, also where the next one covers it', async ({ page }) => {
+    for (const id of ['avatar-group-many-xs', 'avatar-group-many-md', 'avatar-group-rowReverse']) {
+      const offsets = await page.getByTestId(id).locator('.vane-avatar').evaluateAll(els => els.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect();
+        const circle = el.getBoundingClientRect();
+        return (text.left + text.right) / 2 - (circle.left + circle.right) / 2;
+      }));
+      for (const offset of offsets) expect(Math.abs(offset), id).toBeLessThan(1);
+    }
+  });
+
 });
 
 test.describe('Breadcrumb', () => {
@@ -102,6 +162,26 @@ test.describe('Breadcrumb', () => {
   test('sets the current page apart from the links', async ({ page }) => {
     expect(await getColor(page.getByTestId('breadcrumb-current')))
       .not.toBe(await getColor(page.getByTestId('breadcrumb-link')));
+  });
+
+  test('wraps a long item inside a narrow Card and keeps short items whole', async ({ page }) => {
+    const card = page.getByTestId('breadcrumb-long-box');
+    const scroll = await card.evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(scroll.scroll).toBeLessThanOrEqual(scroll.client);
+    const inner = await card.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return { left: r.left + parseFloat(s.paddingLeft), right: r.right - parseFloat(s.paddingRight) };
+    });
+    const first = await box(page.getByTestId('breadcrumb-long-first'));
+    const second = await box(page.getByTestId('breadcrumb-long-second'));
+    const last = await box(page.getByTestId('breadcrumb-long-last'));
+    expect(last.x).toBeGreaterThanOrEqual(inner.left - 0.5);
+    expect(last.x + last.width).toBeLessThanOrEqual(inner.right + 0.5);
+    // the long item takes two lines or more; the short ones one line each, side by side
+    expect(last.height).toBeGreaterThan(first.height * 1.5);
+    expect(second.height).toBeCloseTo(first.height, 0);
+    expect(Math.abs(second.y - first.y)).toBeLessThan(1);
   });
 });
 
@@ -201,6 +281,84 @@ test.describe('Table striped and hoverable', () => {
     await row.hover();
     expect(isVisibleColor(await getBg(row))).toBe(true);
   });
+
+  /** How far a row's background moves the lightness (OKLab L) of what is painted behind it, and
+   *  the contrast of the row's text on it */
+  const rowTint = (row: Locator) => row.evaluate((el) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d')!;
+    const paint = (...colors: string[]) => {
+      ctx.clearRect(0, 0, 1, 1);
+      for (const color of colors) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    const linear = (rgb: number[]) => rgb.map((v) => {
+      v /= 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    const lightness = (rgb: number[]) => {
+      const [r, g, b] = linear(rgb);
+      const l = Math.cbrt(0.4122214708 * r + 0.5363711680 * g + 0.0514459244 * b);
+      const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+      const s = Math.cbrt(0.0883024619 * r + 0.2817104540 * g + 0.6299787602 * b);
+      return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    };
+    const luminance = (rgb: number[]) => linear(rgb).reduce((acc, v, i) => acc + v * [0.2126, 0.7152, 0.0722][i], 0);
+    let surface = 'rgb(255, 255, 255)';
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      const bg = getComputedStyle(node).backgroundColor;
+      if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') { surface = bg; break; }
+    }
+    const behind = paint(surface);
+    const row = paint(surface, getComputedStyle(el).backgroundColor);
+    const text = paint(surface, getComputedStyle(el).backgroundColor, getComputedStyle(el).color);
+    const [a, b] = [luminance(text), luminance(row)];
+    return {
+      step: Math.abs(lightness(row) - lightness(behind)),
+      contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+    };
+  });
+
+  test('on a filled table the stripe and the hover show as clearly as on a plain table, the text stays readable', async ({ page }) => {
+    // 4% of the text color on a danger fill stepped a sixth as far as a plain stripe
+    const plainStripe = await rowTint(page.getByTestId('table-striped-row-2'));
+    const filledStripe = await rowTint(page.getByTestId('table-striped-filled-row-2'));
+    expect(plainStripe.step).toBeGreaterThan(0.02);
+    expect(filledStripe.step).toBeGreaterThanOrEqual(plainStripe.step);
+    expect(filledStripe.contrast).toBeGreaterThanOrEqual(4.5);
+
+    const plainRow = page.getByTestId('table-striped-row-3');
+    await plainRow.hover();
+    const plainHover = await rowTint(plainRow);
+    const filledRow = page.getByTestId('table-striped-filled-row-3');
+    await filledRow.hover();
+    const filledHover = await rowTint(filledRow);
+    expect(filledHover.step).toBeGreaterThanOrEqual(plainHover.step);
+    expect(filledHover.contrast).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('a table that is not filled takes the stripe and hover steps of the fill it sits on', async ({ page }) => {
+    // a 4% tint of the white text on the danger Card stepped half as far as a plain stripe
+    const plainStripe = await rowTint(page.getByTestId('table-striped-row-2'));
+    const onFill = await rowTint(page.getByTestId('table-on-fill-row-2'));
+    expect(onFill.step).toBeGreaterThanOrEqual(plainStripe.step);
+    expect(onFill.contrast).toBeGreaterThanOrEqual(4.5);
+    expect(await getBg(page.getByTestId('table-on-fill-row-2')))
+      .toBe(await getBg(page.getByTestId('table-striped-filled-row-2')));
+
+    const row = page.getByTestId('table-on-fill-row-3');
+    await row.hover();
+    const hover = await rowTint(row);
+    expect(hover.step).toBeGreaterThan(onFill.step);
+    expect(hover.contrast).toBeGreaterThanOrEqual(4.5);
+
+    // an outline Card inside the fill is a surface of its own: the plain tint again
+    expect(await getBg(page.getByTestId('table-in-outline-row-2'))).toMatch(/\/ 0\.04\)$/);
+  });
 });
 
 test.describe('Badge dot', () => {
@@ -238,11 +396,43 @@ test.describe('Progress indeterminate', () => {
     const track = await px(page.getByTestId('progress-indeterminate'), 'width');
     expect(Math.abs(await px(fill, 'width') - track * 0.4)).toBeLessThan(1);
     expect(await getStyle(fillOf('progress-indeterminate-rtl')(page), 'animation-name')).toBe('vane-progress-slide-rtl');
+    expect(await getStyle(fillOf('progress-indeterminate-ltr-island')(page), 'animation-name')).toBe('vane-progress-slide');
   });
 
   test('stands still with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await getStyle(fillOf('progress-indeterminate')(page), 'animation-name')).toBe('none');
+  });
+
+  test('follows the nearest dir attribute, also when a build lowers :dir() for older browsers', async ({ page }) => {
+    // A build for older browsers (here Safari 16) turns :dir(rtl) into a :lang() list of
+    // right-to-left languages, which this page (lang="en", dir="rtl" on a wrapper) never matches.
+    const lightningcss = await import('lightningcss');
+    const { transform } = (lightningcss.transform ? lightningcss : (lightningcss as unknown as { default: typeof lightningcss }).default);
+    const css = await page.evaluate(() => Array.from(document.styleSheets, sheet => Array.from(sheet.cssRules, rule => rule.cssText).join('\n')).join('\n'));
+    const lowered = transform({ filename: 'page.css', code: Buffer.from(css), targets: { safari: 16 << 16 } }).code.toString();
+    expect(lowered).toContain(':lang(');
+    await page.evaluate((text) => {
+      for (const sheet of Array.from(document.styleSheets)) sheet.disabled = true;
+      const style = document.createElement('style');
+      style.textContent = text;
+      document.head.append(style);
+    }, lowered);
+
+    const expected = {
+      'progress-indeterminate': 'vane-progress-slide',
+      'progress-indeterminate-rtl': 'vane-progress-slide-rtl',
+      'progress-indeterminate-ltr-island': 'vane-progress-slide',
+    };
+    for (const [id, name] of Object.entries(expected)) {
+      expect(await getStyle(fillOf(id)(page), 'animation-name'), id).toBe(name);
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [id, name] of Object.entries(expected)) {
+      // matrix(a, b, c, d, tx, ty): the bar rests on the side the slide ends on
+      const shift = parseFloat((await getStyle(fillOf(id)(page), 'transform')).split(',')[4]);
+      expect(Math.sign(shift), id).toBe(name.endsWith('-rtl') ? -1 : 1);
+    }
   });
 });
 
@@ -254,6 +444,22 @@ test.describe('srOnly, aspect ratio and fixed gaps', () => {
     expect(rect.width).toBeLessThanOrEqual(1);
     expect(rect.height).toBeLessThanOrEqual(1);
     await expect(text).toHaveText('Only for screen readers');
+  });
+
+  test('srOnly on a Label around its control hides only the label text', async ({ page }) => {
+    const input = page.getByTestId('label-sr-only-input');
+    const field = await box(input);
+    expect(field.width).toBeGreaterThan(100);
+    expect(field.height).toBeGreaterThan(20);
+    const text = await box(page.getByTestId('label-sr-only-wrap').locator('.vane-label-text'));
+    expect(text.width).toBeLessThanOrEqual(1);
+    expect(text.height).toBeLessThanOrEqual(1);
+    await expect(input).toHaveAccessibleName('Email');
+    // a Label that holds only its text still leaves the layout as a whole
+    const label = page.getByTestId('label-sr-only-text');
+    expect(await getStyle(label, 'position')).toBe('absolute');
+    expect((await box(label)).width).toBeLessThanOrEqual(1);
+    await expect(page.getByTestId('label-sr-only-for')).toHaveAccessibleName('Name');
   });
 
   test('aspect props fix the shape', async ({ page }) => {

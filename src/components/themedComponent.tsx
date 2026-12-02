@@ -1,4 +1,5 @@
 import React, { forwardRef } from "react";
+import { INERT_PROPS } from "./utils/inertProps";
 import { ComponentTheme } from "./ui/theme/common";
 type ComponentProps = { className?: string; children?: React.ReactNode; tag?: React.ElementType; };
 
@@ -6,9 +7,6 @@ export type ThemedComponentProps<P extends ComponentProps, T extends object> = P
   theme: ComponentTheme<P, T>;
 };
 
-// React 19 renders `inert={true}` as the attribute; React 18 does not know the prop and passes
-// a string through instead (and would drop `true` with a warning).
-const INERT_VALUE = (React.version.startsWith('18.') ? '' : true) as unknown as boolean;
 
 const VOID_ELEMENTS = new Set([
   'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
@@ -25,7 +23,7 @@ export const ThemedComponent = forwardRef<HTMLElement, ThemedComponentProps<Comp
     const isVoid = typeof Tag === 'string' && VOID_ELEMENTS.has(Tag);
     // A loading placeholder takes no focus, clicks or screen reader reading, and neither does
     // anything inside it. An explicit `inert` passed by the consumer wins.
-    const inert = 'data-skeleton' in finalProps && !('inert' in finalProps) ? { inert: INERT_VALUE } : undefined;
+    const inert = 'data-skeleton' in finalProps && !('inert' in finalProps) ? INERT_PROPS : undefined;
 
     return (
       <Tag ref={ref} className={finalClasses} {...finalProps} {...inert}>

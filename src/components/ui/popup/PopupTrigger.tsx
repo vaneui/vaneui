@@ -4,6 +4,7 @@ import { Popup } from './Popup';
 import { useControllableState } from '../../utils/controllableState';
 import { composeRefs, getElementRef } from '../../utils/composeRefs';
 import { useTriggerLabelId } from '../../utils/triggerLabel';
+import { isInOverlayFamily } from '../../utils/overlayStack';
 
 export function PopupTrigger({
   children,
@@ -20,6 +21,14 @@ export function PopupTrigger({
   popupId: popupIdProp,
   disabled = false,
 }: PopupTriggerProps) {
+  const popupRole = popupProps?.role || 'dialog';
+  // tooltip semantics differ from disclosure semantics: the trigger is
+  // DESCRIBED BY the tooltip, and aria-haspopup/aria-expanded do not apply
+  // (haspopup has no "tooltip" value). aria-controls/aria-describedby are
+  // emitted only while the popup is open — the popup unmounts when closed, so
+  // referencing its id while closed would be a dangling IDREF (worse than
+  // absent). aria-haspopup + aria-expanded already advertise the relationship.
+  const isTooltip = popupRole === 'tooltip';
   const isHover = triggerOnHover ?? false;
   const isFocus = triggerOnFocus ?? false;
   const useClick = triggerOnClick ?? (!isHover && !isFocus);
@@ -32,7 +41,9 @@ export function PopupTrigger({
   const anchorRef = useRef<HTMLElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const generatedId = useId().replace(/:/g, '-');
-  const popupId = popupIdProp || `popup-trigger-${generatedId}`;
+  // popupProps.id is spread onto the Popup after popupId, so it is the id the popup ends up with,
+  // and the one aria-controls / aria-describedby must reference
+  const popupId = popupProps?.id || popupIdProp || `popup-trigger-${generatedId}`;
   const prevOpenRef = useRef(false);
   // set only while we programmatically return focus to the trigger on close, so
   // a hover/focus trigger's onFocus doesn't immediately re-open the popup
@@ -78,22 +89,24 @@ export function PopupTrigger({
   }, [disabled, open, canReportClose, clearTimers, setOpen]);
 
   // Return focus to the trigger when the popup closes and focus would otherwise
-  // be lost (Escape / click-outside) or trapped in the now-removed popup. Click
-  // mode always returns (its prior contract), unless the popup closed because it
-  // was disabled; for hover/focus modes the suppress flag stops the returned
-  // focus from re-opening the popup.
+  // be lost (Escape / click-outside) or trapped in the now-removed popup (or a
+  // popup opened from it). Focus that something else took on purpose stays: a
+  // field the popup's action showed, or what a press outside landed on. For
+  // hover/focus modes the suppress flag stops the returned focus from
+  // re-opening the popup.
   useEffect(() => {
     if (prevOpenRef.current && !open && anchorRef.current) {
       const active = document.activeElement;
+      const popup = popupRef.current;
       const focusLostOrInPopup =
-        !active || active === document.body || !!popupRef.current?.contains(active);
-      if ((useClick && !disabled) || focusLostOrInPopup) {
+        !active || active === document.body || (!!popup && isInOverlayFamily(active, popup));
+      if (focusLostOrInPopup) {
         if (!useClick) suppressOpenRef.current = true;
         anchorRef.current.focus();
       }
     }
     prevOpenRef.current = open;
-  }, [open, useClick, disabled]);
+  }, [open, useClick]);
 
   const handleToggle = useCallback(() => {
     if (open) handleClose();
@@ -110,10 +123,33 @@ export function PopupTrigger({
     handleClose();
   }, [handleClose]);
 
-  const handleTriggerFocus = useCallback(() => {
+  // A tap fires the compatibility mouse events and focuses the trigger, so it opened a tooltip that
+  // then stayed open until the next tap elsewhere. A tooltip is for hover and keyboard focus: the
+  // pointer type of the last press or entry tells a tap from a mouse, and blur clears it.
+  const touchRef = useRef(false);
+  const notePointerType = useCallback((e: React.PointerEvent) => {
+    touchRef.current = e.pointerType === 'touch';
+  }, []);
+  const ignoresTouch = isTooltip;
+
+  const handleTriggerFocus = useCallback((e: React.FocusEvent) => {
     if (suppressOpenRef.current) { suppressOpenRef.current = false; return; }
-    handleOpen();
-  }, [handleOpen]);
+    if (ignoresTouch && touchRef.current) return;
+    // Keyboard focus shows the popup at once: the delay is for a pointer passing over, and a
+    // screen reader reads a tooltip's description as focus lands, which a delay would miss.
+    let keyboardFocus = false;
+    try {
+      keyboardFocus = (e.currentTarget as Element).matches(':focus-visible');
+    } catch {
+      // an engine without :focus-visible keeps the delay
+    }
+    if (keyboardFocus) {
+      clearTimers();
+      setOpen(true);
+    } else {
+      handleOpen();
+    }
+  }, [handleOpen, clearTimers, setOpen, ignoresTouch]);
 
   const triggerHandlers: Record<string, React.EventHandler<React.SyntheticEvent>> = {};
 
@@ -131,24 +167,25 @@ export function PopupTrigger({
       triggerHandlers.onClick = compose('onClick', () => handleToggle());
     }
     if (isHover) {
-      triggerHandlers.onMouseEnter = compose('onMouseEnter', () => handleOpen());
+      triggerHandlers.onMouseEnter = compose('onMouseEnter', () => {
+        if (!(ignoresTouch && touchRef.current)) handleOpen();
+      });
       triggerHandlers.onMouseLeave = compose('onMouseLeave', () => handleClose());
     }
     // keyboard focus opens in hover mode too; blur uses the focus-group check
     if (isHover || isFocus) {
-      triggerHandlers.onFocus = compose('onFocus', () => handleTriggerFocus());
-      triggerHandlers.onBlur = compose('onBlur', (e) => handleFocusOut(e as React.FocusEvent));
+      triggerHandlers.onFocus = compose('onFocus', (e) => handleTriggerFocus(e as React.FocusEvent));
+      triggerHandlers.onBlur = compose('onBlur', (e) => {
+        touchRef.current = false;
+        handleFocusOut(e as React.FocusEvent);
+      });
+      if (ignoresTouch) {
+        triggerHandlers.onPointerEnter = compose('onPointerEnter', (e) => notePointerType(e as React.PointerEvent));
+        triggerHandlers.onPointerDown = compose('onPointerDown', (e) => notePointerType(e as React.PointerEvent));
+      }
     }
   }
 
-  const popupRole = popupProps?.role || 'dialog';
-  // tooltip semantics differ from disclosure semantics: the trigger is
-  // DESCRIBED BY the tooltip, and aria-haspopup/aria-expanded do not apply
-  // (haspopup has no "tooltip" value). aria-controls/aria-describedby are
-  // emitted only while the popup is open — the popup unmounts when closed, so
-  // referencing its id while closed would be a dangling IDREF (worse than
-  // absent). aria-haspopup + aria-expanded already advertise the relationship.
-  const isTooltip = popupRole === 'tooltip';
 
   // aria-haspopup / aria-expanded are only valid on button-like roles, not on a
   // plain <input> textbox or generic div/span (axe aria-allowed-attr). When the

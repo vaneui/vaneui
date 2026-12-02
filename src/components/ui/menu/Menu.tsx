@@ -13,6 +13,7 @@ import { defaultMenuDividerTheme } from '../divider/defaultMenuDividerTheme';
 import { ComponentKeys } from '../props';
 import { composeRefs, getElementRef } from '../../utils/composeRefs';
 import { useTriggerLabelId } from '../../utils/triggerLabel';
+import { isInOverlayFamily } from '../../utils/overlayStack';
 
 export function Menu({
   children,
@@ -35,7 +36,10 @@ export function Menu({
     contentRef.current = node;
     setContentEl(node);
   }, []);
-  const menuId = `menu-${useId().replace(/:/g, '-')}`;
+  // an id passed to the Menu is the popup's id (it is spread onto the Popup), so the trigger's
+  // aria-controls has to point at it too
+  const generatedMenuId = `menu-${useId().replace(/:/g, '-')}`;
+  const menuId = (popupProps as { id?: string }).id || generatedMenuId;
 
   const [open, setOpen] = useControllableState({
     value: openProp,
@@ -105,11 +109,17 @@ export function Menu({
     return () => parentCtx?.setOpenSubmenu(null);
   }, [isSubmenu, effectiveOpen, parentCtx, closeSelf]);
 
-  // return focus to trigger when menu closes
+  // Return focus to the trigger when the menu closes, if focus is still in the menu or went down
+  // with it. An item's action may have moved focus on purpose (a rename field it showed), and a
+  // press outside moves it where the user pressed.
   const prevOpenRef = useRef(false);
   useEffect(() => {
     if (prevOpenRef.current && !effectiveOpen && anchorRef.current) {
-      anchorRef.current.focus();
+      const active = document.activeElement;
+      const popup = contentRef.current;
+      if (!active || active === document.body || (popup && isInOverlayFamily(active, popup))) {
+        anchorRef.current.focus();
+      }
     }
     prevOpenRef.current = effectiveOpen;
   }, [effectiveOpen]);
@@ -122,10 +132,11 @@ export function Menu({
     if (!effectiveOpen || !contentEl) return;
 
     const raf = requestAnimationFrame(() => {
-      const items = contentEl.querySelectorAll<HTMLElement>(
+      // an item inside an inert subtree (a skeleton placeholder) takes no focus
+      const items = Array.from(contentEl.querySelectorAll<HTMLElement>(
         '[data-menu-item]:not([data-disabled])'
-      );
-      if (!items || items.length === 0) return;
+      )).filter((item) => !item.closest('[inert]'));
+      if (items.length === 0) return;
       const target = focusLastOnOpenRef.current ? items[items.length - 1] : items[0];
       focusLastOnOpenRef.current = false;
       target.focus();

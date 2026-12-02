@@ -20,7 +20,7 @@ export type TooltipProps = Omit<
   defaultOpen?: boolean;
   /** Called when open state changes */
   onOpenChange?: (open: boolean) => void;
-  /** Delay before showing in ms (default: 300) */
+  /** Delay before showing when a pointer hovers the trigger, in ms (default: 300). Keyboard focus shows the tooltip at once, and a tap does not show it */
   openDelay?: number;
   /** Delay before hiding in ms (default: 100) */
   closeDelay?: number;

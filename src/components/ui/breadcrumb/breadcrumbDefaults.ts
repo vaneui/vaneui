@@ -4,6 +4,5 @@ import type { BreadcrumbProps } from "./BreadcrumbProps";
 export const breadcrumbDefaults: Partial<BreadcrumbProps> = {
   sm: true,
   secondary: true,
-  outline: true,
   fontSans: true,
 };
