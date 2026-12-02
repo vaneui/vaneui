@@ -1403,6 +1403,9 @@ function QuickAdditionsFixtures() {
       <Col style={{ width: 300 }}>
         <Progress indeterminate aria-label="loading" data-testid="progress-indeterminate" />
         <div dir="rtl"><Progress indeterminate aria-label="loading rtl" data-testid="progress-indeterminate-rtl" /></div>
+        <div dir="rtl">
+          <div dir="ltr"><Progress indeterminate aria-label="loading ltr" data-testid="progress-indeterminate-ltr-island" /></div>
+        </div>
       </Col>
 
       <Text srOnly data-testid="text-sr-only">Only for screen readers</Text>

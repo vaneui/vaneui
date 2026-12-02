@@ -1589,25 +1589,28 @@
 
 /* INDETERMINATE PROGRESS — unlayered, because the fill's width and value slide are utilities.
    A bar of 40% of the track slides across it; in RTL it runs the other way. With reduced
-   motion it stands still in the middle of the track, which no value would draw. */
+   motion it stands still in the middle of the track, which no value would draw.
+   The direction comes from the nearest dir attribute, passed down in custom properties the way
+   the attribute is. A :dir(rtl) selector reads the same, but a build for older browsers turns
+   :dir() into a :lang() list of right-to-left languages, which a right-to-left page whose lang
+   is another language never matches. Each rule stands alone, so a browser that cannot read
+   :dir() drops only the dir="auto" rules. */
+[dir="ltr"] { --vane-progress-slide: vane-progress-slide; --vane-progress-rest: 75%; }
+[dir="rtl"] { --vane-progress-slide: vane-progress-slide-rtl; --vane-progress-rest: -75%; }
+[dir="auto"]:dir(ltr) { --vane-progress-slide: vane-progress-slide; --vane-progress-rest: 75%; }
+[dir="auto"]:dir(rtl) { --vane-progress-slide: vane-progress-slide-rtl; --vane-progress-rest: -75%; }
+
 .vane-progress[data-indeterminate="true"] > .vane-progress-fill {
     width: 40%;
     translate: none;
     animation: vane-progress-slide 1.6s ease-in-out infinite;
-}
-
-.vane-progress[data-indeterminate="true"]:dir(rtl) > .vane-progress-fill {
-    animation-name: vane-progress-slide-rtl;
+    animation-name: var(--vane-progress-slide, vane-progress-slide);
 }
 
 @media (prefers-reduced-motion: reduce) {
     .vane-progress[data-indeterminate="true"] > .vane-progress-fill {
         animation: none;
-        transform: translateX(75%);
-    }
-
-    .vane-progress[data-indeterminate="true"]:dir(rtl) > .vane-progress-fill {
-        transform: translateX(-75%);
+        transform: translateX(var(--vane-progress-rest, 75%));
     }
 }
 

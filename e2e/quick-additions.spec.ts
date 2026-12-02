@@ -359,11 +359,43 @@ test.describe('Progress indeterminate', () => {
     const track = await px(page.getByTestId('progress-indeterminate'), 'width');
     expect(Math.abs(await px(fill, 'width') - track * 0.4)).toBeLessThan(1);
     expect(await getStyle(fillOf('progress-indeterminate-rtl')(page), 'animation-name')).toBe('vane-progress-slide-rtl');
+    expect(await getStyle(fillOf('progress-indeterminate-ltr-island')(page), 'animation-name')).toBe('vane-progress-slide');
   });
 
   test('stands still with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await getStyle(fillOf('progress-indeterminate')(page), 'animation-name')).toBe('none');
+  });
+
+  test('follows the nearest dir attribute, also when a build lowers :dir() for older browsers', async ({ page }) => {
+    // A build for older browsers (here Safari 16) turns :dir(rtl) into a :lang() list of
+    // right-to-left languages, which this page (lang="en", dir="rtl" on a wrapper) never matches.
+    const lightningcss = await import('lightningcss');
+    const { transform } = (lightningcss.transform ? lightningcss : (lightningcss as unknown as { default: typeof lightningcss }).default);
+    const css = await page.evaluate(() => Array.from(document.styleSheets, sheet => Array.from(sheet.cssRules, rule => rule.cssText).join('\n')).join('\n'));
+    const lowered = transform({ filename: 'page.css', code: Buffer.from(css), targets: { safari: 16 << 16 } }).code.toString();
+    expect(lowered).toContain(':lang(');
+    await page.evaluate((text) => {
+      for (const sheet of Array.from(document.styleSheets)) sheet.disabled = true;
+      const style = document.createElement('style');
+      style.textContent = text;
+      document.head.append(style);
+    }, lowered);
+
+    const expected = {
+      'progress-indeterminate': 'vane-progress-slide',
+      'progress-indeterminate-rtl': 'vane-progress-slide-rtl',
+      'progress-indeterminate-ltr-island': 'vane-progress-slide',
+    };
+    for (const [id, name] of Object.entries(expected)) {
+      expect(await getStyle(fillOf(id)(page), 'animation-name'), id).toBe(name);
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [id, name] of Object.entries(expected)) {
+      // matrix(a, b, c, d, tx, ty): the bar rests on the side the slide ends on
+      const shift = parseFloat((await getStyle(fillOf(id)(page), 'transform')).split(',')[4]);
+      expect(Math.sign(shift), id).toBe(name.endsWith('-rtl') ? -1 : 1);
+    }
   });
 });
 
