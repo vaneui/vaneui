@@ -102,3 +102,48 @@ describe('useStackingContext', () => {
     expect(result.current).toBe(201); // open = base + 1
   });
 });
+
+describe('useStackingContext style reads', () => {
+  beforeEach(() => { resetStackCount(); });
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  it('does not read computed styles for an element that mounts closed', () => {
+    const spy = jest.spyOn(window, 'getComputedStyle');
+    renderHook(() => useStackingContext(false, 'modal'));
+    renderHook(() => useStackingContext(false, 'popup'));
+    renderHook(() => useStackingContext(false, 'overlay'));
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('reads the layer variable when the element opens and again when it closes', () => {
+    const spy = jest.spyOn(window, 'getComputedStyle');
+    let open = false;
+    const { result, rerender } = renderHook(() => useStackingContext(open, 'modal'));
+    expect(spy).not.toHaveBeenCalled();
+
+    open = true;
+    rerender();
+    expect(result.current).toBe(201);
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    // a closing element stays mounted while it animates out, back at the base value
+    open = false;
+    rerender();
+    expect(result.current).toBe(200);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses the layer variable for the base value', () => {
+    document.documentElement.style.setProperty('--z-modal', '500');
+    try {
+      let open = true;
+      const { result, rerender } = renderHook(() => useStackingContext(open, 'modal'));
+      expect(result.current).toBe(501);
+      open = false;
+      rerender();
+      expect(result.current).toBe(500);
+    } finally {
+      document.documentElement.style.removeProperty('--z-modal');
+    }
+  });
+});

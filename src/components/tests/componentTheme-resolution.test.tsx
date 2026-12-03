@@ -264,3 +264,95 @@ describe('per-instance resolution cache safety', () => {
     expect((parent.getComponentConfig({}).finalProps as Record<string, unknown>)['data-size']).toBe('sm');
   });
 });
+
+describe('per-category fallback and class-string caches', () => {
+  type Config = ReturnType<ComponentTheme<AnyComponentProps, object>['getComponentConfig']>;
+  const dataSize = (config: Config) => (config.finalProps as Record<string, unknown>)['data-size'];
+
+  // Prop sets that reach every branch of the per-category resolution: explicit keys, `false`
+  // turning a default off (and the own-default and variant fallbacks after it), padding resets,
+  // composing border/margin sides, `undefined` values, the inherit appearance and className.
+  const propSets: Record<string, unknown>[] = [
+    {},
+    { lg: true },
+    { lg: undefined },
+    { danger: true, filled: true },
+    { outline: false },
+    { primary: false },
+    { sm: false },
+    { padding: false },
+    { noPadding: false },
+    { borderT: true, borderB: true },
+    { marginT: true, marginB: true },
+    { noBorder: true },
+    { inheritAppearance: true },
+    { danger: true, filled: true, className: 'px-8' },
+    { gap: false, shadow: true },
+    {},
+  ];
+  const themes = () => [
+    defaultTheme.button.main,
+    defaultTheme.badge,
+    defaultTheme.text,
+    defaultTheme.card.main,
+    defaultTheme.row,
+    defaultTheme.input,
+  ] as unknown as ComponentTheme<AnyComponentProps, object>[];
+
+  it('a warm instance resolves every prop set like a cold copy that sees it first', () => {
+    for (const theme of themes()) {
+      const warm = deepClone(theme);
+      for (const props of propSets) {
+        const expected = deepClone(theme).getComponentConfig({ ...props } as AnyComponentProps);
+        const actual = warm.getComponentConfig({ ...props } as AnyComponentProps);
+        expect(actual.finalClasses).toBe(expected.finalClasses);
+        expect(actual.finalProps).toEqual(expected.finalProps);
+        expect(actual.Tag).toBe(expected.Tag);
+      }
+    }
+  });
+
+  it('a prop set to undefined keeps the default of its category', () => {
+    const theme = deepClone(defaultTheme.button.main);
+    const plain = theme.getComponentConfig({});
+    const withUndefined = theme.getComponentConfig({ lg: undefined } as ButtonProps);
+    expect(dataSize(withUndefined)).toBe('sm');
+    expect(withUndefined.finalClasses).toBe(plain.finalClasses);
+  });
+
+  it('defaults assigned to an instance that has already rendered take effect', () => {
+    const theme = deepClone(defaultTheme.button.main);
+    expect(dataSize(theme.getComponentConfig({}))).toBe('sm');
+
+    theme.defaults = { ...theme.defaults, sm: false, xl: true };
+    const after = theme.getComponentConfig({});
+    expect(dataSize(after)).toBe('xl');
+    expect(after.finalClasses).toBe(deepClone(theme).getComponentConfig({}).finalClasses);
+    // a prop still wins over the new defaults
+    expect(dataSize(theme.getComponentConfig({ md: true }))).toBe('md');
+  });
+
+  it('className and extraClasses renders leave the cached classes of plain renders alone', () => {
+    const theme = deepClone(defaultTheme.button.main);
+    const plain = theme.getComponentConfig({ filled: true }).finalClasses;
+
+    const withClassName = theme.getComponentConfig({ filled: true, className: 'px-8' }).finalClasses;
+    expect(withClassName).toContain('px-8');
+    expect(theme.getComponentConfig({ filled: true }).finalClasses).toBe(plain);
+
+    theme.extraClasses = { filled: 'extra-filled-probe' };
+    expect(theme.getComponentConfig({ filled: true }).finalClasses).toContain('extra-filled-probe');
+    theme.extraClasses = {};
+    expect(theme.getComponentConfig({ filled: true }).finalClasses).toBe(plain);
+  });
+
+  it('writes the data attributes into its own copy, never into the caller props', () => {
+    const props = Object.freeze({ filled: true, id: 'probe' }) as ButtonProps;
+    const config = defaultTheme.button.main.getComponentConfig(props);
+    const finalProps = config.finalProps as Record<string, unknown>;
+    expect(finalProps['data-variant']).toBe('filled');
+    expect(finalProps.id).toBe('probe');
+    expect(finalProps).not.toBe(props);
+    expect(props).not.toHaveProperty('data-variant');
+  });
+});
