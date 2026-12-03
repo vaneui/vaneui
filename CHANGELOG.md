@@ -10,6 +10,14 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.8.5
+
+`2026-12-03`
+
+Faster prop resolution: a component resolves only the prop categories its props name, so
+re-rendering a page of components takes about a quarter of the time. Closed overlays no longer
+read computed styles when they mount.
+
 ### Changed
 
 - Faster prop resolution. On every render a component resolved each of its prop categories by
@@ -29,6 +37,8 @@ rather than on a fixed calendar.
   `getComputedStyle` in a layout effect, which made the browser recalculate styles in the middle
   of a render, once for every closed overlay on the page. The variable is read when the overlay
   opens and when it closes, as before.
+
+[Full diff](https://github.com/vaneui/vaneui/compare/v1.8.4...v1.8.5)
 
 ## 1.8.4
 
