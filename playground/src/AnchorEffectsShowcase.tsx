@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import {
   Card,
+  Code,
+  Col,
+  NavLink,
   Row,
   SegmentedControl,
   SegmentedControlItem,
@@ -8,10 +11,15 @@ import {
   Title,
 } from '../../src';
 
+const PAGES = ['Overview', 'Members', 'Billing and invoices', 'Security'];
+const TABS = ['Code', 'Issues', 'Pull requests', 'Actions'];
+
 /* Effects drawn with CSS anchor positioning. A browser without it shows the plain look: the
    selected segment paints its own surface. */
 export function AnchorEffectsShowcase() {
   const [period, setPeriod] = useState('week');
+  const [page, setPage] = useState('Members');
+  const [tab, setTab] = useState('Code');
   return (
     <>
       <Card>
@@ -37,6 +45,42 @@ export function AnchorEffectsShowcase() {
             <SegmentedControlItem value="top">Top</SegmentedControlItem>
             <SegmentedControlItem value="old">Oldest</SegmentedControlItem>
           </SegmentedControl>
+        </Row>
+      </Card>
+
+      <Card>
+        <Title>Glide</Title>
+        <Text sm secondary>
+          <Code sm>glide</Code> on a Row or Col draws one pill for its NavLinks. It follows the pointer
+          and the keyboard focus and goes back to the current link, in each link's own tint. Rails,
+          bars and focus rings stay on the links.
+        </Text>
+        <Row itemsStart flexWrap>
+          <Col tag="nav" aria-label="Settings" noGap glide style={{ width: 220 }}>
+            {PAGES.map(name => (
+              <NavLink key={name} href={`#${name}`} active={page === name}
+                onClick={event => { event.preventDefault(); setPage(name); }}>
+                {name}
+              </NavLink>
+            ))}
+            <NavLink href="#danger" danger>Delete workspace</NavLink>
+          </Col>
+          <Col tag="nav" aria-label="Guides" noGap glide style={{ width: 220 }}>
+            {PAGES.map(name => (
+              <NavLink key={name} href={`#${name}`} indicatorStart ghost secondary={page !== name} active={page === name}
+                onClick={event => { event.preventDefault(); setPage(name); }}>
+                {name}
+              </NavLink>
+            ))}
+          </Col>
+        </Row>
+        <Row tag="nav" aria-label="Repository" noGap borderB glide>
+          {TABS.map(name => (
+            <NavLink key={name} href={`#${name}`} indicatorBottom ghost sharp wFit secondary={tab !== name} active={tab === name}
+              onClick={event => { event.preventDefault(); setTab(name); }}>
+              {name}
+            </NavLink>
+          ))}
         </Row>
       </Card>
     </>

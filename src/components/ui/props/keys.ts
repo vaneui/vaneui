@@ -48,6 +48,7 @@ import {
   DOT,
   STRIPED,
   HOVERABLE,
+  GLIDE,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -97,6 +98,7 @@ export {
   DOT,
   STRIPED,
   HOVERABLE,
+  GLIDE,
 };
 
 // Import component-specific categories from their folders
@@ -260,6 +262,7 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...DOT,
   ...STRIPED,
   ...HOVERABLE,
+  ...GLIDE,
 ] as const;
 
 /**
@@ -419,6 +422,9 @@ export const ComponentKeys = {
   striped: ['striped'] as const,
   /** Table body row under the pointer takes a hover background */
   hoverable: ['hoverable'] as const,
+  /** Row and Col: one pill slides to the NavLink under the pointer or keyboard focus and rests on
+   *  the current one (CSS anchor positioning; without it the links keep their own tints) */
+  glide: ['glide'] as const,
   /** Loading placeholder: the component keeps its size and shape, its content is hidden, and
    *  every component inside a skeleton container becomes a placeholder too */
   skeleton: ['skeleton'] as const,
@@ -547,6 +553,8 @@ export type DotKey = typeof ComponentKeys.dot[number];
 export type StripedKey = typeof ComponentKeys.striped[number];
 /** Table hoverable key */
 export type HoverableKey = typeof ComponentKeys.hoverable[number];
+/** Row and Col glide key */
+export type GlideKey = typeof ComponentKeys.glide[number];
 /** Loading placeholder key */
 export type SkeletonKey = typeof ComponentKeys.skeleton[number];
 /** Gap keys */

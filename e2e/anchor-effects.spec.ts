@@ -15,8 +15,9 @@ type Rect = { x: number; y: number; width: number; height: number };
 /** A segment's data-testid lands on its radio; the segment is the <label> around it */
 const segment = (page: Page, testId: string) => page.getByTestId(testId).locator('xpath=..');
 
-/** The control's ::before (the indicator) as a rect in page coordinates, or null when it is not drawn */
-const indicatorRect = (control: Locator) => control.evaluate((el): Rect | null => {
+/** An element's ::before (the segment indicator, the glide pill) as a rect in page coordinates, or
+ *  null when it is not drawn */
+const beforeRect = (control: Locator) => control.evaluate((el): Rect | null => {
   const style = getComputedStyle(el, '::before');
   if (style.content === 'none') return null;
   const box = el.getBoundingClientRect();
@@ -47,7 +48,7 @@ const ownSurface = (locator: Locator) => locator.evaluate(el => {
 test.describe('SegmentedControl sliding indicator', () => {
   test('sits on the selected segment', async ({ page }) => {
     const control = page.getByTestId('ae-seg');
-    expect(near(await indicatorRect(control), await rectOf(segment(page, 'ae-seg-a')))).toBe(true);
+    expect(near(await beforeRect(control), await rectOf(segment(page, 'ae-seg-a')))).toBe(true);
   });
 
   test('moves to the segment selected next, with a transition', async ({ page }) => {
@@ -62,12 +63,12 @@ test.describe('SegmentedControl sliding indicator', () => {
     const target = segment(page, 'ae-seg-c');
     await page.getByTestId('ae-seg-c').click();
     // the widest segment: the indicator grows to its width as it moves
-    await expect.poll(async () => near(await indicatorRect(control), await rectOf(target)), { timeout: 10_000 }).toBe(true);
+    await expect.poll(async () => near(await beforeRect(control), await rectOf(target)), { timeout: 10_000 }).toBe(true);
     expect(await anchorName(target)).toBe('--vane-segment');
     expect(await anchorName(segment(page, 'ae-seg-a'))).toBe('none');
     // and back
     await page.getByTestId('ae-seg-a').click();
-    await expect.poll(async () => near(await indicatorRect(control), await rectOf(segment(page, 'ae-seg-a'))), { timeout: 10_000 }).toBe(true);
+    await expect.poll(async () => near(await beforeRect(control), await rectOf(segment(page, 'ae-seg-a'))), { timeout: 10_000 }).toBe(true);
   });
 
   test('moves at once with reduced motion', async ({ page }) => {
@@ -75,7 +76,7 @@ test.describe('SegmentedControl sliding indicator', () => {
     const control = page.getByTestId('ae-seg');
     expect(await control.evaluate(el => parseFloat(getComputedStyle(el, '::before').transitionDuration))).toBe(0);
     await page.getByTestId('ae-seg-b').click();
-    expect(near(await indicatorRect(control), await rectOf(segment(page, 'ae-seg-b')))).toBe(true);
+    expect(near(await beforeRect(control), await rectOf(segment(page, 'ae-seg-b')))).toBe(true);
   });
 
   test('leaves the selected segment transparent while it draws its surface', async ({ page }) => {
@@ -90,10 +91,10 @@ test.describe('SegmentedControl sliding indicator', () => {
   });
 
   test('draws nothing when no segment is selected', async ({ page }) => {
-    const rect = await indicatorRect(page.getByTestId('ae-seg-none'));
+    const rect = await beforeRect(page.getByTestId('ae-seg-none'));
     expect(rect === null || rect.width * rect.height === 0).toBe(true);
     await page.getByTestId('ae-seg-none-a').click();
-    await expect.poll(async () => near(await indicatorRect(page.getByTestId('ae-seg-none')), await rectOf(segment(page, 'ae-seg-none-a'))), { timeout: 10_000 }).toBe(true);
+    await expect.poll(async () => near(await beforeRect(page.getByTestId('ae-seg-none')), await rectOf(segment(page, 'ae-seg-none-a'))), { timeout: 10_000 }).toBe(true);
   });
 
   test('lets a segment with its own appearance, or a disabled one, paint its own surface', async ({ page }) => {
@@ -101,17 +102,17 @@ test.describe('SegmentedControl sliding indicator', () => {
       const selected = segment(page, id);
       expect(await anchorName(selected)).toBe('none');
       expect((await ownSurface(selected)).bg).not.toBe(TRANSPARENT);
-      const rect = await indicatorRect(page.getByTestId(control));
+      const rect = await beforeRect(page.getByTestId(control));
       expect(rect === null || rect.width * rect.height === 0).toBe(true);
     }
     // a segment with the control's look takes the indicator again
     await page.getByTestId('ae-seg-own-a').click();
-    await expect.poll(async () => near(await indicatorRect(page.getByTestId('ae-seg-own')), await rectOf(segment(page, 'ae-seg-own-a'))), { timeout: 10_000 }).toBe(true);
+    await expect.poll(async () => near(await beforeRect(page.getByTestId('ae-seg-own')), await rectOf(segment(page, 'ae-seg-own-a'))), { timeout: 10_000 }).toBe(true);
     expect((await ownSurface(segment(page, 'ae-seg-own-a'))).bg).toBe(TRANSPARENT);
   });
 
   test('is not drawn on a skeleton control', async ({ page }) => {
-    expect(await indicatorRect(page.getByTestId('seg-skeleton'))).toBeNull();
+    expect(await beforeRect(page.getByTestId('seg-skeleton'))).toBeNull();
     expect(await anchorName(segment(page, 'seg-skeleton-a'))).toBe('none');
   });
 
@@ -127,7 +128,7 @@ test.describe('SegmentedControl sliding indicator', () => {
       expect(surface.indicator, control).toBe(true);
       const own = await selected.evaluate(el => getComputedStyle(el).borderTopLeftRadius);
       expect(Math.abs(parseFloat(surface.radius) - parseFloat(own)), `${control}: ${surface.radius} vs ${own}`).toBeLessThan(0.05);
-      expect(near(await indicatorRect(page.getByTestId(control)), await rectOf(selected)), control).toBe(true);
+      expect(near(await beforeRect(page.getByTestId(control)), await rectOf(selected)), control).toBe(true);
     }
   });
 
@@ -167,5 +168,154 @@ test.describe('SegmentedControl sliding indicator', () => {
     });
     expect(mismatches).toEqual([]);
     expect(await page.locator('[data-testid^="seg-grid-"].vane-segmented-control').count()).toBe(48);
+  });
+});
+
+/** The NavLink's tint as the pill paints it: the background of the link's own ::before */
+const pillTint = (link: Locator) => link.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
+
+/** What the link paints itself in its present state without `glide` (its color transition off) */
+const ownLook = (link: Locator) => link.evaluate(el => {
+  const container = el.parentElement!;
+  el.style.transition = 'none';
+  container.classList.remove('vane-glide');
+  const style = getComputedStyle(el);
+  const look = { bg: style.backgroundColor, shadow: style.boxShadow, outline: style.outlineStyle };
+  container.classList.add('vane-glide');
+  // settle the glide look before the transition comes back, so the link does not fade to it
+  void getComputedStyle(el).backgroundColor;
+  el.style.transition = '';
+  return look;
+});
+
+const noPill = (rect: Rect | null) => rect === null || rect.width * rect.height === 0;
+
+test.describe('glide pill', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.mouse.move(0, 0);
+  });
+
+  test('rests on the current link in the tint the link paints itself, also dark and on a fill', async ({ page }) => {
+    for (const [container, id] of [
+      ['ae-glide-col', 'ae-glide-col-settings'],
+      ['ae-glide-dark', 'ae-glide-dark-inbox'],
+      ['ae-glide-fill', 'ae-glide-fill-a'],
+    ]) {
+      const link = page.getByTestId(id);
+      expect(near(await beforeRect(page.getByTestId(container)), await rectOf(link)), container).toBe(true);
+      const tint = await pillTint(link);
+      expect(tint, container).not.toBe(TRANSPARENT);
+      expect(tint, container).toBe((await ownLook(link)).bg);
+      // the link's own tint is cleared, so it is drawn once
+      expect(await link.evaluate(el => getComputedStyle(el).backgroundColor), container).toBe(TRANSPARENT);
+    }
+  });
+
+  test('follows the pointer, with the hover tint of each link, and goes back to the current link', async ({ page }) => {
+    const container = page.getByTestId('ae-glide-col');
+    const transition = await container.evaluate(el => {
+      const style = getComputedStyle(el, '::before');
+      return { property: style.transitionProperty, duration: parseFloat(style.transitionDuration) };
+    });
+    expect(transition.property).toContain('top');
+    expect(transition.duration).toBeGreaterThan(0);
+
+    const current = page.getByTestId('ae-glide-col-settings');
+    const restTint = await pillTint(current);
+    const profile = page.getByTestId('ae-glide-col-profile');
+    await profile.hover();
+    await expect.poll(async () => near(await beforeRect(container), await rectOf(profile)), { timeout: 10_000 }).toBe(true);
+    const hoverTint = await pillTint(profile);
+    expect(hoverTint).not.toBe(TRANSPARENT);
+    // a danger link keeps its own color
+    expect(hoverTint).not.toBe(restTint);
+    expect(hoverTint).toBe((await ownLook(profile)).bg);
+    expect(await profile.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(TRANSPARENT);
+
+    // the current link hovered shows its own (pressed) tint
+    await current.hover();
+    await expect.poll(async () => near(await beforeRect(container), await rectOf(current)), { timeout: 10_000 }).toBe(true);
+    expect(await pillTint(current)).toBe((await ownLook(current)).bg);
+
+    await page.getByTestId('ae-glide-col-home').hover();
+    await expect.poll(async () => near(await beforeRect(container), await rectOf(page.getByTestId('ae-glide-col-home'))), { timeout: 10_000 }).toBe(true);
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => near(await beforeRect(container), await rectOf(current)), { timeout: 10_000 }).toBe(true);
+    expect(await pillTint(current)).toBe(restTint);
+  });
+
+  test('follows keyboard focus, skips a disabled link, and keeps the focus ring', async ({ page }) => {
+    const container = page.getByTestId('ae-glide-col');
+    const profile = page.getByTestId('ae-glide-col-profile');
+    await profile.hover();
+    await expect.poll(async () => near(await beforeRect(container), await rectOf(profile)), { timeout: 10_000 }).toBe(true);
+    const hoverTint = await pillTint(profile);
+    await page.mouse.move(0, 0);
+
+    await page.getByTestId('ae-glide-col-home').focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(profile).toBeFocused();
+    await expect.poll(async () => near(await beforeRect(container), await rectOf(profile)), { timeout: 10_000 }).toBe(true);
+    expect(await pillTint(profile)).toBe(hoverTint);
+    expect(await profile.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+
+    // the disabled link takes focus but not the pill: it rests on the current link again
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('ae-glide-col-help')).toBeFocused();
+    await expect.poll(async () => near(await beforeRect(container), await rectOf(page.getByTestId('ae-glide-col-settings'))), { timeout: 10_000 }).toBe(true);
+  });
+
+  test('is hidden when no link is hovered and none is current', async ({ page }) => {
+    const container = page.getByTestId('ae-glide-none');
+    expect(noPill(await beforeRect(container))).toBe(true);
+    const two = page.getByTestId('ae-glide-none-two');
+    await two.hover();
+    await expect.poll(async () => near(await beforeRect(container), await rectOf(two)), { timeout: 10_000 }).toBe(true);
+    expect(await pillTint(two)).toBe((await ownLook(two)).bg);
+    await page.mouse.move(0, 0);
+    // it stays while the tint fades out, then goes
+    await expect.poll(async () => noPill(await beforeRect(container)), { timeout: 10_000 }).toBe(true);
+    expect(await pillTint(two)).toBe(TRANSPARENT);
+  });
+
+  test('keeps the rails and bars of the links, and a current ghost link keeps no tint', async ({ page }) => {
+    for (const [container, id] of [['ae-glide-rail', 'ae-glide-rail-concepts'], ['ae-glide-tabs', 'ae-glide-tabs-docs']]) {
+      const link = page.getByTestId(id);
+      const own = await ownLook(link);
+      expect(own.shadow, id).not.toBe('none');
+      expect(await link.evaluate(el => getComputedStyle(el).boxShadow), id).toBe(own.shadow);
+      expect(near(await beforeRect(page.getByTestId(container)), await rectOf(link)), id).toBe(true);
+      expect(await pillTint(link), id).toBe(own.bg);
+    }
+    const tab = page.getByTestId('ae-glide-tabs-api');
+    await tab.hover();
+    await expect.poll(async () => near(await beforeRect(page.getByTestId('ae-glide-tabs')), await rectOf(tab)), { timeout: 10_000 }).toBe(true);
+    expect(await pillTint(tab)).not.toBe(TRANSPARENT);
+    expect(await pillTint(tab)).toBe((await ownLook(tab)).bg);
+  });
+
+  test('keeps its anchor on a link while a Tooltip on that link is open', async ({ page }) => {
+    const link = page.getByTestId('ae-glide-none-three');
+    await link.hover();
+    await expect(page.getByTestId('ae-glide-tooltip')).toBeVisible();
+    const names = await link.evaluate(el => getComputedStyle(el).getPropertyValue('anchor-name').split(',').map(n => n.trim()));
+    expect(names).toContain('--vane-glide');
+    expect(names.length).toBeGreaterThan(1);
+    await expect.poll(async () => near(await beforeRect(page.getByTestId('ae-glide-none')), await rectOf(link)), { timeout: 10_000 }).toBe(true);
+    expect(await pillTint(link)).not.toBe(TRANSPARENT);
+  });
+
+  test('moves at once with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const container = page.getByTestId('ae-glide-col');
+    expect(await container.evaluate(el => parseFloat(getComputedStyle(el, '::before').transitionDuration))).toBe(0);
+    const home = page.getByTestId('ae-glide-col-home');
+    await home.hover();
+    expect(near(await beforeRect(container), await rectOf(home))).toBe(true);
+  });
+
+  test('is not drawn on a skeleton container', async ({ page }) => {
+    expect(await beforeRect(page.getByTestId('ae-glide-skeleton'))).toBeNull();
   });
 });

@@ -419,6 +419,15 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "glide": {
+    "name": "Glide",
+    "description": "Row and Col glide prop",
+    "props": {
+      "glide": {
+        "description": "One pill slides to the NavLink under the pointer or keyboard focus and rests on the current one"
+      }
+    }
+  },
   "height": {
     "name": "Height",
     "description": "Height props for controlling component height",

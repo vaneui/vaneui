@@ -40,6 +40,21 @@ rather than on a fixed calendar.
   once. A segment with its own appearance, size, variant or shape, or a disabled one, paints its
   surface itself as before, and a skeleton control draws none. A browser without anchor
   positioning (before Safari 26 and Firefox 147) keeps the look it had.
+- `Popup` (and the `Menu` and `Tooltip` built on it): the inline `anchor-name` a popup writes on its
+  anchor now starts with `var(--vane-anchor-name, --vane-anchor-none)`, so a name the stylesheet
+  gives the element (the `glide` pill's) stays while the popup is open. The inline value read
+  `--popup-1` before; it reads `var(--vane-anchor-name, --vane-anchor-none), --popup-1` now.
+
+### Added
+
+- `glide` on `Row` and `Col`: one pill for the `NavLink`s that are direct children. It slides to
+  the link under the pointer or keyboard focus and rests on the current one (`active`, or
+  `aria-selected="true"`), in the tint each link paints itself (hover, or the pressed tint of the
+  current link) and with its corners, also in the dark scheme and on a fill. The links' own tints
+  turn transparent; their text, rails, bars and focus rings stay above the pill. With no link to
+  rest on it fades out, and with reduced motion it moves at once. A disabled link does not take
+  it, and a skeleton container draws none. A browser without CSS anchor positioning (before
+  Safari 26 and Firefox 147) shows the links' own tints, as without `glide`.
 
 ## 1.8.5
 

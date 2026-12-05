@@ -35,6 +35,8 @@ const SEMANTIC_CATEGORIES = new Set<string>([
   'autosize',
   // Badge status dot and Table row states: component behaviours, not one utility each
   'dot', 'striped', 'hoverable',
+  // Row and Col: a pill that slides between NavLinks, a set of anchor-positioning rules
+  'glide',
   // Loading placeholder state: a set of rules in the stylesheet, not one utility
   'skeleton',
 ]);

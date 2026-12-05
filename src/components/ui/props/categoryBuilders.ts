@@ -58,6 +58,7 @@ export const SR_ONLY = ['srOnly'] as const;
 export const DOT = ['dot'] as const;
 export const STRIPED = ['striped'] as const;
 export const HOVERABLE = ['hoverable'] as const;
+export const GLIDE = ['glide'] as const;
 
 export const LAYOUT_FULL = [...LAYOUT_CORE, ...LAYOUT_FLEX] as const;
 export const VISUAL_FULL = [...VISUAL_CORE, ...BORDER, ...VISUAL_DECORATION, ...SHAPE] as const;
@@ -145,7 +146,8 @@ export const RESPONSIVE_LAYOUT_CATEGORIES = [
 ] as const;
 
 export const STACK_CATEGORIES = RESPONSIVE_LAYOUT_CATEGORIES;
-export const ROW_CATEGORIES = RESPONSIVE_LAYOUT_CATEGORIES;
+// Row adds `glide`: one pill slides between its NavLinks. Col mirrors this in COL_CATEGORIES.
+export const ROW_CATEGORIES = [...RESPONSIVE_LAYOUT_CATEGORIES, ...GLIDE] as const;
 
 /** @deprecated Use UI_ELEMENT_CATEGORIES */
 export const INTERACTIVE_CATEGORIES = UI_ELEMENT_CATEGORIES;

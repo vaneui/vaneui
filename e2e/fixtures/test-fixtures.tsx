@@ -1312,7 +1312,8 @@ function SegmentedControlFixtures() {
   );
 }
 
-/** Anchor-positioned effects (e2e/anchor-effects.spec.ts): the SegmentedControl's sliding indicator */
+/** Anchor-positioned effects (e2e/anchor-effects.spec.ts): the SegmentedControl's sliding indicator
+ *  and the glide pill of Row and Col */
 function AnchorEffectsFixtures() {
   return (
     <section data-testid="anchor-effects-section">
@@ -1344,6 +1345,50 @@ function AnchorEffectsFixtures() {
           <SegmentedControlItem value="b" data-testid="ae-seg-sharp-b">Week</SegmentedControlItem>
         </SegmentedControl>
       </Row>
+
+      {/* glide: one pill for the NavLinks of a Col or Row */}
+      <Row itemsStart flexWrap>
+        <Col glide noGap tag="nav" aria-label="Sidebar" style={{ width: 200 }} data-testid="ae-glide-col">
+          <NavLink href="#home" data-testid="ae-glide-col-home"><StarIcon /> Home</NavLink>
+          <NavLink href="#settings" active data-testid="ae-glide-col-settings"><StarIcon /> Settings</NavLink>
+          <NavLink href="#profile" danger data-testid="ae-glide-col-profile"><StarIcon /> Profile and account</NavLink>
+          <NavLink href="#help" disabled data-testid="ae-glide-col-help"><StarIcon /> Help</NavLink>
+        </Col>
+        <Col glide noGap tag="nav" aria-label="Docs" style={{ width: 200 }} data-testid="ae-glide-rail">
+          <NavLink href="#install" indicatorStart ghost secondary data-testid="ae-glide-rail-install">Installation</NavLink>
+          <NavLink href="#concepts" indicatorStart ghost active data-testid="ae-glide-rail-concepts">Core concepts</NavLink>
+          <NavLink href="#theming" indicatorStart ghost secondary data-testid="ae-glide-rail-theming">Theming</NavLink>
+        </Col>
+        <Col glide noGap tag="nav" aria-label="No current page" style={{ width: 200 }} data-testid="ae-glide-none">
+          <NavLink href="#one" data-testid="ae-glide-none-one">One</NavLink>
+          <NavLink href="#two" data-testid="ae-glide-none-two">Two</NavLink>
+          <Tooltip content="The third page" openDelay={0} noAnimation placeRight data-testid="ae-glide-tooltip">
+            <NavLink href="#three" data-testid="ae-glide-none-three">Three</NavLink>
+          </Tooltip>
+        </Col>
+      </Row>
+      <Row noGap borderB glide tag="nav" aria-label="Tabs" data-testid="ae-glide-tabs">
+        <NavLink href="#docs" indicatorBottom ghost sharp active wFit data-testid="ae-glide-tabs-docs">Docs</NavLink>
+        <NavLink href="#api" indicatorBottom ghost sharp secondary wFit data-testid="ae-glide-tabs-api">API reference</NavLink>
+        <NavLink href="#blog" indicatorBottom ghost sharp secondary wFit data-testid="ae-glide-tabs-blog">Blog</NavLink>
+      </Row>
+      <div data-theme="dark">
+        <Card>
+          <Col glide noGap tag="nav" aria-label="Dark sidebar" style={{ width: 200 }} data-testid="ae-glide-dark">
+            <NavLink href="#inbox" active data-testid="ae-glide-dark-inbox">Inbox</NavLink>
+            <NavLink href="#sent" data-testid="ae-glide-dark-sent">Sent</NavLink>
+          </Col>
+        </Card>
+      </div>
+      <Card filled>
+        <Col glide noGap tag="nav" aria-label="On a fill" style={{ width: 200 }} data-testid="ae-glide-fill">
+          <NavLink href="#a" active data-testid="ae-glide-fill-a">Active on a fill</NavLink>
+          <NavLink href="#b" data-testid="ae-glide-fill-b">Another</NavLink>
+        </Col>
+      </Card>
+      <Col skeleton glide noGap tag="nav" aria-label="Loading" style={{ width: 200 }} data-testid="ae-glide-skeleton">
+        <NavLink href="#a" active data-testid="ae-glide-skeleton-a">Loading</NavLink>
+      </Col>
     </section>
   );
 }

@@ -570,6 +570,18 @@ To mark the current item with a line instead of only a tint, add `indicatorStart
 </Row>
 ```
 
+`glide` on a `Row` or `Col` draws one pill for its NavLinks: it slides to the link under the pointer
+or keyboard focus and goes back to the current one (`active`, or `aria-selected="true"`), in the
+tint each link would paint itself. Rails, bars and focus rings stay on the links. Only NavLinks that
+are direct children take part. Browsers without CSS anchor positioning show the links' own tints.
+
+```tsx
+<Col tag="nav" aria-label="Settings" noGap glide>
+  <NavLink href="/profile" active>Profile</NavLink>
+  <NavLink href="/billing">Billing</NavLink>
+</Col>
+```
+
 ### Modal dialog
 
 ```tsx

@@ -51,10 +51,12 @@ describe('anchor-positioned effects in rules.css', () => {
   });
 
   it('only moves the indicators when the user has not asked for reduced motion', () => {
-    const motion = blocks(supported, '@media (prefers-reduced-motion: no-preference)').join('\n');
-    expect(motion).toContain('transition-property: top, right, bottom, left');
-    const still = code(supported).replace(code(motion), '');
-    expect(still).not.toMatch(/transition(-property)?:\s*(top|opacity)/);
+    const motion = blocks(supported, '@media (prefers-reduced-motion: no-preference)');
+    expect(motion.length).toBeGreaterThanOrEqual(2);
+    for (const body of motion) expect(body).toContain('transition-property: top, right, bottom, left');
+    let still = supported;
+    for (const body of motion) still = still.replace(body, '');
+    expect(code(still)).not.toMatch(/transition(-[a-z]+)?:/);
   });
 
   describe('SegmentedControl sliding indicator', () => {
@@ -88,6 +90,37 @@ describe('anchor-positioned effects in rules.css', () => {
 
     it('turns the anchor segment transparent, so the surface is drawn once', () => {
       expect(supported).toMatch(/anchor-name: --vane-segment;\s*background-color: transparent;\s*box-shadow: none;/);
+    });
+  });
+
+  describe('glide pill', () => {
+    it('scopes both anchor names to the container, which isolates the pill below the links', () => {
+      expect(supported).toMatch(/\.vane-glide:not\(\[data-skeleton\], \[data-skeleton\] \*\) \{[^}]*position: relative;[^}]*isolation: isolate;[^}]*anchor-scope: --vane-glide, --vane-glide-pill;/);
+    });
+
+    it('names the hovered link, else the focused one, else the current or selected one', () => {
+      expect(supported).toContain('.vane-glide > .vane-nav-link:hover,');
+      expect(supported).toContain('> .vane-nav-link:not([data-disabled="true"]):focus-visible');
+      expect(supported).toContain('> .vane-nav-link:is([aria-current="page"], [aria-selected="true"])');
+      expect(supported).toMatch(/--vane-anchor-name: --vane-glide;\s*anchor-name: --vane-glide;/);
+    });
+
+    it('moves an unpainted box and paints the target link\'s own tint on it, below the link', () => {
+      expect(supported).toMatch(/position-anchor: --vane-glide;[^}]*anchor-name: --vane-glide-pill;/);
+      expect(supported).toMatch(/position-anchor: --vane-glide-pill;[^}]*z-index: -1;[^}]*border-radius: inherit;/);
+      expect(supported).toContain('background-color: var(--bg-hover-color);');
+      expect(supported).toContain('background-color: var(--bg-active-color);');
+    });
+
+    it('clears the links\' own tints in an unlayered rule, which outranks the hover utility', () => {
+      const unlayered = outside.slice(outside.lastIndexOf('/* GLIDE'));
+      expect(unlayered).toMatch(/@property --vane-anchor-name \{\s*syntax: "\*";\s*inherits: false;\s*\}/);
+      // the unlayered block is outside every @layer
+      const layered = blocks(css, '@layer components').join('\n');
+      expect(layered).not.toContain('@property --vane-anchor-name');
+      const clear = blocks(css, '@supports (anchor-name: --a)').find(body => body.includes(':is(:hover, [data-active], [aria-selected="true"])'));
+      expect(clear).toMatch(/background-color: transparent;/);
+      expect(layered).not.toContain(':is(:hover, [data-active], [aria-selected="true"])');
     });
   });
 });

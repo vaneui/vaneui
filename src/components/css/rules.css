@@ -1242,6 +1242,92 @@
         }
     }
 
+    /* GLIDE (`glide` on Row and Col). One pill slides to the NavLink under the pointer or keyboard
+       focus and rests on the current one (aria-current="page", or aria-selected="true"). It is
+       drawn in two layers. The container's ::before paints nothing: it takes the box of the target
+       link with anchor() and moves to the next one with a transition. The target link's own ::before
+       is placed on it and paints the tint that link paints itself (hover, or the pressed tint of the
+       current link), with its corners, so each link keeps its appearance and variant. It sits below
+       the links' text, rails, bars and focus rings (z-index -1 in the container's stacking context).
+       A link the pill leaves fades out above the next one; when no link is left to rest on, the pill
+       stays where it was while it fades, then goes. The links' own tints are cleared in the
+       unlayered GLIDE rules. Only NavLinks that are direct children take part, and a skeleton
+       container draws no pill. Without anchor positioning nothing here applies. */
+    @supports (anchor-name: --a) {
+        .vane-glide:not([data-skeleton], [data-skeleton] *) {
+            position: relative;
+            isolation: isolate;
+            anchor-scope: --vane-glide, --vane-glide-pill;
+        }
+        /* The target: the hovered link, else the focused one, else the current or selected one.
+           --vane-anchor-name keeps the name while a popup (a Tooltip) adds its own inline. */
+        .vane-glide > .vane-nav-link:hover,
+        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible,
+        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]) {
+            --vane-anchor-name: --vane-glide;
+            anchor-name: --vane-glide;
+        }
+        .vane-glide:not([data-skeleton], [data-skeleton] *)::before {
+            content: "";
+            position: absolute;
+            position-anchor: --vane-glide;
+            top: anchor(top);
+            right: anchor(right);
+            bottom: anchor(bottom);
+            left: anchor(left);
+            anchor-name: --vane-glide-pill;
+            pointer-events: none;
+        }
+        /* :where() keeps this below the tint rules that follow */
+        .vane-glide:where(:not([data-skeleton], [data-skeleton] *)) > .vane-nav-link:where(:not([data-skeleton]))::before {
+            content: "";
+            position: absolute;
+            position-anchor: --vane-glide-pill;
+            top: anchor(top);
+            right: anchor(right);
+            bottom: anchor(bottom);
+            left: anchor(left);
+            z-index: -1;
+            border-radius: inherit;
+            background-color: transparent;
+            pointer-events: none;
+        }
+        /* the tint the target link paints itself: the hover tint when hovered or focused (an active
+           link's is its pressed tint) or selected, the pressed tint of a current outline or filled
+           link; a current ghost link has none */
+        .vane-glide > .vane-nav-link:hover::before,
+        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[aria-selected="true"]::before {
+            background-color: var(--bg-hover-color);
+        }
+        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[data-active]:is([data-variant="outline"], [data-variant="filled"])::before {
+            background-color: var(--bg-active-color);
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            /* with no link to rest on, the pill holds its place for one transition (a discrete step
+               at half the time), so the link it leaves can fade out there */
+            .vane-glide::before {
+                transition-property: top, right, bottom, left;
+                transition-duration: calc(2 * var(--transition-duration));
+                transition-timing-function: var(--transition-timing);
+                transition-behavior: allow-discrete;
+            }
+            .vane-glide:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible, > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]))::before {
+                transition-duration: var(--transition-duration);
+                transition-behavior: normal;
+            }
+            /* the link the pill leaves fades out; the next one shows at once, so the two never thin out */
+            .vane-glide > .vane-nav-link::before {
+                transition: background-color var(--transition-duration) var(--transition-timing);
+            }
+            .vane-glide > .vane-nav-link:hover::before,
+            .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+            .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"])::before {
+                transition: none;
+            }
+        }
+    }
+
     /* Skeleton box: one line of text tall at its size (--min-h, 18 to 30px), with the corners of a
        control of that size. The fill and the pulse are in the SKELETON rules below. */
     .vane-skeleton { --lh: 1.5; --py-unit: 0; --br-unit: 0.25; }
@@ -1842,6 +1928,21 @@ svg:is([data-skeleton] *) {
     border-top-right-radius: 0;
     border-bottom-left-radius: var(--card-corner);
     border-bottom-right-radius: var(--card-corner);
+}
+
+/* GLIDE — unlayered, so the hover and active tints of the NavLinks in a `glide` Row or Col (a
+   utility and a components-layer rule) give way to the pill, which draws them (see GLIDE in the
+   components layer). --vane-anchor-name carries a name the stylesheet gives an element into the
+   inline anchor-name a popup writes (utils/anchorName.ts); it must not inherit, or the children of
+   a named element would take the name too. */
+@property --vane-anchor-name {
+    syntax: "*";
+    inherits: false;
+}
+@supports (anchor-name: --a) {
+    .vane-glide:not([data-skeleton], [data-skeleton] *) > .vane-nav-link:not([data-skeleton]):is(:hover, [data-active], [aria-selected="true"]) {
+        background-color: transparent;
+    }
 }
 
 /* STYLEABLE DROPDOWN — also unlayered, because `appearance-none` is a utility class and a
