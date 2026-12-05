@@ -1312,6 +1312,42 @@ function SegmentedControlFixtures() {
   );
 }
 
+/** Anchor-positioned effects (e2e/anchor-effects.spec.ts): the SegmentedControl's sliding indicator */
+function AnchorEffectsFixtures() {
+  return (
+    <section data-testid="anchor-effects-section">
+      <Row flexWrap>
+        <SegmentedControl aria-label="Period" defaultValue="a" data-testid="ae-seg">
+          <SegmentedControlItem value="a" data-testid="ae-seg-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-b">Week</SegmentedControlItem>
+          <SegmentedControlItem value="c" data-testid="ae-seg-c">Month and year</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl aria-label="Nothing selected" data-testid="ae-seg-none">
+          <SegmentedControlItem value="a" data-testid="ae-seg-none-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl accent filled aria-label="Own appearance" defaultValue="c" data-testid="ae-seg-own">
+          <SegmentedControlItem value="a" data-testid="ae-seg-own-a">List</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-own-b">Board</SegmentedControlItem>
+          <SegmentedControlItem value="c" success data-testid="ae-seg-own-c">Done</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl aria-label="Disabled segment" defaultValue="b" data-testid="ae-seg-off">
+          <SegmentedControlItem value="a" data-testid="ae-seg-off-a">On</SegmentedControlItem>
+          <SegmentedControlItem value="b" disabled data-testid="ae-seg-off-b">Off</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl pill aria-label="Pill" defaultValue="b" data-testid="ae-seg-pill">
+          <SegmentedControlItem value="a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-pill-b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl sharp aria-label="Sharp" defaultValue="b" data-testid="ae-seg-sharp">
+          <SegmentedControlItem value="a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-sharp-b">Week</SegmentedControlItem>
+        </SegmentedControl>
+      </Row>
+    </section>
+  );
+}
+
 function QuickAdditionsFixtures() {
   return (
     <section data-testid="quick-additions-section">
@@ -3457,6 +3493,8 @@ export function TestHarness() {
         <SkeletonFixtures />
 
         <SegmentedControlFixtures />
+
+        <AnchorEffectsFixtures />
 
         <TextareaAutosizeFixtures />
 

@@ -33,6 +33,13 @@ rather than on a fixed calendar.
   `Row` and `Grid` wrappers in a Card or Modal takes the panel sizes at any depth; the selector
   chains that did it stopped at four wrappers. One `@scope` rule replaces them. A browser without
   `@scope` (before Safari 26.4 and Firefox 146) shows these at the page sizes.
+- `SegmentedControl`: the selected surface slides to the segment picked next. The control draws it
+  once, placed on the selected segment with CSS anchor positioning, and the segment's own
+  background turns transparent; the colors, shadow and corners are the ones the segment painted,
+  for every variant, appearance and size and in the dark scheme. With reduced motion it moves at
+  once. A segment with its own appearance, size, variant or shape, or a disabled one, paints its
+  surface itself as before, and a skeleton control draws none. A browser without anchor
+  positioning (before Safari 26 and Firefox 147) keeps the look it had.
 
 ## 1.8.5
 

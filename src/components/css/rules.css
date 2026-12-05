@@ -1158,6 +1158,90 @@
         opacity: 0;
     }
 
+    /* SLIDING INDICATOR. With anchor positioning the control draws the selected surface itself, as
+       its ::before, on the selected segment (the anchor), and moves it to the next one when the
+       selection changes. The segment's own surface turns transparent, so it is drawn once, and its
+       text stays above (a segment is positioned, so it paints after the indicator).
+       The indicator takes the control's colors, so it draws only a segment with the control's own
+       appearance, variant, size and shape, which a segment follows unless it sets its own. A segment
+       that sets its own, or a disabled one, paints its surface as before and the indicator has no
+       anchor: without one its insets are auto, so it has no size and paints nothing. Nor does it
+       when no segment is selected. Without anchor positioning nothing here applies. */
+    @supports (anchor-name: --a) {
+        .vane-segmented-control {
+            position: relative;
+            anchor-scope: --vane-segment;
+            /* a segment's height (the control's less its padding) times a segment's --br-unit */
+            --vane-segment-br: calc((var(--min-h) - 2 * var(--py)) * var(--br-unit) * var(--br-scale));
+        }
+        .vane-segmented-control:not([data-skeleton], [data-skeleton] *)::before {
+            content: "";
+            position: absolute;
+            position-anchor: --vane-segment;
+            top: anchor(top);
+            right: anchor(right);
+            bottom: anchor(bottom);
+            left: anchor(left);
+            border-radius: var(--vane-segment-br);
+            background-color: var(--bg-color);
+            box-shadow: var(--shadow-base), inset 0 0 0 1px var(--border-color);
+            pointer-events: none;
+        }
+        /* the selected-segment colors above, for each variant */
+        .vane-segmented-control[data-variant="outline"]::before {
+            background-color: color-mix(in oklab, var(--bg-color), color-mix(in oklab, var(--text-color) 14%, var(--segmented-track)) var(--vane-dark-mix));
+        }
+        .vane-segmented-control[data-variant="ghost"]::before {
+            background-color: var(--bg-active-color);
+            box-shadow: none;
+        }
+        .vane-segmented-control.rounded-full::before { border-radius: calc(infinity * 1px); }
+        .vane-segmented-control.rounded-none::before { border-radius: 0; }
+        /* The anchor: the selected segment, enabled, with the control's look (the list names every
+           way a segment can differ from its control). */
+        .vane-segmented-control:not([data-skeleton], [data-skeleton] *) > .vane-segmented-control-item:not([data-disabled="true"]):has(> .vane-segmented-control-input:checked):not(
+            .vane-segmented-control[data-appearance="primary"] > :not([data-appearance="primary"]),
+            .vane-segmented-control[data-appearance="accent"] > :not([data-appearance="accent"]),
+            .vane-segmented-control[data-appearance="secondary"] > :not([data-appearance="secondary"]),
+            .vane-segmented-control[data-appearance="tertiary"] > :not([data-appearance="tertiary"]),
+            .vane-segmented-control[data-appearance="success"] > :not([data-appearance="success"]),
+            .vane-segmented-control[data-appearance="danger"] > :not([data-appearance="danger"]),
+            .vane-segmented-control[data-appearance="warning"] > :not([data-appearance="warning"]),
+            .vane-segmented-control[data-appearance="info"] > :not([data-appearance="info"]),
+            .vane-segmented-control[data-appearance="inheritAppearance"] > :not([data-appearance="inheritAppearance"]),
+            .vane-segmented-control:not([data-appearance]) > *,
+            .vane-segmented-control[data-variant="outline"] > :not([data-variant="outline"]),
+            .vane-segmented-control[data-variant="filled"] > :not([data-variant="filled"]),
+            .vane-segmented-control[data-variant="ghost"] > :not([data-variant="ghost"]),
+            .vane-segmented-control:not([data-variant]) > *,
+            .vane-segmented-control[data-size="xs"] > :not([data-size="xs"]),
+            .vane-segmented-control[data-size="sm"] > :not([data-size="sm"]),
+            .vane-segmented-control[data-size="md"] > :not([data-size="md"]),
+            .vane-segmented-control[data-size="lg"] > :not([data-size="lg"]),
+            .vane-segmented-control[data-size="xl"] > :not([data-size="xl"]),
+            .vane-segmented-control.rounded-\(--br\) > :not(.rounded-\(--br\)),
+            .vane-segmented-control.rounded-full > :not(.rounded-full),
+            .vane-segmented-control.rounded-none > :not(.rounded-none),
+            .vane-segmented-control:not(.rounded-\(--br\), .rounded-full, .rounded-none) > *
+        ) {
+            anchor-name: --vane-segment;
+            background-color: transparent;
+            box-shadow: none;
+        }
+        /* The indicator slides to the next segment, and the lines between segments fade as it
+           passes; with reduced motion it moves at once. */
+        @media (prefers-reduced-motion: no-preference) {
+            .vane-segmented-control::before {
+                transition-property: top, right, bottom, left;
+                transition-duration: var(--transition-duration);
+                transition-timing-function: var(--transition-timing);
+            }
+            .vane-segmented-control-item + .vane-segmented-control-item::before {
+                transition: opacity var(--transition-duration) var(--transition-timing);
+            }
+        }
+    }
+
     /* Skeleton box: one line of text tall at its size (--min-h, 18 to 30px), with the corners of a
        control of that size. The fill and the pulse are in the SKELETON rules below. */
     .vane-skeleton { --lh: 1.5; --py-unit: 0; --br-unit: 0.25; }

@@ -487,6 +487,11 @@ the selection and `invalid` draws a danger ring with `aria-invalid`. In a `Field
 control takes the Field's size, its `error` (as `invalid`) and `readOnly`, and the
 Field's label names it; the control's own `readOnly` or `invalid` wins.
 
+Where the browser supports CSS anchor positioning, the selected surface slides to the segment picked
+next (at once with reduced motion), and the selected segment's own background is transparent. A
+segment with its own appearance, size, variant or shape, or a disabled one, paints its surface itself.
+Other browsers show the selected segment's own surface.
+
 ### Tables
 
 `<Table striped>` tints every other body row, `<Table hoverable>` the row under the pointer. On a
