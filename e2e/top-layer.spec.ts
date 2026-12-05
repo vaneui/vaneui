@@ -1,0 +1,103 @@
+import { test, expect, getStyle, type Locator, type Page } from './base';
+
+// Top layer (fixtures: TopLayerFixtures in e2e/fixtures/test-fixtures.tsx). An open Popup, Menu or
+// Modal is a manual popover in the browser's top layer: no z-index on the page covers it, and an
+// ancestor that clips or holds fixed elements does not cut it off.
+
+test.beforeEach(async ({ page, testPage }) => {
+  await page.goto(testPage);
+  await page.waitForSelector('[data-testid="top-layer-section"]');
+});
+
+/** The topmost element that takes the pointer at the centre of `box`, shifted by (dx, dy). */
+async function hitAt(page: Page, locator: Locator, dx = 0, dy = 0): Promise<string | null> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('no box');
+  return page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return el?.closest('[data-testid]')?.getAttribute('data-testid') ?? null;
+  }, { x: box.x + box.width / 2 + dx, y: box.y + box.height / 2 + dy });
+}
+
+const isPopoverOpen = (locator: Locator) => locator.evaluate(el => el.matches(':popover-open'));
+
+test.describe('Popup in the top layer', () => {
+  test('shows above an element with the highest z-index', async ({ page }) => {
+    await page.getByTestId('tl-cover-anchor').scrollIntoViewIfNeeded();
+    await page.getByTestId('tl-cover-anchor').click();
+    const popup = page.getByTestId('tl-cover-popup');
+    await expect(popup).toBeVisible();
+    expect(await isPopoverOpen(popup)).toBe(true);
+    // the popup sits over the cover strip above its anchor
+    const popupBox = (await popup.boundingBox())!;
+    const coverBox = (await page.getByTestId('tl-cover').boundingBox())!;
+    expect(popupBox.y + popupBox.height).toBeGreaterThan(coverBox.y);
+    expect(await hitAt(page, popup)).toBe('tl-cover-popup');
+  });
+
+  test('is not clipped by an ancestor with overflow hidden and a transform', async ({ page }) => {
+    await page.getByTestId('tl-clip-anchor').scrollIntoViewIfNeeded();
+    await page.getByTestId('tl-clip-anchor').click();
+    const popup = page.getByTestId('tl-clip-popup');
+    await expect(popup).toBeVisible();
+    const popupBox = (await popup.boundingBox())!;
+    const clipBox = (await page.getByTestId('tl-clip').boundingBox())!;
+    // the popup reaches past the bottom of the 48px box, and that part takes the pointer
+    expect(popupBox.y + popupBox.height).toBeGreaterThan(clipBox.y + clipBox.height + 20);
+    expect(await hitAt(page, popup, 0, popupBox.height / 2 - 8)).toBe('tl-clip-popup');
+    // placed under its anchor, as anywhere else
+    const anchorBox = (await page.getByTestId('tl-clip-anchor').boundingBox())!;
+    expect(Math.abs(popupBox.x - anchorBox.x)).toBeLessThan(1);
+    expect(popupBox.y).toBeGreaterThanOrEqual(anchorBox.y + anchorBox.height);
+  });
+
+  test('keeps its own box: none of the browser popover look leaks in', async ({ page }) => {
+    await page.getByTestId('tl-cover-anchor').scrollIntoViewIfNeeded();
+    await page.getByTestId('tl-cover-anchor').click();
+    const popup = page.getByTestId('tl-cover-popup');
+    await expect(popup).toBeVisible();
+    expect(await getStyle(popup, 'border-top-width')).toBe('1px');
+    expect(await getStyle(popup, 'overflow-x')).toBe('visible');
+    expect(parseFloat(await getStyle(popup, 'padding-top'))).toBeGreaterThan(4);
+    // as wide as its content, not stretched or centred in the window
+    const box = (await popup.boundingBox())!;
+    expect(box.width).toBeLessThan(page.viewportSize()!.width / 2);
+  });
+});
+
+test.describe('Modal in the top layer', () => {
+  test('covers the whole window and stays above the highest z-index', async ({ page }) => {
+    await page.getByTestId('tl-modal-open').scrollIntoViewIfNeeded();
+    await page.getByTestId('tl-modal-open').click();
+    const overlay = page.getByTestId('tl-modal-overlay');
+    await expect(page.getByTestId('tl-modal')).toBeVisible();
+    expect(await isPopoverOpen(overlay)).toBe(true);
+    const box = (await overlay.boundingBox())!;
+    const viewport = page.viewportSize()!;
+    expect(box.x).toBe(0);
+    expect(box.y).toBe(0);
+    expect(Math.round(box.width)).toBeGreaterThanOrEqual(viewport.width - 20);
+    expect(Math.round(box.height)).toBe(viewport.height);
+    // the cover strip is under the backdrop
+    await page.getByTestId('tl-cover').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const coverBox = (await page.getByTestId('tl-cover').boundingBox())!;
+    const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid]')?.getAttribute('data-testid'),
+      { x: coverBox.x + 5, y: coverBox.y + coverBox.height / 2 });
+    expect(hit).not.toBe('tl-cover');
+  });
+
+  test('a menu opened in the modal shows above the modal and takes clicks', async ({ page }) => {
+    await page.getByTestId('tl-modal-open').scrollIntoViewIfNeeded();
+    await page.getByTestId('tl-modal-open').click();
+    await page.getByTestId('tl-modal-menu-trigger').click();
+    const item = page.getByTestId('tl-modal-menu-item');
+    await expect(item).toBeVisible();
+    expect(await hitAt(page, item)).toBe('tl-modal-menu-item');
+    const inTopLayer = await page.evaluate(() => {
+      const overlay = document.querySelector('[data-testid="tl-modal-overlay"]')!;
+      const popup = document.querySelector('[data-testid="tl-modal-menu-item"]')!.closest('.vane-popup')!;
+      return [overlay.matches(':popover-open'), popup.matches(':popover-open')];
+    });
+    expect(inTopLayer).toEqual([true, true]);
+  });
+});

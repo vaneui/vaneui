@@ -2,6 +2,22 @@
     /* Whole-page dark mode paints the canvas; zero specificity, so any consumer html/body rule wins. */
     :where(:root[data-theme="dark"]) { background-color: var(--color-bg-primary); }
 
+    /* An open Modal, Overlay or Popup sits in the top layer as a manual popover (utils/topLayer.ts),
+       and so does a marked or registered overlay of another library while one is open. Undo the
+       browser's popover box (centred in the window, fit-content, bordered, padded, scrolling, in
+       Canvas colours); the elements' own styles set what they need on top of this. */
+    :where([data-vane-top-layer])[popover] {
+        inset: auto;
+        width: auto;
+        height: auto;
+        margin: 0;
+        border: 0 solid;
+        padding: 0;
+        overflow: visible;
+        color: inherit;
+        background-color: transparent;
+    }
+
     [data-size] {
         /* Non-breakpoint computed variables */
         --pl: calc(var(--py-unit) * var(--spacing));

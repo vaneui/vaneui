@@ -12,6 +12,16 @@ rather than on a fixed calendar.
 
 ### Changed
 
+- `Modal`, `Overlay` and `Popup` (with the `Menu` and `Tooltip` built on it): an open one sits in
+  the browser's top layer, as a manual popover. A sticky header or a widget with a higher
+  `z-index` no longer covers a menu or a dialog, and an ancestor with `overflow: hidden` or a
+  `transform` no longer clips a popup rendered in place (`portal={false}`). The order is the one the
+  `z-index` stacking gave: the latest opened on top, a popup opened from a dialog above it. Focus,
+  the inert background, Escape and outside clicks work as before. An element outside the top layer
+  now paints under an open overlay whatever its `z-index`, so the overlays a page marks with
+  `data-vane-overlay` or registers with `useOverlayRegistration()` (a toast region) are lifted into
+  the top layer above it while it is open, and put back after. A browser without the popover API
+  (before Chrome 114, Firefox 125 and Safari 17) stacks by `z-index` as before.
 - `Popup` (and the `Menu` and `Tooltip` built on it): a popup taller than the room on both sides
   of its anchor takes the roomier side and scrolls inside itself, placed by the browser. Popup
   measured the room beside a menu's trigger on every scroll and resize and wrote it to

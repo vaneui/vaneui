@@ -1324,6 +1324,73 @@ function SegmentedControlGrid({ scheme }: { scheme: string }) {
   );
 }
 
+/**
+ * Top layer: an open Popup or Modal sits in the browser's top layer, above any z-index on the page
+ * and outside any ancestor that clips (overflow) or contains fixed elements (transform).
+ * Everything is closed until a test opens it, so nothing here covers the other fixtures.
+ */
+function TopLayerFixtures() {
+  const coverAnchorRef = useRef<HTMLButtonElement>(null);
+  const clipAnchorRef = useRef<HTMLButtonElement>(null);
+  const [coverOpen, setCoverOpen] = useState(false);
+  const [clipOpen, setClipOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  return (
+    <section data-testid="top-layer-section">
+      {/* a sticky header of another library: the highest z-index there is */}
+      <div data-testid="tl-cover" style={{ position: 'relative', zIndex: 2147483647, height: 60, background: 'rgb(255, 0, 0)' }}>
+        Cover
+      </div>
+      <button ref={coverAnchorRef} data-testid="tl-cover-anchor" onClick={() => setCoverOpen(o => !o)}>Open above the cover</button>
+      <Popup
+        anchorRef={coverAnchorRef}
+        open={coverOpen}
+        onClose={() => setCoverOpen(false)}
+        placeTop
+        noAnimation
+        aria-label="Over the cover"
+        data-testid="tl-cover-popup"
+      >
+        <Text>Above the cover</Text>
+        <Text>Second line</Text>
+      </Popup>
+
+      {/* a popup rendered in place inside a box that clips and holds fixed elements */}
+      <div data-testid="tl-clip" style={{ overflow: 'hidden', transform: 'translateZ(0)', height: 48 }}>
+        <button ref={clipAnchorRef} data-testid="tl-clip-anchor" onClick={() => setClipOpen(o => !o)}>Open in place</button>
+        <Popup
+          portal={false}
+          anchorRef={clipAnchorRef}
+          open={clipOpen}
+          onClose={() => setClipOpen(false)}
+          placeBottomStart
+          noAnimation
+          aria-label="In place"
+          data-testid="tl-clip-popup"
+        >
+          <Text>Line one</Text>
+          <Text>Line two</Text>
+          <Text>Line three</Text>
+        </Popup>
+      </div>
+
+      <button data-testid="tl-modal-open" onClick={() => setModalOpen(true)}>Open modal</button>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        noAnimation
+        title="Top layer modal"
+        overlayProps={{ 'data-testid': 'tl-modal-overlay' } as Record<string, unknown>}
+        data-testid="tl-modal"
+      >
+        <Menu trigger={<Button data-testid="tl-modal-menu-trigger">Actions</Button>}>
+          <MenuItem data-testid="tl-modal-menu-item">Rename</MenuItem>
+        </Menu>
+      </Modal>
+    </section>
+  );
+}
+
 function AccordionFixtures() {
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
   const [controlled, setControlled] = useState(false);
@@ -3821,6 +3888,7 @@ export function TestHarness() {
 
         <ScrollEffectsFixtures />
         <AccordionFixtures />
+        <TopLayerFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 
