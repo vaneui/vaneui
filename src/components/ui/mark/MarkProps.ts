@@ -35,7 +35,8 @@ import type {
   WidthProps,
   HeightProps,
   DisabledProps,
-  InheritSizeProps
+  InheritSizeProps,
+  ScrollHighlightProps
 } from "../props";
 
 /** Mark component props */
@@ -76,6 +77,7 @@ export type MarkProps = BaseProps &
   WidthProps &
   HeightProps &
   DisabledProps &
+  ScrollHighlightProps &
   Omit<React.HTMLAttributes<HTMLElement>, 'className' | 'children'> & {
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;

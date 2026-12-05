@@ -21,6 +21,8 @@ import type {
   WhitespaceProps,
   AspectProps,
   ShadowProps,
+  ScrollShadowProps,
+  ScrollFadeProps,
   RingProps,
   FocusVisibleProps,
   ShapeProps,
@@ -56,6 +58,8 @@ export type ColProps = BaseProps &
   WhitespaceProps &
   AspectProps &
   ShadowProps &
+  ScrollShadowProps &
+  ScrollFadeProps &
   RingProps &
   FocusVisibleProps &
   ShapeProps &

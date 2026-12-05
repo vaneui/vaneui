@@ -58,6 +58,10 @@ export const SR_ONLY = ['srOnly'] as const;
 export const DOT = ['dot'] as const;
 export const STRIPED = ['striped'] as const;
 export const HOVERABLE = ['hoverable'] as const;
+export const SCROLL_HIGHLIGHT = ['scrollHighlight'] as const;
+export const SCROLL_PROGRESS = ['scrollProgress'] as const;
+export const SCROLL_SHADOW = ['scrollShadow'] as const;
+export const SCROLL_FADE = ['scrollFade'] as const;
 
 export const LAYOUT_FULL = [...LAYOUT_CORE, ...LAYOUT_FLEX] as const;
 export const VISUAL_FULL = [...VISUAL_CORE, ...BORDER, ...VISUAL_DECORATION, ...SHAPE] as const;
@@ -87,6 +91,7 @@ export const UI_ELEMENT_CATEGORIES = [
 export const BADGE_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...DOT] as const;
 export const CHIP_CATEGORIES = UI_ELEMENT_CATEGORIES;
 export const CODE_CATEGORIES = UI_ELEMENT_CATEGORIES;
+export const MARK_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...SCROLL_HIGHLIGHT] as const;
 export const BUTTON_CATEGORIES = UI_ELEMENT_CATEGORIES;
 
 export const ICON_CATEGORIES = [
@@ -121,6 +126,7 @@ export const CONTAINER_CATEGORIES = [
   ...BREAKPOINT,
   ...VISUAL_DECORATION_LAYOUT,
   ...TEXT_ALIGN,
+  ...SCROLL_SHADOW,
 ] as const;
 
 // Adds `focusVisible` (excluded from VISUAL_DECORATION_LAYOUT by default) so
@@ -141,6 +147,8 @@ export const RESPONSIVE_LAYOUT_CATEGORIES = [
   ...POINTER_EVENTS,
   ...WHITESPACE,
   ...ASPECT,
+  ...SCROLL_SHADOW,
+  ...SCROLL_FADE,
   'focusVisible',
 ] as const;
 

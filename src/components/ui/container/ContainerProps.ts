@@ -19,6 +19,7 @@ import type {
   PointerEventsProps,
   WhitespaceProps,
   ShadowProps,
+  ScrollShadowProps,
   RingProps,
   ShapeProps,
   VariantProps,
@@ -52,6 +53,7 @@ export type ContainerProps = BaseProps &
   PointerEventsProps &
   WhitespaceProps &
   ShadowProps &
+  ScrollShadowProps &
   RingProps &
   ShapeProps &
   VariantProps &

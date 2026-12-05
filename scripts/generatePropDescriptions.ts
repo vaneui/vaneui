@@ -99,6 +99,10 @@ const interfaceToCategoryMap: Record<string, ComponentKeyCategory> = {
   'StripedProps': 'striped',
   'HoverableProps': 'hoverable',
   'SkeletonProps': 'skeleton',
+  'ScrollHighlightProps': 'scrollHighlight',
+  'ScrollProgressProps': 'scrollProgress',
+  'ScrollShadowProps': 'scrollShadow',
+  'ScrollFadeProps': 'scrollFade',
 };
 
 // Convert category key to display name

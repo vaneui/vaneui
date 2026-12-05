@@ -127,3 +127,9 @@ export * from './dotProps';
 export * from './stripedProps';
 export * from './hoverableProps';
 export * from './skeletonProps';
+
+// Scroll-driven effects
+export * from './scrollHighlightProps';
+export * from './scrollProgressProps';
+export * from './scrollShadowProps';
+export * from './scrollFadeProps';

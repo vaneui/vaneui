@@ -34,6 +34,32 @@ rather than on a fixed calendar.
   chains that did it stopped at four wrappers. One `@scope` rule replaces them. A browser without
   `@scope` (before Safari 26.4 and Firefox 146) shows these at the page sizes.
 
+### Added
+
+- `Mark`: `scrollHighlight` sweeps the highlight in from the start of the line as the mark
+  scrolls into view, in the mark's own color, and the highlight is complete once the mark passes
+  the middle of the viewport. It is a CSS scroll-driven animation (Chrome 115, Safari 26,
+  Firefox 159) and sweeps from the right under `dir="rtl"`. A browser without scroll-driven
+  animations, or a reader who asks for reduced motion, sees the full highlight, as without the
+  prop.
+- `Progress`: `scrollProgress` makes the bar a reading indicator. Its fill follows the page's
+  scroll position, empty at the top and full at the bottom (from the right under `dir="rtl"`), and
+  it needs no `value`. The bar is decoration: it renders `aria-hidden="true"` with no
+  `progressbar` role or value, since the page's scrollbar already tells the position. A browser
+  without scroll-driven animations does not show the bar at all.
+- `Section`, `Container`, `Row`, `Col`, `Stack` and `Card`: `scrollShadow` fades a drop shadow in
+  over the first 32px of page scroll, so a sticky header lifts off the content under it. At the
+  top of the page the component keeps its own box-shadow, and the scroll shadow is added after it.
+  `--scroll-shadow` sets the shadow, the md layout shadow by default. A browser without
+  scroll-driven animations draws no scroll shadow.
+- `Col`, `Stack`, `Row`, `Card`, `ModalBody` and `Popup`: `scrollFade` fades the edges of a scroll
+  box where more content is scrolled away: the end at the top, both edges in between, the start
+  at the end, over `--scroll-fade-size` (1.5rem). A `Row` fades along the inline axis, from the
+  inline start in RTL too, and a Popup fades its inner scroll box. The box needs a height and
+  overflow, and one that does not overflow does not fade. The border, a box-shadow and a focus
+  outline stay; the surface fades with the content. `Menu` dropdowns fade by default
+  (`menu.popup` theme default). A browser without scroll-driven animations shows no fade.
+
 ## 1.8.5
 
 `2026-12-03`

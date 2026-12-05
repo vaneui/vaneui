@@ -1,5 +1,5 @@
 import type { BaseTypographyComponentTheme, DefaultSizedLayoutClassMappers, DefaultTypographyClassMappers } from "../theme/common";
-import type { RadiusClassMapper, DirectionClassMapper, BorderClassMapper, RingClassMapper, TransitionClassMapper, PointerEventsClassMapper, MinWidthClassMapper, MaxHeightClassMapper, AlignSelfClassMapper, JustifySelfClassMapper } from "../theme/layout";
+import type { RadiusClassMapper, DirectionClassMapper, BorderClassMapper, RingClassMapper, TransitionClassMapper, PointerEventsClassMapper, MinWidthClassMapper, MaxHeightClassMapper, AlignSelfClassMapper, JustifySelfClassMapper, ScrollFadeClassMapper } from "../theme/layout";
 import type { GapClassMapper, PxClassMapper, PyClassMapper } from "../theme/size";
 import type { ShadowAppearanceClassMapper, SimpleConsumerClassMapper } from "../theme/appearance";
 
@@ -21,6 +21,7 @@ export interface PopupTheme extends BaseTypographyComponentTheme {
     maxHeight: MaxHeightClassMapper;
     alignSelf: AlignSelfClassMapper;
     justifySelf: JustifySelfClassMapper;
+    scrollFade: ScrollFadeClassMapper;
   };
   appearance: {
     background: SimpleConsumerClassMapper;

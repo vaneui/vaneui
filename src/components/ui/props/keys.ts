@@ -48,6 +48,10 @@ import {
   DOT,
   STRIPED,
   HOVERABLE,
+  SCROLL_HIGHLIGHT,
+  SCROLL_PROGRESS,
+  SCROLL_SHADOW,
+  SCROLL_FADE,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -97,6 +101,10 @@ export {
   DOT,
   STRIPED,
   HOVERABLE,
+  SCROLL_HIGHLIGHT,
+  SCROLL_PROGRESS,
+  SCROLL_SHADOW,
+  SCROLL_FADE,
 };
 
 // Import component-specific categories from their folders
@@ -108,6 +116,7 @@ import {
   CONTAINER_CATEGORIES,
   GRID_CATEGORIES,
   ICON_CATEGORIES,
+  MARK_CATEGORIES,
   ROW_CATEGORIES,
   STACK_CATEGORIES,
 } from './categoryBuilders';
@@ -152,6 +161,7 @@ export { BUTTON_CATEGORIES };
 export { CARD_CATEGORIES };
 export { CHIP_CATEGORIES };
 export { CODE_CATEGORIES };
+export { MARK_CATEGORIES };
 export { COL_CATEGORIES };
 export { FIELD_CATEGORIES };
 export { ALERT_CATEGORIES };
@@ -260,6 +270,10 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...DOT,
   ...STRIPED,
   ...HOVERABLE,
+  ...SCROLL_HIGHLIGHT,
+  ...SCROLL_PROGRESS,
+  ...SCROLL_SHADOW,
+  ...SCROLL_FADE,
 ] as const;
 
 /**
@@ -422,6 +436,14 @@ export const ComponentKeys = {
   /** Loading placeholder: the component keeps its size and shape, its content is hidden, and
    *  every component inside a skeleton container becomes a placeholder too */
   skeleton: ['skeleton'] as const,
+  /** Mark highlight sweeps in from the inline start as the mark scrolls into view */
+  scrollHighlight: ['scrollHighlight'] as const,
+  /** Progress fill follows the page's scroll position (decorative: hidden from assistive tech) */
+  scrollProgress: ['scrollProgress'] as const,
+  /** A drop shadow fades in once the page scrolls, for a sticky header */
+  scrollShadow: ['scrollShadow'] as const,
+  /** The edges of a scroll box fade out where more content is scrolled away */
+  scrollFade: ['scrollFade'] as const,
 } as const;
 
 /** All border side keys (excluding noBorder since it doesn't have a CSS class) */
@@ -549,6 +571,14 @@ export type StripedKey = typeof ComponentKeys.striped[number];
 export type HoverableKey = typeof ComponentKeys.hoverable[number];
 /** Loading placeholder key */
 export type SkeletonKey = typeof ComponentKeys.skeleton[number];
+/** Mark scroll highlight key */
+export type ScrollHighlightKey = typeof ComponentKeys.scrollHighlight[number];
+/** Progress scroll indicator key */
+export type ScrollProgressKey = typeof ComponentKeys.scrollProgress[number];
+/** Scroll shadow key */
+export type ScrollShadowKey = typeof ComponentKeys.scrollShadow[number];
+/** Scroll fade key */
+export type ScrollFadeKey = typeof ComponentKeys.scrollFade[number];
 /** Gap keys */
 export type GapKey = typeof ComponentKeys.gap[number];
 /** Drop shadow keys */
@@ -629,7 +659,7 @@ export const ComponentCategories: Record<ComponentKey, readonly string[]> = {
   chip: CHIP_CATEGORIES,
   code: CODE_CATEGORIES,
   kbd: CODE_CATEGORIES,
-  mark: CODE_CATEGORIES,
+  mark: MARK_CATEGORIES,
   icon: ICON_CATEGORIES,
   col: COL_CATEGORIES,
   container: CONTAINER_CATEGORIES,

@@ -42,6 +42,7 @@ import {
   Title,
   Tr,
 } from '../../src';
+import { ScrollEffectsShowcase } from './ScrollEffectsShowcase';
 
 const TestSvg = () => (
   <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
@@ -566,6 +567,12 @@ function App() {
           <SectionTitle>7. SegmentedControl</SectionTitle>
 
           <SegmentedControlShowcase />
+
+          {/* ═══ 8. SCROLL EFFECTS ══════════════════════════════════════════ */}
+          <Divider />
+          <SectionTitle>8. Scroll effects</SectionTitle>
+
+          <ScrollEffectsShowcase />
 
         </Container>
       </Section>

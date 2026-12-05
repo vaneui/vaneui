@@ -926,6 +926,42 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "scrollFade": {
+    "name": "Scroll Fade",
+    "description": "Scroll fade prop for scroll boxes",
+    "props": {
+      "scrollFade": {
+        "description": "The edges of the scroll box fade out where more content is scrolled away (`--scroll-fade-size`, 1.5rem); the box needs a height and overflow. Without scroll-driven animations there is no fade"
+      }
+    }
+  },
+  "scrollHighlight": {
+    "name": "Scroll Highlight",
+    "description": "Mark scroll highlight prop",
+    "props": {
+      "scrollHighlight": {
+        "description": "The highlight sweeps in from the inline start as the mark scrolls into view; without scroll-driven animations, or with reduced motion, it shows in full"
+      }
+    }
+  },
+  "scrollProgress": {
+    "name": "Scroll Progress",
+    "description": "Progress scroll indicator prop",
+    "props": {
+      "scrollProgress": {
+        "description": "The fill follows the page's scroll position, empty at the top and full at the bottom; decorative (hidden from assistive tech), and hidden in browsers without scroll-driven animations"
+      }
+    }
+  },
+  "scrollShadow": {
+    "name": "Scroll Shadow",
+    "description": "Scroll shadow prop for layout components",
+    "props": {
+      "scrollShadow": {
+        "description": "A drop shadow fades in over the first 32px of page scroll, for a sticky header; without scroll-driven animations there is no shadow"
+      }
+    }
+  },
   "shadow": {
     "name": "Shadow",
     "description": "Shadow props for controlling drop shadows",

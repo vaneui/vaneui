@@ -2,7 +2,7 @@ import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { ProgressProps } from "./ProgressProps";
 import type { ProgressTheme } from "./ProgressTheme";
 import { SimpleConsumerClassMapper } from "../theme/appearance";
-import { FlexClassMapper, OverflowClassMapper, RadiusClassMapper, TransitionClassMapper, WidthClassMapper } from "../theme/layout";
+import { FlexClassMapper, OverflowClassMapper, RadiusClassMapper, ScrollProgressClassMapper, TransitionClassMapper, WidthClassMapper } from "../theme/layout";
 import { MarginClassMapper } from "../theme/size";
 import { PROGRESS_CATEGORIES } from "./ProgressCategories";
 import { progressDefaults } from "./progressDefaults";
@@ -25,6 +25,7 @@ export const defaultProgressTheme = new ComponentTheme<ProgressProps, ProgressTh
       radius: new RadiusClassMapper(),
       overflow: new OverflowClassMapper(),
       transition: new TransitionClassMapper(),
+      scrollProgress: new ScrollProgressClassMapper(),
     },
   },
   progressDefaults,

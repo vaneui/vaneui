@@ -1825,6 +1825,170 @@ svg:is([data-skeleton] *) {
     .vane-select[data-shape="sharp"] option { border-radius: 0; }
 }
 
+/* SCROLL EFFECTS — scroll-driven animations, unlayered like the state rules above, so a utility of
+   the component cannot undo them. Each prop adds a marker class (theme/layout/scrollClassMappers.ts)
+   and its effect lives here, behind @supports for scroll timelines (Chrome 115, Safari 26, Firefox
+   159). No script listens to scroll: a browser without scroll timelines skips these blocks and the
+   component renders as it does without the prop. An animation on a scroll timeline has no duration
+   of its own; it follows the scroll position, so the longhands below leave it out. Registered
+   properties carry the --vane- prefix: a registered property takes over every plain custom
+   property of the same name on the page. */
+
+/* The physical sides of the inline start and end, for a background position or a gradient, passed
+   down from the nearest dir attribute like --vane-progress-slide above. Left to right without one. */
+[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; }
+[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; }
+[dir="auto"]:dir(ltr) { --vane-start-side: left; --vane-end-side: right; }
+[dir="auto"]:dir(rtl) { --vane-start-side: right; --vane-end-side: left; }
+
+/* scrollHighlight (Mark): the highlight is a gradient in the Mark's own fill (--bg-color, from its
+   appearance and variant) drawn from the inline start. Its width grows from none to full while the
+   mark moves from the bottom edge of the scrollport, fully in view, to just above the middle. With
+   reduced motion the block does not apply and the whole highlight shows, as without the prop. */
+@keyframes vane-scroll-highlight {
+    from { background-size: 0% 100%; }
+    to { background-size: 100% 100%; }
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .vane-scroll-highlight {
+            background-color: transparent;
+            background-image: linear-gradient(var(--bg-color), var(--bg-color));
+            background-repeat: no-repeat;
+            background-position: var(--vane-start-side, left) center;
+            animation-name: vane-scroll-highlight;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: view();
+            animation-range: entry 100% cover 55%;
+        }
+    }
+}
+
+/* scrollProgress (Progress): the fill takes its ratio (--progress, which the value slide of the
+   fill reads, RTL included) from a number animated from 0 to 1 over the page's block scroll range,
+   so it is empty at the top and full at the bottom. The bar follows the scroll, so it drops the
+   fill's transition, which would only make it lag. It moves only when the reader scrolls, so it
+   keeps working with reduced motion. Without scroll timelines the bar could not show anything
+   true, so it is hidden. */
+@property --vane-scroll-progress {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes vane-scroll-progress {
+    from { --vane-scroll-progress: 0; }
+    to { --vane-scroll-progress: 1; }
+}
+
+@supports (animation-timeline: scroll()) {
+    .vane-progress-scroll > .vane-progress-fill {
+        --progress: var(--vane-scroll-progress);
+        transition-property: none;
+        animation-name: vane-scroll-progress;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root block);
+    }
+}
+
+@supports not (animation-timeline: scroll()) {
+    .vane-progress-scroll {
+        display: none;
+    }
+}
+
+/* scrollShadow (Section, Container, Row, Col, Stack, Card): a drop shadow fades in over the first
+   32px of page scroll, for a sticky header that content scrolls under. The keyframe has no `from`,
+   so at the top the component keeps its own box-shadow (none, a ring, a `shadow`), and the `to`
+   keeps the ring and shadow parts and adds --scroll-shadow (the md layout shadow by default) at
+   the end. It follows the page, not the moment the component sticks, so it suits a header at the
+   top of the page. It is a state of the scroll position, not motion, so it applies with reduced
+   motion too. Without scroll timelines there is no scroll shadow. */
+@keyframes vane-scroll-shadow {
+    to {
+        box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+            var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+            var(--tw-shadow, 0 0 #0000), var(--scroll-shadow, var(--shadow-layout-md));
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    .vane-scroll-shadow {
+        animation-name: vane-scroll-shadow;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root block);
+        animation-range: 0px 32px;
+    }
+}
+
+/* scrollFade (Col, Stack, Row, Card, ModalBody, Popup): the edges of a scroll box fade out where
+   more content is scrolled away. Two registered numbers follow the box's own scroll timeline: the
+   start fade grows from 0 to 1 over the first --scroll-fade-size of scroll, and the end fade
+   shrinks from 1 to 0 over the last. The fade length is that number times --scroll-fade-size
+   (1.5rem by default). A box that does not overflow has an inactive timeline, so both stay at 0
+   and nothing fades; the box needs a height and overflow (overflowAuto, overflowYAuto,
+   overflowXAuto on a Row).
+   The mask has three layers: the fading gradient over the padding box, added to everything
+   outside the padding box (a full layer that paints past the border box, minus the padding box),
+   so the border, a box-shadow and a focus outline stay. A browser that cannot paint a mask past
+   the border box (no-clip) keeps the border and loses only what lies outside it. A column fades
+   along the block axis, a row (Row, or `row`) along the inline axis, from the inline start in RTL
+   too. A Popup's scroll box is the inner .vane-popup-scroll, so the mask goes there. It is a state
+   of the scroll position, not motion, so it applies with reduced motion too. */
+@property --vane-fade-start {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@property --vane-fade-end {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes vane-scroll-fade-start {
+    from { --vane-fade-start: 0; }
+    to { --vane-fade-start: 1; }
+}
+
+@keyframes vane-scroll-fade-end {
+    from { --vane-fade-end: 1; }
+    to { --vane-fade-end: 0; }
+}
+
+@supports (animation-timeline: scroll()) {
+    .vane-scroll-fade:not(.vane-popup),
+    .vane-popup.vane-scroll-fade > .vane-popup-scroll {
+        mask-image:
+            linear-gradient(var(--vane-fade-direction, to bottom),
+                transparent,
+                #000 calc(var(--vane-fade-start) * var(--scroll-fade-size, 1.5rem)),
+                #000 calc(100% - var(--vane-fade-end) * var(--scroll-fade-size, 1.5rem)),
+                transparent),
+            linear-gradient(#000, #000),
+            linear-gradient(#000, #000);
+        mask-origin: padding-box, padding-box, border-box;
+        mask-clip: padding-box, padding-box, no-clip;
+        mask-repeat: no-repeat, no-repeat, repeat;
+        mask-composite: add, exclude, add;
+        animation-name: vane-scroll-fade-start, vane-scroll-fade-end;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(self block);
+        animation-range: 0px var(--scroll-fade-size, 1.5rem), calc(100% - var(--scroll-fade-size, 1.5rem)) 100%;
+    }
+
+    .vane-scroll-fade-inline:not(.vane-popup) {
+        --vane-fade-direction: to var(--vane-end-side, right);
+        animation-timeline: scroll(self inline);
+    }
+}
+
 /* KEYFRAMES — defined outside @layer so they're globally available. */
 
 @keyframes vane-fade-in {

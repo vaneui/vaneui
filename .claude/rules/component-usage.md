@@ -164,7 +164,7 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 | Form field (label + help + error) | `Field` | Owns the id, points the label at the control, links help/error with `aria-describedby`. Can render its own control via `type` or one of `textInput`/`textarea`/`select`/`checkbox`/`switch`/`radiogroup`, or wrap one passed as a child. An `error` also marks the control invalid |
 | Inline status message | `Alert` | Live region: `role="alert"`, or `role="status"` with `polite` |
 | Busy indicator | `Spinner` | `role="status"`; give it an `aria-label` |
-| Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. The fill takes the appearance color; restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
+| Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. `scrollProgress` makes it a decorative page-scroll indicator instead. The fill takes the appearance color; restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
 | Hover/focus hint | `Tooltip` + trigger | Ink label that describes its trigger (no `aria-haspopup`/`aria-expanded`). Shows on hover after `openDelay` and at once on keyboard focus; a tap does not show it. Takes size, appearance and `place*` props directly: `<Tooltip lg placeBottom>` |
 | Input label | `Label` | Flex **column** (label above field) with gap, sm size, `inheritAppearance`. Use `row` for inline controls (e.g. Checkbox) |
 | Bullet/number list | `List` + `ListItem` | `<ul>` default, `<ol>` with `listDecimal` |
@@ -492,6 +492,39 @@ Field's label names it; the control's own `readOnly` or `invalid` wins.
 `<Table striped>` tints every other body row, `<Table hoverable>` the row under the pointer. On a
 fill (a filled Table, or a filled Card around a Table) the rows take the fill's hover and pressed
 colors instead of a tint, so they show on any appearance.
+
+### Scroll effects
+
+These props run CSS scroll-driven animations (Chrome 115, Safari 26, Firefox 159), with no
+script. A browser without them renders the component as it does without the prop.
+
+```tsx
+<Text>Read the <Mark scrollHighlight>part that matters</Mark> first.</Text>
+<Progress scrollProgress xs sharp style={{ position: 'fixed', top: 0, left: 0, right: 0 }} />
+<Row sticky primary scrollShadow className="z-10">Header</Row>
+<Col scrollFade overflowYAuto className="h-64">{items}</Col>
+```
+
+`scrollHighlight` on `Mark` sweeps the highlight in from the start of the line as the mark
+scrolls into view (from the right under `dir="rtl"`), in the mark's own color. With reduced
+motion the highlight shows in full.
+
+`scrollProgress` on `Progress` fills the bar with the page's scroll position, empty at the top
+and full at the bottom, and needs no `value`. The bar is decoration (`aria-hidden`, no role or
+value), and a browser without scroll timelines does not show it.
+
+`scrollShadow` on `Section`, `Container`, `Row`, `Col`, `Stack` or `Card` fades a drop shadow in
+over the first 32px of page scroll, for a sticky header at the top of the page; give the header a
+surface (`primary`) so content does not show through. At the top the component keeps its own
+box-shadow. `--scroll-shadow` sets the shadow (the md layout shadow by default). It follows the
+page scroll, not the moment the component sticks.
+
+`scrollFade` on `Col`, `Stack`, `Row`, `Card`, `ModalBody` or `Popup` fades the edges of a scroll
+box where more content is scrolled away (`--scroll-fade-size`, 1.5rem). The box needs a height and
+overflow (`overflowYAuto`, or `overflowXAuto` on a `Row`, which fades along the inline axis); a
+`Stack` wraps by default, so add `flexNoWrap`. A box that does not overflow does not fade. Menu
+dropdowns fade by default. The fade masks the surface too, so the page shows through at a faded
+edge of a `Card`; its border, shadow and focus outline stay.
 
 ### List
 
