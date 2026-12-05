@@ -33,6 +33,12 @@ rather than on a fixed calendar.
   `Row` and `Grid` wrappers in a Card or Modal takes the panel sizes at any depth; the selector
   chains that did it stopped at four wrappers. One `@scope` rule replaces them. A browser without
   `@scope` (before Safari 26.4 and Firefox 146) shows these at the page sizes.
+- `Input`, `Textarea`, `Select`, `Checkbox`, `Radio` and `Switch`: a field the user has left
+  invalid (`:user-invalid`: a `required` field emptied, a value of the wrong `type`, or any
+  invalid field after a submit attempt) takes the danger border and ring of the `invalid` prop,
+  and a Select's chevron turns danger. These fields kept their normal look until the prop was set;
+  an untouched field still does. The stylesheet adds no `aria-invalid` and no error icon: pass
+  `invalid`, or an `error` to a `Field`, so assistive technology hears about the error.
 
 ### Added
 

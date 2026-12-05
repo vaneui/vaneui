@@ -285,6 +285,8 @@ starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default
 
 Mark a field's validation state with the `invalid` validity prop — it layers a danger border/ring over the input's current appearance: `<Input invalid />`.
 
+Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.
+
 `Field` can also render the control itself — name a `type` or a control boolean and drop the child:
 
 ```tsx

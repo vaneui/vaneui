@@ -1233,14 +1233,15 @@
     }
 
     /* The parts that read a seeded token outside the palette: the danger cue of an invalid field
-       (its border and ring, the error icon, the chevron of a Select, an invalid SegmentedControl)
+       (its border and ring, by the prop or :user-invalid, the error icon, the chevron of a Select,
+       an invalid SegmentedControl)
        and the accent mark of a NavLink indicator. Same fallback: without a seed they read the token. */
-    :is([data-status="error"], .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
+    :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
         --vane-danger-ink: var(--vane-seed-danger-ink, var(--color-text-danger));
     }
     .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
-        :is([data-status="error"], .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
+        :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
             --vane-seed-danger-ink: light-dark(oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h));
         }
         .vane-nav-link {
@@ -1532,6 +1533,18 @@
         --ring-color: var(--app-text);
     }
 
+    /* A field the user has left invalid (:user-invalid: a required field emptied, a value of the
+       wrong type, or any invalid field after a submit attempt) takes the danger border and ring of
+       the `invalid` prop. An untouched empty field keeps its normal look until then. The `invalid`
+       prop still forces the look; the error icon and aria-invalid come only with the prop (a
+       Field's `error` sets it), so CSS alone does not announce the error. Placed after the
+       checkbox, radio and switch rules so it wins over their border colors. */
+    :is(.vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch)[data-variant]:user-invalid {
+        --border-color: var(--vane-danger-ink);
+        --ring-color: var(--vane-danger-ink);
+        border-color: var(--vane-danger-ink);
+    }
+
     /* REDUCED MOTION — uses 0.01ms (not 0s) so JS animationend/transitionend listeners still fire. */
 
     @media (prefers-reduced-motion: reduce) {
@@ -1593,9 +1606,10 @@
     inset-inline-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--gap) / 2);
 }
 
-/* Also unlayered: the chevron is a sibling, so the field's error state has to be
-   forwarded to it, and its own text-(--color-text-secondary) utility would win a layer. */
-.vane-select[data-status="error"] ~ .vane-select-chevron {
+/* Also unlayered: the chevron is a sibling, so the field's error state (the prop, or
+   :user-invalid) has to be forwarded to it, and its own text-(--color-text-secondary) utility
+   would win a layer. */
+.vane-select:is([data-status="error"], :user-invalid) ~ .vane-select-chevron {
     color: var(--vane-danger-ink);
 }
 

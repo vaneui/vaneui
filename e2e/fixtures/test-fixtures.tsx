@@ -1109,7 +1109,7 @@ function TextareaAutosizeFixtures() {
   );
 }
 
-// Seed colours (seed-colors.spec.ts)
+// Seed colours and the :user-invalid look (seed-colors.spec.ts, field-states.spec.ts)
 const SEED_APPEARANCES = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 const PALETTE_APPEARANCES = ['primary', 'secondary', 'tertiary', ...SEED_APPEARANCES] as const;
 
@@ -1170,6 +1170,40 @@ function ColorAndFieldFixtures() {
             <Button key={appearance} {...{ [appearance]: true }} filled data-testid={`seed-probe-${appearance}`}>Filled</Button>
           ))}
         </Row>
+      </section>
+
+      <section data-testid="user-invalid-section">
+        {/* one form, so a submit attempt reaches every field (the only way a radio group or a
+            Select whose placeholder is the selected option turns user-invalid) */}
+        <form data-testid="uinv-form" onSubmit={e => e.preventDefault()}>
+          <Col itemsStart>
+            <Input required aria-label="Required name" data-testid="uinv-input" />
+            <Input required type="email" aria-label="Email" data-testid="uinv-email" />
+            <Input required aria-label="Required with section" startSection={<StarIcon />} data-testid="uinv-input-section" />
+            <Input aria-label="Plain" data-testid="uinv-plain" />
+            <Input invalid aria-label="Forced invalid" data-testid="uinv-forced" />
+            <Textarea required aria-label="Required bio" data-testid="uinv-textarea" />
+            <Textarea invalid aria-label="Forced invalid bio" data-testid="uinv-textarea-forced" />
+            <Select required placeholder="Pick one" aria-label="Required choice" data-testid="uinv-select">
+              <option value="a">Apples</option>
+            </Select>
+            <Select invalid aria-label="Forced invalid choice" data-testid="uinv-select-forced">
+              <option value="a">Apples</option>
+            </Select>
+            <Checkbox required aria-label="Required checkbox" data-testid="uinv-checkbox" />
+            <Checkbox invalid aria-label="Forced invalid checkbox" data-testid="uinv-checkbox-forced" />
+            <Checkbox aria-label="Plain checkbox" data-testid="uinv-checkbox-plain" />
+            <Switch required aria-label="Required switch" data-testid="uinv-switch" />
+            <Switch invalid aria-label="Forced invalid switch" data-testid="uinv-switch-forced" />
+            <RadioGroup name="uinv-radio" required>
+              <Radio value="a" aria-label="Radio a" data-testid="uinv-radio-a" />
+              <Radio value="b" aria-label="Radio b" data-testid="uinv-radio-b" />
+            </RadioGroup>
+            <RadioGroup name="uinv-radio-forced" invalid>
+              <Radio value="a" aria-label="Forced radio a" data-testid="uinv-radio-forced" />
+            </RadioGroup>
+          </Col>
+        </form>
       </section>
     </>
   );
