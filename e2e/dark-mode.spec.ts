@@ -108,7 +108,7 @@ test.describe('Dark mode token flip', () => {
     const darkBorder = await getStyle(darkInput, 'border-top-color');
     expect(darkBorder).not.toBe(lightBorder);
 
-    // the alert icon is text-(--color-text-danger) — also token-driven, so it flips too
+    // the alert icon is text-(--vane-danger-ink), the danger text token: token-driven, so it flips too
     const lightIcon = page.locator('.vane-input-wrapper', { has: lightInput }).locator('.vane-input-error-icon');
     const darkIcon = page.locator('.vane-input-wrapper', { has: darkInput }).locator('.vane-input-error-icon');
     expect(await getColor(darkIcon)).not.toBe(await getColor(lightIcon));

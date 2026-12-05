@@ -5,7 +5,7 @@ import { type ReactElement } from 'react';
 import { render, fireEvent } from '@testing-library/react';
 
 import {
-  Badge, Card, Col, Img, Label, Progress, Row, Stack, Table, Tbody, Td, Text, Textarea, Title, Tr,
+  Badge, Card, Col, Img, Input, Label, Progress, Row, Select, Stack, Table, Tbody, Td, Text, Textarea, Title, Tr,
   ThemeProvider, defaultTheme,
 } from '../../index';
 
@@ -91,6 +91,85 @@ describe('Textarea resize and autosize', () => {
   it('should publish no rows without rows', () => {
     const { container } = renderUi(<Textarea aria-label="Bio" autosize />);
     expect(textareaOf(container).style.getPropertyValue('--textarea-rows')).toBe('');
+  });
+});
+
+describe('Input and Select autosize', () => {
+  const wrapperOf = (container: HTMLElement) => container.firstElementChild as HTMLElement;
+
+  it('should size an autosize Input to its text, in place of the full width', () => {
+    const { container } = renderUi(<Input aria-label="Name" autosize />);
+    const input = container.querySelector('input') as HTMLInputElement;
+    expect(input).toHaveClass('field-sizing-content');
+    expect(input).not.toHaveClass('w-full');
+    expect(input).not.toHaveAttribute('autosize');
+    // valid with no section, the wrapper generates no box
+    expect(wrapperOf(container)).toHaveClass('contents');
+  });
+
+  it('should leave a plain Input full width', () => {
+    const { container } = renderUi(<Input aria-label="Name" />);
+    const input = container.querySelector('input') as HTMLInputElement;
+    expect(input).toHaveClass('w-full');
+    expect(input).not.toHaveClass('field-sizing-content');
+    expect(wrapperOf(container)).not.toHaveClass('field-sizing-content');
+  });
+
+  it('should fit the wrapper of an autosize Input with a section or the error icon to the field', () => {
+    for (const ui of [
+      <Input key="section" aria-label="Weight" autosize endSection="kg" />,
+      <Input key="invalid" aria-label="Weight" autosize invalid />,
+    ]) {
+      const { container, unmount } = renderUi(ui);
+      const wrapper = wrapperOf(container);
+      const input = container.querySelector('input') as HTMLInputElement;
+      expect(wrapper).toHaveClass('vane-input-wrapper', 'field-sizing-content');
+      expect(wrapper).not.toHaveClass('w-full', 'contents');
+      expect(wrapper).not.toHaveAttribute('autosize');
+      expect(input).toHaveClass('field-sizing-content');
+      expect(input).not.toHaveClass('w-full');
+      unmount();
+    }
+  });
+
+  it('should keep a responsive width with autosize', () => {
+    const { container } = renderUi(<Input aria-label="Name" autosize endSection="kg" mobileWFull />);
+    expect(wrapperOf(container)).toHaveClass('max-mobile:w-full', 'field-sizing-content');
+    expect(wrapperOf(container)).not.toHaveClass('w-full');
+  });
+
+  it('should size an autosize Select and its wrapper to the selected option', () => {
+    const { container } = renderUi(
+      <Select aria-label="Size" autosize><option>S</option><option>A long option</option></Select>
+    );
+    const select = container.querySelector('select') as HTMLSelectElement;
+    const wrapper = wrapperOf(container);
+    expect(select).toHaveClass('field-sizing-content');
+    expect(select).not.toHaveClass('w-full');
+    expect(select).not.toHaveAttribute('autosize');
+    expect(wrapper).toHaveClass('vane-select-wrapper', 'field-sizing-content');
+    expect(wrapper).not.toHaveClass('w-full');
+    expect(wrapper).not.toHaveAttribute('autosize');
+  });
+
+  it('should take autosize from the theme defaults, wrapper included', () => {
+    const { container } = render(
+      <ThemeProvider themeDefaults={{ input: { autosize: true }, select: { autosize: true } }}>
+        <Input aria-label="Name" endSection="kg" />
+        <Select aria-label="Size"><option>S</option></Select>
+      </ThemeProvider>
+    );
+    for (const field of Array.from(container.querySelectorAll('input, select'))) {
+      expect(field).toHaveClass('field-sizing-content');
+      expect(field.parentElement).toHaveClass('field-sizing-content');
+      expect(field.parentElement).not.toHaveClass('w-full');
+    }
+  });
+
+  it('should keep the width of the field in the stylesheet, with a minimum and a fallback', () => {
+    expect(rulesCss).toMatch(/@supports \(field-sizing: content\) \{\s*:is\(\.vane-input, \.vane-select, \.vane-input-wrapper, \.vane-select-wrapper\)\.field-sizing-content \{\s*inline-size: fit-content;\s*max-inline-size: 100%;/);
+    expect(rulesCss).toMatch(/\.vane-input\.field-sizing-content \{\s*min-inline-size: min\(100%, calc\(4ch \+ var\(--vane-field-pad-start, var\(--px\)\) \+ var\(--vane-field-pad-end, var\(--px\)\)\)\);/);
+    expect(rulesCss).toMatch(/@supports not \(field-sizing: content\) \{\s*:is\(\.vane-input, \.vane-select, \.vane-input-wrapper, \.vane-select-wrapper\)\.field-sizing-content \{\s*inline-size: 100%;/);
   });
 });
 

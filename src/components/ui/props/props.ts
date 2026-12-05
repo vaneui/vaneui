@@ -110,7 +110,7 @@ export * from './inheritProps';
 // Control
 export * from './controlProps';
 
-// Textarea resize and autosize
+// Textarea resize, and autosize (Textarea, Input, Select)
 export * from './resizeProps';
 export * from './autosizeProps';
 

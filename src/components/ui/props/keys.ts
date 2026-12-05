@@ -424,7 +424,7 @@ export const ComponentKeys = {
   indicator: ['indicatorStart', 'indicatorBottom'] as const,
   /** Textarea resize handle: vertical (default), horizontal, both, or none */
   resize: ['resizeY', 'resizeX', 'resize', 'resizeNone'] as const,
-  /** Textarea grows and shrinks with its content (field-sizing: content) */
+  /** Field sized from its content (field-sizing: content): a Textarea in height, an Input or Select in width */
   autosize: ['autosize'] as const,
   /** Fixed aspect ratio: square (1/1), video (16/9), or auto (the content's own) */
   aspect: ['aspectSquare', 'aspectVideo', 'aspectAuto'] as const,
@@ -563,7 +563,7 @@ export type StrongBorderKey = typeof ComponentKeys.strongBorder[number];
 export type IndicatorKey = typeof ComponentKeys.indicator[number];
 /** Textarea resize keys */
 export type ResizeKey = typeof ComponentKeys.resize[number];
-/** Textarea autosize key */
+/** Autosize key (Textarea, Input, Select) */
 export type AutosizeKey = typeof ComponentKeys.autosize[number];
 /** Aspect ratio keys */
 export type AspectKey = typeof ComponentKeys.aspect[number];

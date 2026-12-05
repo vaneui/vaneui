@@ -13,9 +13,10 @@ import {
   STATUS,
   DISABLED,
   READONLY,
+  AUTOSIZE,
 } from "../props/categoryBuilders";
 
-/** Categories for input form components with interactive and form-specific properties */
+/** Categories for input form components with interactive and form-specific properties (Input, Select; Textarea adds the resize handle) */
 export const INPUT_CATEGORIES = [
   ...LAYOUT_FULL,
   ...VISUAL_FULL,
@@ -31,4 +32,5 @@ export const INPUT_CATEGORIES = [
   ...STATUS,
   ...DISABLED,
   ...READONLY,
+  ...AUTOSIZE,
 ] as const;

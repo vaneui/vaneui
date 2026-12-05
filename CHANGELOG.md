@@ -44,6 +44,17 @@ rather than on a fixed calendar.
   anchor now starts with `var(--vane-anchor-name, --vane-anchor-none)`, so a name the stylesheet
   gives the element (the `glide` pill's) stays while the popup is open. The inline value read
   `--popup-1` before; it reads `var(--vane-anchor-name, --vane-anchor-none), --popup-1` now.
+- `Input`, `Textarea`, `Select`, `Checkbox`, `Radio` and `Switch`: a field the user has left
+  invalid (`:user-invalid`: a `required` field emptied, a value of the wrong `type`, or any
+  invalid field after a submit attempt) takes the danger border and ring of the `invalid` prop,
+  and a Select's chevron turns danger. These fields kept their normal look until the prop was set;
+  an untouched field still does. The stylesheet adds no `aria-invalid` and no error icon: pass
+  `invalid`, or an `error` to a `Field`, so assistive technology hears about the error.
+- `skeleton`: an empty text draws a bar of its own length, 8 to 16 characters
+  (`random(8ch, 16ch)`), so a column of placeholders reads as lines of text. Every bar was 12
+  characters. A bar keeps its length while the page lives, `--skeleton-text-width` still sets one
+  length for all, and a browser without `random()` (before Chrome 156, Firefox 161 and Safari 26.2)
+  keeps 12.
 
 ### Added
 
@@ -63,7 +74,6 @@ rather than on a fixed calendar.
   edge of a Card of parts take the squircle corners of their component. `rounded` comes before
   `squircle` in the canonical order, so `<Button rounded squircle>` stays `rounded` (with the dev
   warning).
-
 - `Mark`: `scrollHighlight` sweeps the highlight in from the start of the line as the mark
   scrolls into view, in the mark's own color, and the highlight is complete once the mark passes
   the middle of the viewport. It is a CSS scroll-driven animation (Chrome 115, Safari 26,
@@ -87,6 +97,24 @@ rather than on a fixed calendar.
   overflow, and one that does not overflow does not fade. The border, a box-shadow and a focus
   outline stay; the surface fades with the content. `Menu` dropdowns fade by default
   (`menu.popup` theme default). A browser without scroll-driven animations shows no fade.
+- Seed colours: `--seed-accent`, `--seed-success`, `--seed-danger`, `--seed-warning` and
+  `--seed-info` derive the whole palette of their appearance, in light and dark, from one colour.
+  Set one on `:root`, on a wrapper or on a component. The filled background is the seed, and the
+  text, the tints with their hover and pressed steps, the border and the focus ring are built from
+  it in OKLCH, so text keeps its contrast on the page and on the tints, and the dark tints sit
+  above a Card's raised surface. Filled text is white or black by `contrast-color()`, or by a
+  luminance check in browsers without it, and the filled hover and pressed shades keep that text
+  at 4.5:1. The invalid cue of a field follows `--seed-danger` and the NavLink indicator
+  `--seed-accent`. `primary`, `secondary` and `tertiary` are the neutral grays and take no seed.
+  Without a seed, or in a browser without relative colour syntax, every colour is the token it was.
+- `Input` and `Select`: `autosize`, which `Textarea` already took. An autosize `Input` grows and
+  shrinks with its text (`field-sizing: content`), from 4 characters inside its padding, or its
+  placeholder, up to the width of its container; an autosize `Select` is as wide as its selected
+  option. The wrapper of a field with a section or the error icon, and the Select's wrapper, fit
+  the field, so the sections and the chevron stay at its edges. A width class in `className` still
+  wins, a responsive width (`mobileWFull`) applies below its breakpoint, and `Field` passes
+  `autosize` to the text field or Select it renders. A browser without `field-sizing` (before
+  Safari 26.2 and Firefox 152) keeps the field at full width.
 
 ## 1.8.5
 

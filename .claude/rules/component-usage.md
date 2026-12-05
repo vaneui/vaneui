@@ -129,6 +129,15 @@ To change a color in both schemes, re-declare it as a pair on the `data-theme` e
 
 Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for older browsers (Next.js does by default) resolve it where it is declared, so nested `data-theme` subtrees would not switch. Uncompiled, `light-dark()` needs Chrome 123, Firefox 120 or Safari 17.5.
 
+**Seed colours:** one colour derives the whole palette of an appearance in both schemes. Set `--seed-accent`, `--seed-success`, `--seed-danger`, `--seed-warning` or `--seed-info` on `:root`, on a wrapper or on a component; no `data-theme` pair is needed:
+
+```css
+:root { --seed-accent: #7c3aed; }
+.billing { --seed-success: teal; }
+```
+
+The filled background is the seed itself. The text (at most 0.5 OKLCH lightness in light, at least 0.78 in dark), the tints with their hover and pressed steps, the border and the focus ring keep the seed's hue, and the dark tints sit above a Card's raised surface. Filled text is white or black by `contrast-color()` (Chrome 147, Firefox 146, Safari 26), or a luminance check that picks the same where it is missing, and the filled hover and pressed shades keep it at 4.5:1. The invalid cue of a field follows `--seed-danger`, the NavLink indicator `--seed-accent`. A seed wins over the appearance's `--color-*` tokens; without a seed, or without relative colour syntax, the tokens apply. `primary`, `secondary` and `tertiary` are the neutral grays and take no seed: change their `--color-*` tokens instead.
+
 ## Component Selection Guide
 
 | Need | Component | Notes |
@@ -274,7 +283,23 @@ flex) apply to the wrapper around the field, as on `Select`.
 `<Textarea autosize>` grows with its text and has no resize handle; `rows` sets the height it
 starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default is `resizeY`.
 
+`<Input autosize>` grows and shrinks with its text instead of filling the line: from 4 characters
+inside its padding (or its placeholder) up to the width of its container, sections included.
+`<Select autosize>` is as wide as its selected option. Browsers without `field-sizing` (before
+Safari 26.2 and Firefox 152) keep the field at full width. `Field` passes `autosize` to the text
+field, textarea or Select it renders.
+
+```tsx
+<Row>
+  <Text>Show</Text>
+  <Select autosize aria-label="Rows per page"><option>10</option><option>100</option></Select>
+  <Text>rows</Text>
+</Row>
+```
+
 Mark a field's validation state with the `invalid` validity prop — it layers a danger border/ring over the input's current appearance: `<Input invalid />`.
+
+Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.
 
 `Field` can also render the control itself — name a `type` or a control boolean and drop the child:
 
@@ -410,7 +435,7 @@ placeholder text of the expected length, so the loaded page does not jump:
 <Card skeleton={loading}>
   <Row>
     <Avatar src={user?.photo} name={user?.name} />
-    <Title>{user?.name}</Title>{/* empty while loading: a 12-character bar */}
+    <Title>{user?.name}</Title>{/* empty while loading: a bar of 8 to 16 characters */}
   </Row>
   <Text>{user?.bio ?? 'A line of placeholder text about this long.'}</Text>
   <Button filled>Follow</Button>
@@ -420,8 +445,8 @@ placeholder text of the expected length, so the loaded page does not jump:
 The element with the prop gets `aria-busy="true"` and `inert`: nothing inside takes focus or
 clicks, and it is hidden from screen readers, so announce the wait elsewhere (for example a
 `<Text srOnly role="status">Loading profile</Text>`). A text with nothing in it yet (`{user?.name}`
-while `user` is undefined) draws one bar 12 characters long; set `--skeleton-text-width` to change
-it. An empty Button, Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label
+while `user` is undefined) draws one bar 8 to 16 characters long, a length of its own (12 in a
+browser without `random()`); set `--skeleton-text-width` to give every bar one length. An empty Button, Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label
 (`--skeleton-label-width`). Placeholder text of the expected length matches the loaded layout
 more closely. Keep text in a component of its own (`Text`, `Title`, a cell): Safari draws the bar
 over text placed straight in a `Row`, `Col`, `Card`, `Stack`, `Section` or `Container` as a thin

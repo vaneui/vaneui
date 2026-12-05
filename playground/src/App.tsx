@@ -44,6 +44,7 @@ import {
 } from '../../src';
 import { ScrollEffectsShowcase } from './ScrollEffectsShowcase';
 import { AnchorEffectsShowcase } from './AnchorEffectsShowcase';
+import { ColorAndFieldShowcase } from './ColorAndFieldShowcase';
 
 const TestSvg = () => (
   <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
@@ -579,6 +580,11 @@ function App() {
           <SectionTitle>9. Anchor effects</SectionTitle>
 
           <AnchorEffectsShowcase />
+          {/* ═══ 10. SEED COLOURS AND FIELD STATES ══════════════════════════ */}
+          <Divider />
+          <SectionTitle>10. Seed colours and field states</SectionTitle>
+
+          <ColorAndFieldShowcase />
 
         </Container>
       </Section>

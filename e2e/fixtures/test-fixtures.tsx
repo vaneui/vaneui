@@ -1109,6 +1109,136 @@ function TextareaAutosizeFixtures() {
   );
 }
 
+// Seed colours, :user-invalid, random skeleton widths and Input/Select autosize
+// (seed-colors.spec.ts, field-states.spec.ts, skeleton.spec.ts)
+const SEED_APPEARANCES = ['accent', 'success', 'danger', 'warning', 'info'] as const;
+const PALETTE_APPEARANCES = ['primary', 'secondary', 'tertiary', ...SEED_APPEARANCES] as const;
+
+/** One row per appearance: the variants, a Badge, an Alert and a checked Checkbox, plus the direct
+ *  readers of the danger and accent tokens (the invalid cue, the NavLink indicator). */
+function SeedSwatches({ id }: { id: string }) {
+  return (
+    <Col data-testid={id}>
+      {PALETTE_APPEARANCES.map(appearance => {
+        const a = { [appearance]: true };
+        return (
+          <Row key={appearance} flexWrap>
+            <Button {...a} data-testid={`${id}-${appearance}-outline`}>Outline</Button>
+            <Button {...a} filled data-testid={`${id}-${appearance}-filled`}>Filled</Button>
+            <Button {...a} ghost data-testid={`${id}-${appearance}-ghost`}>Ghost</Button>
+            <Badge {...a} data-testid={`${id}-${appearance}-badge`}>Badge</Badge>
+            <Alert {...a} data-testid={`${id}-${appearance}-alert`}><Text>Alert</Text></Alert>
+            <Checkbox {...a} defaultChecked aria-label={`${appearance} checkbox`} data-testid={`${id}-${appearance}-checkbox`} />
+          </Row>
+        );
+      })}
+      <Row>
+        <Input invalid aria-label="Invalid" data-testid={`${id}-invalid`} />
+        <NavLink href="#seed" active indicatorStart wFit data-testid={`${id}-navlink`}>Active</NavLink>
+      </Row>
+    </Col>
+  );
+}
+
+const SUBTREE_SEEDS = {
+  '--seed-accent': '#7c3aed',
+  '--seed-success': 'teal',
+  '--seed-danger': '#ea580c',
+  '--seed-warning': '#facc15',
+  '--seed-info': '#0ea5e9',
+} as React.CSSProperties;
+
+function ColorAndFieldFixtures() {
+  return (
+    <>
+      <section data-testid="seed-section">
+        <SeedSwatches id="seed-light" />
+        <div data-theme="dark">
+          <SeedSwatches id="seed-dark" />
+        </div>
+        <div style={SUBTREE_SEEDS} data-testid="seed-subtree">
+          <SeedSwatches id="seed-sub-light" />
+          <div data-theme="dark">
+            <SeedSwatches id="seed-sub-dark" />
+            <Card data-testid="seed-sub-dark-card">
+              <Alert accent data-testid="seed-sub-dark-card-alert"><Text>On a raised Card</Text></Alert>
+            </Card>
+          </div>
+        </div>
+        <Button accent filled style={{ '--seed-accent': 'teal' } as React.CSSProperties} data-testid="seed-self">Seeded itself</Button>
+        <Row data-testid="seed-probe">
+          {SEED_APPEARANCES.map(appearance => (
+            <Button key={appearance} {...{ [appearance]: true }} filled data-testid={`seed-probe-${appearance}`}>Filled</Button>
+          ))}
+        </Row>
+      </section>
+
+      <section data-testid="user-invalid-section">
+        {/* one form, so a submit attempt reaches every field (the only way a radio group or a
+            Select whose placeholder is the selected option turns user-invalid) */}
+        <form data-testid="uinv-form" onSubmit={e => e.preventDefault()}>
+          <Col itemsStart>
+            <Input required aria-label="Required name" data-testid="uinv-input" />
+            <Input required type="email" aria-label="Email" data-testid="uinv-email" />
+            <Input required aria-label="Required with section" startSection={<StarIcon />} data-testid="uinv-input-section" />
+            <Input aria-label="Plain" data-testid="uinv-plain" />
+            <Input invalid aria-label="Forced invalid" data-testid="uinv-forced" />
+            <Textarea required aria-label="Required bio" data-testid="uinv-textarea" />
+            <Textarea invalid aria-label="Forced invalid bio" data-testid="uinv-textarea-forced" />
+            <Select required placeholder="Pick one" aria-label="Required choice" data-testid="uinv-select">
+              <option value="a">Apples</option>
+            </Select>
+            <Select invalid aria-label="Forced invalid choice" data-testid="uinv-select-forced">
+              <option value="a">Apples</option>
+            </Select>
+            <Checkbox required aria-label="Required checkbox" data-testid="uinv-checkbox" />
+            <Checkbox invalid aria-label="Forced invalid checkbox" data-testid="uinv-checkbox-forced" />
+            <Checkbox aria-label="Plain checkbox" data-testid="uinv-checkbox-plain" />
+            <Switch required aria-label="Required switch" data-testid="uinv-switch" />
+            <Switch invalid aria-label="Forced invalid switch" data-testid="uinv-switch-forced" />
+            <RadioGroup name="uinv-radio" required>
+              <Radio value="a" aria-label="Radio a" data-testid="uinv-radio-a" />
+              <Radio value="b" aria-label="Radio b" data-testid="uinv-radio-b" />
+            </RadioGroup>
+            <RadioGroup name="uinv-radio-forced" invalid>
+              <Radio value="a" aria-label="Forced radio a" data-testid="uinv-radio-forced" />
+            </RadioGroup>
+          </Col>
+        </form>
+      </section>
+
+      <section data-testid="skeleton-random-section">
+        <Card skeleton className="w-96">
+          {Array.from({ length: 8 }, (_, i) => <Text key={i} data-testid={`skeleton-random-${i}`} />)}
+          <Text style={{ '--skeleton-text-width': '5ch' } as React.CSSProperties} data-testid="skeleton-random-own" />
+        </Card>
+      </section>
+
+      <section data-testid="autosize-field-section" style={{ width: 600 }}>
+        <Col>
+          <Input autosize aria-label="Autosize" defaultValue="Ada" data-testid="autosize-input" />
+          <Input autosize aria-label="Autosize empty" data-testid="autosize-input-empty" />
+          <Input autosize placeholder="A placeholder of some length" data-testid="autosize-input-placeholder" />
+          <Input autosize aria-label="With sections" startSection={<StarIcon />} endSection="kg" defaultValue="12" data-testid="autosize-input-sections" />
+          <Input autosize aria-label="With sections and a width" endSection="kg" defaultValue="12" style={{ width: 300 }} data-testid="autosize-input-sections-wide" />
+          <Input autosize invalid aria-label="Invalid autosize" defaultValue="Ada" data-testid="autosize-input-invalid" />
+          <Input aria-label="Full width" data-testid="autosize-input-normal" />
+          <Select autosize aria-label="Autosize select" defaultValue="s" data-testid="autosize-select">
+            <option value="s">S</option>
+            <option value="l">A much longer option label</option>
+          </Select>
+          <Select aria-label="Full width select" data-testid="autosize-select-normal">
+            <option>S</option>
+          </Select>
+          <div style={{ width: 160 }}>
+            <Input autosize aria-label="Narrow" defaultValue="a value far longer than the column it sits in" data-testid="autosize-input-narrow" />
+          </div>
+        </Col>
+      </section>
+    </>
+  );
+}
+
 // Border radius: surface scale, --br-scale, Card media, Icon corners (radius.spec.ts)
 const RADIUS_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 function RadiusFixtures() {
@@ -3618,6 +3748,8 @@ export function TestHarness() {
         <AnchorEffectsFixtures />
 
         <TextareaAutosizeFixtures />
+
+        <ColorAndFieldFixtures />
 
         <RadiusFixtures />
 
