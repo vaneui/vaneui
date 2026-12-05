@@ -52,9 +52,11 @@ const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|ch
 //                       centering, stacking, content rendering)
 //   z-index-stacking  — JS global stacking counter across Overlay/Modal/Popup
 //                       tiers via inline --z-index variables
+//   top-layer         — open overlays as manual popovers: above any z-index,
+//                       unclipped, marked/registered overlays lifted above
 // CSS-pipeline specs (resolved colors/sizes/contrast/css-noise) stay
 // Chromium-only: they validate the stylesheet build, not engine behavior.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',
