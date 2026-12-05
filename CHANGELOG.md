@@ -52,6 +52,13 @@ rather than on a fixed calendar.
   top of the page the component keeps its own box-shadow, and the scroll shadow is added after it.
   `--scroll-shadow` sets the shadow, the md layout shadow by default. A browser without
   scroll-driven animations draws no scroll shadow.
+- `Col`, `Stack`, `Row`, `Card`, `ModalBody` and `Popup`: `scrollFade` fades the edges of a scroll
+  box where more content is scrolled away: the end at the top, both edges in between, the start
+  at the end, over `--scroll-fade-size` (1.5rem). A `Row` fades along the inline axis, from the
+  inline start in RTL too, and a Popup fades its inner scroll box. The box needs a height and
+  overflow, and one that does not overflow does not fade. The border, a box-shadow and a focus
+  outline stay; the surface fades with the content. `Menu` dropdowns fade by default
+  (`menu.popup` theme default). A browser without scroll-driven animations shows no fade.
 
 ## 1.8.5
 

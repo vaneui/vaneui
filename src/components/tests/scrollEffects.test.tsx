@@ -4,8 +4,8 @@ import * as path from 'path';
 import { type ReactElement } from 'react';
 import { render } from '@testing-library/react';
 
-import { Card, Col, Container, Mark, Progress, Row, Section, Stack, ThemeProvider, defaultTheme } from '../../index';
-import type { GridProps, ProgressProps } from '../../index';
+import { Card, Col, Container, Mark, Menu, MenuItem, ModalBody, Popup, Progress, Row, Section, Stack, ThemeProvider, defaultTheme } from '../../index';
+import type { GridProps, ProgressProps, SectionProps } from '../../index';
 
 // Scroll-driven effects: each prop adds a marker class and the effect lives in rules.css, behind
 // @supports for scroll timelines. jsdom runs no animations, so these tests check the classes, the
@@ -222,5 +222,105 @@ describe('scrollShadow on layout components', () => {
     // only behind @supports: the rule sits in the first such block after the keyframes
     const after = rulesCss.slice(rulesCss.indexOf('@keyframes vane-scroll-shadow'));
     expect(blockOf(after, '@supports (animation-timeline: scroll())')).toContain('.vane-scroll-shadow {');
+  });
+});
+
+describe('scrollFade on scroll boxes', () => {
+  const cases = [
+    ['Col', Col, 'vane-col'],
+    ['Stack', Stack, 'vane-stack'],
+    ['Card', Card, 'vane-card'],
+    ['ModalBody', ModalBody, 'vane-modal-body'],
+  ] as const;
+
+  it.each(cases)('%s should fade along the block axis and leak no prop', (_name, Component, base) => {
+    const { container } = renderUi(<Component scrollFade overflowYAuto>content</Component>);
+    const el = container.querySelector(`.${base}`) as HTMLElement;
+    expect(el).toHaveClass('vane-scroll-fade');
+    expect(el).not.toHaveClass('vane-scroll-fade-inline');
+    expect(el).not.toHaveAttribute('scrollFade');
+    expect(el).not.toHaveAttribute('scrollfade');
+  });
+
+  it.each(cases)('%s should render as before without the prop', (_name, Component, base) => {
+    const { container } = renderUi(<Component>content</Component>);
+    expect(container.querySelector(`.${base}`)).not.toHaveClass('vane-scroll-fade');
+  });
+
+  it('should fade a Row along the inline axis', () => {
+    const { container } = renderUi(<Row scrollFade overflowXAuto>items</Row>);
+    expect(container.querySelector('.vane-row')).toHaveClass('vane-scroll-fade', 'vane-scroll-fade-inline');
+  });
+
+  it('should follow the flex direction: a Row stacked into a column, a Card laid out as a row', () => {
+    const { container } = renderUi(
+      <>
+        <Row column scrollFade>stacked</Row>
+        <Card row scrollFade>side by side</Card>
+      </>
+    );
+    expect(container.querySelector('.vane-row')).not.toHaveClass('vane-scroll-fade-inline');
+    expect(container.querySelector('.vane-card')).toHaveClass('vane-scroll-fade-inline');
+  });
+
+  it('should put the class on the Popup, whose stylesheet masks the inner scroll box', () => {
+    const anchor = document.createElement('button');
+    document.body.appendChild(anchor);
+    renderUi(
+      <Popup open anchorRef={{ current: anchor }} onClose={() => undefined} aria-label="Filters" scrollFade>
+        <span>content</span>
+      </Popup>
+    );
+    const popup = document.querySelector('.vane-popup') as HTMLElement;
+    expect(popup).toHaveClass('vane-scroll-fade');
+    expect(popup).not.toHaveAttribute('scrollfade');
+    expect(popup.querySelector(':scope > .vane-popup-scroll')).toBeInTheDocument();
+    anchor.remove();
+  });
+
+  it('should fade Menu dropdowns by default, and not with scrollFade={false} in the theme', () => {
+    const { getByRole, unmount } = renderUi(
+      <Menu open trigger={<button>Actions</button>}><MenuItem>Edit</MenuItem></Menu>
+    );
+    expect(getByRole('menu', { hidden: true }).closest('.vane-popup')).toHaveClass('vane-scroll-fade');
+    unmount();
+    render(
+      <ThemeProvider themeDefaults={{ menu: { popup: { scrollFade: false } } }}>
+        <Menu open trigger={<button>Actions</button>}><MenuItem>Edit</MenuItem></Menu>
+      </ThemeProvider>
+    );
+    expect(document.querySelector('.vane-popup')).not.toHaveClass('vane-scroll-fade');
+  });
+
+  it('should not be a Section prop', () => {
+    // @ts-expect-error: a Section is a page band, not a scroll box
+    const sectionProps: SectionProps = { scrollFade: true };
+    expect(sectionProps).toBeDefined();
+  });
+
+  it('should drive two registered numbers on the box own scroll timeline', () => {
+    for (const name of ['--vane-fade-start', '--vane-fade-end']) {
+      expect(rulesCss).toMatch(new RegExp(`@property ${name} \\{\\s*syntax: '<number>';\\s*inherits: false;\\s*initial-value: 0;`));
+    }
+    expect(rulesCss).toMatch(/@keyframes vane-scroll-fade-start \{\s*from \{ --vane-fade-start: 0; \}\s*to \{ --vane-fade-start: 1; \}/);
+    expect(rulesCss).toMatch(/@keyframes vane-scroll-fade-end \{\s*from \{ --vane-fade-end: 1; \}\s*to \{ --vane-fade-end: 0; \}/);
+    const after = rulesCss.slice(rulesCss.indexOf('@keyframes vane-scroll-fade-end'));
+    const block = blockOf(after, '@supports (animation-timeline: scroll())');
+    expect(block).toContain('.vane-scroll-fade:not(.vane-popup),');
+    expect(block).toContain('.vane-popup.vane-scroll-fade > .vane-popup-scroll {');
+    expect(block).toContain('animation-timeline: scroll(self block)');
+    expect(block).toContain('animation-range: 0px var(--scroll-fade-size, 1.5rem), calc(100% - var(--scroll-fade-size, 1.5rem)) 100%');
+    expect(block).toMatch(/\.vane-scroll-fade-inline:not\(\.vane-popup\) \{[^}]*animation-timeline: scroll\(self inline\)/);
+    expect(block).toContain('--vane-fade-direction: to var(--vane-end-side, right)');
+  });
+
+  it('should keep the border and what lies outside the box: a three-layer mask', () => {
+    const after = rulesCss.slice(rulesCss.indexOf('@keyframes vane-scroll-fade-end'));
+    const block = blockOf(after, '@supports (animation-timeline: scroll())');
+    expect(block).toContain('#000 calc(var(--vane-fade-start) * var(--scroll-fade-size, 1.5rem))');
+    expect(block).toContain('#000 calc(100% - var(--vane-fade-end) * var(--scroll-fade-size, 1.5rem))');
+    expect(block).toContain('mask-clip: padding-box, padding-box, no-clip');
+    expect(block).toContain('mask-repeat: no-repeat, no-repeat, repeat');
+    expect(block).toContain('mask-composite: add, exclude, add');
   });
 });

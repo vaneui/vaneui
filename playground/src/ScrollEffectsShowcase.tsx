@@ -1,4 +1,6 @@
-import { Badge, Card, Code, Col, Mark, Progress, Row, Text, Title } from '../../src';
+import { Badge, Button, Card, Chip, Code, Col, Mark, Menu, MenuItem, Progress, Row, Text, Title } from '../../src';
+
+const LINES = Array.from({ length: 24 }, (_, i) => `Item ${i + 1}`);
 
 function HighlightDemo() {
   return (
@@ -73,12 +75,41 @@ function ShadowDemo() {
   );
 }
 
+function FadeDemo() {
+  return (
+    <Card>
+      <Title>Scroll boxes: scrollFade</Title>
+      <Text sm secondary>
+        <Code sm>scrollFade</Code> on a Col, Stack, Row, Card, ModalBody or Popup fades the edges of a
+        scroll box where more content is scrolled away: the end at the top, both edges in the middle,
+        the start at the end. The box needs a height and overflow. A Row fades along the inline axis.
+        Menu dropdowns fade by default. <Code sm>--scroll-fade-size</Code> sets the length (1.5rem).
+      </Text>
+      <Row itemsStart tabletStack>
+        <Col scrollFade overflowYAuto tabIndex={0} role="region" aria-label="Fading list" style={{ height: 200 }} className="w-56">
+          {LINES.map(line => <Text key={line}>{line}</Text>)}
+        </Col>
+        <Card scrollFade overflowYAuto tabIndex={0} role="region" aria-label="Fading card" style={{ height: 200 }} className="w-64">
+          {LINES.map(line => <Text key={line}>{line} in a Card, whose border stays</Text>)}
+        </Card>
+        <Menu trigger={<Button>Long menu</Button>}>
+          {LINES.map(line => <MenuItem key={line}>{line}</MenuItem>)}
+        </Menu>
+      </Row>
+      <Row scrollFade overflowXAuto tabIndex={0} role="region" aria-label="Fading row">
+        {LINES.map(line => <Chip key={line} noShrink>{line}</Chip>)}
+      </Row>
+    </Card>
+  );
+}
+
 export function ScrollEffectsShowcase() {
   return (
     <Col>
       <HighlightDemo />
       <ProgressDemo />
       <ShadowDemo />
+      <FadeDemo />
     </Col>
   );
 }

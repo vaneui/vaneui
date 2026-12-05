@@ -1952,6 +1952,8 @@ function PanelTypeFixtures() {
 
 // ── Scroll-driven effects: scrollHighlight, scrollProgress, scrollShadow, scrollFade ──
 // The spec scrolls the window and the boxes here and reads the animated values back.
+const SCROLL_LINES = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`);
+
 function ScrollEffectsFixtures() {
   return (
     <section data-testid="scroll-effects-section">
@@ -1972,6 +1974,26 @@ function ScrollEffectsFixtures() {
       <Row primary data-testid="scroll-shadow-row-plain"><Text>Plain header</Text></Row>
       <Card shadow scrollShadow data-testid="scroll-shadow-card"><Text>Card with its own shadow</Text></Card>
       <Card shadow data-testid="scroll-shadow-card-plain"><Text>Card with its own shadow</Text></Card>
+      <Col scrollFade overflowYAuto tabIndex={0} role="region" aria-label="Fading list" data-testid="scroll-fade-col" style={{ height: 160 }}>
+        {SCROLL_LINES.map(line => <Text key={line}>{line}</Text>)}
+      </Col>
+      <Col scrollFade overflowYAuto data-testid="scroll-fade-short" style={{ height: 160 }}>
+        <Text>Short content that does not scroll</Text>
+      </Col>
+      <Card scrollFade shadow overflowYAuto tabIndex={0} role="region" aria-label="Fading card" data-testid="scroll-fade-card" style={{ height: 160 }}>
+        {SCROLL_LINES.map(line => <Text key={line}>{line}</Text>)}
+      </Card>
+      <Row scrollFade overflowXAuto tabIndex={0} role="region" aria-label="Fading row" data-testid="scroll-fade-row" style={{ width: 320 }}>
+        {SCROLL_LINES.map(line => <Chip key={line} noShrink>{line}</Chip>)}
+      </Row>
+      <div dir="rtl">
+        <Row scrollFade overflowXAuto tabIndex={0} role="region" aria-label="Fading row, right to left" data-testid="scroll-fade-row-rtl" style={{ width: 320 }}>
+          {SCROLL_LINES.map(line => <Chip key={line} noShrink>{line}</Chip>)}
+        </Row>
+      </div>
+      <Menu trigger={<Button data-testid="scroll-fade-menu-trigger">Long menu</Button>}>
+        {SCROLL_LINES.map(line => <MenuItem key={line}>{line}</MenuItem>)}
+      </Menu>
     </section>
   );
 }

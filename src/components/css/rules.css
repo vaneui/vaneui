@@ -1925,6 +1925,70 @@ svg:is([data-skeleton] *) {
     }
 }
 
+/* scrollFade (Col, Stack, Row, Card, ModalBody, Popup): the edges of a scroll box fade out where
+   more content is scrolled away. Two registered numbers follow the box's own scroll timeline: the
+   start fade grows from 0 to 1 over the first --scroll-fade-size of scroll, and the end fade
+   shrinks from 1 to 0 over the last. The fade length is that number times --scroll-fade-size
+   (1.5rem by default). A box that does not overflow has an inactive timeline, so both stay at 0
+   and nothing fades; the box needs a height and overflow (overflowAuto, overflowYAuto,
+   overflowXAuto on a Row).
+   The mask has three layers: the fading gradient over the padding box, added to everything
+   outside the padding box (a full layer that paints past the border box, minus the padding box),
+   so the border, a box-shadow and a focus outline stay. A browser that cannot paint a mask past
+   the border box (no-clip) keeps the border and loses only what lies outside it. A column fades
+   along the block axis, a row (Row, or `row`) along the inline axis, from the inline start in RTL
+   too. A Popup's scroll box is the inner .vane-popup-scroll, so the mask goes there. It is a state
+   of the scroll position, not motion, so it applies with reduced motion too. */
+@property --vane-fade-start {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@property --vane-fade-end {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes vane-scroll-fade-start {
+    from { --vane-fade-start: 0; }
+    to { --vane-fade-start: 1; }
+}
+
+@keyframes vane-scroll-fade-end {
+    from { --vane-fade-end: 1; }
+    to { --vane-fade-end: 0; }
+}
+
+@supports (animation-timeline: scroll()) {
+    .vane-scroll-fade:not(.vane-popup),
+    .vane-popup.vane-scroll-fade > .vane-popup-scroll {
+        mask-image:
+            linear-gradient(var(--vane-fade-direction, to bottom),
+                transparent,
+                #000 calc(var(--vane-fade-start) * var(--scroll-fade-size, 1.5rem)),
+                #000 calc(100% - var(--vane-fade-end) * var(--scroll-fade-size, 1.5rem)),
+                transparent),
+            linear-gradient(#000, #000),
+            linear-gradient(#000, #000);
+        mask-origin: padding-box, padding-box, border-box;
+        mask-clip: padding-box, padding-box, no-clip;
+        mask-repeat: no-repeat, no-repeat, repeat;
+        mask-composite: add, exclude, add;
+        animation-name: vane-scroll-fade-start, vane-scroll-fade-end;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(self block);
+        animation-range: 0px var(--scroll-fade-size, 1.5rem), calc(100% - var(--scroll-fade-size, 1.5rem)) 100%;
+    }
+
+    .vane-scroll-fade-inline:not(.vane-popup) {
+        --vane-fade-direction: to var(--vane-end-side, right);
+        animation-timeline: scroll(self inline);
+    }
+}
+
 /* KEYFRAMES — defined outside @layer so they're globally available. */
 
 @keyframes vane-fade-in {

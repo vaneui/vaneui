@@ -17,4 +17,6 @@ export const menuPopupDefaults: Partial<PopupProps> = {
   fontSans: true,
   constrainWidth: true,
   placeBottomStart: true,
+  // a long menu fades out at the edge it scrolls past
+  scrollFade: true,
 };

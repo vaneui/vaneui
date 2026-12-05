@@ -17,6 +17,7 @@ import type {
   FlexDirectionProps,
   AppearanceProps,
   ShadowProps,
+  ScrollFadeProps,
   ShapeProps,
   PaddingProps,
   VariantProps,
@@ -60,6 +61,7 @@ export type PopupProps = BaseProps &
   FlexDirectionProps &
   AppearanceProps &
   ShadowProps &
+  ScrollFadeProps &
   ShapeProps &
   PaddingProps &
   VariantProps &

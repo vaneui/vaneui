@@ -1,5 +1,5 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
-import type { CategoryProps, ScrollHighlightKey, ScrollProgressKey, ScrollShadowKey } from "../../props";
+import type { CategoryProps, ScrollFadeKey, ScrollHighlightKey, ScrollProgressKey, ScrollShadowKey } from "../../props";
 
 /*
  * Scroll-driven effects. Each class is a marker: the effect lives in rules.css (SCROLL EFFECTS),
@@ -34,5 +34,19 @@ export class ScrollShadowClassMapper extends BaseClassMapper implements Record<S
 
   getClasses(extractedKeys: CategoryProps): string[] {
     return extractedKeys?.scrollShadow ? [this.scrollShadow] : [];
+  }
+}
+
+/** Scroll box whose edges fade out where content is scrolled away */
+export class ScrollFadeClassMapper extends BaseClassMapper implements Record<ScrollFadeKey, string> {
+  /** A mask on a scroll(self) timeline; on a Popup it goes on the inner scroll box */
+  scrollFade: string = "vane-scroll-fade";
+  /** A row (Row, or a box with `row`) scrolls and fades along the inline axis */
+  inline: string = "vane-scroll-fade-inline";
+
+  getClasses(extractedKeys: CategoryProps): string[] {
+    if (!extractedKeys?.scrollFade) return [];
+    const direction = extractedKeys.flexDirection;
+    return direction === 'row' || direction === 'rowReverse' ? [this.scrollFade, this.inline] : [this.scrollFade];
   }
 }

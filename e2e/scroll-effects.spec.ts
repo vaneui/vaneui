@@ -208,3 +208,98 @@ test.describe('scrollShadow', () => {
     await expect.poll(() => getStyle(row, 'box-shadow')).toContain('rgb(255, 0, 0) 0px 1px 0px 0px');
   });
 });
+
+/** The start and end fade of a scroll box, each 0 to 1, to one decimal (a scroll range of a
+ *  fractional length stops a pixel short of its end) */
+async function fades(el: Locator): Promise<[number, number]> {
+  return el.evaluate((node) => {
+    const cs = getComputedStyle(node);
+    return [
+      Math.round(parseFloat(cs.getPropertyValue('--vane-fade-start')) * 10) / 10,
+      Math.round(parseFloat(cs.getPropertyValue('--vane-fade-end')) * 10) / 10,
+    ] as [number, number];
+  });
+}
+
+/** Scroll a box to a share (0 to 1) of its block or inline scroll range */
+async function scrollBox(el: Locator, share: number, axis: 'block' | 'inline' = 'block') {
+  await el.evaluate((node, [s, a]) => {
+    if (a === 'block') node.scrollTop = (node.scrollHeight - node.clientHeight) * (s as number);
+    else {
+      const max = node.scrollWidth - node.clientWidth;
+      // a right-to-left box scrolls toward negative scrollLeft
+      node.scrollLeft = (getComputedStyle(node).direction === 'rtl' ? -max : max) * (s as number);
+    }
+  }, [share, axis] as const);
+}
+
+test.describe('scrollFade', () => {
+  test('should fade the end of a column at the top, both edges mid-way, the start at the bottom', async ({ page }) => {
+    const col = byId(page, 'scroll-fade-col');
+    await col.scrollIntoViewIfNeeded();
+    await scrollBox(col, 0);
+    await expect.poll(() => fades(col)).toEqual([0, 1]);
+    await scrollBox(col, 0.5);
+    await expect.poll(() => fades(col)).toEqual([1, 1]);
+    await scrollBox(col, 1);
+    await expect.poll(() => fades(col)).toEqual([1, 0]);
+    // part of the way into the first 1.5rem (24px) the start fade is part of the way in
+    await col.evaluate((node) => { node.scrollTop = 12; });
+    await expect.poll(async () => (await fades(col))[0]).toBeCloseTo(0.5, 1);
+    expect(await getStyle(col, 'mask-image')).toContain('linear-gradient');
+  });
+
+  test('should not fade a box that does not overflow', async ({ page }) => {
+    const short = byId(page, 'scroll-fade-short');
+    await short.scrollIntoViewIfNeeded();
+    await expect.poll(() => fades(short)).toEqual([0, 0]);
+  });
+
+  test('should take the fade length from --scroll-fade-size', async ({ page }) => {
+    const col = byId(page, 'scroll-fade-col');
+    await col.evaluate((node) => { node.style.setProperty('--scroll-fade-size', '48px'); node.scrollTop = 24; });
+    await expect.poll(async () => (await fades(col))[0]).toBeCloseTo(0.5, 1);
+  });
+
+  test('should keep the border, shadow and outline of a Card: the mask paints past the box', async ({ page }) => {
+    const card = byId(page, 'scroll-fade-card');
+    await card.scrollIntoViewIfNeeded();
+    await scrollBox(card, 0.5);
+    await expect.poll(() => fades(card)).toEqual([1, 1]);
+    expect(await getStyle(card, 'mask-clip')).toBe('padding-box, padding-box, no-clip');
+    expect(await getStyle(card, 'mask-composite')).toBe('add, exclude, add');
+    expect(await getStyle(card, 'box-shadow')).not.toBe('none');
+  });
+
+  test('should fade a Row along the inline axis, from the inline start in RTL too', async ({ page }) => {
+    for (const id of ['scroll-fade-row', 'scroll-fade-row-rtl']) {
+      const row = byId(page, id);
+      await row.scrollIntoViewIfNeeded();
+      await scrollBox(row, 0, 'inline');
+      await expect.poll(() => fades(row)).toEqual([0, 1]);
+      await scrollBox(row, 1, 'inline');
+      await expect.poll(() => fades(row)).toEqual([1, 0]);
+    }
+    expect(await getStyle(byId(page, 'scroll-fade-row'), 'mask-image')).toContain('to right');
+    expect(await getStyle(byId(page, 'scroll-fade-row-rtl'), 'mask-image')).toContain('to left');
+  });
+
+  test('should fade a long Menu dropdown by default, on its inner scroll box', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 500 });
+    const trigger = byId(page, 'scroll-fade-menu-trigger');
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    const popup = page.locator('.vane-popup[data-menu-dropdown]:has-text("Line 40")');
+    await expect(popup).toBeVisible();
+    await expect(popup).toHaveClass(/vane-scroll-fade/);
+    const box = popup.locator(':scope > .vane-popup-scroll');
+    // the dropdown is capped by the room beside its trigger, so its items scroll
+    await expect.poll(() => box.evaluate((n) => n.scrollHeight > n.clientHeight)).toBe(true);
+    expect(await getStyle(popup, 'mask-image')).toBe('none');
+    expect(await getStyle(box, 'mask-image')).toContain('linear-gradient');
+    await scrollBox(box, 0);
+    await expect.poll(() => fades(box)).toEqual([0, 1]);
+    await scrollBox(box, 1);
+    await expect.poll(() => fades(box)).toEqual([1, 0]);
+  });
+});

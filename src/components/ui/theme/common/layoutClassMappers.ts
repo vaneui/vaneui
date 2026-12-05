@@ -13,7 +13,7 @@ import { ShrinkClassMapper } from "../layout/shrinkClassMapper";
 import { PointerEventsClassMapper } from "../layout/pointerEventsClassMapper";
 import { WhitespaceClassMapper } from "../layout/whitespaceClassMapper";
 import { AspectClassMapper } from "../layout/aspectClassMapper";
-import { ScrollShadowClassMapper } from "../layout/scrollClassMappers";
+import { ScrollFadeClassMapper, ScrollShadowClassMapper } from "../layout/scrollClassMappers";
 import { StrongBorderClassMapper } from "../appearance/strongBorderClassMapper";
 import { bgAppearance, textAppearance, borderAppearance, ringAppearance, shadowAppearance } from "./appearanceClassMappers";
 
@@ -46,5 +46,6 @@ export const layoutClassMappers = {
     whitespace: new WhitespaceClassMapper(),
     aspect: new AspectClassMapper(),
     scrollShadow: new ScrollShadowClassMapper(),
+    scrollFade: new ScrollFadeClassMapper(),
   },
 };

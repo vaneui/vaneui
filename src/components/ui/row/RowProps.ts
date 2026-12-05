@@ -22,6 +22,7 @@ import type {
   AspectProps,
   ShadowProps,
   ScrollShadowProps,
+  ScrollFadeProps,
   RingProps,
   FocusVisibleProps,
   ShapeProps,
@@ -58,6 +59,7 @@ export type RowProps = BaseProps &
   AspectProps &
   ShadowProps &
   ScrollShadowProps &
+  ScrollFadeProps &
   RingProps &
   FocusVisibleProps &
   ShapeProps &

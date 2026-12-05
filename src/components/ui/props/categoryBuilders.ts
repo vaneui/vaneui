@@ -61,6 +61,7 @@ export const HOVERABLE = ['hoverable'] as const;
 export const SCROLL_HIGHLIGHT = ['scrollHighlight'] as const;
 export const SCROLL_PROGRESS = ['scrollProgress'] as const;
 export const SCROLL_SHADOW = ['scrollShadow'] as const;
+export const SCROLL_FADE = ['scrollFade'] as const;
 
 export const LAYOUT_FULL = [...LAYOUT_CORE, ...LAYOUT_FLEX] as const;
 export const VISUAL_FULL = [...VISUAL_CORE, ...BORDER, ...VISUAL_DECORATION, ...SHAPE] as const;
@@ -147,6 +148,7 @@ export const RESPONSIVE_LAYOUT_CATEGORIES = [
   ...WHITESPACE,
   ...ASPECT,
   ...SCROLL_SHADOW,
+  ...SCROLL_FADE,
   'focusVisible',
 ] as const;
 

@@ -132,3 +132,4 @@ export * from './skeletonProps';
 export * from './scrollHighlightProps';
 export * from './scrollProgressProps';
 export * from './scrollShadowProps';
+export * from './scrollFadeProps';

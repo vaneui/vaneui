@@ -6,6 +6,7 @@ import {
   WIDTH,
   HEIGHT,
   COMMON_MODIFIERS,
+  SCROLL_FADE,
 } from "../props/categoryBuilders";
 
 /** Categories for ModalBody components */
@@ -17,4 +18,5 @@ export const MODAL_BODY_CATEGORIES = [
   ...WIDTH,
   ...HEIGHT,
   ...COMMON_MODIFIERS,
+  ...SCROLL_FADE,
 ] as const;

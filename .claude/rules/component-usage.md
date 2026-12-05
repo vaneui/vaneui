@@ -502,6 +502,7 @@ script. A browser without them renders the component as it does without the prop
 <Text>Read the <Mark scrollHighlight>part that matters</Mark> first.</Text>
 <Progress scrollProgress xs sharp style={{ position: 'fixed', top: 0, left: 0, right: 0 }} />
 <Row sticky primary scrollShadow className="z-10">Header</Row>
+<Col scrollFade overflowYAuto className="h-64">{items}</Col>
 ```
 
 `scrollHighlight` on `Mark` sweeps the highlight in from the start of the line as the mark
@@ -517,6 +518,13 @@ over the first 32px of page scroll, for a sticky header at the top of the page; 
 surface (`primary`) so content does not show through. At the top the component keeps its own
 box-shadow. `--scroll-shadow` sets the shadow (the md layout shadow by default). It follows the
 page scroll, not the moment the component sticks.
+
+`scrollFade` on `Col`, `Stack`, `Row`, `Card`, `ModalBody` or `Popup` fades the edges of a scroll
+box where more content is scrolled away (`--scroll-fade-size`, 1.5rem). The box needs a height and
+overflow (`overflowYAuto`, or `overflowXAuto` on a `Row`, which fades along the inline axis); a
+`Stack` wraps by default, so add `flexNoWrap`. A box that does not overflow does not fade. Menu
+dropdowns fade by default. The fade masks the surface too, so the page shows through at a faded
+edge of a `Card`; its border, shadow and focus outline stay.
 
 ### List
 

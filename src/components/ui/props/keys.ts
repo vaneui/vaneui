@@ -51,6 +51,7 @@ import {
   SCROLL_HIGHLIGHT,
   SCROLL_PROGRESS,
   SCROLL_SHADOW,
+  SCROLL_FADE,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -103,6 +104,7 @@ export {
   SCROLL_HIGHLIGHT,
   SCROLL_PROGRESS,
   SCROLL_SHADOW,
+  SCROLL_FADE,
 };
 
 // Import component-specific categories from their folders
@@ -271,6 +273,7 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...SCROLL_HIGHLIGHT,
   ...SCROLL_PROGRESS,
   ...SCROLL_SHADOW,
+  ...SCROLL_FADE,
 ] as const;
 
 /**
@@ -439,6 +442,8 @@ export const ComponentKeys = {
   scrollProgress: ['scrollProgress'] as const,
   /** A drop shadow fades in once the page scrolls, for a sticky header */
   scrollShadow: ['scrollShadow'] as const,
+  /** The edges of a scroll box fade out where more content is scrolled away */
+  scrollFade: ['scrollFade'] as const,
 } as const;
 
 /** All border side keys (excluding noBorder since it doesn't have a CSS class) */
@@ -572,6 +577,8 @@ export type ScrollHighlightKey = typeof ComponentKeys.scrollHighlight[number];
 export type ScrollProgressKey = typeof ComponentKeys.scrollProgress[number];
 /** Scroll shadow key */
 export type ScrollShadowKey = typeof ComponentKeys.scrollShadow[number];
+/** Scroll fade key */
+export type ScrollFadeKey = typeof ComponentKeys.scrollFade[number];
 /** Gap keys */
 export type GapKey = typeof ComponentKeys.gap[number];
 /** Drop shadow keys */
