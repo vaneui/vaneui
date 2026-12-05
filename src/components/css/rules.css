@@ -1870,6 +1870,13 @@ svg:is([data-skeleton] *) {
     50% { --vane-skeleton-pulse: 0.55; }
 }
 
+/* A browser without field-sizing (before Safari 26.2 and Firefox 152) keeps an autosize box at its rows:
+   the resize handle comes back there, so the reader can still pull the box open. Unlayered, so it wins
+   over the resize-none utility that autosize sets. */
+@supports not (field-sizing: content) {
+    .vane-textarea.field-sizing-content { resize: vertical; }
+}
+
 /* A popup taller than the room on both sides of its anchor scrolls inside itself on the roomier side.
    Popup.tsx lists these options after the plain flips (position-try-fallbacks), so a popup that fits on
    its own side, or on the other one, goes there first. Each option is as tall as the room in its

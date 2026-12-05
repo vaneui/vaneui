@@ -3,7 +3,7 @@ import type { AutosizeKey, CategoryProps } from "../../props";
 
 /**
  * Textarea that grows and shrinks with its content (`field-sizing: content`).
- * The component adds a height fallback for browsers without `field-sizing`.
+ * A browser without `field-sizing` keeps the box at its rows, with the resize handle (rules.css).
  */
 export class AutosizeClassMapper extends BaseClassMapper implements Record<AutosizeKey, string> {
   /** Size the box from its content */

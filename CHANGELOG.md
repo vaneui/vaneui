@@ -26,6 +26,9 @@ rather than on a fixed calendar.
   it does not fit and that one has more room, kept in the window and no taller than the room. It
   no longer watches the whole page for layout changes that move the anchor without a scroll or a
   resize, and a popup beside its anchor is not capped there.
+- `Textarea autosize`: the script that fitted the box to its text in browsers without
+  `field-sizing` (before Safari 26.2 and Firefox 152) is gone. There the box keeps its rows and
+  gets its resize handle back.
 
 
 ## 1.8.5

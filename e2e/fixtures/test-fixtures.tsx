@@ -1096,10 +1096,7 @@ function SkeletonFixtures() {
   );
 }
 
-// Textarea autosize: rows as the minimum, and the script fallback for browsers without
-// field-sizing (textarea-autosize.spec.ts turns field-sizing off for that part)
-const AUTOSIZE_FIVE_LINES = 'one\ntwo\nthree\nfour\nfive';
-const AUTOSIZE_LONG_TEXT = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n');
+// Textarea autosize: rows as the minimum (textarea-autosize.spec.ts)
 
 function TextareaAutosizeFixtures() {
   return (
@@ -1108,20 +1105,6 @@ function TextareaAutosizeFixtures() {
       <Textarea rows={2} aria-label="two rows" data-testid="plain-rows-2" />
       <Textarea autosize rows={4} aria-label="autosize four rows" data-testid="autosize-rows-4" />
       <Textarea rows={4} aria-label="four rows" data-testid="plain-rows-4" />
-      <form data-testid="autosize-form">
-        <Textarea autosize defaultValue={AUTOSIZE_FIVE_LINES} aria-label="autosize reset" data-testid="autosize-reset" />
-      </form>
-      <div style={{ width: 380 }} data-testid="autosize-width-box">
-        <Textarea autosize defaultValue={'word '.repeat(24)} aria-label="autosize width" data-testid="autosize-width" />
-      </div>
-      <div hidden data-testid="autosize-hidden-box">
-        <Textarea autosize rows={2} defaultValue={AUTOSIZE_FIVE_LINES} aria-label="autosize hidden" data-testid="autosize-hidden" />
-      </div>
-      <Textarea autosize defaultValue={AUTOSIZE_FIVE_LINES} aria-label="autosize shown" data-testid="autosize-shown" />
-      <div style={{ height: 200, overflow: 'auto' }} data-testid="autosize-scroller">
-        <div style={{ height: 400 }} />
-        <Textarea autosize defaultValue={AUTOSIZE_LONG_TEXT} aria-label="autosize long" data-testid="autosize-scroll" />
-      </div>
     </section>
   );
 }
