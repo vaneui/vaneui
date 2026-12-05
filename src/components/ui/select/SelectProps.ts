@@ -36,7 +36,8 @@ import type {
   StatusProps,
   TruncateProps,
   WhitespaceProps,
-  WordBreakProps
+  WordBreakProps,
+  AutosizeProps
 } from '../props';
 
 /** Select component props */
@@ -77,6 +78,7 @@ export type SelectProps = BaseProps &
   TruncateProps &
   WhitespaceProps &
   WordBreakProps &
+  AutosizeProps &
   Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'children'> & {
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;

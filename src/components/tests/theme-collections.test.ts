@@ -171,6 +171,7 @@ describe('Theme structure consistency', () => {
       skeleton: {},
       breadcrumb: { main: {}, list: {}, item: {}, separator: {} },
       segmentedControl: { main: {}, item: {} },
+      accordion: { main: {}, item: {}, summary: {}, content: {}, chevron: {} },
     };
 
     // At runtime, also ensure the keys align with COMPONENT

@@ -17,7 +17,7 @@
 import { ComponentKeys, type ComponentCategoryKey } from '../ui/props';
 import {
   BUTTON_CATEGORIES, BADGE_CATEGORIES, CHIP_CATEGORIES, CODE_CATEGORIES,
-  ICON_CATEGORIES, GRID_CATEGORIES, CONTAINER_CATEGORIES,
+  ICON_CATEGORIES, GRID_CATEGORIES, CONTAINER_CATEGORIES, MARK_CATEGORIES,
   STACK_CATEGORIES, ROW_CATEGORIES,
 } from '../ui/props/categoryBuilders';
 import type { ButtonProps, ButtonSpinnerProps } from '../ui/button';
@@ -42,6 +42,10 @@ import { SKELETON_CATEGORIES } from '../ui/skeleton/SkeletonCategories';
 import {
   BREADCRUMB_CATEGORIES, BREADCRUMB_LIST_CATEGORIES, BREADCRUMB_ITEM_CATEGORIES, BREADCRUMB_SEPARATOR_CATEGORIES,
 } from '../ui/breadcrumb/BreadcrumbCategories';
+import type { AccordionProps, AccordionItemProps, AccordionSummaryProps, AccordionContentProps, AccordionChevronProps } from '../ui/accordion';
+import {
+  ACCORDION_CATEGORIES, ACCORDION_ITEM_CATEGORIES, ACCORDION_SUMMARY_CATEGORIES, ACCORDION_CONTENT_CATEGORIES, ACCORDION_CHEVRON_CATEGORIES,
+} from '../ui/accordion/AccordionCategories';
 import type { SegmentedControlProps, SegmentedControlItemProps } from '../ui/segmentedControl';
 import { SEGMENTED_CONTROL_CATEGORIES, SEGMENTED_CONTROL_ITEM_CATEGORIES } from '../ui/segmentedControl/SegmentedControlCategories';
 import type { CheckboxProps, CheckboxCheckProps, CheckboxIndeterminateProps } from '../ui/checkbox';
@@ -130,7 +134,7 @@ const assertions: true[] = [
   true as AssertCategoriesCovered<ChipProps, typeof CHIP_CATEGORIES>,
   true as AssertCategoriesCovered<CodeProps, typeof CODE_CATEGORIES>,
   true as AssertCategoriesCovered<KbdProps, typeof CODE_CATEGORIES>,
-  true as AssertCategoriesCovered<MarkProps, typeof CODE_CATEGORIES>,
+  true as AssertCategoriesCovered<MarkProps, typeof MARK_CATEGORIES>,
   true as AssertCategoriesCovered<IconProps, typeof ICON_CATEGORIES>,
   true as AssertCategoriesCovered<InputProps, typeof INPUT_CATEGORIES>,
   true as AssertCategoriesCovered<TextareaProps, typeof TEXTAREA_CATEGORIES>,
@@ -141,6 +145,11 @@ const assertions: true[] = [
   true as AssertCategoriesCovered<BreadcrumbItemProps, typeof BREADCRUMB_ITEM_CATEGORIES>,
   true as AssertCategoriesCovered<SegmentedControlProps, typeof SEGMENTED_CONTROL_CATEGORIES>,
   true as AssertCategoriesCovered<SegmentedControlItemProps, typeof SEGMENTED_CONTROL_ITEM_CATEGORIES>,
+  true as AssertCategoriesCovered<AccordionProps, typeof ACCORDION_CATEGORIES>,
+  true as AssertCategoriesCovered<AccordionItemProps, typeof ACCORDION_ITEM_CATEGORIES>,
+  true as AssertCategoriesCovered<AccordionSummaryProps, typeof ACCORDION_SUMMARY_CATEGORIES>,
+  true as AssertCategoriesCovered<AccordionContentProps, typeof ACCORDION_CONTENT_CATEGORIES>,
+  true as AssertCategoriesCovered<AccordionChevronProps, typeof ACCORDION_CHEVRON_CATEGORIES>,
   true as AssertCategoriesCovered<CheckboxProps, typeof CHECKBOX_CATEGORIES>,
   true as AssertCategoriesCovered<LabelProps, typeof LABEL_CATEGORIES>,
   true as AssertCategoriesCovered<CardProps, typeof CARD_CATEGORIES>,
@@ -198,6 +207,8 @@ const assertions: true[] = [
 const reverseAssertions: true[] = [
   true as AssertNoExtraCategoryFlags<ListItemProps, typeof LIST_ITEM_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<TypographyProps, typeof TYPOGRAPHY_CATEGORIES>,
+  true as AssertNoExtraCategoryFlags<AccordionProps, typeof ACCORDION_CATEGORIES>,
+  true as AssertNoExtraCategoryFlags<AccordionItemProps, typeof ACCORDION_ITEM_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AvatarProps, typeof AVATAR_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AvatarGroupProps, typeof AVATAR_GROUP_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<SkeletonProps, typeof SKELETON_CATEGORIES>,

@@ -451,8 +451,8 @@ describe('Checkbox Component Tests', () => {
 
       const checkbox = container.querySelector('input[type="checkbox"]');
       expect(checkbox).toBeInTheDocument();
-      expect(checkbox).toHaveClass('border-(--color-text-danger)');
-      expect(checkbox).toHaveClass('ring-(--color-text-danger)');
+      expect(checkbox).toHaveClass('border-(--vane-danger-ink)');
+      expect(checkbox).toHaveClass('ring-(--vane-danger-ink)');
     });
 
     it('should not apply error classes when error is false', () => {
@@ -463,8 +463,8 @@ describe('Checkbox Component Tests', () => {
       );
 
       const checkbox = container.querySelector('input[type="checkbox"]');
-      expect(checkbox).not.toHaveClass('border-(--color-text-danger)');
-      expect(checkbox).not.toHaveClass('ring-(--color-text-danger)');
+      expect(checkbox).not.toHaveClass('border-(--vane-danger-ink)');
+      expect(checkbox).not.toHaveClass('ring-(--vane-danger-ink)');
     });
 
     it('should work with other props alongside error', () => {
@@ -475,7 +475,7 @@ describe('Checkbox Component Tests', () => {
       );
 
       const checkbox = container.querySelector('input[type="checkbox"]');
-      expect(checkbox).toHaveClass('border-(--color-text-danger)'); // error state
+      expect(checkbox).toHaveClass('border-(--vane-danger-ink)'); // error state
       expect(checkbox).toHaveAttribute('data-size', 'lg'); // size prop
       expect(checkbox).toHaveAttribute('data-appearance', 'primary'); // appearance
     });

@@ -69,6 +69,8 @@ import {
   Skeleton,
   SegmentedControl,
   SegmentedControlItem,
+  Accordion,
+  AccordionItem,
   type InputProps,
   useFieldControlProps,
 } from '../../src';
@@ -1096,10 +1098,7 @@ function SkeletonFixtures() {
   );
 }
 
-// Textarea autosize: rows as the minimum, and the script fallback for browsers without
-// field-sizing (textarea-autosize.spec.ts turns field-sizing off for that part)
-const AUTOSIZE_FIVE_LINES = 'one\ntwo\nthree\nfour\nfive';
-const AUTOSIZE_LONG_TEXT = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n');
+// Textarea autosize: rows as the minimum (textarea-autosize.spec.ts)
 
 function TextareaAutosizeFixtures() {
   return (
@@ -1108,21 +1107,137 @@ function TextareaAutosizeFixtures() {
       <Textarea rows={2} aria-label="two rows" data-testid="plain-rows-2" />
       <Textarea autosize rows={4} aria-label="autosize four rows" data-testid="autosize-rows-4" />
       <Textarea rows={4} aria-label="four rows" data-testid="plain-rows-4" />
-      <form data-testid="autosize-form">
-        <Textarea autosize defaultValue={AUTOSIZE_FIVE_LINES} aria-label="autosize reset" data-testid="autosize-reset" />
-      </form>
-      <div style={{ width: 380 }} data-testid="autosize-width-box">
-        <Textarea autosize defaultValue={'word '.repeat(24)} aria-label="autosize width" data-testid="autosize-width" />
-      </div>
-      <div hidden data-testid="autosize-hidden-box">
-        <Textarea autosize rows={2} defaultValue={AUTOSIZE_FIVE_LINES} aria-label="autosize hidden" data-testid="autosize-hidden" />
-      </div>
-      <Textarea autosize defaultValue={AUTOSIZE_FIVE_LINES} aria-label="autosize shown" data-testid="autosize-shown" />
-      <div style={{ height: 200, overflow: 'auto' }} data-testid="autosize-scroller">
-        <div style={{ height: 400 }} />
-        <Textarea autosize defaultValue={AUTOSIZE_LONG_TEXT} aria-label="autosize long" data-testid="autosize-scroll" />
-      </div>
     </section>
+  );
+}
+
+// Seed colours, :user-invalid, random skeleton widths and Input/Select autosize
+// (seed-colors.spec.ts, field-states.spec.ts, skeleton.spec.ts)
+const SEED_APPEARANCES = ['accent', 'success', 'danger', 'warning', 'info'] as const;
+const PALETTE_APPEARANCES = ['primary', 'secondary', 'tertiary', ...SEED_APPEARANCES] as const;
+
+/** One row per appearance: the variants, a Badge, an Alert and a checked Checkbox, plus the direct
+ *  readers of the danger and accent tokens (the invalid cue, the NavLink indicator). */
+function SeedSwatches({ id }: { id: string }) {
+  return (
+    <Col data-testid={id}>
+      {PALETTE_APPEARANCES.map(appearance => {
+        const a = { [appearance]: true };
+        return (
+          <Row key={appearance} flexWrap>
+            <Button {...a} data-testid={`${id}-${appearance}-outline`}>Outline</Button>
+            <Button {...a} filled data-testid={`${id}-${appearance}-filled`}>Filled</Button>
+            <Button {...a} ghost data-testid={`${id}-${appearance}-ghost`}>Ghost</Button>
+            <Badge {...a} data-testid={`${id}-${appearance}-badge`}>Badge</Badge>
+            <Alert {...a} data-testid={`${id}-${appearance}-alert`}><Text>Alert</Text></Alert>
+            <Checkbox {...a} defaultChecked aria-label={`${appearance} checkbox`} data-testid={`${id}-${appearance}-checkbox`} />
+          </Row>
+        );
+      })}
+      <Row>
+        <Input invalid aria-label="Invalid" data-testid={`${id}-invalid`} />
+        <NavLink href="#seed" active indicatorStart wFit data-testid={`${id}-navlink`}>Active</NavLink>
+      </Row>
+    </Col>
+  );
+}
+
+const SUBTREE_SEEDS = {
+  '--seed-accent': '#7c3aed',
+  '--seed-success': 'teal',
+  '--seed-danger': '#ea580c',
+  '--seed-warning': '#facc15',
+  '--seed-info': '#0ea5e9',
+} as React.CSSProperties;
+
+function ColorAndFieldFixtures() {
+  return (
+    <>
+      <section data-testid="seed-section">
+        <SeedSwatches id="seed-light" />
+        <div data-theme="dark">
+          <SeedSwatches id="seed-dark" />
+        </div>
+        <div style={SUBTREE_SEEDS} data-testid="seed-subtree">
+          <SeedSwatches id="seed-sub-light" />
+          <div data-theme="dark">
+            <SeedSwatches id="seed-sub-dark" />
+            <Card data-testid="seed-sub-dark-card">
+              <Alert accent data-testid="seed-sub-dark-card-alert"><Text>On a raised Card</Text></Alert>
+            </Card>
+          </div>
+        </div>
+        <Button accent filled style={{ '--seed-accent': 'teal' } as React.CSSProperties} data-testid="seed-self">Seeded itself</Button>
+        <Row data-testid="seed-probe">
+          {SEED_APPEARANCES.map(appearance => (
+            <Button key={appearance} {...{ [appearance]: true }} filled data-testid={`seed-probe-${appearance}`}>Filled</Button>
+          ))}
+        </Row>
+      </section>
+
+      <section data-testid="user-invalid-section">
+        {/* one form, so a submit attempt reaches every field (the only way a radio group or a
+            Select whose placeholder is the selected option turns user-invalid) */}
+        <form data-testid="uinv-form" onSubmit={e => e.preventDefault()}>
+          <Col itemsStart>
+            <Input required aria-label="Required name" data-testid="uinv-input" />
+            <Input required type="email" aria-label="Email" data-testid="uinv-email" />
+            <Input required aria-label="Required with section" startSection={<StarIcon />} data-testid="uinv-input-section" />
+            <Input aria-label="Plain" data-testid="uinv-plain" />
+            <Input invalid aria-label="Forced invalid" data-testid="uinv-forced" />
+            <Textarea required aria-label="Required bio" data-testid="uinv-textarea" />
+            <Textarea invalid aria-label="Forced invalid bio" data-testid="uinv-textarea-forced" />
+            <Select required placeholder="Pick one" aria-label="Required choice" data-testid="uinv-select">
+              <option value="a">Apples</option>
+            </Select>
+            <Select invalid aria-label="Forced invalid choice" data-testid="uinv-select-forced">
+              <option value="a">Apples</option>
+            </Select>
+            <Checkbox required aria-label="Required checkbox" data-testid="uinv-checkbox" />
+            <Checkbox invalid aria-label="Forced invalid checkbox" data-testid="uinv-checkbox-forced" />
+            <Checkbox aria-label="Plain checkbox" data-testid="uinv-checkbox-plain" />
+            <Switch required aria-label="Required switch" data-testid="uinv-switch" />
+            <Switch invalid aria-label="Forced invalid switch" data-testid="uinv-switch-forced" />
+            <RadioGroup name="uinv-radio" required>
+              <Radio value="a" aria-label="Radio a" data-testid="uinv-radio-a" />
+              <Radio value="b" aria-label="Radio b" data-testid="uinv-radio-b" />
+            </RadioGroup>
+            <RadioGroup name="uinv-radio-forced" invalid>
+              <Radio value="a" aria-label="Forced radio a" data-testid="uinv-radio-forced" />
+            </RadioGroup>
+          </Col>
+        </form>
+      </section>
+
+      <section data-testid="skeleton-random-section">
+        <Card skeleton className="w-96">
+          {Array.from({ length: 8 }, (_, i) => <Text key={i} data-testid={`skeleton-random-${i}`} />)}
+          <Text style={{ '--skeleton-text-width': '5ch' } as React.CSSProperties} data-testid="skeleton-random-own" />
+        </Card>
+      </section>
+
+      <section data-testid="autosize-field-section" style={{ width: 600 }}>
+        <Col>
+          <Input autosize aria-label="Autosize" defaultValue="Ada" data-testid="autosize-input" />
+          <Input autosize aria-label="Autosize empty" data-testid="autosize-input-empty" />
+          <Input autosize placeholder="A placeholder of some length" data-testid="autosize-input-placeholder" />
+          <Input autosize aria-label="With sections" startSection={<StarIcon />} endSection="kg" defaultValue="12" data-testid="autosize-input-sections" />
+          <Input autosize aria-label="With sections and a width" endSection="kg" defaultValue="12" style={{ width: 300 }} data-testid="autosize-input-sections-wide" />
+          <Input autosize invalid aria-label="Invalid autosize" defaultValue="Ada" data-testid="autosize-input-invalid" />
+          <Input aria-label="Full width" data-testid="autosize-input-normal" />
+          <Select autosize aria-label="Autosize select" defaultValue="s" data-testid="autosize-select">
+            <option value="s">S</option>
+            <option value="l">A much longer option label</option>
+          </Select>
+          <Select aria-label="Full width select" data-testid="autosize-select-normal">
+            <option>S</option>
+          </Select>
+          <div style={{ width: 160 }}>
+            <Input autosize aria-label="Narrow" defaultValue="a value far longer than the column it sits in" data-testid="autosize-input-narrow" />
+          </div>
+        </Col>
+      </section>
+    </>
   );
 }
 
@@ -1206,6 +1321,130 @@ function SegmentedControlGrid({ scheme }: { scheme: string }) {
         </SegmentedControl>
       )))}
     </Section>
+  );
+}
+
+/**
+ * Top layer: an open Popup or Modal sits in the browser's top layer, above any z-index on the page
+ * and outside any ancestor that clips (overflow) or contains fixed elements (transform).
+ * Everything is closed until a test opens it, so nothing here covers the other fixtures.
+ */
+function TopLayerFixtures() {
+  const coverAnchorRef = useRef<HTMLButtonElement>(null);
+  const clipAnchorRef = useRef<HTMLButtonElement>(null);
+  const [coverOpen, setCoverOpen] = useState(false);
+  const [clipOpen, setClipOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  return (
+    <section data-testid="top-layer-section">
+      {/* a sticky header of another library: the highest z-index there is */}
+      <div data-testid="tl-cover" style={{ position: 'relative', zIndex: 2147483647, height: 60, background: 'rgb(255, 0, 0)' }}>
+        Cover
+      </div>
+      <button ref={coverAnchorRef} data-testid="tl-cover-anchor" onClick={() => setCoverOpen(o => !o)}>Open above the cover</button>
+      <Popup
+        anchorRef={coverAnchorRef}
+        open={coverOpen}
+        onClose={() => setCoverOpen(false)}
+        placeTop
+        noAnimation
+        aria-label="Over the cover"
+        data-testid="tl-cover-popup"
+      >
+        <Text>Above the cover</Text>
+        <Text>Second line</Text>
+      </Popup>
+
+      {/* a popup rendered in place inside a box that clips and holds fixed elements */}
+      <div data-testid="tl-clip" style={{ overflow: 'hidden', transform: 'translateZ(0)', height: 48 }}>
+        <button ref={clipAnchorRef} data-testid="tl-clip-anchor" onClick={() => setClipOpen(o => !o)}>Open in place</button>
+        <Popup
+          portal={false}
+          anchorRef={clipAnchorRef}
+          open={clipOpen}
+          onClose={() => setClipOpen(false)}
+          placeBottomStart
+          noAnimation
+          aria-label="In place"
+          data-testid="tl-clip-popup"
+        >
+          <Text>Line one</Text>
+          <Text>Line two</Text>
+          <Text>Line three</Text>
+        </Popup>
+      </div>
+
+      <button data-testid="tl-modal-open" onClick={() => setModalOpen(true)}>Open modal</button>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        noAnimation
+        title="Top layer modal"
+        overlayProps={{ 'data-testid': 'tl-modal-overlay' } as Record<string, unknown>}
+        data-testid="tl-modal"
+      >
+        <Menu trigger={<Button data-testid="tl-modal-menu-trigger">Actions</Button>}>
+          <MenuItem data-testid="tl-modal-menu-item">Rename</MenuItem>
+        </Menu>
+      </Modal>
+    </section>
+  );
+}
+
+function AccordionFixtures() {
+  const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+  const [controlled, setControlled] = useState(false);
+  return (
+    <section data-testid="accordion-section">
+      <Stack>
+        <Accordion data-testid="acc-default">
+          <AccordionItem title="First" data-testid="acc-default-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-default-2">Second content</AccordionItem>
+          <AccordionItem title="Third" data-testid="acc-default-3" disabled>Third content</AccordionItem>
+        </Accordion>
+        <Accordion multiple data-testid="acc-multiple">
+          <AccordionItem title="First" data-testid="acc-multiple-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-multiple-2">Second content</AccordionItem>
+        </Accordion>
+        <Accordion data-testid="acc-open">
+          <AccordionItem title="Open" data-testid="acc-open-1" defaultOpen>Open content</AccordionItem>
+          <AccordionItem title="Closed" data-testid="acc-open-2">Closed content</AccordionItem>
+        </Accordion>
+        {sizes.map(size => (
+          <Accordion key={size} {...{ [size]: true }} data-testid={`acc-${size}`}>
+            <AccordionItem title="First" data-testid={`acc-${size}-1`} defaultOpen>First content</AccordionItem>
+            <AccordionItem title="Second" data-testid={`acc-${size}-2`}>Second content</AccordionItem>
+          </Accordion>
+        ))}
+        <Accordion ghost data-testid="acc-ghost">
+          <AccordionItem title="First" data-testid="acc-ghost-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-ghost-2">Second content</AccordionItem>
+        </Accordion>
+        <Accordion filled data-testid="acc-filled">
+          <AccordionItem title="First" data-testid="acc-filled-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-filled-2">Second content</AccordionItem>
+        </Accordion>
+        <Accordion danger data-testid="acc-danger">
+          <AccordionItem title="First" data-testid="acc-danger-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-danger-2">Second content</AccordionItem>
+        </Accordion>
+        <Accordion data-testid="acc-controlled">
+          <AccordionItem title="Controlled" data-testid="acc-controlled-1" open={controlled} onOpenChange={setControlled}>Controlled content</AccordionItem>
+        </Accordion>
+        <Text data-testid="acc-controlled-state">{controlled ? 'open' : 'closed'}</Text>
+        <Accordion skeleton data-testid="acc-skeleton">
+          <AccordionItem title="First" data-testid="acc-skeleton-1">First content</AccordionItem>
+        </Accordion>
+        <div data-theme="dark" data-testid="acc-dark-wrap">
+          <Section primary data-testid="acc-dark-page">
+            <Accordion data-testid="acc-dark">
+              <AccordionItem title="First">First content</AccordionItem>
+              <AccordionItem title="Second">Second content</AccordionItem>
+            </Accordion>
+          </Section>
+        </div>
+      </Stack>
+    </section>
   );
 }
 
@@ -1325,6 +1564,115 @@ function SegmentedControlFixtures() {
           </div>
         </Card>
       </div>
+    </section>
+  );
+}
+
+/** Anchor-positioned effects (e2e/anchor-effects.spec.ts): the SegmentedControl's sliding indicator
+ *  and the glide pill of Row and Col */
+function AnchorEffectsFixtures() {
+  return (
+    <section data-testid="anchor-effects-section">
+      <Row flexWrap>
+        <SegmentedControl aria-label="Period" defaultValue="a" data-testid="ae-seg">
+          <SegmentedControlItem value="a" data-testid="ae-seg-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-b">Week</SegmentedControlItem>
+          <SegmentedControlItem value="c" data-testid="ae-seg-c">Month and year</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl aria-label="Nothing selected" data-testid="ae-seg-none">
+          <SegmentedControlItem value="a" data-testid="ae-seg-none-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl accent filled aria-label="Own appearance" defaultValue="c" data-testid="ae-seg-own">
+          <SegmentedControlItem value="a" data-testid="ae-seg-own-a">List</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-own-b">Board</SegmentedControlItem>
+          <SegmentedControlItem value="c" success data-testid="ae-seg-own-c">Done</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl aria-label="Disabled segment" defaultValue="b" data-testid="ae-seg-off">
+          <SegmentedControlItem value="a" data-testid="ae-seg-off-a">On</SegmentedControlItem>
+          <SegmentedControlItem value="b" disabled data-testid="ae-seg-off-b">Off</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl pill aria-label="Pill" defaultValue="b" data-testid="ae-seg-pill">
+          <SegmentedControlItem value="a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-pill-b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl sharp aria-label="Sharp" defaultValue="b" data-testid="ae-seg-sharp">
+          <SegmentedControlItem value="a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-sharp-b">Week</SegmentedControlItem>
+        </SegmentedControl>
+      </Row>
+
+      {/* glide: one pill for the NavLinks of a Col or Row */}
+      <Row itemsStart flexWrap>
+        <Col glide noGap tag="nav" aria-label="Sidebar" style={{ width: 200 }} data-testid="ae-glide-col">
+          <NavLink href="#home" data-testid="ae-glide-col-home"><StarIcon /> Home</NavLink>
+          <NavLink href="#settings" active data-testid="ae-glide-col-settings"><StarIcon /> Settings</NavLink>
+          <NavLink href="#profile" danger data-testid="ae-glide-col-profile"><StarIcon /> Profile and account</NavLink>
+          <NavLink href="#help" disabled data-testid="ae-glide-col-help"><StarIcon /> Help</NavLink>
+        </Col>
+        <Col glide noGap tag="nav" aria-label="Docs" style={{ width: 200 }} data-testid="ae-glide-rail">
+          <NavLink href="#install" indicatorStart ghost secondary data-testid="ae-glide-rail-install">Installation</NavLink>
+          <NavLink href="#concepts" indicatorStart ghost active data-testid="ae-glide-rail-concepts">Core concepts</NavLink>
+          <NavLink href="#theming" indicatorStart ghost secondary data-testid="ae-glide-rail-theming">Theming</NavLink>
+        </Col>
+        <Col glide noGap tag="nav" aria-label="No current page" style={{ width: 200 }} data-testid="ae-glide-none">
+          <NavLink href="#one" data-testid="ae-glide-none-one">One</NavLink>
+          <NavLink href="#two" data-testid="ae-glide-none-two">Two</NavLink>
+          <Tooltip content="The third page" openDelay={0} noAnimation placeRight data-testid="ae-glide-tooltip">
+            <NavLink href="#three" data-testid="ae-glide-none-three">Three</NavLink>
+          </Tooltip>
+        </Col>
+      </Row>
+      <Row noGap borderB glide tag="nav" aria-label="Tabs" data-testid="ae-glide-tabs">
+        <NavLink href="#docs" indicatorBottom ghost sharp active wFit data-testid="ae-glide-tabs-docs">Docs</NavLink>
+        <NavLink href="#api" indicatorBottom ghost sharp secondary wFit data-testid="ae-glide-tabs-api">API reference</NavLink>
+        <NavLink href="#blog" indicatorBottom ghost sharp secondary wFit data-testid="ae-glide-tabs-blog">Blog</NavLink>
+      </Row>
+      <div data-theme="dark">
+        <Card>
+          <Col glide noGap tag="nav" aria-label="Dark sidebar" style={{ width: 200 }} data-testid="ae-glide-dark">
+            <NavLink href="#inbox" active data-testid="ae-glide-dark-inbox">Inbox</NavLink>
+            <NavLink href="#sent" data-testid="ae-glide-dark-sent">Sent</NavLink>
+          </Col>
+        </Card>
+      </div>
+      <Card filled>
+        <Col glide noGap tag="nav" aria-label="On a fill" style={{ width: 200 }} data-testid="ae-glide-fill">
+          <NavLink href="#a" active data-testid="ae-glide-fill-a">Active on a fill</NavLink>
+          <NavLink href="#b" data-testid="ae-glide-fill-b">Another</NavLink>
+        </Col>
+      </Card>
+      <Col skeleton glide noGap tag="nav" aria-label="Loading" style={{ width: 200 }} data-testid="ae-glide-skeleton">
+        <NavLink href="#a" active data-testid="ae-glide-skeleton-a">Loading</NavLink>
+      </Col>
+      <Row flexWrap itemsStart data-testid="ae-squircle">
+        <Button data-testid="ae-sq-button-rounded">Rounded</Button>
+        <Button squircle data-testid="ae-sq-button">Squircle</Button>
+        <Card style={{ width: 160 }} data-testid="ae-sq-card-rounded"><Text>Rounded</Text></Card>
+        <Card squircle style={{ width: 160 }} data-testid="ae-sq-card"><Text>Squircle</Text></Card>
+        <Card squircle style={{ width: 160, ['--br-scale' as string]: 2 }} data-testid="ae-sq-card-scale-2"><Text>Twice</Text></Card>
+        <Input squircle aria-label="Squircle field" style={{ width: 140 }} data-testid="ae-sq-input" />
+        <Checkbox squircle aria-label="Squircle box" data-testid="ae-sq-checkbox" />
+        <Switch squircle aria-label="Squircle switch" data-testid="ae-sq-switch" />
+        <Badge squircle data-testid="ae-sq-badge">New</Badge>
+        <Avatar squircle name="Ada Lovelace" data-testid="ae-sq-avatar" />
+        <Card squircle style={{ width: 160 }} data-testid="ae-sq-media">
+          <Img src={RADIUS_IMG} alt="" height={48} style={{ width: '100%' }} data-testid="ae-sq-media-img" />
+          <CardBody><Text>Media</Text></CardBody>
+        </Card>
+        <Select squircle aria-label="Squircle list" defaultValue="a" data-testid="ae-sq-select">
+          <option value="a">Alpha</option>
+          <option value="b">Beta</option>
+        </Select>
+        <SegmentedControl squircle aria-label="Squircle segments" defaultValue="a" data-testid="ae-sq-seg">
+          <SegmentedControlItem value="a" data-testid="ae-sq-seg-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-sq-seg-b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <Col glide noGap tag="nav" aria-label="Squircle links" style={{ width: 160 }} data-testid="ae-sq-glide">
+          <NavLink href="#a" squircle active data-testid="ae-sq-glide-a">Home</NavLink>
+          <NavLink href="#b" squircle data-testid="ae-sq-glide-b">Settings</NavLink>
+        </Col>
+      </Row>
     </section>
   );
 }
@@ -1963,6 +2311,54 @@ function PanelTypeFixtures() {
         <BreadcrumbItem data-testid="pt-breadcrumb-default-current">Docs</BreadcrumbItem>
       </Breadcrumb>
       <Button data-testid="pt-button-default">Save</Button>
+    </section>
+  );
+}
+
+// ── Scroll-driven effects: scrollHighlight, scrollProgress, scrollShadow, scrollFade ──
+// The spec scrolls the window and the boxes here and reads the animated values back.
+const SCROLL_LINES = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`);
+
+function ScrollEffectsFixtures() {
+  return (
+    <section data-testid="scroll-effects-section">
+      <Text>
+        A sentence with a <Mark scrollHighlight data-testid="scroll-mark">highlight that sweeps in</Mark> as
+        it scrolls into view, and a <Mark data-testid="scroll-mark-plain">plain one</Mark>.
+      </Text>
+      <Text>
+        <Mark success filled scrollHighlight data-testid="scroll-mark-success">success fill</Mark>{' '}
+        <Mark success filled data-testid="scroll-mark-success-plain">success fill</Mark>
+      </Text>
+      <div dir="rtl">
+        <Text><Mark scrollHighlight data-testid="scroll-mark-rtl">from the right</Mark></Text>
+      </div>
+      <Progress scrollProgress aria-label="Reading progress" data-testid="scroll-progress" />
+      <div dir="rtl"><Progress scrollProgress success data-testid="scroll-progress-rtl" /></div>
+      <Row sticky primary scrollShadow data-testid="scroll-shadow-row"><Text>Sticky header</Text></Row>
+      <Row primary data-testid="scroll-shadow-row-plain"><Text>Plain header</Text></Row>
+      <Card shadow scrollShadow data-testid="scroll-shadow-card"><Text>Card with its own shadow</Text></Card>
+      <Card shadow data-testid="scroll-shadow-card-plain"><Text>Card with its own shadow</Text></Card>
+      <Col scrollFade overflowYAuto tabIndex={0} role="region" aria-label="Fading list" data-testid="scroll-fade-col" style={{ height: 160 }}>
+        {SCROLL_LINES.map(line => <Text key={line}>{line}</Text>)}
+      </Col>
+      <Col scrollFade overflowYAuto data-testid="scroll-fade-short" style={{ height: 160 }}>
+        <Text>Short content that does not scroll</Text>
+      </Col>
+      <Card scrollFade shadow overflowYAuto tabIndex={0} role="region" aria-label="Fading card" data-testid="scroll-fade-card" style={{ height: 160 }}>
+        {SCROLL_LINES.map(line => <Text key={line}>{line}</Text>)}
+      </Card>
+      <Row scrollFade overflowXAuto tabIndex={0} role="region" aria-label="Fading row" data-testid="scroll-fade-row" style={{ width: 320 }}>
+        {SCROLL_LINES.map(line => <Chip key={line} noShrink>{line}</Chip>)}
+      </Row>
+      <div dir="rtl">
+        <Row scrollFade overflowXAuto tabIndex={0} role="region" aria-label="Fading row, right to left" data-testid="scroll-fade-row-rtl" style={{ width: 320 }}>
+          {SCROLL_LINES.map(line => <Chip key={line} noShrink>{line}</Chip>)}
+        </Row>
+      </div>
+      <Menu trigger={<Button data-testid="scroll-fade-menu-trigger">Long menu</Button>}>
+        {SCROLL_LINES.map(line => <MenuItem key={line}>{line}</MenuItem>)}
+      </Menu>
     </section>
   );
 }
@@ -3475,7 +3871,11 @@ export function TestHarness() {
 
         <SegmentedControlFixtures />
 
+        <AnchorEffectsFixtures />
+
         <TextareaAutosizeFixtures />
+
+        <ColorAndFieldFixtures />
 
         <RadiusFixtures />
 
@@ -3485,6 +3885,10 @@ export function TestHarness() {
         <DefaultSizeFixtures />
 
         <TextRunFixtures />
+
+        <ScrollEffectsFixtures />
+        <AccordionFixtures />
+        <TopLayerFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

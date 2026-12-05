@@ -10,6 +10,148 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Changed
+
+- `Modal`, `Overlay` and `Popup` (with the `Menu` and `Tooltip` built on it): an open one sits in
+  the browser's top layer, as a manual popover. A sticky header or a widget with a higher
+  `z-index` no longer covers a menu or a dialog, and an ancestor with `overflow: hidden` or a
+  `transform` no longer clips a popup rendered in place (`portal={false}`). The order is the one the
+  `z-index` stacking gave: the latest opened on top, a popup opened from a dialog above it. Focus,
+  the inert background, Escape and outside clicks work as before. An element outside the top layer
+  now paints under an open overlay whatever its `z-index`, so the overlays a page marks with
+  `data-vane-overlay` or registers with `useOverlayRegistration()` (a toast region) are lifted into
+  the top layer above it while it is open, and put back after. A browser without the popover API
+  (before Chrome 114, Firefox 125 and Safari 17) stacks by `z-index` as before.
+- `Popup` (and the `Menu` and `Tooltip` built on it): a popup taller than the room on both sides
+  of its anchor takes the roomier side and scrolls inside itself, placed by the browser. Popup
+  measured the room beside a menu's trigger on every scroll and resize and wrote it to
+  `--popup-scroll-max-height`; four `@position-try` options in the stylesheet now do it, listed
+  after the plain flips, so a popup that fits on its own side or the other one goes there as
+  before. Every popup gets them, not only a menu, so a long popup no longer runs off the screen.
+  Popups centred beside their anchor (`placeLeft`, `placeRight`) get none, as before. The
+  `--popup-scroll-max-height` variable is gone.
+- `Popup` in browsers without CSS anchor positioning (before Safari 26 and Firefox 147): the
+  script that placed the popup there is a quarter of its size. It places the popup on open, on
+  scroll and resize and when the popup changes size: on the requested side, or the other one when
+  it does not fit and that one has more room, kept in the window and no taller than the room. It
+  no longer watches the whole page for layout changes that move the anchor without a scroll or a
+  resize, and a popup beside its anchor is not capped there.
+- `Textarea autosize`: the script that fitted the box to its text in browsers without
+  `field-sizing` (before Safari 26.2 and Firefox 152) is gone. There the box keeps its rows and
+  gets its resize handle back.
+- Card and Modal type scale: a `Title`, `Text`, `List` or `Blockquote` inside `Col`, `Stack`,
+  `Row` and `Grid` wrappers in a Card or Modal takes the panel sizes at any depth; the selector
+  chains that did it stopped at four wrappers. One `@scope` rule replaces them. A browser without
+  `@scope` (before Safari 26.4 and Firefox 146) shows these at the page sizes.
+- `SegmentedControl`: the selected surface slides to the segment picked next. The control draws it
+  once, placed on the selected segment with CSS anchor positioning, and the segment's own
+  background turns transparent; the colors, shadow and corners are the ones the segment painted,
+  for every variant, appearance and size and in the dark scheme. With reduced motion it moves at
+  once. A segment with its own appearance, size, variant or shape, or a disabled one, paints its
+  surface itself as before, and a skeleton control draws none. A browser without anchor
+  positioning (before Safari 26 and Firefox 147) keeps the look it had.
+- `Popup` (and the `Menu` and `Tooltip` built on it): the inline `anchor-name` a popup writes on its
+  anchor now starts with `var(--vane-anchor-name, --vane-anchor-none)`, so a name the stylesheet
+  gives the element (the `glide` pill's) stays while the popup is open. The inline value read
+  `--popup-1` before; it reads `var(--vane-anchor-name, --vane-anchor-none), --popup-1` now.
+- `Input`, `Textarea`, `Select`, `Checkbox`, `Radio` and `Switch`: a field the user has left
+  invalid (`:user-invalid`: a `required` field emptied, a value of the wrong `type`, or any
+  invalid field after a submit attempt) takes the danger border and ring of the `invalid` prop,
+  and a Select's chevron turns danger. These fields kept their normal look until the prop was set;
+  an untouched field still does. The stylesheet adds no `aria-invalid` and no error icon: pass
+  `invalid`, or an `error` to a `Field`, so assistive technology hears about the error.
+- `skeleton`: an empty text draws a bar of its own length, 8 to 16 characters
+  (`random(8ch, 16ch)`), so a column of placeholders reads as lines of text. Every bar was 12
+  characters. A bar keeps its length while the page lives, `--skeleton-text-width` still sets one
+  length for all, and a browser without `random()` (before Chrome 156, Firefox 161 and Safari 26.2)
+  keeps 12.
+
+### Added
+
+- `glide` on `Row` and `Col`: one pill for the `NavLink`s that are direct children. It slides to
+  the link under the pointer or keyboard focus and rests on the current one (`active`, or
+  `aria-selected="true"`), in the tint each link paints itself (hover, or the pressed tint of the
+  current link) and with its corners, also in the dark scheme and on a fill. The links' own tints
+  turn transparent; their text, rails, bars and focus rings stay above the pill. With no link to
+  rest on it fades out, and with reduced motion it moves at once. A disabled link does not take
+  it, and a skeleton container draws none. A browser without CSS anchor positioning (before
+  Safari 26 and Firefox 147) shows the links' own tints, as without `glide`.
+- `squircle`, a fourth shape for every component that takes `pill`, `sharp` or `rounded`. Where the
+  browser supports `corner-shape` (Chrome 139, Safari 27.3), the corners are squircles at 1.8 times
+  the `rounded` radius, so they read as round as `rounded` with a smoother curve; `--br-scale`
+  reaches them too. Elsewhere `squircle` looks exactly like `rounded`. The Switch thumb, the
+  selected surface of a SegmentedControl, the `glide` pill, the list of a Select and an Img on the
+  edge of a Card of parts take the squircle corners of their component. `rounded` comes before
+  `squircle` in the canonical order, so `<Button rounded squircle>` stays `rounded` (with the dev
+  warning).
+- `Mark`: `scrollHighlight` sweeps the highlight in from the start of the line as the mark
+  scrolls into view, in the mark's own color, and the highlight is complete once the mark passes
+  the middle of the viewport. It is a CSS scroll-driven animation (Chrome 115, Safari 26,
+  Firefox 159) and sweeps from the right under `dir="rtl"`. A browser without scroll-driven
+  animations, or a reader who asks for reduced motion, sees the full highlight, as without the
+  prop.
+- `Progress`: `scrollProgress` makes the bar a reading indicator. Its fill follows the page's
+  scroll position, empty at the top and full at the bottom (from the right under `dir="rtl"`), and
+  it needs no `value`. The bar is decoration: it renders `aria-hidden="true"` with no
+  `progressbar` role or value, since the page's scrollbar already tells the position. A browser
+  without scroll-driven animations does not show the bar at all.
+- `Section`, `Container`, `Row`, `Col`, `Stack` and `Card`: `scrollShadow` fades a drop shadow in
+  over the first 32px of page scroll, so a sticky header lifts off the content under it. At the
+  top of the page the component keeps its own box-shadow, and the scroll shadow is added after it.
+  `--scroll-shadow` sets the shadow, the md layout shadow by default. A browser without
+  scroll-driven animations draws no scroll shadow.
+- `Col`, `Stack`, `Row`, `Card`, `ModalBody` and `Popup`: `scrollFade` fades the edges of a scroll
+  box where more content is scrolled away: the end at the top, both edges in between, the start
+  at the end, over `--scroll-fade-size` (1.5rem). A `Row` fades along the inline axis, from the
+  inline start in RTL too, and a Popup fades its inner scroll box. The box needs a height and
+  overflow, and one that does not overflow does not fade. The border, a box-shadow and a focus
+  outline stay; the surface fades with the content. `Menu` dropdowns fade by default
+  (`menu.popup` theme default). A browser without scroll-driven animations shows no fade.
+- Seed colours: `--seed-accent`, `--seed-success`, `--seed-danger`, `--seed-warning` and
+  `--seed-info` derive the whole palette of their appearance, in light and dark, from one colour.
+  Set one on `:root`, on a wrapper or on a component. The filled background is the seed, and the
+  text, the tints with their hover and pressed steps, the border and the focus ring are built from
+  it in OKLCH, so text keeps its contrast on the page and on the tints, and the dark tints sit
+  above a Card's raised surface. Filled text is white or black by `contrast-color()`, or by a
+  luminance check in browsers without it, and the filled hover and pressed shades keep that text
+  at 4.5:1. The invalid cue of a field follows `--seed-danger` and the NavLink indicator
+  `--seed-accent`. `primary`, `secondary` and `tertiary` are the neutral grays and take no seed.
+  Without a seed, or in a browser without relative colour syntax, every colour is the token it was.
+- `Input` and `Select`: `autosize`, which `Textarea` already took. An autosize `Input` grows and
+  shrinks with its text (`field-sizing: content`), from 4 characters inside its padding, or its
+  placeholder, up to the width of its container; an autosize `Select` is as wide as its selected
+  option. The wrapper of a field with a section or the error icon, and the Select's wrapper, fit
+  the field, so the sections and the chevron stay at its edges. A width class in `className` still
+  wins, a responsive width (`mobileWFull`) applies below its breakpoint, and `Field` passes
+  `autosize` to the text field or Select it renders. A browser without `field-sizing` (before
+  Safari 26.2 and Firefox 152) keeps the field at full width.
+- `Accordion` and `AccordionItem`: a Card split into rows, built on the native `<details>`
+  element, so the browser owns the open state, Enter and Space on the focused row, and
+  find-in-page (which opens the item it finds). By default one item is open at a time: the items
+  share one `name` (generated, or the `name` prop), which the browser enforces. `multiple` lets
+  several stay open. An item takes `title` (the summary, with a chevron at the end that turns
+  when it opens), `defaultOpen`, a controlled `open` with `onOpenChange(open)`, and `disabled`
+  (the row is out of the tab order and ignores clicks, the item stays closed). The Accordion
+  takes the size, appearance, variant and shape props: `outline` (default) draws a border and
+  corners around the group with 1px dividers between items, `ghost` keeps only the dividers, and
+  `filled` tints the group. The size scales the row inset, text, gap and corners; a primary
+  Accordion is a raised surface in the dark scheme, like a Card. `skeleton` works as on other
+  components. Theme nodes: `accordion.main`, `accordion.item`, `accordion.summary`,
+  `accordion.content` and `accordion.chevron`; the chevron icon can be replaced through
+  `themeOverride`. Opening animates the height (`::details-content` with `interpolate-size`,
+  Chrome 131 and later, Safari 26 and later); a browser without them, and a reader who prefers
+  reduced motion, sees the item open at once. Also at `@vaneui/ui/accordion`.
+
+### Fixed
+
+- A `Menu`, `Tooltip` or `PopupTrigger` popup closed by a press outside on something that takes no
+  focus (text, a plain box) sent focus back to its trigger and scrolled the page to it, so a Tooltip
+  left open further up the page pulled the view back there. Focus still goes back to the trigger,
+  without moving the page.
+- In Safari 26.4, a `Popup`, `Menu` or `Tooltip` whose trigger sits inside a fixed box (a `Modal`, a
+  fixed header) showed one page-scroll offset away from the trigger on a scrolled page, often off
+  the screen. When a popup lands there, it is placed by script from then on.
+
 ## 1.8.5
 
 `2026-12-03`

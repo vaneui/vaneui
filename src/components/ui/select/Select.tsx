@@ -41,6 +41,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 
     // The dropdown is a pseudo-element, so it cannot take the shape prop's class; publish the
     // resolved shape as an attribute the picker rules can read.
+    // an autosize field takes its wrapper with it, so the chevron stays at the end of the field
+    const autosize = pickFirstTruthyKeyByCategory(
+      props as unknown as Record<string, unknown>,
+      selectTheme.defaults as unknown as Record<string, unknown>,
+      'autosize'
+    ) === 'autosize';
+
     const fieldShape = pickFirstTruthyKeyByCategory(
       props as unknown as Record<string, unknown>,
       selectTheme.defaults as unknown as Record<string, unknown>,
@@ -103,6 +110,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       mobileShow, tabletShow, desktopShow,
       noShrink, // the wrapper is the flex item, so shrink belongs on it
       disabled, // dims the chevron with the field; the field also keeps the native attribute
+      ...(autosize ? { autosize: true } : {}),
     };
 
     // the chevron always shows, so the field is always wrapped and the icon overlays its end edge

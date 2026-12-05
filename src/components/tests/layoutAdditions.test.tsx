@@ -62,23 +62,23 @@ describe('NavLink indicator', () => {
   it('indicatorStart draws a start rail with an accent mark when active or selected', () => {
     const el = renderEl(<NavLink href="#" indicatorStart>Docs</NavLink>);
     expect(el.className).toContain('inset-shadow-[calc(var(--indicator-dir,1)*1px)_0_var(--divider-color)]');
-    expect(el.className).toContain('data-active:inset-shadow-[calc(var(--indicator-dir,1)*2px)_0_var(--color-focus-accent)]');
-    expect(el.className).toContain('aria-selected:inset-shadow-[calc(var(--indicator-dir,1)*2px)_0_var(--color-focus-accent)]');
+    expect(el.className).toContain('data-active:inset-shadow-[calc(var(--indicator-dir,1)*2px)_0_var(--vane-accent-mark)]');
+    expect(el.className).toContain('aria-selected:inset-shadow-[calc(var(--indicator-dir,1)*2px)_0_var(--vane-accent-mark)]');
   });
 
   it('indicatorBottom draws a bottom bar while active', () => {
     const el = renderEl(<NavLink href="#" indicatorBottom active>Docs</NavLink>);
     expect(el).toHaveAttribute('data-active');
-    expect(el.className).toContain('data-active:inset-shadow-[0_-1px_var(--color-focus-accent)]');
-    expect(el.className).toContain('data-active:shadow-[0_1px_var(--color-focus-accent)]');
+    expect(el.className).toContain('data-active:inset-shadow-[0_-1px_var(--vane-accent-mark)]');
+    expect(el.className).toContain('data-active:shadow-[0_1px_var(--vane-accent-mark)]');
     expect(el.className).not.toContain('--divider-color');
   });
 
   it('indicatorBottom also draws the bar for a selected tab (aria-selected), like indicatorStart', () => {
     const el = renderEl(<NavLink role="tab" aria-selected="true" indicatorBottom>Docs</NavLink>);
     expect(el).not.toHaveAttribute('data-active');
-    expect(el.className).toContain('aria-selected:inset-shadow-[0_-1px_var(--color-focus-accent)]');
-    expect(el.className).toContain('aria-selected:shadow-[0_1px_var(--color-focus-accent)]');
+    expect(el.className).toContain('aria-selected:inset-shadow-[0_-1px_var(--vane-accent-mark)]');
+    expect(el.className).toContain('aria-selected:shadow-[0_1px_var(--vane-accent-mark)]');
   });
 
   it('the two indicators are exclusive: indicatorStart wins, with a warning', () => {

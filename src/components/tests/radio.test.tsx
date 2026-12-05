@@ -119,7 +119,7 @@ describe('Radio Component Tests', () => {
       const input = container.querySelector('input[type="radio"]');
       expect(input).toHaveAttribute('aria-invalid', 'true');
       expect(input).toHaveAttribute('data-status', 'error');
-      expect(input).toHaveClass('border-(--color-text-danger)');
+      expect(input).toHaveClass('border-(--vane-danger-ink)');
     });
 
     it('should keep validity state off the wrapper', () => {

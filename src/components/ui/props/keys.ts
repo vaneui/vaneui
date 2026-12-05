@@ -48,6 +48,12 @@ import {
   DOT,
   STRIPED,
   HOVERABLE,
+  SCROLL_HIGHLIGHT,
+  SCROLL_PROGRESS,
+  SCROLL_SHADOW,
+  SCROLL_FADE,
+  GLIDE,
+  MULTIPLE,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -97,6 +103,12 @@ export {
   DOT,
   STRIPED,
   HOVERABLE,
+  SCROLL_HIGHLIGHT,
+  SCROLL_PROGRESS,
+  SCROLL_SHADOW,
+  SCROLL_FADE,
+  GLIDE,
+  MULTIPLE,
 };
 
 // Import component-specific categories from their folders
@@ -108,6 +120,7 @@ import {
   CONTAINER_CATEGORIES,
   GRID_CATEGORIES,
   ICON_CATEGORIES,
+  MARK_CATEGORIES,
   ROW_CATEGORIES,
   STACK_CATEGORIES,
 } from './categoryBuilders';
@@ -145,6 +158,7 @@ import { AVATAR_GROUP_CATEGORIES } from '../avatar/AvatarGroupCategories';
 import { SKELETON_CATEGORIES } from '../skeleton/SkeletonCategories';
 import { BREADCRUMB_CATEGORIES } from '../breadcrumb/BreadcrumbCategories';
 import { SEGMENTED_CONTROL_CATEGORIES } from '../segmentedControl/SegmentedControlCategories';
+import { ACCORDION_CATEGORIES } from '../accordion/AccordionCategories';
 
 // Re-export for backward compatibility
 export { BADGE_CATEGORIES };
@@ -152,6 +166,7 @@ export { BUTTON_CATEGORIES };
 export { CARD_CATEGORIES };
 export { CHIP_CATEGORIES };
 export { CODE_CATEGORIES };
+export { MARK_CATEGORIES };
 export { COL_CATEGORIES };
 export { FIELD_CATEGORIES };
 export { ALERT_CATEGORIES };
@@ -183,7 +198,7 @@ export { TYPOGRAPHY_CATEGORIES, LIST_CATEGORIES };
 export { MENU_ITEM_CATEGORIES };
 export { NAV_LINK_CATEGORIES };
 export { TABLE_CATEGORIES };
-export { AVATAR_CATEGORIES, AVATAR_GROUP_CATEGORIES, BREADCRUMB_CATEGORIES, SEGMENTED_CONTROL_CATEGORIES };
+export { AVATAR_CATEGORIES, AVATAR_GROUP_CATEGORIES, BREADCRUMB_CATEGORIES, SEGMENTED_CONTROL_CATEGORIES, ACCORDION_CATEGORIES };
 
 /** Blur effect property for backdrop blur */
 export const BLUR = ['blur'] as const;
@@ -260,6 +275,12 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...DOT,
   ...STRIPED,
   ...HOVERABLE,
+  ...SCROLL_HIGHLIGHT,
+  ...SCROLL_PROGRESS,
+  ...SCROLL_SHADOW,
+  ...SCROLL_FADE,
+  ...GLIDE,
+  ...MULTIPLE,
 ] as const;
 
 /**
@@ -331,8 +352,8 @@ export const ComponentKeys = {
   shadow: ['shadow', 'shadowXs', 'shadowSm', 'shadowMd', 'shadowLg', 'shadowXl', 'noShadow'] as const,
   /** Focus-visible outline visibility: focusVisible (show) or noFocusVisible (hide) */
   focusVisible: ['focusVisible', 'noFocusVisible'] as const,
-  /** Border radius shape: pill (fully rounded), sharp (no radius), rounded (medium radius) */
-  shape: ['pill', 'sharp', 'rounded'] as const,
+  /** Border radius shape: pill (fully rounded), sharp (no radius), rounded (medium radius), squircle (smooth corners where supported, else rounded) */
+  shape: ['pill', 'sharp', 'rounded', 'squircle'] as const,
   /** Size scale from extra-small to extra-large */
   size: ['xs', 'sm', 'md', 'lg', 'xl'] as const,
   /** Text alignment: left, center, right, justify (physical), start, end (direction-aware, flip under RTL) */
@@ -407,7 +428,7 @@ export const ComponentKeys = {
   indicator: ['indicatorStart', 'indicatorBottom'] as const,
   /** Textarea resize handle: vertical (default), horizontal, both, or none */
   resize: ['resizeY', 'resizeX', 'resize', 'resizeNone'] as const,
-  /** Textarea grows and shrinks with its content (field-sizing: content) */
+  /** Field sized from its content (field-sizing: content): a Textarea in height, an Input or Select in width */
   autosize: ['autosize'] as const,
   /** Fixed aspect ratio: square (1/1), video (16/9), or auto (the content's own) */
   aspect: ['aspectSquare', 'aspectVideo', 'aspectAuto'] as const,
@@ -419,9 +440,22 @@ export const ComponentKeys = {
   striped: ['striped'] as const,
   /** Table body row under the pointer takes a hover background */
   hoverable: ['hoverable'] as const,
+  /** Row and Col: one pill slides to the NavLink under the pointer or keyboard focus and rests on
+   *  the current one (CSS anchor positioning; without it the links keep their own tints) */
+  glide: ['glide'] as const,
+  /** Accordion: several items can be open at once (without it opening one closes the others) */
+  multiple: ['multiple'] as const,
   /** Loading placeholder: the component keeps its size and shape, its content is hidden, and
    *  every component inside a skeleton container becomes a placeholder too */
   skeleton: ['skeleton'] as const,
+  /** Mark highlight sweeps in from the inline start as the mark scrolls into view */
+  scrollHighlight: ['scrollHighlight'] as const,
+  /** Progress fill follows the page's scroll position (decorative: hidden from assistive tech) */
+  scrollProgress: ['scrollProgress'] as const,
+  /** A drop shadow fades in once the page scrolls, for a sticky header */
+  scrollShadow: ['scrollShadow'] as const,
+  /** The edges of a scroll box fade out where more content is scrolled away */
+  scrollFade: ['scrollFade'] as const,
 } as const;
 
 /** All border side keys (excluding noBorder since it doesn't have a CSS class) */
@@ -535,7 +569,7 @@ export type StrongBorderKey = typeof ComponentKeys.strongBorder[number];
 export type IndicatorKey = typeof ComponentKeys.indicator[number];
 /** Textarea resize keys */
 export type ResizeKey = typeof ComponentKeys.resize[number];
-/** Textarea autosize key */
+/** Autosize key (Textarea, Input, Select) */
 export type AutosizeKey = typeof ComponentKeys.autosize[number];
 /** Aspect ratio keys */
 export type AspectKey = typeof ComponentKeys.aspect[number];
@@ -547,8 +581,20 @@ export type DotKey = typeof ComponentKeys.dot[number];
 export type StripedKey = typeof ComponentKeys.striped[number];
 /** Table hoverable key */
 export type HoverableKey = typeof ComponentKeys.hoverable[number];
+/** Row and Col glide key */
+export type GlideKey = typeof ComponentKeys.glide[number];
+/** Accordion multiple key */
+export type MultipleKey = typeof ComponentKeys.multiple[number];
 /** Loading placeholder key */
 export type SkeletonKey = typeof ComponentKeys.skeleton[number];
+/** Mark scroll highlight key */
+export type ScrollHighlightKey = typeof ComponentKeys.scrollHighlight[number];
+/** Progress scroll indicator key */
+export type ScrollProgressKey = typeof ComponentKeys.scrollProgress[number];
+/** Scroll shadow key */
+export type ScrollShadowKey = typeof ComponentKeys.scrollShadow[number];
+/** Scroll fade key */
+export type ScrollFadeKey = typeof ComponentKeys.scrollFade[number];
 /** Gap keys */
 export type GapKey = typeof ComponentKeys.gap[number];
 /** Drop shadow keys */
@@ -615,7 +661,7 @@ export type CategoryProps = {
 
 /** All available component names in the library */
 export const COMPONENT = ['button', 'iconButton', 'badge', 'chip', 'code', 'kbd', 'mark', 'icon', 'card', 'field', 'alert', 'spinner', 'progress', 'divider', 'container', 'row', 'col', 'stack', 'section',
-  'grid2', 'grid3', 'grid4', 'grid5', 'grid6', 'pageTitle', 'sectionTitle', 'title', 'text', 'blockquote', 'blockquoteCite', 'link', 'list', 'listItem', 'checkbox', 'label', 'img', 'input', 'inputErrorIcon', 'inputWrapper', 'inputSection', 'textarea', 'select', 'selectChevron', 'selectWrapper', 'switch', 'radio', 'radioGroup', 'overlay', 'modal', 'popup', 'tooltip', 'menu', 'navLink', 'table', 'avatar', 'avatarGroup', 'skeleton', 'breadcrumb', 'segmentedControl'] as const;
+  'grid2', 'grid3', 'grid4', 'grid5', 'grid6', 'pageTitle', 'sectionTitle', 'title', 'text', 'blockquote', 'blockquoteCite', 'link', 'list', 'listItem', 'checkbox', 'label', 'img', 'input', 'inputErrorIcon', 'inputWrapper', 'inputSection', 'textarea', 'select', 'selectChevron', 'selectWrapper', 'switch', 'radio', 'radioGroup', 'overlay', 'modal', 'popup', 'tooltip', 'menu', 'navLink', 'table', 'avatar', 'avatarGroup', 'skeleton', 'breadcrumb', 'segmentedControl', 'accordion'] as const;
 /** Type for component name keys */
 export type ComponentKey = typeof COMPONENT[number];
 
@@ -629,7 +675,7 @@ export const ComponentCategories: Record<ComponentKey, readonly string[]> = {
   chip: CHIP_CATEGORIES,
   code: CODE_CATEGORIES,
   kbd: CODE_CATEGORIES,
-  mark: CODE_CATEGORIES,
+  mark: MARK_CATEGORIES,
   icon: ICON_CATEGORIES,
   col: COL_CATEGORIES,
   container: CONTAINER_CATEGORIES,
@@ -680,4 +726,5 @@ export const ComponentCategories: Record<ComponentKey, readonly string[]> = {
   skeleton: SKELETON_CATEGORIES,
   breadcrumb: BREADCRUMB_CATEGORIES,
   segmentedControl: SEGMENTED_CONTROL_CATEGORIES,
+  accordion: ACCORDION_CATEGORIES,
 }

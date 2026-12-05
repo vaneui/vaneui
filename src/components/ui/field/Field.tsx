@@ -45,14 +45,16 @@ const CONTROL_ONLY_KEYS = new Set([
 ]);
 
 // Props only some rendered controls take: sections on Input and Select (end only on Input,
-// where the chevron does not hold it), the resize handle and autosize on Textarea.
+// where the chevron does not hold it), autosize on Input, Textarea and Select, the resize handle
+// on Textarea.
 const TEXT_CONTROL = new Set<string>(['textInput']);
 const SECTION_CONTROLS = new Set<string>(['textInput', 'select']);
 const TEXTAREA_CONTROL = new Set<string>(['textarea']);
+const AUTOSIZE_CONTROLS = new Set<string>(['textInput', 'textarea', 'select']);
 const CONTROL_SPECIFIC_KEYS: Record<string, Set<string> | undefined> = {
   startSection: SECTION_CONTROLS,
   endSection: TEXT_CONTROL,
-  autosize: TEXTAREA_CONTROL,
+  autosize: AUTOSIZE_CONTROLS,
   resizeY: TEXTAREA_CONTROL,
   resizeX: TEXTAREA_CONTROL,
   resize: TEXTAREA_CONTROL,

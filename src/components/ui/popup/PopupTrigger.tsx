@@ -93,16 +93,17 @@ export function PopupTrigger({
   // popup opened from it). Focus that something else took on purpose stays: a
   // field the popup's action showed, or what a press outside landed on. For
   // hover/focus modes the suppress flag stops the returned focus from
-  // re-opening the popup.
+  // re-opening the popup. Focus that had dropped to the body (a press outside on
+  // something that takes no focus) goes back without scrolling, so the page does
+  // not jump to a trigger the user has scrolled away from.
   useEffect(() => {
     if (prevOpenRef.current && !open && anchorRef.current) {
       const active = document.activeElement;
       const popup = popupRef.current;
-      const focusLostOrInPopup =
-        !active || active === document.body || (!!popup && isInOverlayFamily(active, popup));
-      if (focusLostOrInPopup) {
+      const focusLost = !active || active === document.body;
+      if (focusLost || (!!popup && isInOverlayFamily(active, popup))) {
         if (!useClick) suppressOpenRef.current = true;
-        anchorRef.current.focus();
+        anchorRef.current.focus(focusLost ? { preventScroll: true } : undefined);
       }
     }
     prevOpenRef.current = open;

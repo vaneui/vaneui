@@ -106,3 +106,15 @@ export function isVisibleColor(color: string): boolean {
   if (rgbaMatch && parseFloat(rgbaMatch[1]) === 0) return false;
   return true;
 }
+
+/** The selected surface of a SegmentedControl segment (its `<label>`): with anchor positioning the
+ *  control draws it as its sliding ::before on the segment that is its anchor, and the segment's own
+ *  background is transparent; otherwise (no support, or a segment the indicator does not draw) the
+ *  segment paints it itself. Returns the colors and corners of whichever draws it. */
+export async function getSegmentSurface(segment: Locator): Promise<{ bg: string; shadow: string; radius: string; indicator: boolean }> {
+  return segment.evaluate(el => {
+    const indicator = getComputedStyle(el).getPropertyValue('anchor-name').trim() === '--vane-segment';
+    const style = indicator ? getComputedStyle(el.parentElement!, '::before') : getComputedStyle(el);
+    return { bg: style.backgroundColor, shadow: style.boxShadow, radius: style.borderTopLeftRadius, indicator };
+  });
+}

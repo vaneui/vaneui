@@ -5,7 +5,10 @@ import { render, act } from '@testing-library/react';
 import { addAnchorName } from '../utils/anchorName';
 import { Popup, ThemeProvider, defaultTheme } from '../../index';
 
-const anchorNames = (el: HTMLElement) => el.style.getPropertyValue('anchor-name');
+// The inline list starts with the name the stylesheet gives the element (see anchorName.ts)
+const STYLESHEET_NAME = 'var(--vane-anchor-name, --vane-anchor-none)';
+const inlineValue = (el: HTMLElement) => el.style.getPropertyValue('anchor-name');
+const anchorNames = (el: HTMLElement) => inlineValue(el).replace(`${STYLESHEET_NAME}, `, '');
 
 describe('addAnchorName', () => {
   let anchor: HTMLButtonElement;
@@ -56,6 +59,17 @@ describe('addAnchorName', () => {
     addAnchorName(anchor, '--a');
     addAnchorName(anchor, '--a');
     expect(anchorNames(anchor)).toBe('--a');
+  });
+
+  it('should start the list with the name the stylesheet gives the element, once', () => {
+    const removeA = addAnchorName(anchor, '--a');
+    expect(inlineValue(anchor)).toBe(`${STYLESHEET_NAME}, --a`);
+    const removeB = addAnchorName(anchor, '--b');
+    expect(inlineValue(anchor)).toBe(`${STYLESHEET_NAME}, --a, --b`);
+    removeA();
+    expect(inlineValue(anchor)).toBe(`${STYLESHEET_NAME}, --b`);
+    removeB();
+    expect(inlineValue(anchor)).toBe('');
   });
 
   it('should tolerate a cleanup that runs twice', () => {

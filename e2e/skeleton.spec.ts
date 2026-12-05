@@ -204,12 +204,19 @@ test.describe('skeleton on components with no text yet', () => {
     return width;
   });
 
-  test('an empty text draws one bar of 12 characters, one line tall', async ({ page }) => {
+  test('an empty text draws one bar of 8 to 16 characters (12 without random()), one line tall', async ({ page }) => {
+    const random = await page.evaluate(() => CSS.supports('inline-size', 'random(8ch, 16ch)'));
     for (const id of ['title', 'text']) {
       const empty = page.getByTestId(`skeleton-empty-${id}`);
       const full = page.getByTestId(`skeleton-full-${id}`);
       expect(await pseudo(empty, '::before', 'content')).toBe('""');
-      expect(parseFloat(await pseudo(empty, '::before', 'width'))).toBeCloseTo(12 * await ch(empty), 0);
+      const width = parseFloat(await pseudo(empty, '::before', 'width')) / await ch(empty);
+      if (random) {
+        expect(width).toBeGreaterThanOrEqual(7.99);
+        expect(width).toBeLessThanOrEqual(16.01);
+      } else {
+        expect(width).toBeCloseTo(12, 1);
+      }
       expect((await box(empty)).height).toBeCloseTo((await box(full)).height, 1);
       // a band of the same fill as the bars over real text
       expect(await pseudo(empty, '::before', 'background-image')).toContain(await decorationColor(full));
@@ -219,6 +226,56 @@ test.describe('skeleton on components with no text yet', () => {
   test('--skeleton-text-width sets the length of that bar', async ({ page }) => {
     const short = page.getByTestId('skeleton-empty-short');
     expect(parseFloat(await pseudo(short, '::before', 'width'))).toBeCloseTo(5 * await ch(short), 0);
+  });
+
+  test('with random(), each empty text draws its own length and keeps it', async ({ page }) => {
+    test.skip(!(await page.evaluate(() => CSS.supports('inline-size', 'random(8ch, 16ch)'))), 'needs random()');
+    const read = () => page.evaluate(() => {
+      const ids = Array.from({ length: 8 }, (_, i) => `skeleton-random-${i}`).concat('skeleton-random-own');
+      const els = ids.map(id => document.querySelector(`[data-testid="${id}"]`) as HTMLElement);
+      // the width of one ch in the bars' font: all nine share it
+      const probe = document.createElement('span');
+      probe.textContent = '0'.repeat(100);
+      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+      els[0].parentElement!.appendChild(probe);
+      probe.style.font = getComputedStyle(els[0]).font;
+      const ch = probe.getBoundingClientRect().width / 100;
+      probe.remove();
+      return els.map(el => parseFloat(getComputedStyle(el, '::before').width) / ch);
+    });
+    const widths = await read();
+    const own = widths.pop()!;
+    for (const w of widths) {
+      expect(w).toBeGreaterThanOrEqual(7.99);
+      expect(w).toBeLessThanOrEqual(16.01);
+    }
+    expect(new Set(widths.map(w => w.toFixed(2))).size).toBeGreaterThan(2);
+    // a consumer's --skeleton-text-width wins over random()
+    expect(own).toBeCloseTo(5, 1);
+    // the same lengths on the next style pass: a bar does not jump
+    await page.evaluate(() => document.body.classList.toggle('skeleton-random-reflow'));
+    expect((await read()).slice(0, -1)).toEqual(widths);
+  });
+
+  test('without random() the bar keeps its 12 characters', async ({ page }) => {
+    // the length the stylesheet gives outside the @supports (random()) block
+    const lengths = await page.evaluate(() => {
+      const out: { inSupports: boolean; value: string }[] = [];
+      const walk = (rules: CSSRuleList, inSupports: boolean) => {
+        for (const rule of Array.from(rules)) {
+          const supports = inSupports || (rule instanceof CSSSupportsRule && rule.conditionText.includes('random('));
+          if ('cssRules' in rule && (rule as CSSGroupingRule).cssRules) walk((rule as CSSGroupingRule).cssRules, supports);
+          if (rule instanceof CSSStyleRule && rule.selectorText.includes(':empty::before')) {
+            const value = rule.style.getPropertyValue('inline-size');
+            if (value) out.push({ inSupports, value });
+          }
+        }
+      };
+      for (const sheet of Array.from(document.styleSheets)) walk(sheet.cssRules, false);
+      return out;
+    });
+    expect(lengths.filter(l => !l.inSupports).map(l => l.value.replace(/\s/g, ''))).toEqual(['var(--skeleton-text-width,12ch)']);
+    expect(lengths.filter(l => l.inSupports).map(l => l.value.replace(/\s/g, ''))).toEqual(['var(--skeleton-text-width,random(8ch,16ch))']);
   });
 
   test('an empty box keeps the height of a labelled one and takes the room of a short label', async ({ page }) => {

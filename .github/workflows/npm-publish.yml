@@ -26,7 +26,8 @@ jobs:
   # The matrix is a single value so the image tag and the version guard cannot drift.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The full suite on all four projects ran 29 minutes in Dec 2026 and keeps growing.
+    timeout-minutes: 45
     strategy:
       matrix:
         playwright: ['1.60.0']

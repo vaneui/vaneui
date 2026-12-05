@@ -12,7 +12,7 @@ import { defaultBadgeTheme } from "../ui/badge/defaultBadgeTheme";
 import { defaultChipTheme } from "../ui/chip/defaultChipTheme";
 import { defaultCodeTheme } from "../ui/code/defaultCodeTheme";
 import { defaultKbdTheme } from "../ui/kbd";
-import { defaultMarkTheme } from "../ui/mark";
+import { defaultMarkTheme, MARK_CATEGORIES } from "../ui/mark";
 import { defaultTextTheme, defaultTitleTheme, defaultPageTitleTheme, defaultSectionTitleTheme, defaultBlockquoteTheme, defaultBlockquoteCiteTheme, defaultLinkTheme, defaultListTheme, defaultListItemTheme, LIST_CATEGORIES, LIST_ITEM_CATEGORIES, BLOCKQUOTE_CATEGORIES } from "../ui/typography";
 import { defaultGrid2Theme } from "../ui/grid/defaultGrid2Theme";
 import { defaultGrid3Theme } from "../ui/grid/defaultGrid3Theme";
@@ -43,6 +43,10 @@ import {
   defaultBreadcrumbTheme, defaultBreadcrumbListTheme, defaultBreadcrumbItemTheme, defaultBreadcrumbSeparatorTheme,
   BREADCRUMB_CATEGORIES, BREADCRUMB_LIST_CATEGORIES, BREADCRUMB_ITEM_CATEGORIES, BREADCRUMB_SEPARATOR_CATEGORIES,
 } from "../ui/breadcrumb";
+import {
+  defaultAccordionTheme, defaultAccordionItemTheme, defaultAccordionSummaryTheme, defaultAccordionContentTheme, defaultAccordionChevronTheme,
+  ACCORDION_CATEGORIES, ACCORDION_ITEM_CATEGORIES, ACCORDION_SUMMARY_CATEGORIES, ACCORDION_CONTENT_CATEGORIES, ACCORDION_CHEVRON_CATEGORIES,
+} from "../ui/accordion";
 import {
   defaultSegmentedControlTheme, defaultSegmentedControlItemTheme,
   SEGMENTED_CONTROL_CATEGORIES, SEGMENTED_CONTROL_ITEM_CATEGORIES,
@@ -485,11 +489,19 @@ describe("Component theme coverage tests", () => {
       categories: CODE_CATEGORIES,
       themes: [
         { name: "defaultCodeTheme", theme: defaultCodeTheme },
-        { name: "defaultKbdTheme", theme: defaultKbdTheme },
-        { name: "defaultMarkTheme", theme: defaultMarkTheme }
+        { name: "defaultKbdTheme", theme: defaultKbdTheme }
       ]
     };
     createThemeTests(codeConfig);
+
+    const markConfig: ComponentTestConfig = {
+      propsType: "MarkProps",
+      categories: MARK_CATEGORIES,
+      themes: [
+        { name: "defaultMarkTheme", theme: defaultMarkTheme }
+      ]
+    };
+    createThemeTests(markConfig);
 
     const inputConfig: ComponentTestConfig = {
       propsType: "InputProps",
@@ -548,6 +560,43 @@ describe("Component theme coverage tests", () => {
       ]
     };
     createThemeTests(skeletonConfig);
+
+    // Accordion reads `multiple` itself (it decides whether its items share a `name`); the mapper
+    // only adds a marker class. The items and parts take their size from the Accordion by context.
+    const accordionConfig: ComponentTestConfig = {
+      propsType: "AccordionProps",
+      categories: ACCORDION_CATEGORIES,
+      themes: [{ name: "defaultAccordionTheme", theme: defaultAccordionTheme }],
+    };
+    createThemeTests(accordionConfig);
+
+    const accordionItemConfig: ComponentTestConfig = {
+      propsType: "AccordionItemProps",
+      categories: ACCORDION_ITEM_CATEGORIES,
+      themes: [{ name: "defaultAccordionItemTheme", theme: defaultAccordionItemTheme }],
+    };
+    createThemeTests(accordionItemConfig);
+
+    const accordionSummaryConfig: ComponentTestConfig = {
+      propsType: "AccordionSummaryProps",
+      categories: ACCORDION_SUMMARY_CATEGORIES,
+      themes: [{ name: "defaultAccordionSummaryTheme", theme: defaultAccordionSummaryTheme }],
+    };
+    createThemeTests(accordionSummaryConfig);
+
+    const accordionContentConfig: ComponentTestConfig = {
+      propsType: "AccordionContentProps",
+      categories: ACCORDION_CONTENT_CATEGORIES,
+      themes: [{ name: "defaultAccordionContentTheme", theme: defaultAccordionContentTheme }],
+    };
+    createThemeTests(accordionContentConfig);
+
+    const accordionChevronConfig: ComponentTestConfig = {
+      propsType: "AccordionChevronProps",
+      categories: ACCORDION_CHEVRON_CATEGORIES,
+      themes: [{ name: "defaultAccordionChevronTheme", theme: defaultAccordionChevronTheme }],
+    };
+    createThemeTests(accordionChevronConfig);
 
     const breadcrumbConfig: ComponentTestConfig = {
       propsType: "BreadcrumbProps",
@@ -1245,6 +1294,7 @@ describe("Component theme coverage tests", () => {
       defaultAvatarTheme, defaultAvatarGroupTheme, defaultSkeletonTheme,
       defaultBreadcrumbTheme, defaultBreadcrumbListTheme, defaultBreadcrumbItemTheme, defaultBreadcrumbSeparatorTheme,
       defaultSegmentedControlTheme, defaultSegmentedControlItemTheme,
+      defaultAccordionTheme, defaultAccordionItemTheme, defaultAccordionSummaryTheme, defaultAccordionContentTheme, defaultAccordionChevronTheme,
       // withDefaults variants
       defaultMenuPopupTheme, defaultMenuDividerTheme,
       defaultFieldTheme, defaultFieldLabelTheme, defaultFieldControlRowTheme, defaultFieldDescriptionTheme, defaultFieldErrorTheme,

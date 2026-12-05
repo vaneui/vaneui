@@ -9,6 +9,7 @@ import { defaultInputErrorIconTheme } from "./defaultInputErrorIconTheme";
 import { defaultInputWrapperTheme } from "./defaultInputWrapperTheme";
 import { defaultInputSectionTheme } from "./defaultInputSectionTheme";
 import { hasSection, sectionKeysOf, splitWrapperProps, useSectionWidths, withSectionEstimates } from "./fieldSections";
+import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import type { InputWrapperProps } from "./InputWrapperProps";
 
 // The wrapper's state while the input is valid and has no section — a state key, not a visual
@@ -67,6 +68,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       inputTheme.defaults as unknown as Record<string, unknown>
     );
 
+    // an autosize field (own prop, Label size aside, or a theme default) takes its wrapper with it,
+    // so a wrapper that is a box (a section, the error icon) fits the field instead of the line
+    const autosize = pickFirstTruthyKeyByCategory(
+      props as unknown as Record<string, unknown>,
+      inputTheme.defaults as unknown as Record<string, unknown>,
+      'autosize'
+    ) === 'autosize';
+
     const { wrapperProps, fieldProps } = sectioned
       ? splitWrapperProps(props as unknown as Record<string, unknown>)
       : { wrapperProps: invalid ? {} : BOXLESS_WRAPPER, fieldProps: props };
@@ -81,6 +90,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         theme={wrapperTheme}
         {...wrapperProps}
         {...(sectioned ? { style: wrapperStyle } : {})}
+        {...(autosize ? { autosize: true } : {})}
         data-start-section={hasStart ? '' : undefined}
         data-end-section={hasEnd ? '' : undefined}
       >

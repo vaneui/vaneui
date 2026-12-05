@@ -6,6 +6,7 @@ export { Avatar, AvatarGroup, type AvatarProps, type AvatarGroupProps } from "./
 export { Skeleton, type SkeletonProps } from "./components/ui/skeleton";
 export { Breadcrumb, BreadcrumbItem, type BreadcrumbProps, type BreadcrumbItemProps } from "./components/ui/breadcrumb";
 export { SegmentedControl, SegmentedControlItem, type SegmentedControlProps, type SegmentedControlItemProps } from "./components/ui/segmentedControl";
+export { Accordion, AccordionItem, type AccordionProps, type AccordionItemProps } from "./components/ui/accordion";
 export { Divider, type DividerProps } from "./components/ui/divider";
 export { Chip, type ChipProps } from "./components/ui/chip";
 export { Code, type CodeProps } from "./components/ui/code";

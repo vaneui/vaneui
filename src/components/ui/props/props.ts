@@ -110,7 +110,7 @@ export * from './inheritProps';
 // Control
 export * from './controlProps';
 
-// Textarea resize and autosize
+// Textarea resize, and autosize (Textarea, Input, Select)
 export * from './resizeProps';
 export * from './autosizeProps';
 
@@ -126,4 +126,17 @@ export * from './dotProps';
 // Table row states
 export * from './stripedProps';
 export * from './hoverableProps';
+
+// Row and Col: a pill that slides between NavLinks
+export * from './glideProps';
+
+// Accordion: several items open at once
+export * from './multipleProps';
+
 export * from './skeletonProps';
+
+// Scroll-driven effects
+export * from './scrollHighlightProps';
+export * from './scrollProgressProps';
+export * from './scrollShadowProps';
+export * from './scrollFadeProps';

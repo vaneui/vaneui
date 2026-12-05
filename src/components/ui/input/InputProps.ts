@@ -36,7 +36,8 @@ import type {
   StatusProps,
   TruncateProps,
   WhitespaceProps,
-  WordBreakProps
+  WordBreakProps,
+  AutosizeProps
 } from '../props';
 
 /** Input component props */
@@ -77,6 +78,7 @@ export type InputProps = BaseProps &
   TruncateProps &
   WhitespaceProps &
   WordBreakProps &
+  AutosizeProps &
   Omit<React.InputHTMLAttributes<HTMLInputElement>, 'className' | 'children'> & {
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;

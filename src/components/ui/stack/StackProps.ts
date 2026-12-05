@@ -23,6 +23,8 @@ import type {
   WhitespaceProps,
   AspectProps,
   ShadowProps,
+  ScrollShadowProps,
+  ScrollFadeProps,
   RingProps,
   FocusVisibleProps,
   ShapeProps,
@@ -58,6 +60,8 @@ export type StackProps = BaseProps &
   WhitespaceProps &
   AspectProps &
   ShadowProps &
+  ScrollShadowProps &
+  ScrollFadeProps &
   RingProps &
   FocusVisibleProps &
   ShapeProps &

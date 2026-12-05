@@ -21,7 +21,7 @@ import {
   Card, CardHeader, CardBody, CardFooter,
   Table, Thead, Tbody, Tfoot, Tr, Th, Td, Caption,
   Text, Title, Link, List, ListItem, SectionTitle, PageTitle, Blockquote,
-  Avatar, AvatarGroup, Breadcrumb, BreadcrumbItem, Skeleton, SegmentedControl, SegmentedControlItem,
+  Avatar, AvatarGroup, Breadcrumb, BreadcrumbItem, Skeleton, SegmentedControl, SegmentedControlItem, Accordion, AccordionItem,
 } from '../../index';
 
 const renderSSR = (node: React.ReactNode): string =>
@@ -118,6 +118,10 @@ describe('SSR rendering', () => {
             <BreadcrumbItem href="/">Home</BreadcrumbItem>
             <BreadcrumbItem>Here</BreadcrumbItem>
           </Breadcrumb>
+          <Accordion>
+            <AccordionItem title="Q" defaultOpen>A</AccordionItem>
+            <AccordionItem title="R" disabled>B</AccordionItem>
+          </Accordion>
           <Input startSection={<svg />} endSection="kg" placeholder="weight" />
           <Select startSection={<svg />} defaultValue="a"><option value="a">A</option></Select>
           <Progress indeterminate aria-label="Loading" />
@@ -237,6 +241,7 @@ describe('SSR rendering', () => {
       'ListItem', 'SectionTitle', 'PageTitle', 'Blockquote',
       'Table', 'Thead', 'Tbody', 'Tfoot', 'Tr', 'Th', 'Td', 'Caption',
       'Avatar', 'AvatarGroup', 'Breadcrumb', 'BreadcrumbItem', 'Skeleton', 'SegmentedControl', 'SegmentedControlItem',
+      'Accordion', 'AccordionItem',
     ]);
 
     const componentExports = Object.entries(VaneUI)

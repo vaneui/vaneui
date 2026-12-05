@@ -35,8 +35,17 @@ const SEMANTIC_CATEGORIES = new Set<string>([
   'autosize',
   // Badge status dot and Table row states: component behaviours, not one utility each
   'dot', 'striped', 'hoverable',
+  // Row and Col: a pill that slides between NavLinks, a set of anchor-positioning rules
+  'glide',
+  // Accordion: several items open at once (items share no `name`), a component behaviour
+  'multiple',
   // Loading placeholder state: a set of rules in the stylesheet, not one utility
   'skeleton',
+  // Scroll-driven effects: an animation on a scroll timeline, not one utility each
+  'scrollHighlight',
+  'scrollProgress',
+  'scrollShadow',
+  'scrollFade',
 ]);
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

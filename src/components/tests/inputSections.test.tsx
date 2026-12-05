@@ -207,15 +207,27 @@ describe('Field sections', () => {
     expect(sections(container)).toHaveLength(0);
   });
 
-  it('should pass the textarea options only to a textarea', () => {
+  it('should pass the resize handle only to a textarea, and autosize to a text field, textarea or select', () => {
     const { container } = renderUi(<Field textarea label="Bio" autosize resizeNone />);
     expect(container.querySelector('textarea')).toHaveClass('field-sizing-content', 'resize-none');
 
     const { container: inputContainer } = renderUi(<Field type="text" label="Name" autosize resizeNone />);
     const input = inputContainer.querySelector('input') as HTMLInputElement;
-    expect(input).not.toHaveClass('field-sizing-content');
+    expect(input).toHaveClass('field-sizing-content');
+    expect(input).not.toHaveClass('resize-none', 'w-full');
     expect(input).not.toHaveAttribute('autosize');
     expect(input).not.toHaveAttribute('resizenone');
+
+    const { container: selectContainer } = renderUi(
+      <Field select label="Region" autosize><option>Europe</option></Field>
+    );
+    expect(selectContainer.querySelector('select')).toHaveClass('field-sizing-content');
+    expect(selectContainer.querySelector('.vane-select-wrapper')).toHaveClass('field-sizing-content');
+
+    const { container: checkboxContainer } = renderUi(<Field checkbox label="Agree" autosize />);
+    const checkbox = checkboxContainer.querySelector('input') as HTMLInputElement;
+    expect(checkbox).not.toHaveClass('field-sizing-content');
+    expect(checkbox).not.toHaveAttribute('autosize');
   });
 
   it('should warn when a section is set on a Field that wraps its own control', () => {
