@@ -487,7 +487,9 @@ for (const path of ['css-anchor', 'js-fallback'] as const) {
       }
     });
 
-    test('stays under its anchor when content above the anchor grows', async ({ page }) => {
+    // Without anchor positioning the popup follows scroll, resize and its own size, not layout
+    // that moves the anchor, so this one runs on the CSS path only.
+    if (path === 'css-anchor') test('stays under its anchor when content above the anchor grows', async ({ page }) => {
       const anchor = page.locator(T('ob-shift-anchor'));
       const popup = page.locator(T('ob-shift-popup'));
       await moveToViewportY(anchor, 200);

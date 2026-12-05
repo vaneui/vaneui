@@ -10,6 +10,24 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Changed
+
+- `Popup` (and the `Menu` and `Tooltip` built on it): a popup taller than the room on both sides
+  of its anchor takes the roomier side and scrolls inside itself, placed by the browser. Popup
+  measured the room beside a menu's trigger on every scroll and resize and wrote it to
+  `--popup-scroll-max-height`; four `@position-try` options in the stylesheet now do it, listed
+  after the plain flips, so a popup that fits on its own side or the other one goes there as
+  before. Every popup gets them, not only a menu, so a long popup no longer runs off the screen.
+  Popups centred beside their anchor (`placeLeft`, `placeRight`) get none, as before. The
+  `--popup-scroll-max-height` variable is gone.
+- `Popup` in browsers without CSS anchor positioning (before Safari 26 and Firefox 147): the
+  script that placed the popup there is a quarter of its size. It places the popup on open, on
+  scroll and resize and when the popup changes size: on the requested side, or the other one when
+  it does not fit and that one has more room, kept in the window and no taller than the room. It
+  no longer watches the whole page for layout changes that move the anchor without a scroll or a
+  resize, and a popup beside its anchor is not capped there.
+
+
 ## 1.8.5
 
 `2026-12-03`

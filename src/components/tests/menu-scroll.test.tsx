@@ -6,42 +6,31 @@ import { render, fireEvent, act } from '@testing-library/react';
 
 import { Menu, MenuItem, Popup, Button, ThemeProvider, defaultTheme } from '../../index';
 
-// A menu with more items than fit beside its trigger scrolls inside itself. Popup measures the room
-// and writes it to a custom property on the menu; the stylesheet caps the menu's scroll box with it.
-// jsdom has no layout, so the trigger's position is stubbed and only the measured value is checked
-// here; the scrolling itself is covered in the browser tests.
+// A menu with more items than fit beside its trigger scrolls inside itself. On the CSS anchor
+// positioning path the popup lists capped @position-try options after its flips, and rules.css makes
+// each one as tall as the room on its side of the trigger. jsdom has no CSS.supports, so the path is
+// switched on for this whole file (the check is made once and remembered); jsdom has no layout
+// either, so only the lists are checked here and the scrolling itself in the browser tests.
 
-const CAP = '--popup-scroll-max-height';
-
-const rect = (top: number, bottom: number, left = 100, right = 200): DOMRect =>
-  ({ top, bottom, left, right, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+const originalCSS = (globalThis as { CSS?: unknown }).CSS;
+(globalThis as { CSS?: unknown }).CSS = { supports: () => true };
+afterAll(() => {
+  (globalThis as { CSS?: unknown }).CSS = originalCSS;
+});
 
 const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 
 const getMenu = () => document.body.querySelector('[role="menu"]') as HTMLElement;
-const capOf = (el: HTMLElement) => el.style.getPropertyValue(CAP);
+const fallbacksOf = (el: HTMLElement) => el.style.getPropertyValue('position-try-fallbacks');
+const capsOf = (el: HTMLElement) => fallbacksOf(el).split(', ').filter(option => option.startsWith('--'));
 
 describe('Menu scrolling: the room a long menu may take', () => {
-  const originalInnerHeight = window.innerHeight;
-  let triggerRect: DOMRect;
-
-  const setWindowHeight = (height: number) => {
-    Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: height });
-  };
-
   beforeEach(() => {
     jest.useFakeTimers();
-    setWindowHeight(768);
-    triggerRect = rect(100, 130);
-    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return this.getAttribute('data-testid') === 'trigger' ? triggerRect : rect(0, 0, 0, 0);
-    });
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
     jest.useRealTimers();
-    setWindowHeight(originalInnerHeight);
   });
 
   const renderMenu = (props: Record<string, unknown> = {}) =>
@@ -52,68 +41,64 @@ describe('Menu scrolling: the room a long menu may take', () => {
       </Menu>
     ));
 
-  it('should give the menu the room under its trigger, less the gap', () => {
+  it('should try the capped options only after the plain flips', () => {
     renderMenu();
-    // 768 window - 130 trigger bottom - 4 offset
-    expect(capOf(getMenu())).toBe('634px');
+    expect(fallbacksOf(getMenu())).toBe(
+      'flip-block, flip-inline, --vane-popup-cap-below, --vane-popup-cap-below flip-block, '
+      + '--vane-popup-cap-below flip-inline, --vane-popup-cap-below flip-block flip-inline'
+    );
   });
 
-  it('should use the room above the trigger when there is more of it', () => {
-    triggerRect = rect(600, 630);
-    renderMenu();
-    // above: 600 - 4; below would be 768 - 630 - 4
-    expect(capOf(getMenu())).toBe('596px');
-  });
-
-  it('should count the offset prop as part of the gap', () => {
-    renderMenu({ offset: 12 });
-    expect(capOf(getMenu())).toBe('626px');
-  });
-
-  it('should take the popup padding and border off the room', () => {
-    renderMenu({ style: { paddingTop: '6px', paddingBottom: '6px', borderTopWidth: '1px', borderBottomWidth: '1px', borderStyle: 'solid' } });
-    expect(capOf(getMenu())).toBe('620px');
+  it('should cap a menu over its trigger by the room above it', () => {
+    renderMenu({ placeTopStart: true });
+    expect(capsOf(getMenu())[0]).toBe('--vane-popup-cap-above');
   });
 
   it('should measure a menu placed beside its trigger from the trigger edges', () => {
     const { unmount } = renderMenu({ placeRightStart: true });
-    // hangs down from the trigger's top edge (768 - 100), or stands on its bottom edge (130)
-    expect(capOf(getMenu())).toBe('668px');
+    // hangs down from the trigger's top edge
+    expect(capsOf(getMenu())[0]).toBe('--vane-popup-cap-down');
     unmount();
 
-    triggerRect = rect(700, 730);
-    renderMenu({ placeRightStart: true });
-    expect(capOf(getMenu())).toBe('730px');
+    renderMenu({ placeLeftEnd: true });
+    // stands on the trigger's bottom edge
+    expect(capsOf(getMenu())[0]).toBe('--vane-popup-cap-up');
   });
 
-  it('should follow the window when it is resized', () => {
-    renderMenu();
-    expect(capOf(getMenu())).toBe('634px');
-
-    setWindowHeight(400);
-    act(() => {
-      window.dispatchEvent(new Event('resize'));
-    });
-    expect(capOf(getMenu())).toBe('266px');
+  it('should give a popup centred beside its anchor no capped option', () => {
+    renderMenu({ placeRight: true });
+    expect(fallbacksOf(getMenu())).toBe('flip-block, flip-inline');
   });
 
-  it('should follow the trigger when the page scrolls', () => {
-    renderMenu();
-    triggerRect = rect(300, 330);
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
-    expect(capOf(getMenu())).toBe('434px');
+  it('should take the gap to the trigger, offset prop included, off the room', () => {
+    const { unmount } = renderMenu();
+    expect(getMenu().style.getPropertyValue('--popup-gap')).toBe('4px');
+    unmount();
+
+    renderMenu({ offset: 12 });
+    expect(getMenu().style.getPropertyValue('--popup-gap')).toBe('12px');
   });
 
-  it('should never be negative when the window has no room at all', () => {
-    setWindowHeight(20);
-    triggerRect = rect(0, 30);
-    renderMenu();
-    expect(capOf(getMenu())).toBe('0px');
+  it('should cap any Popup the same way, not only a menu', () => {
+    function Harness() {
+      const anchorRef = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button ref={anchorRef}>Anchor</button>
+          <Popup open anchorRef={anchorRef} aria-label="Panel" data-testid="panel">Content</Popup>
+        </>
+      );
+    }
+    render(wrap(<Harness />));
+    const panel = document.body.querySelector('[data-testid="panel"]') as HTMLElement;
+    // a centred popup under its anchor: edge-aligned areas first, then the capped options
+    expect(fallbacksOf(panel)).toBe(
+      'flip-block, bottom span-right, bottom span-left, top span-right, top span-left, '
+      + '--vane-popup-cap-below, --vane-popup-cap-below flip-block'
+    );
   });
 
-  it('should keep the value across a re-render with a consumer style', () => {
+  it('should keep the options across a re-render with a consumer style', () => {
     const ui = (label: string) => wrap(
       <Menu defaultOpen trigger={<Button data-testid="trigger">Actions</Button>} style={{ color: 'red' }}>
         <MenuItem>{label}</MenuItem>
@@ -121,24 +106,8 @@ describe('Menu scrolling: the room a long menu may take', () => {
     );
     const { rerender } = render(ui('Edit'));
     rerender(ui('Rename'));
-    expect(capOf(getMenu())).toBe('634px');
+    expect(capsOf(getMenu())).toHaveLength(4);
     expect(getMenu().style.color).toBe('red');
-  });
-
-  it('should not set it on a Popup that is not a menu', () => {
-    function Harness() {
-      const anchorRef = useRef<HTMLButtonElement>(null);
-      return (
-        <>
-          <button ref={anchorRef} data-testid="trigger">Anchor</button>
-          <Popup open anchorRef={anchorRef} aria-label="Panel" data-testid="panel">Content</Popup>
-        </>
-      );
-    }
-    render(wrap(<Harness />));
-    const panel = document.body.querySelector('[data-testid="panel"]') as HTMLElement;
-    expect(panel).toBeInTheDocument();
-    expect(capOf(panel)).toBe('');
   });
 
   it('should focus a hovered item without scrolling the menu to it', () => {
@@ -266,9 +235,27 @@ describe('Menu scrolling: one tab stop among the items', () => {
 describe('Menu scrolling: the stylesheet', () => {
   const rulesCss = fs.readFileSync(path.resolve(__dirname, '../css/rules.css'), 'utf-8');
   const menuScrollRule = rulesCss.match(/\.vane-popup\[data-menu-dropdown\] > \.vane-popup-scroll \{([^}]*)\}/)?.[1] ?? '';
+  const positionTry = (name: string) => rulesCss.match(new RegExp(`@position-try ${name} \\{([^}]*)\\}`))?.[1] ?? '';
 
-  it('should cap the menu scroll box with the value Popup measures', () => {
-    expect(menuScrollRule).toContain(`max-height: var(${CAP}, none)`);
+  it('should let the menu scroll box shrink with the popup instead of capping it itself', () => {
+    expect(menuScrollRule).toContain('max-height: none');
+    expect(rulesCss).not.toContain('--popup-scroll-max-height');
+  });
+
+  it('should make each capped option as tall as the room on its side, less the gap', () => {
+    for (const name of ['--vane-popup-cap-below', '--vane-popup-cap-above']) {
+      expect(positionTry(name)).toContain('max-height: calc(100% - var(--popup-gap, 0px))');
+    }
+    for (const name of ['--vane-popup-cap-down', '--vane-popup-cap-up']) {
+      expect(positionTry(name)).toContain('max-height: 100%');
+    }
+  });
+
+  it('should take all the room from a capped option when the other side has more', () => {
+    expect(positionTry('--vane-popup-cap-below')).toContain('top: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%)');
+    expect(positionTry('--vane-popup-cap-above')).toContain('bottom: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%)');
+    expect(positionTry('--vane-popup-cap-down')).toContain('top: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%)');
+    expect(positionTry('--vane-popup-cap-up')).toContain('bottom: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%)');
   });
 
   it('should scroll the menu vertically instead of letting items spill', () => {

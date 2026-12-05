@@ -745,13 +745,14 @@
        tabindex=0 (set in Popup.tsx) keeps the scroll region keyboard-operable (WCAG 2.1.1). */
     /* gap inherits the outer box's resolved gap, so noGap (Menu) and the responsive gap classes reach the children. */
     .vane-popup-scroll { display: flex; flex-direction: column; gap: inherit; max-height: var(--max-height); overflow: auto; min-height: 0; }
-    /* Menu dropdowns grow with their items until the room beside the anchor runs out, then scroll: Popup.tsx
-       measures that room into --popup-scroll-max-height, and clampHeight on the outer box shrinks this one too.
+    /* Menu dropdowns grow with their items until the room beside the anchor runs out, then scroll: the popup
+       takes a capped @position-try option (end of this file) as tall as that room, and this box shrinks with
+       it, as it does under clampHeight on the outer box.
        Focus moves through the items and scrolls them into view, and the focused item is the menu's tab stop
        (MenuItem.tsx), so the box itself is not one.
        The 4px inset leaves room for an item's focus outline (2px wide, 2px off the item), which a scroll
        box would otherwise cut off; the negative margin takes the same space back, so the items do not move. */
-    .vane-popup[data-menu-dropdown] > .vane-popup-scroll { max-height: var(--popup-scroll-max-height, none); overflow-y: auto; box-sizing: border-box; padding: 4px; margin: -4px; scroll-padding-block: 4px; }
+    .vane-popup[data-menu-dropdown] > .vane-popup-scroll { max-height: none; overflow-y: auto; box-sizing: border-box; padding: 4px; margin: -4px; scroll-padding-block: 4px; }
 
     /* Menu dropdown: tighter than generic Popup; floor lifted to 4px so no size renders below the minimum. */
     .vane-popup[data-menu-dropdown][data-size="xs"] { --py-unit: 1;    --py-unit-desktop: 1;    --py-unit-tablet: 1;    --py-unit-mobile: 1; }
@@ -1867,4 +1868,28 @@ svg:is([data-skeleton] *) {
 
 @keyframes vane-skeleton-pulse {
     50% { --vane-skeleton-pulse: 0.55; }
+}
+
+/* A popup taller than the room on both sides of its anchor scrolls inside itself on the roomier side.
+   Popup.tsx lists these options after the plain flips (position-try-fallbacks), so a popup that fits on
+   its own side, or on the other one, goes there first. Each option is as tall as the room in its
+   position area, less the gap to the anchor; its inset takes all of that room away when the other side
+   has more (the difference times 1000, clamped), so the browser goes on to the option for that side.
+   below/above: a popup under or over its anchor. down/up: one beside it, hanging down from the anchor's
+   top edge (-start) or standing on its bottom edge (-end). */
+@position-try --vane-popup-cap-below {
+    max-height: calc(100% - var(--popup-gap, 0px));
+    top: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
+}
+@position-try --vane-popup-cap-above {
+    max-height: calc(100% - var(--popup-gap, 0px));
+    bottom: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
+}
+@position-try --vane-popup-cap-down {
+    max-height: 100%;
+    top: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
+}
+@position-try --vane-popup-cap-up {
+    max-height: 100%;
+    bottom: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
 }
