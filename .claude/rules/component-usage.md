@@ -493,6 +493,19 @@ Field's label names it; the control's own `readOnly` or `invalid` wins.
 fill (a filled Table, or a filled Card around a Table) the rows take the fill's hover and pressed
 colors instead of a tint, so they show on any appearance.
 
+### Scroll effects
+
+These props run CSS scroll-driven animations (Chrome 115, Safari 26, Firefox 159), with no
+script. A browser without them renders the component as it does without the prop.
+
+```tsx
+<Text>Read the <Mark scrollHighlight>part that matters</Mark> first.</Text>
+```
+
+`scrollHighlight` on `Mark` sweeps the highlight in from the start of the line as the mark
+scrolls into view (from the right under `dir="rtl"`), in the mark's own color. With reduced
+motion the highlight shows in full.
+
 ### List
 
 ```tsx

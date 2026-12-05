@@ -1825,6 +1825,47 @@ svg:is([data-skeleton] *) {
     .vane-select[data-shape="sharp"] option { border-radius: 0; }
 }
 
+/* SCROLL EFFECTS — scroll-driven animations, unlayered like the state rules above, so a utility of
+   the component cannot undo them. Each prop adds a marker class (theme/layout/scrollClassMappers.ts)
+   and its effect lives here, behind @supports for scroll timelines (Chrome 115, Safari 26, Firefox
+   159). No script listens to scroll: a browser without scroll timelines skips these blocks and the
+   component renders as it does without the prop. An animation on a scroll timeline has no duration
+   of its own; it follows the scroll position, so the longhands below leave it out. Registered
+   properties carry the --vane- prefix: a registered property takes over every plain custom
+   property of the same name on the page. */
+
+/* The physical sides of the inline start and end, for a background position or a gradient, passed
+   down from the nearest dir attribute like --vane-progress-slide above. Left to right without one. */
+[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; }
+[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; }
+[dir="auto"]:dir(ltr) { --vane-start-side: left; --vane-end-side: right; }
+[dir="auto"]:dir(rtl) { --vane-start-side: right; --vane-end-side: left; }
+
+/* scrollHighlight (Mark): the highlight is a gradient in the Mark's own fill (--bg-color, from its
+   appearance and variant) drawn from the inline start. Its width grows from none to full while the
+   mark moves from the bottom edge of the scrollport, fully in view, to just above the middle. With
+   reduced motion the block does not apply and the whole highlight shows, as without the prop. */
+@keyframes vane-scroll-highlight {
+    from { background-size: 0% 100%; }
+    to { background-size: 100% 100%; }
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .vane-scroll-highlight {
+            background-color: transparent;
+            background-image: linear-gradient(var(--bg-color), var(--bg-color));
+            background-repeat: no-repeat;
+            background-position: var(--vane-start-side, left) center;
+            animation-name: vane-scroll-highlight;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: view();
+            animation-range: entry 100% cover 55%;
+        }
+    }
+}
+
 /* KEYFRAMES — defined outside @layer so they're globally available. */
 
 @keyframes vane-fade-in {

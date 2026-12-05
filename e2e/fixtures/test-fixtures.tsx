@@ -1950,6 +1950,26 @@ function PanelTypeFixtures() {
   );
 }
 
+// ── Scroll-driven effects: scrollHighlight, scrollProgress, scrollShadow, scrollFade ──
+// The spec scrolls the window and the boxes here and reads the animated values back.
+function ScrollEffectsFixtures() {
+  return (
+    <section data-testid="scroll-effects-section">
+      <Text>
+        A sentence with a <Mark scrollHighlight data-testid="scroll-mark">highlight that sweeps in</Mark> as
+        it scrolls into view, and a <Mark data-testid="scroll-mark-plain">plain one</Mark>.
+      </Text>
+      <Text>
+        <Mark success filled scrollHighlight data-testid="scroll-mark-success">success fill</Mark>{' '}
+        <Mark success filled data-testid="scroll-mark-success-plain">success fill</Mark>
+      </Text>
+      <div dir="rtl">
+        <Text><Mark scrollHighlight data-testid="scroll-mark-rtl">from the right</Mark></Text>
+      </div>
+    </section>
+  );
+}
+
 export function TestHarness() {
   return (
     <ThemeProvider>
@@ -3468,6 +3488,8 @@ export function TestHarness() {
         <DefaultSizeFixtures />
 
         <TextRunFixtures />
+
+        <ScrollEffectsFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

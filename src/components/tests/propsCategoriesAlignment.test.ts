@@ -17,7 +17,7 @@
 import { ComponentKeys, type ComponentCategoryKey } from '../ui/props';
 import {
   BUTTON_CATEGORIES, BADGE_CATEGORIES, CHIP_CATEGORIES, CODE_CATEGORIES,
-  ICON_CATEGORIES, GRID_CATEGORIES, CONTAINER_CATEGORIES,
+  ICON_CATEGORIES, GRID_CATEGORIES, CONTAINER_CATEGORIES, MARK_CATEGORIES,
   STACK_CATEGORIES, ROW_CATEGORIES,
 } from '../ui/props/categoryBuilders';
 import type { ButtonProps, ButtonSpinnerProps } from '../ui/button';
@@ -130,7 +130,7 @@ const assertions: true[] = [
   true as AssertCategoriesCovered<ChipProps, typeof CHIP_CATEGORIES>,
   true as AssertCategoriesCovered<CodeProps, typeof CODE_CATEGORIES>,
   true as AssertCategoriesCovered<KbdProps, typeof CODE_CATEGORIES>,
-  true as AssertCategoriesCovered<MarkProps, typeof CODE_CATEGORIES>,
+  true as AssertCategoriesCovered<MarkProps, typeof MARK_CATEGORIES>,
   true as AssertCategoriesCovered<IconProps, typeof ICON_CATEGORIES>,
   true as AssertCategoriesCovered<InputProps, typeof INPUT_CATEGORIES>,
   true as AssertCategoriesCovered<TextareaProps, typeof TEXTAREA_CATEGORIES>,

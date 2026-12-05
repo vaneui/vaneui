@@ -926,6 +926,15 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "scrollHighlight": {
+    "name": "Scroll Highlight",
+    "description": "Mark scroll highlight prop",
+    "props": {
+      "scrollHighlight": {
+        "description": "The highlight sweeps in from the inline start as the mark scrolls into view; without scroll-driven animations, or with reduced motion, it shows in full"
+      }
+    }
+  },
   "shadow": {
     "name": "Shadow",
     "description": "Shadow props for controlling drop shadows",

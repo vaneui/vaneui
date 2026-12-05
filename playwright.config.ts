@@ -33,10 +33,13 @@ type TestOptions = { testPage: string };
 // stylesheet is each pipeline's own. text-run depends on the text run rule in
 // rules.css and on overflow-clip landing after truncate in each pipeline's
 // utilities, which is what keeps a truncated NavLink label from scrolling.
+// scroll-effects depends on the scroll-driven rules in rules.css (@supports
+// blocks, keyframes and registered properties) that each pipeline compiles
+// and minifies on its own.
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects)\.spec\.ts$/;
 
 // Behavior-critical specs that ALSO run on Firefox and WebKit. These cover
 // component mechanics where engines genuinely differ — most importantly the

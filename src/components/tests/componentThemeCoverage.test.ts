@@ -12,7 +12,7 @@ import { defaultBadgeTheme } from "../ui/badge/defaultBadgeTheme";
 import { defaultChipTheme } from "../ui/chip/defaultChipTheme";
 import { defaultCodeTheme } from "../ui/code/defaultCodeTheme";
 import { defaultKbdTheme } from "../ui/kbd";
-import { defaultMarkTheme } from "../ui/mark";
+import { defaultMarkTheme, MARK_CATEGORIES } from "../ui/mark";
 import { defaultTextTheme, defaultTitleTheme, defaultPageTitleTheme, defaultSectionTitleTheme, defaultBlockquoteTheme, defaultBlockquoteCiteTheme, defaultLinkTheme, defaultListTheme, defaultListItemTheme, LIST_CATEGORIES, LIST_ITEM_CATEGORIES, BLOCKQUOTE_CATEGORIES } from "../ui/typography";
 import { defaultGrid2Theme } from "../ui/grid/defaultGrid2Theme";
 import { defaultGrid3Theme } from "../ui/grid/defaultGrid3Theme";
@@ -485,11 +485,19 @@ describe("Component theme coverage tests", () => {
       categories: CODE_CATEGORIES,
       themes: [
         { name: "defaultCodeTheme", theme: defaultCodeTheme },
-        { name: "defaultKbdTheme", theme: defaultKbdTheme },
-        { name: "defaultMarkTheme", theme: defaultMarkTheme }
+        { name: "defaultKbdTheme", theme: defaultKbdTheme }
       ]
     };
     createThemeTests(codeConfig);
+
+    const markConfig: ComponentTestConfig = {
+      propsType: "MarkProps",
+      categories: MARK_CATEGORIES,
+      themes: [
+        { name: "defaultMarkTheme", theme: defaultMarkTheme }
+      ]
+    };
+    createThemeTests(markConfig);
 
     const inputConfig: ComponentTestConfig = {
       propsType: "InputProps",

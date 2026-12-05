@@ -37,6 +37,8 @@ const SEMANTIC_CATEGORIES = new Set<string>([
   'dot', 'striped', 'hoverable',
   // Loading placeholder state: a set of rules in the stylesheet, not one utility
   'skeleton',
+  // Scroll-driven effects: an animation on a scroll timeline, not one utility each
+  'scrollHighlight',
 ]);
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

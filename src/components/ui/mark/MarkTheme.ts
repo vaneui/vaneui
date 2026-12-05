@@ -1,3 +1,9 @@
-import type { InteractiveComponentTheme } from "../theme/common";
+import type { InteractiveComponentTheme, InteractiveLayoutClassMappers } from "../theme/common";
+import type { ScrollHighlightClassMapper } from "../theme/layout";
 
-export type MarkTheme = InteractiveComponentTheme;
+/** Mark theme: the interactive mappers plus the scroll-driven highlight */
+export interface MarkTheme extends InteractiveComponentTheme {
+  layout: InteractiveLayoutClassMappers & {
+    scrollHighlight: ScrollHighlightClassMapper;
+  };
+}

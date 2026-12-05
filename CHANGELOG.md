@@ -34,6 +34,15 @@ rather than on a fixed calendar.
   chains that did it stopped at four wrappers. One `@scope` rule replaces them. A browser without
   `@scope` (before Safari 26.4 and Firefox 146) shows these at the page sizes.
 
+### Added
+
+- `Mark`: `scrollHighlight` sweeps the highlight in from the start of the line as the mark
+  scrolls into view, in the mark's own color, and the highlight is complete once the mark passes
+  the middle of the viewport. It is a CSS scroll-driven animation (Chrome 115, Safari 26,
+  Firefox 159) and sweeps from the right under `dir="rtl"`. A browser without scroll-driven
+  animations, or a reader who asks for reduced motion, sees the full highlight, as without the
+  prop.
+
 ## 1.8.5
 
 `2026-12-03`
