@@ -20,6 +20,7 @@ import type {
   PointerEventsProps,
   WhitespaceProps,
   AspectProps,
+  GlideProps,
   ShadowProps,
   ScrollShadowProps,
   ScrollFadeProps,
@@ -57,6 +58,7 @@ export type RowProps = BaseProps &
   PointerEventsProps &
   WhitespaceProps &
   AspectProps &
+  GlideProps &
   ShadowProps &
   ScrollShadowProps &
   ScrollFadeProps &

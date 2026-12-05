@@ -52,6 +52,7 @@ import {
   SCROLL_PROGRESS,
   SCROLL_SHADOW,
   SCROLL_FADE,
+  GLIDE,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -105,6 +106,7 @@ export {
   SCROLL_PROGRESS,
   SCROLL_SHADOW,
   SCROLL_FADE,
+  GLIDE,
 };
 
 // Import component-specific categories from their folders
@@ -274,6 +276,7 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...SCROLL_PROGRESS,
   ...SCROLL_SHADOW,
   ...SCROLL_FADE,
+  ...GLIDE,
 ] as const;
 
 /**
@@ -345,8 +348,8 @@ export const ComponentKeys = {
   shadow: ['shadow', 'shadowXs', 'shadowSm', 'shadowMd', 'shadowLg', 'shadowXl', 'noShadow'] as const,
   /** Focus-visible outline visibility: focusVisible (show) or noFocusVisible (hide) */
   focusVisible: ['focusVisible', 'noFocusVisible'] as const,
-  /** Border radius shape: pill (fully rounded), sharp (no radius), rounded (medium radius) */
-  shape: ['pill', 'sharp', 'rounded'] as const,
+  /** Border radius shape: pill (fully rounded), sharp (no radius), rounded (medium radius), squircle (smooth corners where supported, else rounded) */
+  shape: ['pill', 'sharp', 'rounded', 'squircle'] as const,
   /** Size scale from extra-small to extra-large */
   size: ['xs', 'sm', 'md', 'lg', 'xl'] as const,
   /** Text alignment: left, center, right, justify (physical), start, end (direction-aware, flip under RTL) */
@@ -433,6 +436,9 @@ export const ComponentKeys = {
   striped: ['striped'] as const,
   /** Table body row under the pointer takes a hover background */
   hoverable: ['hoverable'] as const,
+  /** Row and Col: one pill slides to the NavLink under the pointer or keyboard focus and rests on
+   *  the current one (CSS anchor positioning; without it the links keep their own tints) */
+  glide: ['glide'] as const,
   /** Loading placeholder: the component keeps its size and shape, its content is hidden, and
    *  every component inside a skeleton container becomes a placeholder too */
   skeleton: ['skeleton'] as const,
@@ -569,6 +575,8 @@ export type DotKey = typeof ComponentKeys.dot[number];
 export type StripedKey = typeof ComponentKeys.striped[number];
 /** Table hoverable key */
 export type HoverableKey = typeof ComponentKeys.hoverable[number];
+/** Row and Col glide key */
+export type GlideKey = typeof ComponentKeys.glide[number];
 /** Loading placeholder key */
 export type SkeletonKey = typeof ComponentKeys.skeleton[number];
 /** Mark scroll highlight key */

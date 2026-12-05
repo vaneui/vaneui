@@ -1312,6 +1312,115 @@ function SegmentedControlFixtures() {
   );
 }
 
+/** Anchor-positioned effects (e2e/anchor-effects.spec.ts): the SegmentedControl's sliding indicator
+ *  and the glide pill of Row and Col */
+function AnchorEffectsFixtures() {
+  return (
+    <section data-testid="anchor-effects-section">
+      <Row flexWrap>
+        <SegmentedControl aria-label="Period" defaultValue="a" data-testid="ae-seg">
+          <SegmentedControlItem value="a" data-testid="ae-seg-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-b">Week</SegmentedControlItem>
+          <SegmentedControlItem value="c" data-testid="ae-seg-c">Month and year</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl aria-label="Nothing selected" data-testid="ae-seg-none">
+          <SegmentedControlItem value="a" data-testid="ae-seg-none-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl accent filled aria-label="Own appearance" defaultValue="c" data-testid="ae-seg-own">
+          <SegmentedControlItem value="a" data-testid="ae-seg-own-a">List</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-own-b">Board</SegmentedControlItem>
+          <SegmentedControlItem value="c" success data-testid="ae-seg-own-c">Done</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl aria-label="Disabled segment" defaultValue="b" data-testid="ae-seg-off">
+          <SegmentedControlItem value="a" data-testid="ae-seg-off-a">On</SegmentedControlItem>
+          <SegmentedControlItem value="b" disabled data-testid="ae-seg-off-b">Off</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl pill aria-label="Pill" defaultValue="b" data-testid="ae-seg-pill">
+          <SegmentedControlItem value="a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-pill-b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl sharp aria-label="Sharp" defaultValue="b" data-testid="ae-seg-sharp">
+          <SegmentedControlItem value="a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-seg-sharp-b">Week</SegmentedControlItem>
+        </SegmentedControl>
+      </Row>
+
+      {/* glide: one pill for the NavLinks of a Col or Row */}
+      <Row itemsStart flexWrap>
+        <Col glide noGap tag="nav" aria-label="Sidebar" style={{ width: 200 }} data-testid="ae-glide-col">
+          <NavLink href="#home" data-testid="ae-glide-col-home"><StarIcon /> Home</NavLink>
+          <NavLink href="#settings" active data-testid="ae-glide-col-settings"><StarIcon /> Settings</NavLink>
+          <NavLink href="#profile" danger data-testid="ae-glide-col-profile"><StarIcon /> Profile and account</NavLink>
+          <NavLink href="#help" disabled data-testid="ae-glide-col-help"><StarIcon /> Help</NavLink>
+        </Col>
+        <Col glide noGap tag="nav" aria-label="Docs" style={{ width: 200 }} data-testid="ae-glide-rail">
+          <NavLink href="#install" indicatorStart ghost secondary data-testid="ae-glide-rail-install">Installation</NavLink>
+          <NavLink href="#concepts" indicatorStart ghost active data-testid="ae-glide-rail-concepts">Core concepts</NavLink>
+          <NavLink href="#theming" indicatorStart ghost secondary data-testid="ae-glide-rail-theming">Theming</NavLink>
+        </Col>
+        <Col glide noGap tag="nav" aria-label="No current page" style={{ width: 200 }} data-testid="ae-glide-none">
+          <NavLink href="#one" data-testid="ae-glide-none-one">One</NavLink>
+          <NavLink href="#two" data-testid="ae-glide-none-two">Two</NavLink>
+          <Tooltip content="The third page" openDelay={0} noAnimation placeRight data-testid="ae-glide-tooltip">
+            <NavLink href="#three" data-testid="ae-glide-none-three">Three</NavLink>
+          </Tooltip>
+        </Col>
+      </Row>
+      <Row noGap borderB glide tag="nav" aria-label="Tabs" data-testid="ae-glide-tabs">
+        <NavLink href="#docs" indicatorBottom ghost sharp active wFit data-testid="ae-glide-tabs-docs">Docs</NavLink>
+        <NavLink href="#api" indicatorBottom ghost sharp secondary wFit data-testid="ae-glide-tabs-api">API reference</NavLink>
+        <NavLink href="#blog" indicatorBottom ghost sharp secondary wFit data-testid="ae-glide-tabs-blog">Blog</NavLink>
+      </Row>
+      <div data-theme="dark">
+        <Card>
+          <Col glide noGap tag="nav" aria-label="Dark sidebar" style={{ width: 200 }} data-testid="ae-glide-dark">
+            <NavLink href="#inbox" active data-testid="ae-glide-dark-inbox">Inbox</NavLink>
+            <NavLink href="#sent" data-testid="ae-glide-dark-sent">Sent</NavLink>
+          </Col>
+        </Card>
+      </div>
+      <Card filled>
+        <Col glide noGap tag="nav" aria-label="On a fill" style={{ width: 200 }} data-testid="ae-glide-fill">
+          <NavLink href="#a" active data-testid="ae-glide-fill-a">Active on a fill</NavLink>
+          <NavLink href="#b" data-testid="ae-glide-fill-b">Another</NavLink>
+        </Col>
+      </Card>
+      <Col skeleton glide noGap tag="nav" aria-label="Loading" style={{ width: 200 }} data-testid="ae-glide-skeleton">
+        <NavLink href="#a" active data-testid="ae-glide-skeleton-a">Loading</NavLink>
+      </Col>
+      <Row flexWrap itemsStart data-testid="ae-squircle">
+        <Button data-testid="ae-sq-button-rounded">Rounded</Button>
+        <Button squircle data-testid="ae-sq-button">Squircle</Button>
+        <Card style={{ width: 160 }} data-testid="ae-sq-card-rounded"><Text>Rounded</Text></Card>
+        <Card squircle style={{ width: 160 }} data-testid="ae-sq-card"><Text>Squircle</Text></Card>
+        <Card squircle style={{ width: 160, ['--br-scale' as string]: 2 }} data-testid="ae-sq-card-scale-2"><Text>Twice</Text></Card>
+        <Input squircle aria-label="Squircle field" style={{ width: 140 }} data-testid="ae-sq-input" />
+        <Checkbox squircle aria-label="Squircle box" data-testid="ae-sq-checkbox" />
+        <Switch squircle aria-label="Squircle switch" data-testid="ae-sq-switch" />
+        <Badge squircle data-testid="ae-sq-badge">New</Badge>
+        <Avatar squircle name="Ada Lovelace" data-testid="ae-sq-avatar" />
+        <Card squircle style={{ width: 160 }} data-testid="ae-sq-media">
+          <Img src={RADIUS_IMG} alt="" height={48} style={{ width: '100%' }} data-testid="ae-sq-media-img" />
+          <CardBody><Text>Media</Text></CardBody>
+        </Card>
+        <Select squircle aria-label="Squircle list" defaultValue="a" data-testid="ae-sq-select">
+          <option value="a">Alpha</option>
+          <option value="b">Beta</option>
+        </Select>
+        <SegmentedControl squircle aria-label="Squircle segments" defaultValue="a" data-testid="ae-sq-seg">
+          <SegmentedControlItem value="a" data-testid="ae-sq-seg-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-sq-seg-b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <Col glide noGap tag="nav" aria-label="Squircle links" style={{ width: 160 }} data-testid="ae-sq-glide">
+          <NavLink href="#a" squircle active data-testid="ae-sq-glide-a">Home</NavLink>
+          <NavLink href="#b" squircle data-testid="ae-sq-glide-b">Settings</NavLink>
+        </Col>
+      </Row>
+    </section>
+  );
+}
+
 function QuickAdditionsFixtures() {
   return (
     <section data-testid="quick-additions-section">
@@ -3505,6 +3614,8 @@ export function TestHarness() {
         <SkeletonFixtures />
 
         <SegmentedControlFixtures />
+
+        <AnchorEffectsFixtures />
 
         <TextareaAutosizeFixtures />
 

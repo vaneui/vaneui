@@ -419,6 +419,15 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "glide": {
+    "name": "Glide",
+    "description": "Row and Col glide prop",
+    "props": {
+      "glide": {
+        "description": "One pill slides to the NavLink under the pointer or keyboard focus and rests on the current one"
+      }
+    }
+  },
   "height": {
     "name": "Height",
     "description": "Height props for controlling component height",
@@ -1001,6 +1010,9 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       },
       "sharp": {
         "description": "No rounded corners (square)"
+      },
+      "squircle": {
+        "description": "Smooth, continuous corners (`corner-shape: squircle`) with a larger radius, so they read as\nround as `rounded`; exactly `rounded` in browsers without `corner-shape`"
       }
     }
   },

@@ -40,7 +40,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       xs, sm, md, lg, xl,
       primary, accent, secondary, tertiary, success, danger, warning, info,
       filled, outline, ghost,
-      pill, sharp, rounded,
+      pill, sharp, rounded, squircle,
       invalid,
       indeterminate,
       checked, defaultChecked, disabled, name, value, onChange, onBlur, onFocus, onClick, required, readOnly,
@@ -66,7 +66,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       primary, accent, secondary, tertiary, success, danger, warning, info,
       // every variant must reach the wrapper too: the check mark reads --text-color from it
       filled, outline, ghost,
-      pill, sharp, rounded,
+      pill, sharp, rounded, squircle,
       invalid,
       disabled,
       // read-only dims the wrapper like a read-only text field

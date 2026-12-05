@@ -126,6 +126,10 @@ export * from './dotProps';
 // Table row states
 export * from './stripedProps';
 export * from './hoverableProps';
+
+// Row and Col: a pill that slides between NavLinks
+export * from './glideProps';
+
 export * from './skeletonProps';
 
 // Scroll-driven effects

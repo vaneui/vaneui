@@ -1,7 +1,9 @@
-import { test, expect, getStyle, getBg, getColor, TRANSPARENT, type Locator, type Page } from './base';
+import { test, expect, getStyle, getBg, getColor, getSegmentSurface, TRANSPARENT, type Locator, type Page } from './base';
 
 // SegmentedControl (fixtures: SegmentedControlFixtures in e2e/fixtures/test-fixtures.tsx). A
-// segment's data-testid lands on its radio, so `segment()` steps up to the <label>.
+// segment's data-testid lands on its radio, so `segment()` steps up to the <label>. The selected
+// surface is the control's sliding indicator where anchor positioning works (Chromium), so the
+// tests read it with `selectedBg()`; e2e/anchor-effects.spec.ts covers the indicator itself.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -17,6 +19,9 @@ const box = async (locator: Locator) => {
 };
 
 const px = async (locator: Locator, property: string) => parseFloat(await getStyle(locator, property));
+
+/** The background of the selected surface of a segment, whichever element draws it */
+const selectedBg = async (locator: Locator) => (await getSegmentSurface(locator)).bg;
 
 /** WCAG contrast of two colors the browser resolved, through a canvas */
 const contrast = (page: Page, fg: string, bg: string) => page.evaluate(([a, b]) => {
@@ -127,20 +132,20 @@ test.describe('SegmentedControl colors', () => {
     const selected = segment(page, 'seg-default-all');
     const other = segment(page, 'seg-default-open');
     expect(track).not.toBe(TRANSPARENT);
-    expect(await getBg(selected)).not.toBe(TRANSPARENT);
-    expect(await getBg(selected)).not.toBe(track);
-    expect(await getStyle(selected, 'box-shadow')).not.toBe('none');
+    expect(await selectedBg(selected)).not.toBe(TRANSPARENT);
+    expect(await selectedBg(selected)).not.toBe(track);
+    expect((await getSegmentSurface(selected)).shadow).not.toBe('none');
     expect(await getBg(other)).toBe(TRANSPARENT);
     expect(await getStyle(other, 'box-shadow')).toBe('none');
     // raised: lighter than the track it sits on
-    expect(await luminance(page, await getBg(selected))).toBeGreaterThan(await luminance(page, track));
+    expect(await luminance(page, await selectedBg(selected))).toBeGreaterThan(await luminance(page, track));
   });
 
   test('keeps readable text on every segment', async ({ page }) => {
     const track = await getBg(page.getByTestId('seg-default'));
     const selected = segment(page, 'seg-default-all');
     const other = segment(page, 'seg-default-open');
-    expect(await contrast(page, await getColor(selected), await getBg(selected))).toBeGreaterThanOrEqual(4.5);
+    expect(await contrast(page, await getColor(selected), await selectedBg(selected))).toBeGreaterThanOrEqual(4.5);
     expect(await contrast(page, await getColor(other), track)).toBeGreaterThanOrEqual(4.5);
     // the selected text is the stronger one
     expect(await getColor(selected)).not.toBe(await getColor(other));
@@ -155,21 +160,21 @@ test.describe('SegmentedControl colors', () => {
 
   test('fills the selected segment with filled, in the appearance color', async ({ page }) => {
     const selected = segment(page, 'seg-filled-b');
-    const fill = await getBg(selected);
+    const fill = await selectedBg(selected);
     expect(fill).not.toBe(TRANSPARENT);
     expect(fill).not.toBe(await getBg(page.getByTestId('seg-filled')));
     expect(await contrast(page, await getColor(selected), fill)).toBeGreaterThanOrEqual(4.5);
     // a segment with its own appearance keeps it
     await page.getByTestId('seg-filled-c').click({ force: true });
-    expect(await getBg(segment(page, 'seg-filled-c'))).not.toBe(fill);
+    expect(await selectedBg(segment(page, 'seg-filled-c'))).not.toBe(fill);
   });
 
   test('tints the selected segment with ghost, on no track', async ({ page }) => {
     expect(await getBg(page.getByTestId('seg-ghost'))).toBe(TRANSPARENT);
     const selected = segment(page, 'seg-ghost-a');
-    const tint = await getBg(selected);
+    const tint = await selectedBg(selected);
     expect(tint).not.toBe(TRANSPARENT);
-    expect(await getStyle(selected, 'box-shadow')).toBe('none');
+    expect((await getSegmentSurface(selected)).shadow).toBe('none');
     expect(await getBg(segment(page, 'seg-ghost-b'))).toBe(TRANSPARENT);
     expect(await contrast(page, await getColor(selected), tint)).toBeGreaterThanOrEqual(4.5);
   });
@@ -178,8 +183,8 @@ test.describe('SegmentedControl colors', () => {
     const track = await getBg(page.getByTestId('seg-dark'));
     const selected = segment(page, 'seg-dark-a');
     const other = segment(page, 'seg-dark-b');
-    expect(await getBg(selected)).not.toBe(track);
-    expect(await contrast(page, await getColor(selected), await getBg(selected))).toBeGreaterThanOrEqual(4.5);
+    expect(await selectedBg(selected)).not.toBe(track);
+    expect(await contrast(page, await getColor(selected), await selectedBg(selected))).toBeGreaterThanOrEqual(4.5);
     expect(await contrast(page, await getColor(other), track)).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -191,8 +196,8 @@ test.describe('SegmentedControl colors', () => {
       const track = await getBg(page.getByTestId(control));
       const selected = segment(page, item);
       // lighter than the track, as on a light page
-      expect(await luminance(page, await getBg(selected))).toBeGreaterThan(await luminance(page, track));
-      expect(await contrast(page, await getColor(selected), await getBg(selected))).toBeGreaterThanOrEqual(4.5);
+      expect(await luminance(page, await selectedBg(selected))).toBeGreaterThan(await luminance(page, track));
+      expect(await contrast(page, await getColor(selected), await selectedBg(selected))).toBeGreaterThanOrEqual(4.5);
       // the track shows on the surface behind it: the Card, or a gray panel
       expect(track).not.toBe(await getBg(page.getByTestId(surface)));
     }
@@ -200,7 +205,7 @@ test.describe('SegmentedControl colors', () => {
 
   test('takes the light colors again in a light subtree inside a dark one', async ({ page }) => {
     expect(await getBg(page.getByTestId('seg-light-in-dark'))).toBe(await getBg(page.getByTestId('seg-default')));
-    expect(await getBg(segment(page, 'seg-light-in-dark-a'))).toBe(await getBg(segment(page, 'seg-default-all')));
+    expect(await selectedBg(segment(page, 'seg-light-in-dark-a'))).toBe(await selectedBg(segment(page, 'seg-default-all')));
   });
 });
 
@@ -221,10 +226,16 @@ test.describe('SegmentedControl contrast', () => {
         return [r, g, b, a / 255];
       };
       const over = (top: number[], bottom: number[]) => [0, 1, 2].map(i => top[i] * top[3] + bottom[i] * (1 - top[3]));
-      // the color behind an element: its own background over those of its ancestors, on white
+      // the color behind an element: its own background over those of its ancestors, on white,
+      // with the control's sliding indicator between a segment that is its anchor and the control
       const backdrop = (el: Element) => {
         const layers: number[][] = [];
-        for (let node: Element | null = el; node; node = node.parentElement) layers.push(rgba(getComputedStyle(node).backgroundColor));
+        for (let node: Element | null = el; node; node = node.parentElement) {
+          layers.push(rgba(getComputedStyle(node).backgroundColor));
+          if (getComputedStyle(node).getPropertyValue('anchor-name').trim() === '--vane-segment') {
+            layers.push(rgba(getComputedStyle(node.parentElement!, '::before').backgroundColor));
+          }
+        }
         return layers.reverse().reduce((acc, layer) => over(layer, acc), [255, 255, 255]);
       };
       const lum = (c: number[]) => {
@@ -291,14 +302,14 @@ test.describe('SegmentedControl behavior', () => {
   test('selects a segment on a click anywhere on it', async ({ page }) => {
     const open = segment(page, 'seg-default-open');
     const all = segment(page, 'seg-default-all');
-    const raised = await getBg(all);
+    const raised = await selectedBg(all);
     await open.scrollIntoViewIfNeeded();
     const rect = await box(open);
     await page.mouse.click(rect.x + 3, rect.y + rect.height / 2);
     await expect(page.getByTestId('seg-default-open')).toBeChecked();
     await expect(page.getByTestId('seg-default-all')).not.toBeChecked();
-    // the surface moves with a 200ms background transition, so wait for it to settle
-    await expect.poll(() => getBg(open)).toBe(raised);
+    // the surface moves with a 200ms transition, so wait for it to settle
+    await expect.poll(() => selectedBg(open)).toBe(raised);
     await expect.poll(() => getBg(all)).toBe(TRANSPARENT);
   });
 

@@ -93,7 +93,7 @@ import type { CategoryProps, MyCategoryKey } from "../../props";
 - **size**: xs, sm, md, lg, xl
 - **appearance**: primary, accent, secondary, tertiary, success, danger, warning, info
 - **variant**: filled, outline, ghost
-- **shape**: pill, rounded, sharp
+- **shape**: pill, rounded, sharp, squircle
 - **display**: inline, block, flex, inlineFlex, grid, etc.
 - **flexDirection**: row, column, rowReverse, columnReverse
 

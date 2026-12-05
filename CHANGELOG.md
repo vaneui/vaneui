@@ -33,8 +33,36 @@ rather than on a fixed calendar.
   `Row` and `Grid` wrappers in a Card or Modal takes the panel sizes at any depth; the selector
   chains that did it stopped at four wrappers. One `@scope` rule replaces them. A browser without
   `@scope` (before Safari 26.4 and Firefox 146) shows these at the page sizes.
+- `SegmentedControl`: the selected surface slides to the segment picked next. The control draws it
+  once, placed on the selected segment with CSS anchor positioning, and the segment's own
+  background turns transparent; the colors, shadow and corners are the ones the segment painted,
+  for every variant, appearance and size and in the dark scheme. With reduced motion it moves at
+  once. A segment with its own appearance, size, variant or shape, or a disabled one, paints its
+  surface itself as before, and a skeleton control draws none. A browser without anchor
+  positioning (before Safari 26 and Firefox 147) keeps the look it had.
+- `Popup` (and the `Menu` and `Tooltip` built on it): the inline `anchor-name` a popup writes on its
+  anchor now starts with `var(--vane-anchor-name, --vane-anchor-none)`, so a name the stylesheet
+  gives the element (the `glide` pill's) stays while the popup is open. The inline value read
+  `--popup-1` before; it reads `var(--vane-anchor-name, --vane-anchor-none), --popup-1` now.
 
 ### Added
+
+- `glide` on `Row` and `Col`: one pill for the `NavLink`s that are direct children. It slides to
+  the link under the pointer or keyboard focus and rests on the current one (`active`, or
+  `aria-selected="true"`), in the tint each link paints itself (hover, or the pressed tint of the
+  current link) and with its corners, also in the dark scheme and on a fill. The links' own tints
+  turn transparent; their text, rails, bars and focus rings stay above the pill. With no link to
+  rest on it fades out, and with reduced motion it moves at once. A disabled link does not take
+  it, and a skeleton container draws none. A browser without CSS anchor positioning (before
+  Safari 26 and Firefox 147) shows the links' own tints, as without `glide`.
+- `squircle`, a fourth shape for every component that takes `pill`, `sharp` or `rounded`. Where the
+  browser supports `corner-shape` (Chrome 139, Safari 27.3), the corners are squircles at 1.8 times
+  the `rounded` radius, so they read as round as `rounded` with a smoother curve; `--br-scale`
+  reaches them too. Elsewhere `squircle` looks exactly like `rounded`. The Switch thumb, the
+  selected surface of a SegmentedControl, the `glide` pill, the list of a Select and an Img on the
+  edge of a Card of parts take the squircle corners of their component. `rounded` comes before
+  `squircle` in the canonical order, so `<Button rounded squircle>` stays `rounded` (with the dev
+  warning).
 
 - `Mark`: `scrollHighlight` sweeps the highlight in from the start of the line as the mark
   scrolls into view, in the mark's own color, and the highlight is complete once the mark passes

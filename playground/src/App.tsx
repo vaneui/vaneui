@@ -43,6 +43,7 @@ import {
   Tr,
 } from '../../src';
 import { ScrollEffectsShowcase } from './ScrollEffectsShowcase';
+import { AnchorEffectsShowcase } from './AnchorEffectsShowcase';
 
 const TestSvg = () => (
   <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
@@ -303,8 +304,8 @@ function App() {
           <PageTitle>VaneUI Playground</PageTitle>
           <Text secondary>
             Default sizes and parts, light islands inside <Code sm>data-theme="dark"</Code>, the new
-            Avatar and Breadcrumb, field sections, the new small props, loading placeholders and the
-            SegmentedControl.
+            Avatar and Breadcrumb, field sections, the new small props, loading placeholders, the
+            SegmentedControl and the effects drawn with anchor positioning.
           </Text>
 
           {/* ═══ 1. DEFAULT SIZES ═══════════════════════════════════════════ */}
@@ -573,6 +574,11 @@ function App() {
           <SectionTitle>8. Scroll effects</SectionTitle>
 
           <ScrollEffectsShowcase />
+          {/* ═══ 9. ANCHOR EFFECTS ══════════════════════════════════════════ */}
+          <Divider />
+          <SectionTitle>9. Anchor effects</SectionTitle>
+
+          <AnchorEffectsShowcase />
 
         </Container>
       </Section>

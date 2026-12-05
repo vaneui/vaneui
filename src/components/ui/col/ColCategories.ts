@@ -15,10 +15,12 @@ import {
   ASPECT,
   SCROLL_SHADOW,
   SCROLL_FADE,
+  GLIDE,
 } from "../props/categoryBuilders";
 
 /** Categories for column layout components. Adds `focusVisible` so Col can
- * render a keyboard focus ring when href turns the tag into <a>. */
+ * render a keyboard focus ring when href turns the tag into <a>, and `glide`
+ * for a pill that slides between its NavLinks. */
 export const COL_CATEGORIES = [
   ...LAYOUT_FULL,
   ...PADDING,
@@ -36,5 +38,6 @@ export const COL_CATEGORIES = [
   ...ASPECT,
   ...SCROLL_SHADOW,
   ...SCROLL_FADE,
+  ...GLIDE,
   'focusVisible',
 ] as const;

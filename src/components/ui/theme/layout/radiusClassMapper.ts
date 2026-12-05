@@ -6,7 +6,9 @@ import type { CategoryProps, ShapeKey } from "../../props";
  * CSS variable values (--br-unit) are now set via CSS rules
  * in vars.css using semantic classes and data attributes.
  *
- * pill and sharp shapes use fixed Tailwind classes.
+ * pill and sharp shapes use fixed Tailwind classes. squircle reads its radius from
+ * --br-squircle, which rules.css sets to --br, or to a larger radius with
+ * `corner-shape: squircle` where the browser supports it (SQUIRCLE in rules.css).
  */
 export class RadiusClassMapper extends BaseClassMapper implements Record<ShapeKey, string> {
   /** Pill shape - fully rounded corners */
@@ -15,6 +17,8 @@ export class RadiusClassMapper extends BaseClassMapper implements Record<ShapeKe
   sharp: string = "rounded-none";
   /** Rounded shape - dynamic border radius from CSS variable */
   rounded: string = "rounded-(--br)";
+  /** Squircle shape - smooth corners where supported, else the rounded radius */
+  squircle: string = "vane-squircle rounded-(--br-squircle)";
 
   getClasses(extractedKeys: CategoryProps): string[] {
     const shape = extractedKeys.shape;
@@ -27,6 +31,8 @@ export class RadiusClassMapper extends BaseClassMapper implements Record<ShapeKe
           return [this.sharp];
         case 'rounded':
           return [this.rounded];
+        case 'squircle':
+          return [this.squircle];
         default:
           return [];
       }

@@ -123,6 +123,15 @@
     [data-vane-type="layout"][data-size="lg"] { --br-unit: 3.5; --gap-unit: 6; --py-unit: 6; --shadow-base: var(--shadow-layout-lg); }
     [data-vane-type="layout"][data-size="xl"] { --br-unit: 4;   --gap-unit: 8; --py-unit: 8; --shadow-base: var(--shadow-layout-xl); }
 
+    /* SQUIRCLE — the `squircle` shape (vane-squircle rounded-(--br-squircle)). Without corner-shape it
+       is the rounded radius. With it the corners are squircles at 1.8x that radius: a squircle hugs
+       its box more closely, and at 1.8x its diagonal point lands where a round corner's does, so
+       both read as equally round. --br already carries --br-scale, so the scale reaches it too. */
+    .vane-squircle { --br-squircle: var(--br); }
+    @supports (corner-shape: squircle) {
+        .vane-squircle { --br-squircle: calc(var(--br) * 1.8); corner-shape: squircle; }
+    }
+
     /* NON-RESPONSIVE COMPONENTS */
 
     /* Button */
@@ -484,6 +493,9 @@
     /* A Card with no border class (noBorder, or a class such as border-0 that replaced it) has
        no border to take off. Its --bw is still 1px: the variable is inherited, so it is not set to 0. */
     .vane-card:not([class*="[length:var(--bw)]"]) { --card-corner: var(--br); }
+    /* a squircle Card's corners are its squircle radius (SQUIRCLE above) */
+    .vane-card.vane-squircle { --card-corner: max(0px, var(--br-squircle) - var(--bw)); }
+    .vane-card.vane-squircle:not([class*="[length:var(--bw)]"]) { --card-corner: var(--br-squircle); }
     .vane-card[data-size="xs"] { --gap-unit: 1.5;  --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3; --py-unit-mobile: 2; }
     .vane-card[data-size="sm"] { --gap-unit: 2.25; --py-unit: 4.5; --py-unit-desktop: 4.5; --py-unit-tablet: 4; --py-unit-mobile: 3; }
     .vane-card[data-size="md"] { --gap-unit: 3;    --py-unit: 6;   --py-unit-desktop: 6;   --py-unit-tablet: 5; --py-unit-mobile: 4; }
@@ -1158,6 +1170,182 @@
         opacity: 0;
     }
 
+    /* SLIDING INDICATOR. With anchor positioning the control draws the selected surface itself, as
+       its ::before, on the selected segment (the anchor), and moves it to the next one when the
+       selection changes. The segment's own surface turns transparent, so it is drawn once, and its
+       text stays above (a segment is positioned, so it paints after the indicator).
+       The indicator takes the control's colors, so it draws only a segment with the control's own
+       appearance, variant, size and shape, which a segment follows unless it sets its own. A segment
+       that sets its own, or a disabled one, paints its surface as before and the indicator has no
+       anchor: without one its insets are auto, so it has no size and paints nothing. Nor does it
+       when no segment is selected. Without anchor positioning nothing here applies. */
+    @supports (anchor-name: --a) {
+        .vane-segmented-control {
+            position: relative;
+            anchor-scope: --vane-segment;
+            /* a segment's height (the control's less its padding) times a segment's --br-unit */
+            --vane-segment-br: calc((var(--min-h) - 2 * var(--py)) * var(--br-unit) * var(--br-scale));
+        }
+        .vane-segmented-control:not([data-skeleton], [data-skeleton] *)::before {
+            content: "";
+            position: absolute;
+            position-anchor: --vane-segment;
+            top: anchor(top);
+            right: anchor(right);
+            bottom: anchor(bottom);
+            left: anchor(left);
+            border-radius: var(--vane-segment-br);
+            background-color: var(--bg-color);
+            box-shadow: var(--shadow-base), inset 0 0 0 1px var(--border-color);
+            pointer-events: none;
+        }
+        /* the selected-segment colors above, for each variant */
+        .vane-segmented-control[data-variant="outline"]::before {
+            background-color: color-mix(in oklab, var(--bg-color), color-mix(in oklab, var(--text-color) 14%, var(--segmented-track)) var(--vane-dark-mix));
+        }
+        .vane-segmented-control[data-variant="ghost"]::before {
+            background-color: var(--bg-active-color);
+            box-shadow: none;
+        }
+        .vane-segmented-control.rounded-full::before { border-radius: calc(infinity * 1px); }
+        .vane-segmented-control.rounded-none::before { border-radius: 0; }
+        /* a squircle control: the segment's squircle corners (SQUIRCLE above) */
+        @supports (corner-shape: squircle) {
+            .vane-segmented-control.rounded-\(--br-squircle\)::before { border-radius: calc(var(--vane-segment-br) * 1.8); corner-shape: squircle; }
+        }
+        /* The anchor: the selected segment, enabled, with the control's look (the list names every
+           way a segment can differ from its control). */
+        .vane-segmented-control:not([data-skeleton], [data-skeleton] *) > .vane-segmented-control-item:not([data-disabled="true"]):has(> .vane-segmented-control-input:checked):not(
+            .vane-segmented-control[data-appearance="primary"] > :not([data-appearance="primary"]),
+            .vane-segmented-control[data-appearance="accent"] > :not([data-appearance="accent"]),
+            .vane-segmented-control[data-appearance="secondary"] > :not([data-appearance="secondary"]),
+            .vane-segmented-control[data-appearance="tertiary"] > :not([data-appearance="tertiary"]),
+            .vane-segmented-control[data-appearance="success"] > :not([data-appearance="success"]),
+            .vane-segmented-control[data-appearance="danger"] > :not([data-appearance="danger"]),
+            .vane-segmented-control[data-appearance="warning"] > :not([data-appearance="warning"]),
+            .vane-segmented-control[data-appearance="info"] > :not([data-appearance="info"]),
+            .vane-segmented-control[data-appearance="inheritAppearance"] > :not([data-appearance="inheritAppearance"]),
+            .vane-segmented-control:not([data-appearance]) > *,
+            .vane-segmented-control[data-variant="outline"] > :not([data-variant="outline"]),
+            .vane-segmented-control[data-variant="filled"] > :not([data-variant="filled"]),
+            .vane-segmented-control[data-variant="ghost"] > :not([data-variant="ghost"]),
+            .vane-segmented-control:not([data-variant]) > *,
+            .vane-segmented-control[data-size="xs"] > :not([data-size="xs"]),
+            .vane-segmented-control[data-size="sm"] > :not([data-size="sm"]),
+            .vane-segmented-control[data-size="md"] > :not([data-size="md"]),
+            .vane-segmented-control[data-size="lg"] > :not([data-size="lg"]),
+            .vane-segmented-control[data-size="xl"] > :not([data-size="xl"]),
+            .vane-segmented-control.rounded-\(--br\) > :not(.rounded-\(--br\)),
+            .vane-segmented-control.rounded-full > :not(.rounded-full),
+            .vane-segmented-control.rounded-none > :not(.rounded-none),
+            .vane-segmented-control.rounded-\(--br-squircle\) > :not(.rounded-\(--br-squircle\)),
+            .vane-segmented-control:not(.rounded-\(--br\), .rounded-full, .rounded-none, .rounded-\(--br-squircle\)) > *
+        ) {
+            anchor-name: --vane-segment;
+            background-color: transparent;
+            box-shadow: none;
+        }
+        /* The indicator slides to the next segment, and the lines between segments fade as it
+           passes; with reduced motion it moves at once. */
+        @media (prefers-reduced-motion: no-preference) {
+            .vane-segmented-control::before {
+                transition-property: top, right, bottom, left;
+                transition-duration: var(--transition-duration);
+                transition-timing-function: var(--transition-timing);
+            }
+            .vane-segmented-control-item + .vane-segmented-control-item::before {
+                transition: opacity var(--transition-duration) var(--transition-timing);
+            }
+        }
+    }
+
+    /* GLIDE (`glide` on Row and Col). One pill slides to the NavLink under the pointer or keyboard
+       focus and rests on the current one (aria-current="page", or aria-selected="true"). It is
+       drawn in two layers. The container's ::before paints nothing: it takes the box of the target
+       link with anchor() and moves to the next one with a transition. The target link's own ::before
+       is placed on it and paints the tint that link paints itself (hover, or the pressed tint of the
+       current link), with its corners, so each link keeps its appearance and variant. It sits below
+       the links' text, rails, bars and focus rings (z-index -1 in the container's stacking context).
+       A link the pill leaves fades out above the next one; when no link is left to rest on, the pill
+       stays where it was while it fades, then goes. The links' own tints are cleared in the
+       unlayered GLIDE rules. Only NavLinks that are direct children take part, and a skeleton
+       container draws no pill. Without anchor positioning nothing here applies. */
+    @supports (anchor-name: --a) {
+        .vane-glide:not([data-skeleton], [data-skeleton] *) {
+            position: relative;
+            isolation: isolate;
+            anchor-scope: --vane-glide, --vane-glide-pill;
+        }
+        /* The target: the hovered link, else the focused one, else the current or selected one.
+           --vane-anchor-name keeps the name while a popup (a Tooltip) adds its own inline. */
+        .vane-glide > .vane-nav-link:hover,
+        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible,
+        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]) {
+            --vane-anchor-name: --vane-glide;
+            anchor-name: --vane-glide;
+        }
+        .vane-glide:not([data-skeleton], [data-skeleton] *)::before {
+            content: "";
+            position: absolute;
+            position-anchor: --vane-glide;
+            top: anchor(top);
+            right: anchor(right);
+            bottom: anchor(bottom);
+            left: anchor(left);
+            anchor-name: --vane-glide-pill;
+            pointer-events: none;
+        }
+        /* :where() keeps this below the tint rules that follow */
+        .vane-glide:where(:not([data-skeleton], [data-skeleton] *)) > .vane-nav-link:where(:not([data-skeleton]))::before {
+            content: "";
+            position: absolute;
+            position-anchor: --vane-glide-pill;
+            top: anchor(top);
+            right: anchor(right);
+            bottom: anchor(bottom);
+            left: anchor(left);
+            z-index: -1;
+            border-radius: inherit;
+            corner-shape: inherit;
+            background-color: transparent;
+            pointer-events: none;
+        }
+        /* the tint the target link paints itself: the hover tint when hovered or focused (an active
+           link's is its pressed tint) or selected, the pressed tint of a current outline or filled
+           link; a current ghost link has none */
+        .vane-glide > .vane-nav-link:hover::before,
+        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[aria-selected="true"]::before {
+            background-color: var(--bg-hover-color);
+        }
+        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[data-active]:is([data-variant="outline"], [data-variant="filled"])::before {
+            background-color: var(--bg-active-color);
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            /* with no link to rest on, the pill holds its place for one transition (a discrete step
+               at half the time), so the link it leaves can fade out there */
+            .vane-glide::before {
+                transition-property: top, right, bottom, left;
+                transition-duration: calc(2 * var(--transition-duration));
+                transition-timing-function: var(--transition-timing);
+                transition-behavior: allow-discrete;
+            }
+            .vane-glide:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible, > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]))::before {
+                transition-duration: var(--transition-duration);
+                transition-behavior: normal;
+            }
+            /* the link the pill leaves fades out; the next one shows at once, so the two never thin out */
+            .vane-glide > .vane-nav-link::before {
+                transition: background-color var(--transition-duration) var(--transition-timing);
+            }
+            .vane-glide > .vane-nav-link:hover::before,
+            .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+            .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"])::before {
+                transition: none;
+            }
+        }
+    }
+
     /* Skeleton box: one line of text tall at its size (--min-h, 18 to 30px), with the corners of a
        control of that size. The fill and the pulse are in the SKELETON rules below. */
     .vane-skeleton { --lh: 1.5; --py-unit: 0; --br-unit: 0.25; }
@@ -1745,19 +1933,39 @@ svg:is([data-skeleton] *) {
 /* CARD MEDIA — an Img that opens or closes a Card of parts sits on the Card's edge, since such a
    Card has no inset of its own. It takes the Card's corners on that edge, less the border, and is
    square where it meets the parts. Unlayered so it can replace the corners of the Img's own
-   rounded-(--br) utility. It needs that class on both: a sharp or pill Card or Img, or a radius
-   class of the user's own (tailwind-merge drops the theme's class for it), keeps its corners. */
-.vane-card.rounded-\(--br\):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img.rounded-\(--br\):first-child {
+   rounded-(--br) or rounded-(--br-squircle) utility. It needs one of those classes on both: a sharp
+   or pill Card or Img, or a radius class of the user's own (tailwind-merge drops the theme's class
+   for it), keeps its corners. The shape of those corners is the Card's too (round, or squircle). */
+.vane-card:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):first-child {
     border-top-left-radius: var(--card-corner);
     border-top-right-radius: var(--card-corner);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
+    corner-top-left-shape: inherit;
+    corner-top-right-shape: inherit;
 }
-.vane-card.rounded-\(--br\):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img.rounded-\(--br\):last-child {
+.vane-card:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):last-child {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
     border-bottom-left-radius: var(--card-corner);
     border-bottom-right-radius: var(--card-corner);
+    corner-bottom-left-shape: inherit;
+    corner-bottom-right-shape: inherit;
+}
+
+/* GLIDE — unlayered, so the hover and active tints of the NavLinks in a `glide` Row or Col (a
+   utility and a components-layer rule) give way to the pill, which draws them (see GLIDE in the
+   components layer). --vane-anchor-name carries a name the stylesheet gives an element into the
+   inline anchor-name a popup writes (utils/anchorName.ts); it must not inherit, or the children of
+   a named element would take the name too. */
+@property --vane-anchor-name {
+    syntax: "*";
+    inherits: false;
+}
+@supports (anchor-name: --a) {
+    .vane-glide:not([data-skeleton], [data-skeleton] *) > .vane-nav-link:not([data-skeleton]):is(:hover, [data-active], [aria-selected="true"]) {
+        background-color: transparent;
+    }
 }
 
 /* STYLEABLE DROPDOWN — also unlayered, because `appearance-none` is a utility class and a
@@ -1823,6 +2031,18 @@ svg:is([data-skeleton] *) {
        own radius is effectively infinite, which on a tall list box swallows the first and last rows. */
     .vane-select[data-shape="sharp"]::picker(select),
     .vane-select[data-shape="sharp"] option { border-radius: 0; }
+
+    /* A squircle field opens a list with squircle corners, at the factor of SQUIRCLE above. */
+    @supports (corner-shape: squircle) {
+        .vane-select[data-shape="squircle"]::picker(select) {
+            border-radius: calc(var(--picker-br-unit) * var(--br-base) * var(--br-scale) * 1.8);
+            corner-shape: squircle;
+        }
+        .vane-select[data-shape="squircle"] option {
+            border-radius: calc((var(--fs-unit) * 0.5 * var(--lh-base) + 2 * var(--option-py-unit)) * var(--spacing) * 0.15 * var(--br-scale) * 1.8);
+            corner-shape: squircle;
+        }
+    }
 }
 
 /* SCROLL EFFECTS — scroll-driven animations, unlayered like the state rules above, so a utility of

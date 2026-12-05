@@ -487,6 +487,11 @@ the selection and `invalid` draws a danger ring with `aria-invalid`. In a `Field
 control takes the Field's size, its `error` (as `invalid`) and `readOnly`, and the
 Field's label names it; the control's own `readOnly` or `invalid` wins.
 
+Where the browser supports CSS anchor positioning, the selected surface slides to the segment picked
+next (at once with reduced motion), and the selected segment's own background is transparent. A
+segment with its own appearance, size, variant or shape, or a disabled one, paints its surface itself.
+Other browsers show the selected segment's own surface.
+
 ### Tables
 
 `<Table striped>` tints every other body row, `<Table hoverable>` the row under the pointer. On a
@@ -596,6 +601,18 @@ To mark the current item with a line instead of only a tint, add `indicatorStart
   <NavLink href="/docs" indicatorBottom ghost sharp active wFit>Docs</NavLink>
   <NavLink href="/playground" indicatorBottom ghost sharp secondary wFit>Playground</NavLink>
 </Row>
+```
+
+`glide` on a `Row` or `Col` draws one pill for its NavLinks: it slides to the link under the pointer
+or keyboard focus and goes back to the current one (`active`, or `aria-selected="true"`), in the
+tint each link would paint itself. Rails, bars and focus rings stay on the links. Only NavLinks that
+are direct children take part. Browsers without CSS anchor positioning show the links' own tints.
+
+```tsx
+<Col tag="nav" aria-label="Settings" noGap glide>
+  <NavLink href="/profile" active>Profile</NavLink>
+  <NavLink href="/billing">Billing</NavLink>
+</Col>
 ```
 
 ### Modal dialog
@@ -794,7 +811,12 @@ Controls border-radius. One per component.
 <Button>Rounded (default)</Button>
 <Button pill>Pill / fully rounded</Button>
 <Button sharp>No border-radius</Button>
+<Button squircle>Smooth squircle corners</Button>
 ```
+
+`squircle` draws `corner-shape: squircle` corners at 1.8 times the `rounded` radius, so they read
+as round as `rounded` with a smoother curve. Browsers without `corner-shape` (Firefox, Safari
+before 27.3) show it exactly like `rounded`.
 
 To make the whole library sharper or rounder, set `--br-scale` (1 by default) in your CSS instead
 of giving every component a shape: it multiplies the corners of every component, and `pill` and
