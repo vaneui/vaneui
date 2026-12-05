@@ -1109,7 +1109,8 @@ function TextareaAutosizeFixtures() {
   );
 }
 
-// Seed colours and the :user-invalid look (seed-colors.spec.ts, field-states.spec.ts)
+// Seed colours, :user-invalid and random skeleton widths
+// (seed-colors.spec.ts, field-states.spec.ts, skeleton.spec.ts)
 const SEED_APPEARANCES = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 const PALETTE_APPEARANCES = ['primary', 'secondary', 'tertiary', ...SEED_APPEARANCES] as const;
 
@@ -1204,6 +1205,13 @@ function ColorAndFieldFixtures() {
             </RadioGroup>
           </Col>
         </form>
+      </section>
+
+      <section data-testid="skeleton-random-section">
+        <Card skeleton className="w-96">
+          {Array.from({ length: 8 }, (_, i) => <Text key={i} data-testid={`skeleton-random-${i}`} />)}
+          <Text style={{ '--skeleton-text-width': '5ch' } as React.CSSProperties} data-testid="skeleton-random-own" />
+        </Card>
       </section>
     </>
   );

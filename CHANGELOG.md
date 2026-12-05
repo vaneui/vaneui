@@ -39,6 +39,11 @@ rather than on a fixed calendar.
   and a Select's chevron turns danger. These fields kept their normal look until the prop was set;
   an untouched field still does. The stylesheet adds no `aria-invalid` and no error icon: pass
   `invalid`, or an `error` to a `Field`, so assistive technology hears about the error.
+- `skeleton`: an empty text draws a bar of its own length, 8 to 16 characters
+  (`random(8ch, 16ch)`), so a column of placeholders reads as lines of text. Every bar was 12
+  characters. A bar keeps its length while the page lives, `--skeleton-text-width` still sets one
+  length for all, and a browser without `random()` (before Chrome 156, Firefox 161 and Safari 26.2)
+  keeps 12.
 
 ### Added
 

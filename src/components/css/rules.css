@@ -1781,7 +1781,8 @@ svg:is([data-skeleton] *) {
 }
 
 /* A text with nothing in it yet (data that has not arrived) draws one bar of a default length, so
-   a placeholder needs no filler text: 12 characters, or --skeleton-text-width. An empty Button,
+   a placeholder needs no filler text: 12 characters (8 to 16 where random() exists, below), or
+   --skeleton-text-width. An empty Button,
    Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label, or --skeleton-label-width.
    The bar is a band of the fill in a box one line tall, so it sits where a line of text would and
    does not depend on how an engine draws a line-through. It sits 0.08em below the middle of the
@@ -1795,6 +1796,16 @@ svg:is([data-skeleton] *) {
     max-inline-size: 100%;
     block-size: 1lh;
     background: linear-gradient(var(--vane-skeleton-fill), var(--vane-skeleton-fill)) 0 calc(50% + 0.08em) / 100% 0.7em no-repeat;
+}
+
+/* Where random() exists each empty text draws its own length, 8 to 16 characters, so a column of
+   placeholders reads as lines of text, not one block. random() is resolved once per element (its
+   default caching), so a bar keeps its length while the page lives. --skeleton-text-width still
+   sets one length for all. Without random() the bar stays 12 characters. */
+@supports (inline-size: random(8ch, 16ch)) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-list-item, .vane-blockquote, .vane-table-cell, .vane-table-caption, .vane-nav-link, .vane-menu-item, .vane-menu-label, .vane-breadcrumb-item):is([data-skeleton], [data-skeleton] *):empty::before {
+        inline-size: var(--skeleton-text-width, random(8ch, 16ch));
+    }
 }
 
 :is(.vane-button, .vane-badge:not(.vane-badge-dot), .vane-chip, .vane-code, .vane-kbd, .vane-mark):is([data-skeleton], [data-skeleton] *):empty::after {
