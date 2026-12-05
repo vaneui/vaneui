@@ -1109,6 +1109,72 @@ function TextareaAutosizeFixtures() {
   );
 }
 
+// Seed colours (seed-colors.spec.ts)
+const SEED_APPEARANCES = ['accent', 'success', 'danger', 'warning', 'info'] as const;
+const PALETTE_APPEARANCES = ['primary', 'secondary', 'tertiary', ...SEED_APPEARANCES] as const;
+
+/** One row per appearance: the variants, a Badge, an Alert and a checked Checkbox, plus the direct
+ *  readers of the danger and accent tokens (the invalid cue, the NavLink indicator). */
+function SeedSwatches({ id }: { id: string }) {
+  return (
+    <Col data-testid={id}>
+      {PALETTE_APPEARANCES.map(appearance => {
+        const a = { [appearance]: true };
+        return (
+          <Row key={appearance} flexWrap>
+            <Button {...a} data-testid={`${id}-${appearance}-outline`}>Outline</Button>
+            <Button {...a} filled data-testid={`${id}-${appearance}-filled`}>Filled</Button>
+            <Button {...a} ghost data-testid={`${id}-${appearance}-ghost`}>Ghost</Button>
+            <Badge {...a} data-testid={`${id}-${appearance}-badge`}>Badge</Badge>
+            <Alert {...a} data-testid={`${id}-${appearance}-alert`}><Text>Alert</Text></Alert>
+            <Checkbox {...a} defaultChecked aria-label={`${appearance} checkbox`} data-testid={`${id}-${appearance}-checkbox`} />
+          </Row>
+        );
+      })}
+      <Row>
+        <Input invalid aria-label="Invalid" data-testid={`${id}-invalid`} />
+        <NavLink href="#seed" active indicatorStart wFit data-testid={`${id}-navlink`}>Active</NavLink>
+      </Row>
+    </Col>
+  );
+}
+
+const SUBTREE_SEEDS = {
+  '--seed-accent': '#7c3aed',
+  '--seed-success': 'teal',
+  '--seed-danger': '#ea580c',
+  '--seed-warning': '#facc15',
+  '--seed-info': '#0ea5e9',
+} as React.CSSProperties;
+
+function ColorAndFieldFixtures() {
+  return (
+    <>
+      <section data-testid="seed-section">
+        <SeedSwatches id="seed-light" />
+        <div data-theme="dark">
+          <SeedSwatches id="seed-dark" />
+        </div>
+        <div style={SUBTREE_SEEDS} data-testid="seed-subtree">
+          <SeedSwatches id="seed-sub-light" />
+          <div data-theme="dark">
+            <SeedSwatches id="seed-sub-dark" />
+            <Card data-testid="seed-sub-dark-card">
+              <Alert accent data-testid="seed-sub-dark-card-alert"><Text>On a raised Card</Text></Alert>
+            </Card>
+          </div>
+        </div>
+        <Button accent filled style={{ '--seed-accent': 'teal' } as React.CSSProperties} data-testid="seed-self">Seeded itself</Button>
+        <Row data-testid="seed-probe">
+          {SEED_APPEARANCES.map(appearance => (
+            <Button key={appearance} {...{ [appearance]: true }} filled data-testid={`seed-probe-${appearance}`}>Filled</Button>
+          ))}
+        </Row>
+      </section>
+    </>
+  );
+}
+
 // Border radius: surface scale, --br-scale, Card media, Icon corners (radius.spec.ts)
 const RADIUS_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 function RadiusFixtures() {
@@ -3459,6 +3525,8 @@ export function TestHarness() {
         <SegmentedControlFixtures />
 
         <TextareaAutosizeFixtures />
+
+        <ColorAndFieldFixtures />
 
         <RadiusFixtures />
 

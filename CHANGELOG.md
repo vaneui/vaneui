@@ -34,6 +34,19 @@ rather than on a fixed calendar.
   chains that did it stopped at four wrappers. One `@scope` rule replaces them. A browser without
   `@scope` (before Safari 26.4 and Firefox 146) shows these at the page sizes.
 
+### Added
+
+- Seed colours: `--seed-accent`, `--seed-success`, `--seed-danger`, `--seed-warning` and
+  `--seed-info` derive the whole palette of their appearance, in light and dark, from one colour.
+  Set one on `:root`, on a wrapper or on a component. The filled background is the seed, and the
+  text, the tints with their hover and pressed steps, the border and the focus ring are built from
+  it in OKLCH, so text keeps its contrast on the page and on the tints, and the dark tints sit
+  above a Card's raised surface. Filled text is white or black by `contrast-color()`, or by a
+  luminance check in browsers without it, and the filled hover and pressed shades keep that text
+  at 4.5:1. The invalid cue of a field follows `--seed-danger` and the NavLink indicator
+  `--seed-accent`. `primary`, `secondary` and `tertiary` are the neutral grays and take no seed.
+  Without a seed, or in a browser without relative colour syntax, every colour is the token it was.
+
 ## 1.8.5
 
 `2026-12-03`

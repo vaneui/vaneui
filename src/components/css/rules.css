@@ -1137,7 +1137,7 @@
        react to the pointer; with the Field's error the track takes the danger ring of a field. */
     .vane-segmented-control[aria-readonly="true"] { opacity: 0.7; }
     .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--color-text-secondary); }
-    .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--color-text-danger); }
+    .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--vane-danger-ink); }
     /* The focus ring hugs the segment, so it stays inside the track */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:focus-visible) {
         outline: 2px solid var(--focus-color);
@@ -1175,6 +1175,78 @@
     }
 
     /* Appearance x variant compose: appearance sets intermediate --app-* (palette), variant maps them to final --*-color. */
+
+    /* SEED COLOURS — one color per chromatic appearance (--seed-accent, --seed-success, --seed-danger,
+       --seed-warning, --seed-info), set on :root or on any element, derives that appearance's whole
+       palette in both schemes. The seed is the fill; the text, tint ladder, border and focus ring keep
+       its hue at the lightness the tokens use. primary, secondary and tertiary are the neutral grays
+       of the page and its text, so they take no seed.
+       Unset, nothing changes: every derived variable references the seed, so without one it is invalid
+       and each var() below falls back to the token. They are declared on the elements that read them,
+       not on :root, because a custom property resolves its var() references where it is declared: on
+       :root it would never see a seed set on a subtree or on the component itself. */
+    [data-appearance="accent"] { --vane-seed: var(--seed-accent); }
+    [data-appearance="success"] { --vane-seed: var(--seed-success); }
+    [data-appearance="danger"] { --vane-seed: var(--seed-danger); }
+    [data-appearance="warning"] { --vane-seed: var(--seed-warning); }
+    [data-appearance="info"] { --vane-seed: var(--seed-info); }
+
+    /* Without relative colors the derived variables are never declared, so the tokens stay. */
+    @supports (color: oklch(from red calc(l * 0.5) c h)) {
+        :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
+            /* Text: at most L 0.5 on the light page (6:1 on white, 5:1 on the tint), at least 0.78 on
+               the dark one. Focus ring a step brighter, at least 3:1 on the page in both schemes. */
+            --vane-seed-text: light-dark(oklch(from var(--vane-seed) min(l, 0.5) c h), oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h));
+            --vane-seed-focus: light-dark(oklch(from var(--vane-seed) min(l, 0.6) c h), oklch(from var(--vane-seed) max(l, 0.72) min(c, 0.19) h));
+            /* Tint, hover and pressed steps. In the dark scheme they climb from L 0.27, above the raised
+               gray-900 surface (0.21) of a Card or a Menu, so a tint still shows on one and each step
+               lightens like the dark tokens do. */
+            --vane-seed-bg: light-dark(oklch(from var(--vane-seed) 0.97 calc(c * 0.18) h), oklch(from var(--vane-seed) 0.27 calc(c * 0.45) h));
+            --vane-seed-bg-hover: light-dark(oklch(from var(--vane-seed) 0.93 calc(c * 0.3) h), oklch(from var(--vane-seed) 0.33 calc(c * 0.5) h));
+            --vane-seed-bg-active: light-dark(oklch(from var(--vane-seed) 0.89 calc(c * 0.45) h), oklch(from var(--vane-seed) 0.39 calc(c * 0.55) h));
+            --vane-seed-border: light-dark(oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h));
+            --vane-seed-filled: var(--vane-seed);
+            /* Filled hover and pressed: shades of the seed (its linear RGB scaled, so the hue holds).
+               Under light text a shade only adds contrast. Under dark text (a seed of luminance 0.179
+               or more, where the text turns dark) a shade stops at luminance 0.21 and 0.18, where dark
+               text keeps 4.5:1, so a mid-tone seed lightens a little instead of losing its text. */
+            --vane-seed-filled-hover: color(from var(--vane-seed) srgb-linear
+                calc(r * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
+                calc(g * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
+                calc(b * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001))));
+            --vane-seed-filled-active: color(from var(--vane-seed) srgb-linear
+                calc(r * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
+                calc(g * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
+                calc(b * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001))));
+            /* Filled text without contrast-color(): white below luminance 0.179, near-black (0.0004)
+               from it up, the choice contrast-color() makes, at least 4.5:1 on every seed. */
+            --vane-seed-on: color(from var(--vane-seed) srgb-linear
+                clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+                clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+                clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1));
+        }
+        @supports (color: contrast-color(red)) {
+            :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
+                --vane-seed-on: contrast-color(var(--vane-seed));
+            }
+        }
+    }
+
+    /* The parts that read a seeded token outside the palette: the danger cue of an invalid field
+       (its border and ring, the error icon, the chevron of a Select, an invalid SegmentedControl)
+       and the accent mark of a NavLink indicator. Same fallback: without a seed they read the token. */
+    :is([data-status="error"], .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
+        --vane-danger-ink: var(--vane-seed-danger-ink, var(--color-text-danger));
+    }
+    .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
+    @supports (color: oklch(from red calc(l * 0.5) c h)) {
+        :is([data-status="error"], .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
+            --vane-seed-danger-ink: light-dark(oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h));
+        }
+        .vane-nav-link {
+            --vane-seed-accent-mark: light-dark(oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.72) min(c, 0.19) h));
+        }
+    }
 
     /* AXIS 1: APPEARANCE — palette */
     [data-appearance="primary"] {
@@ -1223,64 +1295,64 @@
         --app-focus: var(--color-focus-tertiary);
     }
     [data-appearance="accent"] {
-        --app-text: var(--color-text-accent);
-        --app-text-filled: var(--color-text-filled-accent);
-        --app-bg: var(--color-bg-accent);
-        --app-bg-filled: var(--color-bg-filled-accent);
-        --app-bg-hover: var(--color-bg-hover-accent);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-accent);
-        --app-bg-active: var(--color-bg-active-accent);
-        --app-bg-active-filled: var(--color-bg-filled-active-accent);
-        --app-border: var(--color-border-accent);
-        --app-focus: var(--color-focus-accent);
+        --app-text: var(--vane-seed-text, var(--color-text-accent));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-accent));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-accent));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-accent));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-accent));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-accent));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-accent));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-accent));
+        --app-border: var(--vane-seed-border, var(--color-border-accent));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-accent));
     }
     [data-appearance="success"] {
-        --app-text: var(--color-text-success);
-        --app-text-filled: var(--color-text-filled-success);
-        --app-bg: var(--color-bg-success);
-        --app-bg-filled: var(--color-bg-filled-success);
-        --app-bg-hover: var(--color-bg-hover-success);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-success);
-        --app-bg-active: var(--color-bg-active-success);
-        --app-bg-active-filled: var(--color-bg-filled-active-success);
-        --app-border: var(--color-border-success);
-        --app-focus: var(--color-focus-success);
+        --app-text: var(--vane-seed-text, var(--color-text-success));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-success));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-success));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-success));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-success));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-success));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-success));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-success));
+        --app-border: var(--vane-seed-border, var(--color-border-success));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-success));
     }
     [data-appearance="danger"] {
-        --app-text: var(--color-text-danger);
-        --app-text-filled: var(--color-text-filled-danger);
-        --app-bg: var(--color-bg-danger);
-        --app-bg-filled: var(--color-bg-filled-danger);
-        --app-bg-hover: var(--color-bg-hover-danger);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-danger);
-        --app-bg-active: var(--color-bg-active-danger);
-        --app-bg-active-filled: var(--color-bg-filled-active-danger);
-        --app-border: var(--color-border-danger);
-        --app-focus: var(--color-focus-danger);
+        --app-text: var(--vane-seed-text, var(--color-text-danger));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-danger));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-danger));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-danger));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-danger));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-danger));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-danger));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-danger));
+        --app-border: var(--vane-seed-border, var(--color-border-danger));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-danger));
     }
     [data-appearance="warning"] {
-        --app-text: var(--color-text-warning);
-        --app-text-filled: var(--color-text-filled-warning);
-        --app-bg: var(--color-bg-warning);
-        --app-bg-filled: var(--color-bg-filled-warning);
-        --app-bg-hover: var(--color-bg-hover-warning);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-warning);
-        --app-bg-active: var(--color-bg-active-warning);
-        --app-bg-active-filled: var(--color-bg-filled-active-warning);
-        --app-border: var(--color-border-warning);
-        --app-focus: var(--color-focus-warning);
+        --app-text: var(--vane-seed-text, var(--color-text-warning));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-warning));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-warning));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-warning));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-warning));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-warning));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-warning));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-warning));
+        --app-border: var(--vane-seed-border, var(--color-border-warning));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-warning));
     }
     [data-appearance="info"] {
-        --app-text: var(--color-text-info);
-        --app-text-filled: var(--color-text-filled-info);
-        --app-bg: var(--color-bg-info);
-        --app-bg-filled: var(--color-bg-filled-info);
-        --app-bg-hover: var(--color-bg-hover-info);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-info);
-        --app-bg-active: var(--color-bg-active-info);
-        --app-bg-active-filled: var(--color-bg-filled-active-info);
-        --app-border: var(--color-border-info);
-        --app-focus: var(--color-focus-info);
+        --app-text: var(--vane-seed-text, var(--color-text-info));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-info));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-info));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-info));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-info));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-info));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-info));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-info));
+        --app-border: var(--vane-seed-border, var(--color-border-info));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-info));
     }
     /* AXIS 2: VARIANT — maps --app-* palette to final consumer variables */
     /* A table row or section has no variant of its own (it follows its Table), so one that sets
@@ -1524,7 +1596,7 @@
 /* Also unlayered: the chevron is a sibling, so the field's error state has to be
    forwarded to it, and its own text-(--color-text-secondary) utility would win a layer. */
 .vane-select[data-status="error"] ~ .vane-select-chevron {
-    color: var(--color-text-danger);
+    color: var(--vane-danger-ink);
 }
 
 /* SCREEN-READER ONLY (srOnly) — unlayered, so the component's own width, padding or margin

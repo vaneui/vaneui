@@ -217,7 +217,7 @@ describe('Switch Component Tests', () => {
       const el = getInput(container);
       expect(el).toHaveAttribute('aria-invalid', 'true');
       expect(el).toHaveAttribute('data-status', 'error');
-      expect(el).toHaveClass('border-(--color-text-danger)');
+      expect(el).toHaveClass('border-(--vane-danger-ink)');
     });
 
     it('should keep validity state off the wrapper', () => {
