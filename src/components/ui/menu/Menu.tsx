@@ -111,14 +111,16 @@ export function Menu({
 
   // Return focus to the trigger when the menu closes, if focus is still in the menu or went down
   // with it. An item's action may have moved focus on purpose (a rename field it showed), and a
-  // press outside moves it where the user pressed.
+  // press outside moves it where the user pressed. Focus that had dropped to the body (a press on
+  // something that takes no focus) goes back without scrolling the page to the trigger.
   const prevOpenRef = useRef(false);
   useEffect(() => {
     if (prevOpenRef.current && !effectiveOpen && anchorRef.current) {
       const active = document.activeElement;
       const popup = contentRef.current;
-      if (!active || active === document.body || (popup && isInOverlayFamily(active, popup))) {
-        anchorRef.current.focus();
+      const focusLost = !active || active === document.body;
+      if (focusLost || (popup && isInOverlayFamily(active, popup))) {
+        anchorRef.current.focus(focusLost ? { preventScroll: true } : undefined);
       }
     }
     prevOpenRef.current = effectiveOpen;

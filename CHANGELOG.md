@@ -142,6 +142,16 @@ rather than on a fixed calendar.
   Chrome 131 and later, Safari 26 and later); a browser without them, and a reader who prefers
   reduced motion, sees the item open at once. Also at `@vaneui/ui/accordion`.
 
+### Fixed
+
+- A `Menu`, `Tooltip` or `PopupTrigger` popup closed by a press outside on something that takes no
+  focus (text, a plain box) sent focus back to its trigger and scrolled the page to it, so a Tooltip
+  left open further up the page pulled the view back there. Focus still goes back to the trigger,
+  without moving the page.
+- In Safari 26.4, a `Popup`, `Menu` or `Tooltip` whose trigger sits inside a fixed box (a `Modal`, a
+  fixed header) showed one page-scroll offset away from the trigger on a scrolled page, often off
+  the screen. When a popup lands there, it is placed by script from then on.
+
 ## 1.8.5
 
 `2026-12-03`

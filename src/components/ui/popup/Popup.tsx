@@ -158,6 +158,28 @@ function measurePlacement(
   return (side + suffix) as PopupPlacement;
 }
 
+type Box = { top: number; right: number; bottom: number; left: number };
+
+/** Whether `popup` sits `gap` away from its anchor on one side of the placement's axis. */
+function besideAnchor(anchor: Box, popup: Box, placement: PopupPlacement, gap: number): boolean {
+  const near = (a: number, b: number) => Math.abs(a - b) <= 2;
+  return placement.startsWith('top') || placement.startsWith('bottom')
+    ? near(popup.top, anchor.bottom + gap) || near(popup.bottom, anchor.top - gap)
+    : near(popup.left, anchor.right + gap) || near(popup.right, anchor.left - gap);
+}
+
+// WebKit (seen in 26.4) places an anchored fixed element one page-scroll offset away from its anchor
+// when the anchor sits inside another fixed box (a trigger in a Modal or a fixed header): the popup is
+// not beside its anchor, but would be if moved back by the scroll offset. Such a popup is placed by
+// script instead. Engines that place it right never match, and neither does a page at scroll 0.
+function shiftedByPageScroll(anchor: Box, popup: Box, placement: PopupPlacement, gap: number): boolean {
+  const dx = window.scrollX;
+  const dy = window.scrollY;
+  if (!dx && !dy) return false;
+  const moved = { top: popup.top + dy, bottom: popup.bottom + dy, left: popup.left + dx, right: popup.right + dx };
+  return !besideAnchor(anchor, popup, placement, gap) && besideAnchor(anchor, moved, placement, gap);
+}
+
 // tests for span-* values (Chrome/Edge 129+), not just basic position-area (Chrome 125+)
 let _supportsAnchorPositioning: boolean | null = null;
 function supportsAnchorPositioning(): boolean {
@@ -273,6 +295,8 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const anchorName = useId().replace(/:/g, '-');
     const [resolvedPlacement, setResolvedPlacement] = useState<PopupPlacement | null>(null);
     const [positionStyles, setPositionStyles] = useState<React.CSSProperties>({});
+    // set when the browser misplaces this popup on the CSS anchor path (shiftedByPageScroll)
+    const [scriptPlacement, setScriptPlacement] = useState(false);
 
     const [open, setOpen] = useControllableState({
       value: openProp,
@@ -392,21 +416,27 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       const anchor = anchorRef.current;
       const popup = popupRef.current;
       if (!anchor || !popup) return;
-      setResolvedPlacement(
-        measurePlacement(anchor.getBoundingClientRect(), popup.getBoundingClientRect(), placement)
-      );
-    }, [anchorRef, placement]);
+      const anchorRect = anchor.getBoundingClientRect();
+      const popupRect = popup.getBoundingClientRect();
+      if (shiftedByPageScroll(anchorRect, popupRect, placement, arrow ? offset + getArrowReachPx(popup) : offset)) {
+        setScriptPlacement(true);
+        return;
+      }
+      setResolvedPlacement(measurePlacement(anchorRect, popupRect, placement));
+    }, [anchorRef, placement, offset, arrow]);
+
+    const cssAnchoring = supportsAnchorPositioning() && !scriptPlacement;
 
     useIsomorphicLayoutEffect(() => {
       if (!effectiveOpen || !anchorRef.current) return;
 
-      if (supportsAnchorPositioning()) {
+      if (cssAnchoring) {
         setPositionStyles(buildCssAnchorStyles(anchorName, placement, offset, matchWidth, arrow));
         setResolvedPlacement(placement); // optimistic; corrected post-layout by measureCssPlacement
       } else {
         placeFallback();
       }
-    }, [effectiveOpen, anchorRef, anchorName, placementKey, offset, matchWidth, arrow, placeFallback]);
+    }, [effectiveOpen, anchorRef, anchorName, placementKey, offset, matchWidth, arrow, placeFallback, cssAnchoring]);
 
     // Follow the anchor after layout and on every scroll and resize. On the CSS path the browser moves
     // the popup and this reads the side it took (B1/B4), which drives the arrow and data-placement;
@@ -414,21 +444,26 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     useEffect(() => {
       if (!effectiveOpen) return;
 
-      const css = supportsAnchorPositioning();
+      const css = cssAnchoring;
       const update = css ? measureCssPlacement : placeFallback;
       const raf = requestAnimationFrame(update);
       window.addEventListener('scroll', update, true);
       window.addEventListener('resize', update);
       const resizeObserver = !css && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => update()) : null;
-      if (popupRef.current) resizeObserver?.observe(popupRef.current);
+      const popup = popupRef.current;
+      if (popup) resizeObserver?.observe(popup);
+      // the open animation scales the popup, so its box is measured again once it ends
+      const onAnimationEnd = (event: AnimationEvent) => { if (event.target === popup) update(); };
+      if (css) popup?.addEventListener('animationend', onAnimationEnd);
 
       return () => {
         cancelAnimationFrame(raf);
         resizeObserver?.disconnect();
+        popup?.removeEventListener('animationend', onAnimationEnd);
         window.removeEventListener('scroll', update, true);
         window.removeEventListener('resize', update);
       };
-    }, [effectiveOpen, measureCssPlacement, placeFallback]);
+    }, [effectiveOpen, measureCssPlacement, placeFallback, cssAnchoring]);
 
     // only the topmost floating element closes on Escape. A modal popup that does not close on
     // Escape still takes its turn, doing nothing, so Escape cannot close a dialog beneath it.
