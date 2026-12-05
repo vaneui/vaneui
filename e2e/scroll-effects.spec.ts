@@ -74,8 +74,81 @@ test.describe('Mark scrollHighlight', () => {
     await placeTop(page, 'scroll-mark', viewport + 40);
     const mark = byId(page, 'scroll-mark');
     expect(await getStyle(mark, 'background-image')).toBe('none');
-    expect(await getStyle(mark, 'background-color'))
-      .toBe(await getStyle(byId(page, 'scroll-mark-plain'), 'background-color'));
+    // the Mark's color transition runs from the transparent sweep background to its fill, so poll
+    const fill = await getStyle(byId(page, 'scroll-mark-plain'), 'background-color');
+    await expect.poll(() => getStyle(mark, 'background-color')).toBe(fill);
     expect(await getStyle(mark, 'animation-name')).toBe('none');
+  });
+});
+
+/** How much of the track the fill covers, 0 to 1, measured from the inline start */
+async function fillShare(track: Locator): Promise<number> {
+  return track.evaluate((el) => {
+    const t = el.getBoundingClientRect();
+    const f = (el.querySelector('.vane-progress-fill') as HTMLElement).getBoundingClientRect();
+    const covered = getComputedStyle(el).direction === 'rtl' ? t.right - f.left : f.right - t.left;
+    return Math.round(Math.min(Math.max(covered / t.width, 0), 1) * 100) / 100;
+  });
+}
+
+async function scrollToShare(page: Page, share: number) {
+  await page.evaluate((s) => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo({ top: max * s, behavior: 'instant' });
+  }, share);
+}
+
+test.describe('Progress scrollProgress', () => {
+  test('should fill with the page scroll: empty at the top, full at the bottom', async ({ page }) => {
+    const bar = byId(page, 'scroll-progress');
+    await scrollToShare(page, 0);
+    await expect.poll(() => fillShare(bar)).toBe(0);
+    await scrollToShare(page, 0.5);
+    await expect.poll(() => fillShare(bar)).toBeCloseTo(0.5, 1);
+    await scrollToShare(page, 1);
+    await expect.poll(() => fillShare(bar)).toBe(1);
+    // the bar follows the scroll at once: no transition on the fill
+    expect(await getStyle(bar.locator('.vane-progress-fill'), 'transition-property')).toBe('none');
+  });
+
+  test('should fill from the right in a right-to-left context', async ({ page }) => {
+    const bar = byId(page, 'scroll-progress-rtl');
+    await scrollToShare(page, 0.25);
+    await expect.poll(() => fillShare(bar)).toBeCloseTo(0.25, 1);
+    const track = await bar.boundingBox();
+    const fill = await bar.locator('.vane-progress-fill').boundingBox();
+    // the fill slid in from the right: its start edge sits three quarters across the track
+    expect((fill!.x - track!.x) / track!.width).toBeCloseTo(0.75, 1);
+  });
+
+  test('should be decorative and keep following the scroll with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const bar = byId(page, 'scroll-progress');
+    expect(await bar.getAttribute('aria-hidden')).toBe('true');
+    expect(await bar.getAttribute('aria-valuenow')).toBeNull();
+    expect(await bar.getAttribute('role')).toBeNull();
+    await scrollToShare(page, 1);
+    await expect.poll(() => fillShare(bar)).toBe(1);
+  });
+
+  test('should ship the rule that hides the bar without scroll timelines', async ({ page }) => {
+    // Chromium has scroll timelines, so the fallback cannot run here; check that the compiled
+    // stylesheet still carries it after the build minified it
+    const hidden = await page.evaluate(() => {
+      const found: string[] = [];
+      const walk = (rules: CSSRuleList) => {
+        for (const rule of Array.from(rules)) {
+          if (rule instanceof CSSSupportsRule && /^not\s*\(animation-timeline:\s*scroll\(\)\)$/.test(rule.conditionText)) {
+            for (const inner of Array.from(rule.cssRules)) {
+              if (inner instanceof CSSStyleRule && inner.selectorText === '.vane-progress-scroll') found.push(inner.style.display);
+            }
+          }
+          if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
+        }
+      };
+      for (const sheet of Array.from(document.styleSheets)) walk(sheet.cssRules);
+      return found;
+    });
+    expect(hidden).toEqual(['none']);
   });
 });

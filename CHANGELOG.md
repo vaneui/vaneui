@@ -42,6 +42,11 @@ rather than on a fixed calendar.
   Firefox 159) and sweeps from the right under `dir="rtl"`. A browser without scroll-driven
   animations, or a reader who asks for reduced motion, sees the full highlight, as without the
   prop.
+- `Progress`: `scrollProgress` makes the bar a reading indicator. Its fill follows the page's
+  scroll position, empty at the top and full at the bottom (from the right under `dir="rtl"`), and
+  it needs no `value`. The bar is decoration: it renders `aria-hidden="true"` with no
+  `progressbar` role or value, since the page's scrollbar already tells the position. A browser
+  without scroll-driven animations does not show the bar at all.
 
 ## 1.8.5
 

@@ -1966,6 +1966,8 @@ function ScrollEffectsFixtures() {
       <div dir="rtl">
         <Text><Mark scrollHighlight data-testid="scroll-mark-rtl">from the right</Mark></Text>
       </div>
+      <Progress scrollProgress aria-label="Reading progress" data-testid="scroll-progress" />
+      <div dir="rtl"><Progress scrollProgress success data-testid="scroll-progress-rtl" /></div>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { Card, Code, Col, Mark, Text, Title } from '../../src';
+import { Card, Code, Col, Mark, Progress, Text, Title } from '../../src';
 
 function HighlightDemo() {
   return (
@@ -28,10 +28,31 @@ function HighlightDemo() {
   );
 }
 
+function ProgressDemo() {
+  return (
+    <Card>
+      <Title>Progress: scrollProgress</Title>
+      <Text sm secondary>
+        <Code sm>scrollProgress</Code> makes the fill follow the page&apos;s scroll position: empty at
+        the top, full at the bottom. It needs no <Code sm>value</Code>, is hidden from assistive tech
+        (the scrollbar already tells the position) and is not shown in browsers without
+        scroll-driven animations. The bar pinned to the top of this page is one.
+      </Text>
+      <Progress scrollProgress xs sharp style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50 }} />
+      <Col>
+        <Progress scrollProgress />
+        <Progress scrollProgress success lg />
+        <div dir="rtl"><Progress scrollProgress info /></div>
+      </Col>
+    </Card>
+  );
+}
+
 export function ScrollEffectsShowcase() {
   return (
     <Col>
       <HighlightDemo />
+      <ProgressDemo />
     </Col>
   );
 }

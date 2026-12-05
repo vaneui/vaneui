@@ -22,12 +22,24 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(
     const ratio = range > 0 ? current / range : 0;
 
     const raw = props as unknown as Record<string, unknown>;
+    // scrollProgress stays in the props for the theme (its class); a theme default turns it on too
+    const scroll = pickFirstTruthyKeyByCategory(raw, trackTheme.defaults as unknown as Record<string, unknown>, 'scrollProgress') === 'scrollProgress';
     const fillProps: Record<string, boolean> = {};
     for (const category of FILL_CATEGORIES) {
       const key = pickFirstTruthyKeyByCategory(raw, trackTheme.defaults as unknown as Record<string, unknown>, category);
       const explicit = pickFirstTruthyKeyByCategory(raw, {}, category);
       const libraryKey = pickFirstTruthyKeyByCategory({}, progressDefaults as unknown as Record<string, unknown>, category);
       if (key && (explicit || key !== libraryKey)) fillProps[key] = true;
+    }
+
+    if (scroll) {
+      // a scroll position indicator is decoration: the page's own scrollbar already tells the position,
+      // so it is hidden from assistive tech and announces no value; the stylesheet drives the fill
+      return (
+        <ThemedComponent ref={ref} theme={trackTheme} aria-hidden="true" {...{ ...props, style }}>
+          <ThemedComponent theme={fillTheme} {...fillProps} />
+        </ThemedComponent>
+      );
     }
 
     return (

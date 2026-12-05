@@ -935,6 +935,15 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "scrollProgress": {
+    "name": "Scroll Progress",
+    "description": "Progress scroll indicator prop",
+    "props": {
+      "scrollProgress": {
+        "description": "The fill follows the page's scroll position, empty at the top and full at the bottom; decorative (hidden from assistive tech), and hidden in browsers without scroll-driven animations"
+      }
+    }
+  },
   "shadow": {
     "name": "Shadow",
     "description": "Shadow props for controlling drop shadows",

@@ -1866,6 +1866,40 @@ svg:is([data-skeleton] *) {
     }
 }
 
+/* scrollProgress (Progress): the fill takes its ratio (--progress, which the value slide of the
+   fill reads, RTL included) from a number animated from 0 to 1 over the page's block scroll range,
+   so it is empty at the top and full at the bottom. The bar follows the scroll, so it drops the
+   fill's transition, which would only make it lag. It moves only when the reader scrolls, so it
+   keeps working with reduced motion. Without scroll timelines the bar could not show anything
+   true, so it is hidden. */
+@property --vane-scroll-progress {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes vane-scroll-progress {
+    from { --vane-scroll-progress: 0; }
+    to { --vane-scroll-progress: 1; }
+}
+
+@supports (animation-timeline: scroll()) {
+    .vane-progress-scroll > .vane-progress-fill {
+        --progress: var(--vane-scroll-progress);
+        transition-property: none;
+        animation-name: vane-scroll-progress;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root block);
+    }
+}
+
+@supports not (animation-timeline: scroll()) {
+    .vane-progress-scroll {
+        display: none;
+    }
+}
+
 /* KEYFRAMES — defined outside @layer so they're globally available. */
 
 @keyframes vane-fade-in {

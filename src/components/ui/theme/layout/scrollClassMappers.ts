@@ -1,5 +1,5 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
-import type { CategoryProps, ScrollHighlightKey } from "../../props";
+import type { CategoryProps, ScrollHighlightKey, ScrollProgressKey } from "../../props";
 
 /*
  * Scroll-driven effects. Each class is a marker: the effect lives in rules.css (SCROLL EFFECTS),
@@ -14,5 +14,15 @@ export class ScrollHighlightClassMapper extends BaseClassMapper implements Recor
 
   getClasses(extractedKeys: CategoryProps): string[] {
     return extractedKeys?.scrollHighlight ? [this.scrollHighlight] : [];
+  }
+}
+
+/** Progress track whose fill follows the page's scroll position */
+export class ScrollProgressClassMapper extends BaseClassMapper implements Record<ScrollProgressKey, string> {
+  /** The fill slides on a scroll(root) timeline; the track is hidden without scroll timelines */
+  scrollProgress: string = "vane-progress-scroll";
+
+  getClasses(extractedKeys: CategoryProps): string[] {
+    return extractedKeys?.scrollProgress ? [this.scrollProgress] : [];
   }
 }

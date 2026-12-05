@@ -164,7 +164,7 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 | Form field (label + help + error) | `Field` | Owns the id, points the label at the control, links help/error with `aria-describedby`. Can render its own control via `type` or one of `textInput`/`textarea`/`select`/`checkbox`/`switch`/`radiogroup`, or wrap one passed as a child. An `error` also marks the control invalid |
 | Inline status message | `Alert` | Live region: `role="alert"`, or `role="status"` with `polite` |
 | Busy indicator | `Spinner` | `role="status"`; give it an `aria-label` |
-| Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. The fill takes the appearance color; restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
+| Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. `scrollProgress` makes it a decorative page-scroll indicator instead. The fill takes the appearance color; restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
 | Hover/focus hint | `Tooltip` + trigger | Ink label that describes its trigger (no `aria-haspopup`/`aria-expanded`). Shows on hover after `openDelay` and at once on keyboard focus; a tap does not show it. Takes size, appearance and `place*` props directly: `<Tooltip lg placeBottom>` |
 | Input label | `Label` | Flex **column** (label above field) with gap, sm size, `inheritAppearance`. Use `row` for inline controls (e.g. Checkbox) |
 | Bullet/number list | `List` + `ListItem` | `<ul>` default, `<ol>` with `listDecimal` |
@@ -500,11 +500,16 @@ script. A browser without them renders the component as it does without the prop
 
 ```tsx
 <Text>Read the <Mark scrollHighlight>part that matters</Mark> first.</Text>
+<Progress scrollProgress xs sharp style={{ position: 'fixed', top: 0, left: 0, right: 0 }} />
 ```
 
 `scrollHighlight` on `Mark` sweeps the highlight in from the start of the line as the mark
 scrolls into view (from the right under `dir="rtl"`), in the mark's own color. With reduced
 motion the highlight shows in full.
+
+`scrollProgress` on `Progress` fills the bar with the page's scroll position, empty at the top
+and full at the bottom, and needs no `value`. The bar is decoration (`aria-hidden`, no role or
+value), and a browser without scroll timelines does not show it.
 
 ### List
 
