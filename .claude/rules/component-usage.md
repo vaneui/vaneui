@@ -778,7 +778,12 @@ Controls border-radius. One per component.
 <Button>Rounded (default)</Button>
 <Button pill>Pill / fully rounded</Button>
 <Button sharp>No border-radius</Button>
+<Button squircle>Smooth squircle corners</Button>
 ```
+
+`squircle` draws `corner-shape: squircle` corners at 1.8 times the `rounded` radius, so they read
+as round as `rounded` with a smoother curve. Browsers without `corner-shape` (Firefox, Safari
+before 27.3) show it exactly like `rounded`.
 
 To make the whole library sharper or rounder, set `--br-scale` (1 by default) in your CSS instead
 of giving every component a shape: it multiplies the corners of every component, and `pill` and

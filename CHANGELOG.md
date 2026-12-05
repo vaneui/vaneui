@@ -55,6 +55,14 @@ rather than on a fixed calendar.
   rest on it fades out, and with reduced motion it moves at once. A disabled link does not take
   it, and a skeleton container draws none. A browser without CSS anchor positioning (before
   Safari 26 and Firefox 147) shows the links' own tints, as without `glide`.
+- `squircle`, a fourth shape for every component that takes `pill`, `sharp` or `rounded`. Where the
+  browser supports `corner-shape` (Chrome 139, Safari 27.3), the corners are squircles at 1.8 times
+  the `rounded` radius, so they read as round as `rounded` with a smoother curve; `--br-scale`
+  reaches them too. Elsewhere `squircle` looks exactly like `rounded`. The Switch thumb, the
+  selected surface of a SegmentedControl, the `glide` pill, the list of a Select and an Img on the
+  edge of a Card of parts take the squircle corners of their component. `rounded` comes before
+  `squircle` in the canonical order, so `<Button rounded squircle>` stays `rounded` (with the dev
+  warning).
 
 ## 1.8.5
 

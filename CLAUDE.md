@@ -156,7 +156,7 @@ Props are grouped into **mutually exclusive categories** — only one value per 
 | **size** | `xs`, `sm` (default for Button, IconButton, Input, Textarea, Select, Field, Label, NavLink, MenuItem, MenuLabel, Tooltip, Badge, Table, Breadcrumb, SegmentedControl), `md` (default for others), `lg`, `xl` |
 | **appearance** | `primary`, `accent`, `secondary`, `tertiary`, `success`, `danger`, `warning`, `info` |
 | **variant** | `filled`, `outline` (default), `ghost` |
-| **shape** | `pill`, `rounded` (default), `sharp` |
+| **shape** | `pill`, `rounded` (default), `sharp`, `squircle` (`corner-shape: squircle` at 1.8x the rounded radius where supported, else `rounded`; `vane-squircle rounded-(--br-squircle)`, SQUIRCLE in `rules.css`) |
 | **display** | `flex`, `inlineFlex`, `block`, `inline`, `grid`, etc. |
 | **flexDirection** | `row`, `column`, `rowReverse`, `columnReverse` |
 | **fontWeight** | `fontThin` through `fontBlack` |

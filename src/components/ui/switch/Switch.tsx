@@ -44,7 +44,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       xs, sm, md, lg, xl,
       primary, accent, secondary, tertiary, success, danger, warning, info,
       filled, outline, ghost,
-      pill, sharp, rounded,
+      pill, sharp, rounded, squircle,
       invalid,
       checked, defaultChecked, disabled, name, value, onChange, onBlur, onFocus, onClick, required, readOnly,
       id, className, tabIndex, 'aria-label': ariaLabel,
@@ -62,7 +62,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       primary, accent, secondary, tertiary, success, danger, warning, info,
       // ghost must reach the wrapper too: the thumb reads --text-color from it
       filled, outline, ghost,
-      pill, sharp, rounded,
+      pill, sharp, rounded, squircle,
       disabled,
       // read-only dims the wrapper like a read-only text field
       readOnly,
@@ -87,7 +87,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       <ThemedComponent theme={wrapperTheme} className={className} {...themeProps} {...wrapperSize}>
         <ThemedComponent theme={switchInputTheme} ref={ref} {...inputProps} />
         {/* decorative knob — hidden from AT; shape only, since the rest has no category here and would hit the DOM */}
-        <ThemedComponent theme={thumbTheme} aria-hidden="true" {...{ pill, sharp, rounded }} />
+        <ThemedComponent theme={thumbTheme} aria-hidden="true" {...{ pill, sharp, rounded, squircle }} />
       </ThemedComponent>
     );
   }

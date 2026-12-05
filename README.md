@@ -83,7 +83,7 @@ Props are grouped into mutually exclusive categories. Pass one value per categor
 | **Size** | `xs`, `sm`, `md`, `lg`, `xl` |
 | **Appearance** | `primary`, `accent`, `secondary`, `tertiary`, `success`, `danger`, `warning`, `info`, `inheritAppearance` |
 | **Variant** | `filled`, `outline` (default), `ghost` |
-| **Shape** | `pill`, `rounded` (default), `sharp` |
+| **Shape** | `pill`, `rounded` (default), `sharp`, `squircle` |
 | **Typography** | `fontSans`, `fontSerif`, `fontMono`, `fontBold`, `fontSemibold`, `italic`, `underline`, `uppercase`, `textCenter`, ... |
 | **Layout** | `gap`/`noGap`, `padding`/`noPadding`, `shadow`/`noShadow`, `flex`, `grid`, `itemsCenter`, ... |
 

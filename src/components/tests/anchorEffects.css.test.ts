@@ -82,7 +82,8 @@ describe('anchor-positioned effects in rules.css', () => {
       }
       const radius = new RadiusClassMapper() as unknown as Record<string, string>;
       for (const shape of ComponentKeys.shape) {
-        const cls = cssClass(radius[shape]);
+        // the radius utility of the shape (squircle also carries its vane-squircle marker)
+        const cls = cssClass(radius[shape].split(' ').find(c => c.startsWith('rounded-'))!);
         expect(supported).toContain(`.vane-segmented-control${cls} > :not(${cls})`);
       }
       expect(supported).toContain('.vane-segmented-control-item:not([data-disabled="true"])');

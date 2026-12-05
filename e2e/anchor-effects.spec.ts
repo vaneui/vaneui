@@ -319,3 +319,84 @@ test.describe('glide pill', () => {
     expect(await beforeRect(page.getByTestId('ae-glide-skeleton'))).toBeNull();
   });
 });
+
+test.describe('squircle shape', () => {
+  test.beforeEach(async ({ page }) => {
+    test.skip(!(await page.evaluate(() => CSS.supports('corner-shape', 'squircle'))), 'this engine has no corner-shape');
+  });
+
+  /** Radius and shape of one corner, of the element or of one of its pseudo-elements */
+  const corner = (locator: Locator, pseudo: string | null = null, side = 'top-left') =>
+    locator.evaluate((el, [p, s]) => {
+      const style = getComputedStyle(el, p);
+      return { radius: parseFloat(style.getPropertyValue(`border-${s}-radius`)), shape: style.getPropertyValue(`corner-${s}-shape`) };
+    }, [pseudo, side] as const);
+  const SQUIRCLE = 'superellipse(2)';
+  const ROUND = 'superellipse(1)';
+
+  test('a squircle Button and Card take 1.8x the rounded radius, with squircle corners', async ({ page }) => {
+    for (const [squircle, rounded] of [['ae-sq-button', 'ae-sq-button-rounded'], ['ae-sq-card', 'ae-sq-card-rounded']]) {
+      const own = await corner(page.getByTestId(squircle));
+      const base = await corner(page.getByTestId(rounded));
+      expect(base.shape, rounded).toBe(ROUND);
+      expect(own.shape, squircle).toBe(SQUIRCLE);
+      expect(own.radius, squircle).toBeCloseTo(base.radius * 1.8, 1);
+    }
+    // a md Card: 12px rounded, so 21.6px as a squircle
+    expect((await corner(page.getByTestId('ae-sq-card'))).radius).toBeCloseTo(21.6, 1);
+  });
+
+  test('--br-scale reaches the squircle radius', async ({ page }) => {
+    const base = await corner(page.getByTestId('ae-sq-card'));
+    expect((await corner(page.getByTestId('ae-sq-card-scale-2'))).radius).toBeCloseTo(base.radius * 2, 1);
+  });
+
+  test('every control with a shape draws squircle corners, the Switch thumb too', async ({ page }) => {
+    for (const id of ['ae-sq-input', 'ae-sq-checkbox', 'ae-sq-switch', 'ae-sq-badge', 'ae-sq-avatar']) {
+      const { radius, shape } = await corner(page.getByTestId(id));
+      expect(shape, id).toBe(SQUIRCLE);
+      expect(radius, id).toBeGreaterThan(0);
+      expect(radius, id).toBeLessThan(100);
+    }
+    const thumb = page.getByTestId('ae-sq-switch').locator('xpath=..').locator('.vane-switch-thumb');
+    expect((await corner(thumb)).shape).toBe(SQUIRCLE);
+  });
+
+  test('an Img on the edge of a squircle Card takes its squircle corners there', async ({ page }) => {
+    const card = await corner(page.getByTestId('ae-sq-media'));
+    const img = page.getByTestId('ae-sq-media-img');
+    for (const side of ['top-left', 'top-right']) {
+      const own = await corner(img, null, side);
+      expect(own.shape, side).toBe(SQUIRCLE);
+      expect(own.radius, side).toBeCloseTo(card.radius - 1, 1);
+    }
+    expect((await corner(img, null, 'bottom-left')).radius).toBe(0);
+  });
+
+  test('a squircle Select opens a squircle list', async ({ page }) => {
+    test.skip(!(await page.evaluate(() => CSS.supports('appearance', 'base-select'))), 'this engine draws the native picker');
+    const select = page.getByTestId('ae-sq-select');
+    const picker = await corner(select, '::picker(select)');
+    expect(picker.shape).toBe(SQUIRCLE);
+    // the sm list of the default Menu (10px), as a squircle
+    expect(picker.radius).toBeCloseTo(18, 1);
+    const option = await corner(select.locator('option').first());
+    expect(option.shape).toBe(SQUIRCLE);
+    expect(option.radius).toBeCloseTo(5.16 * 1.8, 1);
+  });
+
+  test('the SegmentedControl indicator and the glide pill draw the corners of their segment or link', async ({ page }) => {
+    const seg = segment(page, 'ae-sq-seg-a');
+    expect(await ownSurface(seg)).toMatchObject({ bg: TRANSPARENT });
+    const indicator = await corner(page.getByTestId('ae-sq-seg'), '::before');
+    const own = await corner(seg);
+    expect(own.shape).toBe(SQUIRCLE);
+    expect(indicator.shape).toBe(SQUIRCLE);
+    expect(indicator.radius).toBeCloseTo(own.radius, 1);
+
+    const link = page.getByTestId('ae-sq-glide-a');
+    const painter = await corner(link, '::before');
+    expect(painter.shape).toBe(SQUIRCLE);
+    expect(painter.radius).toBeCloseTo((await corner(link)).radius, 1);
+  });
+});

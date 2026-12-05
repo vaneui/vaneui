@@ -38,7 +38,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       xs, sm, md, lg, xl,
       primary, accent, secondary, tertiary, success, danger, warning, info,
       filled, outline, ghost,
-      pill, sharp, rounded,
+      pill, sharp, rounded, squircle,
       invalid,
       checked, defaultChecked, disabled, name, value, onChange, onBlur, onFocus, onClick, required, readOnly,
       id, className, tabIndex, 'aria-label': ariaLabel,
@@ -71,7 +71,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       xs, sm, md, lg, xl,
       primary, accent, secondary, tertiary, success, danger, warning, info,
       filled, outline, ghost,
-      pill, sharp, rounded,
+      pill, sharp, rounded, squircle,
       disabled: disabled ?? group?.disabled,
       // read-only dims the wrapper like a read-only text field
       readOnly: resolvedReadOnly,

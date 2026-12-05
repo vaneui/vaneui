@@ -974,6 +974,9 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       },
       "sharp": {
         "description": "No rounded corners (square)"
+      },
+      "squircle": {
+        "description": "Smooth, continuous corners (`corner-shape: squircle`) with a larger radius, so they read as\nround as `rounded`; exactly `rounded` in browsers without `corner-shape`"
       }
     }
   },

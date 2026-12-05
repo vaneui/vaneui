@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import {
+  Button,
   Card,
   Code,
   Col,
+  Input,
   NavLink,
   Row,
   SegmentedControl,
@@ -14,8 +16,9 @@ import {
 const PAGES = ['Overview', 'Members', 'Billing and invoices', 'Security'];
 const TABS = ['Code', 'Issues', 'Pull requests', 'Actions'];
 
-/* Effects drawn with CSS anchor positioning. A browser without it shows the plain look: the
-   selected segment paints its own surface. */
+/* Effects drawn with CSS anchor positioning, and the squircle shape (corner-shape). A browser
+   without them shows the plain look: the selected segment paints its own surface, and a squircle
+   is rounded. */
 export function AnchorEffectsShowcase() {
   const [period, setPeriod] = useState('week');
   const [page, setPage] = useState('Members');
@@ -81,6 +84,24 @@ export function AnchorEffectsShowcase() {
               {name}
             </NavLink>
           ))}
+        </Row>
+      </Card>
+
+      <Card squircle>
+        <Title>Squircle</Title>
+        <Text sm secondary>
+          <Code sm>squircle</Code> draws smooth corners at 1.8 times the <Code sm>rounded</Code> radius,
+          so they read as round. This Card is one. Without <Code sm>corner-shape</Code> it looks
+          like <Code sm>rounded</Code>.
+        </Text>
+        <Row flexWrap>
+          <Button filled>Rounded</Button>
+          <Button squircle filled>Squircle</Button>
+          <Input squircle aria-label="Search" placeholder="Search" style={{ width: 180 }} />
+          <SegmentedControl squircle aria-label="Range" defaultValue="month">
+            <SegmentedControlItem value="week">Week</SegmentedControlItem>
+            <SegmentedControlItem value="month">Month</SegmentedControlItem>
+          </SegmentedControl>
         </Row>
       </Card>
     </>

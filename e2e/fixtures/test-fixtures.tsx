@@ -1389,6 +1389,34 @@ function AnchorEffectsFixtures() {
       <Col skeleton glide noGap tag="nav" aria-label="Loading" style={{ width: 200 }} data-testid="ae-glide-skeleton">
         <NavLink href="#a" active data-testid="ae-glide-skeleton-a">Loading</NavLink>
       </Col>
+      <Row flexWrap itemsStart data-testid="ae-squircle">
+        <Button data-testid="ae-sq-button-rounded">Rounded</Button>
+        <Button squircle data-testid="ae-sq-button">Squircle</Button>
+        <Card style={{ width: 160 }} data-testid="ae-sq-card-rounded"><Text>Rounded</Text></Card>
+        <Card squircle style={{ width: 160 }} data-testid="ae-sq-card"><Text>Squircle</Text></Card>
+        <Card squircle style={{ width: 160, ['--br-scale' as string]: 2 }} data-testid="ae-sq-card-scale-2"><Text>Twice</Text></Card>
+        <Input squircle aria-label="Squircle field" style={{ width: 140 }} data-testid="ae-sq-input" />
+        <Checkbox squircle aria-label="Squircle box" data-testid="ae-sq-checkbox" />
+        <Switch squircle aria-label="Squircle switch" data-testid="ae-sq-switch" />
+        <Badge squircle data-testid="ae-sq-badge">New</Badge>
+        <Avatar squircle name="Ada Lovelace" data-testid="ae-sq-avatar" />
+        <Card squircle style={{ width: 160 }} data-testid="ae-sq-media">
+          <Img src={RADIUS_IMG} alt="" height={48} style={{ width: '100%' }} data-testid="ae-sq-media-img" />
+          <CardBody><Text>Media</Text></CardBody>
+        </Card>
+        <Select squircle aria-label="Squircle list" defaultValue="a" data-testid="ae-sq-select">
+          <option value="a">Alpha</option>
+          <option value="b">Beta</option>
+        </Select>
+        <SegmentedControl squircle aria-label="Squircle segments" defaultValue="a" data-testid="ae-sq-seg">
+          <SegmentedControlItem value="a" data-testid="ae-sq-seg-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b" data-testid="ae-sq-seg-b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <Col glide noGap tag="nav" aria-label="Squircle links" style={{ width: 160 }} data-testid="ae-sq-glide">
+          <NavLink href="#a" squircle active data-testid="ae-sq-glide-a">Home</NavLink>
+          <NavLink href="#b" squircle data-testid="ae-sq-glide-b">Settings</NavLink>
+        </Col>
+      </Row>
     </section>
   );
 }

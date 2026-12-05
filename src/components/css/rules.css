@@ -123,6 +123,15 @@
     [data-vane-type="layout"][data-size="lg"] { --br-unit: 3.5; --gap-unit: 6; --py-unit: 6; --shadow-base: var(--shadow-layout-lg); }
     [data-vane-type="layout"][data-size="xl"] { --br-unit: 4;   --gap-unit: 8; --py-unit: 8; --shadow-base: var(--shadow-layout-xl); }
 
+    /* SQUIRCLE — the `squircle` shape (vane-squircle rounded-(--br-squircle)). Without corner-shape it
+       is the rounded radius. With it the corners are squircles at 1.8x that radius: a squircle hugs
+       its box more closely, and at 1.8x its diagonal point lands where a round corner's does, so
+       both read as equally round. --br already carries --br-scale, so the scale reaches it too. */
+    .vane-squircle { --br-squircle: var(--br); }
+    @supports (corner-shape: squircle) {
+        .vane-squircle { --br-squircle: calc(var(--br) * 1.8); corner-shape: squircle; }
+    }
+
     /* NON-RESPONSIVE COMPONENTS */
 
     /* Button */
@@ -484,6 +493,9 @@
     /* A Card with no border class (noBorder, or a class such as border-0 that replaced it) has
        no border to take off. Its --bw is still 1px: the variable is inherited, so it is not set to 0. */
     .vane-card:not([class*="[length:var(--bw)]"]) { --card-corner: var(--br); }
+    /* a squircle Card's corners are its squircle radius (SQUIRCLE above) */
+    .vane-card.vane-squircle { --card-corner: max(0px, var(--br-squircle) - var(--bw)); }
+    .vane-card.vane-squircle:not([class*="[length:var(--bw)]"]) { --card-corner: var(--br-squircle); }
     .vane-card[data-size="xs"] { --gap-unit: 1.5;  --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3; --py-unit-mobile: 2; }
     .vane-card[data-size="sm"] { --gap-unit: 2.25; --py-unit: 4.5; --py-unit-desktop: 4.5; --py-unit-tablet: 4; --py-unit-mobile: 3; }
     .vane-card[data-size="md"] { --gap-unit: 3;    --py-unit: 6;   --py-unit-desktop: 6;   --py-unit-tablet: 5; --py-unit-mobile: 4; }
@@ -1197,6 +1209,10 @@
         }
         .vane-segmented-control.rounded-full::before { border-radius: calc(infinity * 1px); }
         .vane-segmented-control.rounded-none::before { border-radius: 0; }
+        /* a squircle control: the segment's squircle corners (SQUIRCLE above) */
+        @supports (corner-shape: squircle) {
+            .vane-segmented-control.rounded-\(--br-squircle\)::before { border-radius: calc(var(--vane-segment-br) * 1.8); corner-shape: squircle; }
+        }
         /* The anchor: the selected segment, enabled, with the control's look (the list names every
            way a segment can differ from its control). */
         .vane-segmented-control:not([data-skeleton], [data-skeleton] *) > .vane-segmented-control-item:not([data-disabled="true"]):has(> .vane-segmented-control-input:checked):not(
@@ -1222,7 +1238,8 @@
             .vane-segmented-control.rounded-\(--br\) > :not(.rounded-\(--br\)),
             .vane-segmented-control.rounded-full > :not(.rounded-full),
             .vane-segmented-control.rounded-none > :not(.rounded-none),
-            .vane-segmented-control:not(.rounded-\(--br\), .rounded-full, .rounded-none) > *
+            .vane-segmented-control.rounded-\(--br-squircle\) > :not(.rounded-\(--br-squircle\)),
+            .vane-segmented-control:not(.rounded-\(--br\), .rounded-full, .rounded-none, .rounded-\(--br-squircle\)) > *
         ) {
             anchor-name: --vane-segment;
             background-color: transparent;
@@ -1289,6 +1306,7 @@
             left: anchor(left);
             z-index: -1;
             border-radius: inherit;
+            corner-shape: inherit;
             background-color: transparent;
             pointer-events: none;
         }
@@ -1915,19 +1933,24 @@ svg:is([data-skeleton] *) {
 /* CARD MEDIA — an Img that opens or closes a Card of parts sits on the Card's edge, since such a
    Card has no inset of its own. It takes the Card's corners on that edge, less the border, and is
    square where it meets the parts. Unlayered so it can replace the corners of the Img's own
-   rounded-(--br) utility. It needs that class on both: a sharp or pill Card or Img, or a radius
-   class of the user's own (tailwind-merge drops the theme's class for it), keeps its corners. */
-.vane-card.rounded-\(--br\):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img.rounded-\(--br\):first-child {
+   rounded-(--br) or rounded-(--br-squircle) utility. It needs one of those classes on both: a sharp
+   or pill Card or Img, or a radius class of the user's own (tailwind-merge drops the theme's class
+   for it), keeps its corners. The shape of those corners is the Card's too (round, or squircle). */
+.vane-card:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):first-child {
     border-top-left-radius: var(--card-corner);
     border-top-right-radius: var(--card-corner);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
+    corner-top-left-shape: inherit;
+    corner-top-right-shape: inherit;
 }
-.vane-card.rounded-\(--br\):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img.rounded-\(--br\):last-child {
+.vane-card:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):last-child {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
     border-bottom-left-radius: var(--card-corner);
     border-bottom-right-radius: var(--card-corner);
+    corner-bottom-left-shape: inherit;
+    corner-bottom-right-shape: inherit;
 }
 
 /* GLIDE — unlayered, so the hover and active tints of the NavLinks in a `glide` Row or Col (a
@@ -2008,6 +2031,18 @@ svg:is([data-skeleton] *) {
        own radius is effectively infinite, which on a tall list box swallows the first and last rows. */
     .vane-select[data-shape="sharp"]::picker(select),
     .vane-select[data-shape="sharp"] option { border-radius: 0; }
+
+    /* A squircle field opens a list with squircle corners, at the factor of SQUIRCLE above. */
+    @supports (corner-shape: squircle) {
+        .vane-select[data-shape="squircle"]::picker(select) {
+            border-radius: calc(var(--picker-br-unit) * var(--br-base) * var(--br-scale) * 1.8);
+            corner-shape: squircle;
+        }
+        .vane-select[data-shape="squircle"] option {
+            border-radius: calc((var(--fs-unit) * 0.5 * var(--lh-base) + 2 * var(--option-py-unit)) * var(--spacing) * 0.15 * var(--br-scale) * 1.8);
+            corner-shape: squircle;
+        }
+    }
 }
 
 /* KEYFRAMES — defined outside @layer so they're globally available. */

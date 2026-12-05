@@ -334,8 +334,8 @@ export const ComponentKeys = {
   shadow: ['shadow', 'shadowXs', 'shadowSm', 'shadowMd', 'shadowLg', 'shadowXl', 'noShadow'] as const,
   /** Focus-visible outline visibility: focusVisible (show) or noFocusVisible (hide) */
   focusVisible: ['focusVisible', 'noFocusVisible'] as const,
-  /** Border radius shape: pill (fully rounded), sharp (no radius), rounded (medium radius) */
-  shape: ['pill', 'sharp', 'rounded'] as const,
+  /** Border radius shape: pill (fully rounded), sharp (no radius), rounded (medium radius), squircle (smooth corners where supported, else rounded) */
+  shape: ['pill', 'sharp', 'rounded', 'squircle'] as const,
   /** Size scale from extra-small to extra-large */
   size: ['xs', 'sm', 'md', 'lg', 'xl'] as const,
   /** Text alignment: left, center, right, justify (physical), start, end (direction-aware, flip under RTL) */
