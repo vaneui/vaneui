@@ -330,7 +330,9 @@ test.describe('squircle shape', () => {
     locator.evaluate((el, [p, s]) => {
       const style = getComputedStyle(el, p);
       return { radius: parseFloat(style.getPropertyValue(`border-${s}-radius`)), shape: style.getPropertyValue(`corner-${s}-shape`) };
-    }, [pseudo, side] as const);
+    }, [pseudo, side] as const).then(c => ({ ...c, shape: SHAPE_KEYWORDS[c.shape] ?? c.shape }));
+  /** Engines report a corner shape either as its keyword or as the superellipse() it stands for */
+  const SHAPE_KEYWORDS: Record<string, string> = { round: 'superellipse(1)', squircle: 'superellipse(2)' };
   const SQUIRCLE = 'superellipse(2)';
   const ROUND = 'superellipse(1)';
 
