@@ -1109,7 +1109,7 @@ function TextareaAutosizeFixtures() {
   );
 }
 
-// Seed colours, :user-invalid and random skeleton widths
+// Seed colours, :user-invalid, random skeleton widths and Input/Select autosize
 // (seed-colors.spec.ts, field-states.spec.ts, skeleton.spec.ts)
 const SEED_APPEARANCES = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 const PALETTE_APPEARANCES = ['primary', 'secondary', 'tertiary', ...SEED_APPEARANCES] as const;
@@ -1212,6 +1212,28 @@ function ColorAndFieldFixtures() {
           {Array.from({ length: 8 }, (_, i) => <Text key={i} data-testid={`skeleton-random-${i}`} />)}
           <Text style={{ '--skeleton-text-width': '5ch' } as React.CSSProperties} data-testid="skeleton-random-own" />
         </Card>
+      </section>
+
+      <section data-testid="autosize-field-section" style={{ width: 600 }}>
+        <Col>
+          <Input autosize aria-label="Autosize" defaultValue="Ada" data-testid="autosize-input" />
+          <Input autosize aria-label="Autosize empty" data-testid="autosize-input-empty" />
+          <Input autosize placeholder="A placeholder of some length" data-testid="autosize-input-placeholder" />
+          <Input autosize aria-label="With sections" startSection={<StarIcon />} endSection="kg" defaultValue="12" data-testid="autosize-input-sections" />
+          <Input autosize aria-label="With sections and a width" endSection="kg" defaultValue="12" style={{ width: 300 }} data-testid="autosize-input-sections-wide" />
+          <Input autosize invalid aria-label="Invalid autosize" defaultValue="Ada" data-testid="autosize-input-invalid" />
+          <Input aria-label="Full width" data-testid="autosize-input-normal" />
+          <Select autosize aria-label="Autosize select" defaultValue="s" data-testid="autosize-select">
+            <option value="s">S</option>
+            <option value="l">A much longer option label</option>
+          </Select>
+          <Select aria-label="Full width select" data-testid="autosize-select-normal">
+            <option>S</option>
+          </Select>
+          <div style={{ width: 160 }}>
+            <Input autosize aria-label="Narrow" defaultValue="a value far longer than the column it sits in" data-testid="autosize-input-narrow" />
+          </div>
+        </Col>
       </section>
     </>
   );

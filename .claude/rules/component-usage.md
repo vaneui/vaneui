@@ -283,6 +283,20 @@ flex) apply to the wrapper around the field, as on `Select`.
 `<Textarea autosize>` grows with its text and has no resize handle; `rows` sets the height it
 starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default is `resizeY`.
 
+`<Input autosize>` grows and shrinks with its text instead of filling the line: from 4 characters
+inside its padding (or its placeholder) up to the width of its container, sections included.
+`<Select autosize>` is as wide as its selected option. Browsers without `field-sizing` (before
+Safari 26.2 and Firefox 152) keep the field at full width. `Field` passes `autosize` to the text
+field, textarea or Select it renders.
+
+```tsx
+<Row>
+  <Text>Show</Text>
+  <Select autosize aria-label="Rows per page"><option>10</option><option>100</option></Select>
+  <Text>rows</Text>
+</Row>
+```
+
 Mark a field's validation state with the `invalid` validity prop — it layers a danger border/ring over the input's current appearance: `<Input invalid />`.
 
 Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.

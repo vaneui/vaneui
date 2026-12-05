@@ -57,6 +57,14 @@ rather than on a fixed calendar.
   at 4.5:1. The invalid cue of a field follows `--seed-danger` and the NavLink indicator
   `--seed-accent`. `primary`, `secondary` and `tertiary` are the neutral grays and take no seed.
   Without a seed, or in a browser without relative colour syntax, every colour is the token it was.
+- `Input` and `Select`: `autosize`, which `Textarea` already took. An autosize `Input` grows and
+  shrinks with its text (`field-sizing: content`), from 4 characters inside its padding, or its
+  placeholder, up to the width of its container; an autosize `Select` is as wide as its selected
+  option. The wrapper of a field with a section or the error icon, and the Select's wrapper, fit
+  the field, so the sections and the chevron stay at its edges. A width class in `className` still
+  wins, a responsive width (`mobileWFull`) applies below its breakpoint, and `Field` passes
+  `autosize` to the text field or Select it renders. A browser without `field-sizing` (before
+  Safari 26.2 and Firefox 152) keeps the field at full width.
 
 ## 1.8.5
 

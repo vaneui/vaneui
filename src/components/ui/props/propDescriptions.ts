@@ -106,10 +106,10 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "autosize": {
     "name": "Autosize",
-    "description": "Autosize prop for the Textarea",
+    "description": "Autosize prop for the Textarea, Input and Select",
     "props": {
       "autosize": {
-        "description": "Grow and shrink with the content, with no resize handle (field-sizing: content); `rows` sets the minimum height"
+        "description": "Size the field from its content (field-sizing: content): a Textarea grows in height, with no resize handle (`rows` sets the minimum height); an Input grows with its text from about 4 characters (or its placeholder) up to the width of its container; a Select is as wide as its selected option"
       }
     }
   },

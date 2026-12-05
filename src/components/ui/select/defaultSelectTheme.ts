@@ -1,6 +1,7 @@
 import { ComponentTheme, interactiveClassMappers, bgHoverAppearance } from "../theme/common";
 import type { SelectProps } from "./SelectProps";
 import { StatusClassMapper, DisabledVisualClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
+import { AutosizeClassMapper, AutosizeWidthClassMapper } from "../theme/layout";
 import { INPUT_CATEGORIES } from "../input/InputCategories";
 import type { InputTheme } from "../input/InputTheme";
 import { selectDefaults } from "./selectDefaults";
@@ -17,6 +18,12 @@ export const defaultSelectTheme = new ComponentTheme<SelectProps, InputTheme>(
       status: new StatusClassMapper(),
       disabled: new DisabledVisualClassMapper(),
       readOnly: new ReadOnlyClassMapper(),
+    },
+    // `autosize` sizes the field to its selected option: field-sizing-content, and no base width class
+    layout: {
+      ...interactiveClassMappers.layout,
+      width: new AutosizeWidthClassMapper(),
+      autosize: new AutosizeClassMapper(),
     },
   },
   selectDefaults,

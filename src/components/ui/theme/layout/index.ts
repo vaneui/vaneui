@@ -31,6 +31,7 @@ export { DividedClassMapper } from './dividedClassMapper';
 export { IndicatorClassMapper } from './indicatorClassMapper';
 export { ResizeClassMapper } from './resizeClassMapper';
 export { AutosizeClassMapper } from './autosizeClassMapper';
+export { AutosizeWidthClassMapper } from './autosizeWidthClassMapper';
 export { AspectClassMapper } from './aspectClassMapper';
 export { SrOnlyClassMapper } from './srOnlyClassMapper';
 export { DotClassMapper } from './dotClassMapper';

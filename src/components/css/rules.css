@@ -264,6 +264,36 @@
     .vane-select[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
     .vane-select[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
 
+    /* Input and Select autosize: the field sizes to its content (field-sizing: content, from the
+       autosize class) and its width class is left out (AutosizeWidthClassMapper), so it is
+       fit-content and never wider than its container. Its wrapper, when it is a box (the Select's,
+       an Input's with a section or the error icon), carries the class too and fits the field, so
+       the sections and the chevron stay at its edges. An empty Input keeps 4 characters of room
+       inside its padding (a placeholder sets a wider width itself). Without field-sizing the field
+       keeps the full width it has without autosize. Layered, so a width class given in className
+       still wins. */
+    @supports (field-sizing: content) {
+        :is(.vane-input, .vane-select, .vane-input-wrapper, .vane-select-wrapper).field-sizing-content {
+            inline-size: fit-content;
+            max-inline-size: 100%;
+        }
+        /* In a wrapper box the field fills the wrapper, and the wrapper takes its fit-content width
+           from the field (a percentage counts as auto there). So a width given to the wrapper (a
+           style width, a class, mobileWFull) widens the field with it and the sections stay at its edges. */
+        :is(.vane-input-wrapper:not(.contents), .vane-select-wrapper) > :is(.vane-input, .vane-select).field-sizing-content {
+            inline-size: 100%;
+        }
+        /* The padding is read from the variables the unlayered padding rules set (sections, error icon). */
+        .vane-input.field-sizing-content {
+            min-inline-size: min(100%, calc(4ch + var(--vane-field-pad-start, var(--px)) + var(--vane-field-pad-end, var(--px))));
+        }
+    }
+    @supports not (field-sizing: content) {
+        :is(.vane-input, .vane-select, .vane-input-wrapper, .vane-select-wrapper).field-sizing-content {
+            inline-size: 100%;
+        }
+    }
+
     /* The dropdown list is painted by the browser from the option's own colors; unset they are transparent + UA text. */
     /* Both inherit the field's resolved colors, so a filled Select gets a filled list. The list of a
        primary outline field is a raised surface, like a Menu dropdown (--select-list-bg). */
@@ -1580,7 +1610,8 @@
 }
 
 .vane-input[data-status="error"] {
-    padding-inline-end: calc(var(--px) + var(--icon-size) + var(--gap));
+    --vane-field-pad-end: calc(var(--px) + var(--icon-size) + var(--gap));
+    padding-inline-end: var(--vane-field-pad-end);
 }
 
 /* SECTIONS — unlayered for the same reason. The field reserves the measured width of each
@@ -1588,18 +1619,22 @@
    plus one inset. Until it is measured (server markup) a text section reserves the width the
    component estimates from its length (--field-start-text / --field-end-text, one ch a character)
    and any other section one icon. The section's own outer inset is two thirds of --px, so an icon
-   sits in a square as tall as the field. */
+   sits in a square as tall as the field. Each rule also publishes its padding as
+   --vane-field-pad-start / --vane-field-pad-end, from which an autosize Input takes its minimum width. */
 :is(.vane-input-wrapper, .vane-select-wrapper)[data-start-section] > :is(.vane-input, .vane-select) {
-    padding-inline-start: calc(var(--field-start-section, calc(var(--field-start-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    --vane-field-pad-start: calc(var(--field-start-section, calc(var(--field-start-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    padding-inline-start: var(--vane-field-pad-start);
 }
 
 .vane-input-wrapper[data-end-section] > .vane-input {
-    padding-inline-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    --vane-field-pad-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    padding-inline-end: var(--vane-field-pad-end);
 }
 
 /* With an end section, the error icon sits just inside it and the field reserves both. */
 .vane-input-wrapper[data-end-section] > .vane-input[data-status="error"] {
-    padding-inline-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--icon-size) + var(--gap) + var(--px) * 2 / 3);
+    --vane-field-pad-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--icon-size) + var(--gap) + var(--px) * 2 / 3);
+    padding-inline-end: var(--vane-field-pad-end);
 }
 
 .vane-input-wrapper[data-end-section] > .vane-input-error-icon {
