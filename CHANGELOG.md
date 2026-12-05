@@ -29,7 +29,10 @@ rather than on a fixed calendar.
 - `Textarea autosize`: the script that fitted the box to its text in browsers without
   `field-sizing` (before Safari 26.2 and Firefox 152) is gone. There the box keeps its rows and
   gets its resize handle back.
-
+- Card and Modal type scale: a `Title`, `Text`, `List` or `Blockquote` inside `Col`, `Stack`,
+  `Row` and `Grid` wrappers in a Card or Modal takes the panel sizes at any depth; the selector
+  chains that did it stopped at four wrappers. One `@scope` rule replaces them. A browser without
+  `@scope` (before Safari 26.4 and Firefox 146) shows these at the page sizes.
 
 ## 1.8.5
 

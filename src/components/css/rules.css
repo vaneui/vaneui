@@ -642,28 +642,23 @@
        Blockquote is 14px instead of 16px, the size of `Text sm` (list items take the List's
        size); one with xs, sm, lg or xl keeps it, so a `Text sm` already used for card copy does
        not shrink. They count when they sit directly in the surface or one of its parts, or inside
-       Col, Stack, Row and Grid wrappers there, up to four deep (a Row of an Avatar and a Col with
-       the name and role); ModalHeader wraps its title in a display:contents span. The deeper
-       chains sit in :where(), so every match has the specificity the rule had when it reached
-       one wrapper deep. */
+       Col, Stack, Row and Grid wrappers there, at any depth (a Row of an Avatar and a Col with the
+       name and role); ModalHeader wraps its title in a display:contents span. The scope ends at
+       anything else: an element whose parent is not the surface, a part or a wrapper is a limit
+       (the root itself excepted, whatever holds it), so a Title in a Section or an Alert in the
+       Card keeps the page size. A Card in a Card is a scope of its own, and the nearer one wins. */
     .vane-title[data-size="xs"] { --panel-fs-unit: 7;  --panel-lh: calc(20 / 14); }
     .vane-title[data-size="sm"] { --panel-fs-unit: 8;  --panel-lh: calc(24 / 16); }
     .vane-title[data-size="md"] { --panel-fs-unit: 9;  --panel-lh: calc(26 / 18); }
     .vane-title[data-size="lg"] { --panel-fs-unit: 10; --panel-lh: calc(28 / 20); }
     .vane-title[data-size="xl"] { --panel-fs-unit: 12; --panel-lh: calc(32 / 24); }
-    :is(:is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer),
-        :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-        :where(:is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-               :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-               :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid))) > .vane-title[data-size] {
-        --fs-unit: var(--panel-fs-unit); --lh: var(--panel-lh);
-        --fs-unit-desktop: var(--fs-unit); --fs-unit-tablet: var(--fs-unit); --fs-unit-mobile: var(--fs-unit);
+    @scope (.vane-card, .vane-modal) to (:not(:scope, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal-header, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer, .vane-col, .vane-stack, .vane-row, .vane-grid) > :not(:scope)) {
+        .vane-title[data-size] {
+            --fs-unit: var(--panel-fs-unit); --lh: var(--panel-lh);
+            --fs-unit-desktop: var(--fs-unit); --fs-unit-tablet: var(--fs-unit); --fs-unit-mobile: var(--fs-unit);
+        }
+        :is(.vane-text, .vane-list, .vane-blockquote)[data-size="md"] { --fs-unit: var(--fs-unit-sm); }
     }
-    :is(:is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer),
-        :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-        :where(:is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-               :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-               :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid))) > :is(.vane-text, .vane-list, .vane-blockquote)[data-size="md"] { --fs-unit: var(--fs-unit-sm); }
 
     /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport. */
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: anywhere; }
