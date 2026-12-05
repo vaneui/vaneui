@@ -48,6 +48,7 @@ import {
   DOT,
   STRIPED,
   HOVERABLE,
+  MULTIPLE,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -97,6 +98,7 @@ export {
   DOT,
   STRIPED,
   HOVERABLE,
+  MULTIPLE,
 };
 
 // Import component-specific categories from their folders
@@ -145,6 +147,7 @@ import { AVATAR_GROUP_CATEGORIES } from '../avatar/AvatarGroupCategories';
 import { SKELETON_CATEGORIES } from '../skeleton/SkeletonCategories';
 import { BREADCRUMB_CATEGORIES } from '../breadcrumb/BreadcrumbCategories';
 import { SEGMENTED_CONTROL_CATEGORIES } from '../segmentedControl/SegmentedControlCategories';
+import { ACCORDION_CATEGORIES } from '../accordion/AccordionCategories';
 
 // Re-export for backward compatibility
 export { BADGE_CATEGORIES };
@@ -183,7 +186,7 @@ export { TYPOGRAPHY_CATEGORIES, LIST_CATEGORIES };
 export { MENU_ITEM_CATEGORIES };
 export { NAV_LINK_CATEGORIES };
 export { TABLE_CATEGORIES };
-export { AVATAR_CATEGORIES, AVATAR_GROUP_CATEGORIES, BREADCRUMB_CATEGORIES, SEGMENTED_CONTROL_CATEGORIES };
+export { AVATAR_CATEGORIES, AVATAR_GROUP_CATEGORIES, BREADCRUMB_CATEGORIES, SEGMENTED_CONTROL_CATEGORIES, ACCORDION_CATEGORIES };
 
 /** Blur effect property for backdrop blur */
 export const BLUR = ['blur'] as const;
@@ -260,6 +263,7 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...DOT,
   ...STRIPED,
   ...HOVERABLE,
+  ...MULTIPLE,
 ] as const;
 
 /**
@@ -419,6 +423,8 @@ export const ComponentKeys = {
   striped: ['striped'] as const,
   /** Table body row under the pointer takes a hover background */
   hoverable: ['hoverable'] as const,
+  /** Accordion: several items can be open at once (without it opening one closes the others) */
+  multiple: ['multiple'] as const,
   /** Loading placeholder: the component keeps its size and shape, its content is hidden, and
    *  every component inside a skeleton container becomes a placeholder too */
   skeleton: ['skeleton'] as const,
@@ -547,6 +553,8 @@ export type DotKey = typeof ComponentKeys.dot[number];
 export type StripedKey = typeof ComponentKeys.striped[number];
 /** Table hoverable key */
 export type HoverableKey = typeof ComponentKeys.hoverable[number];
+/** Accordion multiple key */
+export type MultipleKey = typeof ComponentKeys.multiple[number];
 /** Loading placeholder key */
 export type SkeletonKey = typeof ComponentKeys.skeleton[number];
 /** Gap keys */
@@ -615,7 +623,7 @@ export type CategoryProps = {
 
 /** All available component names in the library */
 export const COMPONENT = ['button', 'iconButton', 'badge', 'chip', 'code', 'kbd', 'mark', 'icon', 'card', 'field', 'alert', 'spinner', 'progress', 'divider', 'container', 'row', 'col', 'stack', 'section',
-  'grid2', 'grid3', 'grid4', 'grid5', 'grid6', 'pageTitle', 'sectionTitle', 'title', 'text', 'blockquote', 'blockquoteCite', 'link', 'list', 'listItem', 'checkbox', 'label', 'img', 'input', 'inputErrorIcon', 'inputWrapper', 'inputSection', 'textarea', 'select', 'selectChevron', 'selectWrapper', 'switch', 'radio', 'radioGroup', 'overlay', 'modal', 'popup', 'tooltip', 'menu', 'navLink', 'table', 'avatar', 'avatarGroup', 'skeleton', 'breadcrumb', 'segmentedControl'] as const;
+  'grid2', 'grid3', 'grid4', 'grid5', 'grid6', 'pageTitle', 'sectionTitle', 'title', 'text', 'blockquote', 'blockquoteCite', 'link', 'list', 'listItem', 'checkbox', 'label', 'img', 'input', 'inputErrorIcon', 'inputWrapper', 'inputSection', 'textarea', 'select', 'selectChevron', 'selectWrapper', 'switch', 'radio', 'radioGroup', 'overlay', 'modal', 'popup', 'tooltip', 'menu', 'navLink', 'table', 'avatar', 'avatarGroup', 'skeleton', 'breadcrumb', 'segmentedControl', 'accordion'] as const;
 /** Type for component name keys */
 export type ComponentKey = typeof COMPONENT[number];
 
@@ -680,4 +688,5 @@ export const ComponentCategories: Record<ComponentKey, readonly string[]> = {
   skeleton: SKELETON_CATEGORIES,
   breadcrumb: BREADCRUMB_CATEGORIES,
   segmentedControl: SEGMENTED_CONTROL_CATEGORIES,
+  accordion: ACCORDION_CATEGORIES,
 }

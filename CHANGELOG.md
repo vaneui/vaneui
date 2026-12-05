@@ -34,6 +34,25 @@ rather than on a fixed calendar.
   chains that did it stopped at four wrappers. One `@scope` rule replaces them. A browser without
   `@scope` (before Safari 26.4 and Firefox 146) shows these at the page sizes.
 
+### Added
+
+- `Accordion` and `AccordionItem`: a Card split into rows, built on the native `<details>`
+  element, so the browser owns the open state, Enter and Space on the focused row, and
+  find-in-page (which opens the item it finds). By default one item is open at a time: the items
+  share one `name` (generated, or the `name` prop), which the browser enforces. `multiple` lets
+  several stay open. An item takes `title` (the summary, with a chevron at the end that turns
+  when it opens), `defaultOpen`, a controlled `open` with `onOpenChange(open)`, and `disabled`
+  (the row is out of the tab order and ignores clicks, the item stays closed). The Accordion
+  takes the size, appearance, variant and shape props: `outline` (default) draws a border and
+  corners around the group with 1px dividers between items, `ghost` keeps only the dividers, and
+  `filled` tints the group. The size scales the row inset, text, gap and corners; a primary
+  Accordion is a raised surface in the dark scheme, like a Card. `skeleton` works as on other
+  components. Theme nodes: `accordion.main`, `accordion.item`, `accordion.summary`,
+  `accordion.content` and `accordion.chevron`; the chevron icon can be replaced through
+  `themeOverride`. Opening animates the height (`::details-content` with `interpolate-size`,
+  Chrome 131 and later, Safari 26 and later); a browser without them, and a reader who prefers
+  reduced motion, sees the item open at once. Also at `@vaneui/ui/accordion`.
+
 ## 1.8.5
 
 `2026-12-03`

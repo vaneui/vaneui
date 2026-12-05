@@ -72,6 +72,10 @@ import type { BreadcrumbListProps, BreadcrumbSeparatorProps } from './ui/breadcr
 import type { SegmentedControlTheme, SegmentedControlItemTheme } from './ui/segmentedControl/SegmentedControlTheme';
 import type { SegmentedControlProps } from './ui/segmentedControl/SegmentedControlProps';
 import type { SegmentedControlItemProps } from './ui/segmentedControl/SegmentedControlItemProps';
+import type { AccordionTheme, AccordionItemTheme, AccordionSummaryTheme, AccordionContentTheme, AccordionChevronTheme } from './ui/accordion/AccordionTheme';
+import type { AccordionProps } from './ui/accordion/AccordionProps';
+import type { AccordionItemProps } from './ui/accordion/AccordionItemProps';
+import type { AccordionSummaryProps, AccordionContentProps, AccordionChevronProps } from './ui/accordion/AccordionPartProps';
 import type { TheadTheme } from './ui/table/TheadTheme';
 import type { TbodyTheme } from './ui/table/TbodyTheme';
 import type { TfootTheme } from './ui/table/TfootTheme';
@@ -258,6 +262,13 @@ export interface ThemeProps {
   segmentedControl: {
     main: ComponentTheme<SegmentedControlProps, SegmentedControlTheme>;
     item: ComponentTheme<SegmentedControlItemProps, SegmentedControlItemTheme>;
+  };
+  accordion: {
+    main: ComponentTheme<AccordionProps, AccordionTheme>;
+    item: ComponentTheme<AccordionItemProps, AccordionItemTheme>;
+    summary: ComponentTheme<AccordionSummaryProps, AccordionSummaryTheme>;
+    content: ComponentTheme<AccordionContentProps, AccordionContentTheme>;
+    chevron: ComponentTheme<AccordionChevronProps, AccordionChevronTheme>;
   };
 }
 

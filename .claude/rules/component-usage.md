@@ -41,7 +41,7 @@ Wrap your app in `ThemeProvider` to customize the theme. Without it, each compon
 </ThemeProvider>
 ```
 
-Customize defaults globally. Components with sub-themes (Button, Card, Modal, Menu, NavLink, Checkbox, Field, Switch, Radio, Table, Progress, Breadcrumb, SegmentedControl) need the nested form — Button's main element lives at `button.main`:
+Customize defaults globally. Components with sub-themes (Button, Card, Modal, Menu, NavLink, Checkbox, Field, Switch, Radio, Table, Progress, Breadcrumb, SegmentedControl, Accordion) need the nested form — Button's main element lives at `button.main`:
 
 ```tsx
 <ThemeProvider themeDefaults={{ button: { main: { filled: true, lg: true } } }}>
@@ -136,6 +136,7 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 | Clickable action | `Button` | Renders `<button>`, or `<a>` with `href` |
 | Icon-only button | `IconButton` | Square button, renders `<button>` or `<a>` with `href`. Give an icon-only `IconButton` (and `ModalCloseButton`) an `aria-label` for an accessible name |
 | Page trail | `Breadcrumb` + `BreadcrumbItem` | `nav` labelled "Breadcrumb" around an `<ol>`. An item with `href` is a link; the last item is the current page unless one sets `current`. `separator` replaces the chevron |
+| Expandable sections (FAQ, settings groups) | `Accordion` + `AccordionItem` | Native `<details>` rows in a bordered group; one open at a time (shared `name`), `multiple` for several. Item `title` is the summary, `defaultOpen`, or controlled `open` + `onOpenChange`, `disabled`. A summary holds no controls: put buttons in the content |
 | One choice out of a few (filter, view switch) | `SegmentedControl` + `SegmentedControlItem` | A row of radio buttons on a neutral track; the selected segment is raised. Takes `value`/`defaultValue`/`onChange` like `RadioGroup`. Give it an `aria-label` |
 | Navigation link | `NavLink` | For sidebars/nav menus. Has `active` prop with `aria-current="page"`. Renders `<a>` with `href`, `<button>` without |
 | Content container with border | `Card` | Renders `<div>`, or `<a>` with `href`. Sub-components: `CardHeader`, `CardBody`, `CardFooter` |
@@ -486,6 +487,32 @@ and `style` go to its `<label>`; `ref` and the other attributes go to its radio.
 the selection and `invalid` draws a danger ring with `aria-invalid`. In a `Field` the
 control takes the Field's size, its `error` (as `invalid`) and `readOnly`, and the
 Field's label names it; the control's own `readOnly` or `invalid` wins.
+
+### Accordion
+
+```tsx
+<Accordion>
+  <AccordionItem title="What does it cost?" defaultOpen>
+    <Text>Nothing: the library is open source.</Text>
+  </AccordionItem>
+  <AccordionItem title="Can I theme it?">
+    <Text>Yes, through ThemeProvider or CSS variables.</Text>
+  </AccordionItem>
+</Accordion>
+
+<Accordion multiple ghost lg>...</Accordion>   {/* several open, dividers only, large */}
+<AccordionItem title="Locked" disabled>...</AccordionItem>
+<AccordionItem title="Controlled" open={open} onOpenChange={setOpen}>...</AccordionItem>
+```
+
+Each item is a native `<details>`, so the browser owns the open state, Enter and Space on the
+row, and find-in-page. The items of an Accordion share a `name` (generated, or the `name` prop),
+which makes the browser keep one open; `multiple` drops it. The size, appearance, variant and
+shape go on the `Accordion` (`outline` draws the border and dividers, `ghost` the dividers only,
+`filled` tints the group), and the items follow its size. Wrap the content in `Text` or other
+components: the item pads it. The height animates where the browser supports `::details-content`
+(Chrome 131, Safari 26), and opens at once elsewhere and with reduced motion. Keep buttons and
+links out of the `title`: the whole row is the toggle.
 
 ### Tables
 

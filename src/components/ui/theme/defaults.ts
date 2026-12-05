@@ -82,6 +82,11 @@ import { breadcrumbItemDefaults } from '../breadcrumb/breadcrumbItemDefaults';
 import { breadcrumbSeparatorDefaults } from '../breadcrumb/breadcrumbSeparatorDefaults';
 import { segmentedControlDefaults } from '../segmentedControl/segmentedControlDefaults';
 import { segmentedControlItemDefaults } from '../segmentedControl/segmentedControlItemDefaults';
+import { accordionDefaults } from '../accordion/accordionDefaults';
+import { accordionItemDefaults } from '../accordion/accordionItemDefaults';
+import { accordionSummaryDefaults } from '../accordion/accordionSummaryDefaults';
+import { accordionContentDefaults } from '../accordion/accordionContentDefaults';
+import { accordionChevronDefaults } from '../accordion/accordionChevronDefaults';
 import {
   pageTitleDefaults,
   sectionTitleDefaults,
@@ -215,5 +220,12 @@ export const themeDefaults: ThemeDefaults = {
   segmentedControl: {
     main: segmentedControlDefaults,
     item: segmentedControlItemDefaults,
+  },
+  accordion: {
+    main: accordionDefaults,
+    item: accordionItemDefaults,
+    summary: accordionSummaryDefaults,
+    content: accordionContentDefaults,
+    chevron: accordionChevronDefaults,
   },
 };

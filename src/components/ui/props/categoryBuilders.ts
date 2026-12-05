@@ -58,6 +58,7 @@ export const SR_ONLY = ['srOnly'] as const;
 export const DOT = ['dot'] as const;
 export const STRIPED = ['striped'] as const;
 export const HOVERABLE = ['hoverable'] as const;
+export const MULTIPLE = ['multiple'] as const;
 
 export const LAYOUT_FULL = [...LAYOUT_CORE, ...LAYOUT_FLEX] as const;
 export const VISUAL_FULL = [...VISUAL_CORE, ...BORDER, ...VISUAL_DECORATION, ...SHAPE] as const;
