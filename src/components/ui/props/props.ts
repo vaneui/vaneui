@@ -130,6 +130,9 @@ export * from './hoverableProps';
 // Row and Col: a pill that slides between NavLinks
 export * from './glideProps';
 
+// Accordion: several items open at once
+export * from './multipleProps';
+
 export * from './skeletonProps';
 
 // Scroll-driven effects

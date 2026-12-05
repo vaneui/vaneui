@@ -704,6 +704,15 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "multiple": {
+    "name": "Multiple",
+    "description": "Accordion multiple prop",
+    "props": {
+      "multiple": {
+        "description": "Several items can be open at once; by default opening one closes the others"
+      }
+    }
+  },
   "objectFit": {
     "name": "Object Fit",
     "description": "Object fit props for controlling image/video sizing within container",

@@ -45,6 +45,7 @@ import {
 import { ScrollEffectsShowcase } from './ScrollEffectsShowcase';
 import { AnchorEffectsShowcase } from './AnchorEffectsShowcase';
 import { ColorAndFieldShowcase } from './ColorAndFieldShowcase';
+import { AccordionShowcase } from './AccordionShowcase';
 
 const TestSvg = () => (
   <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
@@ -585,6 +586,11 @@ function App() {
           <SectionTitle>10. Seed colours and field states</SectionTitle>
 
           <ColorAndFieldShowcase />
+          {/* ═══ 11. ACCORDION ══════════════════════════════════════════════ */}
+          <Divider />
+          <SectionTitle>11. Accordion</SectionTitle>
+
+          <AccordionShowcase />
 
         </Container>
       </Section>

@@ -99,6 +99,7 @@ const interfaceToCategoryMap: Record<string, ComponentKeyCategory> = {
   'StripedProps': 'striped',
   'HoverableProps': 'hoverable',
   'GlideProps': 'glide',
+  'MultipleProps': 'multiple',
   'SkeletonProps': 'skeleton',
   'ScrollHighlightProps': 'scrollHighlight',
   'ScrollProgressProps': 'scrollProgress',

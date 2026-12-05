@@ -69,6 +69,8 @@ import {
   Skeleton,
   SegmentedControl,
   SegmentedControlItem,
+  Accordion,
+  AccordionItem,
   type InputProps,
   useFieldControlProps,
 } from '../../src';
@@ -1319,6 +1321,63 @@ function SegmentedControlGrid({ scheme }: { scheme: string }) {
         </SegmentedControl>
       )))}
     </Section>
+  );
+}
+
+function AccordionFixtures() {
+  const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+  const [controlled, setControlled] = useState(false);
+  return (
+    <section data-testid="accordion-section">
+      <Stack>
+        <Accordion data-testid="acc-default">
+          <AccordionItem title="First" data-testid="acc-default-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-default-2">Second content</AccordionItem>
+          <AccordionItem title="Third" data-testid="acc-default-3" disabled>Third content</AccordionItem>
+        </Accordion>
+        <Accordion multiple data-testid="acc-multiple">
+          <AccordionItem title="First" data-testid="acc-multiple-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-multiple-2">Second content</AccordionItem>
+        </Accordion>
+        <Accordion data-testid="acc-open">
+          <AccordionItem title="Open" data-testid="acc-open-1" defaultOpen>Open content</AccordionItem>
+          <AccordionItem title="Closed" data-testid="acc-open-2">Closed content</AccordionItem>
+        </Accordion>
+        {sizes.map(size => (
+          <Accordion key={size} {...{ [size]: true }} data-testid={`acc-${size}`}>
+            <AccordionItem title="First" data-testid={`acc-${size}-1`} defaultOpen>First content</AccordionItem>
+            <AccordionItem title="Second" data-testid={`acc-${size}-2`}>Second content</AccordionItem>
+          </Accordion>
+        ))}
+        <Accordion ghost data-testid="acc-ghost">
+          <AccordionItem title="First" data-testid="acc-ghost-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-ghost-2">Second content</AccordionItem>
+        </Accordion>
+        <Accordion filled data-testid="acc-filled">
+          <AccordionItem title="First" data-testid="acc-filled-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-filled-2">Second content</AccordionItem>
+        </Accordion>
+        <Accordion danger data-testid="acc-danger">
+          <AccordionItem title="First" data-testid="acc-danger-1">First content</AccordionItem>
+          <AccordionItem title="Second" data-testid="acc-danger-2">Second content</AccordionItem>
+        </Accordion>
+        <Accordion data-testid="acc-controlled">
+          <AccordionItem title="Controlled" data-testid="acc-controlled-1" open={controlled} onOpenChange={setControlled}>Controlled content</AccordionItem>
+        </Accordion>
+        <Text data-testid="acc-controlled-state">{controlled ? 'open' : 'closed'}</Text>
+        <Accordion skeleton data-testid="acc-skeleton">
+          <AccordionItem title="First" data-testid="acc-skeleton-1">First content</AccordionItem>
+        </Accordion>
+        <div data-theme="dark" data-testid="acc-dark-wrap">
+          <Section primary data-testid="acc-dark-page">
+            <Accordion data-testid="acc-dark">
+              <AccordionItem title="First">First content</AccordionItem>
+              <AccordionItem title="Second">Second content</AccordionItem>
+            </Accordion>
+          </Section>
+        </div>
+      </Stack>
+    </section>
   );
 }
 
@@ -3761,6 +3820,7 @@ export function TestHarness() {
         <TextRunFixtures />
 
         <ScrollEffectsFixtures />
+        <AccordionFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

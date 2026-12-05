@@ -1108,6 +1108,50 @@
     .vane-breadcrumb[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
     .vane-breadcrumb-separator :where(svg:not([class*='size-'])) { width: 1em; height: 1em; }
 
+    /* Accordion: a Card split into rows. The summary and the content take the size from their own
+       data-size (the item hands the Accordion's down): inset 8/12/16/20/24px vertically and a
+       quarter more sideways, text 12/14/16/18/20px, so every one of them grows with the size.
+       The native marker goes (list-style for the engines that draw it, the pseudo-element for
+       WebKit), the chevron is the item's own. */
+    .vane-accordion-item, .vane-accordion-summary, .vane-accordion-content { --aspect-ratio: 1.25; }
+    .vane-accordion-summary, .vane-accordion-content { --lh: var(--lh-base); }
+    .vane-accordion-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
+    .vane-accordion-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
+    .vane-accordion-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
+    .vane-accordion-item[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
+    .vane-accordion-item[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
+    .vane-accordion-summary[data-size="xs"], .vane-accordion-content[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 2; --gap-unit: 2; }
+    .vane-accordion-summary[data-size="sm"], .vane-accordion-content[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 3; --gap-unit: 2.5; }
+    .vane-accordion-summary[data-size="md"], .vane-accordion-content[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 4; --gap-unit: 3; }
+    .vane-accordion-summary[data-size="lg"], .vane-accordion-content[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 5; --gap-unit: 3.5; }
+    .vane-accordion-summary[data-size="xl"], .vane-accordion-content[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 6; --gap-unit: 4; }
+    /* The content sits under the summary, whose bottom inset already is the space between them:
+       it keeps the bottom inset only (a two-sided value, like a Card part's). */
+    .vane-accordion-content[data-size] { --py: 0px calc(var(--py-unit) * var(--spacing)); }
+    .vane-accordion-summary { list-style: none; user-select: none; }
+    .vane-accordion-summary::-webkit-details-marker { display: none; }
+    .vane-accordion-summary::marker { content: ""; }
+    .vane-accordion-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-align: start; }
+    .vane-accordion-chevron :where(svg:not([class*='size-'])) { width: 1.25em; height: 1.25em; }
+    .vane-accordion-chevron { transition: transform var(--transition-duration, 200ms) var(--transition-timing, ease); }
+    .vane-accordion-item[open] > .vane-accordion-summary > .vane-accordion-chevron { transform: rotate(180deg); }
+    /* The dividers: a line between neighbouring items, in the Accordion's divider color (its
+       border tint, or the scrim on a fill). */
+    .vane-accordion-item + .vane-accordion-item { border-top: var(--bw) solid var(--divider-color); }
+    /* A disabled summary keeps the not-allowed cursor of its item, and the hover tint goes. */
+    .vane-accordion-item[data-disabled="true"] > .vane-accordion-summary { cursor: not-allowed; --bg-hover-color: transparent; }
+    /* Opening animates the height, where the engine can (::details-content, and `interpolate-size` for
+       auto): elsewhere the item opens at once. No animation with reduced motion. */
+    @media (prefers-reduced-motion: no-preference) {
+        .vane-accordion-item { interpolate-size: allow-keywords; }
+        .vane-accordion-item::details-content {
+            block-size: 0;
+            overflow-y: clip;
+            transition: block-size var(--transition-duration, 200ms) var(--transition-timing, ease), content-visibility var(--transition-duration, 200ms) var(--transition-timing, ease) allow-discrete;
+        }
+        .vane-accordion-item[open]::details-content { block-size: auto; }
+    }
+
     /* SegmentedControl: the track is as tall as a Button of its size (its padding plus a segment),
        with a Button's corners. A segment has the Button's text size, the rest of that height and
        corners that follow its own height. */
@@ -1483,7 +1527,7 @@
     /* Raised surfaces take --color-bg-raised, set only in the dark scheme: one step lighter than
        the page there, where a surface in the page color looks sunken on a gray panel. Unset (the
        light scheme), they keep the page color, resolved here so a scoped override still applies. */
-    :is(.vane-card, .vane-modal, .vane-popup, .vane-button, .vane-icon-button)[data-appearance="primary"] {
+    :is(.vane-card, .vane-modal, .vane-popup, .vane-button, .vane-icon-button, .vane-accordion)[data-appearance="primary"] {
         --app-bg: var(--color-bg-raised, var(--color-bg-primary));
     }
     /* A table cell has no appearance of its own and follows its Table. Used outside a Table it has
@@ -1802,6 +1846,13 @@
     padding-inline-end: var(--vane-field-pad-end);
 }
 
+/* ACCORDION FOCUS RING — unlayered: the focus-visible utilities sit in the utilities layer, which
+   beats any layered rule. The Accordion clips its rows to its corners, so the ring is drawn inside
+   the summary (a negative offset) instead of outside, where it would be cut off. */
+.vane-accordion-summary:focus-visible {
+    outline-offset: -2px;
+}
+
 /* SECTIONS — unlayered for the same reason. The field reserves the measured width of each
    section (--field-start-section / --field-end-section, set on the wrapper by the component)
    plus one inset. Until it is measured (server markup) a text section reserves the width the
@@ -1999,7 +2050,8 @@ svg:is([data-skeleton] *) {
    the sections, error icon and chevron of a field, the separators of a Breadcrumb. */
 :is(.vane-checkbox, .vane-radio, .vane-switch):is([data-skeleton], [data-skeleton] *) ~ *,
 :is([data-skeleton] *, :has(> [data-skeleton]) > *):is(.vane-input-section, .vane-input-error-icon, .vane-select-chevron),
-[data-skeleton] .vane-breadcrumb-separator {
+[data-skeleton] .vane-breadcrumb-separator,
+[data-skeleton] .vane-accordion-chevron {
     visibility: hidden;
 }
 

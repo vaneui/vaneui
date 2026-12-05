@@ -45,6 +45,11 @@ import { defaultBreadcrumbItemTheme } from './ui/breadcrumb/defaultBreadcrumbIte
 import { defaultBreadcrumbSeparatorTheme } from './ui/breadcrumb/defaultBreadcrumbSeparatorTheme';
 import { defaultSegmentedControlTheme } from './ui/segmentedControl/defaultSegmentedControlTheme';
 import { defaultSegmentedControlItemTheme } from './ui/segmentedControl/defaultSegmentedControlItemTheme';
+import { defaultAccordionTheme } from './ui/accordion/defaultAccordionTheme';
+import { defaultAccordionItemTheme } from './ui/accordion/defaultAccordionItemTheme';
+import { defaultAccordionSummaryTheme } from './ui/accordion/defaultAccordionSummaryTheme';
+import { defaultAccordionContentTheme } from './ui/accordion/defaultAccordionContentTheme';
+import { defaultAccordionChevronTheme } from './ui/accordion/defaultAccordionChevronTheme';
 import { defaultProgressFillTheme } from './ui/progress/defaultProgressFillTheme';
 import { defaultTooltipTheme } from './ui/tooltip/defaultTooltipTheme';
 import { defaultFieldLabelTheme } from './ui/field/defaultFieldLabelTheme';
@@ -216,5 +221,12 @@ export const defaultTheme: ThemeProps = {
   segmentedControl: {
     main: defaultSegmentedControlTheme,
     item: defaultSegmentedControlItemTheme,
+  },
+  accordion: {
+    main: defaultAccordionTheme,
+    item: defaultAccordionItemTheme,
+    summary: defaultAccordionSummaryTheme,
+    content: defaultAccordionContentTheme,
+    chevron: defaultAccordionChevronTheme,
   },
 };
