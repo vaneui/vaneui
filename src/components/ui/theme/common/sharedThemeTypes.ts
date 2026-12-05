@@ -1,5 +1,6 @@
 import type { BaseTypographyComponentTheme, DefaultSizedLayoutClassMappers, BaseComponentTheme } from "./ComponentTheme";
 import type { AspectClassMapper } from "../layout/aspectClassMapper";
+import type { ScrollShadowClassMapper } from "../layout/scrollClassMappers";
 import type { FontSizeClassMapper } from "../size/fontSizeClassMapper";
 import type { LineHeightClassMapper } from "../size/lineHeightClassMapper";
 import type { GapClassMapper } from "../size/gapClassMapper";
@@ -95,6 +96,7 @@ export interface LayoutLayoutClassMappers extends DefaultSizedLayoutClassMappers
   pointerEvents: PointerEventsClassMapper;
   whitespace: WhitespaceClassMapper;
   aspect: AspectClassMapper;
+  scrollShadow: ScrollShadowClassMapper;
 }
 
 export interface BasicFlexLayoutComponentTheme extends BaseComponentTheme {

@@ -50,6 +50,7 @@ import {
   HOVERABLE,
   SCROLL_HIGHLIGHT,
   SCROLL_PROGRESS,
+  SCROLL_SHADOW,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -101,6 +102,7 @@ export {
   HOVERABLE,
   SCROLL_HIGHLIGHT,
   SCROLL_PROGRESS,
+  SCROLL_SHADOW,
 };
 
 // Import component-specific categories from their folders
@@ -268,6 +270,7 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...HOVERABLE,
   ...SCROLL_HIGHLIGHT,
   ...SCROLL_PROGRESS,
+  ...SCROLL_SHADOW,
 ] as const;
 
 /**
@@ -434,6 +437,8 @@ export const ComponentKeys = {
   scrollHighlight: ['scrollHighlight'] as const,
   /** Progress fill follows the page's scroll position (decorative: hidden from assistive tech) */
   scrollProgress: ['scrollProgress'] as const,
+  /** A drop shadow fades in once the page scrolls, for a sticky header */
+  scrollShadow: ['scrollShadow'] as const,
 } as const;
 
 /** All border side keys (excluding noBorder since it doesn't have a CSS class) */
@@ -565,6 +570,8 @@ export type SkeletonKey = typeof ComponentKeys.skeleton[number];
 export type ScrollHighlightKey = typeof ComponentKeys.scrollHighlight[number];
 /** Progress scroll indicator key */
 export type ScrollProgressKey = typeof ComponentKeys.scrollProgress[number];
+/** Scroll shadow key */
+export type ScrollShadowKey = typeof ComponentKeys.scrollShadow[number];
 /** Gap keys */
 export type GapKey = typeof ComponentKeys.gap[number];
 /** Drop shadow keys */

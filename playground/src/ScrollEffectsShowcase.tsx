@@ -1,4 +1,4 @@
-import { Card, Code, Col, Mark, Progress, Text, Title } from '../../src';
+import { Badge, Card, Code, Col, Mark, Progress, Row, Text, Title } from '../../src';
 
 function HighlightDemo() {
   return (
@@ -48,11 +48,37 @@ function ProgressDemo() {
   );
 }
 
+function ShadowDemo() {
+  return (
+    <Card>
+      <Title>Layout: scrollShadow</Title>
+      <Text sm secondary>
+        <Code sm>scrollShadow</Code> on a Section, Container, Row, Col, Stack or Card fades a drop
+        shadow in over the first 32px of page scroll, so a sticky header lifts off the content under
+        it. At the top of the page the component keeps its own shadow, if any. Set{' '}
+        <Code sm>--scroll-shadow</Code> for another shadow. Without scroll-driven animations there is
+        no shadow.
+      </Text>
+      <Row sticky primary scrollShadow justifyBetween>
+        <Text fontSemibold>Sticky header</Text>
+        <Badge>scrollShadow</Badge>
+      </Row>
+      {Array.from({ length: 6 }, (_, i) => (
+        <Text key={i}>
+          Content scrolls under the header. Scroll back to the top of the page and the shadow fades
+          out; scroll down again and it returns within the first 32px.
+        </Text>
+      ))}
+    </Card>
+  );
+}
+
 export function ScrollEffectsShowcase() {
   return (
     <Col>
       <HighlightDemo />
       <ProgressDemo />
+      <ShadowDemo />
     </Col>
   );
 }

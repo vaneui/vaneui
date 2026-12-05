@@ -22,6 +22,7 @@ import type {
   WhitespaceProps,
   AspectProps,
   ShadowProps,
+  ScrollShadowProps,
   RingProps,
   FocusVisibleProps,
   ShapeProps,
@@ -58,6 +59,7 @@ export type CardProps = BaseProps &
   WhitespaceProps &
   AspectProps &
   ShadowProps &
+  ScrollShadowProps &
   RingProps &
   FocusVisibleProps &
   ShapeProps &

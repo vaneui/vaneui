@@ -1968,6 +1968,10 @@ function ScrollEffectsFixtures() {
       </div>
       <Progress scrollProgress aria-label="Reading progress" data-testid="scroll-progress" />
       <div dir="rtl"><Progress scrollProgress success data-testid="scroll-progress-rtl" /></div>
+      <Row sticky primary scrollShadow data-testid="scroll-shadow-row"><Text>Sticky header</Text></Row>
+      <Row primary data-testid="scroll-shadow-row-plain"><Text>Plain header</Text></Row>
+      <Card shadow scrollShadow data-testid="scroll-shadow-card"><Text>Card with its own shadow</Text></Card>
+      <Card shadow data-testid="scroll-shadow-card-plain"><Text>Card with its own shadow</Text></Card>
     </section>
   );
 }

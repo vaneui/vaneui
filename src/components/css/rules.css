@@ -1900,6 +1900,31 @@ svg:is([data-skeleton] *) {
     }
 }
 
+/* scrollShadow (Section, Container, Row, Col, Stack, Card): a drop shadow fades in over the first
+   32px of page scroll, for a sticky header that content scrolls under. The keyframe has no `from`,
+   so at the top the component keeps its own box-shadow (none, a ring, a `shadow`), and the `to`
+   keeps the ring and shadow parts and adds --scroll-shadow (the md layout shadow by default) at
+   the end. It follows the page, not the moment the component sticks, so it suits a header at the
+   top of the page. It is a state of the scroll position, not motion, so it applies with reduced
+   motion too. Without scroll timelines there is no scroll shadow. */
+@keyframes vane-scroll-shadow {
+    to {
+        box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+            var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+            var(--tw-shadow, 0 0 #0000), var(--scroll-shadow, var(--shadow-layout-md));
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    .vane-scroll-shadow {
+        animation-name: vane-scroll-shadow;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root block);
+        animation-range: 0px 32px;
+    }
+}
+
 /* KEYFRAMES — defined outside @layer so they're globally available. */
 
 @keyframes vane-fade-in {

@@ -13,6 +13,7 @@ import {
   POINTER_EVENTS,
   WHITESPACE,
   ASPECT,
+  SCROLL_SHADOW,
 } from "../props/categoryBuilders";
 
 /** Categories for column layout components. Adds `focusVisible` so Col can
@@ -32,5 +33,6 @@ export const COL_CATEGORIES = [
   ...POINTER_EVENTS,
   ...WHITESPACE,
   ...ASPECT,
+  ...SCROLL_SHADOW,
   'focusVisible',
 ] as const;

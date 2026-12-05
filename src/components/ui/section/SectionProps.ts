@@ -19,6 +19,7 @@ import type {
   PointerEventsProps,
   WhitespaceProps,
   ShadowProps,
+  ScrollShadowProps,
   RingProps,
   ShapeProps,
   PaddingProps,
@@ -52,6 +53,7 @@ export type SectionProps = BaseProps &
   PointerEventsProps &
   WhitespaceProps &
   ShadowProps &
+  ScrollShadowProps &
   RingProps &
   ShapeProps &
   PaddingProps &

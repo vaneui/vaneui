@@ -40,6 +40,7 @@ const SEMANTIC_CATEGORIES = new Set<string>([
   // Scroll-driven effects: an animation on a scroll timeline, not one utility each
   'scrollHighlight',
   'scrollProgress',
+  'scrollShadow',
 ]);
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

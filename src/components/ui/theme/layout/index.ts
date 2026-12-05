@@ -36,4 +36,4 @@ export { SrOnlyClassMapper } from './srOnlyClassMapper';
 export { DotClassMapper } from './dotClassMapper';
 export { StripedClassMapper, HoverableClassMapper } from './tableRowStateClassMapper';
 export { SkeletonClassMapper } from './skeletonClassMapper';
-export { ScrollHighlightClassMapper, ScrollProgressClassMapper } from './scrollClassMappers';
+export { ScrollHighlightClassMapper, ScrollProgressClassMapper, ScrollShadowClassMapper } from './scrollClassMappers';

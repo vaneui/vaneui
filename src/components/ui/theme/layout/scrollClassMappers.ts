@@ -1,5 +1,5 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
-import type { CategoryProps, ScrollHighlightKey, ScrollProgressKey } from "../../props";
+import type { CategoryProps, ScrollHighlightKey, ScrollProgressKey, ScrollShadowKey } from "../../props";
 
 /*
  * Scroll-driven effects. Each class is a marker: the effect lives in rules.css (SCROLL EFFECTS),
@@ -24,5 +24,15 @@ export class ScrollProgressClassMapper extends BaseClassMapper implements Record
 
   getClasses(extractedKeys: CategoryProps): string[] {
     return extractedKeys?.scrollProgress ? [this.scrollProgress] : [];
+  }
+}
+
+/** Layout box whose drop shadow fades in once the page scrolls */
+export class ScrollShadowClassMapper extends BaseClassMapper implements Record<ScrollShadowKey, string> {
+  /** The shadow follows a scroll(root) timeline over the first 32px */
+  scrollShadow: string = "vane-scroll-shadow";
+
+  getClasses(extractedKeys: CategoryProps): string[] {
+    return extractedKeys?.scrollShadow ? [this.scrollShadow] : [];
   }
 }

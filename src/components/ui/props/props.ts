@@ -131,3 +131,4 @@ export * from './skeletonProps';
 // Scroll-driven effects
 export * from './scrollHighlightProps';
 export * from './scrollProgressProps';
+export * from './scrollShadowProps';

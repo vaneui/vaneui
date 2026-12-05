@@ -101,6 +101,7 @@ const interfaceToCategoryMap: Record<string, ComponentKeyCategory> = {
   'SkeletonProps': 'skeleton',
   'ScrollHighlightProps': 'scrollHighlight',
   'ScrollProgressProps': 'scrollProgress',
+  'ScrollShadowProps': 'scrollShadow',
 };
 
 // Convert category key to display name

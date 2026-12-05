@@ -14,6 +14,7 @@ import {
   POINTER_EVENTS,
   WHITESPACE,
   ASPECT,
+  SCROLL_SHADOW,
 } from "../props/categoryBuilders";
 
 /** Categories for card components with layout support and text alignment.
@@ -35,5 +36,6 @@ export const CARD_CATEGORIES = [
   ...POINTER_EVENTS,
   ...WHITESPACE,
   ...ASPECT,
+  ...SCROLL_SHADOW,
   'focusVisible',
 ] as const;

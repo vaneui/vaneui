@@ -4,8 +4,8 @@ import * as path from 'path';
 import { type ReactElement } from 'react';
 import { render } from '@testing-library/react';
 
-import { Mark, Progress, ThemeProvider, defaultTheme } from '../../index';
-import type { ProgressProps } from '../../index';
+import { Card, Col, Container, Mark, Progress, Row, Section, Stack, ThemeProvider, defaultTheme } from '../../index';
+import type { GridProps, ProgressProps } from '../../index';
 
 // Scroll-driven effects: each prop adds a marker class and the effect lives in rules.css, behind
 // @supports for scroll timelines. jsdom runs no animations, so these tests check the classes, the
@@ -165,5 +165,62 @@ describe('Progress scrollProgress', () => {
   it('should hide the bar without scroll timelines', () => {
     const block = blockOf(rulesCss, '@supports not (animation-timeline: scroll())');
     expect(block).toMatch(/\.vane-progress-scroll \{\s*display: none;/);
+  });
+});
+
+describe('scrollShadow on layout components', () => {
+  const cases = [
+    ['Section', Section, 'vane-section'],
+    ['Container', Container, 'vane-container'],
+    ['Row', Row, 'vane-row'],
+    ['Col', Col, 'vane-col'],
+    ['Stack', Stack, 'vane-stack'],
+    ['Card', Card, 'vane-card'],
+  ] as const;
+
+  it.each(cases)('%s should mark the box and leak no prop', (_name, Component, base) => {
+    const { container } = renderUi(<Component sticky scrollShadow>content</Component>);
+    const el = container.querySelector(`.${base}`) as HTMLElement;
+    expect(el).toHaveClass('vane-scroll-shadow', 'sticky');
+    expect(el).not.toHaveAttribute('scrollShadow');
+    expect(el).not.toHaveAttribute('scrollshadow');
+  });
+
+  it.each(cases)('%s should render as before without the prop', (_name, Component, base) => {
+    const { container } = renderUi(<Component sticky>content</Component>);
+    expect(container.querySelector(`.${base}`)).not.toHaveClass('vane-scroll-shadow');
+  });
+
+  it('should be settable through themeDefaults', () => {
+    const { container } = render(
+      <ThemeProvider themeDefaults={{ row: { scrollShadow: true } }}>
+        <Row>themed</Row>
+      </ThemeProvider>
+    );
+    expect(container.querySelector('.vane-row')).toHaveClass('vane-scroll-shadow');
+  });
+
+  it('should not be a Grid prop', () => {
+    // @ts-expect-error: Grid has no shadow, so no scroll shadow either
+    const gridProps: GridProps = { scrollShadow: true };
+    expect(gridProps).toBeDefined();
+  });
+
+  it('should fade the shadow in over the first 32px of the page scroll', () => {
+    const keyframes = blockOf(rulesCss, '@keyframes vane-scroll-shadow');
+    // no from keyframe: at the top the box keeps its own box-shadow
+    expect(keyframes).not.toContain('from');
+    expect(keyframes).toContain('var(--scroll-shadow, var(--shadow-layout-md))');
+    // the ring and own shadow parts stay
+    for (const part of ['--tw-inset-shadow', '--tw-inset-ring-shadow', '--tw-ring-offset-shadow', '--tw-ring-shadow', '--tw-shadow,']) {
+      expect(keyframes).toContain(`var(${part}`);
+    }
+    const rule = blockOf(rulesCss, '    .vane-scroll-shadow {');
+    expect(rule).toContain('animation-name: vane-scroll-shadow');
+    expect(rule).toContain('animation-timeline: scroll(root block)');
+    expect(rule).toContain('animation-range: 0px 32px');
+    // only behind @supports: the rule sits in the first such block after the keyframes
+    const after = rulesCss.slice(rulesCss.indexOf('@keyframes vane-scroll-shadow'));
+    expect(blockOf(after, '@supports (animation-timeline: scroll())')).toContain('.vane-scroll-shadow {');
   });
 });

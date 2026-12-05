@@ -21,6 +21,7 @@ import type {
   WhitespaceProps,
   AspectProps,
   ShadowProps,
+  ScrollShadowProps,
   RingProps,
   FocusVisibleProps,
   ShapeProps,
@@ -56,6 +57,7 @@ export type RowProps = BaseProps &
   WhitespaceProps &
   AspectProps &
   ShadowProps &
+  ScrollShadowProps &
   RingProps &
   FocusVisibleProps &
   ShapeProps &

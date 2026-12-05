@@ -47,6 +47,11 @@ rather than on a fixed calendar.
   it needs no `value`. The bar is decoration: it renders `aria-hidden="true"` with no
   `progressbar` role or value, since the page's scrollbar already tells the position. A browser
   without scroll-driven animations does not show the bar at all.
+- `Section`, `Container`, `Row`, `Col`, `Stack` and `Card`: `scrollShadow` fades a drop shadow in
+  over the first 32px of page scroll, so a sticky header lifts off the content under it. At the
+  top of the page the component keeps its own box-shadow, and the scroll shadow is added after it.
+  `--scroll-shadow` sets the shadow, the md layout shadow by default. A browser without
+  scroll-driven animations draws no scroll shadow.
 
 ## 1.8.5
 

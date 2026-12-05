@@ -152,3 +152,59 @@ test.describe('Progress scrollProgress', () => {
     expect(hidden).toEqual(['none']);
   });
 });
+
+const MD_SHADOW = 'rgba(0, 0, 0, 0.1) 0px 6px 12px -3px, rgba(0, 0, 0, 0.06) 0px 2px 4px -1px';
+
+/** Scroll the window to `y` px from the top */
+async function scrollToY(page: Page, y: number) {
+  await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+}
+
+/** The shadows of a computed box-shadow that paint something: transparent ones dropped */
+function visibleShadows(boxShadow: string): string[] {
+  if (boxShadow === 'none') return [];
+  return boxShadow.split(/,(?![^(]*\))/).map(p => p.trim()).filter(p => !/^rgba\([^)]*,\s*0\)/.test(p));
+}
+
+/** The largest alpha among the shadows of a computed box-shadow (0 for none) */
+function maxAlpha(boxShadow: string): number {
+  const alphas = [...boxShadow.matchAll(/rgba\([^)]*,\s*([\d.]+)\)/g)].map(m => parseFloat(m[1]));
+  const opaque = /rgb\(/.test(boxShadow) ? [1] : [];
+  return Math.max(0, ...alphas, ...opaque);
+}
+
+test.describe('scrollShadow', () => {
+  test('should show no shadow at the top and fade one in over the first 32px of scroll', async ({ page }) => {
+    const row = byId(page, 'scroll-shadow-row');
+    await scrollToY(page, 0);
+    await expect.poll(async () => maxAlpha(await getStyle(row, 'box-shadow'))).toBe(0);
+    // a plain Row draws no shadow at all; the sticky one matches it at the top
+    expect(await getStyle(byId(page, 'scroll-shadow-row-plain'), 'box-shadow')).toBe('none');
+
+    await scrollToY(page, 16);
+    await expect.poll(async () => maxAlpha(await getStyle(row, 'box-shadow'))).toBeGreaterThan(0);
+    expect(maxAlpha(await getStyle(row, 'box-shadow'))).toBeLessThan(0.1);
+
+    await scrollToY(page, 100);
+    await expect.poll(() => getStyle(row, 'box-shadow')).toContain(MD_SHADOW);
+  });
+
+  test('should keep a component shadow at the top and add the scroll shadow after it', async ({ page }) => {
+    const card = byId(page, 'scroll-shadow-card');
+    const own = visibleShadows(await getStyle(byId(page, 'scroll-shadow-card-plain'), 'box-shadow'));
+    expect(own.length).toBeGreaterThan(0);
+    // at the top the Card draws its own shadow (the animation pads the list with transparent ones)
+    await scrollToY(page, 0);
+    await expect.poll(async () => visibleShadows(await getStyle(card, 'box-shadow'))).toEqual(own);
+    await scrollToY(page, 200);
+    await expect.poll(async () => visibleShadows(await getStyle(card, 'box-shadow')))
+      .toEqual([...own, ...visibleShadows(MD_SHADOW)]);
+  });
+
+  test('should take the shadow from --scroll-shadow', async ({ page }) => {
+    const row = byId(page, 'scroll-shadow-row');
+    await row.evaluate((el) => el.style.setProperty('--scroll-shadow', '0 1px 0 0 rgb(255 0 0)'));
+    await scrollToY(page, 100);
+    await expect.poll(() => getStyle(row, 'box-shadow')).toContain('rgb(255, 0, 0) 0px 1px 0px 0px');
+  });
+});

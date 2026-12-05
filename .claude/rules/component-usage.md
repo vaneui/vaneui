@@ -501,6 +501,7 @@ script. A browser without them renders the component as it does without the prop
 ```tsx
 <Text>Read the <Mark scrollHighlight>part that matters</Mark> first.</Text>
 <Progress scrollProgress xs sharp style={{ position: 'fixed', top: 0, left: 0, right: 0 }} />
+<Row sticky primary scrollShadow className="z-10">Header</Row>
 ```
 
 `scrollHighlight` on `Mark` sweeps the highlight in from the start of the line as the mark
@@ -510,6 +511,12 @@ motion the highlight shows in full.
 `scrollProgress` on `Progress` fills the bar with the page's scroll position, empty at the top
 and full at the bottom, and needs no `value`. The bar is decoration (`aria-hidden`, no role or
 value), and a browser without scroll timelines does not show it.
+
+`scrollShadow` on `Section`, `Container`, `Row`, `Col`, `Stack` or `Card` fades a drop shadow in
+over the first 32px of page scroll, for a sticky header at the top of the page; give the header a
+surface (`primary`) so content does not show through. At the top the component keeps its own
+box-shadow. `--scroll-shadow` sets the shadow (the md layout shadow by default). It follows the
+page scroll, not the moment the component sticks.
 
 ### List
 
