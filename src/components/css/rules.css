@@ -2462,20 +2462,23 @@ svg:is([data-skeleton] *) {
    position area, less the gap to the anchor; its inset takes all of that room away when the other side
    has more (the difference times 1000, clamped), so the browser goes on to the option for that side.
    below/above: a popup under or over its anchor. down/up: one beside it, hanging down from the anchor's
-   top edge (-start) or standing on its bottom edge (-end). */
+   top edge (-start) or standing on its bottom edge (-end).
+   The options set height, not max-height: Chrome 148 ignores a max-height from an option on a box of
+   auto height. An option is only tried when the content is taller than the room on both sides, so the
+   height is the room either way. */
 @position-try --vane-popup-cap-below {
-    max-height: calc(100% - var(--popup-gap, 0px));
+    height: calc(100% - var(--popup-gap, 0px));
     top: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
 }
 @position-try --vane-popup-cap-above {
-    max-height: calc(100% - var(--popup-gap, 0px));
+    height: calc(100% - var(--popup-gap, 0px));
     bottom: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
 }
 @position-try --vane-popup-cap-down {
-    max-height: 100%;
+    height: 100%;
     top: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
 }
 @position-try --vane-popup-cap-up {
-    max-height: 100%;
+    height: 100%;
     bottom: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
 }

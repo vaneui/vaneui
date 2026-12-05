@@ -244,10 +244,11 @@ describe('Menu scrolling: the stylesheet', () => {
 
   it('should make each capped option as tall as the room on its side, less the gap', () => {
     for (const name of ['--vane-popup-cap-below', '--vane-popup-cap-above']) {
-      expect(positionTry(name)).toContain('max-height: calc(100% - var(--popup-gap, 0px))');
+      // height, not max-height: Chrome 148 ignores a max-height from an option on an auto-height box
+      expect(positionTry(name)).toMatch(/(^|[^-])height: calc\(100% - var\(--popup-gap, 0px\)\)/);
     }
     for (const name of ['--vane-popup-cap-down', '--vane-popup-cap-up']) {
-      expect(positionTry(name)).toContain('max-height: 100%');
+      expect(positionTry(name)).toMatch(/(^|[^-])height: 100%/);
     }
   });
 
