@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.8.6
+
+`2026-12-06`
+
 ### Changed
 
 - `Modal`, `Overlay` and `Popup` (with the `Menu` and `Tooltip` built on it): an open one sits in
