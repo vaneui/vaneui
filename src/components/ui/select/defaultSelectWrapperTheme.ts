@@ -1,6 +1,6 @@
 import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { SelectWrapperProps } from "./SelectWrapperProps";
-import { WidthClassMapper, ShrinkClassMapper } from "../theme/layout";
+import { AutosizeWidthClassMapper, AutosizeClassMapper, ShrinkClassMapper } from "../theme/layout";
 import { DisabledOpacityClassMapper } from "../theme/appearance";
 import { SELECT_WRAPPER_CATEGORIES } from "./SelectWrapperCategories";
 import type { SelectWrapperTheme } from "./SelectWrapperTheme";
@@ -13,7 +13,9 @@ export const defaultSelectWrapperTheme = new ComponentTheme<SelectWrapperProps, 
   {
     layout: {
       ...defaultLayoutClassMappers,
-      width: new WidthClassMapper(),
+      // with an autosize Select the wrapper fits the field instead of filling the line
+      width: new AutosizeWidthClassMapper(),
+      autosize: new AutosizeClassMapper(),
       shrink: new ShrinkClassMapper(),
     },
     // the chevron is a sibling, so dimming only the field would leave it at full strength

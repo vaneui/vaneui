@@ -41,7 +41,7 @@ Wrap your app in `ThemeProvider` to customize the theme. Without it, each compon
 </ThemeProvider>
 ```
 
-Customize defaults globally. Components with sub-themes (Button, Card, Modal, Menu, NavLink, Checkbox, Field, Switch, Radio, Table, Progress, Breadcrumb, SegmentedControl) need the nested form — Button's main element lives at `button.main`:
+Customize defaults globally. Components with sub-themes (Button, Card, Modal, Menu, NavLink, Checkbox, Field, Switch, Radio, Table, Progress, Breadcrumb, SegmentedControl, Accordion) need the nested form — Button's main element lives at `button.main`:
 
 ```tsx
 <ThemeProvider themeDefaults={{ button: { main: { filled: true, lg: true } } }}>
@@ -129,6 +129,15 @@ To change a color in both schemes, re-declare it as a pair on the `data-theme` e
 
 Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for older browsers (Next.js does by default) resolve it where it is declared, so nested `data-theme` subtrees would not switch. Uncompiled, `light-dark()` needs Chrome 123, Firefox 120 or Safari 17.5.
 
+**Seed colours:** one colour derives the whole palette of an appearance in both schemes. Set `--seed-accent`, `--seed-success`, `--seed-danger`, `--seed-warning` or `--seed-info` on `:root`, on a wrapper or on a component; no `data-theme` pair is needed:
+
+```css
+:root { --seed-accent: #7c3aed; }
+.billing { --seed-success: teal; }
+```
+
+The filled background is the seed itself. The text (at most 0.5 OKLCH lightness in light, at least 0.78 in dark), the tints with their hover and pressed steps, the border and the focus ring keep the seed's hue, and the dark tints sit above a Card's raised surface. Filled text is white or black by `contrast-color()` (Chrome 147, Firefox 146, Safari 26), or a luminance check that picks the same where it is missing, and the filled hover and pressed shades keep it at 4.5:1. The invalid cue of a field follows `--seed-danger`, the NavLink indicator `--seed-accent`. A seed wins over the appearance's `--color-*` tokens; without a seed, or without relative colour syntax, the tokens apply. `primary`, `secondary` and `tertiary` are the neutral grays and take no seed: change their `--color-*` tokens instead.
+
 ## Component Selection Guide
 
 | Need | Component | Notes |
@@ -136,6 +145,7 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 | Clickable action | `Button` | Renders `<button>`, or `<a>` with `href` |
 | Icon-only button | `IconButton` | Square button, renders `<button>` or `<a>` with `href`. Give an icon-only `IconButton` (and `ModalCloseButton`) an `aria-label` for an accessible name |
 | Page trail | `Breadcrumb` + `BreadcrumbItem` | `nav` labelled "Breadcrumb" around an `<ol>`. An item with `href` is a link; the last item is the current page unless one sets `current`. `separator` replaces the chevron |
+| Expandable sections (FAQ, settings groups) | `Accordion` + `AccordionItem` | Native `<details>` rows in a bordered group; one open at a time (shared `name`), `multiple` for several. Item `title` is the summary, `defaultOpen`, or controlled `open` + `onOpenChange`, `disabled`. A summary holds no controls: put buttons in the content |
 | One choice out of a few (filter, view switch) | `SegmentedControl` + `SegmentedControlItem` | A row of radio buttons on a neutral track; the selected segment is raised. Takes `value`/`defaultValue`/`onChange` like `RadioGroup`. Give it an `aria-label` |
 | Navigation link | `NavLink` | For sidebars/nav menus. Has `active` prop with `aria-current="page"`. Renders `<a>` with `href`, `<button>` without |
 | Content container with border | `Card` | Renders `<div>`, or `<a>` with `href`. Sub-components: `CardHeader`, `CardBody`, `CardFooter` |
@@ -164,7 +174,7 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 | Form field (label + help + error) | `Field` | Owns the id, points the label at the control, links help/error with `aria-describedby`. Can render its own control via `type` or one of `textInput`/`textarea`/`select`/`checkbox`/`switch`/`radiogroup`, or wrap one passed as a child. An `error` also marks the control invalid |
 | Inline status message | `Alert` | Live region: `role="alert"`, or `role="status"` with `polite` |
 | Busy indicator | `Spinner` | `role="status"`; give it an `aria-label` |
-| Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. The fill takes the appearance color; restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
+| Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. `scrollProgress` makes it a decorative page-scroll indicator instead. The fill takes the appearance color; restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
 | Hover/focus hint | `Tooltip` + trigger | Ink label that describes its trigger (no `aria-haspopup`/`aria-expanded`). Shows on hover after `openDelay` and at once on keyboard focus; a tap does not show it. Takes size, appearance and `place*` props directly: `<Tooltip lg placeBottom>` |
 | Input label | `Label` | Flex **column** (label above field) with gap, sm size, `inheritAppearance`. Use `row` for inline controls (e.g. Checkbox) |
 | Bullet/number list | `List` + `ListItem` | `<ul>` default, `<ol>` with `listDecimal` |
@@ -274,7 +284,23 @@ flex) apply to the wrapper around the field, as on `Select`.
 `<Textarea autosize>` grows with its text and has no resize handle; `rows` sets the height it
 starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default is `resizeY`.
 
+`<Input autosize>` grows and shrinks with its text instead of filling the line: from 4 characters
+inside its padding (or its placeholder) up to the width of its container, sections included.
+`<Select autosize>` is as wide as its selected option. Browsers without `field-sizing` (before
+Safari 26.2 and Firefox 152) keep the field at full width. `Field` passes `autosize` to the text
+field, textarea or Select it renders.
+
+```tsx
+<Row>
+  <Text>Show</Text>
+  <Select autosize aria-label="Rows per page"><option>10</option><option>100</option></Select>
+  <Text>rows</Text>
+</Row>
+```
+
 Mark a field's validation state with the `invalid` validity prop — it layers a danger border/ring over the input's current appearance: `<Input invalid />`.
+
+Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.
 
 `Field` can also render the control itself — name a `type` or a control boolean and drop the child:
 
@@ -410,7 +436,7 @@ placeholder text of the expected length, so the loaded page does not jump:
 <Card skeleton={loading}>
   <Row>
     <Avatar src={user?.photo} name={user?.name} />
-    <Title>{user?.name}</Title>{/* empty while loading: a 12-character bar */}
+    <Title>{user?.name}</Title>{/* empty while loading: a bar of 8 to 16 characters */}
   </Row>
   <Text>{user?.bio ?? 'A line of placeholder text about this long.'}</Text>
   <Button filled>Follow</Button>
@@ -420,8 +446,8 @@ placeholder text of the expected length, so the loaded page does not jump:
 The element with the prop gets `aria-busy="true"` and `inert`: nothing inside takes focus or
 clicks, and it is hidden from screen readers, so announce the wait elsewhere (for example a
 `<Text srOnly role="status">Loading profile</Text>`). A text with nothing in it yet (`{user?.name}`
-while `user` is undefined) draws one bar 12 characters long; set `--skeleton-text-width` to change
-it. An empty Button, Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label
+while `user` is undefined) draws one bar 8 to 16 characters long, a length of its own (12 in a
+browser without `random()`); set `--skeleton-text-width` to give every bar one length. An empty Button, Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label
 (`--skeleton-label-width`). Placeholder text of the expected length matches the loaded layout
 more closely. Keep text in a component of its own (`Text`, `Title`, a cell): Safari draws the bar
 over text placed straight in a `Row`, `Col`, `Card`, `Stack`, `Section` or `Container` as a thin
@@ -487,11 +513,75 @@ the selection and `invalid` draws a danger ring with `aria-invalid`. In a `Field
 control takes the Field's size, its `error` (as `invalid`) and `readOnly`, and the
 Field's label names it; the control's own `readOnly` or `invalid` wins.
 
+Where the browser supports CSS anchor positioning, the selected surface slides to the segment picked
+next (at once with reduced motion), and the selected segment's own background is transparent. A
+segment with its own appearance, size, variant or shape, or a disabled one, paints its surface itself.
+Other browsers show the selected segment's own surface.
+
+### Accordion
+
+```tsx
+<Accordion>
+  <AccordionItem title="What does it cost?" defaultOpen>
+    <Text>Nothing: the library is open source.</Text>
+  </AccordionItem>
+  <AccordionItem title="Can I theme it?">
+    <Text>Yes, through ThemeProvider or CSS variables.</Text>
+  </AccordionItem>
+</Accordion>
+
+<Accordion multiple ghost lg>...</Accordion>   {/* several open, dividers only, large */}
+<AccordionItem title="Locked" disabled>...</AccordionItem>
+<AccordionItem title="Controlled" open={open} onOpenChange={setOpen}>...</AccordionItem>
+```
+
+Each item is a native `<details>`, so the browser owns the open state, Enter and Space on the
+row, and find-in-page. The items of an Accordion share a `name` (generated, or the `name` prop),
+which makes the browser keep one open; `multiple` drops it. The size, appearance, variant and
+shape go on the `Accordion` (`outline` draws the border and dividers, `ghost` the dividers only,
+`filled` tints the group), and the items follow its size. Wrap the content in `Text` or other
+components: the item pads it. The height animates where the browser supports `::details-content`
+(Chrome 131, Safari 26), and opens at once elsewhere and with reduced motion. Keep buttons and
+links out of the `title`: the whole row is the toggle.
+
 ### Tables
 
 `<Table striped>` tints every other body row, `<Table hoverable>` the row under the pointer. On a
 fill (a filled Table, or a filled Card around a Table) the rows take the fill's hover and pressed
 colors instead of a tint, so they show on any appearance.
+
+### Scroll effects
+
+These props run CSS scroll-driven animations (Chrome 115, Safari 26, Firefox 159), with no
+script. A browser without them renders the component as it does without the prop.
+
+```tsx
+<Text>Read the <Mark scrollHighlight>part that matters</Mark> first.</Text>
+<Progress scrollProgress xs sharp style={{ position: 'fixed', top: 0, left: 0, right: 0 }} />
+<Row sticky primary scrollShadow className="z-10">Header</Row>
+<Col scrollFade overflowYAuto className="h-64">{items}</Col>
+```
+
+`scrollHighlight` on `Mark` sweeps the highlight in from the start of the line as the mark
+scrolls into view (from the right under `dir="rtl"`), in the mark's own color. With reduced
+motion the highlight shows in full.
+
+`scrollProgress` on `Progress` fills the bar with the page's scroll position, empty at the top
+and full at the bottom, and needs no `value`. The bar is decoration (`aria-hidden`, no role or
+value), and a browser without scroll timelines does not show it.
+
+`scrollShadow` on `Section`, `Container`, `Row`, `Col`, `Stack` or `Card` fades a drop shadow in
+over the first 32px of page scroll, for a sticky header at the top of the page; give the header a
+surface (`primary`) so content does not show through. At the top the component keeps its own
+box-shadow. `--scroll-shadow` sets the shadow (the md layout shadow by default). It follows the
+page scroll, not the moment the component sticks.
+
+`scrollFade` on `Col`, `Stack`, `Row`, `Card`, `ModalBody` or `Popup` fades the edges of a scroll
+box where more content is scrolled away (`--scroll-fade-size`, 1.5rem). The box needs a height and
+overflow (`overflowYAuto`, or `overflowXAuto` on a `Row`, which fades along the inline axis); a
+`Stack` wraps by default, so add `flexNoWrap`. A box that does not overflow does not fade. Menu
+dropdowns fade by default. The fade masks the surface too, so the page shows through at a faded
+edge of a `Card`; its border, shadow and focus outline stay.
 
 ### List
 
@@ -565,6 +655,18 @@ To mark the current item with a line instead of only a tint, add `indicatorStart
 </Row>
 ```
 
+`glide` on a `Row` or `Col` draws one pill for its NavLinks: it slides to the link under the pointer
+or keyboard focus and goes back to the current one (`active`, or `aria-selected="true"`), in the
+tint each link would paint itself. Rails, bars and focus rings stay on the links. Only NavLinks that
+are direct children take part. Browsers without CSS anchor positioning show the links' own tints.
+
+```tsx
+<Col tag="nav" aria-label="Settings" noGap glide>
+  <NavLink href="/profile" active>Profile</NavLink>
+  <NavLink href="/billing">Billing</NavLink>
+</Col>
+```
+
 ### Modal dialog
 
 ```tsx
@@ -587,6 +689,8 @@ const [open, setOpen] = useState(false);
 ```
 
 An open Modal makes the rest of the page inert. VaneUI's own overlays stay usable. A child of `<body>` that has to stay usable too (a toast region, a container another library portals there) takes the `data-vane-overlay` attribute, or registers itself with the ref from `useOverlayRegistration()`. A registered element deeper in the page (a toast region rendered inside the app root) stays usable too, and the rest of the page around it is still made inert. `inertBackground={false}` turns the inert pass off for one modal.
+
+An open `Modal`, `Overlay` or `Popup` (a Menu dropdown and a Tooltip too) sits in the browser's top layer, as a manual popover: nothing on the page covers it, whatever its `z-index`, and an ancestor with `overflow: hidden` or a `transform` does not clip a popup rendered in place (`portal={false}`). The latest one opened is on top, and a popup opened from a dialog sits above it. Everything outside the top layer paints under an open overlay, so an element of your own that must show above a Modal (a toast region) takes `data-vane-overlay` or `useOverlayRegistration()` as above: while a VaneUI overlay is open, VaneUI lifts it into the top layer too, above the overlay (the nearest `position: fixed` element at or around it, else the element itself), and puts it back when the last one closes. A popover of another library (an element with its own `popover` attribute) is left alone. Browsers without the popover API (before Chrome 114, Firefox 125 and Safari 17) stack the overlays by `z-index` as before.
 
 The focus trap keeps Tab inside the dialog. Two invisible focus guards (`span.vane-focus-guard`)
 sit before and after the dialog in its overlay: a key pressed inside an iframe never reaches the
@@ -652,7 +756,7 @@ With a part as its direct child, the Card drops its own padding and the parts ca
 
 The parts of a Card or a Modal meet one inset apart: the body keeps its padding, the header drops its bottom padding and the footer its top padding, and the surface puts no gap between them. For a divider, add `borderB` to the header or `borderT` to the footer; a part with a line (or a `filled` part) keeps its padding on that side.
 
-A Card or a Modal reads at a smaller scale than the page. A `Title` in the surface, in one of its parts or inside `Col`, `Stack`, `Row` or `Grid` wrappers there (up to four deep, such as a `Row` with an `Avatar` and a `Col` of name and role) is 18px by default (14/16/18/20/24px from `xs` to `xl`, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). Text placed straight in the surface, without a `Text`, keeps the page size, so wrap card copy in `Text`.
+A Card or a Modal reads at a smaller scale than the page. A `Title` in the surface, in one of its parts or inside `Col`, `Stack`, `Row` or `Grid` wrappers there (at any depth, such as a `Row` with an `Avatar` and a `Col` of name and role) is 18px by default (14/16/18/20/24px from `xs` to `xl`, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). Text placed straight in the surface, without a `Text`, keeps the page size, so wrap card copy in `Text`.
 
 ## Responsive Layout
 
@@ -761,7 +865,12 @@ Controls border-radius. One per component.
 <Button>Rounded (default)</Button>
 <Button pill>Pill / fully rounded</Button>
 <Button sharp>No border-radius</Button>
+<Button squircle>Smooth squircle corners</Button>
 ```
+
+`squircle` draws `corner-shape: squircle` corners at 1.8 times the `rounded` radius, so they read
+as round as `rounded` with a smoother curve. Browsers without `corner-shape` (Firefox, Safari
+before 27.3) show it exactly like `rounded`.
 
 To make the whole library sharper or rounder, set `--br-scale` (1 by default) in your CSS instead
 of giving every component a shape: it multiplies the corners of every component, and `pill` and

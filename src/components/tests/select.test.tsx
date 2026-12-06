@@ -201,7 +201,7 @@ describe('Select Component Tests', () => {
       const el = container.querySelector('select');
       expect(el).toHaveAttribute('aria-invalid', 'true');
       expect(el).toHaveAttribute('data-status', 'error');
-      expect(el).toHaveClass('border-(--color-text-danger)');
+      expect(el).toHaveClass('border-(--vane-danger-ink)');
     });
 
     it('should not emit aria-invalid or data-status without invalid', () => {

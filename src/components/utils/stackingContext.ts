@@ -1,5 +1,6 @@
 import { useRef, useState, type RefObject } from 'react';
 import { useIsomorphicLayoutEffect } from './isomorphicLayoutEffect';
+import { syncTopLayer, resetTopLayer } from './topLayer';
 
 export type ZLayer = 'overlay' | 'modal' | 'popup';
 
@@ -62,12 +63,20 @@ function recompute(): void {
       }
     }
   }
+  // the top layer paints in the order elements entered it: give it the same order as the z-index
+  syncTopLayer(
+    [...entries]
+      .sort((a, b) => a.z - b.z || a.id - b.id)
+      .map((e) => e.el)
+      .filter((el): el is HTMLElement => !!el),
+  );
 }
 
 // test cleanup
 export function resetStackCount() {
   entries = [];
   nextId = 1;
+  resetTopLayer();
 }
 
 export function useStackingContext(

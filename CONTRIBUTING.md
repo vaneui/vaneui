@@ -374,7 +374,7 @@ export const ComponentKeys = {
   size: ['xs', 'sm', 'md', 'lg', 'xl'],
   appearance: ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info', 'inheritAppearance'],
   variant: ['filled', 'outline', 'ghost'],
-  shape: ['pill', 'sharp', 'rounded'],
+  shape: ['pill', 'sharp', 'rounded', 'squircle'],
   fontFamily: ['fontSans', 'fontSerif', 'fontMono', 'fontHeading'],
   fontWeight: ['fontThin', 'fontExtralight', 'fontLight', 'fontNormal', 'fontMedium', 'fontSemibold', 'fontBold', 'fontExtrabold', 'fontBlack'],
   textAlign: ['textLeft', 'textCenter', 'textRight', 'textJustify', 'textStart', 'textEnd'],

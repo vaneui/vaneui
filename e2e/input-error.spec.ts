@@ -27,7 +27,7 @@ test.describe('Error input cue (A5)', () => {
   test('the error icon is decorative (aria-hidden) and uses the danger color token', async ({ page }) => {
     const icon = page.locator('.vane-input-error-icon').first();
     await expect(icon).toHaveAttribute('aria-hidden', 'true');
-    // the icon color is text-(--color-text-danger) (svg follows via fill=currentColor):
+    // the icon color is text-(--vane-danger-ink), the danger text token (svg follows via fill=currentColor):
     // a distinct danger color, NOT the normal input text color — token-driven, not hardcoded
     const iconColor = await getStyle(icon, 'color');
     const normalText = await getStyle(page.locator('[data-testid="ok-input"]'), 'color');

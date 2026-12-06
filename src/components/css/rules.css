@@ -2,6 +2,22 @@
     /* Whole-page dark mode paints the canvas; zero specificity, so any consumer html/body rule wins. */
     :where(:root[data-theme="dark"]) { background-color: var(--color-bg-primary); }
 
+    /* An open Modal, Overlay or Popup sits in the top layer as a manual popover (utils/topLayer.ts),
+       and so does a marked or registered overlay of another library while one is open. Undo the
+       browser's popover box (centred in the window, fit-content, bordered, padded, scrolling, in
+       Canvas colours); the elements' own styles set what they need on top of this. */
+    :where([data-vane-top-layer])[popover] {
+        inset: auto;
+        width: auto;
+        height: auto;
+        margin: 0;
+        border: 0 solid;
+        padding: 0;
+        overflow: visible;
+        color: inherit;
+        background-color: transparent;
+    }
+
     [data-size] {
         /* Non-breakpoint computed variables */
         --pl: calc(var(--py-unit) * var(--spacing));
@@ -122,6 +138,15 @@
     [data-vane-type="layout"][data-size="md"] { --br-unit: 3;   --gap-unit: 4; --py-unit: 4; --shadow-base: var(--shadow-layout-md); }
     [data-vane-type="layout"][data-size="lg"] { --br-unit: 3.5; --gap-unit: 6; --py-unit: 6; --shadow-base: var(--shadow-layout-lg); }
     [data-vane-type="layout"][data-size="xl"] { --br-unit: 4;   --gap-unit: 8; --py-unit: 8; --shadow-base: var(--shadow-layout-xl); }
+
+    /* SQUIRCLE — the `squircle` shape (vane-squircle rounded-(--br-squircle)). Without corner-shape it
+       is the rounded radius. With it the corners are squircles at 1.8x that radius: a squircle hugs
+       its box more closely, and at 1.8x its diagonal point lands where a round corner's does, so
+       both read as equally round. --br already carries --br-scale, so the scale reaches it too. */
+    .vane-squircle { --br-squircle: var(--br); }
+    @supports (corner-shape: squircle) {
+        .vane-squircle { --br-squircle: calc(var(--br) * 1.8); corner-shape: squircle; }
+    }
 
     /* NON-RESPONSIVE COMPONENTS */
 
@@ -263,6 +288,36 @@
     .vane-select[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }
     .vane-select[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
     .vane-select[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
+
+    /* Input and Select autosize: the field sizes to its content (field-sizing: content, from the
+       autosize class) and its width class is left out (AutosizeWidthClassMapper), so it is
+       fit-content and never wider than its container. Its wrapper, when it is a box (the Select's,
+       an Input's with a section or the error icon), carries the class too and fits the field, so
+       the sections and the chevron stay at its edges. An empty Input keeps 4 characters of room
+       inside its padding (a placeholder sets a wider width itself). Without field-sizing the field
+       keeps the full width it has without autosize. Layered, so a width class given in className
+       still wins. */
+    @supports (field-sizing: content) {
+        :is(.vane-input, .vane-select, .vane-input-wrapper, .vane-select-wrapper).field-sizing-content {
+            inline-size: fit-content;
+            max-inline-size: 100%;
+        }
+        /* In a wrapper box the field fills the wrapper, and the wrapper takes its fit-content width
+           from the field (a percentage counts as auto there). So a width given to the wrapper (a
+           style width, a class, mobileWFull) widens the field with it and the sections stay at its edges. */
+        :is(.vane-input-wrapper:not(.contents), .vane-select-wrapper) > :is(.vane-input, .vane-select).field-sizing-content {
+            inline-size: 100%;
+        }
+        /* The padding is read from the variables the unlayered padding rules set (sections, error icon). */
+        .vane-input.field-sizing-content {
+            min-inline-size: min(100%, calc(4ch + var(--vane-field-pad-start, var(--px)) + var(--vane-field-pad-end, var(--px))));
+        }
+    }
+    @supports not (field-sizing: content) {
+        :is(.vane-input, .vane-select, .vane-input-wrapper, .vane-select-wrapper).field-sizing-content {
+            inline-size: 100%;
+        }
+    }
 
     /* The dropdown list is painted by the browser from the option's own colors; unset they are transparent + UA text. */
     /* Both inherit the field's resolved colors, so a filled Select gets a filled list. The list of a
@@ -484,6 +539,9 @@
     /* A Card with no border class (noBorder, or a class such as border-0 that replaced it) has
        no border to take off. Its --bw is still 1px: the variable is inherited, so it is not set to 0. */
     .vane-card:not([class*="[length:var(--bw)]"]) { --card-corner: var(--br); }
+    /* a squircle Card's corners are its squircle radius (SQUIRCLE above) */
+    .vane-card.vane-squircle { --card-corner: max(0px, var(--br-squircle) - var(--bw)); }
+    .vane-card.vane-squircle:not([class*="[length:var(--bw)]"]) { --card-corner: var(--br-squircle); }
     .vane-card[data-size="xs"] { --gap-unit: 1.5;  --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3; --py-unit-mobile: 2; }
     .vane-card[data-size="sm"] { --gap-unit: 2.25; --py-unit: 4.5; --py-unit-desktop: 4.5; --py-unit-tablet: 4; --py-unit-mobile: 3; }
     .vane-card[data-size="md"] { --gap-unit: 3;    --py-unit: 6;   --py-unit-desktop: 6;   --py-unit-tablet: 5; --py-unit-mobile: 4; }
@@ -642,28 +700,23 @@
        Blockquote is 14px instead of 16px, the size of `Text sm` (list items take the List's
        size); one with xs, sm, lg or xl keeps it, so a `Text sm` already used for card copy does
        not shrink. They count when they sit directly in the surface or one of its parts, or inside
-       Col, Stack, Row and Grid wrappers there, up to four deep (a Row of an Avatar and a Col with
-       the name and role); ModalHeader wraps its title in a display:contents span. The deeper
-       chains sit in :where(), so every match has the specificity the rule had when it reached
-       one wrapper deep. */
+       Col, Stack, Row and Grid wrappers there, at any depth (a Row of an Avatar and a Col with the
+       name and role); ModalHeader wraps its title in a display:contents span. The scope ends at
+       anything else: an element whose parent is not the surface, a part or a wrapper is a limit
+       (the root itself excepted, whatever holds it), so a Title in a Section or an Alert in the
+       Card keeps the page size. A Card in a Card is a scope of its own, and the nearer one wins. */
     .vane-title[data-size="xs"] { --panel-fs-unit: 7;  --panel-lh: calc(20 / 14); }
     .vane-title[data-size="sm"] { --panel-fs-unit: 8;  --panel-lh: calc(24 / 16); }
     .vane-title[data-size="md"] { --panel-fs-unit: 9;  --panel-lh: calc(26 / 18); }
     .vane-title[data-size="lg"] { --panel-fs-unit: 10; --panel-lh: calc(28 / 20); }
     .vane-title[data-size="xl"] { --panel-fs-unit: 12; --panel-lh: calc(32 / 24); }
-    :is(:is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer),
-        :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-        :where(:is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-               :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-               :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid))) > .vane-title[data-size] {
-        --fs-unit: var(--panel-fs-unit); --lh: var(--panel-lh);
-        --fs-unit-desktop: var(--fs-unit); --fs-unit-tablet: var(--fs-unit); --fs-unit-mobile: var(--fs-unit);
+    @scope (.vane-card, .vane-modal) to (:not(:scope, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal-header, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer, .vane-col, .vane-stack, .vane-row, .vane-grid) > :not(:scope)) {
+        .vane-title[data-size] {
+            --fs-unit: var(--panel-fs-unit); --lh: var(--panel-lh);
+            --fs-unit-desktop: var(--fs-unit); --fs-unit-tablet: var(--fs-unit); --fs-unit-mobile: var(--fs-unit);
+        }
+        :is(.vane-text, .vane-list, .vane-blockquote)[data-size="md"] { --fs-unit: var(--fs-unit-sm); }
     }
-    :is(:is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer),
-        :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-        :where(:is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-               :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid),
-               :is(.vane-card, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid) > :is(.vane-col, .vane-stack, .vane-row, .vane-grid))) > :is(.vane-text, .vane-list, .vane-blockquote)[data-size="md"] { --fs-unit: var(--fs-unit-sm); }
 
     /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport. */
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: anywhere; }
@@ -745,13 +798,14 @@
        tabindex=0 (set in Popup.tsx) keeps the scroll region keyboard-operable (WCAG 2.1.1). */
     /* gap inherits the outer box's resolved gap, so noGap (Menu) and the responsive gap classes reach the children. */
     .vane-popup-scroll { display: flex; flex-direction: column; gap: inherit; max-height: var(--max-height); overflow: auto; min-height: 0; }
-    /* Menu dropdowns grow with their items until the room beside the anchor runs out, then scroll: Popup.tsx
-       measures that room into --popup-scroll-max-height, and clampHeight on the outer box shrinks this one too.
+    /* Menu dropdowns grow with their items until the room beside the anchor runs out, then scroll: the popup
+       takes a capped @position-try option (end of this file) as tall as that room, and this box shrinks with
+       it, as it does under clampHeight on the outer box.
        Focus moves through the items and scrolls them into view, and the focused item is the menu's tab stop
        (MenuItem.tsx), so the box itself is not one.
        The 4px inset leaves room for an item's focus outline (2px wide, 2px off the item), which a scroll
        box would otherwise cut off; the negative margin takes the same space back, so the items do not move. */
-    .vane-popup[data-menu-dropdown] > .vane-popup-scroll { max-height: var(--popup-scroll-max-height, none); overflow-y: auto; box-sizing: border-box; padding: 4px; margin: -4px; scroll-padding-block: 4px; }
+    .vane-popup[data-menu-dropdown] > .vane-popup-scroll { max-height: none; overflow-y: auto; box-sizing: border-box; padding: 4px; margin: -4px; scroll-padding-block: 4px; }
 
     /* Menu dropdown: tighter than generic Popup; floor lifted to 4px so no size renders below the minimum. */
     .vane-popup[data-menu-dropdown][data-size="xs"] { --py-unit: 1;    --py-unit-desktop: 1;    --py-unit-tablet: 1;    --py-unit-mobile: 1; }
@@ -1070,6 +1124,50 @@
     .vane-breadcrumb[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
     .vane-breadcrumb-separator :where(svg:not([class*='size-'])) { width: 1em; height: 1em; }
 
+    /* Accordion: a Card split into rows. The summary and the content take the size from their own
+       data-size (the item hands the Accordion's down): inset 8/12/16/20/24px vertically and a
+       quarter more sideways, text 12/14/16/18/20px, so every one of them grows with the size.
+       The native marker goes (list-style for the engines that draw it, the pseudo-element for
+       WebKit), the chevron is the item's own. */
+    .vane-accordion-item, .vane-accordion-summary, .vane-accordion-content { --aspect-ratio: 1.25; }
+    .vane-accordion-summary, .vane-accordion-content { --lh: var(--lh-base); }
+    .vane-accordion-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
+    .vane-accordion-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
+    .vane-accordion-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
+    .vane-accordion-item[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
+    .vane-accordion-item[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
+    .vane-accordion-summary[data-size="xs"], .vane-accordion-content[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 2; --gap-unit: 2; }
+    .vane-accordion-summary[data-size="sm"], .vane-accordion-content[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 3; --gap-unit: 2.5; }
+    .vane-accordion-summary[data-size="md"], .vane-accordion-content[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 4; --gap-unit: 3; }
+    .vane-accordion-summary[data-size="lg"], .vane-accordion-content[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 5; --gap-unit: 3.5; }
+    .vane-accordion-summary[data-size="xl"], .vane-accordion-content[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 6; --gap-unit: 4; }
+    /* The content sits under the summary, whose bottom inset already is the space between them:
+       it keeps the bottom inset only (a two-sided value, like a Card part's). */
+    .vane-accordion-content[data-size] { --py: 0px calc(var(--py-unit) * var(--spacing)); }
+    .vane-accordion-summary { list-style: none; user-select: none; }
+    .vane-accordion-summary::-webkit-details-marker { display: none; }
+    .vane-accordion-summary::marker { content: ""; }
+    .vane-accordion-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-align: start; }
+    .vane-accordion-chevron :where(svg:not([class*='size-'])) { width: 1.25em; height: 1.25em; }
+    .vane-accordion-chevron { transition: transform var(--transition-duration, 200ms) var(--transition-timing, ease); }
+    .vane-accordion-item[open] > .vane-accordion-summary > .vane-accordion-chevron { transform: rotate(180deg); }
+    /* The dividers: a line between neighbouring items, in the Accordion's divider color (its
+       border tint, or the scrim on a fill). */
+    .vane-accordion-item + .vane-accordion-item { border-top: var(--bw) solid var(--divider-color); }
+    /* A disabled summary keeps the not-allowed cursor of its item, and the hover tint goes. */
+    .vane-accordion-item[data-disabled="true"] > .vane-accordion-summary { cursor: not-allowed; --bg-hover-color: transparent; }
+    /* Opening animates the height, where the engine can (::details-content, and `interpolate-size` for
+       auto): elsewhere the item opens at once. No animation with reduced motion. */
+    @media (prefers-reduced-motion: no-preference) {
+        .vane-accordion-item { interpolate-size: allow-keywords; }
+        .vane-accordion-item::details-content {
+            block-size: 0;
+            overflow-y: clip;
+            transition: block-size var(--transition-duration, 200ms) var(--transition-timing, ease), content-visibility var(--transition-duration, 200ms) var(--transition-timing, ease) allow-discrete;
+        }
+        .vane-accordion-item[open]::details-content { block-size: auto; }
+    }
+
     /* SegmentedControl: the track is as tall as a Button of its size (its padding plus a segment),
        with a Button's corners. A segment has the Button's text size, the rest of that height and
        corners that follow its own height. */
@@ -1141,7 +1239,7 @@
        react to the pointer; with the Field's error the track takes the danger ring of a field. */
     .vane-segmented-control[aria-readonly="true"] { opacity: 0.7; }
     .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--color-text-secondary); }
-    .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--color-text-danger); }
+    .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--vane-danger-ink); }
     /* The focus ring hugs the segment, so it stays inside the track */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:focus-visible) {
         outline: 2px solid var(--focus-color);
@@ -1162,6 +1260,182 @@
         opacity: 0;
     }
 
+    /* SLIDING INDICATOR. With anchor positioning the control draws the selected surface itself, as
+       its ::before, on the selected segment (the anchor), and moves it to the next one when the
+       selection changes. The segment's own surface turns transparent, so it is drawn once, and its
+       text stays above (a segment is positioned, so it paints after the indicator).
+       The indicator takes the control's colors, so it draws only a segment with the control's own
+       appearance, variant, size and shape, which a segment follows unless it sets its own. A segment
+       that sets its own, or a disabled one, paints its surface as before and the indicator has no
+       anchor: without one its insets are auto, so it has no size and paints nothing. Nor does it
+       when no segment is selected. Without anchor positioning nothing here applies. */
+    @supports (anchor-name: --a) {
+        .vane-segmented-control {
+            position: relative;
+            anchor-scope: --vane-segment;
+            /* a segment's height (the control's less its padding) times a segment's --br-unit */
+            --vane-segment-br: calc((var(--min-h) - 2 * var(--py)) * var(--br-unit) * var(--br-scale));
+        }
+        .vane-segmented-control:not([data-skeleton], [data-skeleton] *)::before {
+            content: "";
+            position: absolute;
+            position-anchor: --vane-segment;
+            top: anchor(top);
+            right: anchor(right);
+            bottom: anchor(bottom);
+            left: anchor(left);
+            border-radius: var(--vane-segment-br);
+            background-color: var(--bg-color);
+            box-shadow: var(--shadow-base), inset 0 0 0 1px var(--border-color);
+            pointer-events: none;
+        }
+        /* the selected-segment colors above, for each variant */
+        .vane-segmented-control[data-variant="outline"]::before {
+            background-color: color-mix(in oklab, var(--bg-color), color-mix(in oklab, var(--text-color) 14%, var(--segmented-track)) var(--vane-dark-mix));
+        }
+        .vane-segmented-control[data-variant="ghost"]::before {
+            background-color: var(--bg-active-color);
+            box-shadow: none;
+        }
+        .vane-segmented-control.rounded-full::before { border-radius: calc(infinity * 1px); }
+        .vane-segmented-control.rounded-none::before { border-radius: 0; }
+        /* a squircle control: the segment's squircle corners (SQUIRCLE above) */
+        @supports (corner-shape: squircle) {
+            .vane-segmented-control.rounded-\(--br-squircle\)::before { border-radius: calc(var(--vane-segment-br) * 1.8); corner-shape: squircle; }
+        }
+        /* The anchor: the selected segment, enabled, with the control's look (the list names every
+           way a segment can differ from its control). */
+        .vane-segmented-control:not([data-skeleton], [data-skeleton] *) > .vane-segmented-control-item:not([data-disabled="true"]):has(> .vane-segmented-control-input:checked):not(
+            .vane-segmented-control[data-appearance="primary"] > :not([data-appearance="primary"]),
+            .vane-segmented-control[data-appearance="accent"] > :not([data-appearance="accent"]),
+            .vane-segmented-control[data-appearance="secondary"] > :not([data-appearance="secondary"]),
+            .vane-segmented-control[data-appearance="tertiary"] > :not([data-appearance="tertiary"]),
+            .vane-segmented-control[data-appearance="success"] > :not([data-appearance="success"]),
+            .vane-segmented-control[data-appearance="danger"] > :not([data-appearance="danger"]),
+            .vane-segmented-control[data-appearance="warning"] > :not([data-appearance="warning"]),
+            .vane-segmented-control[data-appearance="info"] > :not([data-appearance="info"]),
+            .vane-segmented-control[data-appearance="inheritAppearance"] > :not([data-appearance="inheritAppearance"]),
+            .vane-segmented-control:not([data-appearance]) > *,
+            .vane-segmented-control[data-variant="outline"] > :not([data-variant="outline"]),
+            .vane-segmented-control[data-variant="filled"] > :not([data-variant="filled"]),
+            .vane-segmented-control[data-variant="ghost"] > :not([data-variant="ghost"]),
+            .vane-segmented-control:not([data-variant]) > *,
+            .vane-segmented-control[data-size="xs"] > :not([data-size="xs"]),
+            .vane-segmented-control[data-size="sm"] > :not([data-size="sm"]),
+            .vane-segmented-control[data-size="md"] > :not([data-size="md"]),
+            .vane-segmented-control[data-size="lg"] > :not([data-size="lg"]),
+            .vane-segmented-control[data-size="xl"] > :not([data-size="xl"]),
+            .vane-segmented-control.rounded-\(--br\) > :not(.rounded-\(--br\)),
+            .vane-segmented-control.rounded-full > :not(.rounded-full),
+            .vane-segmented-control.rounded-none > :not(.rounded-none),
+            .vane-segmented-control.rounded-\(--br-squircle\) > :not(.rounded-\(--br-squircle\)),
+            .vane-segmented-control:not(.rounded-\(--br\), .rounded-full, .rounded-none, .rounded-\(--br-squircle\)) > *
+        ) {
+            anchor-name: --vane-segment;
+            background-color: transparent;
+            box-shadow: none;
+        }
+        /* The indicator slides to the next segment, and the lines between segments fade as it
+           passes; with reduced motion it moves at once. */
+        @media (prefers-reduced-motion: no-preference) {
+            .vane-segmented-control::before {
+                transition-property: top, right, bottom, left;
+                transition-duration: var(--transition-duration);
+                transition-timing-function: var(--transition-timing);
+            }
+            .vane-segmented-control-item + .vane-segmented-control-item::before {
+                transition: opacity var(--transition-duration) var(--transition-timing);
+            }
+        }
+    }
+
+    /* GLIDE (`glide` on Row and Col). One pill slides to the NavLink under the pointer or keyboard
+       focus and rests on the current one (aria-current="page", or aria-selected="true"). It is
+       drawn in two layers. The container's ::before paints nothing: it takes the box of the target
+       link with anchor() and moves to the next one with a transition. The target link's own ::before
+       is placed on it and paints the tint that link paints itself (hover, or the pressed tint of the
+       current link), with its corners, so each link keeps its appearance and variant. It sits below
+       the links' text, rails, bars and focus rings (z-index -1 in the container's stacking context).
+       A link the pill leaves fades out above the next one; when no link is left to rest on, the pill
+       stays where it was while it fades, then goes. The links' own tints are cleared in the
+       unlayered GLIDE rules. Only NavLinks that are direct children take part, and a skeleton
+       container draws no pill. Without anchor positioning nothing here applies. */
+    @supports (anchor-name: --a) {
+        .vane-glide:not([data-skeleton], [data-skeleton] *) {
+            position: relative;
+            isolation: isolate;
+            anchor-scope: --vane-glide, --vane-glide-pill;
+        }
+        /* The target: the hovered link, else the focused one, else the current or selected one.
+           --vane-anchor-name keeps the name while a popup (a Tooltip) adds its own inline. */
+        .vane-glide > .vane-nav-link:hover,
+        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible,
+        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]) {
+            --vane-anchor-name: --vane-glide;
+            anchor-name: --vane-glide;
+        }
+        .vane-glide:not([data-skeleton], [data-skeleton] *)::before {
+            content: "";
+            position: absolute;
+            position-anchor: --vane-glide;
+            top: anchor(top);
+            right: anchor(right);
+            bottom: anchor(bottom);
+            left: anchor(left);
+            anchor-name: --vane-glide-pill;
+            pointer-events: none;
+        }
+        /* :where() keeps this below the tint rules that follow */
+        .vane-glide:where(:not([data-skeleton], [data-skeleton] *)) > .vane-nav-link:where(:not([data-skeleton]))::before {
+            content: "";
+            position: absolute;
+            position-anchor: --vane-glide-pill;
+            top: anchor(top);
+            right: anchor(right);
+            bottom: anchor(bottom);
+            left: anchor(left);
+            z-index: -1;
+            border-radius: inherit;
+            corner-shape: inherit;
+            background-color: transparent;
+            pointer-events: none;
+        }
+        /* the tint the target link paints itself: the hover tint when hovered or focused (an active
+           link's is its pressed tint) or selected, the pressed tint of a current outline or filled
+           link; a current ghost link has none */
+        .vane-glide > .vane-nav-link:hover::before,
+        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[aria-selected="true"]::before {
+            background-color: var(--bg-hover-color);
+        }
+        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[data-active]:is([data-variant="outline"], [data-variant="filled"])::before {
+            background-color: var(--bg-active-color);
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            /* with no link to rest on, the pill holds its place for one transition (a discrete step
+               at half the time), so the link it leaves can fade out there */
+            .vane-glide::before {
+                transition-property: top, right, bottom, left;
+                transition-duration: calc(2 * var(--transition-duration));
+                transition-timing-function: var(--transition-timing);
+                transition-behavior: allow-discrete;
+            }
+            .vane-glide:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible, > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]))::before {
+                transition-duration: var(--transition-duration);
+                transition-behavior: normal;
+            }
+            /* the link the pill leaves fades out; the next one shows at once, so the two never thin out */
+            .vane-glide > .vane-nav-link::before {
+                transition: background-color var(--transition-duration) var(--transition-timing);
+            }
+            .vane-glide > .vane-nav-link:hover::before,
+            .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+            .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"])::before {
+                transition: none;
+            }
+        }
+    }
+
     /* Skeleton box: one line of text tall at its size (--min-h, 18 to 30px), with the corners of a
        control of that size. The fill and the pulse are in the SKELETON rules below. */
     .vane-skeleton { --lh: 1.5; --py-unit: 0; --br-unit: 0.25; }
@@ -1180,6 +1454,79 @@
 
     /* Appearance x variant compose: appearance sets intermediate --app-* (palette), variant maps them to final --*-color. */
 
+    /* SEED COLOURS — one color per chromatic appearance (--seed-accent, --seed-success, --seed-danger,
+       --seed-warning, --seed-info), set on :root or on any element, derives that appearance's whole
+       palette in both schemes. The seed is the fill; the text, tint ladder, border and focus ring keep
+       its hue at the lightness the tokens use. primary, secondary and tertiary are the neutral grays
+       of the page and its text, so they take no seed.
+       Unset, nothing changes: every derived variable references the seed, so without one it is invalid
+       and each var() below falls back to the token. They are declared on the elements that read them,
+       not on :root, because a custom property resolves its var() references where it is declared: on
+       :root it would never see a seed set on a subtree or on the component itself. */
+    [data-appearance="accent"] { --vane-seed: var(--seed-accent); }
+    [data-appearance="success"] { --vane-seed: var(--seed-success); }
+    [data-appearance="danger"] { --vane-seed: var(--seed-danger); }
+    [data-appearance="warning"] { --vane-seed: var(--seed-warning); }
+    [data-appearance="info"] { --vane-seed: var(--seed-info); }
+
+    /* Without relative colors the derived variables are never declared, so the tokens stay. */
+    @supports (color: oklch(from red calc(l * 0.5) c h)) {
+        :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
+            /* Text: at most L 0.5 on the light page (6:1 on white, 5:1 on the tint), at least 0.78 on
+               the dark one. Focus ring a step brighter, at least 3:1 on the page in both schemes. */
+            --vane-seed-text: light-dark(oklch(from var(--vane-seed) min(l, 0.5) c h), oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h));
+            --vane-seed-focus: light-dark(oklch(from var(--vane-seed) min(l, 0.6) c h), oklch(from var(--vane-seed) max(l, 0.72) min(c, 0.19) h));
+            /* Tint, hover and pressed steps. In the dark scheme they climb from L 0.27, above the raised
+               gray-900 surface (0.21) of a Card or a Menu, so a tint still shows on one and each step
+               lightens like the dark tokens do. */
+            --vane-seed-bg: light-dark(oklch(from var(--vane-seed) 0.97 calc(c * 0.18) h), oklch(from var(--vane-seed) 0.27 calc(c * 0.45) h));
+            --vane-seed-bg-hover: light-dark(oklch(from var(--vane-seed) 0.93 calc(c * 0.3) h), oklch(from var(--vane-seed) 0.33 calc(c * 0.5) h));
+            --vane-seed-bg-active: light-dark(oklch(from var(--vane-seed) 0.89 calc(c * 0.45) h), oklch(from var(--vane-seed) 0.39 calc(c * 0.55) h));
+            --vane-seed-border: light-dark(oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h));
+            --vane-seed-filled: var(--vane-seed);
+            /* Filled hover and pressed: shades of the seed (its linear RGB scaled, so the hue holds).
+               Under light text a shade only adds contrast. Under dark text (a seed of luminance 0.179
+               or more, where the text turns dark) a shade stops at luminance 0.21 and 0.18, where dark
+               text keeps 4.5:1, so a mid-tone seed lightens a little instead of losing its text. */
+            --vane-seed-filled-hover: color(from var(--vane-seed) srgb-linear
+                calc(r * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
+                calc(g * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
+                calc(b * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001))));
+            --vane-seed-filled-active: color(from var(--vane-seed) srgb-linear
+                calc(r * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
+                calc(g * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
+                calc(b * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001))));
+            /* Filled text without contrast-color(): white below luminance 0.179, near-black (0.0004)
+               from it up, the choice contrast-color() makes, at least 4.5:1 on every seed. */
+            --vane-seed-on: color(from var(--vane-seed) srgb-linear
+                clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+                clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+                clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1));
+        }
+        @supports (color: contrast-color(red)) {
+            :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
+                --vane-seed-on: contrast-color(var(--vane-seed));
+            }
+        }
+    }
+
+    /* The parts that read a seeded token outside the palette: the danger cue of an invalid field
+       (its border and ring, by the prop or :user-invalid, the error icon, the chevron of a Select,
+       an invalid SegmentedControl)
+       and the accent mark of a NavLink indicator. Same fallback: without a seed they read the token. */
+    :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
+        --vane-danger-ink: var(--vane-seed-danger-ink, var(--color-text-danger));
+    }
+    .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
+    @supports (color: oklch(from red calc(l * 0.5) c h)) {
+        :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
+            --vane-seed-danger-ink: light-dark(oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h));
+        }
+        .vane-nav-link {
+            --vane-seed-accent-mark: light-dark(oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.72) min(c, 0.19) h));
+        }
+    }
+
     /* AXIS 1: APPEARANCE — palette */
     [data-appearance="primary"] {
         --app-text: var(--color-text-primary);
@@ -1196,7 +1543,7 @@
     /* Raised surfaces take --color-bg-raised, set only in the dark scheme: one step lighter than
        the page there, where a surface in the page color looks sunken on a gray panel. Unset (the
        light scheme), they keep the page color, resolved here so a scoped override still applies. */
-    :is(.vane-card, .vane-modal, .vane-popup, .vane-button, .vane-icon-button)[data-appearance="primary"] {
+    :is(.vane-card, .vane-modal, .vane-popup, .vane-button, .vane-icon-button, .vane-accordion)[data-appearance="primary"] {
         --app-bg: var(--color-bg-raised, var(--color-bg-primary));
     }
     /* A table cell has no appearance of its own and follows its Table. Used outside a Table it has
@@ -1227,64 +1574,64 @@
         --app-focus: var(--color-focus-tertiary);
     }
     [data-appearance="accent"] {
-        --app-text: var(--color-text-accent);
-        --app-text-filled: var(--color-text-filled-accent);
-        --app-bg: var(--color-bg-accent);
-        --app-bg-filled: var(--color-bg-filled-accent);
-        --app-bg-hover: var(--color-bg-hover-accent);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-accent);
-        --app-bg-active: var(--color-bg-active-accent);
-        --app-bg-active-filled: var(--color-bg-filled-active-accent);
-        --app-border: var(--color-border-accent);
-        --app-focus: var(--color-focus-accent);
+        --app-text: var(--vane-seed-text, var(--color-text-accent));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-accent));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-accent));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-accent));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-accent));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-accent));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-accent));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-accent));
+        --app-border: var(--vane-seed-border, var(--color-border-accent));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-accent));
     }
     [data-appearance="success"] {
-        --app-text: var(--color-text-success);
-        --app-text-filled: var(--color-text-filled-success);
-        --app-bg: var(--color-bg-success);
-        --app-bg-filled: var(--color-bg-filled-success);
-        --app-bg-hover: var(--color-bg-hover-success);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-success);
-        --app-bg-active: var(--color-bg-active-success);
-        --app-bg-active-filled: var(--color-bg-filled-active-success);
-        --app-border: var(--color-border-success);
-        --app-focus: var(--color-focus-success);
+        --app-text: var(--vane-seed-text, var(--color-text-success));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-success));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-success));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-success));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-success));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-success));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-success));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-success));
+        --app-border: var(--vane-seed-border, var(--color-border-success));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-success));
     }
     [data-appearance="danger"] {
-        --app-text: var(--color-text-danger);
-        --app-text-filled: var(--color-text-filled-danger);
-        --app-bg: var(--color-bg-danger);
-        --app-bg-filled: var(--color-bg-filled-danger);
-        --app-bg-hover: var(--color-bg-hover-danger);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-danger);
-        --app-bg-active: var(--color-bg-active-danger);
-        --app-bg-active-filled: var(--color-bg-filled-active-danger);
-        --app-border: var(--color-border-danger);
-        --app-focus: var(--color-focus-danger);
+        --app-text: var(--vane-seed-text, var(--color-text-danger));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-danger));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-danger));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-danger));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-danger));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-danger));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-danger));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-danger));
+        --app-border: var(--vane-seed-border, var(--color-border-danger));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-danger));
     }
     [data-appearance="warning"] {
-        --app-text: var(--color-text-warning);
-        --app-text-filled: var(--color-text-filled-warning);
-        --app-bg: var(--color-bg-warning);
-        --app-bg-filled: var(--color-bg-filled-warning);
-        --app-bg-hover: var(--color-bg-hover-warning);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-warning);
-        --app-bg-active: var(--color-bg-active-warning);
-        --app-bg-active-filled: var(--color-bg-filled-active-warning);
-        --app-border: var(--color-border-warning);
-        --app-focus: var(--color-focus-warning);
+        --app-text: var(--vane-seed-text, var(--color-text-warning));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-warning));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-warning));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-warning));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-warning));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-warning));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-warning));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-warning));
+        --app-border: var(--vane-seed-border, var(--color-border-warning));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-warning));
     }
     [data-appearance="info"] {
-        --app-text: var(--color-text-info);
-        --app-text-filled: var(--color-text-filled-info);
-        --app-bg: var(--color-bg-info);
-        --app-bg-filled: var(--color-bg-filled-info);
-        --app-bg-hover: var(--color-bg-hover-info);
-        --app-bg-hover-filled: var(--color-bg-filled-hover-info);
-        --app-bg-active: var(--color-bg-active-info);
-        --app-bg-active-filled: var(--color-bg-filled-active-info);
-        --app-border: var(--color-border-info);
-        --app-focus: var(--color-focus-info);
+        --app-text: var(--vane-seed-text, var(--color-text-info));
+        --app-text-filled: var(--vane-seed-on, var(--color-text-filled-info));
+        --app-bg: var(--vane-seed-bg, var(--color-bg-info));
+        --app-bg-filled: var(--vane-seed-filled, var(--color-bg-filled-info));
+        --app-bg-hover: var(--vane-seed-bg-hover, var(--color-bg-hover-info));
+        --app-bg-hover-filled: var(--vane-seed-filled-hover, var(--color-bg-filled-hover-info));
+        --app-bg-active: var(--vane-seed-bg-active, var(--color-bg-active-info));
+        --app-bg-active-filled: var(--vane-seed-filled-active, var(--color-bg-filled-active-info));
+        --app-border: var(--vane-seed-border, var(--color-border-info));
+        --app-focus: var(--vane-seed-focus, var(--color-focus-info));
     }
     /* AXIS 2: VARIANT — maps --app-* palette to final consumer variables */
     /* A table row or section has no variant of its own (it follows its Table), so one that sets
@@ -1464,6 +1811,18 @@
         --ring-color: var(--app-text);
     }
 
+    /* A field the user has left invalid (:user-invalid: a required field emptied, a value of the
+       wrong type, or any invalid field after a submit attempt) takes the danger border and ring of
+       the `invalid` prop. An untouched empty field keeps its normal look until then. The `invalid`
+       prop still forces the look; the error icon and aria-invalid come only with the prop (a
+       Field's `error` sets it), so CSS alone does not announce the error. Placed after the
+       checkbox, radio and switch rules so it wins over their border colors. */
+    :is(.vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch)[data-variant]:user-invalid {
+        --border-color: var(--vane-danger-ink);
+        --ring-color: var(--vane-danger-ink);
+        border-color: var(--vane-danger-ink);
+    }
+
     /* REDUCED MOTION — uses 0.01ms (not 0s) so JS animationend/transitionend listeners still fire. */
 
     @media (prefers-reduced-motion: reduce) {
@@ -1499,7 +1858,15 @@
 }
 
 .vane-input[data-status="error"] {
-    padding-inline-end: calc(var(--px) + var(--icon-size) + var(--gap));
+    --vane-field-pad-end: calc(var(--px) + var(--icon-size) + var(--gap));
+    padding-inline-end: var(--vane-field-pad-end);
+}
+
+/* ACCORDION FOCUS RING — unlayered: the focus-visible utilities sit in the utilities layer, which
+   beats any layered rule. The Accordion clips its rows to its corners, so the ring is drawn inside
+   the summary (a negative offset) instead of outside, where it would be cut off. */
+.vane-accordion-summary:focus-visible {
+    outline-offset: -2px;
 }
 
 /* SECTIONS — unlayered for the same reason. The field reserves the measured width of each
@@ -1507,28 +1874,33 @@
    plus one inset. Until it is measured (server markup) a text section reserves the width the
    component estimates from its length (--field-start-text / --field-end-text, one ch a character)
    and any other section one icon. The section's own outer inset is two thirds of --px, so an icon
-   sits in a square as tall as the field. */
+   sits in a square as tall as the field. Each rule also publishes its padding as
+   --vane-field-pad-start / --vane-field-pad-end, from which an autosize Input takes its minimum width. */
 :is(.vane-input-wrapper, .vane-select-wrapper)[data-start-section] > :is(.vane-input, .vane-select) {
-    padding-inline-start: calc(var(--field-start-section, calc(var(--field-start-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    --vane-field-pad-start: calc(var(--field-start-section, calc(var(--field-start-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    padding-inline-start: var(--vane-field-pad-start);
 }
 
 .vane-input-wrapper[data-end-section] > .vane-input {
-    padding-inline-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    --vane-field-pad-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--px) * 2 / 3);
+    padding-inline-end: var(--vane-field-pad-end);
 }
 
 /* With an end section, the error icon sits just inside it and the field reserves both. */
 .vane-input-wrapper[data-end-section] > .vane-input[data-status="error"] {
-    padding-inline-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--icon-size) + var(--gap) + var(--px) * 2 / 3);
+    --vane-field-pad-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--icon-size) + var(--gap) + var(--px) * 2 / 3);
+    padding-inline-end: var(--vane-field-pad-end);
 }
 
 .vane-input-wrapper[data-end-section] > .vane-input-error-icon {
     inset-inline-end: calc(var(--field-end-section, calc(var(--field-end-text, var(--icon-size)) + var(--px) * 2 / 3)) + var(--gap) / 2);
 }
 
-/* Also unlayered: the chevron is a sibling, so the field's error state has to be
-   forwarded to it, and its own text-(--color-text-secondary) utility would win a layer. */
-.vane-select[data-status="error"] ~ .vane-select-chevron {
-    color: var(--color-text-danger);
+/* Also unlayered: the chevron is a sibling, so the field's error state (the prop, or
+   :user-invalid) has to be forwarded to it, and its own text-(--color-text-secondary) utility
+   would win a layer. */
+.vane-select:is([data-status="error"], :user-invalid) ~ .vane-select-chevron {
+    color: var(--vane-danger-ink);
 }
 
 /* SCREEN-READER ONLY (srOnly) — unlayered, so the component's own width, padding or margin
@@ -1694,12 +2066,14 @@ svg:is([data-skeleton] *) {
    the sections, error icon and chevron of a field, the separators of a Breadcrumb. */
 :is(.vane-checkbox, .vane-radio, .vane-switch):is([data-skeleton], [data-skeleton] *) ~ *,
 :is([data-skeleton] *, :has(> [data-skeleton]) > *):is(.vane-input-section, .vane-input-error-icon, .vane-select-chevron),
-[data-skeleton] .vane-breadcrumb-separator {
+[data-skeleton] .vane-breadcrumb-separator,
+[data-skeleton] .vane-accordion-chevron {
     visibility: hidden;
 }
 
 /* A text with nothing in it yet (data that has not arrived) draws one bar of a default length, so
-   a placeholder needs no filler text: 12 characters, or --skeleton-text-width. An empty Button,
+   a placeholder needs no filler text: 12 characters (8 to 16 where random() exists, below), or
+   --skeleton-text-width. An empty Button,
    Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label, or --skeleton-label-width.
    The bar is a band of the fill in a box one line tall, so it sits where a line of text would and
    does not depend on how an engine draws a line-through. It sits 0.08em below the middle of the
@@ -1713,6 +2087,16 @@ svg:is([data-skeleton] *) {
     max-inline-size: 100%;
     block-size: 1lh;
     background: linear-gradient(var(--vane-skeleton-fill), var(--vane-skeleton-fill)) 0 calc(50% + 0.08em) / 100% 0.7em no-repeat;
+}
+
+/* Where random() exists each empty text draws its own length, 8 to 16 characters, so a column of
+   placeholders reads as lines of text, not one block. random() is resolved once per element (its
+   default caching), so a bar keeps its length while the page lives. --skeleton-text-width still
+   sets one length for all. Without random() the bar stays 12 characters. */
+@supports (inline-size: random(8ch, 16ch)) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-list-item, .vane-blockquote, .vane-table-cell, .vane-table-caption, .vane-nav-link, .vane-menu-item, .vane-menu-label, .vane-breadcrumb-item):is([data-skeleton], [data-skeleton] *):empty::before {
+        inline-size: var(--skeleton-text-width, random(8ch, 16ch));
+    }
 }
 
 :is(.vane-button, .vane-badge:not(.vane-badge-dot), .vane-chip, .vane-code, .vane-kbd, .vane-mark):is([data-skeleton], [data-skeleton] *):empty::after {
@@ -1749,19 +2133,39 @@ svg:is([data-skeleton] *) {
 /* CARD MEDIA — an Img that opens or closes a Card of parts sits on the Card's edge, since such a
    Card has no inset of its own. It takes the Card's corners on that edge, less the border, and is
    square where it meets the parts. Unlayered so it can replace the corners of the Img's own
-   rounded-(--br) utility. It needs that class on both: a sharp or pill Card or Img, or a radius
-   class of the user's own (tailwind-merge drops the theme's class for it), keeps its corners. */
-.vane-card.rounded-\(--br\):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img.rounded-\(--br\):first-child {
+   rounded-(--br) or rounded-(--br-squircle) utility. It needs one of those classes on both: a sharp
+   or pill Card or Img, or a radius class of the user's own (tailwind-merge drops the theme's class
+   for it), keeps its corners. The shape of those corners is the Card's too (round, or squircle). */
+.vane-card:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):first-child {
     border-top-left-radius: var(--card-corner);
     border-top-right-radius: var(--card-corner);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
+    corner-top-left-shape: inherit;
+    corner-top-right-shape: inherit;
 }
-.vane-card.rounded-\(--br\):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img.rounded-\(--br\):last-child {
+.vane-card:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):not([data-own-padding]):has(> :is(.vane-card-header, .vane-card-body, .vane-card-footer)) > .vane-img:is(.rounded-\(--br\), .rounded-\(--br-squircle\)):last-child {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
     border-bottom-left-radius: var(--card-corner);
     border-bottom-right-radius: var(--card-corner);
+    corner-bottom-left-shape: inherit;
+    corner-bottom-right-shape: inherit;
+}
+
+/* GLIDE — unlayered, so the hover and active tints of the NavLinks in a `glide` Row or Col (a
+   utility and a components-layer rule) give way to the pill, which draws them (see GLIDE in the
+   components layer). --vane-anchor-name carries a name the stylesheet gives an element into the
+   inline anchor-name a popup writes (utils/anchorName.ts); it must not inherit, or the children of
+   a named element would take the name too. */
+@property --vane-anchor-name {
+    syntax: "*";
+    inherits: false;
+}
+@supports (anchor-name: --a) {
+    .vane-glide:not([data-skeleton], [data-skeleton] *) > .vane-nav-link:not([data-skeleton]):is(:hover, [data-active], [aria-selected="true"]) {
+        background-color: transparent;
+    }
 }
 
 /* STYLEABLE DROPDOWN — also unlayered, because `appearance-none` is a utility class and a
@@ -1827,6 +2231,182 @@ svg:is([data-skeleton] *) {
        own radius is effectively infinite, which on a tall list box swallows the first and last rows. */
     .vane-select[data-shape="sharp"]::picker(select),
     .vane-select[data-shape="sharp"] option { border-radius: 0; }
+
+    /* A squircle field opens a list with squircle corners, at the factor of SQUIRCLE above. */
+    @supports (corner-shape: squircle) {
+        .vane-select[data-shape="squircle"]::picker(select) {
+            border-radius: calc(var(--picker-br-unit) * var(--br-base) * var(--br-scale) * 1.8);
+            corner-shape: squircle;
+        }
+        .vane-select[data-shape="squircle"] option {
+            border-radius: calc((var(--fs-unit) * 0.5 * var(--lh-base) + 2 * var(--option-py-unit)) * var(--spacing) * 0.15 * var(--br-scale) * 1.8);
+            corner-shape: squircle;
+        }
+    }
+}
+
+/* SCROLL EFFECTS — scroll-driven animations, unlayered like the state rules above, so a utility of
+   the component cannot undo them. Each prop adds a marker class (theme/layout/scrollClassMappers.ts)
+   and its effect lives here, behind @supports for scroll timelines (Chrome 115, Safari 26, Firefox
+   159). No script listens to scroll: a browser without scroll timelines skips these blocks and the
+   component renders as it does without the prop. An animation on a scroll timeline has no duration
+   of its own; it follows the scroll position, so the longhands below leave it out. Registered
+   properties carry the --vane- prefix: a registered property takes over every plain custom
+   property of the same name on the page. */
+
+/* The physical sides of the inline start and end, for a background position or a gradient, passed
+   down from the nearest dir attribute like --vane-progress-slide above. Left to right without one. */
+[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; }
+[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; }
+[dir="auto"]:dir(ltr) { --vane-start-side: left; --vane-end-side: right; }
+[dir="auto"]:dir(rtl) { --vane-start-side: right; --vane-end-side: left; }
+
+/* scrollHighlight (Mark): the highlight is a gradient in the Mark's own fill (--bg-color, from its
+   appearance and variant) drawn from the inline start. Its width grows from none to full while the
+   mark moves from the bottom edge of the scrollport, fully in view, to just above the middle. With
+   reduced motion the block does not apply and the whole highlight shows, as without the prop. */
+@keyframes vane-scroll-highlight {
+    from { background-size: 0% 100%; }
+    to { background-size: 100% 100%; }
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .vane-scroll-highlight {
+            background-color: transparent;
+            background-image: linear-gradient(var(--bg-color), var(--bg-color));
+            background-repeat: no-repeat;
+            background-position: var(--vane-start-side, left) center;
+            animation-name: vane-scroll-highlight;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: view();
+            animation-range: entry 100% cover 55%;
+        }
+    }
+}
+
+/* scrollProgress (Progress): the fill takes its ratio (--progress, which the value slide of the
+   fill reads, RTL included) from a number animated from 0 to 1 over the page's block scroll range,
+   so it is empty at the top and full at the bottom. The bar follows the scroll, so it drops the
+   fill's transition, which would only make it lag. It moves only when the reader scrolls, so it
+   keeps working with reduced motion. Without scroll timelines the bar could not show anything
+   true, so it is hidden. */
+@property --vane-scroll-progress {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes vane-scroll-progress {
+    from { --vane-scroll-progress: 0; }
+    to { --vane-scroll-progress: 1; }
+}
+
+@supports (animation-timeline: scroll()) {
+    .vane-progress-scroll > .vane-progress-fill {
+        --progress: var(--vane-scroll-progress);
+        transition-property: none;
+        animation-name: vane-scroll-progress;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root block);
+    }
+}
+
+@supports not (animation-timeline: scroll()) {
+    .vane-progress-scroll {
+        display: none;
+    }
+}
+
+/* scrollShadow (Section, Container, Row, Col, Stack, Card): a drop shadow fades in over the first
+   32px of page scroll, for a sticky header that content scrolls under. The keyframe has no `from`,
+   so at the top the component keeps its own box-shadow (none, a ring, a `shadow`), and the `to`
+   keeps the ring and shadow parts and adds --scroll-shadow (the md layout shadow by default) at
+   the end. It follows the page, not the moment the component sticks, so it suits a header at the
+   top of the page. It is a state of the scroll position, not motion, so it applies with reduced
+   motion too. Without scroll timelines there is no scroll shadow. */
+@keyframes vane-scroll-shadow {
+    to {
+        box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+            var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+            var(--tw-shadow, 0 0 #0000), var(--scroll-shadow, var(--shadow-layout-md));
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    .vane-scroll-shadow {
+        animation-name: vane-scroll-shadow;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root block);
+        animation-range: 0px 32px;
+    }
+}
+
+/* scrollFade (Col, Stack, Row, Card, ModalBody, Popup): the edges of a scroll box fade out where
+   more content is scrolled away. Two registered numbers follow the box's own scroll timeline: the
+   start fade grows from 0 to 1 over the first --scroll-fade-size of scroll, and the end fade
+   shrinks from 1 to 0 over the last. The fade length is that number times --scroll-fade-size
+   (1.5rem by default). A box that does not overflow has an inactive timeline, so both stay at 0
+   and nothing fades; the box needs a height and overflow (overflowAuto, overflowYAuto,
+   overflowXAuto on a Row).
+   The mask has three layers: the fading gradient over the padding box, added to everything
+   outside the padding box (a full layer that paints past the border box, minus the padding box),
+   so the border, a box-shadow and a focus outline stay. A browser that cannot paint a mask past
+   the border box (no-clip) keeps the border and loses only what lies outside it. A column fades
+   along the block axis, a row (Row, or `row`) along the inline axis, from the inline start in RTL
+   too. A Popup's scroll box is the inner .vane-popup-scroll, so the mask goes there. It is a state
+   of the scroll position, not motion, so it applies with reduced motion too. */
+@property --vane-fade-start {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@property --vane-fade-end {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes vane-scroll-fade-start {
+    from { --vane-fade-start: 0; }
+    to { --vane-fade-start: 1; }
+}
+
+@keyframes vane-scroll-fade-end {
+    from { --vane-fade-end: 1; }
+    to { --vane-fade-end: 0; }
+}
+
+@supports (animation-timeline: scroll()) {
+    .vane-scroll-fade:not(.vane-popup),
+    .vane-popup.vane-scroll-fade > .vane-popup-scroll {
+        mask-image:
+            linear-gradient(var(--vane-fade-direction, to bottom),
+                transparent,
+                #000 calc(var(--vane-fade-start) * var(--scroll-fade-size, 1.5rem)),
+                #000 calc(100% - var(--vane-fade-end) * var(--scroll-fade-size, 1.5rem)),
+                transparent),
+            linear-gradient(#000, #000),
+            linear-gradient(#000, #000);
+        mask-origin: padding-box, padding-box, border-box;
+        mask-clip: padding-box, padding-box, no-clip;
+        mask-repeat: no-repeat, no-repeat, repeat;
+        mask-composite: add, exclude, add;
+        animation-name: vane-scroll-fade-start, vane-scroll-fade-end;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(self block);
+        animation-range: 0px var(--scroll-fade-size, 1.5rem), calc(100% - var(--scroll-fade-size, 1.5rem)) 100%;
+    }
+
+    .vane-scroll-fade-inline:not(.vane-popup) {
+        --vane-fade-direction: to var(--vane-end-side, right);
+        animation-timeline: scroll(self inline);
+    }
 }
 
 /* KEYFRAMES — defined outside @layer so they're globally available. */
@@ -1867,4 +2447,38 @@ svg:is([data-skeleton] *) {
 
 @keyframes vane-skeleton-pulse {
     50% { --vane-skeleton-pulse: 0.55; }
+}
+
+/* A browser without field-sizing (before Safari 26.2 and Firefox 152) keeps an autosize box at its rows:
+   the resize handle comes back there, so the reader can still pull the box open. Unlayered, so it wins
+   over the resize-none utility that autosize sets. */
+@supports not (field-sizing: content) {
+    .vane-textarea.field-sizing-content { resize: vertical; }
+}
+
+/* A popup taller than the room on both sides of its anchor scrolls inside itself on the roomier side.
+   Popup.tsx lists these options after the plain flips (position-try-fallbacks), so a popup that fits on
+   its own side, or on the other one, goes there first. Each option is as tall as the room in its
+   position area, less the gap to the anchor; its inset takes all of that room away when the other side
+   has more (the difference times 1000, clamped), so the browser goes on to the option for that side.
+   below/above: a popup under or over its anchor. down/up: one beside it, hanging down from the anchor's
+   top edge (-start) or standing on its bottom edge (-end).
+   The options set height, not max-height: Chrome 148 ignores a max-height from an option on a box of
+   auto height. An option is only tried when the content is taller than the room on both sides, so the
+   height is the room either way. */
+@position-try --vane-popup-cap-below {
+    height: calc(100% - var(--popup-gap, 0px));
+    top: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
+}
+@position-try --vane-popup-cap-above {
+    height: calc(100% - var(--popup-gap, 0px));
+    bottom: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
+}
+@position-try --vane-popup-cap-down {
+    height: 100%;
+    top: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
+}
+@position-try --vane-popup-cap-up {
+    height: 100%;
+    bottom: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
 }

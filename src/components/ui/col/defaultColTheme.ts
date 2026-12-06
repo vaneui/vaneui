@@ -5,7 +5,7 @@ import { COL_CATEGORIES } from "./ColCategories";
 import { colDefaults } from "./colDefaults";
 import { TextAlignClassMapper } from "../theme/typography";
 import { BreakpointClassMapper } from "../theme/size";
-import { FocusVisibleClassMapper } from "../theme/layout";
+import { FocusVisibleClassMapper, GlideClassMapper } from "../theme/layout";
 
 export const defaultColTheme = new ComponentTheme<ColProps, ColTheme>(
   "div",
@@ -19,6 +19,7 @@ export const defaultColTheme = new ComponentTheme<ColProps, ColTheme>(
     layout: {
       ...layoutClassMappers.layout,
       focusVisible: new FocusVisibleClassMapper(),
+      glide: new GlideClassMapper(),
     },
     typography: {
       textAlign: new TextAlignClassMapper(),

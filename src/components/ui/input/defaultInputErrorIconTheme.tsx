@@ -28,7 +28,7 @@ export const defaultInputErrorIconTheme = new ComponentTheme<InputErrorIconProps
       text: new FontSizeClassMapper(),
     },
     appearance: {
-      color: new SimpleConsumerClassMapper({ base: "text-(--color-text-danger)", alwaysOutput: true }, 'text'),
+      color: new SimpleConsumerClassMapper({ base: "text-(--vane-danger-ink)", alwaysOutput: true }, 'text'),
     },
     layout: {
       ...defaultLayoutClassMappers,

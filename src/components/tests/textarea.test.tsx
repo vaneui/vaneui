@@ -108,7 +108,7 @@ describe('Textarea Component Tests', () => {
 
       const el = container.querySelector('textarea');
       // full-strength danger ring; no separate faint focus-visible variant
-      expect(el).toHaveClass('ring-(--color-text-danger)');
+      expect(el).toHaveClass('ring-(--vane-danger-ink)');
       expect(el).not.toHaveClass('focus-visible:ring-(--color-border-danger)/30');
     });
 
@@ -118,7 +118,7 @@ describe('Textarea Component Tests', () => {
       const el = container.querySelector('textarea');
       expect(el).not.toHaveAttribute('aria-invalid');
       expect(el).not.toHaveAttribute('data-status');
-      expect(el).not.toHaveClass('ring-(--color-text-danger)');
+      expect(el).not.toHaveClass('ring-(--vane-danger-ink)');
     });
 
     it('should respect a consumer-supplied aria-invalid value', () => {

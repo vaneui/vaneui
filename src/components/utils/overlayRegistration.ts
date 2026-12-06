@@ -13,6 +13,8 @@ export type OverlayRegistrationRef = (element: HTMLElement | null) => void;
  * overlays for as long as it is mounted: the Modal leaves it, and the containers it sits in, usable.
  * Whatever else those containers hold is still made inert, so a region rendered in place inside the
  * app root does not keep the whole page usable.
+ * While a VaneUI overlay is open in the browser's top layer, the element (or the nearest
+ * `position: fixed` element around it) is lifted into the top layer above it, so it is not covered.
  *
  * ```tsx
  * const overlayRef = useOverlayRegistration();

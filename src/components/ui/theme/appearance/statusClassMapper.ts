@@ -6,8 +6,8 @@ import type { CategoryProps, ValidityKey } from "../../props";
  * Changes border/ring colors to indicate an invalid field.
  */
 export class StatusClassMapper extends BaseClassMapper implements Record<ValidityKey, string> {
-  /** Invalid state - full-strength danger border/ring (the danger text token), readable in both themes */
-  invalid: string = "border-(--color-text-danger) ring-(--color-text-danger)";
+  /** Invalid state - full-strength danger border/ring (the danger text token, or the one a `--seed-danger` derives), readable in both themes */
+  invalid: string = "border-(--vane-danger-ink) ring-(--vane-danger-ink)";
 
   getClasses(extractedKeys: CategoryProps): string[] {
     const classes: string[] = [];

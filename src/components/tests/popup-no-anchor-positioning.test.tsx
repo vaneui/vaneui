@@ -7,19 +7,22 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// The JS positioning path (engines without CSS anchor positioning; jsdom always takes it) must
-// follow the anchor when layout moves it, not only on scroll and resize: content above the anchor
-// grows, or the popup's own content changes size.
+// Engines without CSS anchor positioning (jsdom always takes this path) place the popup from script:
+// on the requested side, or the other one when only that has more room, kept in the window and no
+// taller than its side's room. It is placed again on scroll and resize and when its own size changes.
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const frames = async (n: number) => {
   for (let i = 0; i < n; i++) await nextFrame();
 };
 
-describe('Popup on the JS positioning path', () => {
+describe('Popup without CSS anchor positioning', () => {
   const rects: Record<string, { top: number; left: number; width: number; height: number }> = {};
   let measured = 0;
   let original: typeof HTMLElement.prototype.getBoundingClientRect;
+  const originalInnerHeight = window.innerHeight;
+  const originalResizeObserver = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+  let resizeCallbacks: (() => void)[] = [];
 
   beforeEach(() => {
     resetStackCount();
@@ -28,6 +31,13 @@ describe('Popup on the JS positioning path', () => {
     rects.anchor = { top: 100, left: 50, width: 80, height: 30 };
     rects.pop = { top: 0, left: 0, width: 120, height: 40 };
     measured = 0;
+    resizeCallbacks = [];
+    Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 768 });
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+      constructor(callback: () => void) { resizeCallbacks.push(callback); }
+      observe() {}
+      disconnect() {}
+    };
     original = HTMLElement.prototype.getBoundingClientRect;
     HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
       const r = rects[this.dataset.testid ?? ''];
@@ -39,6 +49,8 @@ describe('Popup on the JS positioning path', () => {
 
   afterEach(() => {
     HTMLElement.prototype.getBoundingClientRect = original;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: originalInnerHeight });
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = originalResizeObserver;
   });
 
   function Harness({ placeTop = false }: { placeTop?: boolean }) {
@@ -65,27 +77,54 @@ describe('Popup on the JS positioning path', () => {
 
   const popup = () => document.body.querySelector('[data-testid="pop"]') as HTMLElement;
 
-  it('should follow an anchor that layout moves without a scroll or resize', async () => {
-    const { getByTestId } = render(<Harness />);
+  it('should sit under its anchor, no taller than the room below', () => {
+    render(<Harness />);
     expect(popup().style.top).toBe('134px'); // anchor bottom 130 + offset 4
-
-    // content above the anchor grows by 150px
-    await act(async () => {
-      rects.anchor = { ...rects.anchor, top: 250 };
-      getByTestId('spacer').style.height = '150px';
-      await frames(2);
-    });
-    expect(popup().style.top).toBe('284px');
+    expect(popup().style.left).toBe('50px');
+    expect(popup().style.maxHeight).toBe('634px'); // 768 window - 130 - 4
+    expect(popup()).toHaveAttribute('data-placement', 'bottom-start');
   });
 
-  it('should keep a top-placed popup on its anchor when its content grows', async () => {
+  it('should go above its anchor when it does not fit below and there is more room above', () => {
+    rects.anchor = { ...rects.anchor, top: 600 };
+    rects.pop = { ...rects.pop, height: 300 };
+    render(<Harness />);
+    expect(popup().style.top).toBe('296px'); // 600 - 4 - 300
+    expect(popup().style.maxHeight).toBe('596px');
+    expect(popup()).toHaveAttribute('data-placement', 'top-start');
+  });
+
+  it('should stay below and scroll when below has more room than above', () => {
+    rects.pop = { ...rects.pop, height: 1000 };
+    render(<Harness />);
+    expect(popup().style.top).toBe('134px');
+    expect(popup().style.maxHeight).toBe('634px');
+    expect(popup()).toHaveAttribute('data-placement', 'bottom-start');
+  });
+
+  it('should follow the window when it is resized and the anchor when the page scrolls', () => {
+    render(<Harness />);
+    Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 400 });
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(popup().style.maxHeight).toBe('266px');
+
+    rects.anchor = { ...rects.anchor, top: 200 };
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(popup().style.top).toBe('234px');
+  });
+
+  it('should keep a top-placed popup on its anchor when its content grows', () => {
     const { getByTestId } = render(<Harness placeTop />);
     expect(popup().style.top).toBe('56px'); // anchor top 100 - offset 4 - height 40
 
-    await act(async () => {
+    act(() => {
       rects.pop = { ...rects.pop, height: 80 };
       getByTestId('content').textContent = 'Details with a much longer description';
-      await frames(2);
+      resizeCallbacks.forEach(callback => callback());
     });
     expect(popup().style.top).toBe('16px');
   });
@@ -102,16 +141,10 @@ describe('Popup on the JS positioning path', () => {
     expect(popup().style.top).toBe('36px');
   });
 
-  it('should stop measuring once nothing has moved', async () => {
-    const { getByTestId } = render(<Harness />);
+  it('should not measure again while nothing scrolls, resizes or changes size', async () => {
+    render(<Harness />);
     await act(async () => {
-      rects.anchor = { ...rects.anchor, top: 250 };
-      getByTestId('spacer').style.height = '150px';
-      await frames(6);
-    });
-    // the move, then one more look after the popup's own style update
-    await act(async () => {
-      await frames(6);
+      await frames(2);
     });
     const settled = measured;
     await act(async () => {

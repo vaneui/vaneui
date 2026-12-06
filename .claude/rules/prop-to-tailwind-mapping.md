@@ -318,6 +318,7 @@ Side toggles **compose**: `borderT borderL` applies both sides; `noBorder` reset
 | `pill` | `rounded-full` |
 | `sharp` | `rounded-none` |
 | `rounded` | `rounded-(--br)` (size-driven, default) |
+| `squircle` | `vane-squircle rounded-(--br-squircle)` (size-driven; squircle corners where `corner-shape` is supported, else `rounded`) |
 
 ## Shadow / Ring / Focus
 

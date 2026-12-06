@@ -16,6 +16,7 @@ import type {
   AppearanceProps,
   BorderProps,
   ShadowProps,
+  ScrollFadeProps,
   RingProps,
   ShapeProps,
   PaddingProps,
@@ -43,6 +44,7 @@ export type ModalBodyProps = BaseProps &
   AppearanceProps &
   BorderProps &
   ShadowProps &
+  ScrollFadeProps &
   RingProps &
   ShapeProps &
   PaddingProps &
