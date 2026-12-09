@@ -10,6 +10,19 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.9.1
+
+`2026-12-09`
+
+### Fixed
+
+- The selected segment of a `SegmentedControl` had corners worked out from its own height, so they
+  were 1 to 3px rounder than the track around it and the two curves did not run side by side (a
+  `squircle` control was up to 1px off). The segment's corners are now the track's radius less the
+  track's padding, on the sliding indicator and on a segment that paints itself, at every size, with
+  `squircle` and with `--br-scale`. A segment with a shape of its own keeps its own corners, and
+  `pill` and `sharp` controls look as before.
+
 ## 1.9.0
 
 `2026-12-09`
