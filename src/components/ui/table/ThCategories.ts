@@ -7,6 +7,8 @@ import {
   WIDTH,
   HEIGHT,
   RESPONSIVE,
+  VERTICAL_ALIGN,
+  FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
 
 /** Categories for the Th (`<th>`) header cell. */
@@ -21,4 +23,6 @@ export const TH_CATEGORIES = [
   ...WIDTH,
   ...HEIGHT,
   ...RESPONSIVE,
+  ...VERTICAL_ALIGN,
+  ...FONT_VARIANT_NUMERIC,
 ] as const;

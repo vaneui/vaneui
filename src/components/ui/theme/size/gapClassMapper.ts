@@ -32,7 +32,7 @@ export class GapClassMapper extends BaseClassMapper implements Record<Responsive
 
   getClasses(extractedKeys: CategoryProps): string[] {
     const gap = extractedKeys?.gap;
-    // a divided grid owns its 1px gap
+    // a divided Grid owns its 1px gap; a divided Row, Col or Stack draws its lines in place of the gap
     if (gap === undefined || gap === 'noGap' || extractedKeys?.divided) {
       return [];
     }

@@ -7,6 +7,7 @@ import type {
   TextTransformProps,
   FontFamilyProps,
   TextAlignProps,
+  FontVariantNumericProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -50,6 +51,7 @@ export type TypographyProps = BaseProps &
   TextTransformProps &
   FontFamilyProps &
   TextAlignProps &
+  FontVariantNumericProps &
   TruncateProps &
   LetterSpacingProps &
   SizeProps &

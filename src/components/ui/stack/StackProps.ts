@@ -33,7 +33,10 @@ import type {
   ResponsiveProps,
   TextAlignProps,
   WidthProps,
-  HeightProps
+  HeightProps,
+  MinWProps,
+  FontVariantNumericProps,
+  DividedProps
 } from "../props";
 
 /** Stack component props */
@@ -70,6 +73,9 @@ export type StackProps = BaseProps &
   ResponsiveProps &
   TextAlignProps &
   WidthProps &
+  MinWProps &
+  FontVariantNumericProps &
+  DividedProps &
   HeightProps &
   Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> &
   Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {

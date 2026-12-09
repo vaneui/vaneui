@@ -13,7 +13,9 @@ import {
   POINTER_EVENTS,
   WHITESPACE,
   SCROLL_SHADOW,
+  MIN_W,
+  FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
 
 /** Categories for section layout components with full responsive support */
-export const SECTION_CATEGORIES = [...LAYOUT_FULL, ...VISUAL_LAYOUT, ...STRONG_BORDER, ...PADDING, ...MARGIN, ...BREAKPOINT, ...VARIANT, ...WIDTH, ...HEIGHT, ...TEXT_ALIGN, ...COMMON_MODIFIERS, ...POINTER_EVENTS, ...WHITESPACE, ...SCROLL_SHADOW] as const;
+export const SECTION_CATEGORIES = [...LAYOUT_FULL, ...VISUAL_LAYOUT, ...STRONG_BORDER, ...PADDING, ...MARGIN, ...BREAKPOINT, ...VARIANT, ...WIDTH, ...HEIGHT, ...TEXT_ALIGN, ...COMMON_MODIFIERS, ...POINTER_EVENTS, ...WHITESPACE, ...SCROLL_SHADOW, ...MIN_W, ...FONT_VARIANT_NUMERIC] as const;

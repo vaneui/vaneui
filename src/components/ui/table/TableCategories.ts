@@ -9,6 +9,8 @@ import {
   RESPONSIVE,
   STRIPED,
   HOVERABLE,
+  VERTICAL_ALIGN,
+  FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
 
 // No `shape`: border-radius has no effect on a border-collapse table, so the
@@ -27,4 +29,6 @@ export const TABLE_CATEGORIES = [
   ...RESPONSIVE,
   ...STRIPED,
   ...HOVERABLE,
+  ...VERTICAL_ALIGN,
+  ...FONT_VARIANT_NUMERIC,
 ] as const;

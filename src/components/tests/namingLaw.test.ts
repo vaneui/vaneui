@@ -19,6 +19,8 @@ const PREFIXED_CATEGORIES: Record<string, string> = {
   focusVisible: 'focusVisible', ring: 'insetRing', blur: 'backdropBlur',
   pointerEvents: 'pointerEvents', wrap: 'flex', flex: 'flex', placement: 'place',
   resize: 'resize', aspect: 'aspect', srOnly: 'srOnly',
+  // align-top/-middle/-bottom/-baseline (vertical-align), min-w-0
+  verticalAlign: 'align', minW: 'minW',
 };
 
 // Semantic (abstracted above Tailwind): allow-listed, not prefix-checked.
@@ -26,6 +28,8 @@ const SEMANTIC_CATEGORIES = new Set<string>([
   'appearance', 'variant', 'shape', 'size', 'control',
   'display', 'position', 'flexDirection', 'fontStyle', 'textDecoration',
   'textTransform', 'truncate',
+  // tabular-nums / proportional-nums: bare font-variant-numeric values, no shared prefix
+  'fontVariantNumeric',
   'breakpoint', 'hide', 'show', 'responsiveWidth', 'orientation', 'responsiveSizing',
   'validity', 'constrainWidth', 'clampHeight',
   'transparent', 'disabled', 'readOnly', 'shrink',

@@ -435,6 +435,10 @@
     /* No cell size default: un-sized cells carry no [data-size] and follow the table/row cascade; an explicit size (below) overrides. */
     .vane-table-cell { --aspect-ratio: 2; --py-unit: var(--tbl-py-unit, 2); --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --py: calc(var(--py-unit) * var(--spacing)); --px: calc(var(--aspect-ratio) * var(--py-unit) * var(--spacing)); --fs: calc(var(--fs-unit) * var(--fs-base)); }
     .vane-table-cell[data-size] { --aspect-ratio: 2; }
+    /* Vertical alignment of cell content: alignTop/alignMiddle/alignBottom/alignBaseline set --vane-cell-align on a
+       Table, a section, a row or a cell, and the nearest one wins. A nested table starts at the top again. */
+    .vane-table { --vane-cell-align: top; }
+    .vane-table-cell { vertical-align: var(--vane-cell-align, top); }
     .vane-table-cell[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
     .vane-table-cell[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
     .vane-table-cell[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }

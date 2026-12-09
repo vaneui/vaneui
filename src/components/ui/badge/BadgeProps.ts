@@ -36,7 +36,8 @@ import type {
   WidthProps,
   HeightProps,
   DotProps,
-  DisabledProps
+  DisabledProps,
+  FontVariantNumericProps
 } from "../props";
 
 /** Badge component props */
@@ -66,6 +67,7 @@ export type BadgeProps = BaseProps &
   TextTransformProps &
   FontFamilyProps &
   TextAlignProps &
+  FontVariantNumericProps &
   PaddingProps &
   VariantProps &
   CursorProps &

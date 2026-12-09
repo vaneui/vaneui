@@ -550,6 +550,63 @@ links out of the `title`: the whole row is the toggle.
 fill (a filled Table, or a filled Card around a Table) the rows take the fill's hover and pressed
 colors instead of a tint, so they show on any appearance.
 
+Cells sit at the top of their row by default. `alignMiddle` (or `alignBottom`, `alignBaseline`,
+`alignTop`) on the Table moves every cell; a `Thead`, `Tbody`, `Tfoot`, `Tr` or cell with its own
+value wins, and a table nested in a cell starts at the top again. `tabularNums` gives every digit
+the same width, so the amounts in a column line up; it is inherited, so setting it on the Table
+reaches every cell and the text inside them.
+
+```tsx
+<Table alignMiddle tabularNums>
+  <Thead><Tr><Th>Customer</Th><Th textRight>Amount</Th></Tr></Thead>
+  <Tbody>
+    <Tr>
+      <Td><Row sm><Avatar sm name="Halcyon Labs" />Halcyon Labs</Row></Td>
+      <Td textRight>$12,480.00</Td>
+    </Tr>
+  </Tbody>
+</Table>
+```
+
+### Numbers, narrow boxes and dividers
+
+`tabularNums` also works on the typography components, `Badge`, `Card` and the layout boxes:
+use it for numbers in columns, KPI figures and counters that update in place. `proportionalNums`
+undoes it below an ancestor that set it.
+
+A flex item does not shrink below its content's width, so a `Col` holding a long name or email in
+a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Grids, `Section` and
+`Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis:
+
+```tsx
+<Row>
+  <Avatar name="Maya Okafor" />
+  <Col noGap minW0>
+    <Text truncate>Maya Okafor</Text>
+    <Text sm secondary truncate>maya.okafor@example.com</Text>
+  </Col>
+</Row>
+```
+
+`divided` on `Row`, `Col` and `Stack` draws a 1px line in the divider color between the
+children, in place of the gap (the Grids draw lines around every cell). The children bring their
+own padding. A row that stacks (`mobileStack`, `tabletStack`, `desktopStack`) turns its lines
+horizontal below that width (in your own Tailwind build this needs the `@vaneui/ui/tokens` import,
+like the stack props themselves). The line goes on every child after the first in the markup, so a
+hidden first child (`mobileHide`) leaves a line at the top, and a wrapping row or Stack draws one at
+the start of each new line; give a Stack `flexNoWrap` when its items may wrap.
+
+```tsx
+<Col divided>
+  {plans.map(plan => (
+    <Row key={plan.name} sm paddingY justifyBetween>
+      <Text>{plan.name}</Text>
+      <Text secondary>{plan.value}</Text>
+    </Row>
+  ))}
+</Col>
+```
+
 ### Scroll effects
 
 These props run CSS scroll-driven animations (Chrome 115, Safari 26, Firefox 159), with no

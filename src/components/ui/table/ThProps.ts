@@ -11,6 +11,8 @@ import type {
   WidthProps,
   HeightProps,
   ResponsiveProps,
+  VerticalAlignProps,
+  FontVariantNumericProps,
 } from "../props";
 
 /** Th (table header cell) component props */
@@ -25,6 +27,8 @@ export type ThProps = BaseProps &
   WidthProps &
   HeightProps &
   ResponsiveProps &
+  VerticalAlignProps &
+  FontVariantNumericProps &
   Omit<React.ThHTMLAttributes<HTMLTableCellElement>, 'className' | 'children'> & {
     /** Custom HTML tag to render as */
     tag?: React.ElementType;

@@ -54,6 +54,9 @@ import {
   SCROLL_FADE,
   GLIDE,
   MULTIPLE,
+  VERTICAL_ALIGN,
+  FONT_VARIANT_NUMERIC,
+  MIN_W,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -109,6 +112,9 @@ export {
   SCROLL_FADE,
   GLIDE,
   MULTIPLE,
+  VERTICAL_ALIGN,
+  FONT_VARIANT_NUMERIC,
+  MIN_W,
 };
 
 // Import component-specific categories from their folders
@@ -281,6 +287,9 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...SCROLL_FADE,
   ...GLIDE,
   ...MULTIPLE,
+  ...VERTICAL_ALIGN,
+  ...FONT_VARIANT_NUMERIC,
+  ...MIN_W,
 ] as const;
 
 /**
@@ -390,6 +399,8 @@ export const ComponentKeys = {
   objectFit: ['objectCover', 'objectContain', 'objectFill', 'objectNone', 'objectScaleDown'] as const,
   /** Width control for element sizing */
   width: ['wFull', 'wFit', 'wAuto', 'wScreen'] as const,
+  /** Minimum width of a flex or grid item: minW0 lets it shrink below its content (min-w-0) */
+  minW: ['minW0'] as const,
   /** Full width below a breakpoint, on top of the base width. Widest-first, like hide. */
   responsiveWidth: ['desktopWFull', 'tabletWFull', 'mobileWFull'] as const,
   /** Truncate control for text overflow */
@@ -400,6 +411,10 @@ export const ComponentKeys = {
   orientation: ['horizontal', 'vertical'] as const,
   /** Height control for element sizing */
   height: ['hFit', 'hFull', 'hAuto', 'hScreen'] as const,
+  /** Digit spacing (font-variant-numeric, inherited): tabular (equal-width) or proportional figures */
+  fontVariantNumeric: ['tabularNums', 'proportionalNums'] as const,
+  /** Vertical alignment of table cell content (vertical-align), set on a Table, section, row or cell */
+  verticalAlign: ['alignTop', 'alignMiddle', 'alignBottom', 'alignBaseline'] as const,
   /** Letter spacing for text tracking */
   letterSpacing: ['trackingTighter', 'trackingTight', 'trackingNormal', 'trackingWide', 'trackingWider', 'trackingWidest'] as const,
   /** Placement position for floating elements (popups, tooltips, dropdowns) */
@@ -581,6 +596,12 @@ export type DotKey = typeof ComponentKeys.dot[number];
 export type StripedKey = typeof ComponentKeys.striped[number];
 /** Table hoverable key */
 export type HoverableKey = typeof ComponentKeys.hoverable[number];
+/** Table cell vertical alignment keys */
+export type VerticalAlignKey = typeof ComponentKeys.verticalAlign[number];
+/** Digit spacing keys: tabularNums, proportionalNums */
+export type FontVariantNumericKey = typeof ComponentKeys.fontVariantNumeric[number];
+/** Minimum width keys: minW0 */
+export type MinWKey = typeof ComponentKeys.minW[number];
 /** Row and Col glide key */
 export type GlideKey = typeof ComponentKeys.glide[number];
 /** Accordion multiple key */

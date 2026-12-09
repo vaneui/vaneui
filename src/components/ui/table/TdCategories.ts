@@ -7,6 +7,8 @@ import {
   WIDTH,
   HEIGHT,
   RESPONSIVE,
+  VERTICAL_ALIGN,
+  FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
 
 /** Categories for the Td (`<td>`) data cell. */
@@ -20,4 +22,6 @@ export const TD_CATEGORIES = [
   ...WIDTH,
   ...HEIGHT,
   ...RESPONSIVE,
+  ...VERTICAL_ALIGN,
+  ...FONT_VARIANT_NUMERIC,
 ] as const;

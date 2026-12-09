@@ -3,6 +3,7 @@ import type { TfootProps } from "./TfootProps";
 import type { TfootTheme } from "./TfootTheme";
 import { TFOOT_CATEGORIES } from "./TfootCategories";
 import { tfootDefaults } from "./tfootDefaults";
+import { VerticalAlignClassMapper } from "../theme/layout";
 
 export const defaultTfootTheme = new ComponentTheme<TfootProps, TfootTheme>(
   "tfoot",
@@ -12,7 +13,10 @@ export const defaultTfootTheme = new ComponentTheme<TfootProps, TfootTheme>(
       background: bgAppearance,
       text: textAppearance,
     },
-    layout: defaultLayoutClassMappers,
+    layout: {
+      ...defaultLayoutClassMappers,
+      verticalAlign: new VerticalAlignClassMapper(),
+    },
   },
   tfootDefaults,
   TFOOT_CATEGORIES,

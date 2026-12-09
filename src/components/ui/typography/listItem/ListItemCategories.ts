@@ -10,7 +10,8 @@ import {
   INHERIT_COLOR,
   WHITESPACE,
   WORD_BREAK,
-  SR_ONLY
+  SR_ONLY,
+  FONT_VARIANT_NUMERIC,
 } from "../../props/categoryBuilders";
 
 /**
@@ -38,6 +39,7 @@ import {
  */
 export const LIST_ITEM_CATEGORIES = [
   ...TYPOGRAPHY_FULL,
+  ...FONT_VARIANT_NUMERIC,
   ...LAYOUT_CORE,
   ...VISUAL_CORE,
   ...VARIANT,

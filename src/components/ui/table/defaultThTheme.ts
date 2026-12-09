@@ -4,12 +4,12 @@ import type { ThTheme } from "./ThTheme";
 import { TH_CATEGORIES } from "./ThCategories";
 import { thDefaults } from "./thDefaults";
 import { PxClassMapper, PyClassMapper, FontSizeClassMapper } from "../theme/size";
-import { BorderClassMapper, WidthClassMapper, HeightClassMapper } from "../theme/layout";
-import { TextAlignClassMapper, FontWeightClassMapper } from "../theme/typography";
+import { BorderClassMapper, WidthClassMapper, HeightClassMapper, VerticalAlignClassMapper } from "../theme/layout";
+import { TextAlignClassMapper, FontWeightClassMapper, FontVariantNumericClassMapper } from "../theme/typography";
 
 export const defaultThTheme = new ComponentTheme<ThProps, ThTheme>(
   "th",
-  "vane-table-cell vane-table-head-cell align-top",
+  "vane-table-cell vane-table-head-cell",
   {
     size: {
       px: new PxClassMapper(),
@@ -26,9 +26,11 @@ export const defaultThTheme = new ComponentTheme<ThProps, ThTheme>(
       border: new BorderClassMapper(),
       width: new WidthClassMapper(),
       height: new HeightClassMapper(),
+      verticalAlign: new VerticalAlignClassMapper(),
     },
     typography: {
       textAlign: new TextAlignClassMapper(),
+      fontVariantNumeric: new FontVariantNumericClassMapper(),
       fontWeight: new FontWeightClassMapper(),
     },
   },

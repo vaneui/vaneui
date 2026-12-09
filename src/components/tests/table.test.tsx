@@ -183,7 +183,8 @@ describe('Table Component Tests', () => {
       const th = container.querySelector('th.vane-table-cell');
       expect(th).toBeInTheDocument();
       expect(th?.tagName.toLowerCase()).toBe('th');
-      expect(th).toHaveClass('vane-table-head-cell', 'align-top');
+      expect(th).toHaveClass('vane-table-head-cell');
+      expect(th?.className).not.toMatch(/\balign-/);
     });
 
     it('is semibold with a bottom row-rule border and muted text color', () => {
@@ -259,7 +260,7 @@ describe('Table Component Tests', () => {
       const td = container.querySelector('td.vane-table-cell');
       expect(td).toBeInTheDocument();
       expect(td?.tagName.toLowerCase()).toBe('td');
-      expect(td).toHaveClass('align-top');
+      expect(td?.className).not.toMatch(/\balign-/);
       expect(td).not.toHaveClass('vane-table-head-cell');
     });
 

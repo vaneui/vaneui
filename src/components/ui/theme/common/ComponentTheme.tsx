@@ -14,6 +14,7 @@ import { TextDecorationClassMapper } from "../typography/textDecorationClassMapp
 import { TextTransformClassMapper } from "../typography/textTransformClassMapper";
 import { TextAlignClassMapper } from "../typography/textAlignClassMapper";
 import { TruncateClassMapper } from "../typography/truncateClassMapper";
+import { FontVariantNumericClassMapper } from "../typography/fontVariantNumericClassMapper";
 import { DeepPartial } from "../../../utils/deepPartial";
 import { DisplayClassMapper } from "../layout/displayClassMapper";
 import { twMerge } from "tailwind-merge";
@@ -77,6 +78,7 @@ export interface DefaultTypographyClassMappers {
   textTransform: TextTransformClassMapper;
   textAlign: TextAlignClassMapper;
   truncate: TruncateClassMapper;
+  fontVariantNumeric: FontVariantNumericClassMapper;
 }
 
 export interface BaseComponentTheme {
@@ -116,6 +118,7 @@ export const defaultTypographyClassMappers: DefaultTypographyClassMappers = {
   textTransform: new TextTransformClassMapper(),
   textAlign: new TextAlignClassMapper(),
   truncate: new TruncateClassMapper(),
+  fontVariantNumeric: new FontVariantNumericClassMapper(),
 };
 
 /* Per-instance derived state: constant omitKeys/baseClasses + walkCache (memoizes the tree walk per extracted-keys signature; defaults only affect the cache key, extraClasses applied per call). */

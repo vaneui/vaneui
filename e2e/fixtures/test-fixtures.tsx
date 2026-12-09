@@ -2363,6 +2363,76 @@ function ScrollEffectsFixtures() {
   );
 }
 
+/** Table cell alignment, tabular digits, minW0 and divided Row/Col/Stack. */
+const LONG_LINE = 'An unbroken line of text that is far wider than its box';
+
+function NumbersAndDividersFixtures() {
+  return (
+    <section data-testid="numbers-dividers-section">
+      <Table data-testid="va-table-default">
+        <Tbody><Tr><Td>One<br />two</Td><Td data-testid="va-default-cell">x</Td></Tr></Tbody>
+      </Table>
+      <Table alignMiddle data-testid="va-table-middle">
+        <Tbody><Tr><Td>One<br />two<br />three</Td><Td data-testid="va-middle-cell">x</Td></Tr></Tbody>
+      </Table>
+      <Table alignMiddle>
+        <Tbody alignBottom>
+          <Tr><Td>One<br />two</Td><Td data-testid="va-section-cell">x</Td></Tr>
+          <Tr alignTop><Td>One<br />two</Td><Td data-testid="va-row-cell">x</Td><Td alignBaseline data-testid="va-own-cell">x</Td></Tr>
+        </Tbody>
+      </Table>
+      <Table alignBottom>
+        <Tbody><Tr><Td>One<br />two<br />three</Td><Td>
+          <Table><Tbody><Tr><Td>One<br />two</Td><Td data-testid="va-nested-cell">x</Td></Tr></Tbody></Table>
+        </Td></Tr></Tbody>
+      </Table>
+      <Table>
+        <Tbody><Tr><Td>One<br />two</Td><Td className="align-middle" data-testid="va-class-cell">x</Td></Tr></Tbody>
+      </Table>
+
+      <Card tabularNums data-testid="tn-card"><Text data-testid="tn-card-text">1,111.11</Text></Card>
+      <Text tabularNums data-testid="tn-text">1,111.11</Text>
+      <Text data-testid="tn-plain">1,111.11</Text>
+      <Table tabularNums><Tbody><Tr><Td data-testid="tn-table-cell">1,111.11</Td></Tr></Tbody></Table>
+      <Card tabularNums><Text proportionalNums data-testid="tn-proportional">1,111.11</Text></Card>
+
+      <Row noGap style={{ width: 160 }} data-testid="mw-row">
+        <Col data-testid="mw-plain"><Text whitespaceNowrap>{LONG_LINE}</Text></Col>
+      </Row>
+      <Row noGap style={{ width: 160 }}>
+        <Col minW0 data-testid="mw-zero"><Text truncate data-testid="mw-zero-text">{LONG_LINE}</Text></Col>
+      </Row>
+
+      <Col divided data-testid="dv-col">
+        <Text data-testid="dv-col-first">First</Text>
+        <Text data-testid="dv-col-second">Second</Text>
+      </Col>
+      <Stack divided data-testid="dv-stack">
+        <Text>First</Text>
+        <Text data-testid="dv-stack-second">Second</Text>
+      </Stack>
+      <Row divided data-testid="dv-row">
+        <Text data-testid="dv-row-first">First</Text>
+        <Text data-testid="dv-row-second">Second</Text>
+      </Row>
+      <Row divided mobileStack data-testid="dv-row-stack">
+        <Text>First</Text>
+        <Text data-testid="dv-row-stack-second">Second</Text>
+      </Row>
+      <Col divided>
+        <Card data-testid="dv-card-first">First</Card>
+        <Card data-testid="dv-card-second">Second</Card>
+      </Col>
+      <Card filled secondary>
+        <Col divided data-testid="dv-col-on-fill">
+          <Text>First</Text>
+          <Text data-testid="dv-col-on-fill-second">Second</Text>
+        </Col>
+      </Card>
+    </section>
+  );
+}
+
 export function TestHarness() {
   return (
     <ThemeProvider>
@@ -3887,6 +3957,7 @@ export function TestHarness() {
         <TextRunFixtures />
 
         <ScrollEffectsFixtures />
+        <NumbersAndDividersFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />
 

@@ -22,6 +22,7 @@ export * from './fontStyleProps';
 export * from './textDecorationProps';
 export * from './textTransformProps';
 export * from './textAlignProps';
+export * from './fontVariantNumericProps';
 
 // Layout and spacing
 export * from './paddingProps';
@@ -71,6 +72,7 @@ export * from './listPositionProps';
 
 // Width
 export * from './widthProps';
+export * from './minWProps';
 export * from './responsiveWidthProps';
 
 // Truncate
@@ -87,6 +89,9 @@ export * from './indicatorProps';
 
 // Height
 export * from './heightProps';
+
+// Table cell vertical alignment
+export * from './verticalAlignProps';
 
 // Letter Spacing
 export * from './letterSpacingProps';

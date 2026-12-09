@@ -29,7 +29,8 @@ import type {
   WordBreakProps,
   InheritSizeProps,
   InheritColorProps,
-  InheritBgProps
+  InheritBgProps,
+  FontVariantNumericProps
 } from '../../props';
 
 /** List component props */
@@ -40,6 +41,7 @@ export type ListProps = BaseProps &
   TextTransformProps &
   FontFamilyProps &
   TextAlignProps &
+  FontVariantNumericProps &
   TruncateProps &
   ListStyleProps &
   ListPositionProps &

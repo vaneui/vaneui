@@ -34,7 +34,9 @@ import type {
   ResponsiveProps,
   WidthProps,
   HeightProps,
-  CursorProps
+  CursorProps,
+  MinWProps,
+  FontVariantNumericProps
 } from "../props";
 
 /** Card component props */
@@ -71,6 +73,8 @@ export type CardProps = BaseProps &
   TransparentProps &
   ResponsiveProps &
   WidthProps &
+  MinWProps &
+  FontVariantNumericProps &
   HeightProps &
   CursorProps &
   Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> &

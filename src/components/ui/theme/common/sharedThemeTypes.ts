@@ -26,6 +26,9 @@ import type { DisabledClassMapper } from "../appearance/disabledClassMapper";
 import type { StrongBorderClassMapper } from "../appearance/strongBorderClassMapper";
 import type { PointerEventsClassMapper } from "../layout/pointerEventsClassMapper";
 import type { TextAlignClassMapper } from "../typography/textAlignClassMapper";
+import type { FontVariantNumericClassMapper } from "../typography/fontVariantNumericClassMapper";
+import type { MinWClassMapper } from "../layout/minWClassMapper";
+import type { FlexDividedClassMapper } from "../layout/dividedClassMapper";
 
 export interface InteractiveSizeClassMapper {
   px: PxClassMapper;
@@ -98,6 +101,8 @@ export interface LayoutLayoutClassMappers extends DefaultSizedLayoutClassMappers
   aspect: AspectClassMapper;
   scrollShadow: ScrollShadowClassMapper;
   scrollFade: ScrollFadeClassMapper;
+  minW: MinWClassMapper;
+  fontVariantNumeric: FontVariantNumericClassMapper;
 }
 
 export interface BasicFlexLayoutComponentTheme extends BaseComponentTheme {
@@ -112,6 +117,6 @@ export interface BasicFlexLayoutComponentTheme extends BaseComponentTheme {
 export interface FlexLayoutComponentTheme extends BaseComponentTheme {
   size: LayoutSizeClassMapper & { breakpoint: BreakpointClassMapper };
   appearance: LayoutAppearanceClassMappers;
-  layout: LayoutLayoutClassMappers & { focusVisible: FocusVisibleClassMapper };
+  layout: LayoutLayoutClassMappers & { focusVisible: FocusVisibleClassMapper; divided: FlexDividedClassMapper };
   typography: { textAlign: TextAlignClassMapper };
 }

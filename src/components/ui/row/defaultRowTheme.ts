@@ -4,7 +4,7 @@ import type { RowTheme } from "./RowTheme";
 import { ROW_CATEGORIES } from "../props/categoryBuilders";
 import { rowDefaults } from "./rowDefaults";
 import { BreakpointClassMapper } from "../theme/size";
-import { FocusVisibleClassMapper, GlideClassMapper } from "../theme/layout";
+import { FlexDividedClassMapper, FocusVisibleClassMapper, GlideClassMapper } from "../theme/layout";
 import { TextAlignClassMapper } from "../theme/typography";
 
 export const defaultRowTheme = new ComponentTheme<RowProps, RowTheme>(
@@ -19,6 +19,7 @@ export const defaultRowTheme = new ComponentTheme<RowProps, RowTheme>(
     layout: {
       ...layoutClassMappers.layout,
       focusVisible: new FocusVisibleClassMapper(),
+      divided: new FlexDividedClassMapper(),
       glide: new GlideClassMapper(),
     },
     typography: {

@@ -10,6 +10,8 @@ import type {
   WidthProps,
   HeightProps,
   ResponsiveProps,
+  VerticalAlignProps,
+  FontVariantNumericProps,
 } from "../props";
 
 /** Td (table data cell) component props */
@@ -23,6 +25,8 @@ export type TdProps = BaseProps &
   WidthProps &
   HeightProps &
   ResponsiveProps &
+  VerticalAlignProps &
+  FontVariantNumericProps &
   Omit<React.TdHTMLAttributes<HTMLTableCellElement>, 'className' | 'children'> & {
     /** Custom HTML tag to render as */
     tag?: React.ElementType;

@@ -4,12 +4,12 @@ import type { TdTheme } from "./TdTheme";
 import { TD_CATEGORIES } from "./TdCategories";
 import { tdDefaults } from "./tdDefaults";
 import { PxClassMapper, PyClassMapper, FontSizeClassMapper } from "../theme/size";
-import { BorderClassMapper, WidthClassMapper, HeightClassMapper } from "../theme/layout";
-import { TextAlignClassMapper } from "../theme/typography";
+import { BorderClassMapper, WidthClassMapper, HeightClassMapper, VerticalAlignClassMapper } from "../theme/layout";
+import { TextAlignClassMapper, FontVariantNumericClassMapper } from "../theme/typography";
 
 export const defaultTdTheme = new ComponentTheme<TdProps, TdTheme>(
   "td",
-  "vane-table-cell align-top",
+  "vane-table-cell",
   {
     size: {
       px: new PxClassMapper(),
@@ -25,9 +25,11 @@ export const defaultTdTheme = new ComponentTheme<TdProps, TdTheme>(
       border: new BorderClassMapper(),
       width: new WidthClassMapper(),
       height: new HeightClassMapper(),
+      verticalAlign: new VerticalAlignClassMapper(),
     },
     typography: {
       textAlign: new TextAlignClassMapper(),
+      fontVariantNumeric: new FontVariantNumericClassMapper(),
     },
   },
   tdDefaults,
