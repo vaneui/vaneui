@@ -80,6 +80,88 @@ test.describe('NavLink indicator', () => {
   });
 });
 
+// An edge shadow follows the border radius, so on a rounded item it bent into a crescent. Every
+// shape but sharp draws the mark as a straight bar inside the item (a background image) instead.
+test.describe('NavLink indicator bar on rounded items', () => {
+  /** The bar's position along the inline axis, read in a way that does not depend on the engine's
+   *  serialization ("left 4px" or "4px"; "right 4px" or "calc(100% - 4px)") */
+  async function barSide(locator: Locator): Promise<'left' | 'right'> {
+    const x = (await getStyle(locator, 'background-position-x')).trim();
+    if (/^(left )?4px$/.test(x)) return 'left';
+    if (/^right 4px$|^calc\(100% - 4px\)$/.test(x)) return 'right';
+    throw new Error(`unexpected background-position-x "${x}"`);
+  }
+
+  test('an active rounded item draws a straight accent bar inside it, with no edge shadow', async ({ page }) => {
+    const active = byId(page, 'nav-bar-start-active');
+    const accent = await colorIn(active, 'var(--vane-accent-mark)');
+    expect(await getStyle(active, 'background-image')).toContain(accent);
+    expect(await getStyle(active, 'background-size')).toBe('3px 50%');
+    expect(await barSide(active)).toBe('left');
+    expect(await getStyle(active, 'background-position-y')).toMatch(/^(top )?50%$/);
+    expect(await getStyle(active, 'box-shadow')).toBe('none');
+  });
+
+  test('an inactive rounded item draws no rail and no bar', async ({ page }) => {
+    const plain = byId(page, 'nav-bar-start');
+    expect(await getStyle(plain, 'background-image')).toBe('none');
+    expect(await getStyle(plain, 'box-shadow')).toBe('none');
+  });
+
+  test('a pill item and a selected squircle option draw the bar too', async ({ page }) => {
+    for (const id of ['nav-bar-start-pill', 'nav-bar-start-selected']) {
+      const link = byId(page, id);
+      expect(await getStyle(link, 'background-image'), id).toContain(await colorIn(link, 'var(--vane-accent-mark)'));
+      expect(await getStyle(link, 'box-shadow'), id).toBe('none');
+    }
+  });
+
+  test('the bar sits at the right edge in RTL text', async ({ page }) => {
+    expect(await barSide(byId(page, 'nav-bar-start-rtl'))).toBe('right');
+  });
+
+  test('a rounded tab draws a 2px bar under its label, only while active', async ({ page }) => {
+    const tab = byId(page, 'nav-bar-bottom');
+    const active = byId(page, 'nav-bar-bottom-active');
+    expect(await getStyle(tab, 'background-image')).toBe('none');
+    expect(await getStyle(active, 'background-image')).toContain(await colorIn(active, 'var(--vane-accent-mark)'));
+    expect(await getStyle(active, 'box-shadow')).toBe('none');
+    // as wide as the label box: the link's width minus its inline padding
+    const [width, padStart, padEnd] = await active.evaluate(el => {
+      const cs = getComputedStyle(el);
+      return [el.getBoundingClientRect().width, parseFloat(cs.paddingInlineStart), parseFloat(cs.paddingInlineEnd)];
+    });
+    // "calc(100% - 24px) 2px" or "164px 2px": the height is the last token
+    const [, barWidth, barHeight] = (await getStyle(active, 'background-size')).match(/^(.*) (\S+)$/)!;
+    expect(barHeight).toBe('2px');
+    // centered, 2px above the bottom edge ("50%"; "bottom 2px" or "calc(100% - 2px)")
+    expect(await getStyle(active, 'background-position-x')).toMatch(/^(left )?50%$/);
+    expect(await getStyle(active, 'background-position-y')).toMatch(/^bottom 2px$|^calc\(100% - 2px\)$/);
+    // background-size may stay a calc() or resolve to px; resolve it against the link's width
+    const resolved = await active.evaluate((el, size) => {
+      const probe = document.createElement('div');
+      probe.style.width = size;
+      probe.style.position = 'absolute';
+      el.appendChild(probe);
+      const w = probe.getBoundingClientRect().width;
+      probe.remove();
+      return w;
+    }, barWidth.replace('100%', `${width}px`));
+    expect(Math.abs(resolved - (width - padStart - padEnd))).toBeLessThanOrEqual(1);
+  });
+
+  test('a glide pill leaves the bar of the current link in place', async ({ page }) => {
+    const current = byId(page, 'nav-bar-glide-two');
+    expect(await getStyle(current, 'background-image')).toContain(await colorIn(current, 'var(--vane-accent-mark)'));
+  });
+
+  test('the bar does not change the link size', async ({ page }) => {
+    const plain = await byId(page, 'nav-bar-start').boundingBox();
+    const active = await byId(page, 'nav-bar-start-active').boundingBox();
+    expect(active?.height).toBe(plain?.height);
+  });
+});
+
 test.describe('Selected NavLink tab', () => {
   test('indicatorBottom draws the accent bar for aria-selected="true", not for an unselected tab', async ({ page }) => {
     const selected = byId(page, 'nav-tab-selected');

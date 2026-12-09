@@ -59,15 +59,15 @@ describe('Strong border', () => {
 });
 
 describe('NavLink indicator', () => {
-  it('indicatorStart draws a start rail with an accent mark when active or selected', () => {
-    const el = renderEl(<NavLink href="#" indicatorStart>Docs</NavLink>);
+  it('indicatorStart on a sharp item draws a start rail with an accent mark when active or selected', () => {
+    const el = renderEl(<NavLink href="#" indicatorStart sharp>Docs</NavLink>);
     expect(el.className).toContain('inset-shadow-[calc(var(--indicator-dir,1)*1px)_0_var(--divider-color)]');
     expect(el.className).toContain('data-active:inset-shadow-[calc(var(--indicator-dir,1)*2px)_0_var(--vane-accent-mark)]');
     expect(el.className).toContain('aria-selected:inset-shadow-[calc(var(--indicator-dir,1)*2px)_0_var(--vane-accent-mark)]');
   });
 
-  it('indicatorBottom draws a bottom bar while active', () => {
-    const el = renderEl(<NavLink href="#" indicatorBottom active>Docs</NavLink>);
+  it('indicatorBottom on a sharp item draws a bottom bar while active', () => {
+    const el = renderEl(<NavLink href="#" indicatorBottom sharp active>Docs</NavLink>);
     expect(el).toHaveAttribute('data-active');
     expect(el.className).toContain('data-active:inset-shadow-[0_-1px_var(--vane-accent-mark)]');
     expect(el.className).toContain('data-active:shadow-[0_1px_var(--vane-accent-mark)]');
@@ -75,7 +75,7 @@ describe('NavLink indicator', () => {
   });
 
   it('indicatorBottom also draws the bar for a selected tab (aria-selected), like indicatorStart', () => {
-    const el = renderEl(<NavLink role="tab" aria-selected="true" indicatorBottom>Docs</NavLink>);
+    const el = renderEl(<NavLink role="tab" aria-selected="true" indicatorBottom sharp>Docs</NavLink>);
     expect(el).not.toHaveAttribute('data-active');
     expect(el.className).toContain('aria-selected:inset-shadow-[0_-1px_var(--vane-accent-mark)]');
     expect(el.className).toContain('aria-selected:shadow-[0_1px_var(--vane-accent-mark)]');
@@ -84,14 +84,56 @@ describe('NavLink indicator', () => {
   it('the two indicators are exclusive: indicatorStart wins, with a warning', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const el = renderEl(<NavLink href="#" indicatorStart indicatorBottom>Docs</NavLink>);
-    expect(el.className).toContain('--indicator-dir');
-    expect(el.className).not.toContain('inset-shadow-[0_-1px');
+    expect(el).toHaveClass('vane-indicator-start-bar');
+    expect(el).not.toHaveClass('vane-indicator-bottom-bar');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('conflicting indicator props'));
     warn.mockRestore();
   });
 
   it('adds no indicator by default', () => {
-    expect(renderEl(<NavLink href="#">Docs</NavLink>).className).not.toContain('inset-shadow');
+    const el = renderEl(<NavLink href="#">Docs</NavLink>);
+    expect(el.className).not.toContain('inset-shadow');
+    expect(el.className).not.toContain('vane-indicator');
+  });
+
+  // An edge shadow follows the border radius and bends into a crescent on a rounded item, so every
+  // shape but sharp gets the straight bar of the marker class instead (rules.css) and no rail.
+  it.each([
+    ['rounded (the default)', {}],
+    ['pill', { pill: true }],
+    ['squircle', { squircle: true }],
+    ['rounded', { rounded: true }],
+  ])('indicatorStart on a %s item draws a straight bar inside it, not edge shadows', (_, shape) => {
+    const el = renderEl(<NavLink href="#" indicatorStart active {...shape}>Docs</NavLink>);
+    expect(el).toHaveClass('vane-indicator-start-bar');
+    expect(el.className).not.toContain('inset-shadow');
+    expect(el.className).not.toContain('--divider-color');
+  });
+
+  it.each([
+    ['rounded (the default)', {}],
+    ['pill', { pill: true }],
+    ['squircle', { squircle: true }],
+  ])('indicatorBottom on a %s item draws a straight bar under the label, not edge shadows', (_, shape) => {
+    const el = renderEl(<NavLink role="tab" aria-selected="true" indicatorBottom {...shape}>Docs</NavLink>);
+    expect(el).toHaveClass('vane-indicator-bottom-bar');
+    expect(el.className).not.toContain('shadow-[');
+  });
+
+  it('a sharp item keeps the edge shadows and gets no bar class', () => {
+    const el = renderEl(<NavLink href="#" indicatorStart sharp>Docs</NavLink>);
+    expect(el.className).not.toContain('vane-indicator');
+    expect(el.className).toContain('inset-shadow-');
+  });
+
+  it('a shape from ThemeProvider defaults decides the indicator too', () => {
+    const el = renderEl(
+      <ThemeProvider themeDefaults={{ navLink: { root: { sharp: true } } }}>
+        <NavLink href="#" indicatorStart>Docs</NavLink>
+      </ThemeProvider>
+    );
+    expect(el.className).not.toContain('vane-indicator');
+    expect(el.className).toContain('inset-shadow-');
   });
 });
 

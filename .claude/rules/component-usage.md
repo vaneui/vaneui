@@ -699,12 +699,19 @@ NavLink is `wFull` so sidebar items fill the column. In a horizontal nav or tab 
 </Row>
 ```
 
-To mark the current item with a line instead of only a tint, add `indicatorStart` (a rail on the start edge that turns into a 2px accent mark when `active` or `aria-selected="true"`) or `indicatorBottom` (an accent bar under the active tab). Both are inset shadows, so the text does not move:
+To mark the current item with a line instead of only a tint, add `indicatorStart` or `indicatorBottom`. The mark shows when `active` or `aria-selected="true"`, in the accent mark color, and the text does not move. Its shape follows the item's shape:
+
+- On a rounded, pill or squircle item (the default is `rounded`) the mark is a straight bar inside the item: `indicatorStart` draws a 3px bar half the item's height, 4px in from the start edge; `indicatorBottom` a 2px bar under the label, 2px above the bottom edge. Inactive items show nothing.
+- On a `sharp` item the line sits on the edge: `indicatorStart` is a 1px rail in the divider color along the start edge that turns into a 2px accent mark, `indicatorBottom` a 2px accent bar on the bottom edge. Use it for a docs sidebar rail or a tab bar on a border.
 
 ```tsx
 <Col noGap>
-  <NavLink href="/install" indicatorStart ghost secondary>Installation</NavLink>
-  <NavLink href="/concepts" indicatorStart ghost active>Core concepts</NavLink>
+  <NavLink href="/billing" indicatorStart>Billing</NavLink>
+  <NavLink href="/team" indicatorStart active>Team</NavLink>
+</Col>
+<Col noGap>
+  <NavLink href="/install" indicatorStart ghost sharp secondary>Installation</NavLink>
+  <NavLink href="/concepts" indicatorStart ghost sharp active>Core concepts</NavLink>
 </Col>
 <Row noGap borderB>
   <NavLink href="/docs" indicatorBottom ghost sharp active wFit>Docs</NavLink>

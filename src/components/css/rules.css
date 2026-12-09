@@ -772,6 +772,27 @@
        direction, so a dir="ltr" region inside an RTL page keeps them on the left. */
     .vane-nav-link:dir(rtl) { --indicator-dir: -1; }
 
+    /* NAVLINK INDICATOR BARS. On a rounded, pill or squircle NavLink an edge shadow would bend with
+       the corner into a crescent, so the mark of an active or selected item is a straight bar inside
+       it (IndicatorClassMapper adds the marker class; a sharp item keeps the edge shadows), in the
+       accent mark color, as a background image so the text does not move and a glide pill stays
+       under it. indicatorStart: 3px wide and half the item's height, 4px in from the start edge (the
+       right one in RTL text). indicatorBottom: 2px tall under the label, as wide as the label box,
+       2px above the bottom edge. Neither draws a rail on an inactive item. */
+    :is(.vane-indicator-start-bar, .vane-indicator-bottom-bar):is([data-active], [aria-selected="true"]) {
+        background-image: linear-gradient(var(--vane-accent-mark), var(--vane-accent-mark));
+        background-repeat: no-repeat;
+    }
+    .vane-indicator-start-bar:is([data-active], [aria-selected="true"]) {
+        background-size: 3px 50%;
+        background-position: left 4px top 50%;
+    }
+    .vane-indicator-start-bar:is([data-active], [aria-selected="true"]):dir(rtl) { background-position: right 4px top 50%; }
+    .vane-indicator-bottom-bar:is([data-active], [aria-selected="true"]) {
+        background-size: calc(100% - 2 * var(--px)) 2px;
+        background-position: left 50% bottom 2px;
+    }
+
     /* MenuLabel: compact non-interactive heading; vertical padding ramps 3/3.5/4/5/6px so sm doesn't collide with md. */
     .vane-menu-label { --lh: var(--lh-base); --py-unit: 1; --aspect-ratio: 2; --br-unit: 0.15; }
     .vane-menu-label[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 0.75; }

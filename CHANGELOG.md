@@ -45,6 +45,13 @@ rather than on a fixed calendar.
   a long line at the edge of its parent. With `white-space: nowrap` the component's fit-content
   width was the whole line, so it overflowed its parent and never showed the ellipsis; `truncate`
   now adds `max-width: 100%`.
+- `NavLink` `indicatorStart` and `indicatorBottom` on a rounded, pill or squircle item (`rounded` is
+  the default) draw a straight bar inside the item: a 3px accent bar half the item's height, 4px in
+  from the start edge, or a 2px bar under the label. Before, both were inset shadows, which follow
+  the corner radius, so the active mark bent into a crescent, the bottom bar curved up at its ends
+  and the grey start rail bent into a bracket on every item. Inactive rounded items now draw no
+  rail. A `sharp` item keeps the edge rail and bottom bar as before, so a docs sidebar rail or a
+  tab bar on a border takes `sharp`.
 
 ## 1.8.6
 
