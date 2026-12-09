@@ -395,6 +395,10 @@ test.describe('squircle shape', () => {
     expect(own.shape).toBe(SQUIRCLE);
     expect(indicator.shape).toBe(SQUIRCLE);
     expect(indicator.radius).toBeCloseTo(own.radius, 1);
+    // the track's squircle corners less its padding
+    const track = page.getByTestId('ae-sq-seg');
+    const inset = await track.evaluate(el => parseFloat(getComputedStyle(el).paddingTop));
+    expect(own.radius).toBeCloseTo((await corner(track)).radius - inset, 1);
 
     const link = page.getByTestId('ae-sq-glide-a');
     const painter = await corner(link, '::before');

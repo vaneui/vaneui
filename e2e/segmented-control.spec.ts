@@ -92,6 +92,26 @@ test.describe('SegmentedControl size', () => {
     expect(await px(first, 'border-top-left-radius')).toBeLessThan(await px(control, 'border-top-left-radius'));
   });
 
+  test('gives the selected segment the track corners less the track padding, so the curves run parallel', async ({ page }) => {
+    for (const id of ['seg-xs', 'seg-sm', 'seg-md', 'seg-lg', 'seg-xl', 'seg-scale-2']) {
+      const control = page.getByTestId(id);
+      const selected = segment(page, `${id}-a`);
+      const outer = await px(control, 'border-top-left-radius');
+      const inset = await px(control, 'padding-top');
+      expect(outer, id).toBeGreaterThan(inset);
+      expect(await px(selected, 'border-top-left-radius'), id).toBeCloseTo(outer - inset, 1);
+      expect(parseFloat((await getSegmentSurface(selected)).radius), id).toBeCloseTo(outer - inset, 1);
+    }
+  });
+
+  test('keeps the corners of a segment with a shape of its own', async ({ page }) => {
+    // a rounded segment in a pill control: corners from its own height, as on any control
+    const own = segment(page, 'seg-own-shape-a');
+    const surface = await getSegmentSurface(own);
+    expect(surface.indicator).toBe(false);
+    expect(parseFloat(surface.radius)).toBeCloseTo((await box(own)).height * 0.2174, 1);
+  });
+
   test('takes the font size of a Button of its size', async ({ page }) => {
     for (const size of ['xs', 'md', 'xl']) {
       expect(await px(segment(page, `seg-${size}-a`), 'font-size'))

@@ -1,4 +1,6 @@
 import '@testing-library/jest-dom';
+import fs from 'fs';
+import path from 'path';
 import { createRef, useState, type ReactElement } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 
@@ -433,5 +435,26 @@ describe('SegmentedControl', () => {
     expect(radio).not.toHaveAttribute('name');
     expect(radio).not.toBeChecked();
     expect(segment('A')).toHaveAttribute('data-size', 'sm');
+  });
+});
+
+describe('SegmentedControl corners in rules.css', () => {
+  const css = fs.readFileSync(path.resolve(__dirname, '../css/rules.css'), 'utf-8');
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('gives the selected segment the track radius less the track padding, so the curves run parallel', () => {
+    expect(code).toMatch(/\.vane-segmented-control\[data-size\] \{[^}]*--vane-segment-br: max\(0px, var\(--br\) - var\(--py\)\);/);
+    expect(code).toContain('.vane-segmented-control.vane-squircle[data-size] { --vane-segment-br-squircle: max(0px, var(--br-squircle) - var(--py)); }');
+  });
+
+  it('sets those corners on a segment with the control\'s shape only', () => {
+    expect(code).toMatch(/\.vane-segmented-control\.rounded-\\\(--br\\\) > \.vane-segmented-control-item\.rounded-\\\(--br\\\),\s*\.vane-segmented-control\.vane-squircle > \.vane-segmented-control-item\.vane-squircle \{ --br: var\(--vane-segment-br\); \}/);
+    expect(code).toContain('.vane-segmented-control.vane-squircle > .vane-segmented-control-item.vane-squircle { --br-squircle: var(--vane-segment-br-squircle); }');
+  });
+
+  it('draws the sliding indicator with the same corners', () => {
+    expect(code).toMatch(/::before \{[^}]*border-radius: var\(--vane-segment-br\);/);
+    // no second formula from the segment's own height
+    expect(code).not.toMatch(/--vane-segment-br: calc\(/);
   });
 });

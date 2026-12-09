@@ -162,7 +162,7 @@ describe('squircle rules in rules.css', () => {
   });
 
   it('draws the SegmentedControl indicator and the glide pill with the corners of the segment or link', () => {
-    expect(code).toContain('.vane-segmented-control.rounded-\\(--br-squircle\\)::before { border-radius: calc(var(--vane-segment-br) * 1.8); corner-shape: squircle; }');
+    expect(code).toContain('.vane-segmented-control.rounded-\\(--br-squircle\\)::before { border-radius: var(--vane-segment-br-squircle); corner-shape: squircle; }');
     expect(code).toMatch(/border-radius: inherit;\s*corner-shape: inherit;/);
   });
 });

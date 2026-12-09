@@ -1494,6 +1494,17 @@ function SegmentedControlFixtures() {
         </Row>
       ))}
 
+      <Row>
+        <SegmentedControl aria-label="Twice as round" defaultValue="a" style={{ ['--br-scale' as string]: 2 }} data-testid="seg-scale-2">
+          <SegmentedControlItem value="a" data-testid="seg-scale-2-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b">Week</SegmentedControlItem>
+        </SegmentedControl>
+        <SegmentedControl pill aria-label="Own shape" defaultValue="a" data-testid="seg-own-shape">
+          <SegmentedControlItem value="a" rounded data-testid="seg-own-shape-a">Day</SegmentedControlItem>
+          <SegmentedControlItem value="b">Week</SegmentedControlItem>
+        </SegmentedControl>
+      </Row>
+
       <SegmentedControl accent filled aria-label="Filled" defaultValue="b" data-testid="seg-filled">
         <SegmentedControlItem value="a" data-testid="seg-filled-a">List</SegmentedControlItem>
         <SegmentedControlItem value="b" data-testid="seg-filled-b">Board</SegmentedControlItem>
