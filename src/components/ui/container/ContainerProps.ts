@@ -30,7 +30,9 @@ import type {
   WidthProps,
   HeightProps,
   BreakpointProps,
-  TextAlignProps
+  TextAlignProps,
+  MinWProps,
+  FontVariantNumericProps
 } from "../props";
 
 /** Container component props */
@@ -62,6 +64,8 @@ export type ContainerProps = BaseProps &
   PaddingProps &
   MarginProps &
   WidthProps &
+  MinWProps &
+  FontVariantNumericProps &
   HeightProps &
   BreakpointProps &
   TextAlignProps &

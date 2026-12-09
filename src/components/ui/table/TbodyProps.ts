@@ -7,6 +7,7 @@ import type {
   HideProps,
   TransparentProps,
   ResponsiveProps,
+  VerticalAlignProps,
 } from "../props";
 
 /** Tbody component props */
@@ -17,6 +18,7 @@ export type TbodyProps = BaseProps &
   HideProps &
   TransparentProps &
   ResponsiveProps &
+  VerticalAlignProps &
   Omit<React.HTMLAttributes<HTMLTableSectionElement>, 'className' | 'children'> & {
     /** Custom HTML tag to render as */
     tag?: React.ElementType;

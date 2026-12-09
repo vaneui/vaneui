@@ -19,6 +19,7 @@ import {
   WHITESPACE,
   WORD_BREAK,
   SR_ONLY,
+  FONT_VARIANT_NUMERIC,
 } from "../../props/categoryBuilders";
 
 /** Cursor appearance property */
@@ -36,6 +37,7 @@ const LETTER_SPACING = ['letterSpacing'] as const;
  */
 export const TYPOGRAPHY_CATEGORIES = [
   ...TYPOGRAPHY_FULL,
+  ...FONT_VARIANT_NUMERIC,
   ...LAYOUT_CORE,
   ...VISUAL_CORE,
   ...MARGIN,
@@ -75,6 +77,7 @@ export const BLOCKQUOTE_CATEGORIES = [
  */
 export const LIST_CATEGORIES = [
   ...TYPOGRAPHY_FULL,
+  ...FONT_VARIANT_NUMERIC,
   ...LIST_STYLE,
   ...LIST_POSITION,
   ...GAP,

@@ -30,7 +30,9 @@ import type {
   ResponsiveProps,
   WidthProps,
   HeightProps,
-  TextAlignProps
+  TextAlignProps,
+  MinWProps,
+  FontVariantNumericProps
 } from "../props";
 
 /** Section component props */
@@ -63,6 +65,8 @@ export type SectionProps = BaseProps &
   TransparentProps &
   ResponsiveProps &
   WidthProps &
+  MinWProps &
+  FontVariantNumericProps &
   HeightProps &
   TextAlignProps &
   Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {

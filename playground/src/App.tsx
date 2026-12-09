@@ -21,7 +21,7 @@ import {
   Text,
   Title,
 } from '../../src';
-import { ScrollEffectsShowcase } from './ScrollEffectsShowcase';
+import { DataLayoutShowcase } from './DataLayoutShowcase';
 import { AnchorEffectsShowcase } from './AnchorEffectsShowcase';
 import { ColorAndFieldShowcase } from './ColorAndFieldShowcase';
 import { AccordionShowcase } from './AccordionShowcase';
@@ -85,8 +85,8 @@ function App() {
 
           <PageTitle>VaneUI Playground</PageTitle>
           <Text secondary>
-            The light and dark schemes side by side, then the effects built on modern CSS: scroll-driven
-            animations, anchor positioning, seed colours with field states, and the Accordion.
+            The light and dark schemes side by side, the props for data screens (table alignment, tabular
+            digits, minW0, divided), then anchor positioning, seed colours with field states, and the Accordion.
           </Text>
 
           {/* ═══ 1. DARK MODE ════════════════════════════════════════════════ */}
@@ -113,11 +113,11 @@ function App() {
             </Row>
           </Card>
 
-          {/* ═══ 2. SCROLL EFFECTS ══════════════════════════════════════════ */}
+          {/* ═══ 2. DATA LAYOUT ═════════════════════════════════════════════ */}
           <Divider />
-          <SectionTitle>2. Scroll effects</SectionTitle>
+          <SectionTitle>2. Table alignment, tabular digits, minW0 and divided</SectionTitle>
 
-          <ScrollEffectsShowcase />
+          <DataLayoutShowcase />
 
           {/* ═══ 3. ANCHOR EFFECTS ══════════════════════════════════════════ */}
           <Divider />

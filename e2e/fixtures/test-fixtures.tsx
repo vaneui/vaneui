@@ -944,17 +944,17 @@ function LayoutAdditionsFixtures() {
       <Card strongBorder data-testid="card-strong-border">Strong</Card>
       <Card filled border strongBorder data-testid="card-strong-border-filled">Strong filled</Card>
       <Col noGap>
-        <NavLink href="#rail" indicatorStart data-testid="nav-rail">Rail</NavLink>
-        <NavLink href="#rail-active" indicatorStart active data-testid="nav-rail-active">Rail active</NavLink>
-        <NavLink href="#tab" indicatorBottom data-testid="nav-tab">Tab</NavLink>
-        <NavLink href="#tab-active" indicatorBottom active data-testid="nav-tab-active">Tab active</NavLink>
+        <NavLink href="#rail" indicatorStart sharp data-testid="nav-rail">Rail</NavLink>
+        <NavLink href="#rail-active" indicatorStart sharp active data-testid="nav-rail-active">Rail active</NavLink>
+        <NavLink href="#tab" indicatorBottom sharp data-testid="nav-tab">Tab</NavLink>
+        <NavLink href="#tab-active" indicatorBottom sharp active data-testid="nav-tab-active">Tab active</NavLink>
       </Col>
       <div dir="rtl">
-        <NavLink href="#rail-rtl" indicatorStart active data-testid="nav-rail-rtl">Rail RTL</NavLink>
+        <NavLink href="#rail-rtl" indicatorStart sharp active data-testid="nav-rail-rtl">Rail RTL</NavLink>
       </div>
       <Row noGap role="tablist" aria-label="tabs">
-        <NavLink role="tab" aria-selected="true" indicatorBottom wFit data-testid="nav-tab-selected">Selected tab</NavLink>
-        <NavLink role="tab" aria-selected="false" indicatorBottom wFit data-testid="nav-tab-unselected">Tab</NavLink>
+        <NavLink role="tab" aria-selected="true" indicatorBottom sharp wFit data-testid="nav-tab-selected">Selected tab</NavLink>
+        <NavLink role="tab" aria-selected="false" indicatorBottom sharp wFit data-testid="nav-tab-unselected">Tab</NavLink>
       </Row>
       <div style={{ height: 60, overflow: 'auto' }} data-testid="sticky-scroller">
         <Row sticky primary data-testid="row-sticky">Sticky</Row>
@@ -965,8 +965,28 @@ function LayoutAdditionsFixtures() {
       <Col noGap role="listbox" aria-label="options">
         <NavLink role="option" aria-selected="true" data-testid="nav-option-selected">Selected</NavLink>
         <NavLink role="option" aria-selected="false" data-testid="nav-option">Option</NavLink>
-        <NavLink role="option" aria-selected="true" indicatorStart data-testid="nav-option-rail">Selected rail</NavLink>
+        <NavLink role="option" aria-selected="true" indicatorStart sharp data-testid="nav-option-rail">Selected rail</NavLink>
       </Col>
+      {/* Rounded, pill and squircle items: a straight bar inside the item instead of edge shadows */}
+      <Col noGap style={{ width: 200 }}>
+        <NavLink href="#bar" indicatorStart data-testid="nav-bar-start">Bar</NavLink>
+        <NavLink href="#bar-active" indicatorStart active data-testid="nav-bar-start-active">Bar active</NavLink>
+        <NavLink href="#bar-pill" indicatorStart pill active data-testid="nav-bar-start-pill">Pill active</NavLink>
+      </Col>
+      <Col noGap role="listbox" aria-label="squircle options" style={{ width: 200 }}>
+        <NavLink role="option" aria-selected="true" indicatorStart squircle data-testid="nav-bar-start-selected">Selected squircle</NavLink>
+      </Col>
+      <div dir="rtl" style={{ width: 200 }}>
+        <NavLink href="#bar-rtl" indicatorStart active data-testid="nav-bar-start-rtl">Bar RTL</NavLink>
+      </div>
+      <Col glide noGap tag="nav" aria-label="Glide with bars" style={{ width: 200 }} data-testid="nav-bar-glide">
+        <NavLink href="#g-one" indicatorStart ghost data-testid="nav-bar-glide-one">One</NavLink>
+        <NavLink href="#g-two" indicatorStart ghost active data-testid="nav-bar-glide-two">Two</NavLink>
+      </Col>
+      <Row noGap>
+        <NavLink href="#bar-tab" indicatorBottom wFit data-testid="nav-bar-bottom">Tab</NavLink>
+        <NavLink href="#bar-tab-active" indicatorBottom active wFit data-testid="nav-bar-bottom-active">Tab active</NavLink>
+      </Row>
       <Card xs shadow data-testid="card-xs-shadow">xs</Card>
       <Card lg shadowXs data-testid="card-lg-shadow-xs">lg, shadowXs</Card>
       <Card shadowXl data-testid="card-shadow-xl">shadowXl</Card>
@@ -1136,7 +1156,7 @@ function SeedSwatches({ id }: { id: string }) {
       })}
       <Row>
         <Input invalid aria-label="Invalid" data-testid={`${id}-invalid`} />
-        <NavLink href="#seed" active indicatorStart wFit data-testid={`${id}-navlink`}>Active</NavLink>
+        <NavLink href="#seed" active indicatorStart sharp wFit data-testid={`${id}-navlink`}>Active</NavLink>
       </Row>
     </Col>
   );
@@ -1611,9 +1631,9 @@ function AnchorEffectsFixtures() {
           <NavLink href="#help" disabled data-testid="ae-glide-col-help"><StarIcon /> Help</NavLink>
         </Col>
         <Col glide noGap tag="nav" aria-label="Docs" style={{ width: 200 }} data-testid="ae-glide-rail">
-          <NavLink href="#install" indicatorStart ghost secondary data-testid="ae-glide-rail-install">Installation</NavLink>
-          <NavLink href="#concepts" indicatorStart ghost active data-testid="ae-glide-rail-concepts">Core concepts</NavLink>
-          <NavLink href="#theming" indicatorStart ghost secondary data-testid="ae-glide-rail-theming">Theming</NavLink>
+          <NavLink href="#install" indicatorStart ghost sharp secondary data-testid="ae-glide-rail-install">Installation</NavLink>
+          <NavLink href="#concepts" indicatorStart ghost sharp active data-testid="ae-glide-rail-concepts">Core concepts</NavLink>
+          <NavLink href="#theming" indicatorStart ghost sharp secondary data-testid="ae-glide-rail-theming">Theming</NavLink>
         </Col>
         <Col glide noGap tag="nav" aria-label="No current page" style={{ width: 200 }} data-testid="ae-glide-none">
           <NavLink href="#one" data-testid="ae-glide-none-one">One</NavLink>
@@ -2359,6 +2379,76 @@ function ScrollEffectsFixtures() {
       <Menu trigger={<Button data-testid="scroll-fade-menu-trigger">Long menu</Button>}>
         {SCROLL_LINES.map(line => <MenuItem key={line}>{line}</MenuItem>)}
       </Menu>
+    </section>
+  );
+}
+
+/** Table cell alignment, tabular digits, minW0 and divided Row/Col/Stack. */
+const LONG_LINE = 'An unbroken line of text that is far wider than its box';
+
+function NumbersAndDividersFixtures() {
+  return (
+    <section data-testid="numbers-dividers-section">
+      <Table data-testid="va-table-default">
+        <Tbody><Tr><Td>One<br />two</Td><Td data-testid="va-default-cell">x</Td></Tr></Tbody>
+      </Table>
+      <Table alignMiddle data-testid="va-table-middle">
+        <Tbody><Tr><Td>One<br />two<br />three</Td><Td data-testid="va-middle-cell">x</Td></Tr></Tbody>
+      </Table>
+      <Table alignMiddle>
+        <Tbody alignBottom>
+          <Tr><Td>One<br />two</Td><Td data-testid="va-section-cell">x</Td></Tr>
+          <Tr alignTop><Td>One<br />two</Td><Td data-testid="va-row-cell">x</Td><Td alignBaseline data-testid="va-own-cell">x</Td></Tr>
+        </Tbody>
+      </Table>
+      <Table alignBottom>
+        <Tbody><Tr><Td>One<br />two<br />three</Td><Td>
+          <Table><Tbody><Tr><Td>One<br />two</Td><Td data-testid="va-nested-cell">x</Td></Tr></Tbody></Table>
+        </Td></Tr></Tbody>
+      </Table>
+      <Table>
+        <Tbody><Tr><Td>One<br />two</Td><Td className="align-middle" data-testid="va-class-cell">x</Td></Tr></Tbody>
+      </Table>
+
+      <Card tabularNums data-testid="tn-card"><Text data-testid="tn-card-text">1,111.11</Text></Card>
+      <Text tabularNums data-testid="tn-text">1,111.11</Text>
+      <Text data-testid="tn-plain">1,111.11</Text>
+      <Table tabularNums><Tbody><Tr><Td data-testid="tn-table-cell">1,111.11</Td></Tr></Tbody></Table>
+      <Card tabularNums><Text proportionalNums data-testid="tn-proportional">1,111.11</Text></Card>
+
+      <Row noGap style={{ width: 160 }} data-testid="mw-row">
+        <Col data-testid="mw-plain"><Text whitespaceNowrap>{LONG_LINE}</Text></Col>
+      </Row>
+      <Row noGap style={{ width: 160 }}>
+        <Col minW0 data-testid="mw-zero"><Text truncate data-testid="mw-zero-text">{LONG_LINE}</Text></Col>
+      </Row>
+
+      <Col divided data-testid="dv-col">
+        <Text data-testid="dv-col-first">First</Text>
+        <Text data-testid="dv-col-second">Second</Text>
+      </Col>
+      <Stack divided data-testid="dv-stack">
+        <Text>First</Text>
+        <Text data-testid="dv-stack-second">Second</Text>
+      </Stack>
+      <Row divided data-testid="dv-row">
+        <Text data-testid="dv-row-first">First</Text>
+        <Text data-testid="dv-row-second">Second</Text>
+      </Row>
+      <Row divided mobileStack data-testid="dv-row-stack">
+        <Text>First</Text>
+        <Text data-testid="dv-row-stack-second">Second</Text>
+      </Row>
+      <Col divided>
+        <Card data-testid="dv-card-first">First</Card>
+        <Card data-testid="dv-card-second">Second</Card>
+      </Col>
+      <Card filled secondary>
+        <Col divided data-testid="dv-col-on-fill">
+          <Text>First</Text>
+          <Text data-testid="dv-col-on-fill-second">Second</Text>
+        </Col>
+      </Card>
     </section>
   );
 }
@@ -3673,13 +3763,13 @@ export function TestHarness() {
           {/* Direction-driven variables (NavLink indicator, Switch thumb travel) follow each
               element's own direction: a dir="ltr" region inside an RTL page stays LTR. */}
           <div data-testid="rtl-direction-vars">
-            <NavLink href="#ltr-rail" indicatorStart active data-testid="dir-ltr-nav">LTR rail</NavLink>
+            <NavLink href="#ltr-rail" indicatorStart sharp active data-testid="dir-ltr-nav">LTR rail</NavLink>
             <Switch defaultChecked aria-label="LTR switch" data-testid="dir-ltr-switch" />
             <div dir="rtl">
-              <NavLink href="#rtl-rail" indicatorStart active data-testid="dir-rtl-nav">RTL rail</NavLink>
+              <NavLink href="#rtl-rail" indicatorStart sharp active data-testid="dir-rtl-nav">RTL rail</NavLink>
               <Switch defaultChecked aria-label="RTL switch" data-testid="dir-rtl-switch" />
               <div dir="ltr">
-                <NavLink href="#island-rail" indicatorStart active data-testid="dir-island-nav">LTR island rail</NavLink>
+                <NavLink href="#island-rail" indicatorStart sharp active data-testid="dir-island-nav">LTR island rail</NavLink>
                 <Switch defaultChecked aria-label="LTR island switch" data-testid="dir-island-switch" />
               </div>
             </div>
@@ -3887,6 +3977,7 @@ export function TestHarness() {
         <TextRunFixtures />
 
         <ScrollEffectsFixtures />
+        <NumbersAndDividersFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />
 

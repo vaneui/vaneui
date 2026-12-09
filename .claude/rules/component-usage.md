@@ -550,6 +550,63 @@ links out of the `title`: the whole row is the toggle.
 fill (a filled Table, or a filled Card around a Table) the rows take the fill's hover and pressed
 colors instead of a tint, so they show on any appearance.
 
+Cells sit at the top of their row by default. `alignMiddle` (or `alignBottom`, `alignBaseline`,
+`alignTop`) on the Table moves every cell; a `Thead`, `Tbody`, `Tfoot`, `Tr` or cell with its own
+value wins, and a table nested in a cell starts at the top again. `tabularNums` gives every digit
+the same width, so the amounts in a column line up; it is inherited, so setting it on the Table
+reaches every cell and the text inside them.
+
+```tsx
+<Table alignMiddle tabularNums>
+  <Thead><Tr><Th>Customer</Th><Th textRight>Amount</Th></Tr></Thead>
+  <Tbody>
+    <Tr>
+      <Td><Row sm><Avatar sm name="Halcyon Labs" />Halcyon Labs</Row></Td>
+      <Td textRight>$12,480.00</Td>
+    </Tr>
+  </Tbody>
+</Table>
+```
+
+### Numbers, narrow boxes and dividers
+
+`tabularNums` also works on the typography components, `Badge`, `Card` and the layout boxes:
+use it for numbers in columns, KPI figures and counters that update in place. `proportionalNums`
+undoes it below an ancestor that set it.
+
+A flex item does not shrink below its content's width, so a `Col` holding a long name or email in
+a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Grids, `Section` and
+`Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis:
+
+```tsx
+<Row>
+  <Avatar name="Maya Okafor" />
+  <Col noGap minW0>
+    <Text truncate>Maya Okafor</Text>
+    <Text sm secondary truncate>maya.okafor@example.com</Text>
+  </Col>
+</Row>
+```
+
+`divided` on `Row`, `Col` and `Stack` draws a 1px line in the divider color between the
+children, in place of the gap (the Grids draw lines around every cell). The children bring their
+own padding. A row that stacks (`mobileStack`, `tabletStack`, `desktopStack`) turns its lines
+horizontal below that width (in your own Tailwind build this needs the `@vaneui/ui/tokens` import,
+like the stack props themselves). The line goes on every child after the first in the markup, so a
+hidden first child (`mobileHide`) leaves a line at the top, and a wrapping row or Stack draws one at
+the start of each new line; give a Stack `flexNoWrap` when its items may wrap.
+
+```tsx
+<Col divided>
+  {plans.map(plan => (
+    <Row key={plan.name} sm paddingY justifyBetween>
+      <Text>{plan.name}</Text>
+      <Text secondary>{plan.value}</Text>
+    </Row>
+  ))}
+</Col>
+```
+
 ### Scroll effects
 
 These props run CSS scroll-driven animations (Chrome 115, Safari 26, Firefox 159), with no
@@ -642,12 +699,19 @@ NavLink is `wFull` so sidebar items fill the column. In a horizontal nav or tab 
 </Row>
 ```
 
-To mark the current item with a line instead of only a tint, add `indicatorStart` (a rail on the start edge that turns into a 2px accent mark when `active` or `aria-selected="true"`) or `indicatorBottom` (an accent bar under the active tab). Both are inset shadows, so the text does not move:
+To mark the current item with a line instead of only a tint, add `indicatorStart` or `indicatorBottom`. The mark shows when `active` or `aria-selected="true"`, in the accent mark color, and the text does not move. Its shape follows the item's shape:
+
+- On a rounded, pill or squircle item (the default is `rounded`) the mark is a straight bar inside the item: `indicatorStart` draws a 3px bar half the item's height, 4px in from the start edge; `indicatorBottom` a 2px bar under the label, 2px above the bottom edge. Inactive items show nothing.
+- On a `sharp` item the line sits on the edge: `indicatorStart` is a 1px rail in the divider color along the start edge that turns into a 2px accent mark, `indicatorBottom` a 2px accent bar on the bottom edge. Use it for a docs sidebar rail or a tab bar on a border.
 
 ```tsx
 <Col noGap>
-  <NavLink href="/install" indicatorStart ghost secondary>Installation</NavLink>
-  <NavLink href="/concepts" indicatorStart ghost active>Core concepts</NavLink>
+  <NavLink href="/billing" indicatorStart>Billing</NavLink>
+  <NavLink href="/team" indicatorStart active>Team</NavLink>
+</Col>
+<Col noGap>
+  <NavLink href="/install" indicatorStart ghost sharp secondary>Installation</NavLink>
+  <NavLink href="/concepts" indicatorStart ghost sharp active>Core concepts</NavLink>
 </Col>
 <Row noGap borderB>
   <NavLink href="/docs" indicatorBottom ghost sharp active wFit>Docs</NavLink>

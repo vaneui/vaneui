@@ -27,6 +27,8 @@ import type {
   MarginProps,
   WidthProps,
   HeightProps,
+  MinWProps,
+  FontVariantNumericProps
 } from '../props';
 
 /**
@@ -69,6 +71,8 @@ export type GridProps = BaseProps &
   PaddingProps &
   MarginProps &
   WidthProps &
+  MinWProps &
+  FontVariantNumericProps &
   HeightProps &
   Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {
   /** Custom HTML tag or React component to render as */

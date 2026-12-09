@@ -1,6 +1,7 @@
 import type { BaseComponentTheme, DefaultSizedLayoutClassMappers } from "../theme/common";
 import type { GapClassMapper, PxClassMapper, PyClassMapper, MarginClassMapper } from "../theme/size";
-import type { WrapClassMapper, DirectionClassMapper, RadiusClassMapper, BorderClassMapper, FlexClassMapper, ShrinkClassMapper, PointerEventsClassMapper, WhitespaceClassMapper, DividedClassMapper } from "../theme/layout";
+import type { WrapClassMapper, DirectionClassMapper, RadiusClassMapper, BorderClassMapper, FlexClassMapper, ShrinkClassMapper, PointerEventsClassMapper, WhitespaceClassMapper, DividedClassMapper, MinWClassMapper } from "../theme/layout";
+import type { FontVariantNumericClassMapper } from "../theme/typography";
 import type { SimpleConsumerClassMapper, StrongBorderClassMapper } from "../theme/appearance";
 
 export interface GridTheme extends BaseComponentTheme {
@@ -26,5 +27,7 @@ export interface GridTheme extends BaseComponentTheme {
     pointerEvents: PointerEventsClassMapper;
     whitespace: WhitespaceClassMapper;
     divided: DividedClassMapper;
+    minW: MinWClassMapper;
+    fontVariantNumeric: FontVariantNumericClassMapper;
   };
 }

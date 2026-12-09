@@ -112,6 +112,23 @@ If a Tailwind class has a prop equivalent, **use the prop**. Never put these cla
 | `wAuto` | `w-auto` |
 | `wScreen` | `w-screen max-w-none` |
 
+## Min Width
+
+| Prop | Tailwind Class |
+|------|---------------|
+| `minW0` | `min-w-0` |
+
+## Table Cell Alignment
+
+| Prop | Tailwind Class |
+|------|---------------|
+| `alignTop` | `align-top` (the default; sets `--vane-cell-align`, which the cells read) |
+| `alignMiddle` | `align-middle` |
+| `alignBottom` | `align-bottom` |
+| `alignBaseline` | `align-baseline` |
+
+On a Table, section or row the value reaches every cell inside it.
+
 ## Height
 
 | Prop | Tailwind Class |
@@ -244,6 +261,13 @@ If a Tailwind class has a prop equivalent, **use the prop**. Never put these cla
 | `lineClamp4` | `line-clamp-4` |
 | `lineClamp5` | `line-clamp-5` |
 | `noTruncate` | `line-clamp-none` |
+
+## Digits (font-variant-numeric, inherited)
+
+| Prop | Tailwind Class |
+|------|---------------|
+| `tabularNums` | `tabular-nums` |
+| `proportionalNums` | `proportional-nums` |
 
 ## Letter Spacing
 

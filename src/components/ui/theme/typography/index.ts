@@ -6,3 +6,4 @@ export { TextAlignClassMapper } from './textAlignClassMapper';
 export { TextDecorationClassMapper } from './textDecorationClassMapper';
 export { TextTransformClassMapper } from './textTransformClassMapper';
 export { TruncateClassMapper } from './truncateClassMapper';
+export { FontVariantNumericClassMapper } from './fontVariantNumericClassMapper';

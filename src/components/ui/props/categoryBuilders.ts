@@ -64,6 +64,12 @@ export const SCROLL_SHADOW = ['scrollShadow'] as const;
 export const SCROLL_FADE = ['scrollFade'] as const;
 export const GLIDE = ['glide'] as const;
 export const MULTIPLE = ['multiple'] as const;
+// Table cells: vertical-align, set once on the table, a section or a row
+export const VERTICAL_ALIGN = ['verticalAlign'] as const;
+// Digit spacing (inherited): tabular or proportional figures
+export const FONT_VARIANT_NUMERIC = ['fontVariantNumeric'] as const;
+// Flex/grid item min-width: 0, so the box can shrink below its content
+export const MIN_W = ['minW'] as const;
 
 export const LAYOUT_FULL = [...LAYOUT_CORE, ...LAYOUT_FLEX] as const;
 export const VISUAL_FULL = [...VISUAL_CORE, ...BORDER, ...VISUAL_DECORATION, ...SHAPE] as const;
@@ -90,7 +96,7 @@ export const UI_ELEMENT_CATEGORIES = [
   ...INHERIT_SIZE,
 ] as const;
 
-export const BADGE_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...DOT] as const;
+export const BADGE_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...DOT, ...FONT_VARIANT_NUMERIC] as const;
 export const CHIP_CATEGORIES = UI_ELEMENT_CATEGORIES;
 export const CODE_CATEGORIES = UI_ELEMENT_CATEGORIES;
 export const MARK_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...SCROLL_HIGHLIGHT] as const;
@@ -118,6 +124,8 @@ const LAYOUT_BOX_CATEGORIES = [
   ...COMMON_MODIFIERS,
   ...POINTER_EVENTS,
   ...WHITESPACE,
+  ...MIN_W,
+  ...FONT_VARIANT_NUMERIC,
 ] as const;
 
 export const GRID_CATEGORIES = [...LAYOUT_BOX_CATEGORIES, ...DIVIDED] as const;
@@ -151,12 +159,15 @@ export const RESPONSIVE_LAYOUT_CATEGORIES = [
   ...ASPECT,
   ...SCROLL_SHADOW,
   ...SCROLL_FADE,
+  ...MIN_W,
+  ...FONT_VARIANT_NUMERIC,
   'focusVisible',
 ] as const;
 
-export const STACK_CATEGORIES = RESPONSIVE_LAYOUT_CATEGORIES;
-// Row adds `glide`: one pill slides between its NavLinks. Col mirrors this in COL_CATEGORIES.
-export const ROW_CATEGORIES = [...RESPONSIVE_LAYOUT_CATEGORIES, ...GLIDE] as const;
+// Stack and Row add `divided`: 1px lines between the children instead of the gap.
+export const STACK_CATEGORIES = [...RESPONSIVE_LAYOUT_CATEGORIES, ...DIVIDED] as const;
+// Row adds `glide`: one pill slides between its NavLinks. Col mirrors both in COL_CATEGORIES.
+export const ROW_CATEGORIES = [...RESPONSIVE_LAYOUT_CATEGORIES, ...GLIDE, ...DIVIDED] as const;
 
 /** @deprecated Use UI_ELEMENT_CATEGORIES */
 export const INTERACTIVE_CATEGORIES = UI_ELEMENT_CATEGORIES;

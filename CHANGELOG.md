@@ -10,6 +10,49 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Added
+
+- Table cell alignment: `alignTop`, `alignMiddle`, `alignBottom` and `alignBaseline` on `Table`,
+  `Thead`, `Tbody`, `Tfoot`, `Tr`, `Th` and `Td`. Set it once on the Table and every cell follows;
+  a section, a row or a cell with its own value wins, and a table nested in a cell starts at the
+  top again. Cells still sit at the top by default. Before, the cells carried a fixed `align-top`
+  class and a table of avatars or badges needed `className="align-middle"` on every cell.
+- `tabularNums` gives every digit the same width, so amounts in a column and live counters line
+  up and do not shift; `proportionalNums` undoes it. It is on `Text`, `Title`, `SectionTitle`,
+  `PageTitle`, `Link`, `List`, `ListItem`, `Blockquote`, `Badge`, `Table`, `Th`, `Td`, `Card`,
+  `Row`, `Col`, `Stack`, `Grid2` to `Grid6`, `Section` and `Container`, and the setting is
+  inherited, so `<Table tabularNums>` or `<Card tabularNums>` reaches the text inside. Before, the
+  `tabular-nums` class did nothing with the prebuilt `@vaneui/ui/css`, which did not contain it.
+- `minW0` on `Row`, `Col`, `Stack`, `Card`, `Grid2` to `Grid6`, `Section` and `Container`: the box
+  can shrink below its content's width (`min-width: 0`), so a long line inside it truncates or
+  wraps instead of pushing its parent wider.
+- `divided` on `Row`, `Col` and `Stack`: a 1px line in the divider color between each pair of
+  children, in place of the gap (a divided Grid also draws lines around its cells). A column
+  draws it above each child after the first, a row on the inline start; a row that stacks
+  (`mobileStack`, `tabletStack`, `desktopStack`) turns its lines horizontal below that width. The
+  children bring their own padding.
+
+### Changed
+
+- `Th` and `Td` no longer carry the `align-top` class: the stylesheet aligns the cells, through
+  the variable the new alignment props set. Cells still sit at the top, and an `align-*` class
+  given to a cell still wins. An `extraClasses` or `className` rule that expected `align-top` in
+  the cell's class list no longer finds it.
+
+### Fixed
+
+- `truncate` on a fit-width component (`Text`, `Title`, `Badge` and the other typography) now cuts
+  a long line at the edge of its parent. With `white-space: nowrap` the component's fit-content
+  width was the whole line, so it overflowed its parent and never showed the ellipsis; `truncate`
+  now adds `max-width: 100%`.
+- `NavLink` `indicatorStart` and `indicatorBottom` on a rounded, pill or squircle item (`rounded` is
+  the default) draw a straight bar inside the item: a 3px accent bar half the item's height, 4px in
+  from the start edge, or a 2px bar under the label. Before, both were inset shadows, which follow
+  the corner radius, so the active mark bent into a crescent, the bottom bar curved up at its ends
+  and the grey start rail bent into a bracket on every item. Inactive rounded items now draw no
+  rail. A `sharp` item keeps the edge rail and bottom bar as before, so a docs sidebar rail or a
+  tab bar on a border takes `sharp`.
+
 ## 1.8.6
 
 `2026-12-06`

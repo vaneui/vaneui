@@ -268,10 +268,10 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "divided": {
     "name": "Divided",
-    "description": "Divided grid prop: 1px lines between cells instead of a gap",
+    "description": "Divided prop: 1px lines between the children instead of a gap (Grid, Row, Col, Stack)",
     "props": {
       "divided": {
-        "description": "Draw 1px divider-colored lines between and around cells (replaces the gap)"
+        "description": "Draw 1px divider-colored lines between the children instead of the gap (a Grid also draws them around its cells)"
       }
     }
   },
@@ -356,6 +356,18 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       },
       "notItalic": {
         "description": "Not italic (normal) font style"
+      }
+    }
+  },
+  "fontVariantNumeric": {
+    "name": "Font Variant Numeric",
+    "description": "Digit spacing (font-variant-numeric). Inherited: set it on a Table, a Card\nor a layout box and the text inside follows.",
+    "props": {
+      "tabularNums": {
+        "description": "Give every digit the same width, so numbers in a column or a live counter line up and do not shift"
+      },
+      "proportionalNums": {
+        "description": "Use the font's own digit widths (undoes tabularNums set on an ancestor)"
       }
     }
   },
@@ -692,6 +704,15 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "props": {
       "clampHeight": {
         "description": "Cap the whole box, padding included, at a size-dependent height (uses --max-height CSS variable). A Popup's content scrolls past that height even without it; a Menu, which otherwise grows to the room beside its trigger, is capped only with it"
+      }
+    }
+  },
+  "minW": {
+    "name": "Min W",
+    "description": "Minimum width of a flex or grid item.",
+    "props": {
+      "minW0": {
+        "description": "Let the box shrink below its content's width (min-width: 0), so long text inside it can truncate or wrap instead of overflowing its parent"
       }
     }
   },
@@ -1232,6 +1253,24 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       },
       "ghost": {
         "description": "Ghost variant - transparent background, no border, appearance-colored text, tinted hover background"
+      }
+    }
+  },
+  "verticalAlign": {
+    "name": "Vertical Align",
+    "description": "Vertical alignment of table cell content. Set it once on a Table, a section\n(Thead, Tbody, Tfoot) or a row and every cell inside follows; a cell's own\nprop wins.",
+    "props": {
+      "alignTop": {
+        "description": "Align cell content to the top of the row (the default)"
+      },
+      "alignMiddle": {
+        "description": "Center cell content vertically in the row"
+      },
+      "alignBottom": {
+        "description": "Align cell content to the bottom of the row"
+      },
+      "alignBaseline": {
+        "description": "Align the first text line of the cells in a row on one baseline"
       }
     }
   },

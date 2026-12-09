@@ -1,6 +1,7 @@
 import { defaultSizedLayoutClassMappers, layoutClassMappers, bgAppearance, textAppearance, borderAppearance } from "../theme/common";
 import type { GridTheme } from "./GridTheme";
-import { WrapClassMapper, DirectionClassMapper, RadiusClassMapper, BorderClassMapper, FlexClassMapper, ShrinkClassMapper, PointerEventsClassMapper, WhitespaceClassMapper, DividedClassMapper } from "../theme/layout";
+import { WrapClassMapper, DirectionClassMapper, RadiusClassMapper, BorderClassMapper, FlexClassMapper, ShrinkClassMapper, PointerEventsClassMapper, WhitespaceClassMapper, DividedClassMapper, MinWClassMapper } from "../theme/layout";
+import { FontVariantNumericClassMapper } from "../theme/typography";
 import { StrongBorderClassMapper } from "../theme/appearance";
 import type { DeepPartial } from "../../utils/deepPartial";
 
@@ -24,5 +25,7 @@ export const gridSubThemes: DeepPartial<GridTheme> = {
     pointerEvents: new PointerEventsClassMapper(),
     whitespace: new WhitespaceClassMapper(),
     divided: new DividedClassMapper(),
+    minW: new MinWClassMapper(),
+    fontVariantNumeric: new FontVariantNumericClassMapper(),
   },
 };

@@ -1,0 +1,108 @@
+import {
+  Avatar,
+  Badge,
+  Card,
+  Col,
+  Grid2,
+  Row,
+  Table,
+  Tbody,
+  Td,
+  Text,
+  Th,
+  Thead,
+  Title,
+  Tr,
+} from '../../src';
+
+const INVOICES = [
+  { customer: 'Halcyon Labs', plan: 'Enterprise', amount: '$12,480.00', status: 'Paid' },
+  { customer: 'Northwind', plan: 'Business', amount: '$1,111.10', status: 'Paid' },
+  { customer: 'Bluefin Analytics', plan: 'Pro', amount: '$980.75', status: 'Due' },
+];
+
+const PLANS = [
+  { name: 'Enterprise', value: '$59,070', share: '46%' },
+  { name: 'Business', value: '$39,810', share: '31%' },
+  { name: 'Pro', value: '$21,830', share: '17%' },
+  { name: 'Starter', value: '$7,720', share: '6%' },
+];
+
+/* Table cell alignment, tabular digits, minW0 and divided Row/Col/Stack: the props a data screen
+   needed classes for. */
+export function DataLayoutShowcase() {
+  return (
+    <Col itemsStretch className="w-full">
+      <Card>
+        <Title>Table: alignMiddle and tabularNums, set once</Title>
+        <Text sm secondary>
+          The cells follow the Table: an avatar row stays centered, and the amounts line up digit by digit.
+        </Text>
+        <Table alignMiddle tabularNums wFull>
+          <Thead>
+            <Tr><Th>Customer</Th><Th>Plan</Th><Th textRight>Amount</Th><Th>Status</Th></Tr>
+          </Thead>
+          <Tbody>
+            {INVOICES.map(row => (
+              <Tr key={row.customer}>
+                <Td>
+                  <Row sm>
+                    <Avatar sm name={row.customer} />
+                    {row.customer}
+                  </Row>
+                </Td>
+                <Td>{row.plan}</Td>
+                <Td textRight>{row.amount}</Td>
+                <Td><Badge success={row.status === 'Paid'} warning={row.status === 'Due'}>{row.status}</Badge></Td>
+              </Tr>
+            ))}
+          </Tbody>
+        </Table>
+      </Card>
+
+      <Grid2>
+        <Card>
+          <Title>Col divided</Title>
+          <Text sm secondary>A line between the rows instead of the gap; each row brings its own padding.</Text>
+          <Col divided tabularNums>
+            {PLANS.map(plan => (
+              <Row key={plan.name} sm justifyBetween paddingY>
+                <Text>{plan.name}</Text>
+                <Text secondary>{plan.value} · {plan.share}</Text>
+              </Row>
+            ))}
+          </Col>
+        </Card>
+
+        <Card>
+          <Title>minW0 and truncate</Title>
+          <Text sm secondary>
+            The Col in the narrow row shrinks with minW0, so the email truncates instead of pushing the row wider.
+          </Text>
+          <Card sm style={{ width: 240 }}>
+            <Row>
+              <Avatar name="Maya Okafor" />
+              <Col noGap minW0>
+                <Text truncate>Maya Okafor</Text>
+                <Text sm secondary truncate>maya.okafor@halcyon-labs.example</Text>
+              </Col>
+            </Row>
+          </Card>
+        </Card>
+      </Grid2>
+
+      <Card>
+        <Title>Row divided, stacked on mobile</Title>
+        <Text sm secondary>Vertical lines between the figures; below 768px the row stacks and the lines turn horizontal.</Text>
+        <Row divided mobileStack itemsStretch tabularNums>
+          {[['MRR', '$128,430'], ['Customers', '1,284'], ['NRR', '112%'], ['Churn', '1.9%']].map(([label, value]) => (
+            <Col key={label} flex1 padding noGap>
+              <Text sm secondary>{label}</Text>
+              <Title>{value}</Title>
+            </Col>
+          ))}
+        </Row>
+      </Card>
+    </Col>
+  );
+}

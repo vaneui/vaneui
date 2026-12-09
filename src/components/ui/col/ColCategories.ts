@@ -16,11 +16,15 @@ import {
   SCROLL_SHADOW,
   SCROLL_FADE,
   GLIDE,
+  DIVIDED,
+  MIN_W,
+  FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
 
 /** Categories for column layout components. Adds `focusVisible` so Col can
  * render a keyboard focus ring when href turns the tag into <a>, and `glide`
- * for a pill that slides between its NavLinks. */
+ * for a pill that slides between its NavLinks, and `divided` for lines between
+ * its children. */
 export const COL_CATEGORIES = [
   ...LAYOUT_FULL,
   ...PADDING,
@@ -39,5 +43,8 @@ export const COL_CATEGORIES = [
   ...SCROLL_SHADOW,
   ...SCROLL_FADE,
   ...GLIDE,
+  ...DIVIDED,
+  ...MIN_W,
+  ...FONT_VARIANT_NUMERIC,
   'focusVisible',
 ] as const;

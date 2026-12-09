@@ -3,6 +3,7 @@ import type { TheadProps } from "./TheadProps";
 import type { TheadTheme } from "./TheadTheme";
 import { THEAD_CATEGORIES } from "./TheadCategories";
 import { theadDefaults } from "./theadDefaults";
+import { VerticalAlignClassMapper } from "../theme/layout";
 
 export const defaultTheadTheme = new ComponentTheme<TheadProps, TheadTheme>(
   "thead",
@@ -12,7 +13,10 @@ export const defaultTheadTheme = new ComponentTheme<TheadProps, TheadTheme>(
       background: bgAppearance,
       text: textAppearance,
     },
-    layout: defaultLayoutClassMappers,
+    layout: {
+      ...defaultLayoutClassMappers,
+      verticalAlign: new VerticalAlignClassMapper(),
+    },
   },
   theadDefaults,
   THEAD_CATEGORIES,

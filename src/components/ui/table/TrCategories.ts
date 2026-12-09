@@ -1,4 +1,4 @@
-import { VISUAL_CORE, VARIANT, COMMON_MODIFIERS } from "../props/categoryBuilders";
+import { VISUAL_CORE, VARIANT, COMMON_MODIFIERS, VERTICAL_ALIGN } from "../props/categoryBuilders";
 
 /** Categories for the Tr (`<tr>`) row wrapper. */
 export const TR_CATEGORIES = [
@@ -7,4 +7,5 @@ export const TR_CATEGORIES = [
   ...VARIANT,
   'hide', 'show', 'skeleton',
   ...COMMON_MODIFIERS,
+  ...VERTICAL_ALIGN,
 ] as const;

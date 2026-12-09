@@ -4,7 +4,7 @@ import type { StackTheme } from "./StackTheme";
 import { STACK_CATEGORIES } from "../props/categoryBuilders";
 import { stackDefaults } from "./stackDefaults";
 import { BreakpointClassMapper } from "../theme/size";
-import { FocusVisibleClassMapper } from "../theme/layout";
+import { FlexDividedClassMapper, FocusVisibleClassMapper } from "../theme/layout";
 import { TextAlignClassMapper } from "../theme/typography";
 
 export const defaultStackTheme = new ComponentTheme<StackProps, StackTheme>(
@@ -19,6 +19,7 @@ export const defaultStackTheme = new ComponentTheme<StackProps, StackTheme>(
     layout: {
       ...layoutClassMappers.layout,
       focusVisible: new FocusVisibleClassMapper(),
+      divided: new FlexDividedClassMapper(),
     },
     typography: {
       textAlign: new TextAlignClassMapper(),

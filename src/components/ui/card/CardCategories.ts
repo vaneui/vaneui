@@ -16,6 +16,8 @@ import {
   ASPECT,
   SCROLL_SHADOW,
   SCROLL_FADE,
+  MIN_W,
+  FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
 
 /** Categories for card components with layout support and text alignment.
@@ -39,5 +41,7 @@ export const CARD_CATEGORIES = [
   ...ASPECT,
   ...SCROLL_SHADOW,
   ...SCROLL_FADE,
+  ...MIN_W,
+  ...FONT_VARIANT_NUMERIC,
   'focusVisible',
 ] as const;

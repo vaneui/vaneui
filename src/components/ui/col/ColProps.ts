@@ -34,7 +34,10 @@ import type {
   PaddingProps,
   MarginProps,
   WidthProps,
-  HeightProps
+  HeightProps,
+  MinWProps,
+  FontVariantNumericProps,
+  DividedProps
 } from '../props';
 
 /** Col component props */
@@ -72,6 +75,9 @@ export type ColProps = BaseProps &
   PaddingProps &
   MarginProps &
   WidthProps &
+  MinWProps &
+  FontVariantNumericProps &
+  DividedProps &
   HeightProps &
   Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> &
   Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {
