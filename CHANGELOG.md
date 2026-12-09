@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.9.0
+
+`2026-12-09`
+
 ### Added
 
 - Table cell alignment: `alignTop`, `alignMiddle`, `alignBottom` and `alignBaseline` on `Table`,
