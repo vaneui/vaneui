@@ -972,6 +972,8 @@ function LayoutAdditionsFixtures() {
         <NavLink href="#bar" indicatorStart data-testid="nav-bar-start">Bar</NavLink>
         <NavLink href="#bar-active" indicatorStart active data-testid="nav-bar-start-active">Bar active</NavLink>
         <NavLink href="#bar-pill" indicatorStart pill active data-testid="nav-bar-start-pill">Pill active</NavLink>
+      </Col>
+      <Col noGap role="listbox" aria-label="squircle options" style={{ width: 200 }}>
         <NavLink role="option" aria-selected="true" indicatorStart squircle data-testid="nav-bar-start-selected">Selected squircle</NavLink>
       </Col>
       <div dir="rtl" style={{ width: 200 }}>
