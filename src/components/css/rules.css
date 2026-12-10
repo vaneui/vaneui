@@ -18,6 +18,43 @@
         background-color: transparent;
     }
 
+    /* Safari 26 (WebKit) drops the initial values of registered custom properties on an element that
+       has position-try-fallbacks, which every anchored Popup sets (Popup.tsx). Tailwind's utilities
+       read theirs (the border style, the shadow and ring layers, the transforms), so an open Menu,
+       Tooltip or Popup lost its border and shadow there. The popup declares them; a utility on it
+       still sets its own, from the utilities layer. */
+    .vane-popup {
+        --tw-border-style: solid;
+        --tw-outline-style: solid;
+        --tw-shadow: 0 0 #0000;
+        --tw-shadow-alpha: 100%;
+        --tw-inset-shadow: 0 0 #0000;
+        --tw-inset-shadow-alpha: 100%;
+        --tw-ring-shadow: 0 0 #0000;
+        --tw-inset-ring-shadow: 0 0 #0000;
+        --tw-ring-offset-width: 0px;
+        --tw-ring-offset-color: #fff;
+        --tw-ring-offset-shadow: 0 0 #0000;
+        --tw-drop-shadow-alpha: 100%;
+        --tw-translate-x: 0;
+        --tw-translate-y: 0;
+        --tw-translate-z: 0;
+        --tw-scale-x: 1;
+        --tw-scale-y: 1;
+        --tw-scale-z: 1;
+        --tw-rotate-x: rotateX(0);
+        --tw-rotate-y: rotateY(0);
+        --tw-rotate-z: rotateZ(0);
+        --tw-skew-x: skewX(0);
+        --tw-skew-y: skewY(0);
+        --tw-gradient-from: #0000;
+        --tw-gradient-via: #0000;
+        --tw-gradient-to: #0000;
+        --tw-gradient-from-position: 0%;
+        --tw-gradient-via-position: 50%;
+        --tw-gradient-to-position: 100%;
+    }
+
     [data-size] {
         /* Non-breakpoint computed variables */
         --pl: calc(var(--py-unit) * var(--spacing));

@@ -126,6 +126,17 @@ test.describe('Menu padding scales with size', () => {
     });
   }
 
+  // Safari 26 dropped Tailwind's registered defaults (the border style, the shadow layers) on an
+  // element with position-try-fallbacks, which every anchored dropdown has: the open Menu had no
+  // border and no shadow there.
+  test('an open dropdown draws its border and shadow', async ({ page }) => {
+    const frame = page.locator('[data-testid="menu-frame-md"]');
+    expect(await getStyle(frame, 'position-try-fallbacks')).not.toBe('none');
+    expect(await getStyle(frame, 'border-top-style')).toBe('solid');
+    expect(await getStyle(frame, 'border-top-width')).toBe('1px');
+    expect(await getStyle(frame, 'box-shadow')).not.toBe('none');
+  });
+
   test('popup frame padding is strictly increasing xs→xl', async ({ page }) => {
     const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
     const values: number[] = [];
@@ -152,54 +163,5 @@ test.describe('Menu padding scales with size', () => {
       expect(pys[i]).toBeGreaterThan(pys[i - 1]);
       expect(pxs[i]).toBeGreaterThan(pxs[i - 1]);
     }
-  });
-});
-
-
-test.describe('zzprobe', () => {
-  test.use({ sections: ['menu-section'] });
-  test('probe menu dropdown border', async ({ page, testPage }) => {
-    await page.goto(testPage);
-    await page.waitForSelector('[data-testid="menu-frame-md"]');
-    const out = await page.evaluate(() => {
-      const f = document.querySelector('[data-testid="menu-frame-md"]') as HTMLElement;
-      const tw = (el: Element) => getComputedStyle(el).getPropertyValue('--tw-border-style') + '|' + getComputedStyle(el).borderTopStyle;
-      const res: Record<string, unknown> = {};
-      res.attrs = Array.from(f.attributes).map(a => a.name + '=' + a.value.slice(0, 40));
-      res.inline = f.getAttribute('style');
-      const c = getComputedStyle(f);
-      res.transition = c.transitionProperty + ' / ' + c.transitionDuration + ' / ' + c.transitionBehavior;
-      res.frame = tw(f);
-      // a clone with every attribute, opened the same way
-      const mk = (skip: string | null) => {
-        const d = document.createElement('div');
-        for (const a of Array.from(f.attributes)) if (a.name !== skip && a.name !== 'data-testid' && a.name !== 'id') d.setAttribute(a.name, a.value);
-        document.body.appendChild(d);
-        try { if (d.hasAttribute('popover')) d.showPopover(); } catch { /* ignore */ }
-        const v = tw(d);
-        d.remove();
-        return v;
-      };
-      res.fullClone = mk(null);
-      const per: Record<string, string> = {};
-      for (const a of Array.from(f.attributes)) per[a.name] = mk(a.name);
-      res.withoutEach = per;
-      // the real element: reset style and re-read
-      const old = f.getAttribute('style');
-      f.removeAttribute('style');
-      res.frameWithoutInline = tw(f);
-      if (old !== null) f.setAttribute('style', old);
-      const ptf = f.style.getPropertyValue('position-try-fallbacks');
-      f.style.setProperty('position-try-fallbacks', 'none'); res.frameNoTry = tw(f);
-      f.style.setProperty('position-try-fallbacks', ptf);
-      f.style.setProperty('position-area', 'none'); res.frameNoArea = tw(f);
-      f.style.removeProperty('position-area'); res.frameNoAreaNoTry = (f.style.setProperty('position-try-fallbacks', 'none'), tw(f));
-      f.setAttribute('style', old ?? '');
-      res.frameRestored = tw(f);
-      f.hidePopover?.(); res.frameHidden = tw(f); try { f.showPopover(); } catch { /* ignore */ }
-      res.frameReopened = tw(f);
-      return res;
-    });
-    expect(JSON.stringify(out, null, 1)).toBe('');
   });
 });
