@@ -57,6 +57,28 @@ async function collectPalette(page: Page, id: string) {
   }, [id, APPEARANCES] as const);
 }
 
+/** The entries of two palettes whose colours differ. Numbers in a colour may differ by 1e-5:
+ *  Chromium builds round the last digit of a computed oklab() value differently. */
+function paletteDiff(actual: Record<string, unknown>, expected: Record<string, unknown>, path = ''): string[] {
+  const out: string[] = [];
+  for (const key of new Set([...Object.keys(actual), ...Object.keys(expected)])) {
+    const a = actual[key], e = expected[key], at = path ? `${path}.${key}` : key;
+    if (a && e && typeof a === 'object' && typeof e === 'object') {
+      out.push(...paletteDiff(a as Record<string, unknown>, e as Record<string, unknown>, at));
+    } else if (!sameColor(String(a), String(e))) {
+      out.push(`${at}: ${String(a)} (expected ${String(e)})`);
+    }
+  }
+  return out;
+}
+
+function sameColor(a: string, b: string): boolean {
+  const num = /-?\d*\.?\d+(?:e-?\d+)?/gi;
+  if (a.replace(num, '#') !== b.replace(num, '#')) return false;
+  const an = a.match(num) ?? [], bn = b.match(num) ?? [];
+  return an.every((n, i) => Math.abs(Number(n) - Number(bn[i])) <= 1e-5);
+}
+
 /** State colours of an element (hover, pressed, focus), each read through a probe child. */
 async function stateColors(locator: Locator, variables: string[]): Promise<string[]> {
   return locator.evaluate((el, vars) => {
@@ -142,7 +164,7 @@ test.beforeEach(async ({ page, testPage }) => {
 test.describe('without a seed', () => {
   test('every colour is the one the stylesheet gave before seeds, in both schemes', async ({ page }) => {
     for (const id of ['seed-light', 'seed-dark']) {
-      expect(await collectPalette(page, id)).toEqual(UNSEEDED[id]);
+      expect(paletteDiff(await collectPalette(page, id), UNSEEDED[id])).toEqual([]);
     }
   });
 
@@ -202,7 +224,7 @@ test.describe('a seed on :root', () => {
   test('leaves the other appearances on their tokens', async ({ page }) => {
     const palette = await collectPalette(page, 'seed-light');
     for (const appearance of APPEARANCES.filter(a => a !== 'accent')) {
-      expect(palette[appearance]).toEqual(UNSEEDED['seed-light'][appearance]);
+      expect(paletteDiff(palette[appearance], UNSEEDED['seed-light'][appearance])).toEqual([]);
     }
   });
 });
