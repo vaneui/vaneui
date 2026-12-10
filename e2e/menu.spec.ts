@@ -157,48 +157,49 @@ test.describe('Menu padding scales with size', () => {
 
 
 test.describe('zzprobe', () => {
-  test.use({ sections: ['menu-section', 'card-gap-padding'] });
+  test.use({ sections: ['menu-section'] });
   test('probe menu dropdown border', async ({ page, testPage }) => {
-  await page.goto(testPage);
-  await page.waitForSelector('[data-testid="menu-frame-md"]');
-  const out = await page.evaluate(() => {
-    const f = document.querySelector('[data-testid="menu-frame-md"]') as HTMLElement;
-    const cs = (el: Element) => { const c = getComputedStyle(el); return { bs: c.borderTopStyle, bw: c.borderTopWidth, tw: c.getPropertyValue('--tw-border-style'), bwv: c.getPropertyValue('--bw'), anim: c.animationName }; };
-    const res: Record<string, unknown> = {};
-    res.ua = navigator.userAgent;
-    res.frame = cs(f);
-    res.popover = f.getAttribute('popover');
-    res.open = (() => { try { return f.matches(':popover-open'); } catch (e) { return String(e); } })();
-    res.cls = f.className;
-    const card = document.querySelector('.vane-card');
-    res.card = card ? cs(card) : null;
-    const clone = document.createElement('div');
-    clone.className = f.className;
-    clone.setAttribute('data-size', 'md');
-    document.body.appendChild(clone);
-    res.cloneNoPopover = cs(clone);
-    const c2 = document.createElement('div');
-    c2.className = f.className;
-    c2.setAttribute('data-size', 'md');
-    c2.setAttribute('popover', 'manual');
-    c2.setAttribute('data-vane-top-layer', '');
-    document.body.appendChild(c2);
-    res.clonePopoverClosed = cs(c2);
-    try { c2.showPopover(); res.clonePopoverOpen = cs(c2); } catch (e) { res.clonePopoverOpen = String(e); }
-    const c3 = document.createElement('div');
-    c3.className = 'border-[length:var(--bw)]';
-    c3.setAttribute('popover', 'manual');
-    document.body.appendChild(c3);
-    try { c3.showPopover(); res.plainPopoverOpen = cs(c3); } catch (e) { res.plainPopoverOpen = String(e); }
-    const rules: string[] = [];
-    for (const sheet of Array.from(document.styleSheets)) {
-      let list: CSSRuleList | undefined; try { list = sheet.cssRules; } catch { continue; }
-      const walk = (l: CSSRuleList) => { for (const r of Array.from(l)) { if ((r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules); const st = (r as CSSStyleRule).style; let hit = false; try { hit = !!st && /border-style|border:|--tw-border-style/.test(st.cssText) && !!(r as CSSStyleRule).selectorText && f.matches((r as CSSStyleRule).selectorText); } catch { hit = false; } if (hit) rules.push(((r as CSSStyleRule).selectorText + ' {' + st.cssText + '}').slice(0, 200)); } };
-      walk(list);
-    }
-    res.matchingBorderRules = rules;
-    return res;
+    await page.goto(testPage);
+    await page.waitForSelector('[data-testid="menu-frame-md"]');
+    const out = await page.evaluate(() => {
+      const f = document.querySelector('[data-testid="menu-frame-md"]') as HTMLElement;
+      const tw = (el: Element) => getComputedStyle(el).getPropertyValue('--tw-border-style') + '|' + getComputedStyle(el).borderTopStyle;
+      const res: Record<string, unknown> = {};
+      res.attrs = Array.from(f.attributes).map(a => a.name + '=' + a.value.slice(0, 40));
+      res.inline = f.getAttribute('style');
+      const c = getComputedStyle(f);
+      res.transition = c.transitionProperty + ' / ' + c.transitionDuration + ' / ' + c.transitionBehavior;
+      res.frame = tw(f);
+      // a clone with every attribute, opened the same way
+      const mk = (skip: string | null) => {
+        const d = document.createElement('div');
+        for (const a of Array.from(f.attributes)) if (a.name !== skip && a.name !== 'data-testid' && a.name !== 'id') d.setAttribute(a.name, a.value);
+        document.body.appendChild(d);
+        try { if (d.hasAttribute('popover')) d.showPopover(); } catch { /* ignore */ }
+        const v = tw(d);
+        d.remove();
+        return v;
+      };
+      res.fullClone = mk(null);
+      const per: Record<string, string> = {};
+      for (const a of Array.from(f.attributes)) per[a.name] = mk(a.name);
+      res.withoutEach = per;
+      // the real element: reset style and re-read
+      const old = f.getAttribute('style');
+      f.removeAttribute('style');
+      res.frameWithoutInline = tw(f);
+      if (old !== null) f.setAttribute('style', old);
+      const ptf = f.style.getPropertyValue('position-try-fallbacks');
+      f.style.setProperty('position-try-fallbacks', 'none'); res.frameNoTry = tw(f);
+      f.style.setProperty('position-try-fallbacks', ptf);
+      f.style.setProperty('position-area', 'none'); res.frameNoArea = tw(f);
+      f.style.removeProperty('position-area'); res.frameNoAreaNoTry = (f.style.setProperty('position-try-fallbacks', 'none'), tw(f));
+      f.setAttribute('style', old ?? '');
+      res.frameRestored = tw(f);
+      f.hidePopover?.(); res.frameHidden = tw(f); try { f.showPopover(); } catch { /* ignore */ }
+      res.frameReopened = tw(f);
+      return res;
+    });
+    expect(JSON.stringify(out, null, 1)).toBe('');
   });
-  expect(JSON.stringify(out, null, 1)).toBe('');
-});
 });
