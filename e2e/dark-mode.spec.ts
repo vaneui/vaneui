@@ -1,5 +1,12 @@
 import { test, expect, getBg, getColor, getContrastRatio, getStyle, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'dark-mode-section', 'rtl-section', 'dark-portal-section', 'table-section',
+  ],
+});
+
 // Dark mode contract (P2-1): the [data-theme="dark"] block in tokens.css
 // re-declares the color tokens; components re-resolve against them through
 // the :root, [data-theme] consumer-variable defaults in rules.css. This spec

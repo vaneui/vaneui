@@ -1,5 +1,8 @@
 import { test, expect } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['label-align-section', 'label-size-section'] });
+
 // A checkbox inside a Label must stay centered on the FIRST text row, even when
 // the label text wraps or stacks across multiple rows. An Input label, by
 // contrast, must stay vertically centered. This is driven purely by props: the

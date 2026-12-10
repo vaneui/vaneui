@@ -1,5 +1,8 @@
 import { test, expect, getStyle } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['img-section', 'inline-align-section'] });
+
 // An appearance is only a palette until a variant maps it onto --border-color.
 // Img declared the variant category but set no variant default, so it emitted no
 // data-variant and every appearance drew the same neutral border. The class list

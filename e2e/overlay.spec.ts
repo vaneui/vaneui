@@ -1,5 +1,8 @@
 import { test, expect, getStyle, isVisibleColor } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['overlay-visual-section', 'tier2-section'] });
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 test.beforeEach(async ({ page, testPage }) => {

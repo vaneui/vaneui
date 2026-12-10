@@ -17,20 +17,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The pre-release workflow (npm-publish.yml) runs the same unit, browser and package checks on
+  # every push to main. When it passed on this exact commit, they are not run a second time:
+  # a release pushes the same commit to main and prod, and the browser suite is most of the
+  # wall clock. A run of it still in progress is waited for. With no main run of this commit, or
+  # one that failed or was cancelled, this workflow runs the checks itself.
+  tested-on-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.find.outputs.passed }}
+    steps:
+      - name: Find a Passed Pre-release Run of This Commit
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 135); do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/npm-publish.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=20" \
+              --jq '.workflow_runs | map({status, conclusion, url: .html_url})')
+            if [ "$(echo "$runs" | jq 'any(.conclusion == "success")')" = "true" ]; then
+              echo "::notice::The checks passed on main for this commit: $(echo "$runs" | jq -r 'map(select(.conclusion == "success"))[0].url')"
+              echo "passed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$(echo "$runs" | jq 'any(.status != "completed")')" != "true" ]; then
+              echo "No passed or running pre-release run of this commit. The checks run here."
+              echo "passed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "The pre-release run of this commit is still running ($attempt). Waiting."
+            sleep 20
+          done
+          echo "::warning::The pre-release run of this commit did not finish in 45 minutes. The checks run here."
+          echo "passed=false" >> "$GITHUB_OUTPUT"
+
   # E2E runs in the Playwright image, which ships the browsers and their system deps.
   # `playwright install --with-deps` fetched 114MB of WebKit's GStreamer/GTK tree on
   # every run at an Ubuntu mirror speed that swung between 49s and 17min, and dominated
-  # this workflow's wall clock. Publishing stays on a plain runner: the image has no
-  # `gh` CLI, and the release step needs it.
-  # The matrix is a single value so the image tag and the version guard cannot drift.
+  # this workflow's wall clock. Publishing stays on a plain runner: the image has no `gh`
+  # CLI, and the release step needs it.
+  # The suite is split into four shards that run side by side, each on its own runner: one
+  # runner took 33 to 57 minutes for the whole suite in Dec 2026, with its four cores busy
+  # throughout. A matrix job with `needs:` waits for every shard. The playwright value is a
+  # single entry so the image tag and the version guard cannot drift.
   e2e:
+    needs: tested-on-main
+    if: needs.tested-on-main.outputs.passed != 'true'
     runs-on: ubuntu-latest
-    # The full suite on all four projects ran 29 minutes in early Dec 2026, and 1,613 tests
-    # did not finish in 45 minutes on 2026-12-09. It keeps growing.
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
+      # Every shard runs to the end, so one run reports all the failures.
+      fail-fast: false
       matrix:
         playwright: ['1.60.0']
+        shard: [1, 2, 3, 4]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
     steps:
       - name: Checkout Code
@@ -55,19 +98,48 @@ jobs:
             exit 1
           fi
 
-      - name: Build Package
-        run: npm run build
-
-      - name: Run E2E Tests
-        run: npm run test:e2e
+      # No package build here: the e2e web server (`npm run e2e:serve`) builds the stylesheets
+      # and the fixture pages from src itself.
+      - name: Run E2E Tests (shard ${{ matrix.shard }} of 4)
+        run: npx playwright test --shard=${{ matrix.shard }}/4
         env:
           CI: true
           # Actions sets HOME=/github/home, owned by the image's pwuser while the job runs
           # as root. Chromium and WebKit do not care; Firefox refuses to launch.
           HOME: /root
 
+  # Unit tests run beside the browser tests instead of after them.
+  unit:
+    needs: tested-on-main
+    if: needs.tested-on-main.outputs.passed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Tests
+        run: npm test
+        env:
+          CI: true
+
   build-and-publish:
-    needs: e2e
+    needs: [tested-on-main, e2e, unit]
+    # e2e and unit are skipped when the checks passed on main for this commit; otherwise both
+    # must pass. `!cancelled()` lets the job run after a skipped dependency.
+    if: >-
+      !cancelled() && needs.tested-on-main.result == 'success' &&
+      (needs.tested-on-main.outputs.passed == 'true' ||
+       (needs.e2e.result == 'success' && needs.unit.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -88,18 +160,6 @@ jobs:
 
       - name: Install Dependencies
         run: npm ci
-
-      - name: Run Tests
-        run: npm test
-        env:
-          CI: true
-
-      - name: Check Test Results
-        if: failure()
-        run: |
-          echo "❌ Tests failed! Cannot proceed with stable release publication."
-          echo "Please fix the failing tests before merging to prod branch."
-          exit 1
 
       # Check if the version in package.json already exists on npm
       - name: Check if Version is Already Published
@@ -148,9 +208,10 @@ jobs:
         run: npm run check:package
 
       - name: Publish Stable Package to npm
-        # --ignore-scripts: build + test ran above and e2e ran in the gating job
-        # (the same gate as the `prepublishOnly` script in package.json), so
-        # re-running it during publish would only duplicate work.
+        # --ignore-scripts: the build ran above, and the unit and e2e tests ran in
+        # the gating jobs here or on main for this commit (the same gate as the
+        # `prepublishOnly` script in package.json), so re-running them during
+        # publish would only duplicate work.
         if: steps.check_version.outputs.should_publish == 'true'
         run: npm publish --access public --ignore-scripts
 

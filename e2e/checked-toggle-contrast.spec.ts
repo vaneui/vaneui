@@ -1,5 +1,8 @@
 import { test, expect, getBg, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['CheckedToggleFixtures'] });
+
 // A checked Checkbox, Radio or Switch has to stay readable in every variant and appearance, on a
 // light and on a dark page: the mark against its box, and the box against the page. Two bugs hid
 // here. A `ghost` Checkbox kept a `filled` wrapper, so it drew a white mark on a white box.

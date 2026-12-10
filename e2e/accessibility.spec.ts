@@ -35,6 +35,8 @@ const summarize = (violations: Violation[]) =>
 
 test.describe('axe accessibility scan', () => {
   test('fixture page has no serious or critical violations', async ({ page, testPage }) => {
+    // the whole harness: axe walks thousands of elements, which takes a while on a busy machine
+    test.slow();
     await page.goto(testPage);
     await page.waitForSelector('[data-testid="variant-inherit"]');
 
@@ -49,7 +51,10 @@ test.describe('axe accessibility scan', () => {
 // The scan above sees the page with every on-demand overlay closed. Each overlay type is opened here
 // and the page scanned again, so what only exists while it is open is checked too: the dialog's
 // name, the menu's structure, the scroll box of a long menu, the inert background of a Modal.
+// The rest of the harness is in the scan above, so these pages hold only the overlay fixtures.
 test.describe('axe accessibility scan with an overlay open', () => {
+  test.use({ sections: ['OverlayBehaviorFixtures'] });
+
   const T = (id: string) => `[data-testid="${id}"]`;
 
   const scan = async (page: Page) => {

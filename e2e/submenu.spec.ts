@@ -1,5 +1,8 @@
 import { test, expect } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['SubmenuFixtures'] });
+
 // B2: a <Menu> nested inside another Menu behaves as a submenu — opening it
 // keeps the parent open, it sits to the inline-end side, and ArrowRight/ArrowLeft
 // move focus in/out. (Unit tests cover open/close state; this covers the

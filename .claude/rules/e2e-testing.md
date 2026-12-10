@@ -30,14 +30,46 @@ E2e tests validate **computed CSS styles in a real browser**. They complement Je
 
 1. **Add fixtures to `e2e/fixtures/test-fixtures.tsx`**
    - Import the component from `../../src`
-   - Add a `<section data-testid="{component}-section">` with test elements
+   - Add a `<section data-testid="{component}-section">` with test elements, or a `{Component}Fixtures` function, as a **direct child of `TestHarness`** (see "Fixture sections" below)
    - Tag each element with `data-testid="{component}-{variant}"` (e.g., `blockquote-default`, `kbd-xs`)
    - Include: default rendering, size variants (xs through xl), key appearance variants
 
 2. **Write spec in `e2e/{name}.spec.ts`**
    - Reuse the standard helper pattern (see below)
-   - Navigate to `/test.html`, wait for `[data-testid]`
+   - Name the sections it reads with `test.use({ sections: [...] })` under the imports
+   - Navigate to `testPage` (from the `test` fixtures), wait for `[data-testid]`
    - Test: correct HTML tag, key CSS properties, size scaling, appearance differences
+
+## Fixture sections
+
+Every test loads the harness page, and the whole harness (thousands of elements, a hundred
+animations) costs about 3s of render, style and layout per test. So a spec renders only the
+top-level sections it reads:
+
+```ts
+import { test, expect } from './base';
+
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['kbd-section', 'ColorAndFieldFixtures'] });
+
+test.beforeEach(async ({ page, testPage }) => {
+  await page.goto(testPage);
+});
+```
+
+- A section's name is the `data-testid` of a `<section>` (or other element) written directly in
+  `TestHarness`, or the function name of a fixture component rendered there (`TooltipFixtures`).
+  Only direct children of `TestHarness` are sections: an element nested deeper comes with the
+  section around it.
+- An unknown name throws in the page, so a typo fails at once. A missing element times out
+  instead; a failed test that uses `sections` carries an annotation that lists them.
+- The page puts an empty block one viewport tall before, between and after the sections, so
+  scroll checks and off-screen elements behave as they do on the whole harness.
+- Leave `sections` out only for a spec that checks the whole page (`accessibility.spec.ts` scans
+  every fixture). Keep a heavy fixture in a section of its own, so specs that do not read it do
+  not pay for it.
+- `testPage` adds `?sections=` to the project's page (`/test.html`, or `/test-tailwind.html` for
+  the Tailwind pipeline project); open `/test.html` without it in a browser to see everything.
 
 ## Available Helpers
 

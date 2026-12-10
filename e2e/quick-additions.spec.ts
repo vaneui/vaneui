@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getBg, getColor, getFontSize, isVisibleColor, TRANSPARENT, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['QuickAdditionsFixtures'] });
+
 // Avatar, AvatarGroup, Breadcrumb, field sections and the small props (fixtures:
 // QuickAdditionsFixtures in e2e/fixtures/test-fixtures.tsx).
 

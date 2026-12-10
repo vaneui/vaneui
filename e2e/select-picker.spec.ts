@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['SelectPlacementFixtures', 'form-controls-section'] });
+
 // The picker's own box only exists under `appearance: base-select`, so the file skips elsewhere.
 
 test.beforeEach(async ({ page, testPage }) => {

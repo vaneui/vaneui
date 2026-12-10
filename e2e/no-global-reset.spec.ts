@@ -1,5 +1,8 @@
 import { test, expect, getStyle } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['no-global-reset', 'inherit-success-filled', 'responsive-section'] });
+
 // The shipped stylesheet must not globally reset the consumer's page: the
 // preflight is scoped to [data-vane-type] subtrees (scripts/scopePreflight.ts).
 // Bare elements OUTSIDE VaneUI components keep their user-agent styles;

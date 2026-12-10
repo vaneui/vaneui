@@ -1,5 +1,12 @@
 import { test, expect, getStyle, getColor, getFontSize, getBg, isVisibleColor } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'blockquote-section', 'kbd-section', 'img-section', 'mark-section', 'inline-align-section',
+  ],
+});
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 test.beforeEach(async ({ page, testPage }) => {

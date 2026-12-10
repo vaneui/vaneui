@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getBg, getColor, getSegmentSurface, TRANSPARENT, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['SegmentedControlFixtures'] });
+
 // SegmentedControl (fixtures: SegmentedControlFixtures in e2e/fixtures/test-fixtures.tsx). A
 // segment's data-testid lands on its radio, so `segment()` steps up to the <label>. The selected
 // surface is the control's sliding indicator where anchor positioning works (Chromium), so the

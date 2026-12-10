@@ -1,5 +1,13 @@
 import { test, expect, getSvgWidth, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'icon-sizing-badge-chip', 'explicit-override', 'blockquote-section', 'navlink-icon-section',
+    'fill-parts', 'menu-section', 'RadiusFixtures', 'DefaultSizeFixtures',
+  ],
+});
+
 // ── Helpers (single-spec) ─────────────────────────────────────────────────────
 
 async function getSvgHeight(locator: Locator): Promise<number> {

@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getSvgWidth } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['label-size-section', 'dark-mode-section'] });
+
 // A5: an error-state input shows a non-color cue (an alert-icon ELEMENT, not a
 // CSS background-image) in addition to the red border (SC 1.4.1), and is marked
 // aria-invalid. The icon is the customizable `inputErrorIcon` sub-theme.

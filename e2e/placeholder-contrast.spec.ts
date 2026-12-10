@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['PlaceholderContrastFixtures'] });
+
 // A placeholder is text, so it needs 4.5:1 against the field it sits in. The Select placeholder
 // and the Input and Textarea placeholders took half of the field's text color, 3.4:1 on white,
 // which axe reports for the Select as a serious color-contrast violation. Outline and ghost

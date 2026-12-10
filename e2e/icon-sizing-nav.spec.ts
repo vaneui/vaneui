@@ -1,5 +1,8 @@
 import { test, expect, getSvgWidth } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['navlink-icon-section', 'fill-parts', 'menu-section'] });
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 test.beforeEach(async ({ page, testPage }) => {

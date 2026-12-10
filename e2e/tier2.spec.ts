@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getFontSize, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['tier2-section', 'progress-section', 'field-self-render-section'] });
+
 // Field, Alert, Spinner and Tooltip in a real browser: association and live-region
 // semantics that jsdom can assert, plus the computed geometry it cannot.
 

@@ -71,17 +71,21 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    # The full suite on all four projects ran 29 minutes in early Dec 2026, and 1,613 tests
-    # did not finish in 45 minutes on 2026-12-09. It keeps growing.
-    timeout-minutes: 60
     # The image ships all three browsers AND their system deps, so there is no
     # `playwright install` step. `--with-deps` fetched 114MB of WebKit's GStreamer/GTK
     # tree on every run (Chromium's deps are already on the runner), at an Ubuntu mirror
     # speed that swung between 49s and 17min and dominated the job's wall clock.
-    # The matrix is a single value so the image tag and the version guard cannot drift.
+    # The suite is split into four shards that run side by side, each on its own runner: one
+    # runner took 33 to 57 minutes for the whole suite in Dec 2026, with its four cores busy
+    # throughout. The playwright value is a single entry so the image tag and the version
+    # guard cannot drift.
+    timeout-minutes: 30
     strategy:
+      # Every shard runs to the end, so one run reports all the failures.
+      fail-fast: false
       matrix:
         playwright: ['1.60.0']
+        shard: [1, 2, 3, 4]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
     steps:
       - name: Checkout Code
@@ -107,11 +111,10 @@ jobs:
             exit 1
           fi
 
-      - name: Build Package
-        run: npm run build
-
-      - name: Run E2E Tests
-        run: npm run test:e2e
+      # No package build here: the e2e web server (`npm run e2e:serve`) builds the stylesheets
+      # and the fixture pages from src itself, and the test job builds the package.
+      - name: Run E2E Tests (shard ${{ matrix.shard }} of 4)
+        run: npx playwright test --shard=${{ matrix.shard }}/4
         env:
           CI: true
           # Actions sets HOME=/github/home, which the image owns as pwuser while the job

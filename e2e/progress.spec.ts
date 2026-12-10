@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getBg, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['progress-section', 'field-self-render-section', 'QuickAdditionsFixtures'] });
+
 const fillOf = (bar: Locator) => bar.locator('.vane-progress-fill');
 
 /** The visible share of the track the fill covers, measured from the track's start edge */

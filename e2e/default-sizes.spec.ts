@@ -1,5 +1,8 @@
 import { test, expect, getFontSize, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['DefaultSizeFixtures'] });
+
 // What a component looks like with no size prop. A field and a button written side by side
 // with no props have to line up, and the dense components (Badge, Table) use the 12px and
 // 14px steps. Icon has its own scale: an icon next to body text is 20px, not 32px.

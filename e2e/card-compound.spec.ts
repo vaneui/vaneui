@@ -1,5 +1,13 @@
 import { test, expect, getStyle, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'ZIndexFixtures', 'nesting-section', 'responsive-section', 'CompositionFixtures',
+    'ThemeEngineFixtures',
+  ],
+});
+
 // A Card with CardHeader/CardBody/CardFooter is in compound mode: the parts own the
 // inset and the Card itself has none. That must hold however the parts reach the Card:
 // as direct children, through a fragment, through a consumer component, or as a lazily

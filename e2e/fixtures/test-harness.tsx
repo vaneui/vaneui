@@ -1,5 +1,5 @@
 import ReactDOM from 'react-dom/client';
-import { TestHarness } from './test-fixtures';
+import { TestHarness, sectionsFromUrl } from './test-fixtures';
 
 // Import VaneUI pre-built CSS
 import '../../dist/ui.css';
@@ -9,4 +9,4 @@ import '../../dist/ui.css';
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
 );
-root.render(<TestHarness />);
+root.render(<TestHarness only={sectionsFromUrl()} />);

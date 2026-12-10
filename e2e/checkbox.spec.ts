@@ -1,5 +1,13 @@
 import { test, expect, getBorderColor, getBg, isVisibleColor, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'checkbox-section', 'overlay-visual-section', 'tier2-section', 'label-size-section',
+    'dark-mode-section',
+  ],
+});
+
 // ── Helpers (single-spec) ─────────────────────────────────────────────────────
 
 /** Check if a background is white or near-white */

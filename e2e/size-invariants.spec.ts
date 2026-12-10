@@ -1,5 +1,13 @@
 import { test, expect, getStyle, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'ModalBehaviorFixtures', 'ratio-section', 'surface-ramp-section', 'nesting-section',
+    'responsive-section',
+  ],
+});
+
 // --aspect-ratio is the declared ratio of inline to block padding. It is consumed only through
 // calc() in a custom property, so a declaration that loses the cascade fails silently: the class
 // list is identical either way. These assert the computed pixels instead.

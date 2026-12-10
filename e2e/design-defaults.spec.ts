@@ -1,5 +1,13 @@
 import { test, expect, type Page, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'checkbox-section', 'overlay-visual-section', 'tier2-section', 'form-controls-section',
+    'QuickAdditionsFixtures', 'CompositionFixtures',
+  ],
+});
+
 // The default look of 1.10: checks that need a real browser.
 // - Checkbox, Radio and Switch take the pointer in a 24px area around a smaller box (up and down it
 //   stops at the line the control sits on, so it adds nothing to a scroll box).

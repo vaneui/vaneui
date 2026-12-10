@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['ColorAndFieldFixtures'] });
+
 // Field states the stylesheet draws: the :user-invalid danger look, and the width of an autosize
 // Input or Select (fixtures: ColorAndFieldFixtures in e2e/fixtures/test-fixtures.tsx).
 

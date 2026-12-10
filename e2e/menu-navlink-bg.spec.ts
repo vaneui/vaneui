@@ -1,5 +1,8 @@
 import { test, expect, getBg, TRANSPARENT } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['idle-bg-section', 'variant-inherit', 'menu-section'] });
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 test.beforeEach(async ({ page, testPage }) => {

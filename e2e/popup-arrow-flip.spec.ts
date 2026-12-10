@@ -1,5 +1,14 @@
 import { test, expect } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'ZIndexFixtures', 'ArrowFlipFixtures', 'PopupPositioningFixtures', 'ModalBehaviorFixtures',
+    'OverlayBehaviorFixtures', 'dark-portal-section', 'table-section', 'CompositionFixtures',
+    'TopLayerFixtures', 'TooltipFixtures',
+  ],
+});
+
 // B1/B4: a bottom-placed popup whose anchor is pinned to the viewport bottom is
 // flipped up by the browser (position-try-fallbacks). data-placement — which
 // drives the arrow — must follow the ACTUAL rendered side, not the requested

@@ -1,5 +1,8 @@
 import { test, expect } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['inline-align-section', 'card-gap-padding'] });
+
 // Code / Kbd / Mark are inline, text-level elements: when inlined in running
 // text their own text baseline must sit ON the surrounding text's baseline, so
 // the boxed glyphs line up with the prose around them.
