@@ -131,6 +131,7 @@ test.describe('Menu padding scales with size', () => {
   // border and no shadow there.
   test('an open dropdown draws its border and shadow', async ({ page }) => {
     const frame = page.locator('[data-testid="menu-frame-md"]');
+    expect(await getStyle(frame, 'box-shadow') + ' | ' + await getStyle(frame, 'border-top-style')).toBe('probe');
     expect(await getStyle(frame, 'position-try-fallbacks')).not.toBe('none');
     expect(await getStyle(frame, 'border-top-style')).toBe('solid');
     expect(await getStyle(frame, 'border-top-width')).toBe('1px');

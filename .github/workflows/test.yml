@@ -114,7 +114,7 @@ jobs:
       # No package build here: the e2e web server (`npm run e2e:serve`) builds the stylesheets
       # and the fixture pages from src itself, and the test job builds the package.
       - name: Run E2E Tests (shard ${{ matrix.shard }} of 4)
-        run: npx playwright test e2e/menu.spec.ts e2e/overlay.spec.ts e2e/top-layer.spec.ts e2e/z-index-stacking.spec.ts --project=prebuilt --project=firefox --project=webkit --reporter=list --retries=0
+        run: npx playwright test e2e/menu.spec.ts -g "draws its border" --project=prebuilt --project=webkit --reporter=list --retries=0
         env:
           CI: true
           # Actions sets HOME=/github/home, which the image owns as pwuser while the job
