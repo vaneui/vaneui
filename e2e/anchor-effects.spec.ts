@@ -387,7 +387,8 @@ test.describe('squircle shape', () => {
     expect(picker.radius).toBeCloseTo(24, 1);
     const option = await corner(select.locator('option').first());
     expect(option.shape).toBe(SQUIRCLE);
-    expect(option.radius).toBeCloseTo(4.8 * 2.4, 1);
+    // concentric: the list's squircle corners less its 6px padding and 1px border
+    expect(option.radius).toBeCloseTo(24 - 7, 1);
   });
 
   test('the SegmentedControl indicator and the glide pill draw the corners of their segment or link', async ({ page }) => {
