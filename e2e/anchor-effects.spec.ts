@@ -336,16 +336,16 @@ test.describe('squircle shape', () => {
   const SQUIRCLE = 'superellipse(2)';
   const ROUND = 'superellipse(1)';
 
-  test('a squircle Button and Card take 1.8x the rounded radius, with squircle corners', async ({ page }) => {
+  test('a squircle Button and Card take 2.4x the rounded radius, with squircle corners', async ({ page }) => {
     for (const [squircle, rounded] of [['ae-sq-button', 'ae-sq-button-rounded'], ['ae-sq-card', 'ae-sq-card-rounded']]) {
       const own = await corner(page.getByTestId(squircle));
       const base = await corner(page.getByTestId(rounded));
       expect(base.shape, rounded).toBe(ROUND);
       expect(own.shape, squircle).toBe(SQUIRCLE);
-      expect(own.radius, squircle).toBeCloseTo(base.radius * 1.8, 1);
+      expect(own.radius, squircle).toBeCloseTo(base.radius * 2.4, 1);
     }
-    // a md Card: 12px rounded, so 21.6px as a squircle
-    expect((await corner(page.getByTestId('ae-sq-card'))).radius).toBeCloseTo(21.6, 1);
+    // a md Card: 12px rounded, so 28.8px as a squircle
+    expect((await corner(page.getByTestId('ae-sq-card'))).radius).toBeCloseTo(28.8, 1);
   });
 
   test('--br-scale reaches the squircle radius', async ({ page }) => {
@@ -381,10 +381,10 @@ test.describe('squircle shape', () => {
     const picker = await corner(select, '::picker(select)');
     expect(picker.shape).toBe(SQUIRCLE);
     // the sm list of the default Menu (10px), as a squircle
-    expect(picker.radius).toBeCloseTo(18, 1);
+    expect(picker.radius).toBeCloseTo(24, 1);
     const option = await corner(select.locator('option').first());
     expect(option.shape).toBe(SQUIRCLE);
-    expect(option.radius).toBeCloseTo(5.16 * 1.8, 1);
+    expect(option.radius).toBeCloseTo(4.8 * 2.4, 1);
   });
 
   test('the SegmentedControl indicator and the glide pill draw the corners of their segment or link', async ({ page }) => {

@@ -1677,9 +1677,9 @@ function AnchorEffectsFixtures() {
         <NavLink href="#a" active data-testid="ae-glide-skeleton-a">Loading</NavLink>
       </Col>
       <Row flexWrap itemsStart data-testid="ae-squircle">
-        <Button data-testid="ae-sq-button-rounded">Rounded</Button>
+        <Button rounded data-testid="ae-sq-button-rounded">Rounded</Button>
         <Button squircle data-testid="ae-sq-button">Squircle</Button>
-        <Card style={{ width: 160 }} data-testid="ae-sq-card-rounded"><Text>Rounded</Text></Card>
+        <Card rounded style={{ width: 160 }} data-testid="ae-sq-card-rounded"><Text>Rounded</Text></Card>
         <Card squircle style={{ width: 160 }} data-testid="ae-sq-card"><Text>Squircle</Text></Card>
         <Card squircle style={{ width: 160, ['--br-scale' as string]: 2 }} data-testid="ae-sq-card-scale-2"><Text>Twice</Text></Card>
         <Input squircle aria-label="Squircle field" style={{ width: 140 }} data-testid="ae-sq-input" />

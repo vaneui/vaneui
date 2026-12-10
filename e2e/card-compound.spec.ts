@@ -13,7 +13,7 @@ const VIEWPORTS = [
 ] as const;
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
-const GAP = 12; // Card md: --gap-unit 3 (a plain Card; a compound Card has no gap between its parts)
+const GAP = 16; // Card md: --gap-unit 4 (a plain Card; a compound Card has no gap between its parts)
 
 const padding = (l: Locator) =>
   Promise.all(SIDES.map(side => getStyle(l, `padding-${side}`).then(parseFloat)));
