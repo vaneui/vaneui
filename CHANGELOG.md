@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.10.0
+
+`2026-12-10`
+
 A new default look: neutral grays, ink buttons, a blue accent on state, squircle corners and one
 height scale for controls. No prop, export or rendered element changes, but most components look
 different. By the rules above that is a major version; this release ships it as a minor at the
