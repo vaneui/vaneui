@@ -107,18 +107,18 @@ Categories are defined in `src/components/ui/props/keys.ts`. Each component spec
 
 > **Source of truth:** `src/components/ui/{component}/{component}Defaults.ts` (and the `typography/{component}/{component}Defaults.ts` mirror). The list below covers the defaults that are most commonly forgotten or surprising. Check the defaults file when in doubt — these lists drift faster than the source.
 
-- **Button**: sm, primary, outline, fontSemibold, rounded, padding, gap, insetRing, focusVisible, cursorPointer, transition (note: no `shadow` by default — `insetRing`, not shadow)
-- **Card**: md, primary, outline, rounded, border, padding, gap, flex, column
+- **Button**: sm, primary, outline, fontMedium, squircle, padding, gap, insetRing, focusVisible, cursorPointer, transition (note: no `shadow` by default — `insetRing`, not shadow)
+- **Card**: md, primary, outline, squircle, border, padding, gap, flex, column
 - **Row**: md, row, flex, itemsCenter, gap, noPadding, noBorder, noInsetRing, outline, sharp
 - **Col**: md, column, flex, gap, noPadding, noBorder, noInsetRing, outline, sharp
 - **Stack**: md, flex, column, flexWrap, gap, padding, noBorder, noInsetRing, outline, sharp
 - **Section**: md, wFull, flex, column, itemsStart, gap, padding, noBorder, noInsetRing, noShadow, outline, sharp, responsiveSizing
-- **Badge**: md, secondary (neutral default; color via success/danger/…), outline, pill, fontSemibold
-- **Chip**: md, secondary (not primary!), outline, rounded, fontSans
-- **NavLink**: sm, primary, outline, rounded, noBorder, noShadow, noInsetRing, wFull, textLeft, focusVisible
+- **Badge**: sm, secondary (neutral default; color via success/danger/…), outline, pill, fontMedium
+- **Chip**: md, secondary (not primary!), outline, squircle, fontSans
+- **NavLink**: sm, primary, outline, squircle, noBorder, noShadow, noInsetRing, wFull, textLeft, focusVisible
 - **Link**: md, underline, fontSans, cursorPointer, inheritSize, wFit, focusVisible (link color by default; no appearance or variant default)
-- **Input**: md, primary, outline, rounded, wFull, insetRing, focusVisible
-- **Icon**: md, inlineFlex, itemsCenter, justifyCenter, outline, rounded, noPadding, noBorder, noInsetRing, noShadow, noShrink, noTransition, wFit (container-mode props default off; appearance not applied until set)
+- **Input**: sm, primary, outline, squircle, wFull, insetRing, focusVisible
+- **Icon**: md, inlineFlex, itemsCenter, justifyCenter, outline, squircle, noPadding, noBorder, noInsetRing, noShadow, noShrink, noTransition, wFit (container-mode props default off; appearance not applied until set)
 - **Typography** (Text, Title, etc.): md, inheritAppearance (not primary!), outline
 
 ## Boolean Props Must Not Leak to DOM

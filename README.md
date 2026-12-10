@@ -83,11 +83,11 @@ Props are grouped into mutually exclusive categories. Pass one value per categor
 | **Size** | `xs`, `sm`, `md`, `lg`, `xl` |
 | **Appearance** | `primary`, `accent`, `secondary`, `tertiary`, `success`, `danger`, `warning`, `info`, `inheritAppearance` |
 | **Variant** | `filled`, `outline` (default), `ghost` |
-| **Shape** | `pill`, `rounded` (default), `sharp`, `squircle` |
+| **Shape** | `pill`, `rounded`, `sharp`, `squircle` (default) |
 | **Typography** | `fontSans`, `fontSerif`, `fontMono`, `fontBold`, `fontSemibold`, `italic`, `underline`, `uppercase`, `textCenter`, ... |
 | **Layout** | `gap`/`noGap`, `padding`/`noPadding`, `shadow`/`noShadow`, `flex`, `grid`, `itemsCenter`, ... |
 
-Each component accepts only the categories that apply to it, and the theme maps each prop to Tailwind utility classes. Components come with defaults, so write only what differs: Button is already `sm`, `primary`, `outline` and `rounded`, and Row and Stack already have `gap`. Each docs page lists a component's props and defaults.
+Each component accepts only the categories that apply to it, and the theme maps each prop to Tailwind utility classes. Components come with defaults, so write only what differs: Button is already `sm`, `primary`, `outline` and `squircle`, and Row and Stack already have `gap`. Each docs page lists a component's props and defaults.
 
 ```tsx
 <Button lg pill shadow>Get started</Button>

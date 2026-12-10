@@ -341,8 +341,8 @@ Side toggles **compose**: `borderT borderL` applies both sides; `noBorder` reset
 |------|---------------|
 | `pill` | `rounded-full` |
 | `sharp` | `rounded-none` |
-| `rounded` | `rounded-(--br)` (size-driven, default) |
-| `squircle` | `vane-squircle rounded-(--br-squircle)` (size-driven; squircle corners where `corner-shape` is supported, else `rounded`) |
+| `rounded` | `rounded-(--br)` (size-driven) |
+| `squircle` | `vane-squircle rounded-(--br-squircle)` (size-driven, the default; squircle corners at `--squircle-scale` times the rounded radius where `corner-shape` is supported, else `rounded`) |
 
 ## Shadow / Ring / Focus
 
@@ -420,9 +420,9 @@ Base curve (the fallback for any `ui` component that doesn't override it):
 | `lg` | 2.5 |
 | `xl` | 3 |
 
-**Role-aware icon gap.** The icon-to-label gap tracks component ROLE, not size alone (matching mainstream design systems), so two tiers override the base curve in `rules.css`. Controls run one notch looser (so the `sm` default lands at 8px instead of 6px); compact pills run about half the control gap (so the icon stays close to the label rather than a gap as wide as the pill's own padding):
+**Role-aware icon gap.** The icon-to-label gap tracks component ROLE, not size alone (matching mainstream design systems), so two tiers override the base curve in `rules.css`. Navigation rows run one notch looser (so the `sm` default lands at 8px instead of 6px); Chip runs about half that (so the icon stays close to the label rather than a gap as wide as the chip's own padding). Button, IconButton and Badge set their own gap per size next to their other size units (Button 4/6/6/8/8px, Badge 3/4/4/6/6px from `xs` to `xl`):
 
-| Prop | Controls (Button, NavLink, MenuItem, MenuLabel) | Pills (Badge, Chip) |
+| Prop | Rows (NavLink, MenuItem, MenuLabel) | Chip |
 |------|-------------:|-------------:|
 | `xs` | 1.5 (6px) | 0.5 (2px) |
 | `sm` | 2 (8px) | 0.75 (3px) |
