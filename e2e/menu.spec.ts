@@ -126,6 +126,17 @@ test.describe('Menu padding scales with size', () => {
     });
   }
 
+  // Safari 26 dropped the stylesheet's registered defaults (the border style, the shadow layers) on
+  // an element with position-try-fallbacks, which every anchored dropdown has: the open Menu had no
+  // border and no shadow there.
+  test('an open dropdown draws its border and shadow', async ({ page }) => {
+    const frame = page.locator('[data-testid="menu-frame-md"]');
+    expect(await getStyle(frame, 'position-try-fallbacks')).not.toBe('none');
+    expect(await getStyle(frame, 'border-top-style')).toBe('solid');
+    expect(await getStyle(frame, 'border-top-width')).toBe('1px');
+    expect(await getStyle(frame, 'box-shadow')).not.toBe('none');
+  });
+
   test('popup frame padding is strictly increasing xs→xl', async ({ page }) => {
     const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
     const values: number[] = [];

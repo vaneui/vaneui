@@ -29,6 +29,10 @@ rather than on a fixed calendar.
   it had more padding and rounder corners than an `Input` next to it. It has the `Input`'s padding
   at every size again: 6px above and below at `sm`, and the same corners. A three-line `Textarea`
   at `sm` is 72px tall (76px in 1.10.0).
+- `Popup`, and so every open `Menu` dropdown and `Tooltip`, had no border and no shadow in Safari 26:
+  WebKit drops the default values of the stylesheet's registered custom properties on an element
+  with anchor position fallbacks, and the border style and the shadow layers read them. The popup
+  now declares those values itself.
 
 ## 1.10.0
 
