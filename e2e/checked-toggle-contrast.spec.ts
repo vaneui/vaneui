@@ -18,13 +18,11 @@ const VARIANTS = ['filled', 'outline', 'ghost'] as const;
 const APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 const KINDS = ['checkbox', 'indeterminate', 'radio', 'switch'] as const;
 
-// `filled` is the default look and older than this spec. One pair sits under 3:1 on the dark page
-// (a secondary fill), and three on a dark Card (gray-900, as on a gray panel): the secondary, accent
-// and danger fills. They are pinned here so they cannot get worse unnoticed.
+// `filled` is the default look and older than this spec. Two fills sit under 3:1 on a dark Card
+// (neutral-900, as on a gray panel): the secondary and danger fills. They are pinned here so they
+// cannot get worse unnoticed.
 const KNOWN_LOW_BOX_CONTRAST: Record<string, number> = {
-  'dark-filled-secondary': 2.6,
-  'raised-filled-secondary': 2.3,
-  'raised-filled-accent': 2.9,
+  'raised-filled-secondary': 2.8,
   'raised-filled-danger': 2.7,
 };
 

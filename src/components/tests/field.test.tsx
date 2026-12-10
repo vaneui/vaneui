@@ -144,9 +144,9 @@ describe('Field Component Tests', () => {
       ['xs', 'xs'],
       ['sm', 'sm'],
       ['md', 'sm'],
-      ['lg', 'md'],
-      ['xl', 'lg'],
-    ])('should size the label with the field at %s and the help text one step down from md (sm keeps its own size)', (size, help) => {
+      ['lg', 'sm'],
+      ['xl', 'md'],
+    ])('should size the label with the field at %s and the help text at the control text size', (size, help) => {
       const { container } = renderField(
         <Field {...{ [size]: true }} label="Email" description="No spam" error="Required"><Input /></Field>
       );

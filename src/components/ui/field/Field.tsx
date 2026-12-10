@@ -32,9 +32,9 @@ const GROUP_COMPONENTS = new Set<unknown>([FIELD_CONTROLS.radiogroup.Component, 
 const TEXT_ALIGN_KEYS = new Set<string>(ComponentKeys.textAlign);
 const ALIGNED_CONTROLS = new Set<string>(['textInput', 'textarea', 'select']);
 
-// Help and error text sit one step below the field, so they stay subordinate at every size; a sm
-// Field (the default) keeps them at its own 14px, since 12px under 14px controls read as fine print.
-const HELP_SIZE: Record<string, string> = { xs: 'xs', sm: 'sm', md: 'sm', lg: 'md', xl: 'lg' };
+// Help and error text are the size of the label and of the control's text (12/14/14/14/16px): a larger
+// Field is taller, not louder, and 12px under 14px controls read as fine print.
+const HELP_SIZE: Record<string, string> = { xs: 'xs', sm: 'sm', md: 'sm', lg: 'sm', xl: 'md' };
 
 // In children mode these reach the child control through context; they mean nothing on the wrapper div.
 const CONTROL_STATE_KEYS = new Set(['disabled', 'required', 'readOnly', 'invalid']);

@@ -317,7 +317,7 @@
     /* Text Colors */
     --color-text-primary: light-dark(oklch(14.5% 0 0), oklch(98.5% 0 0)); /* neutral-950 / neutral-50 */
     --color-text-secondary: light-dark(oklch(52% 0 0), oklch(70.8% 0 0)); /* neutral 52% / neutral-400 */
-    --color-text-tertiary: light-dark(oklch(55.6% 0 0), oklch(62% 0 0)); /* neutral-500 / neutral 62% */
+    --color-text-tertiary: light-dark(oklch(55.6% 0 0), oklch(65% 0 0)); /* neutral-500 / neutral 65% */
     --color-text-link: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
     --color-text-accent: light-dark(oklch(48.8% 0.243 264.376), oklch(70.7% 0.165 254.624)); /* blue-700 / blue-400 */
     --color-text-success: light-dark(oklch(50.8% 0.118 165.612), oklch(76.5% 0.177 163.223)); /* emerald-700 / emerald-400 */
@@ -370,25 +370,24 @@
     --color-bg-active-warning: light-dark(oklch(92.4% 0.12 95.746), oklch(47.3% 0.137 46.201)); /* amber-200 / amber-800 */
     --color-bg-active-info: light-dark(oklch(91.7% 0.08 205.041), oklch(45% 0.085 224.283)); /* cyan-200 / cyan-800 */
 
-    /* Filled UI Background Colors — primary inverts to a light CTA;
-       accent/danger deepen 600 → 700 to lift their filled pairs to ≥ 4.5:1.
-       Same in both schemes (not listed): secondary (neutral-600),
-       tertiary (neutral-500), success (emerald-700), warning (amber-700),
-       info (cyan-700). */
+    /* Filled UI Background Colors — primary inverts to a light CTA; danger
+       deepens 600 → 700 to lift its filled pair to ≥ 4.5:1; secondary lightens
+       a step so a checked toggle in it shows against the dark page (3:1).
+       Same in both schemes (not listed): accent (blue-600, white text 5.2:1
+       and 3.7:1 against the dark page), tertiary (neutral-500), success
+       (emerald-700), warning (amber-700), info (cyan-700). */
     --color-bg-filled-primary: light-dark(oklch(20.5% 0 0), oklch(92.2% 0 0)); /* neutral-900 / neutral-200 */
-    --color-bg-filled-accent: light-dark(oklch(54.6% 0.245 262.881), oklch(48.8% 0.243 264.376)); /* blue-600 / blue-700 */
+    --color-bg-filled-secondary: light-dark(oklch(43.9% 0 0), oklch(49% 0 0)); /* neutral-600 / neutral 49% */
     --color-bg-filled-danger: light-dark(oklch(57.7% 0.245 27.325), oklch(50.5% 0.213 27.518)); /* red-600 / red-700 */
 
     /* Filled UI Hover Background Colors — one step away from the filled bg.
-       Same in both schemes (not listed): secondary, tertiary, success, warning, info. */
+       Same in both schemes (not listed): secondary, accent, tertiary, success, warning, info. */
     --color-bg-filled-hover-primary: light-dark(oklch(26.9% 0 0), oklch(87% 0 0)); /* neutral-800 / neutral-300 */
-    --color-bg-filled-hover-accent: light-dark(oklch(48.8% 0.243 264.376), oklch(42.4% 0.199 265.638)); /* blue-700 / blue-800 */
     --color-bg-filled-hover-danger: light-dark(oklch(50.5% 0.213 27.518), oklch(44.4% 0.177 26.899)); /* red-700 / red-800 */
 
     /* Filled UI Active Background Colors — two steps away from the filled bg.
-       Same in both schemes (not listed): secondary, tertiary, success, warning, info. */
+       Same in both schemes (not listed): secondary, accent, tertiary, success, warning, info. */
     --color-bg-filled-active-primary: light-dark(oklch(32% 0 0), oklch(80% 0 0)); /* neutral 32% / neutral 80% */
-    --color-bg-filled-active-accent: light-dark(oklch(42.4% 0.199 265.638), oklch(37.9% 0.146 265.522)); /* blue-800 / blue-900 */
     --color-bg-filled-active-danger: light-dark(oklch(44.4% 0.177 26.899), oklch(39.6% 0.141 25.723)); /* red-800 / red-900 */
 
     /* Border Colors — neutral layout borders sit a step above the raised

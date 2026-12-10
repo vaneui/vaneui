@@ -32,7 +32,8 @@ maintainer's call. "Keeping the old look" below lists the settings that bring pa
 - **Controls share one height scale**: 24 / 32 / 36 / 40 / 48px from `xs` to `xl` for `Button`,
   `IconButton`, `Input`, `Select`, `Textarea` rows and the `SegmentedControl` track, with 14px text
   up to `lg` and 16px at `xl` (a larger control is taller, not louder; `md` and `lg` were 16 and
-  18px). Corners are a quarter of the height. A `Button` has 8 / 12 / 14 / 16 / 20px sides, 14 to
+  18px). Corners are a quarter of the height (a filled `Icon` too, which had 22% of its box like
+  the old Button). A `Button` has 8 / 12 / 14 / 16 / 20px sides, 14 to
   20px icons and a 4 to 8px icon gap; a field's sides are 12px up to `md`. `MenuItem` and `NavLink`
   rows are 24 / 32 / 36px at `xs` to `md` with 14px text from `sm`.
 - **Line heights on a 4px grid, no tracking.** `--lh-base` is 20/14 (was 1.6) and `--ls-base` is 0
@@ -49,8 +50,10 @@ maintainer's call. "Keeping the old look" below lists the settings that bring pa
   is 20 / 24 / 32 / 40 / 48px (`md` was 40px). `Progress` is 2 / 4 / 6 / 8 / 12px (`md` was 8px).
   `Switch` is 32 x 18px at `md`. `Checkbox` and `Radio` are 16px at `sm`. `Table` rows are 36px at
   `sm` under a 40px header row, with 12px sides. A `md` `Card` has a 16px gap (was 12px). A `Field`
-  has 8px from its label to its control at `sm`, and a `sm` Field's help and error text are 14px
-  (`sm`) instead of 12px (`xs`). An `Alert` at `md` has a 12px inset, an 8px gap, 9px corners and a
+  has 8px from its label to its control at `sm`. A `Label` and a `Field`'s help and error text are
+  the text size of a control of their size, 12 / 14 / 14 / 14 / 16px from `xs` to `xl` (a `sm`
+  Field's help was 12px, and an `md` Label was 16px over a 14px field). A `Tooltip` has 10 / 12 /
+  12 / 12 / 14px text, 2px under a Button of its size (`md` to `xl` were 14 to 18px). An `Alert` at `md` has a 12px inset, an 8px gap, 9px corners and a
   16px icon.
 - **Weights.** `Button`, `Badge` and `Th` are medium (500, were semibold); headings stay semibold.
 - **Defaults.** `Alert` is `primary` (was `info`), `Table` is `primary` (was `secondary`), `Avatar`
@@ -66,8 +69,8 @@ maintainer's call. "Keeping the old look" below lists the settings that bring pa
   text and at 45% until hover.
 - **Fields.** A focused `Input`, `Select` or `Textarea` draws its border in the focus color with a
   3px halo, instead of an outline 2px outside its border (an invalid one keeps the danger color).
-  An outline field does not tint on hover, its placeholder is the tertiary text color, and a
-  disabled one sits on the tertiary gray.
+  An outline field does not tint on hover, its placeholder is the secondary text color (lighter
+  than before), and a disabled one sits on the tertiary gray.
 - **Switch and buttons.** A filled `Switch` that is off is a gray track with a white knob with a
   small shadow (new tokens `--color-bg-toggle` and `--color-bg-toggle-knob`); outline and ghost keep
   the field track. A pressed `Button` or `IconButton` moves down 1px, and an open menu trigger keeps
@@ -79,13 +82,18 @@ maintainer's call. "Keeping the old look" below lists the settings that bring pa
   text are darker (lighter in the dark scheme) and the borders of surfaces and fields and the off
   Switch track reach 3:1 against the page.
 - Targets of at least 24px: a `Checkbox`, `Radio` or `Switch` smaller than that takes the pointer
-  in an invisible area around its box, without changing the layout.
+  in an invisible area around its box, without changing the layout. Up and down the area stops at
+  the line the control sits on, so it adds nothing to a scroll box.
 - Tokens: `--squircle-scale`, `--color-bg-toggle`, `--color-bg-toggle-knob`.
 
 ### Fixed
 
 - A click on the check mark, dash or dot of a `Checkbox` or `Radio` that was not inside a `Label`
   landed on the mark and did not toggle the control. The marks let the pointer through.
+- A `Textarea` without `rows` was at least three lines tall including its padding, so it showed
+  about two lines and a fifth. Its floor is three lines plus the padding.
+- A `Text` in an `Alert` had a taller line than the Alert's leading icon, so the two sat up to
+  half a pixel apart. A `md` (or unsized) `Text` there takes the Alert's line height.
 
 ### Keeping the old look
 

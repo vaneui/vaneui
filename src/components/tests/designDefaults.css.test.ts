@@ -126,10 +126,21 @@ describe('24px targets on Checkbox, Radio and Switch', () => {
   });
 
   it('draws the area as an invisible pseudo-element of the input itself, so a click there toggles it', () => {
-    expect(rulesCss).toContain(':is(.vane-checkbox, .vane-radio, .vane-switch) { position: relative; }');
+    // the control takes the font of its line, so the 1lh cap below is that line
+    expect(rulesCss).toContain(':is(.vane-checkbox, .vane-radio, .vane-switch) { position: relative; font: inherit; }');
     expect(rulesCss).toMatch(/:is\(\.vane-checkbox, \.vane-radio\)::before \{\s*content: "";\s*position: absolute;\s*inset: min\(0px, calc\(\(var\(--size\) - 24px\) \/ 2 - 1px\)\);/);
     // a Switch track is wider than it is tall: each axis gets its own inset
     expect(rulesCss).toMatch(/\.vane-switch::before \{[^}]*inset-block: min\(0px, calc\(\(var\(--size\) - 24px\) \/ 2 - 1px\)\);[^}]*inset-inline: min\(0px, calc\(\(var\(--switch-w\) - 24px\) \/ 2 - 1px\)\);/);
+  });
+
+  it('stops the area at the line the control sits on, up and down, so it adds nothing to scroll', () => {
+    const lineCap = 'inset-block: max(min(0px, calc((var(--size) - 24px) / 2 - 1px)), min(0px, calc((var(--size) - 1lh) / 2)));';
+    for (const selector of [':is(.vane-checkbox, .vane-radio)::before', '.vane-switch::before']) {
+      const body = ruleBody(rulesCss, [selector]);
+      expect(body).toContain(lineCap);
+      // the capped value comes after the plain one, so a browser without lh keeps the plain one
+      expect(body!.indexOf(lineCap)).toBeGreaterThan(body!.indexOf('min(0px, calc((var(--size) - 24px) / 2 - 1px))'));
+    }
   });
 
   it('lets the pointer through the marks drawn over the box (check, dot, knob)', () => {
