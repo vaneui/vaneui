@@ -29,10 +29,10 @@ test.describe('Table', () => {
     expect(await getStyle(td, 'border-bottom-style')).toBe('solid');
   });
 
-  test('header cell is semibold (font-weight >= 600)', async ({ page }) => {
+  test('header cell is medium (font-weight 500)', async ({ page }) => {
     const th = page.locator('[data-testid="table-th"]');
     const weight = parseInt(await getStyle(th, 'font-weight'), 10);
-    expect(weight).toBeGreaterThanOrEqual(600);
+    expect(weight).toBe(500);
   });
 
   test('body cell keeps normal weight (lighter than the header)', async ({ page }) => {

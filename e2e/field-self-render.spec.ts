@@ -57,9 +57,9 @@ test.describe('Field self-rendering', () => {
     const xsGap = parseFloat(await getStyle(xsRow, 'column-gap'));
     const xlGap = parseFloat(await getStyle(xlRow, 'column-gap'));
     expect(xsGap).toBeLessThan(xlGap);
-    // curve mirrors .vane-field[data-size]: gap-unit 1 (xs) to 2.5 (xl) at --spacing 0.25rem
-    expect(xsGap).toBeCloseTo(4, 0);
-    expect(xlGap).toBeCloseTo(10, 0);
+    // curve mirrors .vane-field[data-size]: gap-unit 1.5 (xs) to 3.5 (xl) at --spacing 0.25rem
+    expect(xsGap).toBeCloseTo(6, 0);
+    expect(xlGap).toBeCloseTo(14, 0);
   });
 });
 
@@ -72,12 +72,15 @@ test.describe('Field size reaches every slot', () => {
     const xlLabel = await fs('field-size-xl', 'label');
     expect(xlLabel).toBeGreaterThan(xsLabel);
 
-    // the label matches its own control, and the help text sits one step below it
+    // the label, the help and the error text match the text of their own control
     const xlInput = await fs('field-size-xl', 'input');
     expect(xlLabel).toBeCloseTo(xlInput, 1);
     const xlHelp = await fs('field-size-xl', '.vane-field-description');
-    expect(xlHelp).toBeLessThan(xlLabel);
+    expect(xlHelp).toBeCloseTo(xlLabel, 1);
     expect(await fs('field-size-xl', '.vane-field-error')).toBeCloseTo(xlHelp, 1);
+    for (const size of ['xs', 'sm', 'md', 'lg']) {
+      expect(await fs(`field-size-${size}`, 'label'), size).toBeCloseTo(await fs(`field-size-${size}`, 'input'), 1);
+    }
   });
 
   // the group used to keep its own md gap in every Field

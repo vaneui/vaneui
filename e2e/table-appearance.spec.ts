@@ -29,11 +29,12 @@ test.beforeEach(async ({ page, testPage }) => {
 });
 
 test.describe('Table appearance', () => {
-  test('the default Table keeps neutral row rules, muted header text and no surface', async ({ page }) => {
+  test('the default Table keeps neutral row rules, ink header text and no surface', async ({ page }) => {
     const border = await token(page, '--color-border-secondary');
     expect(await rowRule(page, 'ta-default-th')).toBe(border);
     expect(await rowRule(page, 'ta-default-td')).toBe(border);
-    expect(await getColor(byId(page, 'ta-default-th'))).toBe(await token(page, '--color-text-secondary'));
+    // the Table is primary since 1.10, so its header is ink (it was the secondary gray)
+    expect(await getColor(byId(page, 'ta-default-th'))).toBe(await token(page, '--color-text-primary'));
 
     // body text is whatever the page gives the table: the Table sets no text color
     const pageColor = await byId(page, 'ta-default').evaluate(el => getComputedStyle(el.parentElement!).color);
@@ -73,8 +74,8 @@ test.describe('Table appearance', () => {
   });
 
   test('a filled Table fills its surface and its text follows the fill', async ({ page }) => {
-    const bg = await token(page, '--color-bg-filled-secondary');
-    const text = await token(page, '--color-text-filled-secondary');
+    const bg = await token(page, '--color-bg-filled-primary');
+    const text = await token(page, '--color-text-filled-primary');
     expect(bg).not.toBe(TRANSPARENT);
     expect(await getBg(byId(page, 'ta-filled'))).toBe(bg);
     for (const id of ['ta-filled', 'ta-filled-th', 'ta-filled-td', 'ta-filled-text']) {
@@ -113,7 +114,7 @@ test.describe('Table appearance', () => {
 
   test('a filled Table with an appearance fills in that appearance', async ({ page }) => {
     const bg = await token(page, '--color-bg-filled-success');
-    expect(bg).not.toBe(await token(page, '--color-bg-filled-secondary'));
+    expect(bg).not.toBe(await token(page, '--color-bg-filled-primary'));
     expect(await getBg(byId(page, 'ta-filled-success'))).toBe(bg);
     const text = await token(page, '--color-text-filled-success');
     expect(await getColor(byId(page, 'ta-filled-success-th'))).toBe(text);

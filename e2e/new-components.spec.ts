@@ -1,4 +1,4 @@
-import { test, expect, getStyle, getColor, getFontSize } from './base';
+import { test, expect, getStyle, getColor, getFontSize, getBg, isVisibleColor } from './base';
 
 // ── Tests ────────────────────────────────────────────────────────────────────
 
@@ -93,20 +93,18 @@ test.describe('Kbd', () => {
     expect(tagName).toBe('kbd');
   });
 
-  test('has a 2px keycap bottom border thicker than its other sides', async ({ page }) => {
-    // Keycap: the bottom edge is thicker than the other three sides. Guards
-    // against the bottom regressing to the --bw sides (a flat, keyless border).
+  test('is a flat gray key with no border', async ({ page }) => {
+    // Kbd lost its keycap border: a flat key on the tertiary gray
     const el = page.locator('[data-testid="kbd-default"]');
-    const borderTop = parseFloat(await getStyle(el, 'border-top-width'));
-    const borderBottom = parseFloat(await getStyle(el, 'border-bottom-width'));
-    expect(borderBottom).toBe(2);
-    expect(borderBottom).toBeGreaterThan(borderTop);
+    expect(parseFloat(await getStyle(el, 'border-top-width'))).toBe(0);
+    expect(parseFloat(await getStyle(el, 'border-bottom-width'))).toBe(0);
+    expect(isVisibleColor(await getBg(el))).toBe(true);
   });
 
-  test('uses monospace font', async ({ page }) => {
+  test('uses the UI font, not the monospace one', async ({ page }) => {
     const el = page.locator('[data-testid="kbd-default"]');
     const fontFamily = await getStyle(el, 'font-family');
-    expect(fontFamily.toLowerCase()).toContain('mono');
+    expect(fontFamily.toLowerCase()).not.toContain('mono');
   });
 
   test('size variants xs→xl produce strictly increasing font-sizes', async ({ page }) => {

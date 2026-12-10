@@ -37,7 +37,7 @@ test.describe('Field', () => {
 
   test('stacks its parts with a tighter gap than the layout curve', async ({ page }) => {
     const gap = parseFloat(await getStyle(page.locator('[data-testid="tier2-field"]'), 'row-gap'));
-    expect(gap).toBe(5); // sm field (the default): --gap-unit 1.25
+    expect(gap).toBe(8); // sm field (the default): --gap-unit 2, 8px from the label to its field
     expect(gap).toBeLessThan(16); // the generic layout md gap
   });
 });
@@ -52,34 +52,36 @@ test.describe('Alert', () => {
     const alert = page.locator('[data-testid="tier2-alert"]');
 
     await page.setViewportSize(WIDE);
-    expect(await padX(alert)).toBe(16);
+    expect(await padX(alert)).toBe(12);
 
     await page.setViewportSize(PHONE);
     expect(await padX(alert)).toBe(12);
   });
 
-  // text one step below body text, radius on the control curve, icon 10/7 of the text
+  // text one step below body text, the rounded radius of a control of its size (squircle by
+  // default, at the squircle factor where the browser draws one), icon 8/7 of the text
   const SIZES = {
     xs: { fs: 12, radius: 6, gap: 6, pad: 8 },
-    sm: { fs: 13, radius: 7, gap: 8, pad: 12 },
-    md: { fs: 14, radius: 8, gap: 12, pad: 16 },
-    lg: { fs: 16, radius: 10, gap: 16, pad: 20 },
-    xl: { fs: 18, radius: 12, gap: 20, pad: 24 },
+    sm: { fs: 13, radius: 8, gap: 6, pad: 10 },
+    md: { fs: 14, radius: 9, gap: 8, pad: 12 },
+    lg: { fs: 16, radius: 10, gap: 12, pad: 16 },
+    xl: { fs: 18, radius: 12, gap: 16, pad: 20 },
   } as const;
 
   for (const [size, want] of Object.entries(SIZES)) {
     test(`${size}: text, radius, gap, padding and icon follow the size`, async ({ page }) => {
+      const factor = (await page.evaluate(() => CSS.supports('corner-shape', 'squircle'))) ? 2.4 : 1;
       const alert = page.locator(`[data-testid="alert-${size}"]`);
       expect(await getFontSize(alert)).toBe(want.fs);
-      expect(parseFloat(await getStyle(alert, 'border-top-left-radius'))).toBeCloseTo(want.radius, 1);
+      expect(parseFloat(await getStyle(alert, 'border-top-left-radius'))).toBeCloseTo(want.radius * factor, 1);
       expect(parseFloat(await getStyle(alert, 'column-gap'))).toBe(want.gap);
       expect(await padX(alert)).toBe(want.pad);
 
-      // the icon box is 10/7 of the text wide and one line tall, whatever its width attribute says
+      // the icon box is 8/7 of the text wide and one line tall, whatever its width attribute says
       const icon = page.locator(`[data-testid="alert-${size}-icon"]`);
       const box = (await icon.boundingBox())!;
-      expect(box.width).toBeCloseTo((want.fs * 10) / 7, 1);
-      expect(box.height).toBeCloseTo(want.fs * 1.6, 1);
+      expect(box.width).toBeCloseTo((want.fs * 8) / 7, 1);
+      expect(box.height).toBeCloseTo((want.fs * 20) / 14, 1);
     });
   }
 

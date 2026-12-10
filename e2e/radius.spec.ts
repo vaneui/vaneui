@@ -13,14 +13,15 @@ const byId = (page: Page, id: string) => page.getByTestId(id);
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
 test.describe('Surface corners', () => {
-  test('a Card runs 8 to 16px over its sizes', async ({ page }) => {
+  test('a rounded Card runs 8 to 16px over its sizes', async ({ page }) => {
     const want = { xs: 8, sm: 10, md: 12, lg: 14, xl: 16 };
     for (const size of SIZES) expect(await px(byId(page, `radius-card-${size}`))).toBeCloseTo(want[size], 1);
     expect(await px(byId(page, 'radius-img-md'))).toBeCloseTo(12, 1);
   });
 
   test('a md Card is between one and two times the corners of the Button inside it', async ({ page }) => {
-    const card = await px(byId(page, 'radius-card-md'));
+    // both are squircles by default, so the ratio is the one of their rounded radii
+    const card = await px(byId(page, 'radius-scale-default-card'));
     const button = await px(byId(page, 'radius-scale-default-button'));
     expect(card / button).toBeGreaterThan(1);
     expect(card / button).toBeLessThan(2);
@@ -87,11 +88,11 @@ test.describe('Card media', () => {
 });
 
 test.describe('Icon corners', () => {
-  test('a filled Icon has the corners of a Button for its own size', async ({ page }) => {
+  test('a filled rounded Icon has the corners of a rounded Button for its own size', async ({ page }) => {
     for (const size of SIZES) {
       const icon = byId(page, `radius-icon-${size}`);
       const box = await icon.boundingBox();
-      expect((await px(icon)) / box!.width, size).toBeCloseTo(0.2174, 2);
+      expect((await px(icon)) / box!.width, size).toBeCloseTo(0.25, 2);
     }
   });
 });
@@ -103,9 +104,11 @@ test.describe('Select list', () => {
     const select = byId(page, 'select-default');
     const picker = (property: string) =>
       select.evaluate((el, p) => getComputedStyle(el, '::picker(select)').getPropertyValue(p), property);
-    expect(parseFloat(await picker('border-top-left-radius'))).toBeCloseTo(10, 1);
+    // the field is a squircle by default, and its list follows at the squircle factor
+    const factor = (await page.evaluate(() => CSS.supports('corner-shape', 'squircle'))) ? 2.4 : 1;
+    expect(parseFloat(await picker('border-top-left-radius'))).toBeCloseTo(10 * factor, 1);
     expect(parseFloat(await picker('padding-top'))).toBeCloseTo(6, 1);
-    // the radius of a sm MenuItem: (7 * 0.5 * 1.6 + 2 * 1.5) * 4px * 0.15
-    expect(await px(select.locator('option').first())).toBeCloseTo(5.16, 1);
+    // the radius of a sm MenuItem: (7 * 0.5 * 10/7 + 2 * 1.5) * 4px * 0.15
+    expect(await px(select.locator('option').first())).toBeCloseTo(4.8 * factor, 1);
   });
 });

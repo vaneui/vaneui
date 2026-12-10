@@ -15,17 +15,17 @@ const padY = (l: Locator) => getStyle(l, 'padding-top').then(parseFloat);
 const RATIOS: ReadonlyArray<readonly [string, number]> = [
   ['button', 2],
   ['icon-button', 1],
-  ['badge', 2],
+  ['badge', 4], // sm: 8px sides on 2px block padding
   ['chip', 2],
   ['code', 3],
-  ['kbd', 5],
+  ['kbd', 2],
   ['input', 2],
   ['nav-link', 2],
   ['card', 1],
   ['stack', 1],
   ['container', 2],
   ['divider', 1],
-  ['td', 2],
+  ['td', 1.5], // 12px sides on 8px rows
 ];
 
 test.beforeEach(async ({ page, testPage }) => {

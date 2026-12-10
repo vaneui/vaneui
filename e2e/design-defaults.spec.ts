@@ -1,7 +1,8 @@
 import { test, expect, type Page, type Locator } from './base';
 
 // The default look of 1.10: checks that need a real browser.
-// - Checkbox, Radio and Switch take the pointer in a 24px area around a smaller box.
+// - Checkbox, Radio and Switch take the pointer in a 24px area around a smaller box (up and down it
+//   stops at the line the control sits on, so it adds nothing to a scroll box).
 // - A focused text field draws its border in the focus color with a halo, an invalid one in the
 //   danger color, instead of an outline outside the border.
 // - With prefers-contrast: more, secondary and tertiary text reach 7:1 and surface borders 3:1.
@@ -16,11 +17,27 @@ async function isolate(page: Page, id: string): Promise<Locator> {
   await page.evaluate((testId) => {
     const control = document.querySelector(`[data-testid="${testId}"]`)!;
     const stage = document.createElement('div');
-    stage.style.cssText = 'display:grid;place-content:center;height:100vh';
+    // a 24px line, as under a page with line-height 1.5: the area stops at the line it sits on
+    stage.style.cssText = 'display:grid;place-content:center;height:100vh;line-height:1.5';
     stage.appendChild(control.parentElement!.cloneNode(true));
     document.body.replaceChildren(stage);
   }, id);
   return page.getByTestId(id);
+}
+
+/** How far from the control's center the hit area reaches up and down, read off the area itself:
+ *  about 12px, or half the line the control sits on when that is shorter (1lh in the CSS). */
+async function blockReach(control: Locator): Promise<[up: number, down: number]> {
+  return control.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const own = getComputedStyle(el);
+    const area = getComputedStyle(el, '::before');
+    // the area is placed against the padding box, inside the border
+    const top = box.top + parseFloat(own.borderTopWidth) + parseFloat(area.top);
+    const bottom = box.bottom - parseFloat(own.borderBottomWidth) - parseFloat(area.bottom);
+    const center = box.top + box.height / 2;
+    return [center - top, bottom - center];
+  });
 }
 
 /** Whether the top-most element `dx`, `dy` pixels from the control's center is the control. */
@@ -41,8 +58,14 @@ test.describe('24px targets', () => {
       const control = await isolate(page, id);
       const box = (await control.boundingBox())!;
       expect(box.width).toBeLessThan(24);
-      // the area just inside 24px on every side belongs to the input, and nothing past 13px does
-      for (const [dx, dy] of [[0, 0], [-11.5, 0], [11.5, 0], [0, -11.5], [0, 11.5]]) {
+      // the area just inside 24px across belongs to the input, up and down to its line, and nothing
+      // past 13px does
+      const [up, down] = (await blockReach(control)).map(r => r - 0.5);
+      for (const r of [up, down]) {
+        expect(r).toBeGreaterThan(box.height / 2);
+        expect(r).toBeLessThanOrEqual(12.5);
+      }
+      for (const [dx, dy] of [[0, 0], [-11.5, 0], [11.5, 0], [0, -up], [0, down]]) {
         expect([dx, dy, await hitAt(control, dx, dy)]).toEqual([dx, dy, true]);
       }
       expect(await hitAt(control, -14, 0)).toBe(false);
@@ -53,16 +76,20 @@ test.describe('24px targets', () => {
     });
   }
 
-  test('a Switch track takes clicks 24px tall, and the knob lets the pointer through', async ({ page }) => {
+  test('a Switch track takes clicks up to 24px tall, and the knob lets the pointer through', async ({ page }) => {
     const control = await isolate(page, 'switch-xs');
     const box = (await control.boundingBox())!;
     expect(box.height).toBeLessThan(24);
-    expect(await hitAt(control, 0, -11.5)).toBe(true);
-    expect(await hitAt(control, 0, 11.5)).toBe(true);
+    const [up, down] = (await blockReach(control)).map(r => r - 0.5);
+    expect(up).toBeGreaterThan(box.height / 2);
+    expect(down).toBeGreaterThan(box.height / 2);
+    expect(await hitAt(control, 0, -up)).toBe(true);
+    expect(await hitAt(control, 0, down)).toBe(true);
     // the knob sits over the track at its start: the point under it still belongs to the input
     expect(await hitAt(control, -box.width / 2 + box.height / 2, 0)).toBe(true);
     const before = await control.isChecked();
-    await page.mouse.click(box.x + box.width / 2, box.y - 3);
+    // a click above the visible track, inside the area, toggles it
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 - up);
     expect(await control.isChecked()).toBe(!before);
   });
 

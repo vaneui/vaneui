@@ -31,17 +31,15 @@ test.beforeEach(async ({ page, testPage }) => {
 });
 
 test.describe('Tooltip label scale', () => {
-  test('text grows from xs to xl and sits one step under a Button of the same size', async ({ page }) => {
+  test('text sits 2px under a Button of the same size (10/12/12/12/14px)', async ({ page }) => {
     const fontSizes: number[] = [];
     for (const size of sizes) {
       const tooltipFs = await getFontSize(page.locator(`[data-testid="tooltip-${size}"]`));
       const buttonFs = await getFontSize(page.locator(`[data-testid="tooltip-button-${size}"]`));
-      expect(tooltipFs).toBeLessThan(buttonFs);
+      expect(tooltipFs).toBe(buttonFs - 2);
       fontSizes.push(tooltipFs);
     }
-    for (let i = 1; i < fontSizes.length; i++) {
-      expect(fontSizes[i]).toBeGreaterThan(fontSizes[i - 1]);
-    }
+    expect(fontSizes).toEqual([10, 12, 12, 12, 14]);
   });
 
   test('padding and radius grow with size, padding twice as wide as tall', async ({ page }) => {
@@ -60,11 +58,12 @@ test.describe('Tooltip label scale', () => {
     }
   });
 
-  test('a one-line tooltip is about as tall as a Button of the same size', async ({ page }) => {
+  test('a one-line tooltip is 2 to 4px shorter than a Button of the same size', async ({ page }) => {
     for (const size of sizes) {
       const tooltip = await rectOf(page.locator(`[data-testid="tooltip-${size}"]`));
       const button = await rectOf(page.locator(`[data-testid="tooltip-button-${size}"]`));
-      expect(Math.abs(tooltip.height - button.height)).toBeLessThanOrEqual(3);
+      expect(button.height - tooltip.height, size).toBeGreaterThanOrEqual(2);
+      expect(button.height - tooltip.height, size).toBeLessThanOrEqual(4.5);
     }
   });
 

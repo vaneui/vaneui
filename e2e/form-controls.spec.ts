@@ -60,12 +60,18 @@ test.describe('Textarea', () => {
     expect(await tagOf(page.locator('[data-testid="textarea-default"]'))).toBe('textarea');
   });
 
-  test('font-size strictly increases xs→xl', async ({ page }) => {
+  test('grows in height with the control text scale (12/14/14/14/16px)', async ({ page }) => {
     const sizes: number[] = [];
+    const heights: number[] = [];
     for (const size of SIZES) {
-      sizes.push(await getFontSize(page.locator(`[data-testid="textarea-${size}"]`)));
+      const el = page.locator(`[data-testid="textarea-${size}"]`);
+      sizes.push(await getFontSize(el));
+      heights.push((await box(el)).height);
     }
-    expectStrictlyIncreasing(sizes, 'textarea font-size');
+    expect(sizes).toEqual([12, 14, 14, 14, 16]);
+    // three lines plus the padding: sm and md share 8px above and below the text, so they are the
+    // same height (76px), and lg adds 2px on each side
+    expect(heights).toEqual([56, 76, 76, 80, 96]);
   });
 
   test('does not reserve trailing space — inline padding is symmetric', async ({ page }) => {
@@ -94,12 +100,16 @@ test.describe('Select', () => {
     expect(await tagOf(page.locator('[data-testid="select-default"]'))).toBe('select');
   });
 
-  test('font-size strictly increases xs→xl', async ({ page }) => {
+  test('grows in height xs→xl with the control text scale (12/14/14/14/16px)', async ({ page }) => {
     const sizes: number[] = [];
+    const heights: number[] = [];
     for (const size of SIZES) {
-      sizes.push(await getFontSize(page.locator(`[data-testid="select-${size}"]`)));
+      const el = page.locator(`[data-testid="select-${size}"]`);
+      sizes.push(await getFontSize(el));
+      heights.push((await box(el)).height);
     }
-    expectStrictlyIncreasing(sizes, 'select font-size');
+    expect(sizes).toEqual([12, 14, 14, 14, 16]);
+    expectStrictlyIncreasing(heights, 'select height');
   });
 
   // Guards the unlayered padding-inline-end: a layered rule loses to the px-(--px) utility.
@@ -306,12 +316,12 @@ test.describe('Radio', () => {
     expect(isPill, `border-radius "${radius}" must resolve to a circle for a ${b.width}px box`).toBe(true);
   });
 
-  test('box scales strictly xs→xl', async ({ page }) => {
+  test('box runs 14 / 16 / 16 / 18 / 20px xs→xl, like the Checkbox', async ({ page }) => {
     const widths: number[] = [];
     for (const size of SIZES) {
       widths.push((await box(page.locator(`[data-testid="radio-${size}"]`))).width);
     }
-    expectStrictlyIncreasing(widths, 'radio box width');
+    expect(widths).toEqual([14, 16, 16, 18, 20]);
   });
 });
 

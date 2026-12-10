@@ -109,7 +109,7 @@ test.describe('SegmentedControl size', () => {
     const own = segment(page, 'seg-own-shape-a');
     const surface = await getSegmentSurface(own);
     expect(surface.indicator).toBe(false);
-    expect(parseFloat(surface.radius)).toBeCloseTo((await box(own)).height * 0.2174, 1);
+    expect(parseFloat(surface.radius)).toBeCloseTo((await box(own)).height * 0.25, 1);
   });
 
   test('takes the font size of a Button of its size', async ({ page }) => {

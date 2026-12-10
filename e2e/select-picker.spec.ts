@@ -96,8 +96,8 @@ test.describe('Select picker appearance', () => {
 
     // rounded is unchanged, and pill deliberately keeps it: the field's own radius is
     // effectively infinite and would swallow the option rows
-    expect(parseFloat(await pickerRadius('select-default'))).toBeGreaterThan(0);
-    expect(await pickerRadius('select-pill')).toBe(await pickerRadius('select-default'));
+    expect(parseFloat(await pickerRadius('select-rounded'))).toBeGreaterThan(0);
+    expect(await pickerRadius('select-pill')).toBe(await pickerRadius('select-rounded'));
   });
 
   // ghost resolves --bg-color to transparent, which would let the page show through the list

@@ -146,7 +146,7 @@ test.describe('Responsive typography scaling', () => {
     expect(tabletFs).toBeGreaterThan(mobileFs);
   });
 
-  test('SectionTitle font-size decreases at smaller viewports', async ({ page }) => {
+  test('SectionTitle font-size steps down on a phone (md keeps its size on a tablet)', async ({ page }) => {
     const el = page.locator('[data-testid="responsive-sectiontitle"]');
 
     await page.setViewportSize(WIDE);
@@ -158,11 +158,11 @@ test.describe('Responsive typography scaling', () => {
     await page.setViewportSize(MOBILE);
     const mobileFs = await getFontSize(el);
 
-    expect(wideFs).toBeGreaterThan(tabletFs);
+    expect(wideFs).toBeGreaterThanOrEqual(tabletFs);
     expect(tabletFs).toBeGreaterThan(mobileFs);
   });
 
-  test('Title font-size decreases at smaller viewports', async ({ page }) => {
+  test('Title font-size steps down on a phone (md keeps its size on a tablet)', async ({ page }) => {
     const el = page.locator('[data-testid="responsive-title"]');
 
     await page.setViewportSize(WIDE);
@@ -174,7 +174,7 @@ test.describe('Responsive typography scaling', () => {
     await page.setViewportSize(MOBILE);
     const mobileFs = await getFontSize(el);
 
-    expect(wideFs).toBeGreaterThan(tabletFs);
+    expect(wideFs).toBeGreaterThanOrEqual(tabletFs);
     expect(tabletFs).toBeGreaterThan(mobileFs);
   });
 });

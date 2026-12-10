@@ -101,17 +101,21 @@ test.describe('Nested appearance override', () => {
 // ── 3. Size variants produce different font sizes ──
 
 test.describe('Size variants', () => {
-  test('Button sizes produce strictly increasing font-size', async ({ page }) => {
+  test('Button sizes grow in height, with 12/14/14/14/16px text', async ({ page }) => {
     const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
     const fontSizes: number[] = [];
+    const heights: number[] = [];
 
     for (const size of sizes) {
-      fontSizes.push(await getFontSize(page.locator(`[data-testid="button-${size}"]`)));
+      const button = page.locator(`[data-testid="button-${size}"]`);
+      fontSizes.push(await getFontSize(button));
+      heights.push((await button.boundingBox())!.height);
     }
 
-    // Each size must be strictly larger than the previous
-    for (let i = 1; i < fontSizes.length; i++) {
-      expect(fontSizes[i]).toBeGreaterThan(fontSizes[i - 1]);
+    // sm to lg share the 14px control text and step up in padding
+    expect(fontSizes).toEqual([12, 14, 14, 14, 16]);
+    for (let i = 1; i < heights.length; i++) {
+      expect(heights[i]).toBeGreaterThan(heights[i - 1]);
     }
   });
 
@@ -128,9 +132,9 @@ test.describe('Size variants', () => {
     }
   });
 
-  test('Button md font-size matches expected 16px (1rem)', async ({ page }) => {
+  test('Button md font-size matches expected 14px (0.875rem)', async ({ page }) => {
     const fs = await getFontSize(page.locator('[data-testid="button-md"]'));
-    expect(fs).toBe(16);
+    expect(fs).toBe(14);
   });
 
   test('Text md font-size matches expected 16px (1rem)', async ({ page }) => {
@@ -195,30 +199,31 @@ test.describe('Border width (--bw variable)', () => {
   });
 });
 
-// ── 7. Card gap is half of padding across all sizes ──
+// ── 7. Card gap is two thirds of padding across all sizes ──
 
 test.describe('Card gap-to-padding ratio', () => {
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
-  // Expected: gap-unit = py-unit / 2, both multiplied by --spacing (4px).
-  // Padding follows the shared layout curve (.5/.75/1/1.5/2 × md=24px).
+  // Expected: gap = 2/3 of the padding, both multiplied by --spacing (4px).
+  // Padding follows the shared layout curve (.5/.75/1/1.5/2 × md=24px), the gap
+  // the 8px grid (8/12/16/24/32px).
   const expected: Record<string, { gap: number; paddingTop: number }> = {
-    xs: { gap: 6, paddingTop: 12 },
-    sm: { gap: 9, paddingTop: 18 },
-    md: { gap: 12, paddingTop: 24 },
-    lg: { gap: 18, paddingTop: 36 },
-    xl: { gap: 24, paddingTop: 48 },
+    xs: { gap: 8, paddingTop: 12 },
+    sm: { gap: 12, paddingTop: 18 },
+    md: { gap: 16, paddingTop: 24 },
+    lg: { gap: 24, paddingTop: 36 },
+    xl: { gap: 32, paddingTop: 48 },
   };
 
   for (const size of sizes) {
-    test(`Card ${size}: gap is exactly half of padding`, async ({ page }) => {
+    test(`Card ${size}: gap is two thirds of padding`, async ({ page }) => {
       const card = page.locator(`[data-testid="card-gap-${size}"]`);
       const gap = parseFloat(await getStyle(card, 'row-gap'));
       const paddingTop = parseFloat(await getStyle(card, 'padding-top'));
 
       expect(gap).toBe(expected[size].gap);
       expect(paddingTop).toBe(expected[size].paddingTop);
-      expect(gap).toBe(paddingTop / 2);
+      expect(gap).toBeCloseTo(paddingTop * 2 / 3, 5);
     });
   }
 });
@@ -311,8 +316,8 @@ test.describe('Icon-to-label gap (role-aware)', () => {
   // Control tier (Button, NavLink, MenuItem, MenuLabel): base ui gap + one notch,
   // gap-unit 1.5/2/2.5/3/3.5 × 4px, so the sm default lands at 8px (not a cramped 6px).
   const controlGap: Record<string, number> = { xs: 6, sm: 8, md: 10, lg: 12, xl: 14 };
-  // Pill tier (Badge, Chip): ~half the control gap, gap-unit 0.5/0.75/1/1.25/1.5 × 4px.
-  const pillGap: Record<string, number> = { xs: 2, sm: 3, md: 4, lg: 5, xl: 6 };
+  // Badge: gap-unit 0.75/1/1/1.5/1.5 × 4px, on the 2px grid from sm up.
+  const pillGap: Record<string, number> = { xs: 3, sm: 4, md: 4, lg: 6, xl: 6 };
 
   for (const size of sizes) {
     test(`NavLink ${size}: icon gap is ${controlGap[size]}px (control tier)`, async ({ page }) => {
@@ -326,10 +331,10 @@ test.describe('Icon-to-label gap (role-aware)', () => {
     });
   }
 
-  test('control-tier defaults (Button sm, MenuItem sm) gap is 8px', async ({ page }) => {
+  test('control defaults: Button sm gap is 6px, MenuItem sm 8px', async ({ page }) => {
     const button = parseFloat(await getStyle(page.locator('[data-testid="button-gap-default"]'), 'column-gap'));
     const menuitem = parseFloat(await getStyle(page.locator('[data-testid="menuitem-gap-default"]'), 'column-gap'));
-    expect(button).toBeCloseTo(8, 1);
+    expect(button).toBeCloseTo(6, 1);
     expect(menuitem).toBeCloseTo(8, 1);
   });
 
@@ -344,14 +349,15 @@ test.describe('Icon-to-label gap (role-aware)', () => {
     expect(control).toBeGreaterThan(pill);
   });
 
-  test('both tiers are strictly increasing xs→xl', async ({ page }) => {
+  test('the control tier is strictly increasing xs→xl, the pill tier never shrinks', async ({ page }) => {
     for (const prefix of ['navlink-gap', 'badge-gap']) {
       const gaps: number[] = [];
       for (const size of sizes) {
         gaps.push(parseFloat(await getStyle(page.locator(`[data-testid="${prefix}-${size}"]`), 'column-gap')));
       }
       for (let i = 1; i < gaps.length; i++) {
-        expect(gaps[i]).toBeGreaterThan(gaps[i - 1]);
+        if (prefix === 'navlink-gap') expect(gaps[i]).toBeGreaterThan(gaps[i - 1]);
+        else expect(gaps[i]).toBeGreaterThanOrEqual(gaps[i - 1]);
       }
     }
   });
@@ -385,12 +391,13 @@ test.describe('MenuLabel padding ramp', () => {
 // ── 11. Inline element vertical trim: Kbd / Chip / Mark sit tighter in a line ──
 
 test.describe('Inline element vertical trim', () => {
-  test('Kbd keycap bottom border is 2px, top stays 1px', async ({ page }) => {
+  test('Kbd is a flat key by default; border adds an even 1px edge', async ({ page }) => {
     const kbd = page.locator('[data-testid="kbd-md"]');
-    // --bw-b trimmed from 3px to 2px; the top edge keeps the base 1px so the
-    // raised-key look survives without the extra height.
-    expect(await getStyle(kbd, 'border-bottom-width')).toBe('2px');
-    expect(await getStyle(kbd, 'border-top-width')).toBe('1px');
+    expect(await getStyle(kbd, 'border-bottom-width')).toBe('0px');
+    expect(await getStyle(kbd, 'border-top-width')).toBe('0px');
+    const bordered = page.locator('[data-testid="kbd-border"]');
+    expect(await getStyle(bordered, 'border-bottom-width')).toBe('1px');
+    expect(await getStyle(bordered, 'border-top-width')).toBe('1px');
   });
 
   test('Chip runs a tighter line-height and padding than a status pill', async ({ page }) => {

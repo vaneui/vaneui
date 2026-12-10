@@ -159,13 +159,15 @@ test.describe('Checkbox: xs size floor', () => {
     expect(xs).toBeLessThan(16);
   });
 
-  test('checkbox box sizes are strictly increasing xs < sm < md < lg', async ({ page }) => {
+  test('checkbox box sizes run xs < sm = md (16px) < lg', async ({ page }) => {
     const xs = await boxWidth(page, 'checkbox-xs');
     const sm = await boxWidth(page, 'std-sm-checkbox');
     const md = await boxWidth(page, 'checkbox-default');
     const lg = await boxWidth(page, 'std-lg-checkbox');
     expect(sm).toBeGreaterThan(xs);
-    expect(md).toBeGreaterThan(sm);
+    // the sm box next to 14px label text is the 16px box too since 1.10
+    expect(sm).toBe(16);
+    expect(md).toBe(16);
     expect(lg).toBeGreaterThan(md);
   });
 });

@@ -8,19 +8,22 @@ import { test, expect, getBg, getColor, getContrastRatio, getStyle, type Locator
 
 // ── Helpers (single-spec) ─────────────────────────────────────────────────────
 
-/** Dark-scheme page surface / primary bg token (gray-950) — must match the
+/** Dark-scheme page surface / primary bg token (neutral-950) — must match the
  *  --color-bg-primary literal in the tokens.css dark block. */
-const DARK_BG_PRIMARY = 'oklch(13% 0.028 261.692)';
+const DARK_BG_PRIMARY = 'oklch(14.5% 0 0)';
 
-/** Dark-scheme raised surface (gray-900): Cards, Modals, Popups and outline
+/** Dark-scheme raised surface (neutral-900): Cards, Modals, Popups and outline
  *  Buttons sit one step above the page — must match the --color-bg-raised
  *  literal in the tokens.css dark block. */
-const DARK_BG_RAISED = 'oklch(21% 0.034 264.665)';
+const DARK_BG_RAISED = 'oklch(20.5% 0 0)';
 
-/** Dark-scheme primary hover (gray-800) and press (gray-700): one and two
+/** Dark-scheme primary hover (neutral-800) and press (neutral 32%): one and two
  *  steps above a raised surface, so they show on a Card or in a menu. */
-const DARK_BG_HOVER = 'oklch(27.8% 0.033 256.848)';
-const DARK_BG_ACTIVE = 'oklch(37.3% 0.034 259.733)';
+const DARK_BG_HOVER = 'oklch(26.9% 0 0)';
+const DARK_BG_ACTIVE = 'oklch(32% 0 0)';
+
+/** Dark-scheme field surface (neutral 17%): a step above the page, under the raised surface. */
+const DARK_BG_FORM = 'oklch(17% 0 0)';
 
 /** Dark-scheme overlay scrim — must match the --overlay-bg literal in the
  *  tokens.css dark block (stronger veil than the light 50% scrim). */
@@ -94,9 +97,9 @@ test.describe('Dark mode token flip', () => {
   test('unchecked Checkbox field flips to the dark form background (not white)', async ({ page }) => {
     const checkbox = page.locator('[data-testid="dm-dark-checkbox"]');
 
-    // bg-(--color-bg-form): white in light, gray-950 in dark
+    // bg-(--color-bg-form): white in light, neutral 17% in dark
     expect(await getBg(checkbox)).not.toBe('rgb(255, 255, 255)');
-    expect(await rendersAs(checkbox, 'background-color', DARK_BG_PRIMARY)).toBe(true);
+    expect(await rendersAs(checkbox, 'background-color', DARK_BG_FORM)).toBe(true);
   });
 
   test('error input border + alert icon use the danger token (both flip under dark)', async ({ page }) => {

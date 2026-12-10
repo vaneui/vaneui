@@ -1136,8 +1136,8 @@ function TextareaAutosizeFixtures() {
 const SEED_APPEARANCES = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 const PALETTE_APPEARANCES = ['primary', 'secondary', 'tertiary', ...SEED_APPEARANCES] as const;
 
-/** One row per appearance: the variants, a Badge, an Alert and a checked Checkbox, plus the direct
- *  readers of the danger and accent tokens (the invalid cue, the NavLink indicator). */
+/** One row per appearance: the variants, a Badge, an Alert, a tinted Card and a checked Checkbox,
+ *  plus the direct readers of the danger and accent tokens (the invalid cue, the NavLink indicator). */
 function SeedSwatches({ id }: { id: string }) {
   return (
     <Col data-testid={id}>
@@ -1150,6 +1150,7 @@ function SeedSwatches({ id }: { id: string }) {
             <Button {...a} ghost data-testid={`${id}-${appearance}-ghost`}>Ghost</Button>
             <Badge {...a} data-testid={`${id}-${appearance}-badge`}>Badge</Badge>
             <Alert {...a} data-testid={`${id}-${appearance}-alert`}><Text>Alert</Text></Alert>
+            <Card {...a} sm data-testid={`${id}-${appearance}-tint`}><Text>Tint</Text></Card>
             <Checkbox {...a} defaultChecked aria-label={`${appearance} checkbox`} data-testid={`${id}-${appearance}-checkbox`} />
           </Row>
         );
@@ -1183,7 +1184,7 @@ function ColorAndFieldFixtures() {
           <div data-theme="dark">
             <SeedSwatches id="seed-sub-dark" />
             <Card data-testid="seed-sub-dark-card">
-              <Alert accent data-testid="seed-sub-dark-card-alert"><Text>On a raised Card</Text></Alert>
+              <Card accent sm data-testid="seed-sub-dark-card-tint"><Text>On a raised Card</Text></Card>
             </Card>
           </div>
         </div>
@@ -1283,13 +1284,13 @@ function RadiusFixtures() {
     <Section data-testid="radius-section">
       <Row flexWrap itemsStart>
         {sizes.map(size => (
-          <Card key={size} {...{ [size]: true }} data-testid={`radius-card-${size}`}><Text>Card</Text></Card>
+          <Card key={size} {...{ [size]: true }} rounded data-testid={`radius-card-${size}`}><Text>Card</Text></Card>
         ))}
-        <Img md src={RADIUS_IMG} alt="" width={48} height={32} data-testid="radius-img-md" />
+        <Img md rounded src={RADIUS_IMG} alt="" width={48} height={32} data-testid="radius-img-md" />
       </Row>
       <Row flexWrap>
         {sizes.map(size => (
-          <Icon key={size} {...{ [size]: true }} filled data-testid={`radius-icon-${size}`}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /></svg></Icon>
+          <Icon key={size} {...{ [size]: true }} filled rounded data-testid={`radius-icon-${size}`}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /></svg></Icon>
         ))}
       </Row>
       <div data-testid="radius-scale-default">{controls('radius-scale-default')}</div>
@@ -2637,6 +2638,7 @@ export function TestHarness() {
           <Kbd data-testid="kbd-md">Ctrl</Kbd>
           <Kbd lg data-testid="kbd-lg">Ctrl</Kbd>
           <Kbd xl data-testid="kbd-xl">Ctrl</Kbd>
+          <Kbd border data-testid="kbd-border">Ctrl</Kbd>
         </section>
 
         {/* ── Mark ── */}
@@ -3301,6 +3303,7 @@ export function TestHarness() {
           <Progress data-testid="progress-default" value={40} aria-label="Progress default" />
           <Progress data-testid="progress-max" value={3} max={8} aria-label="Progress steps" />
           <Progress data-testid="progress-accent" accent value={60} aria-label="Progress accent" />
+          <Progress data-testid="progress-success" success value={60} aria-label="Progress success" />
           <div dir="rtl">
             <Progress data-testid="progress-rtl" value={40} aria-label="Progress RTL" />
           </div>
@@ -3324,12 +3327,11 @@ export function TestHarness() {
           <div data-testid="field-self-switch">
             <Field switch label="Beta features" />
           </div>
-          <div data-testid="field-size-xs">
-            <Field xs label="Email" description="No spam" error="Required"><Input /></Field>
-          </div>
-          <div data-testid="field-size-xl">
-            <Field xl label="Email" description="No spam" error="Required"><Input /></Field>
-          </div>
+          {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
+            <div key={size} data-testid={`field-size-${size}`}>
+              <Field {...{ [size]: true }} label="Email" description="No spam" error="Required"><Input /></Field>
+            </div>
+          ))}
           <Card filled data-testid="field-on-filled-card">
             <Field label="Email" description="No spam" error="Required"><Input /></Field>
           </Card>
@@ -3920,6 +3922,10 @@ export function TestHarness() {
             <option value="b">B</option>
           </Select>
           <Select pill aria-label="select pill" data-testid="select-pill">
+            <option value="a">A</option>
+            <option value="b">B</option>
+          </Select>
+          <Select rounded aria-label="select rounded" data-testid="select-rounded">
             <option value="a">A</option>
             <option value="b">B</option>
           </Select>

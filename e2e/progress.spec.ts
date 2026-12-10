@@ -50,10 +50,13 @@ test.describe('Progress', () => {
   });
 
   test('the fill takes the appearance color while the track stays neutral', async ({ page }) => {
-    const primary = page.locator('[data-testid="progress-default"]');
+    // With no appearance the fill is the accent; a status appearance colors it.
+    const plain = page.locator('[data-testid="progress-default"]');
     const accent = page.locator('[data-testid="progress-accent"]');
-    expect(await getBg(fillOf(primary))).not.toBe(await getBg(fillOf(accent)));
-    expect(await getBg(primary)).toBe(await getBg(accent));
-    expect(await getBg(fillOf(primary))).not.toBe(await getBg(primary));
+    const success = page.locator('[data-testid="progress-success"]');
+    expect(await getBg(fillOf(plain))).toBe(await getBg(fillOf(accent)));
+    expect(await getBg(fillOf(success))).not.toBe(await getBg(fillOf(accent)));
+    expect(await getBg(plain)).toBe(await getBg(success));
+    expect(await getBg(fillOf(plain))).not.toBe(await getBg(plain));
   });
 });

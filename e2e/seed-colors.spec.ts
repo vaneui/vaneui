@@ -173,7 +173,8 @@ test.describe('a seed on :root', () => {
     expect(textL).toBeCloseTo(0.5, 2);
     expect(hueDistance(textH, seed[2])).toBeLessThan(1);
 
-    const alert = byId(page, 'seed-light-accent-alert');
+    // an outline Alert is a neutral strip since 1.10, so the tint is read off an outline Card
+    const alert = byId(page, 'seed-light-accent-tint');
     const [bgL, , bgH] = lch(await getBg(alert));
     expect(bgL).toBeCloseTo(0.97, 2);
     expect(hueDistance(bgH, seed[2])).toBeLessThan(1);
@@ -187,7 +188,7 @@ test.describe('a seed on :root', () => {
 
   test('derives the dark palette as well', async ({ page }) => {
     const outline = byId(page, 'seed-dark-accent-outline');
-    const alert = byId(page, 'seed-dark-accent-alert');
+    const alert = byId(page, 'seed-dark-accent-tint');
     expect(await getBg(byId(page, 'seed-dark-accent-filled'))).toBe(VIOLET);
     expect(lch(await getColor(outline))[0]).toBeGreaterThanOrEqual(0.7795);
     const steps = (await stateColors(alert, ['--bg-color', '--bg-hover-color', '--bg-active-color'])).map(c => lch(c)[0]);
@@ -242,7 +243,7 @@ test.describe('a seed on a subtree', () => {
 
   test('a dark tint stays above the raised Card it sits on, and its steps climb', async ({ page }) => {
     const card = lch(await getBg(byId(page, 'seed-sub-dark-card')))[0];
-    const [rest, hover, active] = (await stateColors(byId(page, 'seed-sub-dark-card-alert'), ['--bg-color', '--bg-hover-color', '--bg-active-color'])).map(c => lch(c)[0]);
+    const [rest, hover, active] = (await stateColors(byId(page, 'seed-sub-dark-card-tint'), ['--bg-color', '--bg-hover-color', '--bg-active-color'])).map(c => lch(c)[0]);
     expect(rest).toBeGreaterThan(card + 0.04);
     expect(hover).toBeGreaterThan(rest);
     expect(active).toBeGreaterThan(hover);

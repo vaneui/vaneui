@@ -31,14 +31,16 @@ test.describe('Badge icon sizing', () => {
     expect(width).toBeCloseTo(height, 0);
   });
 
-  test('SVG width scales xs < sm < md < lg < xl', async ({ page }) => {
+  test('SVG width follows the Badge text: xs < sm = md < lg = xl', async ({ page }) => {
+    // Badge text is 10 / 12 / 12 / 14 / 14px, so the icon steps with it
     const sizes: number[] = [];
     for (const size of ['xs', 'sm', 'md', 'lg', 'xl'] as const) {
       sizes.push(await getSvgWidth(page.locator(`[data-testid="badge-icon-${size}"]`)));
     }
-    for (let i = 1; i < sizes.length; i++) {
-      expect(sizes[i], `Badge ${['xs','sm','md','lg','xl'][i]} > ${['xs','sm','md','lg','xl'][i-1]}`).toBeGreaterThan(sizes[i - 1]);
-    }
+    expect(sizes[1]).toBeGreaterThan(sizes[0]);
+    expect(sizes[2]).toBeCloseTo(sizes[1], 1);
+    expect(sizes[3]).toBeGreaterThan(sizes[2]);
+    expect(sizes[4]).toBeCloseTo(sizes[3], 1);
   });
 });
 

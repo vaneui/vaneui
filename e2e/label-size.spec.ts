@@ -16,9 +16,10 @@ test.beforeEach(async ({ page, testPage }) => {
 });
 
 test.describe('Label propagates its size to nested controls (computed styles)', () => {
-  test('Input font-size scales with the wrapping Label size', async ({ page }) => {
-    const lg = await getFontSize(page.locator('[data-testid="lbl-lg-input"]'));
-    const sm = await getFontSize(page.locator('[data-testid="lbl-sm-input"]'));
+  test('Input height scales with the wrapping Label size', async ({ page }) => {
+    // controls keep 14px text from sm to lg and grow in height
+    const lg = (await page.locator('[data-testid="lbl-lg-input"]').boundingBox())!.height;
+    const sm = (await page.locator('[data-testid="lbl-sm-input"]').boundingBox())!.height;
     expect(lg).toBeGreaterThan(sm);
   });
 

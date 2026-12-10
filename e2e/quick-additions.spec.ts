@@ -29,9 +29,11 @@ test.describe('Avatar', () => {
     }
     for (let i = 1; i < widths.length; i++) {
       expect(widths[i]).toBeGreaterThan(widths[i - 1]);
-      expect(fonts[i]).toBeGreaterThan(fonts[i - 1]);
+      expect(fonts[i]).toBeGreaterThanOrEqual(fonts[i - 1]);
     }
-    expect(widths[2]).toBe(40); // md
+    expect(widths).toEqual([20, 24, 32, 40, 48]);
+    // initials at 37.5% of the box, never under 10px
+    expect(fonts).toEqual([10, 10, 12, 15, 18]);
   });
 
   test('is a circle by default and takes a size-driven radius when rounded', async ({ page }) => {
@@ -43,10 +45,10 @@ test.describe('Avatar', () => {
     expect(radius).toBeLessThan(20);
   });
 
-  test('paints a visible neutral circle with an edge', async ({ page }) => {
+  test('paints a visible neutral circle without an edge', async ({ page }) => {
     const avatar = page.getByTestId('avatar-md');
     expect(isVisibleColor(await getBg(avatar))).toBe(true);
-    expect(await px(avatar, 'border-top-width')).toBeGreaterThan(0);
+    expect(await px(avatar, 'border-top-width')).toBe(0);
   });
 
   test('fills the circle with the image', async ({ page }) => {

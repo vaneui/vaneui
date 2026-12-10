@@ -1,4 +1,4 @@
-import { test, expect, getColor, getStyle, getContrastRatio, type Page } from './base';
+import { test, expect, getBg, getColor, getStyle, getContrastRatio, type Page } from './base';
 
 // WCAG AA requires 4.5:1 for normal text, 3:1 for large text.
 // Filled text is often small (a Badge, a Chip, a small Button label), so the
@@ -80,14 +80,16 @@ test.describe('Identity components in filled context', () => {
     expect(await getStyle(link, 'text-decoration-line')).toContain('underline');
   });
 
-  test('Mark, Chip, and Link each have distinct colors', async ({ page }) => {
-    const markColor = await getColor(page.locator('[data-testid="vi-mark-in-filled"]'));
-    const chipColor = await getColor(page.locator('[data-testid="vi-chip-in-filled"]'));
-    const linkColor = await getColor(page.locator('[data-testid="vi-link-in-filled"]'));
+  test('Mark and Chip each keep a surface of their own', async ({ page }) => {
+    // Both write ink text, so their identity is the surface: the Mark's highlight
+    // and the Chip's gray, neither of them the Card's fill.
+    const markBg = await getBg(page.locator('[data-testid="vi-mark-in-filled"]'));
+    const chipBg = await getBg(page.locator('[data-testid="vi-chip-in-filled"]'));
+    const cardBg = await getBg(page.locator('[data-testid="vi-identity-card"]'));
 
-    // All three identity components should have different palette colors
-    expect(markColor).not.toBe(chipColor);
-    expect(markColor).not.toBe(linkColor);
+    expect(markBg).not.toBe(chipBg);
+    expect(markBg).not.toBe(cardBg);
+    expect(chipBg).not.toBe(cardBg);
   });
 });
 
