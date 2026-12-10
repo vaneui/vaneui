@@ -104,18 +104,19 @@
     [data-vane-type="ui"][data-size="lg"] { --gap-unit: 2.5; --shadow-base: var(--shadow-ui-lg); }
     [data-vane-type="ui"][data-size="xl"] { --gap-unit: 3;   --shadow-base: var(--shadow-ui-xl); }
 
-    /* Role-aware icon-to-label gap (overrides the base ui curve): controls (Button/NavLink/MenuItem) run looser, pills (Badge/Chip) about half. */
-    :is(.vane-button, .vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="xs"] { --gap-unit: 1.5; }
-    :is(.vane-button, .vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="sm"] { --gap-unit: 2;   }
-    :is(.vane-button, .vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="md"] { --gap-unit: 2.5; }
-    :is(.vane-button, .vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="lg"] { --gap-unit: 3;   }
-    :is(.vane-button, .vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="xl"] { --gap-unit: 3.5; }
+    /* Role-aware icon-to-label gap (overrides the base ui curve): rows (NavLink/MenuItem) run looser,
+       a Chip about half. Button and Badge set their own gap with their size units below. */
+    :is(.vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="xs"] { --gap-unit: 1.5; }
+    :is(.vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="sm"] { --gap-unit: 2;   }
+    :is(.vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="md"] { --gap-unit: 2.5; }
+    :is(.vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="lg"] { --gap-unit: 3;   }
+    :is(.vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="xl"] { --gap-unit: 3.5; }
 
-    :is(.vane-badge, .vane-chip)[data-size="xs"] { --gap-unit: 0.5;  }
-    :is(.vane-badge, .vane-chip)[data-size="sm"] { --gap-unit: 0.75; }
-    :is(.vane-badge, .vane-chip)[data-size="md"] { --gap-unit: 1;    }
-    :is(.vane-badge, .vane-chip)[data-size="lg"] { --gap-unit: 1.25; }
-    :is(.vane-badge, .vane-chip)[data-size="xl"] { --gap-unit: 1.5;  }
+    .vane-chip[data-size="xs"] { --gap-unit: 0.5;  }
+    .vane-chip[data-size="sm"] { --gap-unit: 0.75; }
+    .vane-chip[data-size="md"] { --gap-unit: 1;    }
+    .vane-chip[data-size="lg"] { --gap-unit: 1.25; }
+    .vane-chip[data-size="xl"] { --gap-unit: 1.5;  }
 
     /* --min-h: single-line control border-box height, so icon-only Buttons/IconButton match text Buttons per size. --br = that height * --br-unit.
        Every radius formula in this file is multiplied by --br-scale (tokens.css, 1 by default), so one
@@ -139,32 +140,36 @@
     [data-vane-type="layout"][data-size="lg"] { --br-unit: 3.5; --gap-unit: 6; --py-unit: 6; --shadow-base: var(--shadow-layout-lg); }
     [data-vane-type="layout"][data-size="xl"] { --br-unit: 4;   --gap-unit: 8; --py-unit: 8; --shadow-base: var(--shadow-layout-xl); }
 
-    /* SQUIRCLE — the `squircle` shape (vane-squircle rounded-(--br-squircle)). Without corner-shape it
-       is the rounded radius. With it the corners are squircles at 1.8x that radius: a squircle hugs
-       its box more closely, and at 1.8x its diagonal point lands where a round corner's does, so
-       both read as equally round. --br already carries --br-scale, so the scale reaches it too. */
+    /* SQUIRCLE — the `squircle` shape (vane-squircle rounded-(--br-squircle)), the default shape of
+       every component that is not a pill. Without corner-shape it is the rounded radius. With it the
+       corners are squircles at --squircle-scale (2.4) times that radius: a squircle hugs its box more
+       closely, so at 1.8x its diagonal point lands where a round corner's does, and 2.4x reads a
+       little softer. --br already carries --br-scale, so the scale reaches it too. */
     .vane-squircle { --br-squircle: var(--br); }
     @supports (corner-shape: squircle) {
-        .vane-squircle { --br-squircle: calc(var(--br) * 1.8); corner-shape: squircle; }
+        .vane-squircle { --br-squircle: calc(var(--br) * var(--squircle-scale)); corner-shape: squircle; }
     }
 
     /* NON-RESPONSIVE COMPONENTS */
 
-    /* Button */
-    .vane-button { --lh: 1.3; --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.2174; }
-    .vane-button[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
-    .vane-button[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
-    .vane-button[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }
-    .vane-button[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
-    .vane-button[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
+    /* Button: controls share one height scale, 24 / 32 / 36 / 40 / 48px from xs to xl, with UI line
+       heights on a 4px grid (12/16, 14/20, 16/24). The label stays 14px up to lg and is 16px at xl:
+       a larger control is taller, not louder. Corners are a quarter of the height. Side padding
+       8 / 12 / 14 / 16 / 20px, icons 14 / 16 / 16 / 16 / 20px, icon-to-label gap 4 / 6 / 6 / 8 / 8px. */
+    .vane-button { --lh: calc(20 / 14); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.25; }
+    .vane-button[data-size="xs"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1;   --aspect-ratio: 2;    --gap-unit: 1;   --icon-size: calc(var(--spacing) * 3.5); }
+    .vane-button[data-size="sm"] { --fs-unit: 7; --py-unit: 1.5; --aspect-ratio: 2;    --gap-unit: 1.5; --icon-size: calc(var(--spacing) * 4); }
+    .vane-button[data-size="md"] { --fs-unit: 7; --py-unit: 2;   --aspect-ratio: 1.75; --gap-unit: 1.5; --icon-size: calc(var(--spacing) * 4); }
+    .vane-button[data-size="lg"] { --fs-unit: 7; --py-unit: 2.5; --aspect-ratio: 1.6;  --gap-unit: 2;   --icon-size: calc(var(--spacing) * 4); }
+    .vane-button[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 3; --aspect-ratio: calc(5 / 3); --gap-unit: 2; --icon-size: calc(var(--spacing) * 5); }
 
-    /* IconButton */
-    .vane-icon-button { --lh: 1.3; --py-unit: 2; --aspect-ratio: 1; --br-unit: 0.2174; }
-    .vane-icon-button[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
-    .vane-icon-button[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
-    .vane-icon-button[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }
-    .vane-icon-button[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
-    .vane-icon-button[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
+    /* IconButton: the Button's heights and icons, square */
+    .vane-icon-button { --lh: calc(20 / 14); --py-unit: 2; --aspect-ratio: 1; --br-unit: 0.25; }
+    .vane-icon-button[data-size="xs"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1; --icon-size: calc(var(--spacing) * 3.5); }
+    .vane-icon-button[data-size="sm"] { --fs-unit: 7; --py-unit: 1.5; --icon-size: calc(var(--spacing) * 4); }
+    .vane-icon-button[data-size="md"] { --fs-unit: 7; --py-unit: 2;   --icon-size: calc(var(--spacing) * 4); }
+    .vane-icon-button[data-size="lg"] { --fs-unit: 7; --py-unit: 2.5; --icon-size: calc(var(--spacing) * 4); }
+    .vane-icon-button[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 3; --icon-size: calc(var(--spacing) * 5); }
 
     /* Icon: --icon-size is set per data-size as --spacing × N, decoupled from text font-size. */
     .vane-icon { --py-unit: 2; --aspect-ratio: 1; --br-unit: 0.2174; }
@@ -183,13 +188,14 @@
     .vane-icon-button :where(svg:not([class*='size-'])),
     .vane-icon :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
 
-    /* Inline-annotation family (Badge/Chip/Code/Kbd/Mark): font one step below body text. Badge is the tightest (~27px at md). */
-    .vane-badge { --lh: 1.2; --py-unit: 1; --aspect-ratio: 2; --br-unit: 0.1923; }
-    .vane-badge[data-size="xs"] { --fs-unit: 5; --py-unit: 0.5; }
-    .vane-badge[data-size="sm"] { --fs-unit: 6; --py-unit: 0.75; }
-    .vane-badge[data-size="md"] { --fs-unit: 7; --py-unit: 1; }
-    .vane-badge[data-size="lg"] { --fs-unit: 8; --py-unit: 1.25; }
-    .vane-badge[data-size="xl"] { --fs-unit: 9; --py-unit: 1.5; }
+    /* Inline-annotation family (Badge/Chip/Code/Kbd/Mark): font one step below body text.
+       Badge: 16 / 20 / 24 / 28 / 32px tall, 12px text with 16px lines at sm and md, 8px sides at sm. */
+    .vane-badge { --lh: calc(16 / 12); --py-unit: 1; --aspect-ratio: 2.5; --br-unit: 0.25; }
+    .vane-badge[data-size="xs"] { --fs-unit: 5; --lh: 1.4;          --py-unit: 0.25; --aspect-ratio: 6;   --gap-unit: 0.75; }
+    .vane-badge[data-size="sm"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 0.5;  --aspect-ratio: 4;   --gap-unit: 1; }
+    .vane-badge[data-size="md"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1;    --aspect-ratio: 2.5; --gap-unit: 1; }
+    .vane-badge[data-size="lg"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 1;    --aspect-ratio: 3;   --gap-unit: 1.5; }
+    .vane-badge[data-size="xl"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 1.5;  --aspect-ratio: calc(7 / 3); --gap-unit: 1.5; }
 
     /* Chip: same font scale as Badge, tighter line-height (1.1) so it sits ~1.6x its font (~22px at md). */
     .vane-chip { --lh: 1.1; --py-unit: 0.875; --aspect-ratio: 2; --br-unit: 0.2564; }
@@ -223,15 +229,15 @@
         --bg-color: var(--color-bg-tertiary);
     }
 
-    /* Kbd: em geometry like Code but wider and shorter; em borders (1px floor) keep the keycap lip visible at large sizes. */
-    /* Per-side widths re-declared here: the [data-size] block resolves --bw-t/-r/-l against its own --bw, so they'd stay 1px otherwise. */
-    .vane-kbd { --spacing: 0.25em; --fs-base: calc(var(--spacing) * 0.5); --lh: 1; --py-unit: 0.3; --aspect-ratio: 5; --br-unit: 0.2941; --bw: max(1px, 0.07em); --bw-t: var(--bw); --bw-r: var(--bw); --bw-l: var(--bw); --bw-b: calc(var(--bw) * 2); }
-    /* Font one step below Code (keycaps read smaller); xs bumped 4->4.5 for a ~9px floor in body text. */
-    .vane-kbd[data-size="xs"] { --fs-unit: 4.5; --py-unit: 0.18; }
-    .vane-kbd[data-size="sm"] { --fs-unit: 5; --py-unit: 0.24; }
-    .vane-kbd[data-size="md"] { --fs-unit: 6; --py-unit: 0.3; }
-    .vane-kbd[data-size="lg"] { --fs-unit: 7; --py-unit: 0.36; }
-    .vane-kbd[data-size="xl"] { --fs-unit: 8; --py-unit: 0.42; }
+    /* Kbd: a flat key in the UI font, 20px tall with 12px text at md, on rem units so a key reads
+       the same in 14px UI text and 16px prose. Its corners are a quarter of its height. A `border`
+       Kbd draws an even 1px edge (the per-side widths are re-declared so they follow --bw). */
+    .vane-kbd { --spacing: 0.25rem; --fs-base: calc(var(--spacing) * 0.5); --lh: calc(16 / 12); --py-unit: 0.5; --aspect-ratio: 2; --br-unit: 0.25; --bw: 1px; --bw-t: var(--bw); --bw-r: var(--bw); --bw-l: var(--bw); --bw-b: var(--bw); }
+    .vane-kbd[data-size="xs"] { --fs-unit: 5;   --lh: 1.4;          --py-unit: 0.25; }
+    .vane-kbd[data-size="sm"] { --fs-unit: 5.5; --lh: calc(16 / 11); --py-unit: 0.25; }
+    .vane-kbd[data-size="md"] { --fs-unit: 6;   --lh: calc(16 / 12); --py-unit: 0.5; }
+    .vane-kbd[data-size="lg"] { --fs-unit: 7;   --lh: calc(20 / 14); --py-unit: 0.5; }
+    .vane-kbd[data-size="xl"] { --fs-unit: 8;   --lh: 1.5;          --py-unit: 0.5; }
 
     /* Mark: flush highlight — no padding, square, --lh:1 hugs the glyphs (reference highlights use padding:0). */
     .vane-mark { --lh: 1; }
@@ -245,16 +251,17 @@
     .vane-mark[data-size="lg"] { --br-unit: 0.35; }
     .vane-mark[data-size="xl"] { --br-unit: 0.4; }
 
-    /* Input: Button's line-height and radius ratio, so a field and its button share height and corners at every size. */
+    /* Input: Button's height scale and radius ratio, so a field and its button share height and corners at every size;
+       the side padding narrows from md up (12 / 12 / 12 / 14 / 16px). */
     /* The input section (startSection / endSection) shares the field's ramp, so its inset and text size match the field. */
-    :is(.vane-input, .vane-input-section) { --lh: 1.3; --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.2174; }
+    :is(.vane-input, .vane-input-section) { --lh: calc(20 / 14); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.25; }
     /* The date/time picker icon's block padding would otherwise outgrow the 1.3 line box. */
     .vane-input::-webkit-calendar-picker-indicator { padding-block: 0; }
-    :is(.vane-input, .vane-input-section)[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
-    :is(.vane-input, .vane-input-section)[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
-    :is(.vane-input, .vane-input-section)[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }
-    :is(.vane-input, .vane-input-section)[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
-    :is(.vane-input, .vane-input-section)[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
+    :is(.vane-input, .vane-input-section)[data-size="xs"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1; }
+    :is(.vane-input, .vane-input-section)[data-size="sm"] { --fs-unit: 7; --py-unit: 1.5; }
+    :is(.vane-input, .vane-input-section)[data-size="md"] { --fs-unit: 7; --py-unit: 2;   --aspect-ratio: 1.5; }
+    :is(.vane-input, .vane-input-section)[data-size="lg"] { --fs-unit: 7; --py-unit: 2.5; --aspect-ratio: 1.4; }
+    :is(.vane-input, .vane-input-section)[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 3; --aspect-ratio: calc(4 / 3); }
     /* trailing-icon room for input/select is declared unlayered at the end of this
        file: a utilities-layer px-(--px) would otherwise win over it. */
 
@@ -267,27 +274,28 @@
        a vertically centred icon reads as misplaced once the box grows. The resize handle
        comes from the resize props (resizeY by default); `autosize` grows the box from
        this three-line floor with its content. */
-    .vane-textarea { --lh: var(--lh-base); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.1923; min-height: calc(var(--fs) * var(--lh) * 3); }
+    .vane-textarea { --lh: calc(20 / 14); --py-unit: 2; --aspect-ratio: 1.5; --br-unit: 0.25; min-height: calc(var(--fs) * var(--lh) * 3); }
     /* An explicit rows count sizes the box itself; the three-line floor is only for the default. */
     .vane-textarea[rows] { min-height: 0; }
     /* field-sizing: content ignores rows, so an autosize box takes them as its minimum: that many
        lines plus the padding, the height of the same box without autosize. The component publishes
        the count as --textarea-rows. */
     .vane-textarea.field-sizing-content[rows] { min-height: calc(var(--textarea-rows, 1) * var(--fs) * var(--lh) + 2 * var(--py)); }
-    .vane-textarea[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
-    .vane-textarea[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
-    .vane-textarea[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }
-    .vane-textarea[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
-    .vane-textarea[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
+    /* the field's text size and side padding, 8px above and below the text from sm up */
+    .vane-textarea[data-size="xs"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1; --aspect-ratio: 2; }
+    .vane-textarea[data-size="sm"] { --fs-unit: 7; --py-unit: 2;   --aspect-ratio: 1.5; }
+    .vane-textarea[data-size="md"] { --fs-unit: 7; --py-unit: 2;   --aspect-ratio: 1.5; }
+    .vane-textarea[data-size="lg"] { --fs-unit: 7; --py-unit: 2.5; --aspect-ratio: 1.4; }
+    .vane-textarea[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 3; --aspect-ratio: calc(4 / 3); }
 
     /* Select: the input ramp, but the trailing room is reserved unconditionally —
        unlike the input's error icon, the chevron is always present. nowrap keeps a squeezed value on one line. */
-    .vane-select { --lh: 1.3; --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.2174; white-space: nowrap; }
-    .vane-select[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
-    .vane-select[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
-    .vane-select[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }
-    .vane-select[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
-    .vane-select[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
+    .vane-select { --lh: calc(20 / 14); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.25; white-space: nowrap; }
+    .vane-select[data-size="xs"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1; }
+    .vane-select[data-size="sm"] { --fs-unit: 7; --py-unit: 1.5; }
+    .vane-select[data-size="md"] { --fs-unit: 7; --py-unit: 2;   --aspect-ratio: 1.5; }
+    .vane-select[data-size="lg"] { --fs-unit: 7; --py-unit: 2.5; --aspect-ratio: 1.4; }
+    .vane-select[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 3; --aspect-ratio: calc(4 / 3); }
 
     /* Input and Select autosize: the field sizes to its content (field-sizing: content, from the
        autosize class) and its width class is left out (AutosizeWidthClassMapper), so it is
@@ -339,10 +347,10 @@
     /* Fades toward the list's own surface; 70% matches the contrast the pinned token gave. */
     .vane-select option:disabled { color: color-mix(in oklab, var(--text-color) 70%, var(--select-list-bg)); }
 
-    /* Checkbox height = size-unit * spacing. xs lifted off 12px (too small) to 14px, sm 15px; md stays 16px. */
+    /* Checkbox height = size-unit * spacing. xs lifted off 12px (too small) to 14px; sm and md 16px. */
     .vane-checkbox[data-size] { --br-unit: 0.25; --br: calc(var(--size-unit) * var(--br-unit) * var(--spacing) * var(--br-scale)); }
     .vane-checkbox[data-size="xs"] { --size-unit: 3.5; }
-    .vane-checkbox[data-size="sm"] { --size-unit: 3.75; }
+    .vane-checkbox[data-size="sm"] { --size-unit: 4; }
     .vane-checkbox[data-size="md"] { --size-unit: 4; }
     .vane-checkbox[data-size="lg"] { --size-unit: 4.5; }
     .vane-checkbox[data-size="xl"] { --size-unit: 5; }
@@ -350,29 +358,49 @@
     /* Radio: same size ramp as the checkbox. Circular by default, so --br only applies when a consumer opts into `rounded`. */
     .vane-radio[data-size] { --br-unit: 0.25; --br: calc(var(--size-unit) * var(--br-unit) * var(--spacing) * var(--br-scale)); }
     .vane-radio[data-size="xs"] { --size-unit: 3.5; }
-    .vane-radio[data-size="sm"] { --size-unit: 3.75; }
+    .vane-radio[data-size="sm"] { --size-unit: 4; }
     .vane-radio[data-size="md"] { --size-unit: 4; }
     .vane-radio[data-size="lg"] { --size-unit: 4.5; }
     .vane-radio[data-size="xl"] { --size-unit: 5; }
 
-    /* Switch: track a notch taller than the Checkbox box, 1.75x as wide.
+    /* Switch: track a notch taller than the Checkbox box, 16/9 as wide (32 x 18px at md), the knob
+       inset by a ninth of the height (2px at md).
        Geometry vars sit on the wrapper so the track and the thumb both inherit them. */
     .vane-switch-wrapper[data-size] {
-        --switch-w: calc(var(--size) * 1.75);
-        --switch-pad: calc(var(--size) * 0.125);
+        --switch-w: calc(var(--size) * 16 / 9);
+        --switch-pad: calc(var(--size) / 9);
         --switch-thumb: calc(var(--size) - 2 * var(--switch-pad));
         --switch-travel: calc(var(--switch-w) - var(--size));
         /* `rounded` radius for the track; the thumb insets from this one value so the two stay concentric. */
         --switch-br: calc(var(--size) * 0.25 * var(--br-scale));
     }
-    .vane-switch-wrapper[data-size="xs"] { --size-unit: 3.75; }
+    .vane-switch-wrapper[data-size="xs"] { --size-unit: 3.5; }
     .vane-switch-wrapper[data-size="sm"] { --size-unit: 4; }
     .vane-switch-wrapper[data-size="md"] { --size-unit: 4.5; }
-    .vane-switch-wrapper[data-size="lg"] { --size-unit: 5; }
-    .vane-switch-wrapper[data-size="xl"] { --size-unit: 6; }
+    .vane-switch-wrapper[data-size="lg"] { --size-unit: 5.5; }
+    .vane-switch-wrapper[data-size="xl"] { --size-unit: 6.5; }
 
     /* Track radius when `rounded` replaces the pill default; beats the ui-type --min-h formula. */
     .vane-switch[data-size] { --br: var(--switch-br); }
+
+    /* Targets of at least 24px (WCAG 2.5.8): a Checkbox, Radio or Switch smaller than that takes the
+       pointer in an invisible area around its box, as far as 24px (the pseudo-element belongs to the
+       input, so a click there toggles it). It does not change the layout. */
+    :is(.vane-checkbox, .vane-radio, .vane-switch) { position: relative; }
+    /* The marks drawn over the box (check, dash, dot, knob) are positioned too, so they paint above
+       it, and let the pointer through to the input. */
+    :is(.vane-checkbox, .vane-radio, .vane-switch) ~ * { position: relative; pointer-events: none; }
+    :is(.vane-checkbox, .vane-radio)::before {
+        content: "";
+        position: absolute;
+        inset: min(0px, calc((var(--size) - 24px) / 2 - 1px));
+    }
+    .vane-switch::before {
+        content: "";
+        position: absolute;
+        inset-block: min(0px, calc((var(--size) - 24px) / 2 - 1px));
+        inset-inline: min(0px, calc((var(--switch-w) - 24px) / 2 - 1px));
+    }
 
     /* Thumb: a knob inset from the track edge; margin-inline-start + flipped travel keep it correct under RTL. */
     /* Its radius is the track's less that inset, so a `rounded` knob nests inside a `rounded` track. */
@@ -385,23 +413,23 @@
     /* :dir() reads the element's own direction, so an LTR region inside an RTL page keeps the LTR travel. */
     .vane-switch-thumb:dir(rtl) { --switch-travel: calc(var(--size) - var(--switch-w)); }
 
-    /* Field: tighter than the layout gap curve, so label/control/help read as one unit. */
-    .vane-field { --gap-unit: 1.5; }
-    .vane-field[data-size="xs"] { --gap-unit: 1; }
-    .vane-field[data-size="sm"] { --gap-unit: 1.25; }
-    .vane-field[data-size="md"] { --gap-unit: 1.5; }
-    .vane-field[data-size="lg"] { --gap-unit: 2; }
-    .vane-field[data-size="xl"] { --gap-unit: 2.5; }
+    /* Field: tighter than the layout gap curve, so label/control/help read as one unit (8px at sm). */
+    .vane-field { --gap-unit: 2; }
+    .vane-field[data-size="xs"] { --gap-unit: 1.5; }
+    .vane-field[data-size="sm"] { --gap-unit: 2; }
+    .vane-field[data-size="md"] { --gap-unit: 2.5; }
+    .vane-field[data-size="lg"] { --gap-unit: 3; }
+    .vane-field[data-size="xl"] { --gap-unit: 3.5; }
 
     /* Field's inline control row: same curve as .vane-field, so the row-to-label gap matches.
        Carries the label's own font metrics too: the checkbox/switch line box is calc(--lh * --fs),
        and as a sibling of the label it would otherwise resolve them against the page root. */
-    .vane-field-control-row { --gap-unit: 1.5; --lh: var(--lh-base); }
-    .vane-field-control-row[data-size="xs"] { --gap-unit: 1;    --fs-unit: var(--fs-unit-xs); }
-    .vane-field-control-row[data-size="sm"] { --gap-unit: 1.25; --fs-unit: var(--fs-unit-sm); }
-    .vane-field-control-row[data-size="md"] { --gap-unit: 1.5;  --fs-unit: var(--fs-unit-md); }
-    .vane-field-control-row[data-size="lg"] { --gap-unit: 2;    --fs-unit: var(--fs-unit-lg); }
-    .vane-field-control-row[data-size="xl"] { --gap-unit: 2.5;  --fs-unit: var(--fs-unit-xl); }
+    .vane-field-control-row { --gap-unit: 2; --lh: var(--lh-base); }
+    .vane-field-control-row[data-size="xs"] { --gap-unit: 1.5; --fs-unit: var(--fs-unit-xs); }
+    .vane-field-control-row[data-size="sm"] { --gap-unit: 2;   --fs-unit: var(--fs-unit-sm); }
+    .vane-field-control-row[data-size="md"] { --gap-unit: 2.5; --fs-unit: var(--fs-unit-md); }
+    .vane-field-control-row[data-size="lg"] { --gap-unit: 3;   --fs-unit: var(--fs-unit-lg); }
+    .vane-field-control-row[data-size="xl"] { --gap-unit: 3.5; --fs-unit: var(--fs-unit-xl); }
 
     /* Label */
     .vane-label {
@@ -423,27 +451,30 @@
     .vane-divider[data-size="xl"] { --py-unit: 6; }
 
     /* Size cascade: Table/Thead/Tbody/Tfoot/Tr publish cell units that inherit down; nearest ancestor wins, explicit cell size overrides. */
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="xs"] { --tbl-py-unit: 1;   --tbl-fs-unit: var(--fs-unit-xs); }
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="sm"] { --tbl-py-unit: 1.5; --tbl-fs-unit: var(--fs-unit-sm); }
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="md"] { --tbl-py-unit: 2;   --tbl-fs-unit: var(--fs-unit-md); }
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="lg"] { --tbl-py-unit: 2.5; --tbl-fs-unit: var(--fs-unit-lg); }
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="xl"] { --tbl-py-unit: 3;   --tbl-fs-unit: var(--fs-unit-xl); }
+    /* Rows of 36px at sm (8px above and below 20px lines) under a 40px header row, 12px sides. */
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="xs"] { --tbl-py-unit: 1.5; --tbl-fs-unit: var(--fs-unit-xs); }
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="sm"] { --tbl-py-unit: 2;   --tbl-fs-unit: var(--fs-unit-sm); }
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="md"] { --tbl-py-unit: 2.5; --tbl-fs-unit: var(--fs-unit-md); }
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="lg"] { --tbl-py-unit: 3;   --tbl-fs-unit: var(--fs-unit-lg); }
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="xl"] { --tbl-py-unit: 3.5; --tbl-fs-unit: var(--fs-unit-xl); }
 
     /* Body line-height for cells; the scoped preflight never sets one, so it would fall back to the page's `normal`. */
     .vane-table { line-height: var(--lh-base); }
 
     /* No cell size default: un-sized cells carry no [data-size] and follow the table/row cascade; an explicit size (below) overrides. */
-    .vane-table-cell { --aspect-ratio: 2; --py-unit: var(--tbl-py-unit, 2); --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --py: calc(var(--py-unit) * var(--spacing)); --px: calc(var(--aspect-ratio) * var(--py-unit) * var(--spacing)); --fs: calc(var(--fs-unit) * var(--fs-base)); }
-    .vane-table-cell[data-size] { --aspect-ratio: 2; }
+    .vane-table-cell { --aspect-ratio: 1.5; --py-unit: var(--tbl-py-unit, 2.5); --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --py: calc(var(--py-unit) * var(--spacing)); --px: calc(var(--aspect-ratio) * var(--py-unit) * var(--spacing)); --fs: calc(var(--fs-unit) * var(--fs-base)); }
+    .vane-table-cell[data-size] { --aspect-ratio: 1.5; }
+    /* A header cell is a quarter taller (10px above and below at sm), so the header row stands apart. */
+    .vane-table-head .vane-table-cell { --py: calc(var(--py-unit) * 1.25 * var(--spacing)); }
     /* Vertical alignment of cell content: alignTop/alignMiddle/alignBottom/alignBaseline set --vane-cell-align on a
        Table, a section, a row or a cell, and the nearest one wins. A nested table starts at the top again. */
     .vane-table { --vane-cell-align: top; }
     .vane-table-cell { vertical-align: var(--vane-cell-align, top); }
-    .vane-table-cell[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
-    .vane-table-cell[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
-    .vane-table-cell[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }
-    .vane-table-cell[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
-    .vane-table-cell[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
+    .vane-table-cell[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1.5; }
+    .vane-table-cell[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 2; }
+    .vane-table-cell[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2.5; }
+    .vane-table-cell[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 3; }
+    .vane-table-cell[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3.5; }
 
     /* Caption follows the table size via its base rule (no size default); explicit size overrides. */
     .vane-table-caption { --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --fs: calc(var(--fs-unit) * var(--fs-base)); }
@@ -478,7 +509,7 @@
     }
 
     /* List: --py-unit drives the marker gutter (--pl); wide enough that bullets and "10." stay inside the box. */
-    .vane-list { --lh: var(--lh-base); --py-unit: 6; }
+    .vane-list { --lh: 1.5; --py-unit: 6; }
     .vane-list[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 4; }
     .vane-list[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 5; }
     .vane-list[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 6; }
@@ -486,17 +517,17 @@
     .vane-list[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 8; }
 
     /* Text */
-    /* Body line-height tightens as text grows (prose-leaning, md stays 1.6); flat 1.6 left large body too loose vs references. */
-    .vane-text { --lh: var(--lh-base); --ls: var(--ls-base); }
-    .vane-text[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: 1.7; }
-    .vane-text[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: 1.65; }
-    .vane-text[data-size="md"] { --fs-unit: var(--fs-unit-md); --lh: 1.6; }
-    .vane-text[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --lh: 1.55; }
-    .vane-text[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --lh: 1.5; }
+    /* UI line heights on a 4px grid: 12/16, 14/20, 16/24, 18/28, 20/28. */
+    .vane-text { --lh: 1.5; --ls: var(--ls-base); }
+    .vane-text[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); }
+    .vane-text[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+    .vane-text[data-size="md"] { --fs-unit: var(--fs-unit-md); --lh: 1.5; }
+    .vane-text[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --lh: calc(28 / 18); }
+    .vane-text[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --lh: calc(28 / 20); }
 
     /* Blockquote --py-unit drives the ps-(--pl) start indent; set per size in every block so it can't inherit an ancestor's (like List). */
     /* --bw-s thickens the inline-start edge into the 3px accent border; borderS's per-side mapper reads it. */
-    .vane-blockquote { --lh: var(--lh-base); --ls: var(--ls-base); --py-unit: 3; --bw-s: calc(var(--bw) * 3); }
+    .vane-blockquote { --lh: 1.5; --ls: var(--ls-base); --py-unit: 3; --bw-s: calc(var(--bw) * 3); }
     .vane-blockquote[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
     .vane-blockquote[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 2; }
     .vane-blockquote[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 3; }
@@ -511,12 +542,20 @@
     .vane-link[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
     .vane-link[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
     .vane-link :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
+    /* The underline is 1px, sits below the descenders and is at 45% until hover, so a link reads as
+       part of the text rather than as a default browser link. */
+    .vane-link {
+        text-underline-offset: 0.2em;
+        text-decoration-thickness: 1px;
+        text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    }
+    .vane-link:hover { text-decoration-color: currentColor; }
 
     /* An svg placed straight in running text stays inline; the scoped preflight would otherwise make it a block. */
     :is(.vane-text, .vane-link, .vane-list-item, .vane-blockquote, .vane-title, .vane-section-title, .vane-page-title) > svg { display: inline-block; vertical-align: -0.125em; }
 
     /* ListItem */
-    .vane-list-item { --lh: var(--lh-base); }
+    .vane-list-item { --lh: 1.5; }
     .vane-list-item :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
     /* The icon sits in the marker gutter, so icon items and plain items share one text column. */
     .vane-list-item-icon { margin-inline-start: calc(-1 * (var(--icon-size) + var(--gap))); }
@@ -530,12 +569,12 @@
 
     /* RESPONSIVE COMPONENTS */
 
-    /* Card padding on the shared layout curve (.5/.75/1/1.5/2x, md=6), gap half the padding.
+    /* Card padding on the shared layout curve (.5/.75/1/1.5/2x, md=6), gap two thirds of it (16px at md).
        A surface's inset is chrome, not rhythm: it stays constant as the viewport shrinks, so a
        nested stack starves the content. Both axes step down together to keep the box square. */
     /* --py-unit stays the desktop value so disabling responsiveSizing keeps the component's own curve. */
     .vane-card {
-        --gap-unit: 3; --aspect-ratio: 1;
+        --gap-unit: 4; --aspect-ratio: 1;
         --py-unit: 6; --py-unit-desktop: 6; --py-unit-tablet: 5; --py-unit-mobile: 4;
         /* the corners of an Img on the Card's edge (CARD MEDIA below): the Card's, less its border */
         --card-corner: max(0px, var(--br) - var(--bw));
@@ -546,11 +585,11 @@
     /* a squircle Card's corners are its squircle radius (SQUIRCLE above) */
     .vane-card.vane-squircle { --card-corner: max(0px, var(--br-squircle) - var(--bw)); }
     .vane-card.vane-squircle:not([class*="[length:var(--bw)]"]) { --card-corner: var(--br-squircle); }
-    .vane-card[data-size="xs"] { --gap-unit: 1.5;  --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3; --py-unit-mobile: 2; }
-    .vane-card[data-size="sm"] { --gap-unit: 2.25; --py-unit: 4.5; --py-unit-desktop: 4.5; --py-unit-tablet: 4; --py-unit-mobile: 3; }
-    .vane-card[data-size="md"] { --gap-unit: 3;    --py-unit: 6;   --py-unit-desktop: 6;   --py-unit-tablet: 5; --py-unit-mobile: 4; }
-    .vane-card[data-size="lg"] { --gap-unit: 4.5;  --py-unit: 9;   --py-unit-desktop: 9;   --py-unit-tablet: 7; --py-unit-mobile: 5; }
-    .vane-card[data-size="xl"] { --gap-unit: 6;    --py-unit: 12;  --py-unit-desktop: 12;  --py-unit-tablet: 9; --py-unit-mobile: 6; }
+    .vane-card[data-size="xs"] { --gap-unit: 2;    --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3; --py-unit-mobile: 2; }
+    .vane-card[data-size="sm"] { --gap-unit: 3;    --py-unit: 4.5; --py-unit-desktop: 4.5; --py-unit-tablet: 4; --py-unit-mobile: 3; }
+    .vane-card[data-size="md"] { --gap-unit: 4;    --py-unit: 6;   --py-unit-desktop: 6;   --py-unit-tablet: 5; --py-unit-mobile: 4; }
+    .vane-card[data-size="lg"] { --gap-unit: 6;    --py-unit: 9;   --py-unit-desktop: 9;   --py-unit-tablet: 7; --py-unit-mobile: 5; }
+    .vane-card[data-size="xl"] { --gap-unit: 8;    --py-unit: 12;  --py-unit-desktop: 12;  --py-unit-tablet: 9; --py-unit-mobile: 6; }
 
     /* Container is a page wrapper, so it follows Section: the gutter caps independently of the
        block rhythm (--px-unit-*) because a page margin is bounded by the viewport. --aspect-ratio 2
@@ -576,18 +615,17 @@
     .vane-stack[data-size="lg"] { --py-unit: 6; --py-unit-desktop: 6; --py-unit-tablet: 4;   --py-unit-mobile: 3; }
     .vane-stack[data-size="xl"] { --py-unit: 8; --py-unit-desktop: 8; --py-unit-tablet: 6;   --py-unit-mobile: 4; }
     /* Alert is a message strip, not a panel, so it runs smaller than the Card curve: text one
-       step below body text (14px at md), radius on the control curve (8px at md, an Input's),
-       a leading icon 10/7 of the text (20px at md) and padding stepping 4px per size (8-24px).
-       On phones md keeps a 12px inset; at 8px the message touches the border. */
+       step below body text (14px at md), the radius of a control of its size (9px at md, an md
+       Button's), a leading icon 8/7 of the text (16px at md), a 12px inset and an 8px gap at md. */
     .vane-alert {
-        --fs-unit: 7; --br-unit: 2; --gap-unit: 3; --icon-size: calc(var(--fs) * 10 / 7);
-        --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3; --py-unit-mobile: 3;
+        --fs-unit: 7; --br-unit: 2.25; --gap-unit: 2; --icon-size: calc(var(--fs) * 8 / 7);
+        --py-unit: 3; --py-unit-desktop: 3; --py-unit-tablet: 3; --py-unit-mobile: 3;
     }
-    .vane-alert[data-size="xs"] { --fs-unit: 6;   --br-unit: 1.5;  --gap-unit: 1.5; --py-unit: 2; --py-unit-desktop: 2; --py-unit-tablet: 2;   --py-unit-mobile: 1.5; }
-    .vane-alert[data-size="sm"] { --fs-unit: 6.5; --br-unit: 1.75; --gap-unit: 2;   --py-unit: 3; --py-unit-desktop: 3; --py-unit-tablet: 2.5; --py-unit-mobile: 2.5; }
-    .vane-alert[data-size="md"] { --fs-unit: 7;   --br-unit: 2;    --gap-unit: 3;   --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3;   --py-unit-mobile: 3; }
-    .vane-alert[data-size="lg"] { --fs-unit: 8;   --br-unit: 2.5;  --gap-unit: 4;   --py-unit: 5; --py-unit-desktop: 5; --py-unit-tablet: 4;   --py-unit-mobile: 3.5; }
-    .vane-alert[data-size="xl"] { --fs-unit: 9;   --br-unit: 3;    --gap-unit: 5;   --py-unit: 6; --py-unit-desktop: 6; --py-unit-tablet: 5;   --py-unit-mobile: 4; }
+    .vane-alert[data-size="xs"] { --fs-unit: 6;   --br-unit: 1.5;  --gap-unit: 1.5; --py-unit: 2;   --py-unit-desktop: 2;   --py-unit-tablet: 2;   --py-unit-mobile: 1.5; }
+    .vane-alert[data-size="sm"] { --fs-unit: 6.5; --br-unit: 2;    --gap-unit: 1.5; --py-unit: 2.5; --py-unit-desktop: 2.5; --py-unit-tablet: 2.5; --py-unit-mobile: 2; }
+    .vane-alert[data-size="md"] { --fs-unit: 7;   --br-unit: 2.25; --gap-unit: 2;   --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3;   --py-unit-mobile: 3; }
+    .vane-alert[data-size="lg"] { --fs-unit: 8;   --br-unit: 2.5;  --gap-unit: 3;   --py-unit: 4;   --py-unit-desktop: 4;   --py-unit-tablet: 3.5; --py-unit-mobile: 3; }
+    .vane-alert[data-size="xl"] { --fs-unit: 9;   --br-unit: 3;    --gap-unit: 4;   --py-unit: 5;   --py-unit-desktop: 5;   --py-unit-tablet: 4;   --py-unit-mobile: 3.5; }
     /* Body line-height; a leading icon spans one line box, so it centres on the first line.
        An icon with its own size-* class keeps that size. */
     .vane-alert { line-height: var(--lh-base); font-size: var(--fs); }
@@ -662,41 +700,45 @@
         --gap-unit-desktop: 16; --gap-unit-tablet: 12; --gap-unit-mobile: 8;
     }
 
+    /* Heading scale for app screens: PageTitle, SectionTitle and Title are 30 / 20 / 18px at md (on a
+       desktop), so a settings or dashboard screen is not led by a landing-page heading. lg and xl
+       are the hero sizes (PageTitle 48 and 60px), for a landing page that asks for them. */
+
     /* Title */
     .vane-title {
-        --lh: 1.3;
-        --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10;
+        --lh: calc(28 / 18);
+        --fs-unit-desktop: 9; --fs-unit-tablet: 9; --fs-unit-mobile: 8;
         --ls: var(--ls-base);
     }
-    .vane-title[data-size="xs"] { --fs-unit-desktop: 9; --fs-unit-tablet: 8; --fs-unit-mobile: 7; --lh: 1.556; }
-    .vane-title[data-size="sm"] { --fs-unit-desktop: 10; --fs-unit-tablet: 9; --fs-unit-mobile: 8; --lh: 1.4; }
-    .vane-title[data-size="md"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10; --lh: 1.333; }
-    .vane-title[data-size="lg"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 13; --lh: 1.2; }
-    .vane-title[data-size="xl"] { --fs-unit-desktop: 18; --fs-unit-tablet: 17; --fs-unit-mobile: 16; --lh: 1.111; }
+    .vane-title[data-size="xs"] { --fs-unit-desktop: 7;  --fs-unit-tablet: 7;  --fs-unit-mobile: 7;  --lh: calc(20 / 14); }
+    .vane-title[data-size="sm"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 8;  --lh: 1.5; }
+    .vane-title[data-size="md"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;  --lh: calc(28 / 18); }
+    .vane-title[data-size="lg"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4; }
+    .vane-title[data-size="xl"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10; --lh: calc(32 / 24); }
 
     /* SectionTitle */
     .vane-section-title {
-        --lh: 1.2;
-        --fs-unit-desktop: 18; --fs-unit-tablet: 16; --fs-unit-mobile: 14;
+        --lh: 1.4;
+        --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;
         --ls: var(--ls-display);
     }
-    .vane-section-title[data-size="xs"] { --fs-unit-desktop: 12; --fs-unit-tablet: 10; --fs-unit-mobile: 8; --lh: 1.333; }
-    .vane-section-title[data-size="sm"] { --fs-unit-desktop: 15; --fs-unit-tablet: 13; --fs-unit-mobile: 11; --lh: 1.2; }
-    .vane-section-title[data-size="md"] { --fs-unit-desktop: 18; --fs-unit-tablet: 16; --fs-unit-mobile: 14; --lh: 1.111; }
-    .vane-section-title[data-size="lg"] { --fs-unit-desktop: 24; --fs-unit-tablet: 22; --fs-unit-mobile: 20; --lh: 1; }
-    .vane-section-title[data-size="xl"] { --fs-unit-desktop: 30; --fs-unit-tablet: 28; --fs-unit-mobile: 26; --lh: 1; }
+    .vane-section-title[data-size="xs"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 8;  --lh: 1.5; }
+    .vane-section-title[data-size="sm"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;  --lh: calc(28 / 18); }
+    .vane-section-title[data-size="md"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4; }
+    .vane-section-title[data-size="lg"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12; --lh: 1.2; }
+    .vane-section-title[data-size="xl"] { --fs-unit-desktop: 18; --fs-unit-tablet: 16; --fs-unit-mobile: 14; --lh: calc(40 / 36); }
 
     /* PageTitle */
     .vane-page-title {
-        --lh: 1.1;
-        --fs-unit-desktop: 24; --fs-unit-tablet: 21; --fs-unit-mobile: 18;
+        --lh: 1.2;
+        --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12;
         --ls: var(--ls-display);
     }
-    .vane-page-title[data-size="xs"] { --fs-unit-desktop: 15; --fs-unit-tablet: 12; --fs-unit-mobile: 9; --lh: 1.2; }
-    .vane-page-title[data-size="sm"] { --fs-unit-desktop: 18; --fs-unit-tablet: 15; --fs-unit-mobile: 12; --lh: 1.111; }
-    .vane-page-title[data-size="md"] { --fs-unit-desktop: 24; --fs-unit-tablet: 21; --fs-unit-mobile: 18; --lh: 1; }
-    .vane-page-title[data-size="lg"] { --fs-unit-desktop: 30; --fs-unit-tablet: 27; --fs-unit-mobile: 24; --lh: 1; }
-    .vane-page-title[data-size="xl"] { --fs-unit-desktop: 36; --fs-unit-tablet: 33; --fs-unit-mobile: 30; --lh: 1; }
+    .vane-page-title[data-size="xs"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4; }
+    .vane-page-title[data-size="sm"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10; --lh: calc(32 / 24); }
+    .vane-page-title[data-size="md"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12; --lh: 1.2; }
+    .vane-page-title[data-size="lg"] { --fs-unit-desktop: 24; --fs-unit-tablet: 20; --fs-unit-mobile: 16; --lh: 1.1; }
+    .vane-page-title[data-size="xl"] { --fs-unit-desktop: 30; --fs-unit-tablet: 24; --fs-unit-mobile: 18; --lh: 1.05; }
 
     /* Title and Text inside a Card or Modal: a panel reads at a smaller scale than the page.
        A Title there runs 14/16/18/20/24px from xs to xl (18px by default instead of 24px) at
@@ -719,8 +761,16 @@
             --fs-unit: var(--panel-fs-unit); --lh: var(--panel-lh);
             --fs-unit-desktop: var(--fs-unit); --fs-unit-tablet: var(--fs-unit); --fs-unit-mobile: var(--fs-unit);
         }
-        :is(.vane-text, .vane-list, .vane-blockquote)[data-size="md"] { --fs-unit: var(--fs-unit-sm); }
+        :is(.vane-text, .vane-list, .vane-blockquote)[data-size="md"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+        /* Rows and columns of content are tighter than on a page (8 and 12px at md). A row or
+           column that holds Cards (an app frame built from a Card) keeps the page gap, so every
+           gap between cards matches. */
+        .vane-row[data-size="md"]:not(:has(> .vane-card)) { --gap-unit: 2; }
+        .vane-col[data-size="md"]:not(:has(> .vane-card)) { --gap-unit: 3; }
     }
+    /* A Card or Modal sets 14px text on itself, so bare text and a Link (which takes its parent's
+       size) match the 14px Text there. */
+    :is(.vane-card, .vane-modal) { font-size: calc(var(--fs-unit-sm) * var(--fs-base)); line-height: calc(20 / 14); }
 
     /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport. */
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: anywhere; }
@@ -729,10 +779,11 @@
     :where(.vane-table-cell) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: break-word; max-width: 100%; }
 
     /* MenuItem: padding scale matches Button's so larger sizes render visibly larger items. */
-    .vane-menu-item { --lh: var(--lh-base); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.15; }
-    .vane-menu-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
-    .vane-menu-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
-    .vane-menu-item[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }
+    /* Rows of 24 / 32 / 36px at xs to md with 14px text from sm, a quarter of the height as corners. */
+    .vane-menu-item { --lh: var(--lh-base); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.25; }
+    .vane-menu-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); --py-unit: 1; }
+    .vane-menu-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 1.5; }
+    .vane-menu-item[data-size="md"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 2; }
     .vane-menu-item[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
     .vane-menu-item[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
 
@@ -746,11 +797,11 @@
     [data-menu-dropdown][data-size="lg"] .vane-divider { --py-unit: 1.25; }
     [data-menu-dropdown][data-size="xl"] .vane-divider { --py-unit: 1.5; }
 
-    /* NavLink: padding scale matches Button's and MenuItem's. */
-    .vane-nav-link { --lh: var(--lh-base); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.15; }
-    .vane-nav-link[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1; }
-    .vane-nav-link[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 1.5; }
-    .vane-nav-link[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2; }
+    /* NavLink: the MenuItem's rows. */
+    .vane-nav-link { --lh: var(--lh-base); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.25; }
+    .vane-nav-link[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); --py-unit: 1; }
+    .vane-nav-link[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 1.5; }
+    .vane-nav-link[data-size="md"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 2; }
     .vane-nav-link[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
     .vane-nav-link[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
 
@@ -1098,9 +1149,9 @@
     .vane-progress[data-size] { --br: calc(var(--size) * 0.25 * var(--br-scale)); }
     .vane-progress[data-size="xs"] { --size-unit: 0.5; }
     .vane-progress[data-size="sm"] { --size-unit: 1; }
-    .vane-progress[data-size="md"] { --size-unit: 2; }
-    .vane-progress[data-size="lg"] { --size-unit: 3; }
-    .vane-progress[data-size="xl"] { --size-unit: 4; }
+    .vane-progress[data-size="md"] { --size-unit: 1.5; }
+    .vane-progress[data-size="lg"] { --size-unit: 2; }
+    .vane-progress[data-size="xl"] { --size-unit: 3; }
 
     /* Avatar: a --size square (24, 32, 40, 48, 64px), clipped to its shape. Initials are 40% of
        the size, the fallback icon 60%, and the image covers the box. Its letters are set in the
@@ -1108,12 +1159,12 @@
        of more than three characters (the "+1247" of a group, which sets --vane-avatar-chars) is
        set smaller, in proportion to its length, so it stays inside the circle. */
     .vane-avatar { font-family: var(--font-sans); }
-    .vane-avatar[data-size] { --br: calc(var(--size) * 0.25 * var(--br-scale)); font-size: calc(var(--size) * min(0.4, 1.25 / var(--vane-avatar-chars, 1))); line-height: 1; }
-    .vane-avatar[data-size="xs"] { --size-unit: 6; }
-    .vane-avatar[data-size="sm"] { --size-unit: 8; }
-    .vane-avatar[data-size="md"] { --size-unit: 10; }
-    .vane-avatar[data-size="lg"] { --size-unit: 12; }
-    .vane-avatar[data-size="xl"] { --size-unit: 16; }
+    .vane-avatar[data-size] { --br: calc(var(--size) * 0.25 * var(--br-scale)); font-size: max(10px, calc(var(--size) * min(0.375, 1.25 / var(--vane-avatar-chars, 1)))); line-height: 1; }
+    .vane-avatar[data-size="xs"] { --size-unit: 5; }
+    .vane-avatar[data-size="sm"] { --size-unit: 6; }
+    .vane-avatar[data-size="md"] { --size-unit: 8; }
+    .vane-avatar[data-size="lg"] { --size-unit: 10; }
+    .vane-avatar[data-size="xl"] { --size-unit: 12; }
     .vane-avatar-image { width: 100%; height: 100%; object-fit: cover; }
     .vane-avatar :where(svg:not([class*='size-'])) { width: 60%; height: 60%; }
 
@@ -1199,16 +1250,16 @@
     /* The track is the tertiary gray (gray-100, gray-800 in the dark scheme), one step above a raised
        surface, so it shows on the page, on a Card and on a gray panel alike. */
     .vane-segmented-control {
-        --lh: 1.3; --aspect-ratio: 1; --br-unit: 0.2174;
+        --lh: calc(20 / 14); --aspect-ratio: 1; --br-unit: 0.25;
         --segmented-track: var(--color-bg-tertiary);
     }
     /* A ghost control has no track; its selected segment is tinted instead */
     .vane-segmented-control[data-variant="ghost"] { --segmented-track: transparent; }
-    .vane-segmented-control[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 0.5;  --control-py-unit: 1; }
-    .vane-segmented-control[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 0.75; --control-py-unit: 1.5; }
-    .vane-segmented-control[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 1;    --control-py-unit: 2; }
-    .vane-segmented-control[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 1;    --control-py-unit: 2.5; }
-    .vane-segmented-control[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 1.25; --control-py-unit: 3; }
+    .vane-segmented-control[data-size="xs"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 0.5;  --control-py-unit: 1; }
+    .vane-segmented-control[data-size="sm"] { --fs-unit: 7; --py-unit: 0.75; --control-py-unit: 1.5; }
+    .vane-segmented-control[data-size="md"] { --fs-unit: 7; --py-unit: 0.75; --control-py-unit: 2; }
+    .vane-segmented-control[data-size="lg"] { --fs-unit: 7; --py-unit: 1;    --control-py-unit: 2.5; }
+    .vane-segmented-control[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 1; --control-py-unit: 3; }
     .vane-segmented-control[data-size] {
         --min-h: calc((var(--fs-unit) * 0.5 * var(--lh) + 2 * var(--control-py-unit)) * var(--spacing));
         --br: calc(var(--min-h) * var(--br-unit) * var(--br-scale));
@@ -1222,12 +1273,12 @@
     .vane-segmented-control.rounded-\(--br\) > .vane-segmented-control-item.rounded-\(--br\),
     .vane-segmented-control.vane-squircle > .vane-segmented-control-item.vane-squircle { --br: var(--vane-segment-br); }
     .vane-segmented-control.vane-squircle > .vane-segmented-control-item.vane-squircle { --br-squircle: var(--vane-segment-br-squircle); }
-    .vane-segmented-control-item { --lh: 1.3; --br-unit: 0.2174; }
-    .vane-segmented-control-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 0.5;  --px: calc(var(--spacing) * 2); }
-    .vane-segmented-control-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 0.75; --px: calc(var(--spacing) * 2.5); }
-    .vane-segmented-control-item[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 1;    --px: calc(var(--spacing) * 3); }
-    .vane-segmented-control-item[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 1.5;  --px: calc(var(--spacing) * 3.5); }
-    .vane-segmented-control-item[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 1.75; --px: calc(var(--spacing) * 4); }
+    .vane-segmented-control-item { --lh: calc(20 / 14); --br-unit: 0.25; }
+    .vane-segmented-control-item[data-size="xs"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 0.5; --px: calc(var(--spacing) * 2); }
+    .vane-segmented-control-item[data-size="sm"] { --fs-unit: 7; --py-unit: 0.75; --px: calc(var(--spacing) * 2.5); }
+    .vane-segmented-control-item[data-size="md"] { --fs-unit: 7; --py-unit: 1.25; --px: calc(var(--spacing) * 3); }
+    .vane-segmented-control-item[data-size="lg"] { --fs-unit: 7; --py-unit: 1.5;  --px: calc(var(--spacing) * 3.5); }
+    .vane-segmented-control-item[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 2; --px: calc(var(--spacing) * 4); }
     .vane-segmented-control-item :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
 
     /* The radio covers its segment unseen, so a click, a tap and the arrow keys work as on any
@@ -1765,6 +1816,51 @@
         --border-color: inherit;
     }
 
+    /* QUIET LOOKS: one cue per state.
+       A neutral secondary Button, IconButton, Badge or Chip is ink text on a gray fill with no edge
+       (gray text in a gray ring read as disabled). */
+    :is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip)[data-appearance="secondary"]:is([data-variant="outline"], [data-variant="ghost"]) {
+        --app-text: var(--color-text-primary);
+        --app-bg: var(--color-bg-tertiary);
+        --app-bg-hover: var(--color-bg-hover-secondary);
+        --app-bg-active: var(--color-bg-active-secondary);
+        --app-border: transparent;
+    }
+    /* A status outline Button, IconButton, Badge or Chip is a tint and its text, with no ring: a red
+       ring around red text on a red tint was three signals for one meaning. The tint is one step
+       stronger in the light scheme (the hover step), so the control still shows on a tinted Card or
+       Alert of its color; the dark scheme keeps its tint, where the next step drops the text under 4.5:1. */
+    :is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
+        --ring-color: transparent;
+        --border-color: transparent;
+        --bg-color: color-mix(in oklab, var(--app-bg), var(--app-bg-hover) calc(100% - var(--vane-dark-mix)));
+        --bg-hover-color: color-mix(in oklab, var(--app-bg-hover), var(--app-bg-active) calc(100% - var(--vane-dark-mix)));
+    }
+    /* An outline Alert is a plain bordered strip on the raised surface. A status Alert keeps that strip
+       and colors its leading icon and its title (the first Text of the message block); the Text after
+       the title is secondary text. */
+    .vane-alert[data-variant="outline"] {
+        --text-color: var(--color-text-primary);
+        --bg-color: var(--color-bg-raised, var(--color-bg-primary));
+        --border-color: var(--color-border-primary);
+        --ring-color: var(--color-border-primary);
+    }
+    .vane-alert[data-variant="outline"] > svg { color: var(--app-text); }
+    .vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text:first-child { --text-color: var(--app-text); }
+    .vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text + .vane-text { --text-color: var(--color-text-secondary); }
+    /* Kbd and Avatar: a flat gray key and a gray circle, with the key's text secondary. */
+    .vane-kbd[data-appearance="secondary"][data-variant="outline"] {
+        --text-color: var(--color-text-secondary);
+        --bg-color: var(--color-bg-tertiary);
+    }
+    .vane-avatar[data-appearance="secondary"][data-variant="outline"] {
+        --text-color: var(--color-text-primary);
+        --bg-color: var(--color-bg-tertiary);
+    }
+    /* A pressed Button drops 1px; an open menu trigger keeps its hover color while its menu is open. */
+    :is(.vane-button, .vane-icon-button):active:not(:disabled, [data-disabled="true"], [aria-haspopup]) { translate: 0 1px; }
+    :is(.vane-button, .vane-icon-button)[aria-expanded="true"] { --bg-color: var(--bg-hover-color); }
+
     /* Mark: a visible highlight tint with body-colored text, so it reads as a highlight on any surface. */
     .vane-mark[data-variant="outline"] {
         --text-color: var(--color-text-primary);
@@ -1776,13 +1872,17 @@
         --ring-color: var(--color-border-form);
     }
 
-    /* Placeholder on an outline or ghost field: the secondary text color, at least 4.5:1 on every
-       appearance's field surface in both schemes. The preflight's half-transparent text color was
-       3.4:1 on white. A filled field keeps that mix, which follows its fill. The Select placeholder
-       (a selected disabled option) gets the same color in the unlayered block below. */
+    /* Placeholder on an outline or ghost field: the tertiary text color, lighter than a value and
+       at least 4.5:1 on the field surface in both schemes (the preflight's half-transparent text
+       color was 3.4:1 on white). A filled field keeps that mix, which follows its fill. The Select
+       placeholder (a selected disabled option) gets the same color in the unlayered block below. */
     :is(.vane-input, .vane-textarea):is([data-variant="outline"], [data-variant="ghost"])::placeholder {
-        color: var(--color-text-secondary);
+        color: var(--color-text-tertiary);
     }
+    /* An outline field does not tint on hover (its border and the focus ring say enough), and a
+       disabled one sits on the muted gray. */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"] { --bg-hover-color: var(--bg-color); }
+    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"]:disabled { --bg-color: var(--color-bg-tertiary); }
 
 
     /* Checkboxes need a visible unchecked border despite filled's transparent; set border+ring color (ring dormant, noRing default). */
@@ -1834,6 +1934,18 @@
         --border-color: transparent;
         --ring-color: transparent;
     }
+
+    /* A filled Switch that is off: a gray track with no edge and a white knob with a small shadow
+       (a white track with a gray knob read as disabled). Outline and ghost keep the field track. */
+    .vane-switch { --vane-switch-track: var(--color-bg-form); }
+    .vane-switch-wrapper { --vane-switch-knob: var(--color-border-form); }
+    .vane-switch[data-variant="filled"] { --vane-switch-track: var(--color-bg-toggle); }
+    .vane-switch-wrapper[data-variant="filled"] { --vane-switch-knob: var(--color-bg-toggle-knob); }
+    .vane-switch[data-variant="filled"]:not(:checked) {
+        --border-color: transparent;
+        --ring-color: transparent;
+    }
+    .vane-switch-wrapper[data-variant="filled"] > .vane-switch-thumb { box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 
     /* Checked + outline or ghost: the track stays the page-colored --checked-bg-color, so its border
        draws the track, in the appearance's text color like the thumb (as for Checkbox and Radio).
@@ -1899,6 +2011,17 @@
    the summary (a negative offset) instead of outside, where it would be cut off. */
 .vane-accordion-summary:focus-visible {
     outline-offset: -2px;
+}
+
+/* FIELD FOCUS — unlayered, like the rule above. A focused text field draws its border in the focus
+   color with a 3px halo, instead of an outline 2px outside its border (a double frame on every
+   click). An invalid field keeps the danger color. */
+:is(.vane-input, .vane-select, .vane-textarea):focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);
+}
+:is(.vane-input, .vane-select, .vane-textarea):is([data-status="error"], :user-invalid):focus-visible {
+    box-shadow: inset 0 0 0 1px var(--vane-danger-ink), 0 0 0 3px color-mix(in oklab, var(--vane-danger-ink) 50%, transparent);
 }
 
 /* SECTIONS — unlayered for the same reason. The field reserves the measured width of each
@@ -2267,11 +2390,11 @@ svg:is([data-skeleton] *) {
     /* A squircle field opens a list with squircle corners, at the factor of SQUIRCLE above. */
     @supports (corner-shape: squircle) {
         .vane-select[data-shape="squircle"]::picker(select) {
-            border-radius: calc(var(--picker-br-unit) * var(--br-base) * var(--br-scale) * 1.8);
+            border-radius: calc(var(--picker-br-unit) * var(--br-base) * var(--br-scale) * var(--squircle-scale));
             corner-shape: squircle;
         }
         .vane-select[data-shape="squircle"] option {
-            border-radius: calc((var(--fs-unit) * 0.5 * var(--lh-base) + 2 * var(--option-py-unit)) * var(--spacing) * 0.15 * var(--br-scale) * 1.8);
+            border-radius: calc((var(--fs-unit) * 0.5 * var(--lh-base) + 2 * var(--option-py-unit)) * var(--spacing) * 0.15 * var(--br-scale) * var(--squircle-scale));
             corner-shape: squircle;
         }
     }

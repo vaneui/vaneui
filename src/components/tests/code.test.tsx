@@ -51,7 +51,7 @@ describe('Code Component', () => {
       expect(codeElement).toHaveClass('py-(--py)');
       expect(codeElement).toHaveClass('bg-(--bg-color)');
       expect(codeElement).toHaveClass('text-(--text-color)');
-      expect(codeElement).toHaveClass('rounded-(--br)');
+      expect(codeElement).toHaveClass('rounded-(--br-squircle)');
       expect(codeElement).toHaveClass('font-mono');
     });
 
@@ -73,7 +73,7 @@ describe('Code Component', () => {
       expect(codeElement).toHaveAttribute('data-size', 'xs');
       expect(codeElement).toHaveClass('px-(--px)');
       expect(codeElement).toHaveClass('py-(--py)');
-      expect(codeElement).toHaveClass('rounded-(--br)');
+      expect(codeElement).toHaveClass('rounded-(--br-squircle)');
     });
 
     it('should apply md size classes', () => {
@@ -84,7 +84,7 @@ describe('Code Component', () => {
       expect(codeElement).toHaveAttribute('data-size', 'md');
       expect(codeElement).toHaveClass('px-(--px)');
       expect(codeElement).toHaveClass('py-(--py)');
-      expect(codeElement).toHaveClass('rounded-(--br)');
+      expect(codeElement).toHaveClass('rounded-(--br-squircle)');
     });
 
     it('should apply lg size classes', () => {
@@ -95,7 +95,7 @@ describe('Code Component', () => {
       expect(codeElement).toHaveAttribute('data-size', 'lg');
       expect(codeElement).toHaveClass('px-(--px)');
       expect(codeElement).toHaveClass('py-(--py)');
-      expect(codeElement).toHaveClass('rounded-(--br)');
+      expect(codeElement).toHaveClass('rounded-(--br-squircle)');
     });
 
     it('should apply xl size classes', () => {
@@ -106,7 +106,7 @@ describe('Code Component', () => {
       expect(codeElement).toHaveAttribute('data-size', 'xl');
       expect(codeElement).toHaveClass('px-(--px)');
       expect(codeElement).toHaveClass('py-(--py)');
-      expect(codeElement).toHaveClass('rounded-(--br)');
+      expect(codeElement).toHaveClass('rounded-(--br-squircle)');
     });
   });
 
@@ -242,7 +242,7 @@ describe('Code Component', () => {
       const { container } = render(<Code>test</Code>);
       const codeElement = container.querySelector('code');
       
-      expect(codeElement).toHaveClass('rounded-(--br)');
+      expect(codeElement).toHaveClass('rounded-(--br-squircle)');
     });
 
     it('should apply pill shape', () => {

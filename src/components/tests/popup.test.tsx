@@ -431,7 +431,7 @@ describe('Popup Component Tests', () => {
       );
 
       const popup = baseElement.querySelector('.vane-popup');
-      expect(popup).toHaveClass('rounded-(--br)');
+      expect(popup).toHaveClass('rounded-(--br-squircle)');
     });
 
     it('should apply sharp shape', () => {

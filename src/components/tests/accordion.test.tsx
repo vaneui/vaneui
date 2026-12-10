@@ -28,7 +28,7 @@ describe('Accordion', () => {
     renderUi(group());
     const root = screen.getByTestId('accordion');
     expect(root.tagName).toBe('DIV');
-    expect(root).toHaveClass('vane-accordion', 'flex', 'flex-col', 'rounded-(--br)', 'overflow-hidden');
+    expect(root).toHaveClass('vane-accordion', 'flex', 'flex-col', 'rounded-(--br-squircle)', 'overflow-hidden');
     expect(root).toHaveAttribute('data-vane-type', 'layout');
     expect(root).toHaveAttribute('data-size', 'md');
     expect(root).toHaveAttribute('data-appearance', 'primary');
@@ -281,7 +281,7 @@ describe('Accordion', () => {
   describe('shapes', () => {
     it('should take the corners from the size by default', () => {
       renderUi(group());
-      expect(screen.getByTestId('accordion')).toHaveClass('rounded-(--br)');
+      expect(screen.getByTestId('accordion')).toHaveClass('rounded-(--br-squircle)');
     });
 
     it('should apply the pill and sharp shapes', () => {

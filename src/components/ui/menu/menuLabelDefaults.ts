@@ -7,7 +7,7 @@ export const menuLabelDefaults: Partial<MenuLabelProps> = {
   itemsCenter: true,
   gap: true,
   padding: true,
-  rounded: true,
+  squircle: true,
   noBorder: true,
   noShadow: true,
   noInsetRing: true,

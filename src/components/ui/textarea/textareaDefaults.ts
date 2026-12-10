@@ -5,7 +5,7 @@ export const textareaDefaults: Partial<TextareaProps> = {
   sm: true,
   wFull: true,
   primary: true,
-  rounded: true,
+  squircle: true,
   outline: true,
   fontSans: true,
   fontNormal: true,

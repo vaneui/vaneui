@@ -15,7 +15,7 @@ describe('Alert Component Tests', () => {
       expect(alert).toBeInTheDocument();
       expect(alert).toHaveClass('flex', 'flex-row');
       expect(alert).toHaveAttribute('data-size', 'md');
-      expect(alert).toHaveAttribute('data-appearance', 'info');
+      expect(alert).toHaveAttribute('data-appearance', 'primary');
     });
 
     it('should forward ref', () => {

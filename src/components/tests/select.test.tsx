@@ -25,7 +25,7 @@ describe('Select Component Tests', () => {
       expect(el).toHaveClass(FONT_SIZE_CLASS); // md size
       expect(el).toHaveClass('px-(--px)', 'py-(--py)'); // padding
       expect(el).toHaveClass('font-sans', 'font-normal'); // typography
-      expect(el).toHaveClass('rounded-(--br)'); // rounded
+      expect(el).toHaveClass('rounded-(--br-squircle)'); // rounded
       expect(el).toHaveClass('vane-select');
       expect(el).toHaveClass('appearance-none'); // native arrow suppressed for the themed chevron
       expect(el).toHaveClass('cursor-pointer');

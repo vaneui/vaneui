@@ -177,7 +177,7 @@ describe('IconButton Component Tests', () => {
       );
 
       const button = container.querySelector('button');
-      expect(button).toHaveClass('rounded-(--br)');
+      expect(button).toHaveClass('rounded-(--br-squircle)');
     });
   });
 

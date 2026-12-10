@@ -67,7 +67,7 @@ describe('Table Component Tests', () => {
     it('emits secondary/outline data attributes by default', () => {
       const { container } = renderTable();
       const table = container.querySelector('.vane-table');
-      expect(table).toHaveAttribute('data-appearance', 'secondary');
+      expect(table).toHaveAttribute('data-appearance', 'primary');
       expect(table).toHaveAttribute('data-variant', 'outline');
     });
 
@@ -190,7 +190,7 @@ describe('Table Component Tests', () => {
     it('is semibold with a bottom row-rule border and muted text color', () => {
       const { container } = renderInRow(<Th>Header</Th>);
       const th = container.querySelector('th');
-      expect(th).toHaveClass('font-semibold');
+      expect(th).toHaveClass('font-medium');
       expect(th).toHaveClass(BORDER_B_CLASS);
       expect(th).toHaveClass('border-(--border-color)');
       expect(th).toHaveClass('text-(--text-color)'); // secondary muted header text
@@ -376,7 +376,7 @@ describe('Table Component Tests', () => {
     it('the default Table keeps its attributes and paints no surface', () => {
       const { container } = renderFullTable();
       const table = container.querySelector('.vane-table');
-      expect(table).toHaveAttribute('data-appearance', 'secondary');
+      expect(table).toHaveAttribute('data-appearance', 'primary');
       expect(table).toHaveAttribute('data-variant', 'outline');
       for (const cls of SURFACE_CLASSES) expect(table).not.toHaveClass(cls);
     });
@@ -397,7 +397,7 @@ describe('Table Component Tests', () => {
     it('a filled Table paints its surface: background and text consumers', () => {
       const { container } = renderFullTable({ filled: true });
       const table = container.querySelector('.vane-table');
-      expect(table).toHaveAttribute('data-appearance', 'secondary');
+      expect(table).toHaveAttribute('data-appearance', 'primary');
       expect(table).toHaveAttribute('data-variant', 'filled');
       expect(table).toHaveClass(...SURFACE_CLASSES);
       expect(container.querySelectorAll('.vane-table [data-variant]')).toHaveLength(0);

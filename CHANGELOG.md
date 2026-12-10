@@ -10,6 +10,93 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+A new default look: neutral grays, ink buttons, a blue accent on state, squircle corners and one
+height scale for controls. No prop, export or rendered element changes, but most components look
+different. By the rules above that is a major version; this release ships it as a minor at the
+maintainer's call. "Keeping the old look" below lists the settings that bring parts of it back.
+
+### Changed
+
+- **Colors.** The grays are neutral (no blue tint) for text, surfaces, borders and the filled
+  primary, which is near-black ink (neutral-900; neutral-200 in the dark scheme). Hover and pressed
+  steps are a visible step apart (the primary hover was 1.04:1 on white). The accent is blue
+  (blue-600, blue-400 in the dark scheme) instead of rose, and the focus ring of the neutral
+  appearances takes it. The dark raised surface is neutral-900.
+- **Checked controls are blue, actions stay ink.** `Checkbox`, `Radio`, `Switch` and the `Progress`
+  fill default to `accent`. An unchecked control keeps its neutral border. A control with its own
+  appearance keeps it.
+- **Squircle corners by default.** Every component that defaulted to `rounded` defaults to
+  `squircle`: `corner-shape: squircle` at `--squircle-scale` (a new token, 2.4) times the rounded
+  radius where the browser supports it, and exactly the rounded radius where it does not. `rounded`
+  still draws round corners; `pill` and `sharp` are unchanged. The squircle factor was a fixed 1.8.
+- **Controls share one height scale**: 24 / 32 / 36 / 40 / 48px from `xs` to `xl` for `Button`,
+  `IconButton`, `Input`, `Select`, `Textarea` rows and the `SegmentedControl` track, with 14px text
+  up to `lg` and 16px at `xl` (a larger control is taller, not louder; `md` and `lg` were 16 and
+  18px). Corners are a quarter of the height. A `Button` has 8 / 12 / 14 / 16 / 20px sides, 14 to
+  20px icons and a 4 to 8px icon gap; a field's sides are 12px up to `md`. `MenuItem` and `NavLink`
+  rows are 24 / 32 / 36px at `xs` to `md` with 14px text from `sm`.
+- **Line heights on a 4px grid, no tracking.** `--lh-base` is 20/14 (was 1.6) and `--ls-base` is 0
+  (was -0.011em). `Text` runs 12/16, 14/20, 16/24, 18/28 and 20/28 from `xs` to `xl`; `List`,
+  `ListItem` and `Blockquote` are 1.5. In a `Card` or `Modal` an unsized `Text` is 14/20, the
+  surface sets 14px text on itself (bare text and a `Link` match it), and a `Row` or `Col` of
+  content there has an 8 or 12px gap at `md` (one that holds Cards keeps the page gap).
+- **Heading scale for app screens.** At `md` on a desktop `PageTitle` is 30px (was 48),
+  `SectionTitle` 20px (was 36) and `Title` 18px (was 24); `lg` and `xl` are the hero sizes
+  (`PageTitle` 48 and 60px).
+- **Sizes.** `Badge` is 16 / 20 / 24 / 28 / 32px tall with 12px text at `sm` and `md`. `Kbd` is a
+  flat 20px key with 12px text in the UI font, medium weight and no border, on rem units. `Avatar`
+  is 20 / 24 / 32 / 40 / 48px (`md` was 40px). `Progress` is 2 / 4 / 6 / 8 / 12px (`md` was 8px).
+  `Switch` is 32 x 18px at `md`. `Checkbox` and `Radio` are 16px at `sm`. `Table` rows are 36px at
+  `sm` under a 40px header row, with 12px sides. A `md` `Card` has a 16px gap (was 12px). A `Field`
+  has 8px from its label to its control at `sm`, and a `sm` Field's help and error text are 14px
+  (`sm`) instead of 12px (`xs`). An `Alert` at `md` has a 12px inset, an 8px gap, 9px corners and a
+  16px icon.
+- **Weights.** `Button`, `Badge` and `Th` are medium (500, were semibold); headings stay semibold.
+- **Defaults.** `Alert` is `primary` (was `info`), `Table` is `primary` (was `secondary`), `Avatar`
+  has no border, `Kbd` is `fontSans fontMedium noBorder`, and a `Switch` is centred in its row
+  (`alignSelfCenter`).
+- **One cue per state.** A `secondary` outline or ghost `Button`, `IconButton`, `Badge` or `Chip` is
+  ink text on a gray fill with no ring. A status outline one (`accent`, `success`, `danger`,
+  `warning`, `info`) is a tint and its text with no ring, the light tint one step stronger. An
+  outline `Alert` is a neutral bordered strip on the raised surface: a status Alert colors its
+  leading icon and its title (the first `Text` of the message block), and the `Text` after the
+  title is secondary. `Kbd` and `Avatar` are flat gray. A `Link` underline is 1px, 0.2em below the
+  text and at 45% until hover.
+- **Fields.** A focused `Input`, `Select` or `Textarea` draws its border in the focus color with a
+  3px halo, instead of an outline 2px outside its border (an invalid one keeps the danger color).
+  An outline field does not tint on hover, its placeholder is the tertiary text color, and a
+  disabled one sits on the tertiary gray.
+- **Switch and buttons.** A filled `Switch` that is off is a gray track with a white knob with a
+  small shadow (new tokens `--color-bg-toggle` and `--color-bg-toggle-knob`); outline and ghost keep
+  the field track. A pressed `Button` or `IconButton` moves down 1px, and an open menu trigger keeps
+  its hover color.
+
+### Added
+
+- A `prefers-contrast: more` layer: when the system asks for more contrast, secondary and tertiary
+  text are darker (lighter in the dark scheme) and the borders of surfaces and fields and the off
+  Switch track reach 3:1 against the page.
+- Targets of at least 24px: a `Checkbox`, `Radio` or `Switch` smaller than that takes the pointer
+  in an invisible area around its box, without changing the layout.
+- Tokens: `--squircle-scale`, `--color-bg-toggle`, `--color-bg-toggle-knob`.
+
+### Fixed
+
+- A click on the check mark, dash or dot of a `Checkbox` or `Radio` that was not inside a `Label`
+  landed on the mark and did not toggle the control. The marks let the pointer through.
+
+### Keeping the old look
+
+- Round corners: set `rounded` on a component, or for all of one kind through `ThemeProvider`
+  (`themeDefaults={{ button: { main: { squircle: false, rounded: true } } }}`).
+- Ink checked controls: `themeDefaults={{ checkbox: { input: { accent: false, primary: true },
+  wrapper: { accent: false, primary: true } } }}`, and the same for `radio` and `switch`.
+- The rose accent: `:root { --seed-accent: #f43f5e; }`.
+- Semibold buttons and badges: `{ button: { main: { fontMedium: false, fontSemibold: true } } }`
+  and `{ badge: { fontMedium: false, fontSemibold: true } }`.
+- Larger headings: use the next size up (`<PageTitle lg>` is 48px), or give the heading a size class.
+- The colors: re-declare the `--color-*` tokens (see the dark mode guide for the pairs).
+
 ## 1.9.1
 
 `2026-12-09`

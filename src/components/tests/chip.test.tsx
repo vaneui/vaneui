@@ -26,7 +26,7 @@ describe('Chip Component Tests', () => {
       expect(chip).toHaveClass('text-(--text-color)'); // secondary appearance (default for chip)
       expect(chip).toHaveClass('font-sans'); // sans font — tags read as labels, not code
       expect(chip).toHaveClass('font-normal'); // normal weight
-      expect(chip).toHaveClass('inline-flex', 'items-center', 'rounded-(--br)');
+      expect(chip).toHaveClass('inline-flex', 'items-center', 'rounded-(--br-squircle)');
     });
   });
 
@@ -131,7 +131,7 @@ describe('Chip Component Tests', () => {
       );
 
       const chip = container.querySelector('span');
-      expect(chip).toHaveClass('rounded-(--br)'); // default rounded
+      expect(chip).toHaveClass('rounded-(--br-squircle)'); // default rounded
     });
 
     it('should render with sharp corners when sharp prop is true', () => {
@@ -291,7 +291,7 @@ describe('Chip Component Tests', () => {
         );
 
         const chip = container.querySelector('span');
-        expect(chip).toHaveClass('rounded-(--br)');
+        expect(chip).toHaveClass('rounded-(--br-squircle)');
         expect(chip).toHaveAttribute('data-size', 'xs');
       });
 
@@ -303,7 +303,7 @@ describe('Chip Component Tests', () => {
         );
 
         const chip = container.querySelector('span');
-        expect(chip).toHaveClass('rounded-(--br)');
+        expect(chip).toHaveClass('rounded-(--br-squircle)');
         expect(chip).toHaveAttribute('data-size', 'lg');
       });
     });

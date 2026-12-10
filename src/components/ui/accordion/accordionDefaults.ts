@@ -7,7 +7,7 @@ export const accordionDefaults: Partial<AccordionProps> = {
   column: true,
   primary: true,
   outline: true,
-  rounded: true,
+  squircle: true,
   border: true,
   overflowHidden: true,
 };

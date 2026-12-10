@@ -60,8 +60,8 @@ describe('dark and light scheme tokens', () => {
     // unset in @theme and in a light subtree: the rules fall back to --color-bg-primary, resolved on
     // each component, so a scoped override of the page color still reaches Cards and Buttons
     expect(themeTokens.has('color-bg-raised')).toBe(false);
-    expect(declarations(rule(DARK)!.body).get('color-bg-raised')).toBe('oklch(21% 0.034 264.665)');
-    expect(declarations(rule([...DARK, ...LIGHT])!.body).get('color-bg-secondary')).toContain('oklch(21% 0.034 264.665)');
+    expect(declarations(rule(DARK)!.body).get('color-bg-raised')).toBe('oklch(20.5% 0 0)');
+    expect(declarations(rule([...DARK, ...LIGHT])!.body).get('color-bg-secondary')).toContain('oklch(20.5% 0 0)');
   });
 
   it('composes the shadow tokens again on a data-theme subtree, from the @theme strings', () => {

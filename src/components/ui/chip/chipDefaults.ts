@@ -7,7 +7,7 @@ export const chipDefaults: Partial<ChipProps> = {
   itemsCenter: true,
   outline: true,
   secondary: true,
-  rounded: true,
+  squircle: true,
   fontSans: true,
   fontNormal: true,
   noShadow: true,

@@ -3,7 +3,7 @@ import type { RadioProps } from "./RadioProps";
 /** Default props for Radio wrapper component */
 export const radioWrapperDefaults: Partial<RadioProps> = {
   md: true,
-  primary: true,
+  accent: true,
   inlineGrid: true,
   itemsCenter: true,
   justifyCenter: true,

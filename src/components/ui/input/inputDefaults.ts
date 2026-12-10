@@ -5,7 +5,7 @@ export const inputDefaults: Partial<InputProps> = {
   sm: true,
   wFull: true,
   primary: true,
-  rounded: true,
+  squircle: true,
   outline: true,
   fontSans: true,
   fontNormal: true,

@@ -30,7 +30,7 @@ describe('Button Component Tests', () => {
       expect(button).toHaveAttribute('data-appearance', 'primary');
       expect(button).toHaveClass('text-(--text-color)'); // reads --text-color from :root
       expect(button).toHaveClass('font-sans'); // sans family
-      expect(button).toHaveClass('font-semibold'); // semibold weight
+      expect(button).toHaveClass('font-medium'); // medium weight
       expect(button).toHaveClass('inline-flex', 'items-center', 'justify-center');
 
       // Should not render as anchor
@@ -53,7 +53,7 @@ describe('Button Component Tests', () => {
       expect(anchor).toHaveAttribute('data-vane-type', 'ui'); // UI component type
       expect(anchor).toHaveClass('text-(--text-color)'); // primary appearance
       expect(anchor).toHaveClass('font-sans'); // sans family
-      expect(anchor).toHaveClass('font-semibold'); // semibold weight
+      expect(anchor).toHaveClass('font-medium'); // medium weight
       expect(anchor).toHaveClass('inline-flex', 'items-center', 'justify-center');
       expect(anchor).toHaveAttribute('href', '/test-link');
       
@@ -445,7 +445,7 @@ describe('Button Component Tests', () => {
         );
 
         const button = container.querySelector('button');
-        expect(button).toHaveClass('rounded-(--br)');
+        expect(button).toHaveClass('rounded-(--br-squircle)');
         expect(button).toHaveAttribute('data-size', 'xs');
       });
 
@@ -457,7 +457,7 @@ describe('Button Component Tests', () => {
         );
 
         const button = container.querySelector('button');
-        expect(button).toHaveClass('rounded-(--br)');
+        expect(button).toHaveClass('rounded-(--br-squircle)');
         expect(button).toHaveAttribute('data-size', 'sm');
       });
 
@@ -469,7 +469,7 @@ describe('Button Component Tests', () => {
         );
 
         const button = container.querySelector('button');
-        expect(button).toHaveClass('rounded-(--br)');
+        expect(button).toHaveClass('rounded-(--br-squircle)');
         expect(button).toHaveAttribute('data-size', 'sm');
       });
 
@@ -481,7 +481,7 @@ describe('Button Component Tests', () => {
         );
 
         const button = container.querySelector('button');
-        expect(button).toHaveClass('rounded-(--br)');
+        expect(button).toHaveClass('rounded-(--br-squircle)');
         expect(button).toHaveAttribute('data-size', 'lg');
       });
 
@@ -493,7 +493,7 @@ describe('Button Component Tests', () => {
         );
 
         const button = container.querySelector('button');
-        expect(button).toHaveClass('rounded-(--br)');
+        expect(button).toHaveClass('rounded-(--br-squircle)');
         expect(button).toHaveAttribute('data-size', 'xl');
       });
     });

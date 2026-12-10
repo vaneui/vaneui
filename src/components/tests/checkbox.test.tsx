@@ -59,7 +59,7 @@ describe('Checkbox Component Tests', () => {
       expect(checkbox).toBeInTheDocument();
       expect(checkbox).toHaveClass('cursor-pointer');
       expect(checkbox).toHaveClass('size-(--size)'); // md size default
-      expect(checkbox).toHaveClass('rounded-(--br)'); // rounded default for md size
+      expect(checkbox).toHaveClass('rounded-(--br-squircle)'); // rounded default for md size
       // Note: Ring is disabled by default (noRing: true in defaults), so no ring classes expected
     });
 

@@ -7,6 +7,6 @@ export const thDefaults: Partial<ThProps> = {
   outline: true,
   borderB: true,
   padding: true,
-  fontSemibold: true,
+  fontMedium: true,
   textLeft: true,
 };

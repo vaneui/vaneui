@@ -9,7 +9,7 @@ export const popupDefaults: Partial<PopupProps> = {
   padding: true,
   responsiveSizing: true,
   gap: true,
-  rounded: true,
+  squircle: true,
   shadow: true,
   border: true,
   primary: true,

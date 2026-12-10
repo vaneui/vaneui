@@ -7,7 +7,7 @@ export const menuItemDefaults: Partial<MenuItemProps> = {
   itemsCenter: true,
   gap: true,
   padding: true,
-  rounded: true,
+  squircle: true,
   noBorder: true,
   noShadow: true,
   noInsetRing: true,

@@ -50,7 +50,7 @@ describe('Progress Component Tests', () => {
     it('should style the fill with its default props: filled, full size, transition', () => {
       const { container } = renderProgress(<Progress value={40} aria-label="Upload" />);
       const fill = getFill(container);
-      expect(fill).toHaveAttribute('data-appearance', 'primary');
+      expect(fill).toHaveAttribute('data-appearance', 'accent');
       expect(fill).toHaveAttribute('data-variant', 'filled');
       expect(fill).toHaveClass('bg-(--bg-color)', 'w-full', 'h-full', 'rounded-full', 'transition');
     });

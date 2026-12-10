@@ -6,8 +6,9 @@ import { SWITCH_THUMB_CATEGORIES } from "./SwitchThumbCategories";
 import type { SwitchThumbTheme } from "./SwitchThumbTheme";
 import { switchThumbDefaults } from "./switchThumbDefaults";
 
-// unchecked knob reads against the form field; checked it takes the "text on this fill" color
-const thumbColorClasses = "bg-(--color-border-form) peer-checked:bg-(--text-color)";
+// unchecked knob: white on the gray track of a filled Switch, the form border color on an outline one
+// (--vane-switch-knob in rules.css); checked it takes the "text on this fill" color
+const thumbColorClasses = "bg-(--vane-switch-knob) peer-checked:bg-(--text-color)";
 
 export const defaultSwitchThumbTheme = new ComponentTheme<SwitchThumbProps, SwitchThumbTheme>(
   "span",

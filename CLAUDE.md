@@ -156,7 +156,7 @@ Props are grouped into **mutually exclusive categories** — only one value per 
 | **size** | `xs`, `sm` (default for Button, IconButton, Input, Textarea, Select, Field, Label, NavLink, MenuItem, MenuLabel, Tooltip, Badge, Table, Breadcrumb, SegmentedControl), `md` (default for others), `lg`, `xl` |
 | **appearance** | `primary`, `accent`, `secondary`, `tertiary`, `success`, `danger`, `warning`, `info` |
 | **variant** | `filled`, `outline` (default), `ghost` |
-| **shape** | `pill`, `rounded` (default), `sharp`, `squircle` (`corner-shape: squircle` at 1.8x the rounded radius where supported, else `rounded`; `vane-squircle rounded-(--br-squircle)`, SQUIRCLE in `rules.css`) |
+| **shape** | `pill`, `rounded`, `sharp`, `squircle` (the default of every component that is not a pill or sharp; `corner-shape: squircle` at `--squircle-scale` (2.4, `tokens.css`) times the rounded radius where supported, else exactly `rounded`; `vane-squircle rounded-(--br-squircle)`, SQUIRCLE in `rules.css`) |
 | **display** | `flex`, `inlineFlex`, `block`, `inline`, `grid`, etc. |
 | **flexDirection** | `row`, `column`, `rowReverse`, `columnReverse` |
 | **fontWeight** | `fontThin` through `fontBlack` |
@@ -182,27 +182,30 @@ Loading placeholders: `skeleton` on any component sets `data-skeleton`, `aria-bu
 
 | Component | Defaults |
 |-----------|----------|
-| **Button** | sm, primary, outline, fontSemibold, rounded, padding, gap, insetRing, focusVisible, cursorPointer, transition (no `shadow`) |
-| **Card** | md, primary, outline, rounded, border, padding, gap, flex, column |
+| **Button** | sm, primary, outline, fontMedium, squircle, padding, gap, insetRing, focusVisible, cursorPointer, transition (no `shadow`) |
+| **Card** | md, primary, outline, squircle, border, padding, gap, flex, column |
 | **Row** | md, row, flex, itemsCenter, gap, noPadding, noBorder, noInsetRing, outline, sharp |
 | **Col** | md, column, flex, gap, noPadding, noBorder, noInsetRing, outline, sharp |
 | **Stack** | md, flex, column, flexWrap, gap, padding, noBorder, noInsetRing, outline, sharp |
-| **Badge** | sm, secondary (neutral default; color via success/danger/…), outline, pill, fontSemibold |
-| **Chip** | md, secondary (not primary!), outline, rounded, fontSans |
-| **NavLink** | sm, primary, outline, rounded, noBorder, noShadow, noInsetRing, wFull, textLeft, focusVisible |
-| **Progress** | md, primary, pill, transition, overflowHidden, wFull, noMargin (`value` required unless `indeterminate` or `scrollProgress`, `max` 100). Fill sub-theme `progress.fill`: filled, wFull, hFull |
+| **Badge** | sm, secondary (neutral default; color via success/danger/…), outline, pill, fontMedium |
+| **Chip** | md, secondary (not primary!), outline, squircle, fontSans |
+| **NavLink** | sm, primary, outline, squircle, noBorder, noShadow, noInsetRing, wFull, textLeft, focusVisible |
+| **Progress** | md, primary, pill, transition, overflowHidden, wFull, noMargin (`value` required unless `indeterminate` or `scrollProgress`, `max` 100). Fill sub-theme `progress.fill`: accent, filled, wFull, hFull (the fill takes the track's appearance only when one is set) |
 | **Link** | md, underline, fontSans, cursorPointer, inheritSize, wFit, focusVisible (link color by default; no appearance or variant default) |
-| **Input** | sm, primary, outline, rounded, wFull, insetRing, focusVisible |
+| **Input** | sm, primary, outline, squircle, wFull, insetRing, focusVisible |
 | **Textarea** | the Input defaults plus resizeY |
-| **Avatar** | md, secondary, outline, pill, border, inlineFlex, itemsCenter, justifyCenter, overflowHidden, relative, noShrink, noInsetRing, fontMedium. AvatarGroup: md, flex, row, itemsCenter |
-| **Skeleton** | md, rounded, block, wFull, skeleton (aria-hidden; one line of text tall at its size) |
+| **Avatar** | md, secondary, outline, pill, noBorder, inlineFlex, itemsCenter, justifyCenter, overflowHidden, relative, noShrink, noInsetRing, fontMedium. AvatarGroup: md, flex, row, itemsCenter |
+| **Skeleton** | md, squircle, block, wFull, skeleton (aria-hidden; one line of text tall at its size) |
 | **Breadcrumb** | sm, secondary, fontSans (`breadcrumb.main`; no variant: `filled`/`outline`/`ghost` are deprecated and ignored). Parts: `breadcrumb.list` (flex, flexWrap, itemsCenter, gap), `breadcrumb.item` (focusVisible, transition; a long item wraps), `breadcrumb.separator` |
-| **SegmentedControl** | sm, primary, outline, rounded, inlineFlex, itemsStretch, padding, wFit (`segmentedControl.main`, a neutral track as tall as a Button; `wFull` fills the width). `segmentedControl.item`: sm, primary, outline, rounded, inlineFlex, itemsCenter, justifyCenter, relative, padding, gap, fontSans, fontMedium, cursorPointer, transition, whitespaceNowrap. The control's size, appearance, variant and shape reach the segments |
-| **Accordion** | md, flex, column, primary, outline, rounded, border, overflowHidden (`accordion.main`, a Card split into rows; one item open at a time unless `multiple`). Parts: `accordion.item` (the `<details>`, md), `accordion.summary` (flex, itemsCenter, justifyBetween, gap, padding, fontMedium, cursorPointer, transition, focusVisible), `accordion.content` (flex, column, gap, padding), `accordion.chevron`. The Accordion's size reaches the parts by context |
-| **Icon** | md, inlineFlex, itemsCenter, justifyCenter, outline, rounded, noPadding, noBorder, noInsetRing, noShadow, noShrink, noTransition, wFit |
-| **Checkbox** | md, primary, border, rounded, filled, focusVisible, cursorPointer |
+| **SegmentedControl** | sm, primary, outline, squircle, inlineFlex, itemsStretch, padding, wFit (`segmentedControl.main`, a neutral track as tall as a Button; `wFull` fills the width). `segmentedControl.item`: sm, primary, outline, squircle, inlineFlex, itemsCenter, justifyCenter, relative, padding, gap, fontSans, fontMedium, cursorPointer, transition, whitespaceNowrap. The control's size, appearance, variant and shape reach the segments |
+| **Accordion** | md, flex, column, primary, outline, squircle, border, overflowHidden (`accordion.main`, a Card split into rows; one item open at a time unless `multiple`). Parts: `accordion.item` (the `<details>`, md), `accordion.summary` (flex, itemsCenter, justifyBetween, gap, padding, fontMedium, cursorPointer, transition, focusVisible), `accordion.content` (flex, column, gap, padding), `accordion.chevron`. The Accordion's size reaches the parts by context |
+| **Icon** | md, inlineFlex, itemsCenter, justifyCenter, outline, squircle, noPadding, noBorder, noInsetRing, noShadow, noShrink, noTransition, wFit |
+| **Checkbox** | md, accent (checked controls take the accent; Radio and Switch too), border, squircle, filled, focusVisible, cursorPointer |
+| **Alert** | md, primary (a neutral strip; a status appearance colors its icon and title), outline, squircle, border, padding, gap, flex, row, itemsStart, wFull |
+| **Table** | sm, primary, outline, wFull, noBorder, fontSans. Th: fontMedium, borderB |
+| **Kbd** | md, secondary, outline, squircle, fontSans, fontMedium, noBorder (a flat gray key) |
 | **Label** | sm, flex, column, itemsStart, gap, inheritAppearance, fontMedium (use `row` for inline controls like Checkbox) |
-| **Modal** | md, wFull, flex, column, overflowAuto, relative, noPadding, gap, rounded, shadow, primary, outline |
+| **Modal** | md, wFull, flex, column, overflowAuto, relative, noPadding, gap, squircle, shadow, primary, outline |
 | **Container** | md, wFull, flex, column, itemsCenter, gap, noPadding, outline, sharp |
 | **Section** | md, wFull, flex, column, itemsStart, gap, padding, noBorder, noInsetRing, noShadow, outline, sharp, responsiveSizing |
 | **Typography** (Text, Title, etc.) | md, inheritAppearance (not primary!), outline |

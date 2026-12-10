@@ -137,7 +137,7 @@ describe('Card Component Tests', () => {
       expect(card).toBeInTheDocument();
       expect(card).toHaveClass('px-(--px-desktop)', 'max-tablet:px-(--px-tablet)', 'max-mobile:px-(--px-mobile)', 'py-(--py-desktop)', 'max-tablet:py-(--py-tablet)', 'max-mobile:py-(--py-mobile)', 'gap-(--gap-desktop)', 'max-tablet:gap-(--gap-tablet)', 'max-mobile:gap-(--gap-mobile)', 'flex');
       expect(card).toHaveClass('text-(--text-color)'); // primary appearance
-      expect(card).toHaveClass('bg-(--bg-color)', 'rounded-(--br)', 'flex-col');
+      expect(card).toHaveClass('bg-(--bg-color)', 'rounded-(--br-squircle)', 'flex-col');
       expect(card).toHaveClass('border-(--border-color)');
     });
   });
@@ -1029,7 +1029,7 @@ describe('Card Component Tests', () => {
       // Card should still have its visual classes
       expect(card).toHaveClass('flex', 'flex-col');
       expect(card).toHaveClass(BORDER_WIDTH_CLASS);
-      expect(card).toHaveClass('rounded-(--br)');
+      expect(card).toHaveClass('rounded-(--br-squircle)');
     });
 
     it('sub-components should have padding in compound mode', () => {

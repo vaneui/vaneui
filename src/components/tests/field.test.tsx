@@ -142,11 +142,11 @@ describe('Field Component Tests', () => {
 
     it.each([
       ['xs', 'xs'],
-      ['sm', 'xs'],
+      ['sm', 'sm'],
       ['md', 'sm'],
       ['lg', 'md'],
       ['xl', 'lg'],
-    ])('should size the label with the field at %s and the help text one step down', (size, help) => {
+    ])('should size the label with the field at %s and the help text one step down from md (sm keeps its own size)', (size, help) => {
       const { container } = renderField(
         <Field {...{ [size]: true }} label="Email" description="No spam" error="Required"><Input /></Field>
       );
@@ -353,7 +353,7 @@ describe('Self-rendering prop routing', () => {
   it('should keep the control own visual defaults, not the wrapper ones', () => {
     const { container } = render(<Field type="text" label="Name"/>);
     const input = container.querySelector('input') as HTMLInputElement;
-    expect(input.className).toContain('rounded-(--br)');
+    expect(input.className).toContain('rounded-(--br-squircle)');
     expect(input.className).not.toContain('rounded-none');
   });
 

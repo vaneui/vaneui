@@ -1,22 +1,22 @@
 @theme {
     /* Text Colors */
-    --color-text-primary: var(--color-gray-900);
-    --color-text-secondary: var(--color-gray-600);
-    --color-text-tertiary: var(--color-gray-500);
+    --color-text-primary: var(--color-neutral-950);
+    --color-text-secondary: oklch(52% 0 0);
+    --color-text-tertiary: var(--color-neutral-500);
     --color-text-link: var(--color-blue-600);
-    --color-text-accent: var(--color-rose-700);
+    --color-text-accent: var(--color-blue-700);
     --color-text-success: var(--color-emerald-700);
     --color-text-danger: var(--color-red-700);
     --color-text-warning: var(--color-amber-700);
     --color-text-info: var(--color-cyan-700);
 
     /* Filled Text Colors — the lightest text that keeps 4.5:1 against its
-       fill: white on the primary, accent and danger fills, gray-50 on the
-       tertiary fill, a 100-level tint of the appearance on the rest.
+       fill: near-white on the neutral fills, white on the accent and danger
+       fills, a 100-level tint of the appearance on the rest.
        Customizable per project. */
-    --color-text-filled-primary: var(--color-white);
-    --color-text-filled-secondary: var(--color-gray-100);
-    --color-text-filled-tertiary: var(--color-gray-50);
+    --color-text-filled-primary: var(--color-neutral-50);
+    --color-text-filled-secondary: var(--color-neutral-50);
+    --color-text-filled-tertiary: var(--color-neutral-50);
     /* filled-link text is a light tint (its fill is blue-600), like every other filled text token */
     --color-text-filled-link: var(--color-blue-100);
     --color-text-filled-accent: var(--color-white);
@@ -27,9 +27,9 @@
 
     /* UI Background Colors */
     --color-bg-primary: var(--color-white);
-    --color-bg-secondary: var(--color-gray-50);
-    --color-bg-tertiary: var(--color-gray-100);
-    --color-bg-accent: var(--color-rose-50);
+    --color-bg-secondary: var(--color-neutral-50);
+    --color-bg-tertiary: var(--color-neutral-100);
+    --color-bg-accent: var(--color-blue-50);
     --color-bg-success: var(--color-emerald-50);
     --color-bg-danger: var(--color-red-50);
     --color-bg-warning: var(--color-amber-50);
@@ -39,69 +39,71 @@
        system so it can flip per color scheme without touching appearance
        backgrounds. */
     --color-bg-form: var(--color-white);
+    /* The track of a filled Switch that is off, and its knob: a gray track with a white knob. */
+    --color-bg-toggle: oklch(92.2% 0 0);
+    --color-bg-toggle-knob: var(--color-white);
 
     /* UI Background Hover Colors */
-    --color-bg-hover-primary: var(--color-gray-50);
-    --color-bg-hover-secondary: var(--color-gray-100);
-    --color-bg-hover-tertiary: var(--color-gray-200);
-    --color-bg-hover-accent: var(--color-rose-100);
+    --color-bg-hover-primary: var(--color-neutral-100);
+    --color-bg-hover-secondary: oklch(94.5% 0 0);
+    --color-bg-hover-tertiary: var(--color-neutral-200);
+    --color-bg-hover-accent: var(--color-blue-100);
     --color-bg-hover-success: var(--color-emerald-100);
     --color-bg-hover-danger: var(--color-red-100);
     --color-bg-hover-warning: var(--color-amber-100);
     --color-bg-hover-info: var(--color-cyan-100);
 
     /* UI Background Active Colors */
-    --color-bg-active-primary: var(--color-gray-100);
-    --color-bg-active-secondary: var(--color-gray-200);
-    --color-bg-active-tertiary: var(--color-gray-300);
-    --color-bg-active-accent: var(--color-rose-200);
+    --color-bg-active-primary: oklch(94.5% 0 0);
+    --color-bg-active-secondary: var(--color-neutral-200);
+    --color-bg-active-tertiary: var(--color-neutral-300);
+    --color-bg-active-accent: var(--color-blue-200);
     --color-bg-active-success: var(--color-emerald-200);
     --color-bg-active-danger: var(--color-red-200);
     --color-bg-active-warning: var(--color-amber-200);
     --color-bg-active-info: var(--color-cyan-200);
 
     /* Filled UI Background Colors */
-    --color-bg-filled-primary: var(--color-gray-800);
-    --color-bg-filled-secondary: var(--color-gray-600);
-    --color-bg-filled-tertiary: var(--color-gray-500);
-    --color-bg-filled-accent: var(--color-rose-600);
+    --color-bg-filled-primary: var(--color-neutral-900);
+    --color-bg-filled-secondary: var(--color-neutral-600);
+    --color-bg-filled-tertiary: var(--color-neutral-500);
+    --color-bg-filled-accent: var(--color-blue-600);
     --color-bg-filled-success: var(--color-emerald-700);
     --color-bg-filled-danger: var(--color-red-600);
     --color-bg-filled-warning: var(--color-amber-700);
     --color-bg-filled-info: var(--color-cyan-700);
 
     /* Filled UI Hover Background Colors */
-    --color-bg-filled-hover-primary: var(--color-gray-900);
-    --color-bg-filled-hover-secondary: var(--color-gray-700);
-    --color-bg-filled-hover-tertiary: var(--color-gray-600);
-    --color-bg-filled-hover-accent: var(--color-rose-700);
+    --color-bg-filled-hover-primary: var(--color-neutral-800);
+    --color-bg-filled-hover-secondary: var(--color-neutral-700);
+    --color-bg-filled-hover-tertiary: oklch(50% 0 0);
+    --color-bg-filled-hover-accent: var(--color-blue-700);
     --color-bg-filled-hover-success: var(--color-emerald-800);
     --color-bg-filled-hover-danger: var(--color-red-700);
     --color-bg-filled-hover-warning: var(--color-amber-800);
     --color-bg-filled-hover-info: var(--color-cyan-800);
 
     /* Filled UI Active Background Colors */
-    --color-bg-filled-active-primary: var(--color-gray-950);
-    --color-bg-filled-active-secondary: var(--color-gray-800);
-    --color-bg-filled-active-tertiary: var(--color-gray-700);
-    --color-bg-filled-active-accent: var(--color-rose-800);
+    --color-bg-filled-active-primary: oklch(32% 0 0);
+    --color-bg-filled-active-secondary: oklch(32% 0 0);
+    --color-bg-filled-active-tertiary: oklch(45% 0 0);
+    --color-bg-filled-active-accent: var(--color-blue-800);
     --color-bg-filled-active-success: var(--color-emerald-900);
     --color-bg-filled-active-danger: var(--color-red-800);
     --color-bg-filled-active-warning: var(--color-amber-900);
     --color-bg-filled-active-info: var(--color-cyan-900);
 
     /* Border Colors */
-    --color-border-primary: var(--color-gray-200);
-    --color-border-secondary: var(--color-gray-200);
-    --color-border-tertiary: var(--color-gray-200);
-    /* Dedicated form-control border. One shade darker than the layout
+    --color-border-primary: var(--color-neutral-200);
+    --color-border-secondary: var(--color-neutral-200);
+    --color-border-tertiary: var(--color-neutral-200);
+    /* Dedicated form-control border. A shade darker than the layout
        border so unchecked Checkboxes/Inputs read as distinct controls
-       on light surfaces — a dedicated form-control border one shade
-       darker than the layout border. Kept off
+       on light surfaces. Kept off
        the appearance system so secondary-appearance Card/Button/Chip do
        not pick up the darker shade. */
-    --color-border-form: var(--color-gray-300);
-    --color-border-accent: var(--color-rose-300);
+    --color-border-form: oklch(89% 0 0);
+    --color-border-accent: var(--color-blue-300);
     --color-border-success: var(--color-emerald-300);
     --color-border-danger: var(--color-red-300);
     --color-border-warning: var(--color-amber-300);
@@ -111,11 +113,12 @@
        reads on every filled appearance fill. */
     --color-divider-filled: oklch(1 0 0 / 15%);
 
-    /* Focus Ring Colors (used for focus-visible outline on all variants) */
-    --color-focus-primary: var(--color-gray-600);
-    --color-focus-secondary: var(--color-gray-600);
-    --color-focus-tertiary: var(--color-gray-600);
-    --color-focus-accent: var(--color-rose-600);
+    /* Focus Ring Colors (used for focus-visible outline on all variants). The neutral appearances
+       take the accent blue, so focus reads as state on ink controls. */
+    --color-focus-primary: var(--color-blue-600);
+    --color-focus-secondary: var(--color-blue-600);
+    --color-focus-tertiary: var(--color-blue-600);
+    --color-focus-accent: var(--color-blue-600);
     --color-focus-success: var(--color-emerald-600);
     --color-focus-danger: var(--color-red-600);
     --color-focus-warning: var(--color-amber-600);
@@ -128,6 +131,9 @@
     /* Multiplies every component's corner radius: 0 for square corners, 2 for twice as round.
        pill and sharp shapes keep their own. */
     --br-scale: 1;
+    /* The radius of a squircle corner as a multiple of the rounded one. A squircle hugs its box
+       more closely than a round corner: at 1.8 both read as equally round, above that it is softer. */
+    --squircle-scale: 2.4;
     --fs-base: calc(var(--spacing) * 0.5);
 
     /* Em-relative font-size — used by inline components (Code, Kbd, Mark, Link)
@@ -212,11 +218,11 @@
     --fs-unit-lg: 9;
     --fs-unit-xl: 10;
 
-    /* Common line height */
-    --lh-base: 1.6;
+    /* Common line height: 20px lines for 14px UI text, on the 4px grid */
+    --lh-base: calc(20 / 14);
 
     /* Letter spacing defaults (consumed by typography components in rules.css) */
-    --ls-base: -0.011em;     /* body, link, Title — compact tracking */
+    --ls-base: 0em;          /* body, link, Title: no tracking at UI sizes */
     --ls-display: -0.022em;  /* SectionTitle, PageTitle — display tracking */
 
     /* Disabled state */
@@ -268,10 +274,10 @@
     --vane-dark-mix: 100%;
 
     /* Raised surfaces in the primary appearance (Card, Modal, Popup and Menu dropdowns, the open
-       Select list, outline Buttons) sit one step above the dark page: gray-900. The light scheme
+       Select list, outline Buttons) sit one step above the dark page: neutral-900. The light scheme
        leaves it unset, and there they take --color-bg-primary, the page color, so an override of
        that color still reaches them. Set it under your own dark selector to change the dark step. */
-    --color-bg-raised: oklch(21% 0.034 264.665); /* gray-900 */
+    --color-bg-raised: oklch(20.5% 0 0); /* neutral-900 */
 }
 
 /* light-dark() takes colors only, so a light subtree resets the shadow alphas and --vane-dark-mix to
@@ -309,11 +315,11 @@
 [data-theme="light"]:not(:root),
 :host([data-theme="light"]) {
     /* Text Colors */
-    --color-text-primary: light-dark(oklch(21% 0.034 264.665), oklch(98.5% 0.002 247.839)); /* gray-900 / gray-50 */
-    --color-text-secondary: light-dark(oklch(44.6% 0.03 256.802), oklch(87.2% 0.01 258.338)); /* gray-600 / gray-300 */
-    --color-text-tertiary: light-dark(oklch(55.1% 0.027 264.364), oklch(70.7% 0.022 261.325)); /* gray-500 / gray-400 */
+    --color-text-primary: light-dark(oklch(14.5% 0 0), oklch(98.5% 0 0)); /* neutral-950 / neutral-50 */
+    --color-text-secondary: light-dark(oklch(52% 0 0), oklch(70.8% 0 0)); /* neutral 52% / neutral-400 */
+    --color-text-tertiary: light-dark(oklch(55.6% 0 0), oklch(62% 0 0)); /* neutral-500 / neutral 62% */
     --color-text-link: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
-    --color-text-accent: light-dark(oklch(51.4% 0.222 16.935), oklch(71.2% 0.194 13.428)); /* rose-700 / rose-400 */
+    --color-text-accent: light-dark(oklch(48.8% 0.243 264.376), oklch(70.7% 0.165 254.624)); /* blue-700 / blue-400 */
     --color-text-success: light-dark(oklch(50.8% 0.118 165.612), oklch(76.5% 0.177 163.223)); /* emerald-700 / emerald-400 */
     --color-text-danger: light-dark(oklch(50.5% 0.213 27.518), oklch(70.4% 0.191 22.216)); /* red-700 / red-400 */
     --color-text-warning: light-dark(oklch(55.5% 0.163 48.998), oklch(82.8% 0.189 84.429)); /* amber-700 / amber-400 */
@@ -322,29 +328,31 @@
     /* Filled Text Colors — primary inverts polarity (light CTA on dark
        pages); link lightens one tint. Same in both schemes (not listed):
        secondary, tertiary, accent, success, danger, warning, info. */
-    --color-text-filled-primary: light-dark(#fff, oklch(21% 0.034 264.665)); /* white / gray-900 */
+    --color-text-filled-primary: light-dark(oklch(98.5% 0 0), oklch(20.5% 0 0)); /* neutral-50 / neutral-900 */
     /* filled-link text sits on a blue-600 fill in both schemes */
     --color-text-filled-link: light-dark(oklch(93.2% 0.032 255.585), oklch(97% 0.014 254.604)); /* blue-100 / blue-50 */
 
-    /* UI Background Colors — page surface ladder: page bg = gray-950 */
-    --color-bg-primary: light-dark(#fff, oklch(13% 0.028 261.692)); /* white / gray-950 */
-    --color-bg-secondary: light-dark(oklch(98.5% 0.002 247.839), oklch(21% 0.034 264.665)); /* gray-50 / gray-900 */
-    --color-bg-tertiary: light-dark(oklch(96.7% 0.003 264.542), oklch(27.8% 0.033 256.848)); /* gray-100 / gray-800 */
-    --color-bg-accent: light-dark(oklch(96.9% 0.015 12.422), oklch(27.1% 0.105 12.094)); /* rose-50 / rose-950 */
+    /* UI Background Colors — page surface ladder: page bg = neutral-950 */
+    --color-bg-primary: light-dark(#fff, oklch(14.5% 0 0)); /* white / neutral-950 */
+    --color-bg-secondary: light-dark(oklch(98.5% 0 0), oklch(20.5% 0 0)); /* neutral-50 / neutral-900 */
+    --color-bg-tertiary: light-dark(oklch(97% 0 0), oklch(26.9% 0 0)); /* neutral-100 / neutral-800 */
+    --color-bg-accent: light-dark(oklch(97% 0.014 254.604), oklch(28.2% 0.091 267.935)); /* blue-50 / blue-950 */
     --color-bg-success: light-dark(oklch(97.9% 0.021 166.113), oklch(26.2% 0.051 172.552)); /* emerald-50 / emerald-950 */
     --color-bg-danger: light-dark(oklch(97.1% 0.013 17.38), oklch(25.8% 0.092 26.042)); /* red-50 / red-950 */
     --color-bg-warning: light-dark(oklch(98.7% 0.022 95.277), oklch(27.9% 0.077 45.635)); /* amber-50 / amber-950 */
     --color-bg-info: light-dark(oklch(98.4% 0.019 200.873), oklch(30.2% 0.056 229.695)); /* cyan-50 / cyan-950 */
-    /* Form-control field matches the page surface; the gray-700 form border
+    /* Form-control field a step above the dark page; the form border
        carries the affordance. */
-    --color-bg-form: light-dark(#fff, oklch(13% 0.028 261.692)); /* white / gray-950 */
+    --color-bg-form: light-dark(#fff, oklch(17% 0 0)); /* white / neutral 17% */
+    --color-bg-toggle: light-dark(oklch(92.2% 0 0), oklch(32% 0 0)); /* neutral 92.2% / 32% */
+    --color-bg-toggle-knob: light-dark(#fff, oklch(87% 0 0)); /* white / neutral 87% */
 
-    /* UI Background Hover Colors — the dark primary hover is gray-800, one step above a raised
-       gray-900 surface, so a hover shows on a Card or in a menu as well as on the page. */
-    --color-bg-hover-primary: light-dark(oklch(98.5% 0.002 247.839), oklch(27.8% 0.033 256.848)); /* gray-50 / gray-800 */
-    --color-bg-hover-secondary: light-dark(oklch(96.7% 0.003 264.542), oklch(27.8% 0.033 256.848)); /* gray-100 / gray-800 */
-    --color-bg-hover-tertiary: light-dark(oklch(92.8% 0.006 264.531), oklch(37.3% 0.034 259.733)); /* gray-200 / gray-700 */
-    --color-bg-hover-accent: light-dark(oklch(94.1% 0.03 12.58), oklch(41% 0.159 10.272)); /* rose-100 / rose-900 */
+    /* UI Background Hover Colors — the dark primary hover is neutral-800, one step above a raised
+       neutral-900 surface, so a hover shows on a Card or in a menu as well as on the page. */
+    --color-bg-hover-primary: light-dark(oklch(97% 0 0), oklch(26.9% 0 0)); /* neutral-100 / neutral-800 */
+    --color-bg-hover-secondary: light-dark(oklch(94.5% 0 0), oklch(30% 0 0)); /* neutral 94.5% / neutral 30% */
+    --color-bg-hover-tertiary: light-dark(oklch(92.2% 0 0), oklch(32% 0 0)); /* neutral-200 / neutral 32% */
+    --color-bg-hover-accent: light-dark(oklch(93.2% 0.032 255.585), oklch(37.9% 0.146 265.522)); /* blue-100 / blue-900 */
     --color-bg-hover-success: light-dark(oklch(95% 0.052 163.051), oklch(37.8% 0.077 168.94)); /* emerald-100 / emerald-900 */
     --color-bg-hover-danger: light-dark(oklch(93.6% 0.032 17.717), oklch(39.6% 0.141 25.723)); /* red-100 / red-900 */
     --color-bg-hover-warning: light-dark(oklch(96.2% 0.059 95.617), oklch(41.4% 0.112 45.904)); /* amber-100 / amber-900 */
@@ -353,10 +361,10 @@
     /* UI Background Active Colors — tertiary/accent/danger use a press-dim
        bounce back toward the bg step (a second lightening step would fall
        below 3:1 against their 400-level text). */
-    --color-bg-active-primary: light-dark(oklch(96.7% 0.003 264.542), oklch(37.3% 0.034 259.733)); /* gray-100 / gray-700 */
-    --color-bg-active-secondary: light-dark(oklch(92.8% 0.006 264.531), oklch(37.3% 0.034 259.733)); /* gray-200 / gray-700 */
-    --color-bg-active-tertiary: light-dark(oklch(87.2% 0.01 258.338), oklch(27.8% 0.033 256.848)); /* gray-300 / gray-800, press-dim bounce */
-    --color-bg-active-accent: light-dark(oklch(89.2% 0.058 10.001), oklch(27.1% 0.105 12.094)); /* rose-200 / rose-950, press-dim bounce */
+    --color-bg-active-primary: light-dark(oklch(94.5% 0 0), oklch(32% 0 0)); /* neutral 94.5% / neutral 32% */
+    --color-bg-active-secondary: light-dark(oklch(92.2% 0 0), oklch(34% 0 0)); /* neutral-200 / neutral 34% */
+    --color-bg-active-tertiary: light-dark(oklch(87% 0 0), oklch(37.1% 0 0)); /* neutral-300 / neutral-700 */
+    --color-bg-active-accent: light-dark(oklch(88.2% 0.059 254.128), oklch(28.2% 0.091 267.935)); /* blue-200 / blue-950, press-dim bounce */
     --color-bg-active-success: light-dark(oklch(90.5% 0.093 164.15), oklch(43.2% 0.095 166.913)); /* emerald-200 / emerald-800 */
     --color-bg-active-danger: light-dark(oklch(88.5% 0.062 18.334), oklch(25.8% 0.092 26.042)); /* red-200 / red-950, press-dim bounce */
     --color-bg-active-warning: light-dark(oklch(92.4% 0.12 95.746), oklch(47.3% 0.137 46.201)); /* amber-200 / amber-800 */
@@ -364,33 +372,33 @@
 
     /* Filled UI Background Colors — primary inverts to a light CTA;
        accent/danger deepen 600 → 700 to lift their filled pairs to ≥ 4.5:1.
-       Same in both schemes (not listed): secondary (gray-600),
-       tertiary (gray-500), success (emerald-700), warning (amber-700),
+       Same in both schemes (not listed): secondary (neutral-600),
+       tertiary (neutral-500), success (emerald-700), warning (amber-700),
        info (cyan-700). */
-    --color-bg-filled-primary: light-dark(oklch(27.8% 0.033 256.848), oklch(96.7% 0.003 264.542)); /* gray-800 / gray-100 */
-    --color-bg-filled-accent: light-dark(oklch(58.6% 0.253 17.585), oklch(51.4% 0.222 16.935)); /* rose-600 / rose-700 */
+    --color-bg-filled-primary: light-dark(oklch(20.5% 0 0), oklch(92.2% 0 0)); /* neutral-900 / neutral-200 */
+    --color-bg-filled-accent: light-dark(oklch(54.6% 0.245 262.881), oklch(48.8% 0.243 264.376)); /* blue-600 / blue-700 */
     --color-bg-filled-danger: light-dark(oklch(57.7% 0.245 27.325), oklch(50.5% 0.213 27.518)); /* red-600 / red-700 */
 
     /* Filled UI Hover Background Colors — one step away from the filled bg.
        Same in both schemes (not listed): secondary, tertiary, success, warning, info. */
-    --color-bg-filled-hover-primary: light-dark(oklch(21% 0.034 264.665), oklch(92.8% 0.006 264.531)); /* gray-900 / gray-200 */
-    --color-bg-filled-hover-accent: light-dark(oklch(51.4% 0.222 16.935), oklch(45.5% 0.188 13.697)); /* rose-700 / rose-800 */
+    --color-bg-filled-hover-primary: light-dark(oklch(26.9% 0 0), oklch(87% 0 0)); /* neutral-800 / neutral-300 */
+    --color-bg-filled-hover-accent: light-dark(oklch(48.8% 0.243 264.376), oklch(42.4% 0.199 265.638)); /* blue-700 / blue-800 */
     --color-bg-filled-hover-danger: light-dark(oklch(50.5% 0.213 27.518), oklch(44.4% 0.177 26.899)); /* red-700 / red-800 */
 
     /* Filled UI Active Background Colors — two steps away from the filled bg.
        Same in both schemes (not listed): secondary, tertiary, success, warning, info. */
-    --color-bg-filled-active-primary: light-dark(oklch(13% 0.028 261.692), oklch(87.2% 0.01 258.338)); /* gray-950 / gray-300 */
-    --color-bg-filled-active-accent: light-dark(oklch(45.5% 0.188 13.697), oklch(41% 0.159 10.272)); /* rose-800 / rose-900 */
+    --color-bg-filled-active-primary: light-dark(oklch(32% 0 0), oklch(80% 0 0)); /* neutral 32% / neutral 80% */
+    --color-bg-filled-active-accent: light-dark(oklch(42.4% 0.199 265.638), oklch(37.9% 0.146 265.522)); /* blue-800 / blue-900 */
     --color-bg-filled-active-danger: light-dark(oklch(44.4% 0.177 26.899), oklch(39.6% 0.141 25.723)); /* red-800 / red-900 */
 
-    /* Border Colors — neutral layout borders sit at gray-800 (raised surfaces
-       on the gray-950 page); the form border stays one step lighter so form
+    /* Border Colors — neutral layout borders sit a step above the raised
+       neutral-900 surfaces; the form border stays one step lighter so form
        controls read more distinct, mirroring the light-scheme relationship. */
-    --color-border-primary: light-dark(oklch(92.8% 0.006 264.531), oklch(27.8% 0.033 256.848)); /* gray-200 / gray-800 */
-    --color-border-secondary: light-dark(oklch(92.8% 0.006 264.531), oklch(27.8% 0.033 256.848)); /* gray-200 / gray-800 */
-    --color-border-tertiary: light-dark(oklch(92.8% 0.006 264.531), oklch(27.8% 0.033 256.848)); /* gray-200 / gray-800 */
-    --color-border-form: light-dark(oklch(87.2% 0.01 258.338), oklch(37.3% 0.034 259.733)); /* gray-300 / gray-700 */
-    --color-border-accent: light-dark(oklch(81% 0.117 11.638), oklch(51.4% 0.222 16.935)); /* rose-300 / rose-700 */
+    --color-border-primary: light-dark(oklch(92.2% 0 0), oklch(28% 0 0)); /* neutral-200 / neutral 28% */
+    --color-border-secondary: light-dark(oklch(92.2% 0 0), oklch(28% 0 0)); /* neutral-200 / neutral 28% */
+    --color-border-tertiary: light-dark(oklch(92.2% 0 0), oklch(28% 0 0)); /* neutral-200 / neutral 28% */
+    --color-border-form: light-dark(oklch(89% 0 0), oklch(32% 0 0)); /* neutral 89% / neutral 32% */
+    --color-border-accent: light-dark(oklch(80.9% 0.105 251.813), oklch(48.8% 0.243 264.376)); /* blue-300 / blue-700 */
     --color-border-success: light-dark(oklch(84.5% 0.143 164.978), oklch(50.8% 0.118 165.612)); /* emerald-300 / emerald-700 */
     --color-border-danger: light-dark(oklch(80.8% 0.114 19.571), oklch(50.5% 0.213 27.518)); /* red-300 / red-700 */
     --color-border-warning: light-dark(oklch(87.9% 0.169 91.605), oklch(55.5% 0.163 48.998)); /* amber-300 / amber-700 */
@@ -401,11 +409,11 @@
        reads on every dark-scheme fill. */
     --color-divider-filled: light-dark(oklch(1 0 0 / 15%), oklch(0.708 0 0 / 35%));
 
-    /* Focus Ring Colors — 400-level: 7.9–10+:1 against the gray-950 page */
-    --color-focus-primary: light-dark(oklch(44.6% 0.03 256.802), oklch(70.7% 0.022 261.325)); /* gray-600 / gray-400 */
-    --color-focus-secondary: light-dark(oklch(44.6% 0.03 256.802), oklch(70.7% 0.022 261.325)); /* gray-600 / gray-400 */
-    --color-focus-tertiary: light-dark(oklch(44.6% 0.03 256.802), oklch(70.7% 0.022 261.325)); /* gray-600 / gray-400 */
-    --color-focus-accent: light-dark(oklch(58.6% 0.253 17.585), oklch(71.2% 0.194 13.428)); /* rose-600 / rose-400 */
+    /* Focus Ring Colors — 400-level: 7.9–10+:1 against the neutral-950 page; the neutral appearances take the accent blue */
+    --color-focus-primary: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
+    --color-focus-secondary: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
+    --color-focus-tertiary: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
+    --color-focus-accent: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
     --color-focus-success: light-dark(oklch(59.6% 0.145 163.225), oklch(76.5% 0.177 163.223)); /* emerald-600 / emerald-400 */
     --color-focus-danger: light-dark(oklch(57.7% 0.245 27.325), oklch(70.4% 0.191 22.216)); /* red-600 / red-400 */
     --color-focus-warning: light-dark(oklch(66.6% 0.179 58.318), oklch(82.8% 0.189 84.429)); /* amber-600 / amber-400 */
@@ -414,4 +422,38 @@
     /* Overlay — deeper scrim; a dark modal over a dark page needs a
        stronger veil. */
     --overlay-bg: light-dark(oklch(0 0 0 / 50%), oklch(0 0 0 / 70%));
+}
+
+/* ============================================================================
+   MORE CONTRAST: when the system asks for more contrast (prefers-contrast:
+   more), secondary and tertiary text are darker (lighter in the dark scheme)
+   and the borders of surfaces, fields and the off Switch track reach 3:1
+   against the page. The same selectors as the scheme pairs above, after
+   them, so the pairs give way; :root and :host carry the light values for
+   pages without data-theme. */
+@media (prefers-contrast: more) {
+    :root,
+    :host {
+        --color-text-secondary: oklch(40% 0 0);
+        --color-text-tertiary: oklch(45% 0 0);
+        --color-border-primary: oklch(60% 0 0);
+        --color-border-secondary: oklch(60% 0 0);
+        --color-border-tertiary: oklch(60% 0 0);
+        --color-border-form: oklch(50% 0 0);
+        --color-bg-toggle: oklch(60% 0 0);
+    }
+
+    :root[data-theme="dark"],
+    [data-theme="dark"],
+    :host([data-theme="dark"]),
+    [data-theme="light"]:not(:root),
+    :host([data-theme="light"]) {
+        --color-text-secondary: light-dark(oklch(40% 0 0), oklch(82% 0 0)); /* neutral 40% / 82% */
+        --color-text-tertiary: light-dark(oklch(45% 0 0), oklch(76% 0 0)); /* neutral 45% / 76% */
+        --color-border-primary: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
+        --color-border-secondary: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
+        --color-border-tertiary: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
+        --color-border-form: light-dark(oklch(50% 0 0), oklch(60% 0 0)); /* neutral 50% / 60% */
+        --color-bg-toggle: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
+    }
 }

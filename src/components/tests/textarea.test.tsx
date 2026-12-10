@@ -24,7 +24,7 @@ describe('Textarea Component Tests', () => {
       expect(el).toHaveClass(FONT_SIZE_CLASS); // md size
       expect(el).toHaveClass('px-(--px)', 'py-(--py)'); // padding
       expect(el).toHaveClass('font-sans', 'font-normal'); // typography
-      expect(el).toHaveClass('rounded-(--br)'); // rounded
+      expect(el).toHaveClass('rounded-(--br-squircle)'); // rounded
       expect(el).toHaveClass('vane-textarea');
       expect(el).toHaveAttribute('placeholder', 'Test textarea');
     });

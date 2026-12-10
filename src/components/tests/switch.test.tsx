@@ -23,7 +23,7 @@ describe('Switch Component Tests', () => {
 
       const wrapper = container.querySelector('span.vane-switch-wrapper') as HTMLElement;
       expect(wrapper).toBeInTheDocument();
-      expect(wrapper).toHaveClass('inline-grid', 'items-center', 'justify-center', 'self-start');
+      expect(wrapper).toHaveClass('inline-grid', 'items-center', 'justify-center', 'self-center');
 
       // the thumb must follow the input in DOM order — peer-checked: is a sibling selector
       expect(wrapper.children[0].tagName).toBe('INPUT');
@@ -40,7 +40,7 @@ describe('Switch Component Tests', () => {
       expect(el).toHaveClass('w-(--switch-w)', 'h-(--size)'); // size-driven track box
       expect(el).toHaveClass('rounded-full'); // pill default
       expect(el).toHaveClass(BORDER_WIDTH_CLASS, 'border-(--border-color)');
-      expect(el).toHaveClass('bg-(--color-bg-form)'); // unchecked track
+      expect(el).toHaveClass('bg-(--vane-switch-track)'); // unchecked track
       expect(el).toHaveClass('checked:[background:var(--checked-bg-color)]'); // checked track
       expect(el).toHaveClass('cursor-pointer');
       expect(el).toHaveClass('transition', 'duration-(--transition-duration)', 'ease-(--transition-timing)');
@@ -53,7 +53,7 @@ describe('Switch Component Tests', () => {
       expect(thumb).toHaveClass('col-start-1', 'row-start-1');
       expect(thumb).toHaveClass('peer-checked:translate-x-(--switch-travel)');
       expect(thumb).toHaveClass('rounded-full', 'justify-self-start', 'pointer-events-none');
-      expect(thumb).toHaveClass('bg-(--color-border-form)', 'peer-checked:bg-(--text-color)');
+      expect(thumb).toHaveClass('bg-(--vane-switch-knob)', 'peer-checked:bg-(--text-color)');
     });
 
     it('should render with focus-visible support by default', () => {
@@ -69,7 +69,7 @@ describe('Switch Component Tests', () => {
 
       const el = getInput(container);
       expect(el.getAttribute('data-size')).toBe('md');
-      expect(el.getAttribute('data-appearance')).toBe('primary');
+      expect(el.getAttribute('data-appearance')).toBe('accent');
       expect(el.getAttribute('data-variant')).toBe('filled');
       expect(el.getAttribute('data-vane-type')).toBe('ui');
     });
@@ -347,12 +347,12 @@ describe('Switch Component Tests', () => {
 
     it('should apply extraClasses from ThemeProvider', () => {
       const {container} = render(
-        <ThemeProvider extraClasses={{ switch: { input: { primary: 'custom-primary-class' } } }}>
+        <ThemeProvider extraClasses={{ switch: { input: { accent: 'custom-accent-class' } } }}>
           <Switch />
         </ThemeProvider>
       );
 
-      expect(getInput(container)).toHaveClass('custom-primary-class');
+      expect(getInput(container)).toHaveClass('custom-accent-class');
     });
   });
 });

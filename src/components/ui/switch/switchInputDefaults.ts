@@ -3,7 +3,7 @@ import type { SwitchProps } from "./SwitchProps";
 /** Default props for Switch input component (the track) */
 export const switchInputDefaults: Partial<SwitchProps> = {
   md: true,
-  primary: true,
+  accent: true,
   border: true,
   pill: true,
   noInsetRing: true,

@@ -100,7 +100,7 @@ describe('SegmentedControl', () => {
     expect(group).toHaveAttribute('data-appearance', 'primary');
     expect(group).toHaveAttribute('data-variant', 'outline');
     expect(group).toHaveAttribute('data-vane-type', 'ui');
-    expect(group).toHaveClass('inline-flex', 'items-stretch', 'bg-(--segmented-track)', 'px-(--px)', 'py-(--py)', 'rounded-(--br)');
+    expect(group).toHaveClass('inline-flex', 'items-stretch', 'bg-(--segmented-track)', 'px-(--px)', 'py-(--py)', 'rounded-(--br-squircle)');
   });
 
   it('should style a segment with its defaults', () => {
@@ -110,7 +110,7 @@ describe('SegmentedControl', () => {
     expect(all).toHaveAttribute('data-appearance', 'primary');
     expect(all).toHaveAttribute('data-variant', 'outline');
     expect(all).toHaveClass('inline-flex', 'items-center', 'justify-center', 'relative', 'grow', 'px-(--px)', 'py-(--py)',
-      'gap-(--gap)', 'font-sans', 'font-medium', 'cursor-pointer', 'whitespace-nowrap', 'rounded-(--br)');
+      'gap-(--gap)', 'font-sans', 'font-medium', 'cursor-pointer', 'whitespace-nowrap', 'rounded-(--br-squircle)');
   });
 
   it('should keep the track neutral whatever the appearance', () => {

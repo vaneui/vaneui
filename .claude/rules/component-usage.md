@@ -99,7 +99,7 @@ This themes the whole page, including portaled content and native controls (`col
 
 Tokens are CSS custom properties, so the dark values inherit down the wrapper's subtree. Give the subtree a surface: a `Card`, or a `Section` with an explicit appearance (`<Section primary>`). A bare `Section` and the wrapper div paint nothing.
 
-**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` or `IconButton` paint `--color-bg-raised` (gray-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, gray-950). The primary hover (gray-800) and pressed color (gray-700) sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. To change the dark step, set `--color-bg-raised` under your dark selector. Fields keep `--color-bg-form`, the page color.
+**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` or `IconButton` paint `--color-bg-raised` (neutral-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, neutral-950). The primary hover and pressed colors sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. To change the dark step, set `--color-bg-raised` under your dark selector. Fields keep `--color-bg-form`, the page color.
 
 **Portal caveat:** `Modal`, `Popup`, and `Overlay` render into a portal at the end of `<body>`, so they resolve the theme of `<html>`/`<body>`, not an inner wrapper's. `<html data-theme="dark">` is the primary supported mode; subtree theming covers in-flow content.
 
@@ -160,13 +160,13 @@ The filled background is the seed itself. The text (at most 0.5 OKLCH lightness 
 | Subsection heading | `Title` | Renders `<h3>`, responsive |
 | Body text | `Text` | Renders `<p>` |
 | Hyperlink | `Link` | Renders `<a>`, underline by default, blue link color by default |
-| Status indicator | `Badge` | Pill-shaped, semibold (normal case; add `uppercase` for status-chip look). `dot` adds a status dot; with no text and an `aria-label` the badge is the dot |
+| Status indicator | `Badge` | Pill-shaped, medium weight, ink on gray by default (normal case; add `uppercase` for status-chip look). `dot` adds a status dot; with no text and an `aria-label` the badge is the dot |
 | Person or team picture | `Avatar` | Image (`src`), else its children, else initials of `name`, else a person icon. `name` is the text alternative, and `alt=""` makes the avatar decorative (hidden from assistive tech). Circle by default, `rounded` for a square |
 | Loading placeholder | `skeleton` prop, or `Skeleton` | `skeleton` on a component (or a container) draws it and everything inside as a placeholder in the same layout. `Skeleton` is a plain box for an area with no component, such as a chart |
 | Overlapping avatars | `AvatarGroup` | Takes the size for its avatars; `max` and `total` add a "+N" avatar, read as "N more". Give it an `aria-label` |
 | Tag / filter token | `Chip` | Rounded, sans-serif, secondary by default |
 | Inline code | `Code` | Monospace, rounded, with padding |
-| Keyboard shortcut | `Kbd` | Monospace, bordered, 3D effect |
+| Keyboard shortcut | `Kbd` | A flat gray key in the UI font; `border` adds an edge, `fontMono` the monospace font |
 | Text highlight | `Mark` | Background highlight, defaults to warning (yellow) |
 | Quoted content | `Blockquote` | Left border accent, inherits parent appearance |
 | Text input | `Input` | Renders `<input>`, all HTML input attrs. `startSection` / `endSection` put an icon, prefix, unit or button inside the field |
@@ -405,7 +405,7 @@ An empty string for `error` or `description` means no message, so `error={errors
 
 A `Text`, `Col`, `Stack` or `Row` placed directly in an Alert takes the free width, so the Button after it sits at the end edge. Wrap a bare-text message in `Text` when an action follows it. `itemsCenter` centres the action on a short message; leave it out when the Alert has a leading icon and a message of several lines, so the icon stays on the first line. For a long message, put the buttons in the `Col`, under the text.
 
-Alert text is one step below body text (14px at `md`), and its radius, padding, gap and a leading icon follow the size prop. A `Text` that carries the message, on its own or in that `Col`, follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). A plain `<svg>` icon is sized by the Alert; give it a `size-*` class to set your own.
+Alert text is one step below body text (14px at `md`), and its radius, padding, gap and a leading icon follow the size prop. A `Text` that carries the message, on its own or in that `Col`, follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). An outline Alert is a neutral strip: with a status appearance (`danger`, `success`, ...) its leading icon and its title (the first `Text` of the `Col`) take the status color, and the `Text` after the title is secondary text. A `filled` Alert paints the whole strip in the status color. A plain `<svg>` icon is sized by the Alert; give it a `size-*` class to set your own.
 
 A status dot before the text, or a dot on its own:
 
@@ -701,7 +701,7 @@ NavLink is `wFull` so sidebar items fill the column. In a horizontal nav or tab 
 
 To mark the current item with a line instead of only a tint, add `indicatorStart` or `indicatorBottom`. The mark shows when `active` or `aria-selected="true"`, in the accent mark color, and the text does not move. Its shape follows the item's shape:
 
-- On a rounded, pill or squircle item (the default is `rounded`) the mark is a straight bar inside the item: `indicatorStart` draws a 3px bar half the item's height, 4px in from the start edge; `indicatorBottom` a 2px bar under the label, 2px above the bottom edge. Inactive items show nothing.
+- On a rounded, pill or squircle item (the default is `squircle`) the mark is a straight bar inside the item: `indicatorStart` draws a 3px bar half the item's height, 4px in from the start edge; `indicatorBottom` a 2px bar under the label, 2px above the bottom edge. Inactive items show nothing.
 - On a `sharp` item the line sits on the edge: `indicatorStart` is a 1px rail in the divider color along the start edge that turns into a 2px accent mark, `indicatorBottom` a 2px accent bar on the bottom edge. Use it for a docs sidebar rail or a tab bar on a border.
 
 ```tsx
@@ -926,15 +926,17 @@ An appearance or variant on `Table` reaches its rows and cells, so set it once o
 Controls border-radius. One per component.
 
 ```tsx
-<Button>Rounded (default)</Button>
+<Button>Squircle (default)</Button>
+<Button rounded>Round corners</Button>
 <Button pill>Pill / fully rounded</Button>
 <Button sharp>No border-radius</Button>
-<Button squircle>Smooth squircle corners</Button>
 ```
 
-`squircle` draws `corner-shape: squircle` corners at 1.8 times the `rounded` radius, so they read
-as round as `rounded` with a smoother curve. Browsers without `corner-shape` (Firefox, Safari
-before 27.3) show it exactly like `rounded`.
+`squircle`, the default shape of every component that is not a pill, draws `corner-shape: squircle`
+corners at `--squircle-scale` (2.4) times the `rounded` radius: a smooth, soft curve. Browsers
+without `corner-shape` (Firefox, Safari before 27.3) show it exactly like `rounded`. `rounded` draws
+round corners at the plain radius. Set `--squircle-scale` to make the squircles tighter (1.8 reads
+as round as `rounded`) or softer.
 
 To make the whole library sharper or rounder, set `--br-scale` (1 by default) in your CSS instead
 of giving every component a shape: it multiplies the corners of every component, and `pill` and
@@ -1029,9 +1031,9 @@ Button, IconButton, Badge, Chip, MenuItem, MenuLabel, SegmentedControlItem, Aler
 ```tsx
 // WRONG - redundant (these are already true by default)
 <Row gap itemsCenter>
-<Button primary outline fontSemibold rounded padding insetRing>
-<Card padding rounded gap border>
-<Badge secondary pill fontSemibold>
+<Button primary outline fontMedium squircle padding insetRing>
+<Card padding squircle gap border>
+<Badge secondary pill fontMedium>
 <Stack column gap padding>
 <Link underline>
 

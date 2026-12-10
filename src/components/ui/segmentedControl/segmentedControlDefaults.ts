@@ -6,7 +6,7 @@ export const segmentedControlDefaults: Partial<SegmentedControlProps> = {
   sm: true,
   primary: true,
   outline: true,
-  rounded: true,
+  squircle: true,
   inlineFlex: true,
   itemsStretch: true,
   padding: true,

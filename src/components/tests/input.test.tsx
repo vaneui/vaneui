@@ -27,7 +27,7 @@ describe('Input Component Tests', () => {
       expect(input).toHaveAttribute('data-size', 'sm'); // the size Button defaults to
       expect(input).toHaveClass('px-(--px)', 'py-(--py)'); // padding
       expect(input).toHaveClass('font-sans', 'font-normal'); // typography
-      expect(input).toHaveClass('rounded-(--br)'); // rounded
+      expect(input).toHaveClass('rounded-(--br-squircle)'); // rounded
       expect(input).toHaveAttribute('placeholder', 'Test input');
     });
 

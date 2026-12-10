@@ -58,16 +58,23 @@ describe('Kbd Component', () => {
       expect(el).toHaveClass('py-(--py)');
       expect(el).toHaveClass('bg-(--bg-color)');
       expect(el).toHaveClass('text-(--text-color)');
-      expect(el).toHaveClass('rounded-(--br)');
-      expect(el).toHaveClass('font-mono');
-      expect(el).toHaveClass('font-semibold');
+      expect(el).toHaveClass('rounded-(--br-squircle)');
+      expect(el).toHaveClass('font-sans');
+      expect(el).toHaveClass('font-medium');
     });
 
-    it('should have a full border with a per-side keycap bottom (not ring)', () => {
-      // `border: true` is prop-driven via the per-side mapper: every side reads
-      // its own --bw-* variable, and .vane-kbd sets --bw-b to 3× --bw for the
-      // keycap. Color comes from the appearance system, like any bordered element.
+    it('should be a flat key with no border by default', () => {
       const { container } = render(<Kbd>Ctrl</Kbd>);
+      const el = container.querySelector('kbd');
+      expect(el).not.toHaveClass('border-(--border-color)');
+      expect(el).not.toHaveClass('border-b-[length:var(--bw-b)]');
+    });
+
+    it('should draw a per-side border with `border` (not ring)', () => {
+      // `border` is prop-driven via the per-side mapper: every side reads its own
+      // --bw-* variable, which .vane-kbd sets to an even 1px. Color comes from the
+      // appearance system, like any bordered element.
+      const { container } = render(<Kbd border>Ctrl</Kbd>);
       const el = container.querySelector('kbd');
 
       expect(el).toHaveClass('border-(--border-color)');
@@ -112,7 +119,7 @@ describe('Kbd Component', () => {
         expect(el).toHaveAttribute('data-size', size);
         expect(el).toHaveClass('px-(--px)');
         expect(el).toHaveClass('py-(--py)');
-        expect(el).toHaveClass('rounded-(--br)');
+        expect(el).toHaveClass('rounded-(--br-squircle)');
       });
     });
   });
@@ -170,7 +177,7 @@ describe('Kbd Component', () => {
       const { container } = render(<Kbd>Key</Kbd>);
       const el = container.querySelector('kbd');
 
-      expect(el).toHaveClass('rounded-(--br)');
+      expect(el).toHaveClass('rounded-(--br-squircle)');
     });
 
     it('should apply pill shape', () => {
@@ -193,7 +200,7 @@ describe('Kbd Component', () => {
       const { container } = render(<Kbd>Key</Kbd>);
       const el = container.querySelector('kbd');
 
-      expect(el).toHaveClass('font-mono');
+      expect(el).toHaveClass('font-sans');
     });
 
     it('should allow sans font override', () => {

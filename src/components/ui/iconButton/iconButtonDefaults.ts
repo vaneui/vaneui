@@ -10,7 +10,7 @@ export const iconButtonDefaults: Partial<IconButtonProps> = {
   justifyCenter: true,
   outline: true,
   primary: true,
-  rounded: true,
+  squircle: true,
   noBorder: true,
   padding: true,
   insetRing: true,

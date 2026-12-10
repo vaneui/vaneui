@@ -55,7 +55,7 @@ describe('Radio Component Tests', () => {
 
       const input = container.querySelector('input[type="radio"]') as HTMLElement;
       expect(input.getAttribute('data-size')).toBe('md');
-      expect(input.getAttribute('data-appearance')).toBe('primary');
+      expect(input.getAttribute('data-appearance')).toBe('accent');
       expect(input.getAttribute('data-variant')).toBe('filled');
       expect(input.getAttribute('data-vane-type')).toBe('ui');
     });
@@ -502,12 +502,12 @@ describe('Radio Component Tests', () => {
 
     it('should apply extraClasses from ThemeProvider', () => {
       const {container} = render(
-        <ThemeProvider extraClasses={{ radio: { input: { primary: 'custom-primary-class' } } }}>
+        <ThemeProvider extraClasses={{ radio: { input: { accent: 'custom-accent-class' } } }}>
           <Radio />
         </ThemeProvider>
       );
 
-      expect(container.querySelector('input[type="radio"]')).toHaveClass('custom-primary-class');
+      expect(container.querySelector('input[type="radio"]')).toHaveClass('custom-accent-class');
     });
   });
 });

@@ -3,9 +3,9 @@ import type { CheckboxProps } from "./CheckboxProps";
 /** Default props for Checkbox input component */
 export const checkboxInputDefaults: Partial<CheckboxProps> = {
   md: true,
-  primary: true,
+  accent: true,
   border: true,
-  rounded: true,
+  squircle: true,
   noInsetRing: true,
   noShadow: true,
   filled: true,

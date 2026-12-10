@@ -7,7 +7,7 @@ export const tooltipDefaults: Partial<PopupProps> = {
   flex: true,
   column: true,
   noGap: true,
-  rounded: true,
+  squircle: true,
   shadow: true,
   noBorder: true,
   noInsetRing: true,

@@ -6,7 +6,7 @@ export const iconDefaults: Partial<IconProps> = {
   itemsCenter: true,
   justifyCenter: true,
   outline: true,
-  rounded: true,
+  squircle: true,
   noPadding: true,
   noBorder: true,
   noInsetRing: true,

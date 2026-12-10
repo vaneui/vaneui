@@ -28,7 +28,7 @@ export const defaultSwitchTheme = new ComponentTheme<SwitchProps, SwitchTheme>(
       radius: new RadiusClassMapper(),
     },
     appearance: {
-      background: new SimpleConsumerClassMapper({ base: 'bg-(--color-bg-form)' }, 'bg'),
+      background: new SimpleConsumerClassMapper({ base: 'bg-(--vane-switch-track)' }, 'bg'),
       border: borderAppearance,
       ring: ringAppearance,
       focusVisible: focusVisibleAppearance,

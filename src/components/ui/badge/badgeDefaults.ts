@@ -8,7 +8,7 @@ export const badgeDefaults: Partial<BadgeProps> = {
   outline: true,
   pill: true,
   fontSans: true,
-  fontSemibold: true,
+  fontMedium: true,
   noShadow: true,
   itemsCenter: true,
   padding: true,

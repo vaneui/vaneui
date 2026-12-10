@@ -7,7 +7,7 @@ export const menuPopupDefaults: Partial<PopupProps> = {
   flex: true,
   column: true,
   noGap: true,
-  rounded: true,
+  squircle: true,
   shadow: true,
   border: true,
   noInsetRing: true,

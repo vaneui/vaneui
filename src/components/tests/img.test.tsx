@@ -21,7 +21,7 @@ describe('Img Component Tests', () => {
       const img = container.querySelector('img');
       expect(img).toBeInTheDocument();
       expect(img).toHaveClass('object-cover'); // base class
-      expect(img).toHaveClass('rounded-(--br)'); // rounded default
+      expect(img).toHaveClass('rounded-(--br-squircle)'); // rounded default
       expect(img).toHaveAttribute('src', 'test.jpg');
       expect(img).toHaveAttribute('alt', 'Test image');
     });

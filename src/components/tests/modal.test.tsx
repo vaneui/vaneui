@@ -347,7 +347,7 @@ describe('Modal Component Tests', () => {
       );
 
       const modal = baseElement.querySelector('.vane-modal');
-      expect(modal).toHaveClass('rounded-(--br)');
+      expect(modal).toHaveClass('rounded-(--br-squircle)');
     });
 
     it('should apply sharp shape', () => {

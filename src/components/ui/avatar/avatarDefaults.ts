@@ -12,7 +12,7 @@ export const avatarDefaults: Partial<AvatarProps> = {
   overflowHidden: true,
   relative: true,
   noShrink: true,
-  border: true,
+  noBorder: true,
   noInsetRing: true,
   fontMedium: true,
 };

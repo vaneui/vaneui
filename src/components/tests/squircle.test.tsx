@@ -116,7 +116,7 @@ describe('squircle shape', () => {
       </Card>
     );
     expect(container.querySelector('.vane-card')).toHaveClass('rounded-(--br-squircle)');
-    expect(container.querySelector('.vane-img')).toHaveClass('rounded-(--br)');
+    expect(container.querySelector('.vane-img')).toHaveClass('rounded-(--br-squircle)');
   });
 });
 
@@ -124,9 +124,9 @@ describe('squircle rules in rules.css', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../css/rules.css'), 'utf-8');
   const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-  it('is the rounded radius without corner-shape, and 1.8x it with a squircle corner where supported', () => {
+  it('is the rounded radius without corner-shape, and --squircle-scale times it with a squircle corner where supported', () => {
     expect(code).toMatch(/\n\s*\.vane-squircle \{ --br-squircle: var\(--br\); \}/);
-    expect(code).toMatch(/@supports \(corner-shape: squircle\) \{\s*\.vane-squircle \{ --br-squircle: calc\(var\(--br\) \* 1\.8\); corner-shape: squircle; \}/);
+    expect(code).toMatch(/@supports \(corner-shape: squircle\) \{\s*\.vane-squircle \{ --br-squircle: calc\(var\(--br\) \* var\(--squircle-scale\)\); corner-shape: squircle; \}/);
   });
 
   it('declares corner-shape only behind @supports, or as inherit', () => {
@@ -157,8 +157,8 @@ describe('squircle rules in rules.css', () => {
   });
 
   it('opens a squircle list from a squircle Select', () => {
-    expect(code).toMatch(/\.vane-select\[data-shape="squircle"\]::picker\(select\) \{[^}]*\* 1\.8\);\s*corner-shape: squircle;/);
-    expect(code).toMatch(/\.vane-select\[data-shape="squircle"\] option \{[^}]*\* var\(--br-scale\) \* 1\.8\);\s*corner-shape: squircle;/);
+    expect(code).toMatch(/\.vane-select\[data-shape="squircle"\]::picker\(select\) \{[^}]*\* var\(--squircle-scale\)\);\s*corner-shape: squircle;/);
+    expect(code).toMatch(/\.vane-select\[data-shape="squircle"\] option \{[^}]*\* var\(--br-scale\) \* var\(--squircle-scale\)\);\s*corner-shape: squircle;/);
   });
 
   it('draws the SegmentedControl indicator and the glide pill with the corners of the segment or link', () => {

@@ -6,7 +6,7 @@ export const cardDefaults: Partial<CardProps> = {
   flex: true,
   outline: true,
   primary: true,
-  rounded: true,
+  squircle: true,
   column: true,
   border: true,
   gap: true,

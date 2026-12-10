@@ -11,7 +11,7 @@ export const modalContentDefaults: Partial<ModalProps> = {
   noPadding: true,
   responsiveSizing: true,
   gap: true,
-  rounded: true,
+  squircle: true,
   shadow: true,
   primary: true,
   outline: true,

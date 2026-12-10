@@ -5,7 +5,7 @@ export const segmentedControlItemDefaults: Partial<SegmentedControlItemProps> = 
   sm: true,
   primary: true,
   outline: true,
-  rounded: true,
+  squircle: true,
   inlineFlex: true,
   itemsCenter: true,
   justifyCenter: true,

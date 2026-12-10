@@ -5,7 +5,7 @@ export const codeDefaults: Partial<CodeProps> = {
   md: true,
   fontMono: true,
   fontNormal: true,
-  rounded: true,
+  squircle: true,
   inline: true,
   padding: true,
   outline: true,

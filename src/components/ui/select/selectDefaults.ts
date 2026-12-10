@@ -5,7 +5,7 @@ export const selectDefaults: Partial<SelectProps> = {
   sm: true,
   wFull: true,
   primary: true,
-  rounded: true,
+  squircle: true,
   outline: true,
   fontSans: true,
   fontNormal: true,

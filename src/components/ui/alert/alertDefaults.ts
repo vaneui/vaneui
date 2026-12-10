@@ -3,9 +3,9 @@ import type { AlertProps } from "./AlertProps";
 /** Default props for Alert component */
 export const alertDefaults: Partial<AlertProps> = {
   md: true,
-  info: true,
+  primary: true,
   outline: true,
-  rounded: true,
+  squircle: true,
   border: true,
   padding: true,
   gap: true,
