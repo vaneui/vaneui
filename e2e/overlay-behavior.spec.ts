@@ -1,5 +1,8 @@
 import { test, expect, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['ZIndexFixtures', 'OverlayBehaviorFixtures'] });
+
 // Overlay behaviour in a real browser: what jsdom cannot see (layout, focus, anchor positioning,
 // native scrolling). Every fixture here starts closed and is opened by the test that needs it.
 
@@ -149,6 +152,9 @@ test.describe('Focus return from a Modal opened by a menu item', () => {
     expect(scrollBefore).toBeGreaterThan(0);
 
     await trigger.click();
+    // Click the item once the menu has scaled in: a click on an element that is still moving is
+    // retried, and Playwright's retries scroll the element into view, which moves the page.
+    await expect(page.locator(T('ob-focus-menu'))).toHaveAttribute('data-state', 'entered');
     await page.locator(T('ob-focus-item')).click();
     await expect(page.locator(T('ob-focus-modal'))).toHaveAttribute('data-state', 'entered');
     // the menu, and the item that had focus, are gone by now

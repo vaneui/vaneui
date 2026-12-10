@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['form-controls-section', 'RadiusFixtures'] });
+
 // Border radius (fixtures: RadiusFixtures in e2e/fixtures/test-fixtures.tsx): the surface scale,
 // the --br-scale setting, an Img on a Card's edge, Icon corners and the Select list.
 

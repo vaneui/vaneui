@@ -1,5 +1,12 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'no-global-reset', 'inherit-success-filled', 'ZIndexFixtures', 'ModalBehaviorFixtures',
+  ],
+});
+
 // ── Helpers (single-spec — z-index machinery only used here) ─────────────────
 
 /** Get computed z-index as a number */

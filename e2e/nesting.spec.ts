@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['nesting-section', 'responsive-section'] });
+
 // Nested surfaces compound: each padded level is chrome subtracted from content width.
 // The viewport bounds the inline axis, so every layout surface ramps its padding down
 // on small screens. Vertical rhythm is free to keep scaling and is asserted separately.

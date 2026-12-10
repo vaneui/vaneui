@@ -1,5 +1,8 @@
 import { test, expect, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['OverlayFocusFixtures'] });
+
 // Focus, Tab order and input modality of the overlays in a real browser, where inert, the
 // :focus-visible heuristic and touch input behave as they do for users (jsdom has none of them).
 

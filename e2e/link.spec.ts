@@ -1,5 +1,8 @@
 import { test, expect, getColor } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['link-section'] });
+
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   await page.waitForSelector('[data-testid="link-section"]');

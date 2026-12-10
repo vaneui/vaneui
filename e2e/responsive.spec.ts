@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getFontSize, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['responsive-section', 'inherit-size-section', 'icon-container-section'] });
+
 // ── Helpers (single-spec) ─────────────────────────────────────────────────────
 
 async function getDisplay(locator: Locator): Promise<string> {

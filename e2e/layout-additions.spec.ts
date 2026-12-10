@@ -1,5 +1,8 @@
 import { test, expect, getBg, getStyle, getBorderTopColor, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['LayoutAdditionsFixtures'] });
+
 // Divided grid, strong border, NavLink indicator and selection, shadow size, layout pointer-events.
 
 /** Resolve a CSS expression to a computed color inside `el`, so var() refs resolve in its scope */

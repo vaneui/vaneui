@@ -1,5 +1,12 @@
 import { test, expect, getBg, getColor, getStyle, getContrastRatio, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'fill-parts', 'variant-inherit', 'ghost-variant', 'menu-section', 'tier2-section',
+  ],
+});
+
 // WCAG AA requires 4.5:1 for normal text, 3:1 for large text.
 // Filled text is often small (a Badge, a Chip, a small Button label), so the
 // filled pairs are held to 4.5:1. schemeTokens.test.ts checks the same pairs

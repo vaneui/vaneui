@@ -1,5 +1,8 @@
 import { test, expect } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['DisabledLinkFixtures'] });
+
 // A disabled Chip, Badge or Code with `href` is a placeholder link: the keyboard can still
 // reach it (so it is discoverable), but neither Enter nor a click may follow it. Each fixture
 // points at a hash, so a followed link shows up in the page URL.

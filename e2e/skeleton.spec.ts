@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getBg, getColor, isVisibleColor, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['SkeletonFixtures', 'ColorAndFieldFixtures'] });
+
 // The skeleton prop and the Skeleton box (fixtures: SkeletonFixtures in e2e/fixtures/test-fixtures.tsx).
 // Colors are read with reduced motion, where the pulse stands still, so two reads of the fill agree.
 

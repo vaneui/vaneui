@@ -1,5 +1,8 @@
 import { test, expect, getStyle } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['field-self-render-section', 'ratio-section'] });
+
 // Computed-style proof that a self-rendered control keeps its own radius/layout, not the wrapper's.
 
 test.beforeEach(async ({ page, testPage }) => {

@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 // Declare the custom fixture option used by e2e/base.ts
-type TestOptions = { testPage: string };
+type TestOptions = { harnessPage: string };
 
 // ── Project intents ───────────────────────────────────────────────────────────
 // prebuilt — Chromium against the prebuilt dist/ui.css page. The full suite.
@@ -63,8 +63,9 @@ export default defineConfig<TestOptions>({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // Local dev: saturate the box. CI (GitHub-hosted ubuntu-latest is 2 vCPU /
-  // 7 GB) — keep modest so the vite preview server isn't starved.
+  // Local dev: saturate the box. CI (GitHub-hosted ubuntu-latest has 4 vCPU /
+  // 16 GB for a public repo): half, so the vite preview server isn't starved.
+  // The CI workflows split the suite into shards that run as parallel jobs.
   workers: process.env.CI ? '50%' : '100%',
   reporter: process.env.CI ? 'github' : 'list',
   use: {
@@ -77,21 +78,21 @@ export default defineConfig<TestOptions>({
       // Use full Chromium — headless-shell (1.49+ default) breaks :hover on
       // Linux CI. `channel` is Chromium-specific, so it lives on the chromium
       // projects' own `use` blocks and must not leak into firefox/webkit.
-      use: { channel: 'chromium', testPage: '/test.html' },
+      use: { channel: 'chromium', harnessPage: '/test.html' },
     },
     {
       name: 'tailwind',
-      use: { channel: 'chromium', testPage: '/test-tailwind.html' },
+      use: { channel: 'chromium', harnessPage: '/test-tailwind.html' },
       testMatch: DUAL_PIPELINE_SPECS,
     },
     {
       name: 'firefox',
-      use: { browserName: 'firefox', testPage: '/test.html' },
+      use: { browserName: 'firefox', harnessPage: '/test.html' },
       testMatch: CROSS_ENGINE_SPECS,
     },
     {
       name: 'webkit',
-      use: { browserName: 'webkit', testPage: '/test.html' },
+      use: { browserName: 'webkit', harnessPage: '/test.html' },
       testMatch: CROSS_ENGINE_SPECS,
     },
   ],

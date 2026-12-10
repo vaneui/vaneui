@@ -1,5 +1,8 @@
 import { test, expect, getColor, getBg } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['ghost-variant', 'menu-section'] });
+
 // ── Helpers (single-spec) ─────────────────────────────────────────────────────
 
 function isTransparent(color: string): boolean {

@@ -1,5 +1,8 @@
 import { test, expect, getFontSize, getStyle } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['label-size-section', 'dark-mode-section'] });
+
 // The whole point of LabelSizeContext is that a nested Input/Checkbox visually
 // adopts the wrapping Label's size. Unit tests pin the propagated `data-size`
 // attribute; this spec pins the user-visible OUTCOME — the child's COMPUTED

@@ -1,5 +1,8 @@
 import { test, expect, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['GridFixtures'] });
+
 // Desktop-first ramps with a tablet intermediate: grids step down in two stages
 // (e.g. Grid6: 6 → 4 → 2) across the desktop / tablet (≤1024px) / mobile (≤768px) tiers.
 

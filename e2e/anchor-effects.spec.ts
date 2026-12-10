@@ -1,5 +1,8 @@
 import { test, expect, getSegmentSurface, TRANSPARENT, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['SegmentedControlFixtures', 'AnchorEffectsFixtures'] });
+
 // Effects drawn with CSS anchor positioning (fixtures: AnchorEffectsFixtures and the
 // SegmentedControl fixtures in e2e/fixtures/test-fixtures.tsx). Chromium supports anchor
 // positioning, so every test here sees the effects; a browser without it keeps the plain look,
@@ -274,9 +277,9 @@ test.describe('glide pill', () => {
     await expect.poll(async () => near(await beforeRect(container), await rectOf(two)), { timeout: 10_000 }).toBe(true);
     expect(await pillTint(two)).toBe((await ownLook(two)).bg);
     await page.mouse.move(0, 0);
-    // it stays while the tint fades out, then goes
+    // it stays while the tint fades out, then goes (the tint can still be fading when the pill goes)
     await expect.poll(async () => noPill(await beforeRect(container)), { timeout: 10_000 }).toBe(true);
-    expect(await pillTint(two)).toBe(TRANSPARENT);
+    await expect.poll(() => pillTint(two)).toBe(TRANSPARENT);
   });
 
   test('keeps the rails and bars of the links, and a current ghost link keeps no tint', async ({ page }) => {

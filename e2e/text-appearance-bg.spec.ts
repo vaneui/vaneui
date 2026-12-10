@@ -1,5 +1,8 @@
 import { test, expect, getBg, TRANSPARENT } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['text-appearance-bg-section', 'label-align-section'] });
+
 // Label/List/ListItem are text components: applying an appearance (e.g.
 // `tertiary`) colors the text only and must not paint a background box. Label
 // has no background mapper at all; List and ListItem default to `transparent`.

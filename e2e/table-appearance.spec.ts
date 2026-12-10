@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getColor, getBg, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['table-section', 'form-controls-section', 'ThemeEngineFixtures'] });
+
 // A Table's appearance and variant reach its rows and cells: cells carry no appearance
 // of their own, so the row rules and the header text read the colors the Table (or a
 // row between them) resolved. `outline` colors the lines, `filled` fills the surface

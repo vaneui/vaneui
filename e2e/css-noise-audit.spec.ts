@@ -1,5 +1,13 @@
 import { test, expect } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'size-variants-button', 'size-variants-text', 'icon-button-section',
+    'icon-button-stretch-section', 'border-color-inherit', 'link-section',
+  ],
+});
+
 /**
  * CSS Noise Audit — inspects which CSS rules match VaneUI elements and
  * counts how many declarations are overridden (strikethrough in dev tools).

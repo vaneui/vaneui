@@ -2,8 +2,29 @@ import { test as base, type Locator } from '@playwright/test';
 
 export { expect, type Page, type Locator } from '@playwright/test';
 
-export const test = base.extend<{ testPage: string }>({
-  testPage: ['/test.html', { option: true }],
+type FixtureOptions = {
+  /** The harness page of the project: `/test.html` (prebuilt CSS) or `/test-tailwind.html`. */
+  harnessPage: string;
+  /** The fixture sections a spec needs, by name: the `data-testid` of a top-level `<section>` in
+   *  e2e/fixtures/test-fixtures.tsx, or the name of a fixture component there
+   *  (`FormStateFixtures`). Set it once per spec with `test.use({ sections: [...] })`. Left
+   *  unset, the page renders every section, which costs about 3s per test. */
+  sections: readonly string[] | undefined;
+};
+
+export const test = base.extend<FixtureOptions & { testPage: string }>({
+  harnessPage: ['/test.html', { option: true }],
+  sections: [undefined, { option: true }],
+  /** The URL each spec opens: the project's harness page, limited to the spec's sections. */
+  testPage: async ({ harnessPage, sections }, use, testInfo) => {
+    await use(sections ? `${harnessPage}?sections=${sections.map(encodeURIComponent).join(',')}` : harnessPage);
+    if (sections && testInfo.status !== testInfo.expectedStatus) {
+      testInfo.annotations.push({
+        type: 'sections',
+        description: `This spec renders only these fixture sections: ${sections.join(', ')}. If an element is missing, add the section that holds it to test.use({ sections }).`,
+      });
+    }
+  },
 });
 
 // ── Shared helpers ────────────────────────────────────────────────────────────

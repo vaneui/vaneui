@@ -1,5 +1,13 @@
 import { test, expect, getStyle, getFontSize, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'SelectPlacementFixtures', 'form-controls-section', 'QuickAdditionsFixtures',
+    'TextareaAutosizeFixtures',
+  ],
+});
+
 // Computed-CSS coverage for Textarea/Select/Switch/Radio/RadioGroup (classes + DOM attrs: unit tests).
 
 // ── Helpers (single-spec) ─────────────────────────────────────────────────────

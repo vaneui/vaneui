@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getBg, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['CompositionFixtures'] });
+
 // Components composed the way real screens use them: a field beside its button, text in rows and
 // tables, radios before a choice, menus and tooltips on small triggers, focus after a dialog.
 

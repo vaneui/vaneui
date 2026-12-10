@@ -1,5 +1,12 @@
 import { test, expect, getStyle } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'text-appearance-bg-section', 'label-align-section', 'form-controls-section',
+  ],
+});
+
 // Label was the only form component without `disabled`, so a disabled field kept a full label.
 
 test.beforeEach(async ({ page, testPage }) => {

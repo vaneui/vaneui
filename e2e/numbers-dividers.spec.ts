@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['NumbersAndDividersFixtures'] });
+
 // Table cell vertical alignment, tabular digits, minW0 and divided Row/Col/Stack.
 
 /** Resolve a CSS expression to a computed color inside `el`, so var() refs resolve in its scope */

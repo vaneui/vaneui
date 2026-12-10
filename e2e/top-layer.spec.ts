@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['CompositionFixtures', 'TopLayerFixtures'] });
+
 // Top layer (fixtures: TopLayerFixtures in e2e/fixtures/test-fixtures.tsx). An open Popup, Menu or
 // Modal is a manual popover in the browser's top layer: no z-index on the page covers it, and an
 // ancestor that clips or holds fixed elements does not cut it off.

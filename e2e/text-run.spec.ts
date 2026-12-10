@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['tier2-section', 'TextRunFixtures', 'TooltipFixtures'] });
+
 // A boxed label wraps each run of its own text in a span (.vane-text-run) and the stylesheet trims
 // that span to the capital height, then pads it back to one line. The capitals end up centered in
 // the component and nothing changes size. Every case has a "-plain" twin whose text sits in a span

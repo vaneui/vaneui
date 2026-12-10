@@ -1,5 +1,8 @@
 import { test, expect, getFontSize, getColor } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['inherit-size-section', 'icon-container-section'] });
+
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   await page.waitForSelector('[data-testid="inherit-size-section"]');

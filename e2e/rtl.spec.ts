@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['rtl-section', 'dark-portal-section'] });
+
 // ── RTL: logical utilities flip under dir="rtl" ──────────────────────────────
 //
 // The theme layer emits LOGICAL direction utilities for start/end-intent

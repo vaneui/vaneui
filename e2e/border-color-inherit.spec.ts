@@ -1,5 +1,8 @@
 import { test, expect, getStyle } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['border-color-inherit', 'link-section'] });
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 test.beforeEach(async ({ page, testPage }) => {

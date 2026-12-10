@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Page, type Locator } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['ScrollEffectsFixtures'] });
+
 /**
  * Scroll-driven effects (scrollHighlight, scrollProgress, scrollShadow, scrollFade): CSS animations
  * on scroll and view timelines, no script. Chromium has scroll timelines, so every effect runs here;

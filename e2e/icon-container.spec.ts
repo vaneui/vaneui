@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getBg, getBorderTopColor, getColor } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['icon-container-section', 'text-appearance-bg-section'] });
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 test.beforeEach(async ({ page, testPage }) => {

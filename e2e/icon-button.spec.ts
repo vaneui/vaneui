@@ -1,6 +1,15 @@
 import { test, expect } from './base';
 import type { Page } from '@playwright/test';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'size-variants-button', 'icon-button-section', 'icon-button-stretch-section',
+    'icon-sizing-badge-chip', 'blockquote-section', 'kbd-section', 'icon-gap-curve',
+    'border-color-inherit', 'LayoutAdditionsFixtures',
+  ],
+});
+
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   await page.waitForSelector('[data-testid="icon-button-section"]');

@@ -1,5 +1,8 @@
 import { test, expect, getColor, getBg } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['variant-inherit'] });
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 test.beforeEach(async ({ page, testPage }) => {

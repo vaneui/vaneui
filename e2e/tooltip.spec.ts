@@ -1,5 +1,8 @@
 import { test, expect, getStyle, getFontSize, getBg, getColor, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['ArrowFlipFixtures', 'TooltipFixtures'] });
+
 // Tooltip is a label, not a panel: its text, padding and radius follow its own size (one font step under
 // a Button of the same size, Button's padding ramp), it does not shrink with the viewport, long hints wrap
 // inside a width cap, it stays on screen next to an anchor at the viewport edge, and it is filled in ink.

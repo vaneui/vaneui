@@ -1,5 +1,8 @@
 import { test, expect, getStyle } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['label-size-section', 'dark-mode-section'] });
+
 // S5: a read-only input is muted (opacity) so it reads as non-editable, and
 // exposes aria-readonly; an editable input is not muted.
 

@@ -1,6 +1,9 @@
 import { readFileSync } from 'fs';
 import { test, expect, getBg, getColor, getStyle, type Locator, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['ColorAndFieldFixtures'] });
+
 // Seed colours: one --seed-<appearance> color derives that appearance's palette in both schemes
 // (fixtures: ColorAndFieldFixtures in e2e/fixtures/test-fixtures.tsx).
 

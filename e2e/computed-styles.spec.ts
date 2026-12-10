@@ -1,5 +1,19 @@
 import { test, expect, getStyle, getColor, getFontSize, getSvgWidth } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({
+  sections: [
+    'inherit-primary-outline', 'inherit-danger-filled', 'inherit-info-outline',
+    'inherit-success-filled', 'nested-override', 'size-variants-button', 'size-variants-text',
+    'icon-sizing', 'icon-button-section', 'icon-button-stretch-section', 'icon-sizing-badge-chip',
+    'explicit-override', 'blockquote-section', 'kbd-section', 'mark-section',
+    'inline-align-section', 'card-gap-padding', 'stack-spacing-curve', 'section-spacing-curve',
+    'icon-gap-curve', 'menulabel-pad-section', 'border-color-inherit', 'link-section',
+    'text-appearance-bg-section', 'label-align-section', 'LayoutAdditionsFixtures',
+    'QuickAdditionsFixtures', 'TextRunFixtures',
+  ],
+});
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 test.beforeEach(async ({ page, testPage }) => {

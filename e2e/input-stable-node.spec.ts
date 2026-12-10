@@ -1,5 +1,8 @@
 import { test, expect, getStyle, type Page } from './base';
 
+// The fixture sections this spec reads (see `sections` in ./base).
+test.use({ sections: ['FormStateFixtures', 'LiveValidationFixtures'] });
+
 // Input keeps its wrapper span in both validity states, so the <input> is the same DOM node
 // when `invalid` flips and live validation does not drop focus or the typed text. While the
 // input is valid the span is `display: contents`: it must add nothing to the layout. Each

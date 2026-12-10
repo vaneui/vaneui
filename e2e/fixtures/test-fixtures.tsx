@@ -2043,25 +2043,35 @@ function FormStateFixtures() {
           <div data-testid={`input-layout-${id}-reference`}>{render(BareInput as InputLike, `${id} reference input`)}</div>
         </div>
       ))}
-      <LiveValidationFixtures />
-      <ReadOnlyToggleFixtures />
-      {/* disabled links: focusable placeholders that neither a click nor Enter may follow */}
-      <Row data-testid="disabled-links">
-        <Chip href="#followed-chip" disabled data-testid="disabled-link-chip">Chip</Chip>
-        <Badge href="#followed-badge" disabled data-testid="disabled-link-badge">Badge</Badge>
-        <Code href="#followed-code" disabled data-testid="disabled-link-code">code</Code>
-      </Row>
-      <CheckedToggleFixtures />
-      <PlaceholderContrastFixtures />
-      <Col style={{ width: 360 }}>
-        <Field label="Start date" description="Any weekday" error="Pick a date">
-          <PlainFieldInput data-testid="plain-field-input" />
-        </Field>
-        <Field label="End date">
-          <PlainFieldInput data-testid="plain-field-input-valid" />
-        </Field>
-      </Col>
     </section>
+  );
+}
+
+// The two fixtures below, like the live validation, read-only, checked toggle and placeholder
+// fixtures, used to render inside FormStateFixtures. Each is now a top-level section, so a spec
+// renders only the one it reads (CheckedToggleFixtures alone is about 1,700 elements).
+
+function DisabledLinkFixtures() {
+  return (
+    // disabled links: focusable placeholders that neither a click nor Enter may follow
+    <Row data-testid="disabled-links">
+      <Chip href="#followed-chip" disabled data-testid="disabled-link-chip">Chip</Chip>
+      <Badge href="#followed-badge" disabled data-testid="disabled-link-badge">Badge</Badge>
+      <Code href="#followed-code" disabled data-testid="disabled-link-code">code</Code>
+    </Row>
+  );
+}
+
+function PlainFieldFixtures() {
+  return (
+    <Col style={{ width: 360 }}>
+      <Field label="Start date" description="Any weekday" error="Pick a date">
+        <PlainFieldInput data-testid="plain-field-input" />
+      </Field>
+      <Field label="End date">
+        <PlainFieldInput data-testid="plain-field-input-valid" />
+      </Field>
+    </Col>
   );
 }
 
@@ -2465,10 +2475,50 @@ function NumbersAndDividersFixtures() {
   );
 }
 
-export function TestHarness() {
+/** The name of a top-level fixture section: the `data-testid` of an inline `<section>`, or the
+ *  name of a fixture component (`FormStateFixtures`). Specs list the names they need in
+ *  `test.use({ sections: [...] })` (see e2e/base.ts). */
+function sectionName(child: React.ReactNode): string | undefined {
+  if (!React.isValidElement(child)) return undefined;
+  if (typeof child.type === 'string') return (child.props as { 'data-testid'?: string })['data-testid'];
+  const type = child.type as { displayName?: string; name?: string };
+  return type.displayName ?? type.name;
+}
+
+/** The page column. With `only`, it renders just the named sections: every test pays for the
+ *  React render, style and layout of what is on the page, and the whole harness costs about 3s
+ *  per test where one section costs a few hundred milliseconds. An unknown name throws, so a
+ *  typo in a spec fails at once instead of timing out on a missing element.
+ *
+ *  An empty spacer one viewport tall goes before, between and after the selected sections. On
+ *  the whole harness every section has page above and below it and sits far from the others, so
+ *  a test can scroll it to any height in the viewport, a page-scroll check (`window.scrollY` kept
+ *  after a Modal closes) has something to scroll, and an element of one section is off screen
+ *  while another is in view; the spacers keep all three true on a short page. */
+function FixtureColumn({ only, children }: { only?: ReadonlySet<string>; children: React.ReactNode }) {
+  const style = { padding: 16, display: 'flex', flexDirection: 'column', gap: 32 } as const;
+  if (!only) return <div style={style}>{children}</div>;
+  const all = React.Children.toArray(children);
+  const names = new Set(all.map(sectionName));
+  const unknown = [...only].filter(name => !names.has(name));
+  if (unknown.length) throw new Error(`Unknown fixture section: ${unknown.join(', ')}`);
+  const spacer = (key: string) => <div key={key} aria-hidden="true" style={{ height: '100vh', flexShrink: 0 }} />;
+  const content: React.ReactNode[] = [spacer('spacer-0')];
+  all.filter(child => only.has(sectionName(child) ?? '')).forEach((child, i) => content.push(child, spacer(`spacer-${i + 1}`)));
+  return <div style={style}>{content}</div>;
+}
+
+/** The sections named in the page's `?sections=` query (written by the `sections` option in
+ *  e2e/base.ts), or undefined for the whole harness. */
+export function sectionsFromUrl(): ReadonlySet<string> | undefined {
+  const param = new URLSearchParams(window.location.search).get('sections');
+  return param === null ? undefined : new Set(param.split(',').filter(Boolean));
+}
+
+export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
   return (
     <ThemeProvider>
-      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 32 }}>
+      <FixtureColumn only={only}>
 
         {/* ── No-global-reset guard: BARE elements outside any VaneUI
             component must keep their user-agent styles — the shipped CSS
@@ -3972,6 +4022,12 @@ export function TestHarness() {
         </section>
 
         <FormStateFixtures />
+        <LiveValidationFixtures />
+        <ReadOnlyToggleFixtures />
+        <DisabledLinkFixtures />
+        <CheckedToggleFixtures />
+        <PlaceholderContrastFixtures />
+        <PlainFieldFixtures />
 
         <LayoutAdditionsFixtures />
 
@@ -4007,7 +4063,7 @@ export function TestHarness() {
 
         <TooltipFixtures />
 
-      </div>
+      </FixtureColumn>
     </ThemeProvider>
   );
 }
