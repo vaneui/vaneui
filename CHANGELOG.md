@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.10.1
+
+`2026-12-10`
+
 ### Fixed
 
 - `Select`: in 1.10.0 the option under the pointer or keyboard focus in the list of an outline field
