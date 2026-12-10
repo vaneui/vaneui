@@ -111,9 +111,15 @@ test.describe('Menu padding scales with size', () => {
       const frame = page.locator(`[data-testid="menu-frame-${size}"]`);
       const item = page.locator(`[data-testid="menu-inherit-${size}"]`);
       const px = async (el: typeof frame, property: string) => parseFloat(await getStyle(el, property));
-      const inset = (await px(frame, 'padding-top')) + (await px(frame, 'border-top-width'));
+      // the inset as laid out: the item's offset from the dropdown's outer edge (its border and
+      // padding; the scroll box between them gives back the room it takes for focus rings)
+      const frameBox = (await frame.boundingBox())!;
+      const itemBox = (await item.boundingBox())!;
+      const inset = itemBox.y - frameBox.y;
+      expect(itemBox.x - frameBox.x).toBeCloseTo(inset, 0);
       expect(inset).toBeGreaterThan(1);
-      expect(await px(item, 'border-top-left-radius'))
+      const seen = `inset ${inset}, border ${await getStyle(frame, 'border-top-width')} ${await getStyle(frame, 'border-top-style')}, padding ${await getStyle(frame, 'padding-top')}`;
+      expect(await px(item, 'border-top-left-radius'), seen)
         .toBeCloseTo((await px(frame, 'border-top-left-radius')) - inset, 1);
       // the item takes the dropdown's shape: squircle corners where the browser draws them
       expect(await getStyle(item, 'corner-top-left-shape')).toBe(await getStyle(frame, 'corner-top-left-shape'));
