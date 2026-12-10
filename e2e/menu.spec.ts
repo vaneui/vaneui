@@ -193,7 +193,7 @@ test.describe('zzprobe', () => {
     const rules: string[] = [];
     for (const sheet of Array.from(document.styleSheets)) {
       let list: CSSRuleList | undefined; try { list = sheet.cssRules; } catch { continue; }
-      const walk = (l: CSSRuleList) => { for (const r of Array.from(l)) { if ((r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules); const st = (r as CSSStyleRule).style; if (st && /border-style|border:|--tw-border-style/.test(st.cssText) && (r as CSSStyleRule).selectorText && f.matches((r as CSSStyleRule).selectorText.replace(/::?(before|after|backdrop|file-selector-button|placeholder|marker|selection|picker\(select\)|picker-icon|checkmark|details-content|-webkit-[a-z-]+)/g, '') || '*')) rules.push(((r as CSSStyleRule).selectorText + ' {' + st.cssText + '}').slice(0, 200)); } };
+      const walk = (l: CSSRuleList) => { for (const r of Array.from(l)) { if ((r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules); const st = (r as CSSStyleRule).style; let hit = false; try { hit = !!st && /border-style|border:|--tw-border-style/.test(st.cssText) && !!(r as CSSStyleRule).selectorText && f.matches((r as CSSStyleRule).selectorText); } catch { hit = false; } if (hit) rules.push(((r as CSSStyleRule).selectorText + ' {' + st.cssText + '}').slice(0, 200)); } };
       walk(list);
     }
     res.matchingBorderRules = rules;
