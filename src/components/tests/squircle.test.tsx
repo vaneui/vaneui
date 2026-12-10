@@ -158,7 +158,8 @@ describe('squircle rules in rules.css', () => {
 
   it('opens a squircle list from a squircle Select', () => {
     expect(code).toMatch(/\.vane-select\[data-shape="squircle"\]::picker\(select\) \{[^}]*\* var\(--squircle-scale\)\);\s*corner-shape: squircle;/);
-    expect(code).toMatch(/\.vane-select\[data-shape="squircle"\] option \{[^}]*\* var\(--br-scale\) \* var\(--squircle-scale\)\);\s*corner-shape: squircle;/);
+    // the options are concentric with the squircle list: its squircle radius less its inset
+    expect(code).toMatch(/\.vane-select\[data-shape="squircle"\] option \{[^}]*var\(--vane-picker-br\) \* var\(--squircle-scale\) - var\(--vane-picker-pad\) - 1px\);\s*corner-shape: squircle;/);
   });
 
   it('draws the SegmentedControl indicator and the glide pill with the corners of the segment or link', () => {

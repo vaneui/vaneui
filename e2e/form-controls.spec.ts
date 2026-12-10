@@ -77,9 +77,20 @@ test.describe('Textarea', () => {
       heights.push((await box(el)).height);
     }
     expect(sizes).toEqual([12, 14, 14, 14, 16]);
-    // three lines plus the padding: sm and md share 8px above and below the text, so they are the
-    // same height (76px), and lg adds 2px on each side
-    expect(heights).toEqual([56, 76, 76, 80, 96]);
+    // three lines plus the Input's padding: 6px above and below the text at sm, 8px at md, 10px at lg
+    expect(heights).toEqual([56, 72, 76, 80, 96]);
+  });
+
+  // a Textarea under an Input in a form had more padding and rounder corners than the Input at sm,
+  // the default size; the Select runs on the Input's ramp too
+  test('has the padding and corners of a Select of the same size', async ({ page }) => {
+    for (const size of SIZES) {
+      const textarea = page.locator(`[data-testid="textarea-${size}"]`);
+      const select = page.locator(`[data-testid="select-${size}"]`);
+      for (const property of ['padding-top', 'padding-left', 'border-top-left-radius']) {
+        expect([size, property, await getPx(textarea, property)]).toEqual([size, property, await getPx(select, property)]);
+      }
+    }
   });
 
   test('does not reserve trailing space — inline padding is symmetric', async ({ page }) => {

@@ -104,6 +104,22 @@ test.describe('Menu padding scales with size', () => {
     });
   }
 
+  // concentric corners: an item one inset (padding + border) inside the dropdown has the
+  // dropdown's corners less that inset; 1.10.0 gave it the corners of its own height
+  for (const size of ['xs', 'sm', 'md', 'lg', 'xl'] as const) {
+    test(`menu ${size}: item corners are the dropdown's less its inset`, async ({ page }) => {
+      const frame = page.locator(`[data-testid="menu-frame-${size}"]`);
+      const item = page.locator(`[data-testid="menu-inherit-${size}"]`);
+      const px = async (el: typeof frame, property: string) => parseFloat(await getStyle(el, property));
+      const inset = (await px(frame, 'padding-top')) + (await px(frame, 'border-top-width'));
+      expect(inset).toBeGreaterThan(1);
+      expect(await px(item, 'border-top-left-radius'))
+        .toBeCloseTo((await px(frame, 'border-top-left-radius')) - inset, 1);
+      // the item takes the dropdown's shape: squircle corners where the browser draws them
+      expect(await getStyle(item, 'corner-top-left-shape')).toBe(await getStyle(frame, 'corner-top-left-shape'));
+    });
+  }
+
   test('popup frame padding is strictly increasing xs→xl', async ({ page }) => {
     const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
     const values: number[] = [];

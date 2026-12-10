@@ -111,7 +111,20 @@ test.describe('Select list', () => {
     const factor = (await page.evaluate(() => CSS.supports('corner-shape', 'squircle'))) ? 2.4 : 1;
     expect(parseFloat(await picker('border-top-left-radius'))).toBeCloseTo(10 * factor, 1);
     expect(parseFloat(await picker('padding-top'))).toBeCloseTo(6, 1);
-    // the radius of a sm MenuItem: (7 * 0.5 * 10/7 + 2 * 1.5) * 4px * 0.15
-    expect(await px(select.locator('option').first())).toBeCloseTo(4.8 * factor, 1);
+    // concentric: the list's corners less its 6px padding and 1px border, like a MenuItem in the Menu
+    expect(await px(select.locator('option').first())).toBeCloseTo(10 * factor - 7, 1);
+  });
+
+  test('every size opens a list whose options are concentric with it', async ({ page }) => {
+    const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select'));
+    test.skip(!supported, 'this engine draws the native picker');
+    for (const size of SIZES) {
+      const select = byId(page, `select-${size}`);
+      const picker = (property: string) =>
+        select.evaluate((el, p) => parseFloat(getComputedStyle(el, '::picker(select)').getPropertyValue(p)), property);
+      const inset = (await picker('padding-top')) + (await picker('border-top-width'));
+      expect([size, await px(select.locator('option').first())])
+        .toEqual([size, expect.closeTo(Math.max(0, (await picker('border-top-left-radius')) - inset), 1)]);
+    }
   });
 });

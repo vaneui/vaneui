@@ -282,9 +282,11 @@
        lines plus the padding, the height of the same box without autosize. The component publishes
        the count as --textarea-rows. */
     .vane-textarea.field-sizing-content[rows] { min-height: calc(var(--textarea-rows, 1) * var(--fs) * var(--lh) + 2 * var(--py)); }
-    /* the field's text size and side padding, 8px above and below the text from sm up */
+    /* the Input's padding at every size (6px above and below the text and 12px at the sides at sm,
+       8px above and below from md up), so a Textarea next to an Input of the same size has the
+       same inset and, from its single-line height, the same corners */
     .vane-textarea[data-size="xs"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1; --aspect-ratio: 2; }
-    .vane-textarea[data-size="sm"] { --fs-unit: 7; --py-unit: 2;   --aspect-ratio: 1.5; }
+    .vane-textarea[data-size="sm"] { --fs-unit: 7; --py-unit: 1.5; --aspect-ratio: 2; }
     .vane-textarea[data-size="md"] { --fs-unit: 7; --py-unit: 2;   --aspect-ratio: 1.5; }
     .vane-textarea[data-size="lg"] { --fs-unit: 7; --py-unit: 2.5; --aspect-ratio: 1.4; }
     .vane-textarea[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 3; --aspect-ratio: calc(4 / 3); }
@@ -897,6 +899,20 @@
     .vane-popup[data-menu-dropdown][data-size="md"] { --py-unit: 1.5;  --py-unit-desktop: 1.5;  --py-unit-tablet: 1.5;  --py-unit-mobile: 1.5; }
     .vane-popup[data-menu-dropdown][data-size="lg"] { --py-unit: 1.75; --py-unit-desktop: 1.75; --py-unit-tablet: 1.75; --py-unit-mobile: 1.75; }
     .vane-popup[data-menu-dropdown][data-size="xl"] { --py-unit: 2;    --py-unit-desktop: 2;    --py-unit-tablet: 2;    --py-unit-mobile: 2; }
+
+    /* Menu items sit one inset inside the dropdown (its padding, the same on every side and at every
+       width above, and its border), so their corners are the dropdown's less that inset: concentric,
+       like the selected segment of a SegmentedControl. An item with the dropdown's shape takes them,
+       an item with a shape of its own keeps its own. A dropdown with no padding or no border class
+       takes nothing off for it (--bw stays 1px: the variable is inherited). */
+    .vane-popup[data-menu-dropdown] { --vane-menu-pad: var(--py); --vane-menu-bw: var(--bw); }
+    .vane-popup[data-menu-dropdown]:not([class*="py-(--py"]) { --vane-menu-pad: 0px; }
+    .vane-popup[data-menu-dropdown]:not([class*="[length:var(--bw)]"]) { --vane-menu-bw: 0px; }
+    .vane-popup[data-menu-dropdown][data-size] { --vane-menu-item-br: max(0px, var(--br) - var(--vane-menu-pad) - var(--vane-menu-bw)); }
+    .vane-popup[data-menu-dropdown].vane-squircle[data-size] { --vane-menu-item-br-squircle: max(0px, var(--br-squircle) - var(--vane-menu-pad) - var(--vane-menu-bw)); }
+    .vane-popup[data-menu-dropdown].rounded-\(--br\) > .vane-popup-scroll > .vane-menu-item.rounded-\(--br\),
+    .vane-popup[data-menu-dropdown].vane-squircle > .vane-popup-scroll > .vane-menu-item.vane-squircle { --br: var(--vane-menu-item-br); }
+    .vane-popup[data-menu-dropdown].vane-squircle > .vane-popup-scroll > .vane-menu-item.vane-squircle { --br-squircle: var(--vane-menu-item-br-squircle); }
 
     /* Tooltip: a label, not a panel. Text 2px under a Button's of the same size (10/12/12/12/14px) on 4px line
        heights, Button's padding ramp and radius, so a tooltip is 2 to 4px shorter than that Button; no viewport
@@ -2350,12 +2366,16 @@ svg:is([data-skeleton] *) {
 
     /* The list has the corners and inset of a Menu dropdown next to a Button of the field's size
        (a sm field opens a list like the default Menu: 10px corners, 6px inset), and each option
-       the corners of a MenuItem of the field's size. */
-    .vane-select[data-size="xs"] { --picker-br-unit: 2;   --picker-py-unit: 1.25; --option-py-unit: 1; }
-    .vane-select[data-size="sm"] { --picker-br-unit: 2.5; --picker-py-unit: 1.5;  --option-py-unit: 1.5; }
-    .vane-select[data-size="md"] { --picker-br-unit: 3;   --picker-py-unit: 1.75; --option-py-unit: 2; }
-    .vane-select[data-size="lg"] { --picker-br-unit: 3.5; --picker-py-unit: 2;    --option-py-unit: 2.5; }
-    .vane-select[data-size="xl"] { --picker-br-unit: 4;   --picker-py-unit: 2.25; --option-py-unit: 3; }
+       the list's corners less that inset and the border, like a MenuItem in the Menu (concentric). */
+    .vane-select[data-size="xs"] { --picker-br-unit: 2;   --picker-py-unit: 1.25; }
+    .vane-select[data-size="sm"] { --picker-br-unit: 2.5; --picker-py-unit: 1.5;  }
+    .vane-select[data-size="md"] { --picker-br-unit: 3;   --picker-py-unit: 1.75; }
+    .vane-select[data-size="lg"] { --picker-br-unit: 3.5; --picker-py-unit: 2;    }
+    .vane-select[data-size="xl"] { --picker-br-unit: 4;   --picker-py-unit: 2.25; }
+    .vane-select[data-size] {
+        --vane-picker-br: calc(var(--picker-br-unit) * var(--br-base) * var(--br-scale));
+        --vane-picker-pad: calc(var(--picker-py-unit) * var(--spacing));
+    }
 
     /* UA try-order is most-block-size: it flips the list up whenever room above is larger. */
     .vane-select::picker(select) {
@@ -2363,9 +2383,9 @@ svg:is([data-skeleton] *) {
         background-color: var(--select-list-bg);
         color: var(--text-color);
         border: 1px solid var(--border-color);
-        border-radius: calc(var(--picker-br-unit) * var(--br-base) * var(--br-scale));
+        border-radius: var(--vane-picker-br);
         box-shadow: var(--shadow-base);
-        padding: calc(var(--picker-py-unit) * var(--spacing));
+        padding: var(--vane-picker-pad);
         /* both edges: the flipped-up position anchors the picker's bottom to the field */
         margin-block: calc(var(--gap) * 0.5);
     }
@@ -2383,7 +2403,8 @@ svg:is([data-skeleton] *) {
         gap: var(--gap);
         min-block-size: 0;
         padding: calc(var(--py) * 0.75) var(--px);
-        border-radius: calc((var(--fs-unit) * 0.5 * var(--lh-base) + 2 * var(--option-py-unit)) * var(--spacing) * 0.15 * var(--br-scale));
+        /* concentric with the list: its corners less its padding and 1px border */
+        border-radius: max(0px, var(--vane-picker-br) - var(--vane-picker-pad) - 1px);
     }
 
     /* a disabled option (a placeholder, typically) must not light up as if it were selectable */
@@ -2391,6 +2412,13 @@ svg:is([data-skeleton] *) {
     .vane-select option:not(:disabled):focus {
         background-color: var(--bg-hover-color);
         outline: none;
+    }
+    /* An outline field does not tint on hover (its --bg-hover-color is its own surface, above), but
+       its list still marks the option under the pointer or keyboard focus with the appearance's hover
+       tint, like a Menu item: the focused option has no outline, so the tint is the only cue. */
+    .vane-select[data-variant="outline"] option:not(:disabled):hover,
+    .vane-select[data-variant="outline"] option:not(:disabled):focus {
+        background-color: var(--app-bg-hover);
     }
 
     .vane-select optgroup { padding: calc(var(--py) * 0.5) var(--px); }
@@ -2403,11 +2431,11 @@ svg:is([data-skeleton] *) {
     /* A squircle field opens a list with squircle corners, at the factor of SQUIRCLE above. */
     @supports (corner-shape: squircle) {
         .vane-select[data-shape="squircle"]::picker(select) {
-            border-radius: calc(var(--picker-br-unit) * var(--br-base) * var(--br-scale) * var(--squircle-scale));
+            border-radius: calc(var(--vane-picker-br) * var(--squircle-scale));
             corner-shape: squircle;
         }
         .vane-select[data-shape="squircle"] option {
-            border-radius: calc((var(--fs-unit) * 0.5 * var(--lh-base) + 2 * var(--option-py-unit)) * var(--spacing) * 0.15 * var(--br-scale) * var(--squircle-scale));
+            border-radius: max(0px, var(--vane-picker-br) * var(--squircle-scale) - var(--vane-picker-pad) - 1px);
             corner-shape: squircle;
         }
     }

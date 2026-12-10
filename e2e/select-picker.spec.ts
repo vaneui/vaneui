@@ -103,6 +103,31 @@ test.describe('Select picker appearance', () => {
     expect(await pickerRadius('select-pill')).toBe(await pickerRadius('select-rounded'));
   });
 
+  // 1.10.0 painted the highlighted option of an outline field in the list's own color (an outline
+  // field does not tint on hover, and its options inherited that), so keyboard focus was invisible
+  test('the option under the pointer or keyboard focus is tinted on an outline field', async ({ page }) => {
+    const select = page.locator('[data-testid="select-default"]');
+    const optionBg = (value: string) => getStyle(select.locator(`option[value="${value}"]`), 'background-color');
+    const list = await select.evaluate((el) => getComputedStyle(el, '::picker(select)').backgroundColor);
+    await select.click();
+    // the picker opens with keyboard focus on the selected option
+    expect(await optionBg('a')).not.toBe(list);
+    await select.locator('option[value="b"]').hover();
+    const hovered = await optionBg('b');
+    expect(hovered).not.toBe(list);
+    // the hover tint of the field's appearance (primary), the one a Menu item shows
+    const tint = await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.backgroundColor = 'var(--color-bg-hover-primary)';
+      document.body.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    });
+    expect(hovered).toBe(tint);
+    await page.keyboard.press('Escape');
+  });
+
   // ghost resolves --bg-color to transparent, which would let the page show through the list
   test('a ghost Select falls back to an opaque surface', async ({ page }) => {
     const ghost = page.locator('[data-testid="select-ghost"]');

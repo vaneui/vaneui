@@ -10,6 +10,22 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Fixed
+
+- `Select`: in 1.10.0 the option under the pointer or keyboard focus in the list of an outline field
+  (the default) had the list's own background, white on white, so the focused option could not be
+  seen. It takes the appearance's hover tint again, the one a `Menu` item shows.
+- `Menu` items and `Select` options had corners worked out from their own height, so they did not
+  follow the dropdown around them: 19.2px items in a 24px default `Menu` and 11.5px options in a
+  24px list. They now take the dropdown's corners less its padding and border (17px in both
+  defaults, 3px with `rounded`), at every size, with `squircle` and with `--br-scale`, like the
+  selected segment of a `SegmentedControl`. A `Menu` item with a shape of its own keeps its own
+  corners.
+- `Textarea` at `sm`, the default size, had the padding of `md` (8px above and below the text), so
+  it had more padding and rounder corners than an `Input` next to it. It has the `Input`'s padding
+  at every size again: 6px above and below at `sm`, and the same corners. A three-line `Textarea`
+  at `sm` is 72px tall (76px in 1.10.0).
+
 ## 1.10.0
 
 `2026-12-10`

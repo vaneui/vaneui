@@ -209,3 +209,45 @@ describe('outline Alert status cue', () => {
     expect(ruleBody(rulesCss, ['.vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text:first-child'])).toMatch(/--text-color:\s*var\(--app-text\)/);
   });
 });
+
+describe('Select list highlight', () => {
+  const outlineOption = ['.vane-select[data-variant="outline"] option:not(:disabled):hover', '.vane-select[data-variant="outline"] option:not(:disabled):focus'];
+
+  it('tints the option under the pointer or keyboard focus of an outline field, whose own hover color is its surface', () => {
+    // an outline field does not tint on hover, and its options inherit that --bg-hover-color
+    expect(ruleBody(rulesCss, [':is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"]'])).toMatch(/--bg-hover-color:\s*var\(--bg-color\)/);
+    expect(ruleBody(rulesCss, outlineOption)).toMatch(/background-color:\s*var\(--app-bg-hover\)/);
+    // after the rule for every variant, so it wins at the same specificity
+    const general = rulesCss.indexOf('.vane-select option:not(:disabled):focus {');
+    expect(general).toBeGreaterThan(-1);
+    expect(rulesCss.indexOf(outlineOption[1])).toBeGreaterThan(general);
+  });
+});
+
+describe('concentric corners in lists', () => {
+  it('takes the inset of the list off the corners of a Select option', () => {
+    expect(ruleBody(rulesCss, ['.vane-select option'])).toContain('border-radius: max(0px, var(--vane-picker-br) - var(--vane-picker-pad) - 1px);');
+    expect(rulesCss).toContain('border-radius: max(0px, var(--vane-picker-br) * var(--squircle-scale) - var(--vane-picker-pad) - 1px);');
+  });
+
+  it('takes the inset of the dropdown off the corners of a Menu item with the dropdown\'s shape', () => {
+    const rounded = '.vane-popup[data-menu-dropdown].rounded-\\(--br\\) > .vane-popup-scroll > .vane-menu-item.rounded-\\(--br\\)';
+    const squircle = '.vane-popup[data-menu-dropdown].vane-squircle > .vane-popup-scroll > .vane-menu-item.vane-squircle';
+    expect(ruleBody(rulesCss, [rounded, squircle])).toMatch(/--br:\s*var\(--vane-menu-item-br\)/);
+    expect(ruleBody(rulesCss, [squircle])).toMatch(/--br-squircle:\s*var\(--vane-menu-item-br-squircle\)/);
+    expect(ruleBody(rulesCss, ['.vane-popup[data-menu-dropdown][data-size]'])).toMatch(/--vane-menu-item-br:\s*max\(0px, var\(--br\) - var\(--vane-menu-pad\) - var\(--vane-menu-bw\)\)/);
+  });
+});
+
+describe('Textarea padding', () => {
+  const units = (selector: string) => declarations(ruleBody(rulesCss, [selector]) ?? '');
+
+  it('has the padding of an Input at every size', () => {
+    for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
+      const input = units(`:is(.vane-input, .vane-input-section)[data-size="${size}"]`);
+      const textarea = units(`.vane-textarea[data-size="${size}"]`);
+      expect([size, textarea.get('py-unit')]).toEqual([size, input.get('py-unit')]);
+      expect([size, textarea.get('aspect-ratio') ?? '2']).toEqual([size, input.get('aspect-ratio') ?? '2']);
+    }
+  });
+});
