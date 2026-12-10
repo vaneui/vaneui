@@ -3222,6 +3222,11 @@ export function TestHarness() {
 
           <Alert data-testid="tier2-alert">assertive alert</Alert>
           <Alert data-testid="tier2-alert-polite" polite success>polite status</Alert>
+          {/* A status Alert with an icon keeps its message in the primary text color */}
+          <Alert data-testid="alert-status-icon" polite success>
+            <svg data-testid="alert-status-icon-svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" /></svg>
+            <Text data-testid="alert-status-icon-text">Saved</Text>
+          </Alert>
           {/* Alert sizes: text, radius, gap, padding and a leading icon all follow the size prop.
               The icon carries width/height attributes, as icon libraries render them. */}
           {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map(size => (

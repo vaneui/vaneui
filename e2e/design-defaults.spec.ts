@@ -5,6 +5,7 @@ import { test, expect, type Page, type Locator } from './base';
 // - A focused text field draws its border in the focus color with a halo, an invalid one in the
 //   danger color, instead of an outline outside the border.
 // - With prefers-contrast: more, secondary and tertiary text reach 7:1 and surface borders 3:1.
+// - An outline status Alert shows its status: in its icon and title, or in the text of a plain message.
 
 /**
  * Leaves only a copy of the control (with its wrapper and marks) on the page, in the middle of the
@@ -173,5 +174,29 @@ test.describe('more contrast', () => {
     const more = await contrastOf(page, 'text-secondary', 'bg-primary');
     expect(more.root).toBeGreaterThan(normal.root);
     expect(more.dark).toBeGreaterThan(normal.dark);
+  });
+});
+
+test.describe('outline Alert status cue', () => {
+  test.beforeEach(async ({ page, testPage }) => {
+    await page.goto(testPage);
+  });
+
+  const color = (locator: Locator) => locator.evaluate(el => getComputedStyle(el).color);
+
+  test('a plain status message takes the status color, and a neutral one stays primary', async ({ page }) => {
+    const neutral = await color(page.getByTestId('tier2-alert'));
+    const status = await color(page.getByTestId('tier2-alert-polite'));
+    const icon = await color(page.getByTestId('alert-status-icon-svg'));
+    expect(status).not.toBe(neutral);
+    expect(status).toBe(icon);
+  });
+
+  test('with an icon, the icon carries the status and the message stays primary', async ({ page }) => {
+    const neutral = await color(page.getByTestId('tier2-alert'));
+    const icon = await color(page.getByTestId('alert-status-icon-svg'));
+    const text = await color(page.getByTestId('alert-status-icon-text'));
+    expect(icon).not.toBe(neutral);
+    expect(text).toBe(neutral);
   });
 });

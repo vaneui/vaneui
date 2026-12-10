@@ -44,7 +44,8 @@ maintainer's call. "Keeping the old look" below lists the settings that bring pa
   `SectionTitle` 20px (was 36) and `Title` 18px (was 24); `lg` and `xl` are the hero sizes
   (`PageTitle` 48 and 60px).
 - **Sizes.** `Badge` is 16 / 20 / 24 / 28 / 32px tall with 12px text at `sm` and `md`. `Kbd` is a
-  flat 20px key with 12px text in the UI font, medium weight and no border, on rem units. `Avatar`
+  flat key in the UI font, medium weight and no border; it still scales with the text around it,
+  at 6/7 of it at `md` (was 3/4), so in 14px text it is a 20px key with 12px text. `Avatar`
   is 20 / 24 / 32 / 40 / 48px (`md` was 40px). `Progress` is 2 / 4 / 6 / 8 / 12px (`md` was 8px).
   `Switch` is 32 x 18px at `md`. `Checkbox` and `Radio` are 16px at `sm`. `Table` rows are 36px at
   `sm` under a 40px header row, with 12px sides. A `md` `Card` has a 16px gap (was 12px). A `Field`
@@ -60,7 +61,8 @@ maintainer's call. "Keeping the old look" below lists the settings that bring pa
   `warning`, `info`) is a tint and its text with no ring, the light tint one step stronger. An
   outline `Alert` is a neutral bordered strip on the raised surface: a status Alert colors its
   leading icon and its title (the first `Text` of the message block), and the `Text` after the
-  title is secondary. `Kbd` and `Avatar` are flat gray. A `Link` underline is 1px, 0.2em below the
+  title is secondary; a status Alert with no icon and no message block colors its text instead.
+  `Kbd` and `Avatar` are flat gray. A `Link` underline is 1px, 0.2em below the
   text and at 45% until hover.
 - **Fields.** A focused `Input`, `Select` or `Textarea` draws its border in the focus color with a
   3px halo, instead of an outline 2px outside its border (an invalid one keeps the danger color).

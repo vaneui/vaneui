@@ -201,7 +201,7 @@ Loading placeholders: `skeleton` on any component sets `data-skeleton`, `aria-bu
 | **Accordion** | md, flex, column, primary, outline, squircle, border, overflowHidden (`accordion.main`, a Card split into rows; one item open at a time unless `multiple`). Parts: `accordion.item` (the `<details>`, md), `accordion.summary` (flex, itemsCenter, justifyBetween, gap, padding, fontMedium, cursorPointer, transition, focusVisible), `accordion.content` (flex, column, gap, padding), `accordion.chevron`. The Accordion's size reaches the parts by context |
 | **Icon** | md, inlineFlex, itemsCenter, justifyCenter, outline, squircle, noPadding, noBorder, noInsetRing, noShadow, noShrink, noTransition, wFit |
 | **Checkbox** | md, accent (checked controls take the accent; Radio and Switch too), border, squircle, filled, focusVisible, cursorPointer |
-| **Alert** | md, primary (a neutral strip; a status appearance colors its icon and title), outline, squircle, border, padding, gap, flex, row, itemsStart, wFull |
+| **Alert** | md, primary (a neutral strip; a status appearance colors its icon and title, or the text of a plain message), outline, squircle, border, padding, gap, flex, row, itemsStart, wFull |
 | **Table** | sm, primary, outline, wFull, noBorder, fontSans. Th: fontMedium, borderB |
 | **Kbd** | md, secondary, outline, squircle, fontSans, fontMedium, noBorder (a flat gray key) |
 | **Label** | sm, flex, column, itemsStart, gap, inheritAppearance, fontMedium (use `row` for inline controls like Checkbox) |

@@ -229,10 +229,11 @@
         --bg-color: var(--color-bg-tertiary);
     }
 
-    /* Kbd: a flat key in the UI font, 20px tall with 12px text at md, on rem units so a key reads
-       the same in 14px UI text and 16px prose. Its corners are a quarter of its height. A `border`
+    /* Kbd: a flat key in the UI font that scales with the text around it (em units): at md its
+       text is 6/7 of the surrounding size, so in 14px UI text it is a 20px key with 12px text, and
+       in a heading it grows with the heading. Its corners are a quarter of its height. A `border`
        Kbd draws an even 1px edge (the per-side widths are re-declared so they follow --bw). */
-    .vane-kbd { --spacing: 0.25rem; --fs-base: calc(var(--spacing) * 0.5); --lh: calc(16 / 12); --py-unit: 0.5; --aspect-ratio: 2; --br-unit: 0.25; --bw: 1px; --bw-t: var(--bw); --bw-r: var(--bw); --bw-l: var(--bw); --bw-b: var(--bw); }
+    .vane-kbd { --spacing: calc(1em * 2 / 7); --fs-base: calc(var(--spacing) * 0.5); --lh: calc(16 / 12); --py-unit: 0.5; --aspect-ratio: 2; --br-unit: 0.25; --bw: 1px; --bw-t: var(--bw); --bw-r: var(--bw); --bw-l: var(--bw); --bw-b: var(--bw); }
     .vane-kbd[data-size="xs"] { --fs-unit: 5;   --lh: 1.4;          --py-unit: 0.25; }
     .vane-kbd[data-size="sm"] { --fs-unit: 5.5; --lh: calc(16 / 11); --py-unit: 0.25; }
     .vane-kbd[data-size="md"] { --fs-unit: 6;   --lh: calc(16 / 12); --py-unit: 0.5; }
@@ -1838,7 +1839,8 @@
     }
     /* An outline Alert is a plain bordered strip on the raised surface. A status Alert keeps that strip
        and colors its leading icon and its title (the first Text of the message block); the Text after
-       the title is secondary text. */
+       the title is secondary text. A status Alert with neither (a plain message) colors its text, so
+       the status still shows. */
     .vane-alert[data-variant="outline"] {
         --text-color: var(--color-text-primary);
         --bg-color: var(--color-bg-raised, var(--color-bg-primary));
@@ -1846,6 +1848,7 @@
         --ring-color: var(--color-border-primary);
     }
     .vane-alert[data-variant="outline"] > svg { color: var(--app-text); }
+    .vane-alert[data-variant="outline"]:not(:has(> svg, > .vane-icon, > .vane-col, > .vane-stack)) { --text-color: var(--app-text); }
     .vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text:first-child { --text-color: var(--app-text); }
     .vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text + .vane-text { --text-color: var(--color-text-secondary); }
     /* Kbd and Avatar: a flat gray key and a gray circle, with the key's text secondary. */

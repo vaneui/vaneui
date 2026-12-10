@@ -184,3 +184,17 @@ describe('Switch track and knob tokens', () => {
     expect(ruleBody(rulesCss, ['.vane-switch[data-variant="filled"]:not(:checked)'])).toMatch(/--border-color: transparent;\s*--ring-color: transparent;/);
   });
 });
+
+describe('outline Alert status cue', () => {
+  const plain = ['.vane-alert[data-variant="outline"]:not(:has(> svg, > .vane-icon, > .vane-col, > .vane-stack))'];
+
+  it('colors the text of a plain message, so a status Alert without an icon or a title still shows its status', () => {
+    expect(ruleBody(rulesCss, plain)).toMatch(/--text-color:\s*var\(--app-text\)/);
+  });
+
+  it('keeps the strip neutral and colors the icon and the title when the Alert has them', () => {
+    expect(ruleBody(rulesCss, ['.vane-alert[data-variant="outline"]'])).toMatch(/--text-color:\s*var\(--color-text-primary\)/);
+    expect(ruleBody(rulesCss, ['.vane-alert[data-variant="outline"] > svg'])).toMatch(/color:\s*var\(--app-text\)/);
+    expect(ruleBody(rulesCss, ['.vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text:first-child'])).toMatch(/--text-color:\s*var\(--app-text\)/);
+  });
+});
