@@ -154,3 +154,51 @@ test.describe('Menu padding scales with size', () => {
     }
   });
 });
+
+
+test.describe('zzprobe', () => {
+  test.use({ sections: ['menu-section', 'card-gap-padding'] });
+  test('probe menu dropdown border', async ({ page, testPage }) => {
+  await page.goto(testPage);
+  await page.waitForSelector('[data-testid="menu-frame-md"]');
+  const out = await page.evaluate(() => {
+    const f = document.querySelector('[data-testid="menu-frame-md"]') as HTMLElement;
+    const cs = (el: Element) => { const c = getComputedStyle(el); return { bs: c.borderTopStyle, bw: c.borderTopWidth, tw: c.getPropertyValue('--tw-border-style'), bwv: c.getPropertyValue('--bw'), anim: c.animationName }; };
+    const res: Record<string, unknown> = {};
+    res.ua = navigator.userAgent;
+    res.frame = cs(f);
+    res.popover = f.getAttribute('popover');
+    res.open = (() => { try { return f.matches(':popover-open'); } catch (e) { return String(e); } })();
+    res.cls = f.className;
+    const card = document.querySelector('.vane-card');
+    res.card = card ? cs(card) : null;
+    const clone = document.createElement('div');
+    clone.className = f.className;
+    clone.setAttribute('data-size', 'md');
+    document.body.appendChild(clone);
+    res.cloneNoPopover = cs(clone);
+    const c2 = document.createElement('div');
+    c2.className = f.className;
+    c2.setAttribute('data-size', 'md');
+    c2.setAttribute('popover', 'manual');
+    c2.setAttribute('data-vane-top-layer', '');
+    document.body.appendChild(c2);
+    res.clonePopoverClosed = cs(c2);
+    try { c2.showPopover(); res.clonePopoverOpen = cs(c2); } catch (e) { res.clonePopoverOpen = String(e); }
+    const c3 = document.createElement('div');
+    c3.className = 'border-[length:var(--bw)]';
+    c3.setAttribute('popover', 'manual');
+    document.body.appendChild(c3);
+    try { c3.showPopover(); res.plainPopoverOpen = cs(c3); } catch (e) { res.plainPopoverOpen = String(e); }
+    const rules: string[] = [];
+    for (const sheet of Array.from(document.styleSheets)) {
+      let list: CSSRuleList | undefined; try { list = sheet.cssRules; } catch { continue; }
+      const walk = (l: CSSRuleList) => { for (const r of Array.from(l)) { if ((r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules); const st = (r as CSSStyleRule).style; if (st && /border-style|border:|--tw-border-style/.test(st.cssText) && (r as CSSStyleRule).selectorText && f.matches((r as CSSStyleRule).selectorText.replace(/::?(before|after|backdrop|file-selector-button|placeholder|marker|selection|picker\(select\)|picker-icon|checkmark|details-content|-webkit-[a-z-]+)/g, '') || '*')) rules.push(((r as CSSStyleRule).selectorText + ' {' + st.cssText + '}').slice(0, 200)); } };
+      walk(list);
+    }
+    res.matchingBorderRules = rules;
+    return res;
+  });
+  expect(JSON.stringify(out, null, 1)).toBe('');
+});
+});

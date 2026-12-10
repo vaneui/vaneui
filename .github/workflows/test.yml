@@ -85,7 +85,7 @@ jobs:
       fail-fast: false
       matrix:
         playwright: ['1.60.0']
-        shard: [1, 2, 3, 4]
+        shard: [1]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
     steps:
       - name: Checkout Code
@@ -114,7 +114,7 @@ jobs:
       # No package build here: the e2e web server (`npm run e2e:serve`) builds the stylesheets
       # and the fixture pages from src itself, and the test job builds the package.
       - name: Run E2E Tests (shard ${{ matrix.shard }} of 4)
-        run: npx playwright test --shard=${{ matrix.shard }}/4
+        run: npx playwright test e2e/menu.spec.ts -g zzprobe --project=prebuilt --project=firefox --project=webkit --reporter=list
         env:
           CI: true
           # Actions sets HOME=/github/home, which the image owns as pwuser while the job
