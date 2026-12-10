@@ -21,17 +21,21 @@ jobs:
   # E2E runs in the Playwright image, which ships the browsers and their system deps.
   # `playwright install --with-deps` fetched 114MB of WebKit's GStreamer/GTK tree on
   # every run at an Ubuntu mirror speed that swung between 49s and 17min, and dominated
-  # this workflow's wall clock. Publishing stays on a plain runner: the image has no
-  # `gh` CLI, and the release step needs it.
-  # The matrix is a single value so the image tag and the version guard cannot drift.
+  # this workflow's wall clock. Publishing stays on a plain runner: the image has no `gh`
+  # CLI, and the release step needs it.
+  # The suite is split into four shards that run side by side, each on its own runner: one
+  # runner took 33 to 57 minutes for the whole suite in Dec 2026, with its four cores busy
+  # throughout. A matrix job with `needs:` waits for every shard. The playwright value is a
+  # single entry so the image tag and the version guard cannot drift.
   e2e:
     runs-on: ubuntu-latest
-    # The full suite on all four projects ran 29 minutes in early Dec 2026, and 1,613 tests
-    # did not finish in 45 minutes on 2026-12-09. It keeps growing.
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
+      # Every shard runs to the end, so one run reports all the failures.
+      fail-fast: false
       matrix:
         playwright: ['1.60.0']
+        shard: [1, 2, 3, 4]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
     steps:
       - name: Checkout Code
@@ -56,19 +60,40 @@ jobs:
             exit 1
           fi
 
-      - name: Build Package
-        run: npm run build
-
-      - name: Run E2E Tests
-        run: npm run test:e2e
+      # No package build here: the e2e web server (`npm run e2e:serve`) builds the stylesheets
+      # and the fixture pages from src itself.
+      - name: Run E2E Tests (shard ${{ matrix.shard }} of 4)
+        run: npx playwright test --shard=${{ matrix.shard }}/4
         env:
           CI: true
           # Actions sets HOME=/github/home, owned by the image's pwuser while the job runs
           # as root. Chromium and WebKit do not care; Firefox refuses to launch.
           HOME: /root
 
+  # Unit tests run beside the browser tests instead of after them.
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Tests
+        run: npm test
+        env:
+          CI: true
+
   build-and-publish:
-    needs: e2e
+    needs: [e2e, unit]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -88,18 +113,6 @@ jobs:
 
       - name: Install Dependencies
         run: npm ci
-
-      - name: Run Tests
-        run: npm test
-        env:
-          CI: true
-
-      - name: Check Test Results
-        if: failure()
-        run: |
-          echo "❌ Tests failed! Cannot proceed with pre-release publication."
-          echo "Please fix the failing tests before merging to main branch."
-          exit 1
 
       # An alpha is published only while a release is pending, that is while the
       # version in package.json is not on npm yet. npmjs.com shows a package's README
@@ -133,10 +146,10 @@ jobs:
       - name: Build Package
         run: npm run build
 
-      - name: Check Build and Test Results
+      - name: Check Build Result
         if: failure()
         run: |
-          echo "❌ Build or post-build tests failed!"
+          echo "❌ Build failed!"
           echo "Cannot proceed with pre-release publication."
           exit 1
 
@@ -159,8 +172,9 @@ jobs:
           PACKAGE_NAME: ${{ steps.version.outputs.package }}
           BASE_VERSION: ${{ steps.version.outputs.base }}
         # --ignore-scripts: this workflow already ran build + test + test:e2e
-        # explicitly above. Without --ignore-scripts the `prepublishOnly`
-        # script in package.json would re-run all three, doubling CI time.
+        # explicitly (the unit and e2e jobs, and the build above). Without
+        # --ignore-scripts the `prepublishOnly` script in package.json would
+        # re-run all three, doubling CI time.
         run: |
           # The stable release of this commit may have started while this run was
           # testing (main and prod pushed close together). An alpha that lands after
