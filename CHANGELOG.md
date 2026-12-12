@@ -10,6 +10,12 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Changed
+
+- The package's `author` field names VaneUI with the contact address
+  [hello@vaneui.com](mailto:hello@vaneui.com) and https://vaneui.com, so npm and package tools show
+  where to write, and the README lists it under Links. The `author` field was empty before.
+
 ## 1.10.2
 
 `2026-12-12`
