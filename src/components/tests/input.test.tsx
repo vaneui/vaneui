@@ -73,6 +73,25 @@ describe('Input Component Tests', () => {
       expect(input).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-offset-2');
       expect(input).toHaveClass('focus-visible:outline-(--focus-color)');
     });
+
+    it('carries the field focus marker by default, and noFocusVisible drops it with the outline', () => {
+      const {container} = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Input />
+        </ThemeProvider>
+      );
+      const {container: off} = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Input noFocusVisible />
+        </ThemeProvider>
+      );
+
+      // the unlayered FIELD FOCUS rule (focus border and halo) applies only to .vane-field-focus
+      expect(container.querySelector('input')).toHaveClass('vane-field-focus');
+      const el = off.querySelector('input');
+      expect(el).not.toHaveClass('vane-field-focus');
+      expect(el).not.toHaveClass('focus-visible:outline-2');
+    });
   });
 
   describe('Input Appearances', () => {

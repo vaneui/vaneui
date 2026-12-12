@@ -2081,12 +2081,14 @@
 
 /* FIELD FOCUS — unlayered, like the rule above. A focused text field draws its border in the focus
    color with a 3px halo, instead of an outline 2px outside its border (a double frame on every
-   click). An invalid field keeps the danger color. */
-:is(.vane-input, .vane-select, .vane-textarea):focus-visible {
+   click). An invalid field keeps the danger color. Only a field with `focusVisible` (the default)
+   carries the vane-field-focus marker, so `noFocusVisible` turns the ring off: no layered class
+   could beat this rule. */
+:is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
     outline: none;
     box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);
 }
-:is(.vane-input, .vane-select, .vane-textarea):is([data-status="error"], :user-invalid):focus-visible {
+:is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:is([data-status="error"], :user-invalid):focus-visible {
     box-shadow: inset 0 0 0 1px var(--vane-danger-ink), 0 0 0 3px color-mix(in oklab, var(--vane-danger-ink) 50%, transparent);
 }
 

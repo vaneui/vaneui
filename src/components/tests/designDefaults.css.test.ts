@@ -150,22 +150,31 @@ describe('24px targets on Checkbox, Radio and Switch', () => {
 
 describe('text field focus', () => {
   const componentsEnd = rulesCss.indexOf('\n}\n', rulesCss.indexOf('@layer components {'));
-  const focusAt = rulesCss.indexOf(':is(.vane-input, .vane-select, .vane-textarea):focus-visible {');
+  const field = ':is(.vane-input, .vane-select, .vane-textarea).vane-field-focus';
+  const focusAt = rulesCss.indexOf(`${field}:focus-visible {`);
 
   it('is unlayered, so it beats the focus-visible outline utility', () => {
     expect(focusAt).toBeGreaterThan(componentsEnd);
   });
 
   it('draws the border in the focus color with a halo instead of an outline outside the border', () => {
-    const body = ruleBody(rulesCss.slice(componentsEnd), [':is(.vane-input, .vane-select, .vane-textarea):focus-visible'])!;
+    const body = ruleBody(rulesCss.slice(componentsEnd), [`${field}:focus-visible`])!;
     expect(body).toContain('outline: none;');
     expect(body).toContain('box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);');
   });
 
   it('keeps the danger color on an invalid field, through the prop or :user-invalid', () => {
-    const body = ruleBody(rulesCss.slice(componentsEnd), [':is(.vane-input, .vane-select, .vane-textarea):is([data-status="error"], :user-invalid):focus-visible'])!;
+    const body = ruleBody(rulesCss.slice(componentsEnd), [`${field}:is([data-status="error"], :user-invalid):focus-visible`])!;
     expect(body).toContain('var(--vane-danger-ink)');
     expect(body).not.toContain('--focus-color');
+  });
+
+  it('applies only to a field that carries the focusVisible marker, so noFocusVisible turns it off', () => {
+    const fieldFocusRules = [...rulesCss.slice(componentsEnd).matchAll(/^([^\s{}][^{}]*):focus-visible\s*\{/gm)]
+      .map(m => m[1])
+      .filter(selector => /vane-(input|select|textarea)\b/.test(selector) && !selector.includes('vane-segmented'));
+    expect(fieldFocusRules.length).toBeGreaterThan(0);
+    for (const selector of fieldFocusRules) expect(selector).toContain('.vane-field-focus');
   });
 
   it('leaves buttons and toggles on the outline ring', () => {

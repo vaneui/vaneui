@@ -10,6 +10,14 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Fixed
+
+- `Input`, `Select` and `Textarea`: since 1.10.0 `noFocusVisible` did not turn off a field's focus
+  look. The focus border and 3px halo came from a stylesheet rule that no prop reached, so a field
+  that should blend into its container (a search bar in a dialog, a borderless message box) still
+  showed a ring when focused. `noFocusVisible` now drops both. A field with `focusVisible` (the
+  default) carries the `vane-field-focus` class, which the rule reads.
+
 ## 1.10.1
 
 `2026-12-10`

@@ -352,8 +352,8 @@ Side toggles **compose**: `borderT borderL` applies both sides; `noBorder` reset
 | `noShadow` | (removes shadow) |
 | `insetRing` | `ring-[length:var(--rw)] ring-inset` |
 | `noInsetRing` | (removes ring) |
-| `focusVisible` | `focus-visible:outline-2 focus-visible:outline-offset-2` |
-| `noFocusVisible` | (removes focus outline) |
+| `focusVisible` | `focus-visible:outline-2 focus-visible:outline-offset-2` (Input, Select and Textarea add `vane-field-focus`) |
+| `noFocusVisible` | (removes focus outline; on Input, Select and Textarea also the `vane-field-focus` border and halo) |
 
 ## Responsive Breakpoints (Desktop-First)
 

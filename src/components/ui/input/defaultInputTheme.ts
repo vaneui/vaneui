@@ -1,7 +1,7 @@
 import { ComponentTheme, interactiveClassMappers, bgHoverAppearance } from "../theme/common";
 import type { InputProps } from "./InputProps";
 import { StatusClassMapper, DisabledVisualClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
-import { AutosizeClassMapper, AutosizeWidthClassMapper } from "../theme/layout";
+import { AutosizeClassMapper, AutosizeWidthClassMapper, FieldFocusVisibleClassMapper } from "../theme/layout";
 import { INPUT_CATEGORIES } from "./InputCategories";
 import type { InputTheme } from "./InputTheme";
 import { inputDefaults } from "./inputDefaults";
@@ -22,6 +22,7 @@ export const defaultInputTheme = new ComponentTheme<InputProps, InputTheme>(
     layout: {
       ...interactiveClassMappers.layout,
       width: new AutosizeWidthClassMapper(),
+      focusVisible: new FieldFocusVisibleClassMapper(),
       autosize: new AutosizeClassMapper(),
     },
   },

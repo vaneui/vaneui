@@ -54,6 +54,17 @@ describe('Textarea Component Tests', () => {
       expect(el).toHaveClass('focus-visible:outline-(--focus-color)');
     });
 
+    it('carries the field focus marker by default, and noFocusVisible drops it with the outline', () => {
+      const {container} = renderTextarea(<Textarea />);
+      const {container: off} = renderTextarea(<Textarea noFocusVisible />);
+
+      // the unlayered FIELD FOCUS rule (focus border and halo) applies only to .vane-field-focus
+      expect(container.querySelector('textarea')).toHaveClass('vane-field-focus');
+      const el = off.querySelector('textarea');
+      expect(el).not.toHaveClass('vane-field-focus');
+      expect(el).not.toHaveClass('focus-visible:outline-2');
+    });
+
     it('should emit the default data attributes', () => {
       const {container} = renderTextarea(<Textarea />);
 

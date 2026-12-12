@@ -12,7 +12,7 @@ test.use({
 // - Checkbox, Radio and Switch take the pointer in a 24px area around a smaller box (up and down it
 //   stops at the line the control sits on, so it adds nothing to a scroll box).
 // - A focused text field draws its border in the focus color with a halo, an invalid one in the
-//   danger color, instead of an outline outside the border.
+//   danger color, instead of an outline outside the border; `noFocusVisible` turns both off.
 // - With prefers-contrast: more, secondary and tertiary text reach 7:1 and surface borders 3:1.
 // - An outline status Alert shows its status: in its icon and title, or in the text of a plain message.
 
@@ -147,6 +147,13 @@ test.describe('text field focus', () => {
     expect(focus.shadow).toContain('inset');
     expect(focus.shadow).toMatch(/0px 0px 0px 3px/);
     expect(focus.ring).toBe(focus.token);
+  });
+
+  test('noFocusVisible turns the focus border and halo off', async ({ page }) => {
+    const focus = await focusShadow(page.getByTestId('input-no-focus-visible'), '--focus-color');
+    expect(focus.matches).toBe(true);
+    expect(focus.shadow).not.toMatch(/0px 0px 0px 3px/);
+    expect(focus.ring).not.toBe(focus.token);
   });
 
   test('a focused invalid Input keeps the danger color', async ({ page }) => {

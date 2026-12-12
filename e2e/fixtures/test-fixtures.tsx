@@ -1767,6 +1767,7 @@ function QuickAdditionsFixtures() {
         <Select aria-label="select start" startSection={<StarIcon />} data-testid="select-start">
           <option>Europe</option>
         </Select>
+        <Input aria-label="no focus ring" noFocusVisible data-testid="input-no-focus-visible" />
       </Col>
 
       <Col itemsStart style={{ width: 320 }}>

@@ -20,3 +20,12 @@ export class FocusVisibleClassMapper extends BaseClassMapper implements Record<M
       : [];
   }
 }
+/**
+ * A text field's focus (Input, Select, Textarea): adds the marker class `vane-field-focus`, which the
+ * FIELD FOCUS rule in rules.css reads to draw the border in the focus color with a halo. The rule is
+ * unlayered so it beats the outline utilities, so it must key on this class: without `focusVisible`
+ * the field has neither the ring nor the outline.
+ */
+export class FieldFocusVisibleClassMapper extends FocusVisibleClassMapper {
+  base: string = "vane-field-focus";
+}

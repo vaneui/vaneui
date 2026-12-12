@@ -1,7 +1,7 @@
 import { ComponentTheme, interactiveClassMappers, bgHoverAppearance } from "../theme/common";
 import type { SelectProps } from "./SelectProps";
 import { StatusClassMapper, DisabledVisualClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
-import { AutosizeClassMapper, AutosizeWidthClassMapper } from "../theme/layout";
+import { AutosizeClassMapper, AutosizeWidthClassMapper, FieldFocusVisibleClassMapper } from "../theme/layout";
 import { INPUT_CATEGORIES } from "../input/InputCategories";
 import type { InputTheme } from "../input/InputTheme";
 import { selectDefaults } from "./selectDefaults";
@@ -23,6 +23,7 @@ export const defaultSelectTheme = new ComponentTheme<SelectProps, InputTheme>(
     layout: {
       ...interactiveClassMappers.layout,
       width: new AutosizeWidthClassMapper(),
+      focusVisible: new FieldFocusVisibleClassMapper(),
       autosize: new AutosizeClassMapper(),
     },
   },

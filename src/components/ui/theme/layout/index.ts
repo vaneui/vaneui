@@ -3,7 +3,7 @@ export { BorderClassMapper } from './borderClassMapper';
 export { CursorClassMapper } from './cursorClassMapper';
 export { DirectionClassMapper } from './directionClassMapper';
 export { DisplayClassMapper } from './displayClassMapper';
-export { FocusVisibleClassMapper } from './focusVisibleClassMapper';
+export { FocusVisibleClassMapper, FieldFocusVisibleClassMapper } from './focusVisibleClassMapper';
 export { HeightClassMapper } from './heightClassMapper';
 export { HideClassMapper } from './hideClassMapper';
 export { ItemsClassMapper } from './itemsClassMapper';
