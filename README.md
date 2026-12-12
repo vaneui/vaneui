@@ -194,6 +194,7 @@ Config file locations and more clients are in [Use VaneUI with AI coding assista
 - [Changelog](https://vaneui.com/docs/reference/changelog)
 - [npm](https://www.npmjs.com/package/@vaneui/ui)
 - [MCP server](https://github.com/vaneui/mcp)
+- Contact: [hello@vaneui.com](mailto:hello@vaneui.com)
 
 ## Contributing
 
