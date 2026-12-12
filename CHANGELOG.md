@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.10.2
+
+`2026-12-12`
+
 ### Fixed
 
 - `Input`, `Select` and `Textarea`: since 1.10.0 `noFocusVisible` did not turn off a field's focus
