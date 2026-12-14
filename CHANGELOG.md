@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.11.1
+
+`2026-12-14`
+
 ### Fixed
 
 - `skeleton`: an `<svg>` inside a placeholder took its corners as a share of each side, 21.74% of
