@@ -10,6 +10,14 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Fixed
+
+- `skeleton`: an `<svg>` inside a placeholder took its corners as a share of each side, 21.74% of
+  its width and of its height. On a square icon that is the corner of an `Icon`, but a wide drawing
+  (a banner or a chart across a Card) got a long ellipse at each corner: on a 384x88 banner, 83px
+  wide and 19px tall. The radius now stops at the corner of the largest Icon (about 7px), so icons
+  keep their corners and a wide drawing gets round ones.
+
 ## 1.11.0
 
 `2026-12-14`

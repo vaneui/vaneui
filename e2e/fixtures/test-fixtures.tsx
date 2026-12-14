@@ -1108,6 +1108,13 @@ function SkeletonFixtures() {
           <Tbody><Tr><Td data-testid="skeleton-empty-cell" /><Td data-testid="skeleton-full-cell">Ada</Td></Tr></Tbody>
         </Table>
       </Card>
+      <Card skeleton className="w-96">
+        {/* a wide drawing, such as a banner or a chart */}
+        <svg data-testid="skeleton-cover" viewBox="0 0 320 88" preserveAspectRatio="none" aria-hidden="true"
+             style={{ display: 'block', width: '100%', height: 88 }}>
+          <rect width="320" height="88" />
+        </svg>
+      </Card>
       <Text data-testid="skeleton-empty-outside" />
       <Breadcrumb skeleton data-testid="skeleton-breadcrumb">
         <BreadcrumbItem href="#home">Home</BreadcrumbItem>

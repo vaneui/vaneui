@@ -160,6 +160,28 @@ test.describe('skeleton on a container', () => {
     expect(await getBg(active)).not.toBe(fill);
     expect(await getBg(active.locator('svg'))).toBe(fill);
   });
+
+  test('rounds a wide drawing with round corners, not a long ellipse', async ({ page }) => {
+    // A radius in percent of each side made a 384x88 banner's corners 83px wide and 19px tall.
+    const cover = page.getByTestId('skeleton-cover');
+    const rect = await box(cover);
+    const shot = (await cover.screenshot()).toString('base64');
+    const [corner, inside, center] = await page.evaluate(async ({ b64, width, points }) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      const scale = img.width / width;
+      return points.map(([x, y]) =>
+        Array.from(ctx.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1).data).join(','));
+    }, { b64: shot, width: rect.width, points: [[0, 0], [20, 3], [rect.width / 2, rect.height / 2]] });
+    expect(inside).toBe(center);
+    expect(corner).not.toBe(center);
+  });
 });
 
 test.describe('skeleton on single components', () => {

@@ -2280,9 +2280,12 @@
     object-position: 1000vmax 0;
 }
 
-/* A bare icon is a shape too, with the corners of an Icon. */
+/* A bare icon is a shape too, with the corners of an Icon. A percentage radius is a share of each
+   side, so on a wide drawing (a banner, a chart) it turns into a long ellipse: the radius stops at
+   the corner of the largest Icon (32px), which keeps an icon's corners and gives a wide drawing
+   round ones. */
 svg:is([data-skeleton] *) {
-    border-radius: calc(21.74% * var(--br-scale));
+    border-radius: min(calc(21.74% * var(--br-scale)), calc(0.4348rem * var(--br-scale)));
 }
 
 /* Parts that only decorate a control are hidden with it: the check, dot and thumb of a toggle,
