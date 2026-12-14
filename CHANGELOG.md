@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.11.0
+
+`2026-12-14`
+
 ### Fixed
 
 - `Input` with `startSection` or `endSection`, and `Select`: `flex1`, `flexAuto` and `flexNone` went
