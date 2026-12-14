@@ -15,6 +15,8 @@ import { WhitespaceClassMapper } from "../layout/whitespaceClassMapper";
 import { AspectClassMapper } from "../layout/aspectClassMapper";
 import { ScrollFadeClassMapper, ScrollShadowClassMapper } from "../layout/scrollClassMappers";
 import { MinWClassMapper } from "../layout/minWClassMapper";
+import { MinHClassMapper } from "../layout/minHClassMapper";
+import { CursorClassMapper } from "../layout/cursorClassMapper";
 import { FontVariantNumericClassMapper } from "../typography/fontVariantNumericClassMapper";
 import { StrongBorderClassMapper } from "../appearance/strongBorderClassMapper";
 import { bgAppearance, textAppearance, borderAppearance, ringAppearance, shadowAppearance } from "./appearanceClassMappers";
@@ -50,6 +52,8 @@ export const layoutClassMappers = {
     scrollShadow: new ScrollShadowClassMapper(),
     scrollFade: new ScrollFadeClassMapper(),
     minW: new MinWClassMapper(),
+    minH: new MinHClassMapper(),
+    cursor: new CursorClassMapper(),
     fontVariantNumeric: new FontVariantNumericClassMapper(),
   },
 };

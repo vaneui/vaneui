@@ -8,6 +8,9 @@ import { CursorClassMapper } from "../layout/cursorClassMapper";
 import { WhitespaceClassMapper } from "../layout/whitespaceClassMapper";
 import { WordBreakClassMapper } from "../layout/wordBreakClassMapper";
 import { SrOnlyClassMapper } from "../layout/srOnlyClassMapper";
+import { FlexClassMapper } from "../layout/flexClassMapper";
+import { ShrinkClassMapper } from "../layout/shrinkClassMapper";
+import { TextWrapClassMapper } from "../typography/textWrapClassMapper";
 import { textAppearance } from "./appearanceClassMappers";
 
 // Typography components are background-less by design; no bgAppearance, no `transparent` category.
@@ -28,12 +31,17 @@ export const typographyClassMappers: TextTheme = {
   appearance: {
     text: textAppearance,
   },
-  typography: defaultTypographyClassMappers,
+  typography: {
+    ...defaultTypographyClassMappers,
+    textWrap: new TextWrapClassMapper(),
+  },
   layout: {
     ...defaultSizedLayoutClassMappers,
     cursor: new CursorClassMapper(),
     whitespace: new WhitespaceClassMapper(),
     wordBreak: new WordBreakClassMapper(),
     srOnly: new SrOnlyClassMapper(),
+    flex: new FlexClassMapper(),
+    shrink: new ShrinkClassMapper(),
   },
 };

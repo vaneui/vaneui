@@ -44,7 +44,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       invalid,
       indeterminate,
       checked, defaultChecked, disabled, name, value, onChange, onBlur, onFocus, onClick, required, readOnly,
-      id, className, tabIndex, 'aria-label': ariaLabel,
+      id, className, srOnly, tabIndex, 'aria-label': ariaLabel,
       ...remainingProps
     } = props;
 
@@ -85,8 +85,11 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       ...themeProps
     };
 
+    // srOnly hides the whole control (the wrapper); the input stays in the tab order
+    const wrapperProps = { ...themeProps, srOnly };
+
     return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...themeProps}>
+      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps}>
         <ThemedComponent theme={checkboxInputTheme} ref={mergedInputRef} {...inputProps} />
         {/* decorative overlays — the real state lives on the <input>; hide them from AT */}
         <ThemedComponent theme={checkTheme} aria-hidden="true">

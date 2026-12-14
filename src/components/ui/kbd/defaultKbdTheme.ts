@@ -1,7 +1,7 @@
 import { ComponentTheme, interactiveClassMappers } from "../theme/common";
 import type { KbdProps } from "./KbdProps";
 import type { KbdTheme } from "./KbdTheme";
-import { CODE_CATEGORIES } from "../props/categoryBuilders";
+import { KBD_CATEGORIES } from "../props/categoryBuilders";
 import { PerSideBorderClassMapper } from "../theme/layout/perSideBorderClassMapper";
 import { kbdDefaults } from "./kbdDefaults";
 
@@ -19,7 +19,7 @@ export const defaultKbdTheme = new ComponentTheme<KbdProps, KbdTheme>(
   "vane-kbd",
   kbdClassMappers,
   kbdDefaults,
-  CODE_CATEGORIES,
+  KBD_CATEGORIES,
   undefined,
   'ui'
 );

@@ -467,6 +467,9 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       },
       "hScreen": {
         "description": "Set height to 100vh (viewport height), removes max-height constraint"
+      },
+      "hDvh": {
+        "description": "Set height to 100dvh, the visible viewport height that follows a phone's browser bars, removes max-height constraint"
       }
     }
   },
@@ -716,6 +719,15 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "props": {
       "clampHeight": {
         "description": "Cap the whole box, padding included, at a size-dependent height (uses --max-height CSS variable). A Popup's content scrolls past that height even without it; a Menu, which otherwise grows to the room beside its trigger, is capped only with it"
+      }
+    }
+  },
+  "minH": {
+    "name": "Min H",
+    "description": "Minimum height of a box.",
+    "props": {
+      "minHDvh": {
+        "description": "Make the box at least as tall as the visible viewport (min-height: 100dvh), for a page or a full-screen panel that grows with its content"
       }
     }
   },
@@ -1205,6 +1217,18 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       },
       "normalCase": {
         "description": "Normal text case (no transformation)"
+      }
+    }
+  },
+  "textWrap": {
+    "name": "Text Wrap",
+    "description": "Line breaking of text (text-wrap).",
+    "props": {
+      "textBalance": {
+        "description": "Even out the line lengths of a heading or a short paragraph (text-wrap: balance)"
+      },
+      "textPretty": {
+        "description": "Avoid a lone word on the last line of a paragraph (text-wrap: pretty)"
       }
     }
   },

@@ -109,6 +109,8 @@ const interfaceToCategoryMap: Record<string, ComponentKeyCategory> = {
   'VerticalAlignProps': 'verticalAlign',
   'FontVariantNumericProps': 'fontVariantNumeric',
   'MinWProps': 'minW',
+  'MinHProps': 'minH',
+  'TextWrapProps': 'textWrap',
 };
 
 // Convert category key to display name

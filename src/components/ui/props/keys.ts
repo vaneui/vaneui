@@ -58,6 +58,8 @@ import {
   VERTICAL_ALIGN,
   FONT_VARIANT_NUMERIC,
   MIN_W,
+  MIN_H,
+  TEXT_WRAP,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -117,6 +119,8 @@ export {
   VERTICAL_ALIGN,
   FONT_VARIANT_NUMERIC,
   MIN_W,
+  MIN_H,
+  TEXT_WRAP,
 };
 
 // Import component-specific categories from their folders
@@ -125,6 +129,7 @@ import {
   BUTTON_CATEGORIES,
   CHIP_CATEGORIES,
   CODE_CATEGORIES,
+  KBD_CATEGORIES,
   CONTAINER_CATEGORIES,
   GRID_CATEGORIES,
   ICON_CATEGORIES,
@@ -173,7 +178,7 @@ export { BADGE_CATEGORIES };
 export { BUTTON_CATEGORIES };
 export { CARD_CATEGORIES };
 export { CHIP_CATEGORIES };
-export { CODE_CATEGORIES };
+export { CODE_CATEGORIES, KBD_CATEGORIES };
 export { MARK_CATEGORIES };
 export { COL_CATEGORIES };
 export { FIELD_CATEGORIES };
@@ -293,6 +298,8 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...VERTICAL_ALIGN,
   ...FONT_VARIANT_NUMERIC,
   ...MIN_W,
+  ...MIN_H,
+  ...TEXT_WRAP,
 ] as const;
 
 /**
@@ -370,6 +377,8 @@ export const ComponentKeys = {
   size: ['xs', 'sm', 'md', 'lg', 'xl'] as const,
   /** Text alignment: left, center, right, justify (physical), start, end (direction-aware, flip under RTL) */
   textAlign: ['textLeft', 'textCenter', 'textRight', 'textJustify', 'textStart', 'textEnd'] as const,
+  /** Line breaking (text-wrap): textBalance evens out the lines of a heading, textPretty avoids a lone last word */
+  textWrap: ['textBalance', 'textPretty'] as const,
   /** Text decoration: underline, strikethrough (lineThrough), none (noUnderline), overline */
   textDecoration: ['underline', 'lineThrough', 'noUnderline', 'overline'] as const,
   /** Text case transformation: UPPERCASE, lowercase, Capitalize, normalCase */
@@ -404,6 +413,8 @@ export const ComponentKeys = {
   width: ['wFull', 'wFit', 'wAuto', 'wScreen'] as const,
   /** Minimum width of a flex or grid item: minW0 lets it shrink below its content (min-w-0) */
   minW: ['minW0'] as const,
+  /** Minimum height of a box: minHDvh makes it at least as tall as the visible viewport (min-h-dvh) */
+  minH: ['minHDvh'] as const,
   /** Full width below a breakpoint, on top of the base width. Widest-first, like hide. */
   responsiveWidth: ['desktopWFull', 'tabletWFull', 'mobileWFull'] as const,
   /** Truncate control for text overflow */
@@ -413,7 +424,7 @@ export const ComponentKeys = {
   /** Orientation for horizontal/vertical layout */
   orientation: ['horizontal', 'vertical'] as const,
   /** Height control for element sizing */
-  height: ['hFit', 'hFull', 'hAuto', 'hScreen'] as const,
+  height: ['hFit', 'hFull', 'hAuto', 'hScreen', 'hDvh'] as const,
   /** Digit spacing (font-variant-numeric, inherited): tabular (equal-width) or proportional figures */
   fontVariantNumeric: ['tabularNums', 'proportionalNums'] as const,
   /** Vertical alignment of table cell content (vertical-align), set on a Table, section, row or cell */
@@ -609,6 +620,10 @@ export type VerticalAlignKey = typeof ComponentKeys.verticalAlign[number];
 export type FontVariantNumericKey = typeof ComponentKeys.fontVariantNumeric[number];
 /** Minimum width keys: minW0 */
 export type MinWKey = typeof ComponentKeys.minW[number];
+/** Minimum height keys: minHDvh */
+export type MinHKey = typeof ComponentKeys.minH[number];
+/** Text wrap keys: textBalance, textPretty */
+export type TextWrapKey = typeof ComponentKeys.textWrap[number];
 /** Row and Col glide key */
 export type GlideKey = typeof ComponentKeys.glide[number];
 /** Accordion multiple key */
@@ -704,7 +719,7 @@ export const ComponentCategories: Record<ComponentKey, readonly string[]> = {
   checkbox: CHECKBOX_CATEGORIES,
   chip: CHIP_CATEGORIES,
   code: CODE_CATEGORIES,
-  kbd: CODE_CATEGORIES,
+  kbd: KBD_CATEGORIES,
   mark: MARK_CATEGORIES,
   icon: ICON_CATEGORIES,
   col: COL_CATEGORIES,

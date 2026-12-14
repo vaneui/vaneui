@@ -15,7 +15,9 @@ import type {
   WidthProps,
   HeightProps,
   TransparentProps,
-  ResponsiveProps
+  ResponsiveProps,
+  FlexProps,
+  ShrinkProps
 } from "../props";
 
 /** Divider component props */
@@ -35,6 +37,8 @@ export type DividerProps = BaseProps &
   HeightProps &
   TransparentProps &
   ResponsiveProps &
+  FlexProps &
+  ShrinkProps &
   Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;

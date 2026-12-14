@@ -28,6 +28,7 @@ import type { PointerEventsClassMapper } from "../layout/pointerEventsClassMappe
 import type { TextAlignClassMapper } from "../typography/textAlignClassMapper";
 import type { FontVariantNumericClassMapper } from "../typography/fontVariantNumericClassMapper";
 import type { MinWClassMapper } from "../layout/minWClassMapper";
+import type { MinHClassMapper } from "../layout/minHClassMapper";
 import type { FlexDividedClassMapper } from "../layout/dividedClassMapper";
 
 export interface InteractiveSizeClassMapper {
@@ -102,6 +103,8 @@ export interface LayoutLayoutClassMappers extends DefaultSizedLayoutClassMappers
   scrollShadow: ScrollShadowClassMapper;
   scrollFade: ScrollFadeClassMapper;
   minW: MinWClassMapper;
+  minH: MinHClassMapper;
+  cursor: CursorClassMapper;
   fontVariantNumeric: FontVariantNumericClassMapper;
 }
 

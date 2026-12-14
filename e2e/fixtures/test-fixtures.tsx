@@ -2443,6 +2443,36 @@ function ScrollEffectsFixtures() {
 /** Table cell alignment, tabular digits, minW0 and divided Row/Col/Stack. */
 const LONG_LINE = 'An unbroken line of text that is far wider than its box';
 
+/** The props added for the site's blocks: full-viewport height, balanced text, flex items in a
+ *  Row, a truncating Code, a centred Input with sections, a clickable Col and a hidden Radio. */
+function BlockLayoutPropsFixtures() {
+  return (
+    <section data-testid="block-props-section">
+      <Col minHDvh data-testid="bp-min-h-dvh"><Text>Short</Text></Col>
+      <Col hDvh overflowAuto data-testid="bp-h-dvh"><Text>Tall</Text></Col>
+      <Title textBalance style={{ width: 320 }} data-testid="bp-balance">Plan the launch of the reports page with the whole team this week</Title>
+      <Text textPretty data-testid="bp-pretty">A paragraph that keeps its last word company.</Text>
+      <Row style={{ width: 400 }} data-testid="bp-row">
+        <Text noShrink data-testid="bp-text-noshrink">Due 12 Dec</Text>
+        <Divider flex1 data-testid="bp-divider-flex1" />
+        <Text flex1 data-testid="bp-text-flex1">Grows</Text>
+      </Row>
+      <Row style={{ width: 200 }} data-testid="bp-code-row">
+        <Text noShrink>Key</Text>
+        <Code truncate minW0 data-testid="bp-code">fn_key_2f9c7e1a-4b6d-8e3f-a0c5-d7b9e1f3</Code>
+      </Row>
+      <Row itemsStretch style={{ height: 120 }} data-testid="bp-input-row">
+        <Col><Text>Title</Text><Text>Two lines</Text></Col>
+        <Input aria-label="Search" startSection={<StarIcon />} alignSelfCenter style={{ width: 200 }} data-testid="bp-input" />
+      </Row>
+      <Col tag="label" cursorPointer data-testid="bp-col-cursor">
+        <Radio name="bp-accent" value="blue" srOnly data-testid="bp-radio" />
+        <Text tag="span">Blue</Text>
+      </Col>
+    </section>
+  );
+}
+
 function NumbersAndDividersFixtures() {
   return (
     <section data-testid="numbers-dividers-section">
@@ -4091,6 +4121,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
 
         <ScrollEffectsFixtures />
         <NumbersAndDividersFixtures />
+        <BlockLayoutPropsFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />
 

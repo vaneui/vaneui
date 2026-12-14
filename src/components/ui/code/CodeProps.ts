@@ -36,6 +36,8 @@ import type {
   HeightProps,
   DisabledProps,
   InheritSizeProps,
+  TruncateProps,
+  MinWProps,
 } from "../props";
 
 /** Code component props */
@@ -76,6 +78,8 @@ export type CodeProps = BaseProps &
   WidthProps &
   HeightProps &
   DisabledProps &
+  TruncateProps &
+  MinWProps &
   Omit<React.HTMLAttributes<HTMLElement>, 'className' | 'children'> &
   Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {
   /** URL to navigate to (renders component as anchor tag) */

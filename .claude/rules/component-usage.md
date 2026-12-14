@@ -608,6 +608,49 @@ the start of each new line; give a Stack `flexNoWrap` when its items may wrap.
 </Col>
 ```
 
+In a `Row`, `flex1` makes a `Text` or a `Divider` take the free room and `noShrink` keeps a label
+at its own width. A `Code` with `truncate minW0` ends a long key in an ellipsis:
+
+```tsx
+<Row>
+  <Text sm secondary noShrink>12 Dec</Text>
+  <Divider flex1 />
+</Row>
+<Row>
+  <Text noShrink>Key</Text>
+  <Code truncate minW0>{apiKey}</Code>
+</Row>
+```
+
+### Full-height pages and balanced headings
+
+`minHDvh` makes a `Section`, `Container`, `Row`, `Col`, `Stack`, `Card` or Grid at least as tall
+as the visible viewport and lets it grow with its content: a sign-in or error page that centres
+its card. `hDvh` makes it exactly that tall, for an app shell whose panes scroll on their own. Both
+follow a phone's browser bars (`100dvh`), where `hScreen` (`100vh`) runs under them.
+
+`textBalance` on a `Text`, `Title`, `SectionTitle`, `PageTitle`, `Link`, `Blockquote` or `ListItem`
+gives a heading or a short centred line lines of even length; `textPretty` keeps a single word off
+the last line of a paragraph.
+
+```tsx
+<Section minHDvh itemsCenter justifyCenter>
+  <Card>
+    <Title textBalance textCenter>Check your email to finish signing in</Title>
+    <Text textPretty textCenter>We sent a link to the address you gave. It works for one hour.</Text>
+  </Card>
+</Section>
+```
+
+`srOnly` on a `Checkbox`, `Radio` or `Switch` hides the whole control and keeps its input in the
+tab order, for a choice drawn by something else, such as a colour swatch: put the control in the
+label that draws it (`<Col tag="label" cursorPointer>`), and give the label an outline on
+`:has(:checked)` and `:has(:focus-visible)` so the choice and the focus still show.
+
+`alignSelfCenter` (and the other `alignSelf*` props) on an `Input`, `Select` or `Textarea` places
+the field in a `Row` that stretches its items; on an Input with a section and on a Select it goes
+to the wrapper around the field.
+
 ### Scroll effects
 
 These props run CSS scroll-driven animations (Chrome 115, Safari 26, Firefox 159), with no
@@ -1186,7 +1229,7 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 ```tsx
 <Card className="w-full">Full-width card</Card>
 <Input className="w-64" placeholder="Fixed width" />
-<Container className="min-h-screen">Full-height container</Container>
+<Container className="max-w-3xl">Narrow container</Container>
 <Row sticky primary className="z-10">Sticky header</Row>  {/* sticks at top: 0 (set --sticky-top to clear a fixed bar); primary paints a surface so content doesn't show through */}
 ```
 

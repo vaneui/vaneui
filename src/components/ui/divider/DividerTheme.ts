@@ -1,7 +1,7 @@
 import type { BaseComponentTheme, DefaultSizedLayoutClassMappers } from "../theme/common";
 import type { PyClassMapper, PxClassMapper } from "../theme/size";
 import type { SimpleConsumerClassMapper } from "../theme/appearance";
-import type { OrientationClassMapper } from "../theme/layout";
+import type { OrientationClassMapper, FlexClassMapper, ShrinkClassMapper } from "../theme/layout";
 
 export interface DividerTheme extends BaseComponentTheme {
   size: {
@@ -13,5 +13,7 @@ export interface DividerTheme extends BaseComponentTheme {
   };
   layout: DefaultSizedLayoutClassMappers & {
     orientation: OrientationClassMapper;
+    flex: FlexClassMapper;
+    shrink: ShrinkClassMapper;
   };
 }

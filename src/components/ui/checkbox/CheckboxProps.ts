@@ -22,7 +22,8 @@ import type {
   WidthProps,
   HeightProps,
   TransparentProps,
-  ResponsiveProps
+  ResponsiveProps,
+  SrOnlyProps
 } from '../props';
 
 /** Checkbox component props */
@@ -49,6 +50,7 @@ export type CheckboxProps = BaseProps &
   HeightProps &
   TransparentProps &
   ResponsiveProps &
+  SrOnlyProps &
   Omit<React.InputHTMLAttributes<HTMLInputElement>, 'className' | 'children'> & {
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;

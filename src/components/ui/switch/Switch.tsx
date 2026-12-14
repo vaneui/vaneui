@@ -47,7 +47,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       pill, sharp, rounded, squircle,
       invalid,
       checked, defaultChecked, disabled, name, value, onChange, onBlur, onFocus, onClick, required, readOnly,
-      id, className, tabIndex, 'aria-label': ariaLabel,
+      id, className, srOnly, tabIndex, 'aria-label': ariaLabel,
       ...remainingProps
     } = props;
 
@@ -83,8 +83,11 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       invalid,
     };
 
+    // srOnly hides the whole control (the wrapper); the input stays in the tab order
+    const wrapperProps = { ...themeProps, srOnly };
+
     return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...themeProps} {...wrapperSize}>
+      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps} {...wrapperSize}>
         <ThemedComponent theme={switchInputTheme} ref={ref} {...inputProps} />
         {/* decorative knob — hidden from AT; shape only, since the rest has no category here and would hit the DOM */}
         <ThemedComponent theme={thumbTheme} aria-hidden="true" {...{ pill, sharp, rounded, squircle }} />

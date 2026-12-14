@@ -1,7 +1,7 @@
 import { ComponentTheme, interactiveClassMappers, bgHoverAppearance } from "../theme/common";
 import type { TextareaProps } from "./TextareaProps";
 import { StatusClassMapper, DisabledVisualClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
-import { ResizeClassMapper, AutosizeClassMapper, FieldFocusVisibleClassMapper } from "../theme/layout";
+import { ResizeClassMapper, AutosizeClassMapper, FieldFocusVisibleClassMapper, AlignSelfClassMapper } from "../theme/layout";
 import { TEXTAREA_CATEGORIES } from "./TextareaCategories";
 import type { TextareaTheme } from "./TextareaTheme";
 import { textareaDefaults } from "./textareaDefaults";
@@ -25,6 +25,7 @@ export const defaultTextareaTheme = new ComponentTheme<TextareaProps, TextareaTh
     },
     layout: {
       ...interactiveClassMappers.layout,
+      alignSelf: new AlignSelfClassMapper(),
       resize: new ResizeClassMapper(),
       focusVisible: new FieldFocusVisibleClassMapper(),
       autosize: new AutosizeClassMapper(),

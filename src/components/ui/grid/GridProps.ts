@@ -28,6 +28,7 @@ import type {
   WidthProps,
   HeightProps,
   MinWProps,
+  MinHProps,
   FontVariantNumericProps,
   GridColumnsProps
 } from '../props';
@@ -73,6 +74,7 @@ export type GridProps = BaseProps &
   MarginProps &
   WidthProps &
   MinWProps &
+  MinHProps &
   FontVariantNumericProps &
   GridColumnsProps &
   HeightProps &

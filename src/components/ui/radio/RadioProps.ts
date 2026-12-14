@@ -22,7 +22,8 @@ import type {
   WidthProps,
   HeightProps,
   TransparentProps,
-  ResponsiveProps
+  ResponsiveProps,
+  SrOnlyProps
 } from '../props';
 import type { CheckboxCheckProps } from '../checkbox/CheckboxCheckProps';
 
@@ -50,6 +51,7 @@ export type RadioProps = BaseProps &
   HeightProps &
   TransparentProps &
   ResponsiveProps &
+  SrOnlyProps &
   Omit<React.InputHTMLAttributes<HTMLInputElement>, 'className' | 'children'> & {
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;

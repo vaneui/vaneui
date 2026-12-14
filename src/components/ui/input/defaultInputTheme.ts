@@ -1,7 +1,7 @@
 import { ComponentTheme, interactiveClassMappers, bgHoverAppearance } from "../theme/common";
 import type { InputProps } from "./InputProps";
 import { StatusClassMapper, DisabledVisualClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
-import { AutosizeClassMapper, AutosizeWidthClassMapper, FieldFocusVisibleClassMapper } from "../theme/layout";
+import { AutosizeClassMapper, AutosizeWidthClassMapper, FieldFocusVisibleClassMapper, AlignSelfClassMapper } from "../theme/layout";
 import { INPUT_CATEGORIES } from "./InputCategories";
 import type { InputTheme } from "./InputTheme";
 import { inputDefaults } from "./inputDefaults";
@@ -21,6 +21,7 @@ export const defaultInputTheme = new ComponentTheme<InputProps, InputTheme>(
     // `autosize` sizes the field to its text: field-sizing-content, and no base width class
     layout: {
       ...interactiveClassMappers.layout,
+      alignSelf: new AlignSelfClassMapper(),
       width: new AutosizeWidthClassMapper(),
       focusVisible: new FieldFocusVisibleClassMapper(),
       autosize: new AutosizeClassMapper(),

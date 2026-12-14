@@ -12,6 +12,7 @@ import {
   WORD_BREAK,
   SR_ONLY,
   FONT_VARIANT_NUMERIC,
+  TEXT_WRAP,
 } from "../../props/categoryBuilders";
 
 /**
@@ -39,8 +40,11 @@ import {
  */
 export const LIST_ITEM_CATEGORIES = [
   ...TYPOGRAPHY_FULL,
+  ...TEXT_WRAP,
   ...FONT_VARIANT_NUMERIC,
   ...LAYOUT_CORE,
+  'flex',
+  'shrink',
   ...VISUAL_CORE,
   ...VARIANT,
   ...WHITESPACE,

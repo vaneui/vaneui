@@ -53,11 +53,12 @@ export const WRAPPER_PROP_KEYS = [
   'mobileShow', 'tabletShow', 'desktopShow',
   'flex1', 'flexAuto', 'flexNone',
   'noShrink',
+  'alignSelfAuto', 'alignSelfStart', 'alignSelfEnd', 'alignSelfCenter', 'alignSelfStretch', 'alignSelfBaseline',
 ] as const;
 
 /**
  * Splits a field's props into the wrapper's (width, visibility, className, the sizing part of
- * `style`, flex grow and shrink, and `disabled` for the dimming) and the field's. `disabled` stays on the
+ * `style`, flex grow and shrink, its own alignment in the parent, and `disabled` for the dimming) and the field's. `disabled` stays on the
  * field too, so the native attribute is still emitted.
  */
 export function splitWrapperProps<P extends Record<string, unknown>>(props: P): {

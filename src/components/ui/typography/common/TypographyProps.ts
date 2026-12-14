@@ -27,6 +27,9 @@ import type {
   WhitespaceProps,
   WordBreakProps,
   SrOnlyProps,
+  TextWrapProps,
+  FlexProps,
+  ShrinkProps,
   InheritSizeProps,
   InheritColorProps
 } from '../../props';
@@ -71,6 +74,9 @@ export type TypographyProps = BaseProps &
   WhitespaceProps &
   WordBreakProps &
   SrOnlyProps &
+  TextWrapProps &
+  FlexProps &
+  ShrinkProps &
   Omit<React.HTMLAttributes<HTMLSpanElement>, 'className' | 'children'> &
   Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {
   /** URL to navigate to (renders component as anchor tag) */

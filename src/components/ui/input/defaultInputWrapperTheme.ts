@@ -1,6 +1,6 @@
 import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { InputWrapperProps } from "./InputWrapperProps";
-import { AutosizeWidthClassMapper, AutosizeClassMapper, FlexClassMapper, ShrinkClassMapper } from "../theme/layout";
+import { AutosizeWidthClassMapper, AutosizeClassMapper, FlexClassMapper, ShrinkClassMapper, AlignSelfClassMapper } from "../theme/layout";
 import { DisabledOpacityClassMapper } from "../theme/appearance";
 import { INPUT_WRAPPER_CATEGORIES } from "./InputWrapperCategories";
 import type { InputWrapperTheme } from "./InputWrapperTheme";
@@ -27,6 +27,7 @@ export const defaultInputWrapperTheme = new ComponentTheme<InputWrapperProps, In
       autosize: new AutosizeClassMapper(),
       flex: new FlexClassMapper(),
       shrink: new ShrinkClassMapper(),
+      alignSelf: new AlignSelfClassMapper(),
     },
     // with a section, the wrapper dims for a disabled field, so the section dims with it
     appearance: {

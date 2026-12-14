@@ -19,8 +19,8 @@ const PREFIXED_CATEGORIES: Record<string, string> = {
   focusVisible: 'focusVisible', ring: 'insetRing', blur: 'backdropBlur',
   pointerEvents: 'pointerEvents', wrap: 'flex', flex: 'flex', placement: 'place',
   resize: 'resize', aspect: 'aspect', srOnly: 'srOnly',
-  // align-top/-middle/-bottom/-baseline (vertical-align), min-w-0
-  verticalAlign: 'align', minW: 'minW',
+  // align-top/-middle/-bottom/-baseline (vertical-align), min-w-0, min-h-dvh, text-balance / text-pretty
+  verticalAlign: 'align', minW: 'minW', minH: 'minH', textWrap: 'text',
 };
 
 // Semantic (abstracted above Tailwind): allow-listed, not prefix-checked.

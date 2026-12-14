@@ -10,6 +10,29 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Added
+
+- `minHDvh` on `Row`, `Col`, `Stack`, `Card`, `Section`, `Container` and `Grid2` to `Grid6` makes
+  the box at least as tall as the visible viewport (`min-height: 100dvh`), for a sign-in page or
+  an error page that centres its content and still grows with it. `hDvh` (on every component with
+  the height props) makes it exactly that tall, for an app shell whose panes scroll on their own.
+  Both follow a phone's browser bars, where `hScreen` (`100vh`) runs under them. A
+  `min-h-dvh` or `h-dvh` class did this before.
+- `textBalance` and `textPretty` on `Text`, `Title`, `SectionTitle`, `PageTitle`, `Link`,
+  `Blockquote` and `ListItem` set `text-wrap`: `textBalance` gives a heading or a short centred
+  line lines of even length, `textPretty` keeps a single word off the last line of a paragraph.
+- `flex1`, `flexAuto`, `flexNone` and `noShrink` on the typography components and `Divider`, for a
+  label that keeps its width next to a growing line in a `Row`, or a `Divider` that fills the room
+  between two labels. They took `flex-1` and `shrink-0` classes before.
+- `truncate` (and the `lineClamp*` values) and `minW0` on `Code`, so a long key or URL in a `Row`
+  ends in an ellipsis. `Kbd` keeps its categories.
+- `alignSelf*` on `Input`, `Select` and `Textarea`. On an Input with a section and on a Select it
+  goes to the wrapper box, which is the item its parent aligns, next to the width and flex props.
+- `cursor*` on `Row`, `Col` and `Stack`, as on `Card`, for a box that is a label or a click target.
+- `srOnly` on `Checkbox`, `Radio` and `Switch` hides the whole control and keeps its input in the
+  tab order, for a choice drawn by something else (a colour swatch, a card around a label). A
+  `sr-only` class did this before.
+
 ## 1.12.0
 
 `2026-12-14`

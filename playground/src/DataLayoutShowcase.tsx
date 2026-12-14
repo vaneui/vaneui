@@ -2,10 +2,14 @@ import {
   Avatar,
   Badge,
   Card,
+  Code,
   Col,
+  Divider,
   Grid2,
   Grid3,
   Grid4,
+  Input,
+  Radio,
   Row,
   Table,
   Tbody,
@@ -129,6 +133,40 @@ export function DataLayoutShowcase() {
               </Card>
             ))}
           </Grid4>
+        </Card>
+      </Grid2>
+
+      <Grid2>
+        <Card>
+          <Title textBalance>Balanced headings, flex items and a truncating key in a narrow card</Title>
+          <Text sm secondary textPretty>textBalance evens out the heading lines; flex1 and noShrink share a Row; Code truncate minW0 ends in an ellipsis.</Text>
+          <Row>
+            <Text sm secondary noShrink>12 Dec</Text>
+            <Divider flex1 />
+            <Text sm secondary noShrink>Today</Text>
+          </Row>
+          <Row>
+            <Text noShrink>Key</Text>
+            <Code truncate minW0>fn_key_2f9c7e1a-4b6d-8e3f-a0c5-d7b9e1f3a6c2</Code>
+          </Row>
+        </Card>
+        <Card>
+          <Title>alignSelfCenter and srOnly radios</Title>
+          <Text sm secondary>The search box sits centred in a stretching Row; each swatch is a label with a hidden Radio.</Text>
+          <Row itemsStretch>
+            <Col flex1 noGap>
+              <Text fontMedium>Alerts and API</Text>
+              <Text sm secondary>When to speak up, and how other tools reach it.</Text>
+            </Col>
+            <Input aria-label="Search settings" placeholder="Search" startSection="⌕" alignSelfCenter className="w-40" />
+          </Row>
+          <Row tag="fieldset" sm aria-label="Accent colour">
+            {['#2563eb', '#16a34a', '#db2777'].map((color, i) => (
+              <Col key={color} tag="label" pill noShrink cursorPointer className="size-8 has-checked:outline-2 has-checked:outline-offset-2" style={{ background: color, outlineColor: color }}>
+                <Radio name="playground-accent" value={color} defaultChecked={i === 0} srOnly aria-label={color} />
+              </Col>
+            ))}
+          </Row>
         </Card>
       </Grid2>
     </Col>

@@ -73,6 +73,8 @@ export * from './listPositionProps';
 // Width
 export * from './widthProps';
 export * from './minWProps';
+export * from './minHProps';
+export * from './textWrapProps';
 export * from './responsiveWidthProps';
 
 // Truncate

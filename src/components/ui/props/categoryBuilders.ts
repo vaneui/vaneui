@@ -72,6 +72,10 @@ export const VERTICAL_ALIGN = ['verticalAlign'] as const;
 export const FONT_VARIANT_NUMERIC = ['fontVariantNumeric'] as const;
 // Flex/grid item min-width: 0, so the box can shrink below its content
 export const MIN_W = ['minW'] as const;
+// Minimum height of a box: minHDvh fills the visible viewport at least (min-h-dvh)
+export const MIN_H = ['minH'] as const;
+// Line breaking of headings and short text: balanced or pretty wrapping (text-wrap)
+export const TEXT_WRAP = ['textWrap'] as const;
 
 export const LAYOUT_FULL = [...LAYOUT_CORE, ...LAYOUT_FLEX] as const;
 export const VISUAL_FULL = [...VISUAL_CORE, ...BORDER, ...VISUAL_DECORATION, ...SHAPE] as const;
@@ -100,7 +104,9 @@ export const UI_ELEMENT_CATEGORIES = [
 
 export const BADGE_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...DOT, ...FONT_VARIANT_NUMERIC] as const;
 export const CHIP_CATEGORIES = UI_ELEMENT_CATEGORIES;
-export const CODE_CATEGORIES = UI_ELEMENT_CATEGORIES;
+// Code adds truncate and minW0, for a long key or URL in a Row that ends in an ellipsis
+export const CODE_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...TRUNCATE, ...MIN_W] as const;
+export const KBD_CATEGORIES = UI_ELEMENT_CATEGORIES;
 export const MARK_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...SCROLL_HIGHLIGHT] as const;
 export const BUTTON_CATEGORIES = UI_ELEMENT_CATEGORIES;
 
@@ -127,6 +133,7 @@ const LAYOUT_BOX_CATEGORIES = [
   ...POINTER_EVENTS,
   ...WHITESPACE,
   ...MIN_W,
+  ...MIN_H,
   ...FONT_VARIANT_NUMERIC,
 ] as const;
 
@@ -162,6 +169,8 @@ export const RESPONSIVE_LAYOUT_CATEGORIES = [
   ...SCROLL_SHADOW,
   ...SCROLL_FADE,
   ...MIN_W,
+  ...MIN_H,
+  ...CURSOR,
   ...FONT_VARIANT_NUMERIC,
   'focusVisible',
 ] as const;

@@ -20,6 +20,7 @@ import {
   WORD_BREAK,
   SR_ONLY,
   FONT_VARIANT_NUMERIC,
+  TEXT_WRAP,
 } from "../../props/categoryBuilders";
 
 /** Cursor appearance property */
@@ -37,8 +38,12 @@ const LETTER_SPACING = ['letterSpacing'] as const;
  */
 export const TYPOGRAPHY_CATEGORIES = [
   ...TYPOGRAPHY_FULL,
+  ...TEXT_WRAP,
   ...FONT_VARIANT_NUMERIC,
   ...LAYOUT_CORE,
+  // flex1 / noShrink for a text that shares a Row with other items
+  'flex',
+  'shrink',
   ...VISUAL_CORE,
   ...MARGIN,
   ...VARIANT,

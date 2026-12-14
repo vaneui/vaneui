@@ -36,6 +36,8 @@ import type {
   WidthProps,
   HeightProps,
   MinWProps,
+  MinHProps,
+  CursorProps,
   FontVariantNumericProps,
   DividedProps
 } from '../props';
@@ -76,6 +78,8 @@ export type ColProps = BaseProps &
   MarginProps &
   WidthProps &
   MinWProps &
+  MinHProps &
+  CursorProps &
   FontVariantNumericProps &
   DividedProps &
   HeightProps &

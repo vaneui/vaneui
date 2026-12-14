@@ -18,6 +18,8 @@ import {
   GLIDE,
   DIVIDED,
   MIN_W,
+  MIN_H,
+  CURSOR,
   FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
 
@@ -45,6 +47,8 @@ export const COL_CATEGORIES = [
   ...GLIDE,
   ...DIVIDED,
   ...MIN_W,
+  ...MIN_H,
+  ...CURSOR,
   ...FONT_VARIANT_NUMERIC,
   'focusVisible',
 ] as const;

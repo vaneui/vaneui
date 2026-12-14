@@ -11,6 +11,7 @@ import type {
   WrapProps,
   FlexProps,
   ShrinkProps,
+  AlignSelfProps,
   GapProps,
   FlexDirectionProps,
   AppearanceProps,
@@ -52,6 +53,7 @@ export type InputProps = BaseProps &
   WrapProps &
   FlexProps &
   ShrinkProps &
+  AlignSelfProps &
   GapProps &
   FlexDirectionProps &
   AppearanceProps &

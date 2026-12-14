@@ -32,6 +32,7 @@ import type {
   BreakpointProps,
   TextAlignProps,
   MinWProps,
+  MinHProps,
   FontVariantNumericProps
 } from "../props";
 
@@ -65,6 +66,7 @@ export type ContainerProps = BaseProps &
   MarginProps &
   WidthProps &
   MinWProps &
+  MinHProps &
   FontVariantNumericProps &
   HeightProps &
   BreakpointProps &

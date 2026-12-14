@@ -11,6 +11,7 @@ import type {
   WrapProps,
   FlexProps,
   ShrinkProps,
+  AlignSelfProps,
   GapProps,
   FlexDirectionProps,
   AppearanceProps,
@@ -53,6 +54,7 @@ export type TextareaProps = BaseProps &
   WrapProps &
   FlexProps &
   ShrinkProps &
+  AlignSelfProps &
   GapProps &
   FlexDirectionProps &
   AppearanceProps &

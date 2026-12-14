@@ -11,4 +11,6 @@ export interface HeightProps {
   hAuto?: boolean;
   /** Set height to 100vh (viewport height), removes max-height constraint */
   hScreen?: boolean;
+  /** Set height to 100dvh, the visible viewport height that follows a phone's browser bars, removes max-height constraint */
+  hDvh?: boolean;
 }

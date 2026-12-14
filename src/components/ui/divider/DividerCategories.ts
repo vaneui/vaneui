@@ -19,4 +19,7 @@ export const DIVIDER_CATEGORIES = [
   ...WIDTH,
   ...HEIGHT,
   ...COMMON_MODIFIERS,
+  // flex1 fills the free room of a Row, next to a label or a date
+  'flex',
+  'shrink',
 ] as const;
