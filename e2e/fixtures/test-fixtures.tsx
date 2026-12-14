@@ -50,6 +50,7 @@ import {
   CardBody,
   CardFooter,
   Grid2,
+  Grid3,
   Grid4,
   Grid6,
   Section,
@@ -236,6 +237,22 @@ function GridFixtures() {
       <Grid6 data-testid="grid6">
         <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div>
       </Grid6>
+      <Grid3 noCollapse data-testid="grid3-no-collapse">
+        <div>1</div><div>2</div><div>3</div>
+      </Grid3>
+      {/* autoFit lays out by the grid's own width: fixed-width wrappers, six cells each */}
+      {[150, 600, 1000].map((width) => (
+        <div key={width} style={{ width }}>
+          <Grid4 autoFit data-testid={`grid4-fit-${width}`}>
+            <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div>
+          </Grid4>
+        </div>
+      ))}
+      <div style={{ width: 600 }}>
+        <Grid4 autoFit style={{ '--grid-min': '6rem' } as React.CSSProperties} data-testid="grid4-fit-600-min">
+          <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div>
+        </Grid4>
+      </div>
     </section>
   );
 }

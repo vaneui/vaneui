@@ -223,7 +223,7 @@ describe('Grid Components Tests', () => {
 
       const grid = container.querySelector('div');
       expect(grid).toBeInTheDocument();
-      expect(grid).toHaveClass('grid-cols-4', 'max-tablet:grid-cols-3', 'max-mobile:grid-cols-2', 'gap-(--gap)', 'grid');
+      expect(grid).toHaveClass('grid-cols-4', 'max-tablet:grid-cols-2', 'gap-(--gap)', 'grid');
     });
 
     it('should have no default appearance classes', () => {
@@ -359,7 +359,7 @@ describe('Grid Components Tests', () => {
       );
 
       const grid = container.querySelector('div');
-      expect(grid).toHaveClass('grid-cols-4', 'max-tablet:grid-cols-3', 'max-mobile:grid-cols-2', 'gap-(--gap)', 'grid'); // theme classes
+      expect(grid).toHaveClass('grid-cols-4', 'max-tablet:grid-cols-2', 'gap-(--gap)', 'grid'); // theme classes
       expect(grid).toHaveClass('custom-grid4-class'); // custom class
     });
 
@@ -545,6 +545,55 @@ describe('Grid Components Tests', () => {
       );
       const el = container.querySelector('div');
       expect(el).toHaveClass('h-auto');
+    });
+  });
+
+  describe('Column count across widths', () => {
+    const grids = [
+      ['Grid2', Grid2], ['Grid3', Grid3], ['Grid4', Grid4], ['Grid5', Grid5], ['Grid6', Grid6],
+    ] as const;
+
+    it.each(grids)('%s noCollapse keeps its own count below 1024px and 768px', (_name, Grid) => {
+      const { container } = render(<Grid noCollapse>Content</Grid>);
+      const el = container.firstChild as HTMLElement;
+      expect(el).toHaveClass('max-tablet:grid-cols-(--vane-grid-all)', 'max-mobile:grid-cols-(--vane-grid-all)');
+      // the theme's drop to fewer columns is gone, the desktop count stays
+      expect(el.className).not.toMatch(/max-(tablet|mobile):grid-cols-\d/);
+      expect(el.className).toMatch(/(^| )grid-cols-\d( |$)/);
+      expect(el).not.toHaveAttribute('noCollapse');
+      expect(el).not.toHaveAttribute('nocollapse');
+    });
+
+    it.each(grids)('%s autoFit fits the columns to its own width at every width', (_name, Grid) => {
+      const { container } = render(<Grid autoFit>Content</Grid>);
+      const el = container.firstChild as HTMLElement;
+      expect(el).toHaveClass('grid-cols-(--vane-grid-fit)', 'max-tablet:grid-cols-(--vane-grid-fit)', 'max-mobile:grid-cols-(--vane-grid-fit)');
+      expect(el.className).not.toMatch(/grid-cols-\d/);
+      expect(el).not.toHaveAttribute('autoFit');
+      expect(el).not.toHaveAttribute('autofit');
+    });
+
+    it('keeps a column class from className over noCollapse', () => {
+      const { container } = render(<Grid4 noCollapse className="max-mobile:grid-cols-1">Content</Grid4>);
+      const el = container.firstChild as HTMLElement;
+      expect(el).toHaveClass('max-tablet:grid-cols-(--vane-grid-all)', 'max-mobile:grid-cols-1');
+      expect(el).not.toHaveClass('max-mobile:grid-cols-(--vane-grid-all)');
+    });
+
+    it('takes autoFit from ThemeProvider defaults', () => {
+      const { container } = render(
+        <ThemeProvider themeDefaults={{ grid3: { autoFit: true } }}>
+          <Grid3>Content</Grid3>
+        </ThemeProvider>
+      );
+      expect(container.querySelector('.vane-grid')).toHaveClass('grid-cols-(--vane-grid-fit)');
+    });
+
+    it('Grid4 drops to 2 columns below 1024px and keeps them below 768px', () => {
+      const { container } = render(<Grid4>Content</Grid4>);
+      const el = container.firstChild as HTMLElement;
+      expect(el).toHaveClass('grid-cols-4', 'max-tablet:grid-cols-2');
+      expect(el.className).not.toMatch(/max-mobile:grid-cols/);
     });
   });
 });

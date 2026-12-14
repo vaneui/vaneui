@@ -4,6 +4,8 @@ import {
   Card,
   Col,
   Grid2,
+  Grid3,
+  Grid4,
   Row,
   Table,
   Tbody,
@@ -103,6 +105,32 @@ export function DataLayoutShowcase() {
           ))}
         </Row>
       </Card>
+
+      <Grid2>
+        <Card>
+          <Title>Grid3 noCollapse</Title>
+          <Text sm secondary>Three short figures stay three across on a phone.</Text>
+          <Grid3 noCollapse divided tabularNums>
+            {[['18', 'Reports'], ['6', 'Dashboards'], ['142', 'Comments']].map(([value, label]) => (
+              <Col key={label} noGap itemsCenter paddingY>
+                <Title>{value}</Title>
+                <Text sm secondary>{label}</Text>
+              </Col>
+            ))}
+          </Grid3>
+        </Card>
+        <Card>
+          <Title>Grid4 autoFit</Title>
+          <Text sm secondary>Columns at least 12rem wide, as many as fit this card, at most four.</Text>
+          <Grid4 autoFit sm>
+            {['Starter', 'Pro', 'Business', 'Enterprise'].map((plan) => (
+              <Card key={plan} sm secondary filled>
+                <Text>{plan}</Text>
+              </Card>
+            ))}
+          </Grid4>
+        </Card>
+      </Grid2>
     </Col>
   );
 }

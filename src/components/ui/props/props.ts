@@ -137,6 +137,7 @@ export * from './glideProps';
 
 // Accordion: several items open at once
 export * from './multipleProps';
+export * from './gridColumnsProps';
 
 export * from './skeletonProps';
 

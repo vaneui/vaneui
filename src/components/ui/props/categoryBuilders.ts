@@ -64,6 +64,8 @@ export const SCROLL_SHADOW = ['scrollShadow'] as const;
 export const SCROLL_FADE = ['scrollFade'] as const;
 export const GLIDE = ['glide'] as const;
 export const MULTIPLE = ['multiple'] as const;
+// Grid2-6: keep the column count at every width, or fit the columns to the grid's own width
+export const GRID_COLUMNS = ['gridColumns'] as const;
 // Table cells: vertical-align, set once on the table, a section or a row
 export const VERTICAL_ALIGN = ['verticalAlign'] as const;
 // Digit spacing (inherited): tabular or proportional figures
@@ -128,7 +130,7 @@ const LAYOUT_BOX_CATEGORIES = [
   ...FONT_VARIANT_NUMERIC,
 ] as const;
 
-export const GRID_CATEGORIES = [...LAYOUT_BOX_CATEGORIES, ...DIVIDED] as const;
+export const GRID_CATEGORIES = [...LAYOUT_BOX_CATEGORIES, ...DIVIDED, ...GRID_COLUMNS] as const;
 
 // Container is a flex column wrapper — supports breakpoint/shadow/ring/textAlign (unlike Grid).
 export const CONTAINER_CATEGORIES = [

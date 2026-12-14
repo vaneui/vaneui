@@ -54,6 +54,7 @@ import {
   SCROLL_FADE,
   GLIDE,
   MULTIPLE,
+  GRID_COLUMNS,
   VERTICAL_ALIGN,
   FONT_VARIANT_NUMERIC,
   MIN_W,
@@ -112,6 +113,7 @@ export {
   SCROLL_FADE,
   GLIDE,
   MULTIPLE,
+  GRID_COLUMNS,
   VERTICAL_ALIGN,
   FONT_VARIANT_NUMERIC,
   MIN_W,
@@ -287,6 +289,7 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...SCROLL_FADE,
   ...GLIDE,
   ...MULTIPLE,
+  ...GRID_COLUMNS,
   ...VERTICAL_ALIGN,
   ...FONT_VARIANT_NUMERIC,
   ...MIN_W,
@@ -460,6 +463,10 @@ export const ComponentKeys = {
   glide: ['glide'] as const,
   /** Accordion: several items can be open at once (without it opening one closes the others) */
   multiple: ['multiple'] as const,
+  /** Grid2-6 columns: `noCollapse` keeps the column count at every width (no drop below 1024 and
+   *  768px); `autoFit` fits as many columns as are --grid-min wide into the grid's own width, at
+   *  most the grid's count */
+  gridColumns: ['noCollapse', 'autoFit'] as const,
   /** Loading placeholder: the component keeps its size and shape, its content is hidden, and
    *  every component inside a skeleton container becomes a placeholder too */
   skeleton: ['skeleton'] as const,
@@ -606,6 +613,8 @@ export type MinWKey = typeof ComponentKeys.minW[number];
 export type GlideKey = typeof ComponentKeys.glide[number];
 /** Accordion multiple key */
 export type MultipleKey = typeof ComponentKeys.multiple[number];
+/** Grid columns keys: noCollapse, autoFit */
+export type GridColumnsKey = typeof ComponentKeys.gridColumns[number];
 /** Loading placeholder key */
 export type SkeletonKey = typeof ComponentKeys.skeleton[number];
 /** Mark scroll highlight key */

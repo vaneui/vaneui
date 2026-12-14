@@ -154,7 +154,7 @@ The filled background is the seed itself. The text (at most 0.5 OKLCH lightness 
 | Vertical layout (no padding) | `Col` | Flexbox column, no padding |
 | Page-width wrapper | `Container` | Centered, max-width, no padding |
 | Semantic page section | `Section` | Flex column with padding, responsive |
-| Equal-column grid | `Grid2`-`Grid6` | CSS Grid with N columns. `divided` draws 1px lines between cells instead of the gap |
+| Equal-column grid | `Grid2`-`Grid6` | CSS Grid with N columns, fewer below 1024px and 768px. `noCollapse` keeps N at every width, `autoFit` fits the columns to the grid's own width (at least `--grid-min`, 12rem, at most N). `divided` draws 1px lines between cells instead of the gap |
 | Page heading | `PageTitle` | Renders `<h1>`, responsive |
 | Section heading | `SectionTitle` | Renders `<h2>`, responsive |
 | Subsection heading | `Title` | Renders `<h3>`, responsive |
@@ -874,6 +874,30 @@ Stacking a `Row` keeps its default `itemsCenter`, so the stacked children shrink
   <Card>Full-width when stacked</Card>
 </Row>
 ```
+
+### Grid columns
+
+`Grid2` to `Grid6` show fewer columns on smaller screens: below 1024px Grid3 shows 2, Grid4 2,
+Grid5 3 and Grid6 4; below 768px Grid2 and Grid3 show 1, the others 2. Two props change that:
+
+```tsx
+{/* three short figures stay three across on a phone */}
+<Grid3 noCollapse divided>
+  <Col itemsCenter paddingY><Title>18</Title><Text sm secondary>Reports</Text></Col>
+  <Col itemsCenter paddingY><Title>6</Title><Text sm secondary>Dashboards</Text></Col>
+  <Col itemsCenter paddingY><Title>142</Title><Text sm secondary>Comments</Text></Col>
+</Grid3>
+
+{/* cards at least 16rem wide, as many as fit the grid, at most four */}
+<Grid4 autoFit style={{ '--grid-min': '16rem' } as React.CSSProperties}>
+  {plans.map(plan => <Card key={plan.id}>{plan.name}</Card>)}
+</Grid4>
+```
+
+`noCollapse` keeps the grid's column count at every width. `autoFit` lays the columns out by the
+grid's own width instead of the screen's, so a grid in a sidebar or a narrow card fits it too:
+columns at least `--grid-min` wide (12rem by default; set it on the grid or a parent), as many as
+fit, never more than the grid's count, and one column when the grid is narrower than `--grid-min`.
 
 ## Size Props
 

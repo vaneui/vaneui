@@ -10,6 +10,23 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Added
+
+- `noCollapse` on `Grid2` to `Grid6` keeps the grid's column count at every width. A grid drops to
+  fewer columns below 1024px and 768px by default, which split short figures such as three counts
+  in a card onto three rows on a phone; it took a `max-tablet:grid-cols-*` and a
+  `max-mobile:grid-cols-*` class to keep them.
+- `autoFit` on `Grid2` to `Grid6` lays the columns out by the grid's own width instead of the
+  screen's: as many columns as are at least `--grid-min` wide (12rem by default), up to the grid's
+  count, and one column when the grid is narrower than that. A card grid in a sidebar or a narrow
+  card took a `grid-cols-[repeat(auto-fit,minmax(...))]` class for every breakpoint before.
+
+### Changed
+
+- `Grid4` drops to 2 columns below 1024px, as it already did below 768px. It showed 3 columns
+  between 768px and 1024px, which left the fourth item of a row of four alone on a second row.
+  A `max-tablet:grid-cols-3` class keeps the old layout.
+
 ## 1.11.1
 
 `2026-12-14`

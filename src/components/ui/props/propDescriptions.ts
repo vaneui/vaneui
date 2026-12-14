@@ -440,6 +440,18 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "gridColumns": {
+    "name": "Grid Columns",
+    "description": "Grid columns props: how the column count changes with the width (Grid2-6)",
+    "props": {
+      "noCollapse": {
+        "description": "Keep the column count at every width: no drop to fewer columns below 1024px and 768px"
+      },
+      "autoFit": {
+        "description": "Fit the columns to the grid's own width: as many as are at least --grid-min wide (12rem), at most the grid's count"
+      }
+    }
+  },
   "height": {
     "name": "Height",
     "description": "Height props for controlling component height",

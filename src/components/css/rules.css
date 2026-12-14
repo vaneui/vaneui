@@ -530,6 +530,22 @@
     .vane-table-caption[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
     .vane-table-caption[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
 
+    /* Grid columns (GridColumnsClassMapper). Each GridN sets its count; `noCollapse` keeps it at
+       every width with --vane-grid-all, and `autoFit` lays out --vane-grid-fit: columns at least
+       --grid-min wide (12rem), as many as fit the grid's own width. Every column is also wider
+       than 1/(N+1) of the grid, so there are never more than N of them, whatever the gap; and none
+       is wider than the grid, so a narrow grid shows one column instead of overflowing. The
+       percentages resolve on the grid, where the variables are used. */
+    .vane-grid-2 { --vane-grid-n: 2; }
+    .vane-grid-3 { --vane-grid-n: 3; }
+    .vane-grid-4 { --vane-grid-n: 4; }
+    .vane-grid-5 { --vane-grid-n: 5; }
+    .vane-grid-6 { --vane-grid-n: 6; }
+    .vane-grid {
+        --vane-grid-all: repeat(var(--vane-grid-n), minmax(0, 1fr));
+        --vane-grid-fit: repeat(auto-fit, minmax(min(100%, max(var(--grid-min, 12rem), calc(100% / (var(--vane-grid-n) + 1) + 1px))), 1fr));
+    }
+
     /* Striped and hoverable tables: a tint of the row's own text color, so it reads on any
        appearance and in dark mode. Components layer on purpose: a row or cell fill
        (an appearance on Tr, a filled Td, a bg-* class) is a utility and wins. Hover comes last

@@ -43,6 +43,8 @@ const SEMANTIC_CATEGORIES = new Set<string>([
   'glide',
   // Accordion: several items open at once (items share no `name`), a component behaviour
   'multiple',
+  // Grid2-6: column count behaviour across widths (noCollapse, autoFit), no single utility
+  'gridColumns',
   // Loading placeholder state: a set of rules in the stylesheet, not one utility
   'skeleton',
   // Scroll-driven effects: an animation on a scroll timeline, not one utility each

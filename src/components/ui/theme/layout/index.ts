@@ -42,3 +42,4 @@ export { SkeletonClassMapper } from './skeletonClassMapper';
 export { ScrollFadeClassMapper, ScrollHighlightClassMapper, ScrollProgressClassMapper, ScrollShadowClassMapper } from './scrollClassMappers';
 export { GlideClassMapper } from './glideClassMapper';
 export { MultipleClassMapper } from './multipleClassMapper';
+export { GridColumnsClassMapper } from './gridColumnsClassMapper';
