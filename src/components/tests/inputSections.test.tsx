@@ -79,6 +79,24 @@ describe('Input sections', () => {
     expect(input.style.color).toBe('red');
   });
 
+  it.each([
+    ['flex1', 'flex-1'],
+    ['flexAuto', 'flex-auto'],
+    ['flexNone', 'flex-none'],
+  ] as const)('should put %s on the wrapper, the element that is the flex item', (prop, cls) => {
+    const { container } = renderUi(<Input startSection={<Icon />} aria-label="Search" {...{ [prop]: true }} />);
+    const input = container.querySelector('input') as HTMLInputElement;
+    expect(wrapperOf(container)).toHaveClass(cls);
+    expect(input).not.toHaveClass(cls);
+    expect(input).not.toHaveAttribute(prop.toLowerCase());
+  });
+
+  it('should keep flex1 on the input when there is no section and no wrapper box', () => {
+    const { container } = renderUi(<Input flex1 aria-label="Search" />);
+    expect(container.querySelector('input')).toHaveClass('flex-1');
+    expect(wrapperOf(container)).not.toHaveClass('flex-1');
+  });
+
   it('should give the section the size of the field', () => {
     const { container } = renderUi(<Input lg startSection={<Icon />} aria-label="Search" />);
     expect(sections(container)[0]).toHaveAttribute('data-size', 'lg');

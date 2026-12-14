@@ -54,7 +54,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       'shape'
     );
 
-    // Width, visibility and className size and place the whole control, so they belong on the
+    // Width, flex grow and shrink, visibility and className size and place the whole control, so they belong on the
     // wrapper: left on the field they would narrow it while the wrapper stayed full width, and
     // the absolutely-positioned chevron would detach from the field's edge. The same goes for
     // the sizing part of `style` (see splitStyle).
@@ -64,6 +64,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       mobileWFull, tabletWFull, desktopWFull,
       mobileHide, tabletHide, desktopHide,
       mobileShow, tabletShow, desktopShow,
+      flex1, flexAuto, flexNone,
       noShrink,
       disabled,
       onMouseDown, onKeyDown,
@@ -108,7 +109,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       mobileWFull, tabletWFull, desktopWFull,
       mobileHide, tabletHide, desktopHide,
       mobileShow, tabletShow, desktopShow,
-      noShrink, // the wrapper is the flex item, so shrink belongs on it
+      flex1, flexAuto, flexNone, // the wrapper is the flex item, so grow and shrink belong on it
+      noShrink,
       disabled, // dims the chevron with the field; the field also keeps the native attribute
       ...(autosize ? { autosize: true } : {}),
     };

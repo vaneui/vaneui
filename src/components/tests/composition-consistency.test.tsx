@@ -104,6 +104,18 @@ describe('Read-only Select', () => {
     expect(container.querySelector('.vane-select-wrapper')).toHaveClass('shrink-0');
     expect(container.querySelector('select')).not.toHaveClass('shrink-0');
   });
+
+  it.each([
+    ['flex1', 'flex-1'],
+    ['flexAuto', 'flex-auto'],
+    ['flexNone', 'flex-none'],
+  ] as const)('puts %s on the wrapper, the element that is the flex item', (prop, cls) => {
+    const { container } = render(wrap(<Select aria-label="s" {...{ [prop]: true }}><option>A</option></Select>));
+    const select = container.querySelector('select') as HTMLSelectElement;
+    expect(container.querySelector('.vane-select-wrapper')).toHaveClass(cls);
+    expect(select).not.toHaveClass(cls);
+    expect(select).not.toHaveAttribute(prop.toLowerCase());
+  });
 });
 
 describe('Field in children mode', () => {

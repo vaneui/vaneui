@@ -10,6 +10,14 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Fixed
+
+- `Input` with `startSection` or `endSection`, and `Select`: `flex1`, `flexAuto` and `flexNone` went
+  to the inner field instead of the wrapper box around it, which is the flex item. In a `Row`, a
+  sectioned Input or a Select with `flex1` kept its own width while a plain Input next to it
+  grew, so a search box with an icon did not fill the row. The flex props now go on the wrapper,
+  next to the width props and `noShrink`; an Input without a section keeps them, as before.
+
 ### Changed
 
 - The package's `author` field names VaneUI with the contact address

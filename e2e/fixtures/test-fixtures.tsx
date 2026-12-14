@@ -1770,6 +1770,16 @@ function QuickAdditionsFixtures() {
         <Input aria-label="no focus ring" noFocusVisible data-testid="input-no-focus-visible" />
       </Col>
 
+      {/* flex1 on a sectioned Input or a Select reaches the wrapper, the element that is the flex item */}
+      <Row style={{ width: 640 }}>
+        <Input aria-label="from" startSection={<StarIcon />} flex1 data-testid="input-start-flex1" />
+        <Input aria-label="to" flex1 data-testid="input-plain-flex1" />
+      </Row>
+      <Row style={{ width: 640 }}>
+        <Select aria-label="region" flex1 data-testid="select-flex1"><option>Europe</option></Select>
+        <Input aria-label="city" flex1 data-testid="input-next-to-select-flex1" />
+      </Row>
+
       <Col itemsStart style={{ width: 320 }}>
         <Textarea aria-label="textarea resize default" data-testid="textarea-resize-default" />
         <Textarea aria-label="textarea none" resizeNone data-testid="textarea-resize-none" />

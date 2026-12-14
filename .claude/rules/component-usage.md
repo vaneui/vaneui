@@ -278,8 +278,9 @@ a button or link in a section stays clickable.
 <Field type="url" label="Homepage" startSection="https://" />
 ```
 
-With a section, `className`, the width props and the sizing part of `style` (width, margin,
-flex) apply to the wrapper around the field, as on `Select`.
+With a section, `className`, the width props, the flex props (`flex1`, `flexAuto`, `flexNone`,
+`noShrink`) and the sizing part of `style` (width, margin, flex) apply to the wrapper around the
+field, as on `Select`, so `<Input flex1 startSection={...}>` in a `Row` grows like a plain field.
 
 `<Textarea autosize>` grows with its text and has no resize handle; `rows` sets the height it
 starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default is `resizeY`.

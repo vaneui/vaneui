@@ -248,6 +248,20 @@ test.describe('Input and Select sections', () => {
     expect(section.x - field.x).toBeLessThan(field.width / 4);
   });
 
+  test('grow a sectioned Input and a Select with flex1 like a plain field beside them', async ({ page }) => {
+    for (const [field, plain] of [['input-start-flex1', 'input-plain-flex1'], ['select-flex1', 'input-next-to-select-flex1']]) {
+      const wrapper = page.getByTestId(field).locator('xpath=..');
+      const grown = await box(wrapper);
+      const other = page.getByTestId(plain);
+      // flex: 1 1 0% shares the free space evenly, so the plain field, whose basis is its own
+      // padding and border, ends up wider by exactly those (without the fix: 600px apart)
+      const inset = await px(other, 'padding-left') + await px(other, 'padding-right')
+        + await px(other, 'border-left-width') + await px(other, 'border-right-width');
+      expect(Math.abs(grown.width - ((await box(other)).width - inset))).toBeLessThan(1);
+      expect(Math.abs((await box(page.getByTestId(field))).width - grown.width)).toBeLessThan(0.5);
+    }
+  });
+
   test('start a Select after its section, with the chevron still at the end', async ({ page }) => {
     const select = page.getByTestId('select-start');
     const field = await box(select);
