@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.12.0
+
+`2026-12-14`
+
 ### Added
 
 - `noCollapse` on `Grid2` to `Grid6` keeps the grid's column count at every width. A grid drops to
