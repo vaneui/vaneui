@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.12.1
+
+`2026-12-15`
+
 ### Added
 
 - `minHDvh` on `Row`, `Col`, `Stack`, `Card`, `Section`, `Container` and `Grid2` to `Grid6` makes
