@@ -223,6 +223,26 @@ function SelectPlacementFixtures() {
         <option value="a">A</option>
         <option value="b">B</option>
       </Select>
+      {/* a little room below, not enough for five options: the list opens above instead of shrinking (U-2) */}
+      <Select
+        aria-label="select pinned low"
+        data-testid="select-place-low"
+        style={{ position: 'fixed', bottom: 48, left: 660, zIndex: 1, width: 160 }}
+      >
+        {['Draft', 'In review', 'Approved', 'Published', 'Archived'].map((label) => (
+          <option key={label} value={label}>{label}</option>
+        ))}
+      </Select>
+      {/* a long list with 12rem and more below: it stays below and scrolls, though more room is above */}
+      <Select
+        aria-label="select long list"
+        data-testid="select-place-long"
+        style={{ position: 'fixed', top: '55vh', left: 840, zIndex: 1, width: 160 }}
+      >
+        {Array.from({ length: 30 }, (_, i) => (
+          <option key={i} value={String(i)}>Option {i + 1}</option>
+        ))}
+      </Select>
     </section>
   );
 }

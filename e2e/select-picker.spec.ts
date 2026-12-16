@@ -53,6 +53,38 @@ test.describe('Select picker placement', () => {
 
     await page.keyboard.press('Escape');
   });
+
+  // U-2: with a little room below, the list squeezed in there (one option and a half, scrolling)
+  // instead of opening above, where all five fit
+  test('opens above when only a sliver of the list fits below', async ({ page }) => {
+    await page.locator('[data-testid="select-place-low"]').click();
+
+    const box = await optionsBox(page, 'select-place-low');
+    const room = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="select-place-low"]') as HTMLSelectElement;
+      const rects = [...el.querySelectorAll('option')].map((o) => o.getBoundingClientRect());
+      return { count: rects.length };
+    });
+    // the premise: some room below, far less than the whole list
+    expect(box.spaceBelow).toBeGreaterThan(20);
+    expect(box.spaceBelow).toBeLessThan(box.bottom - box.top);
+    expect(room.count).toBe(5);
+    expect(box.bottom).toBeLessThanOrEqual(box.selectTop + 1);
+    expect(box.top).toBeGreaterThanOrEqual(0);
+
+    await page.keyboard.press('Escape');
+  });
+
+  test('a long list stays below when 12rem of it fits there', async ({ page }) => {
+    await page.locator('[data-testid="select-place-long"]').click();
+
+    const box = await optionsBox(page, 'select-place-long');
+    expect(box.spaceBelow).toBeGreaterThan(192 + 16);
+    expect(box.spaceAbove).toBeGreaterThan(box.spaceBelow);
+    expect(box.top).toBeGreaterThanOrEqual(box.selectBottom - 1);
+
+    await page.keyboard.press('Escape');
+  });
 });
 
 test.describe('Select picker appearance', () => {

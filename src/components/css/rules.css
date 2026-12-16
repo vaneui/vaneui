@@ -2443,9 +2443,17 @@ svg:is([data-skeleton] *) {
         --vane-picker-pad: calc(var(--picker-py-unit) * var(--spacing));
     }
 
-    /* UA try-order is most-block-size: it flips the list up whenever room above is larger. */
+    /* UA try-order is most-block-size: it flips the list up whenever room above is larger, so
+       the order is normal: below first. Without a minimum, though, below always "fits", because
+       the UA list shrinks to the room left (max-block-size: stretch) and scrolls, so a field near
+       the bottom of the screen opened a list one option tall under it. The minimum is the whole
+       list, or 12rem of a long one: below keeps the list when that fits, else the browser tries
+       above. It never asks for more than half the small viewport less 3rem, which the roomier
+       side of any field up to 4rem tall leaves room for, so one side always fits. Without
+       calc-size() the declaration is dropped and the list keeps to the room below. */
     .vane-select::picker(select) {
         position-try-order: normal;
+        min-block-size: calc-size(max-content, min(size, 12rem, 50svh - 3rem));
         background-color: var(--select-list-bg);
         color: var(--text-color);
         border: 1px solid var(--border-color);
