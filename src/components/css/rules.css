@@ -945,6 +945,14 @@
        The 4px inset leaves room for an item's focus outline (2px wide, 2px off the item), which a scroll
        box would otherwise cut off; the negative margin takes the same space back, so the items do not move. */
     .vane-popup[data-menu-dropdown] > .vane-popup-scroll { max-height: none; overflow-y: auto; box-sizing: border-box; padding: 4px; margin: -4px; scroll-padding-block: 4px; }
+    /* A menu of its own width (wFit, the default) keeps the width of its longest item instead of shrinking
+       into the room beside its trigger: a narrower box does not fit there, so the browser tries the other
+       edge of the trigger (a position option in Popup.tsx) before its items wrap onto two lines. Past half
+       the screen, less 1rem for the frame, it may shrink: one side of any trigger is that wide, so a
+       position always fits. Where calc-size() is missing the menu shrinks as before. */
+    @supports (anchor-name: --a) and (min-width: calc-size(max-content, size)) {
+        .vane-popup[data-menu-dropdown].w-fit > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }
+    }
 
     /* Menu dropdown: tighter than generic Popup; floor lifted to 4px so no size renders below the minimum. */
     .vane-popup[data-menu-dropdown][data-size="xs"] { --py-unit: 1;    --py-unit-desktop: 1;    --py-unit-tablet: 1;    --py-unit-mobile: 1; }

@@ -201,6 +201,36 @@ test.describe('Menu near a screen edge', () => {
     });
   }
 
+  // a menu a little way in from the right edge: the room right of its trigger's start edge is wider
+  // than the menu's smallest size but narrower than its longest item
+  test('a menu near the right edge keeps its items on one line and lines up with the end of its trigger', async ({ page }) => {
+    const supported = await page.evaluate(() =>
+      CSS.supports('anchor-name', '--a') && CSS.supports('min-width', 'calc-size(max-content, size)'));
+    test.skip(!supported, 'without anchor positioning and calc-size() the menu shrinks into the room as before');
+    await page.setViewportSize({ width: 768, height: 1024 });
+    const trigger = page.locator('[data-testid="edge-side-trigger"]');
+    const menu = page.locator('[data-testid="edge-side-menu"]');
+    await trigger.click();
+    await expect(menu).toHaveAttribute('data-state', 'entered');
+
+    // one line per item: the long ones are as tall as the short one
+    const heights = await menu.locator('[data-menu-item]').evaluateAll((items) => items.map((el) => el.getBoundingClientRect().height));
+    expect(heights[1]).toBeCloseTo(heights[2], 0);
+    expect(heights[0]).toBeCloseTo(heights[2], 0);
+
+    const view = await viewportOf(page);
+    const t = await boxOf(trigger);
+    const m = await boxOf(menu);
+    const minWidth = await menu.evaluate((el) => parseFloat(getComputedStyle(el).minWidth));
+    // the premise: the menu could have shrunk into the room right of the trigger's start edge
+    expect(view.width - t.left).toBeGreaterThan(minWidth);
+    expect(view.width - t.left).toBeLessThan(m.right - m.left);
+    // under the trigger, its end edge on the trigger's end edge, on screen
+    expect(m.top).toBeGreaterThanOrEqual(t.bottom - 0.5);
+    expect(Math.abs(m.right - t.right)).toBeLessThanOrEqual(1);
+    expect(m.left).toBeGreaterThanOrEqual(-0.5);
+  });
+
   test('a long menu at the right edge near the bottom takes the room above and scrolls', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     const trigger = page.locator('[data-testid="edge-tall-trigger"]');

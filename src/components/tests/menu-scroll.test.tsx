@@ -292,6 +292,13 @@ describe('Menu scrolling: the stylesheet', () => {
     expect(positionTry('--vane-popup-cap-x')).toContain('bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(bottom))');
   });
 
+  // shrinking into a narrow room right of the trigger would wrap the items; the other edge has room
+  it('should keep a menu of its own width at the width of its longest item, up to half the screen', () => {
+    expect(rulesCss).toContain('@supports (anchor-name: --a) and (min-width: calc-size(max-content, size))');
+    expect(rulesCss).toContain(
+      '.vane-popup[data-menu-dropdown].w-fit > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }');
+  });
+
   it('should scroll the menu vertically instead of letting items spill', () => {
     expect(menuScrollRule).toContain('overflow-y: auto');
     expect(menuScrollRule).not.toContain('overflow: visible');

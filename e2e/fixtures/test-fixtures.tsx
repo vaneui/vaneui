@@ -858,8 +858,8 @@ function OverlayFocusFixtures() {
 }
 
 /** Menus whose triggers sit near a screen edge (menu.spec.ts): the row menu of a table's last row in
- *  the bottom-right corner, and a long one at the right edge near the bottom. Fixed, so they stay at
- *  the edge while the page scrolls. */
+ *  the bottom-right corner, one a little way in from the right edge with longer items, and a long one
+ *  at the right edge near the bottom. Fixed, so they stay at the edge while the page scrolls. */
 function MenuEdgeFixtures() {
   return (
     <section data-testid="menu-edge-section">
@@ -871,6 +871,14 @@ function MenuEdgeFixtures() {
         <MenuItem>Duplicate</MenuItem>
         <MenuItem>Revoke key</MenuItem>
         <MenuItem danger data-testid="edge-corner-last">Remove member</MenuItem>
+      </Menu>
+      <Menu
+        data-testid="edge-side-menu"
+        trigger={<Button data-testid="edge-side-trigger" style={{ position: 'fixed', right: 70, top: 120 }}>Endpoint</Button>}
+      >
+        <MenuItem data-testid="edge-side-item-0">Send a test event</MenuItem>
+        <MenuItem data-testid="edge-side-item-1">Roll the signing secret</MenuItem>
+        <MenuItem data-testid="edge-side-item-2">Disable</MenuItem>
       </Menu>
       <Menu
         data-testid="edge-tall-menu"
