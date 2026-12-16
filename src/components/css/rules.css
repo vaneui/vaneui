@@ -2833,7 +2833,8 @@ svg:is([data-skeleton] *) {
    covers both sides: Chrome tries no more than five options, and such a popup lists three plain flips
    first (Popup.tsx). The area spans the whole block axis; one inset stays 0 and the other stops at the
    anchor on the roomier side (the room on one side less the other, times 1000, clamped between 0 and
-   that edge), and the box stretches to the room left between them. y: under or over the anchor, its
+   that edge), and the box stretches to the room left between them (height: stretch as well: WebKit
+   26 does not stretch an anchored box by align-self, and kept a long menu as tall as its items). y: under or over the anchor, its
    start edge on the anchor's (flip-inline for the end edge). x: right of the anchor (flip-inline for
    left), hanging down from its top edge or standing on its bottom edge. */
 @position-try --vane-popup-cap-below {
@@ -2847,6 +2848,8 @@ svg:is([data-skeleton] *) {
 @position-try --vane-popup-cap-y {
     position-area: span-all span-right;
     align-self: stretch;
+    height: -webkit-fill-available;
+    height: stretch;
     margin-top: 0;
     margin-bottom: 0;
     top: clamp(0px, calc((100% - anchor(bottom) - anchor(top)) * 1000), calc(anchor(bottom) + var(--popup-gap, 0px)));
@@ -2855,6 +2858,8 @@ svg:is([data-skeleton] *) {
 @position-try --vane-popup-cap-x {
     position-area: span-all right;
     align-self: stretch;
+    height: -webkit-fill-available;
+    height: stretch;
     top: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(top));
     bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(bottom));
 }

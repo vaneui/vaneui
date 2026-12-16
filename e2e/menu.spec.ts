@@ -250,7 +250,14 @@ test.describe('Menu near a screen edge', () => {
     expect(m.top).toBeLessThanOrEqual(5);
 
     await page.keyboard.press('End');
-    await expect(page.locator('[data-testid="edge-tall-item-39"]')).toBeFocused();
-    await expect(page.locator('[data-testid="edge-tall-item-39"]')).toBeInViewport({ ratio: 1 });
+    const last = page.locator('[data-testid="edge-tall-item-39"]');
+    await expect(last).toBeFocused();
+    // the last item is scrolled into the menu's scroll box and is on screen. Read from the boxes:
+    // WebKit's IntersectionObserver reports nothing visible inside a popup that took a position-try option
+    await expect.poll(() => last.evaluate((el) => {
+      const box = el.closest('.vane-popup-scroll')!.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5;
+    })).toBe(true);
   });
 });

@@ -271,6 +271,8 @@ describe('Menu scrolling: the stylesheet', () => {
     // the edge-aligned options stretch to the room their insets leave
     for (const name of ['--vane-popup-cap-y', '--vane-popup-cap-x']) {
       expect(positionTry(name)).toContain('align-self: stretch');
+      // WebKit 26 does not stretch an anchored box by align-self alone
+      expect(positionTry(name)).toMatch(/(^|[^-])height: stretch;/);
     }
     expect(positionTry('--vane-popup-cap-y')).toContain('position-area: span-all span-right');
     expect(positionTry('--vane-popup-cap-x')).toContain('position-area: span-all right');
