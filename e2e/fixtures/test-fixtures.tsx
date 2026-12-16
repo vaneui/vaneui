@@ -2702,6 +2702,17 @@ function NarrowContentFixtures() {
           <Text data-testid="nc-card-reference-second">Visa ending in 4242</Text>
         </Col>
       </Card>
+
+      {/* inline Code in a sentence, in a phone's column */}
+      <div style={{ width: 238 }} data-testid="nc-code-box">
+        <Text data-testid="nc-code-text">Then import it with <Code data-testid="nc-code">{'import { Button } from "@vaneui/ui"'}</Code> in any component file.</Text>
+      </div>
+      <div style={{ width: 238 }} data-testid="nc-code-token-box">
+        <Text data-testid="nc-code-token-text">The key <Code data-testid="nc-code-token">vk_demo_51HxQmZ2eZvKYlo2CkT7dJqL0aVbN3mR8pW4sX9yU6tI1oE5</Code> is secret.</Text>
+      </div>
+      <div style={{ width: 238 }}>
+        <Text>Then <Code whitespaceNowrap data-testid="nc-code-nowrap">{'import { Button } from "@vaneui/ui"'}</Code></Text>
+      </div>
     </section>
   );
 }

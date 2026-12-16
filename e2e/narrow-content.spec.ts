@@ -1,4 +1,4 @@
-import { test, expect, getColor, getFontSize, type Page } from './base';
+import { test, expect, getColor, getFontSize, getStyle, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['NarrowContentFixtures'] });
@@ -42,5 +42,40 @@ test.describe('Alert message block one wrapper deeper', () => {
       expect(await getColor(inAlert)).toBe(await getColor(reference));
       expect(await getFontSize(inAlert)).toBe(await getFontSize(reference));
     }
+  });
+});
+
+/** The client rects of an inline element (one per line) relative to a box's right edge */
+async function linesIn(page: Page, id: string, boxId: string) {
+  return byId(page, id).evaluate((el, box) => {
+    const right = (document.querySelector(`[data-testid="${box}"]`) as HTMLElement).getBoundingClientRect().right;
+    const rects = [...el.getClientRects()];
+    return { lines: rects.length, overflow: Math.max(...rects.map(r => r.right - right)) };
+  }, boxId);
+}
+
+test.describe('Inline Code in a narrow column', () => {
+  test('a phrase of code wraps at its spaces and stays in the column', async ({ page }) => {
+    const { lines, overflow } = await linesIn(page, 'nc-code', 'nc-code-box');
+    expect(lines).toBeGreaterThan(1);
+    expect(overflow).toBeLessThanOrEqual(0.5);
+    const text = await byId(page, 'nc-code-text').evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(text.scroll).toBeLessThanOrEqual(text.client);
+  });
+
+  test('a token longer than the column breaks inside it', async ({ page }) => {
+    const { lines, overflow } = await linesIn(page, 'nc-code-token', 'nc-code-token-box');
+    expect(lines).toBeGreaterThan(1);
+    expect(overflow).toBeLessThanOrEqual(0.5);
+  });
+
+  test('every line of wrapped code keeps its padding and corners', async ({ page }) => {
+    expect(await getStyle(byId(page, 'nc-code'), 'box-decoration-break')).toBe('clone');
+  });
+
+  test('whitespaceNowrap keeps the code on one line', async ({ page }) => {
+    const code = byId(page, 'nc-code-nowrap');
+    expect(await getStyle(code, 'white-space-collapse') + ' ' + await getStyle(code, 'text-wrap-mode')).toBe('collapse nowrap');
+    expect(await code.evaluate(el => el.getClientRects().length)).toBe(1);
   });
 });

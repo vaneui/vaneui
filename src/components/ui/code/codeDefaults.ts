@@ -12,7 +12,6 @@ export const codeDefaults: Partial<CodeProps> = {
   secondary: true,
   noInsetRing: true,
   transition: true,
-  whitespaceNowrap: true,
   wFit: true,
   hFit: true,
 };

@@ -259,6 +259,10 @@
     .vane-code[data-size="md"] { --fs-unit: 7; --py-unit: 0.5; }
     .vane-code[data-size="lg"] { --fs-unit: 8; --py-unit: 0.625; }
     .vane-code[data-size="xl"] { --fs-unit: 9; --py-unit: 0.75; }
+    /* Inline code wraps with the sentence around it: at its spaces, and a token longer than the
+       line (a key, a hash) anywhere. Every line keeps the padding and the corners. `whitespaceNowrap`
+       keeps it on one line, and a word-break prop (a utility) wins over the overflow-wrap here. */
+    .vane-code { overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
     /* Default chip: near-body text on gray-100, scoped to secondary+outline (what codeDefaults + md's mdCode emit) so colored code keeps its appearance. */
     .vane-code[data-appearance="secondary"][data-variant="outline"] {

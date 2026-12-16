@@ -165,7 +165,7 @@ The filled background is the seed itself. The text (at most 0.5 OKLCH lightness 
 | Loading placeholder | `skeleton` prop, or `Skeleton` | `skeleton` on a component (or a container) draws it and everything inside as a placeholder in the same layout. `Skeleton` is a plain box for an area with no component, such as a chart |
 | Overlapping avatars | `AvatarGroup` | Takes the size for its avatars; `max` and `total` add a "+N" avatar, read as "N more". Give it an `aria-label` |
 | Tag / filter token | `Chip` | Rounded, sans-serif, secondary by default |
-| Inline code | `Code` | Monospace, rounded, with padding |
+| Inline code | `Code` | Monospace, rounded, with padding. Wraps with the sentence around it; `whitespaceNowrap` keeps it on one line |
 | Keyboard shortcut | `Kbd` | A flat gray key in the UI font; `border` adds an edge, `fontMono` the monospace font |
 | Text highlight | `Mark` | Background highlight, defaults to warning (yellow) |
 | Quoted content | `Blockquote` | Left border accent, inherits parent appearance |
@@ -705,6 +705,10 @@ edge of a `Card`; its border, shadow and focus outline stay.
 ```tsx
 <Text>Run <Code>npm install @vaneui/ui</Code> to get started.</Text>
 ```
+
+Code wraps like the text around it: at its spaces, and a token longer than the line (a key, a
+hash) anywhere, so a sentence with code fits a phone's column. Each line keeps the padding and the
+corners. `whitespaceNowrap` keeps a short snippet on one line.
 
 ### Custom tag rendering
 
