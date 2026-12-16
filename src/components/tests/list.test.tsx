@@ -852,4 +852,57 @@ describe('List and ListItem Components Tests', () => {
       expect(container.querySelector('.vane-list-item-icon')).toHaveAttribute('aria-hidden', 'true');
     });
   });
+
+  describe('ListItem truncation keeps the marker', () => {
+    const longText = 'A list item far longer than the narrow list it sits in';
+
+    it('cuts a truncated item in an inner span, not on the <li>', () => {
+      const { container } = render(<List><ListItem truncate>{longText}</ListItem></List>);
+      const li = container.querySelector('li') as HTMLElement;
+      expect(li).not.toHaveClass('truncate');
+      expect(li).not.toHaveAttribute('truncate');
+      const text = li.querySelector('.vane-list-item-text') as HTMLElement;
+      expect(text).toHaveClass('truncate');
+      expect(text).toHaveTextContent(longText);
+    });
+
+    it('clamps an item in an inner span, not on the <li>', () => {
+      const { container } = render(<List><ListItem lineClamp3>{longText}</ListItem></List>);
+      const li = container.querySelector('li') as HTMLElement;
+      expect(li.className).not.toMatch(/line-clamp/);
+      const text = li.querySelector('.vane-list-item-clamp') as HTMLElement;
+      expect(text).toHaveClass('vane-list-item-text');
+      expect(text.style.webkitLineClamp).toBe('3');
+    });
+
+    it('keeps the icon outside the cut text', () => {
+      const { container } = render(<List><ListItem truncate icon={<svg />}>{longText}</ListItem></List>);
+      const li = container.querySelector('li') as HTMLElement;
+      expect(li.firstElementChild).toHaveClass('vane-list-item-icon');
+      expect(li.lastElementChild).toHaveClass('vane-list-item-text');
+    });
+
+    it('follows a truncate default from the ThemeProvider, and an explicit false turns it off', () => {
+      const { container } = render(
+        <ThemeProvider themeDefaults={{ listItem: { truncate: true } }}>
+          <List>
+            <ListItem>{longText}</ListItem>
+            <ListItem truncate={false}>Whole</ListItem>
+          </List>
+        </ThemeProvider>
+      );
+      const [first, second] = Array.from(container.querySelectorAll('li'));
+      expect(first).not.toHaveClass('truncate');
+      expect(first.querySelector('.vane-list-item-text')).toHaveClass('truncate');
+      expect(second.querySelector('.vane-list-item-text')).toBeNull();
+    });
+
+    it('renders the text straight in the <li> without truncation, and noTruncate adds no class', () => {
+      const { container } = render(<List><ListItem>Plain</ListItem><ListItem noTruncate>Plain</ListItem></List>);
+      for (const li of Array.from(container.querySelectorAll('li'))) {
+        expect(li.querySelector('.vane-list-item-text')).toBeNull();
+        expect(li.className).not.toMatch(/line-clamp/);
+      }
+    });
+  });
 });

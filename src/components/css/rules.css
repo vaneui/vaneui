@@ -625,6 +625,11 @@
     .vane-list-item :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
     /* The icon sits in the marker gutter, so icon items and plain items share one text column. */
     .vane-list-item-icon { margin-inline-start: calc(-1 * (var(--icon-size) + var(--gap))); }
+    /* A truncated or clamped item cuts its text in this span, so the <li> stays a list item and
+       keeps its marker. Inline beside an icon, at most the item's width, its top on the line's top
+       so the marker sits on its first line. */
+    .vane-list-item-text { display: inline-block; max-inline-size: 100%; vertical-align: top; }
+    .vane-list-item-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; overflow: hidden; }
     .vane-list-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-list-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
     .vane-list-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }

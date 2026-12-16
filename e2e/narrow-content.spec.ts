@@ -79,3 +79,56 @@ test.describe('Inline Code in a narrow column', () => {
     expect(await code.evaluate(el => el.getClientRects().length)).toBe(1);
   });
 });
+
+test.describe('Truncated list items', () => {
+  /** What decides whether the <li> paints its outside marker, and where its text sits */
+  async function itemBox(page: Page, id: string) {
+    return byId(page, id).evaluate(li => {
+      const cs = getComputedStyle(li);
+      const box = li.getBoundingClientRect();
+      const text = li.querySelector('.vane-list-item-text') as HTMLElement | null;
+      const textBox = text?.getBoundingClientRect();
+      return {
+        display: cs.display, overflow: cs.overflowX, listStyle: cs.listStyleType,
+        liLeft: box.left + parseFloat(cs.paddingLeft), liTop: box.top, liRight: box.right,
+        lineHeight: parseFloat(cs.lineHeight),
+        text: text && textBox ? {
+          left: textBox.left, top: textBox.top, right: textBox.right, height: textBox.height,
+          cut: text.scrollWidth > text.clientWidth || text.scrollHeight > text.clientHeight,
+        } : null,
+      };
+    });
+  }
+
+  for (const id of ['nc-list-truncate', 'nc-list-clamp', 'nc-olist-truncate']) {
+    test(`${id} stays a list item with its marker, and its text is cut inside it`, async ({ page }) => {
+      const item = await itemBox(page, id);
+      // an outside marker needs display: list-item and no clipping on the <li>
+      expect(item.display).toBe('list-item');
+      expect(item.overflow).toBe('visible');
+      expect(item.listStyle).not.toBe('none');
+      expect(item.text).not.toBeNull();
+      expect(item.text!.cut).toBe(true);
+      // the text starts where a plain item's text starts, on the marker's line, and ends inside the item
+      expect(Math.abs(item.text!.left - item.liLeft)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(item.text!.top - item.liTop)).toBeLessThanOrEqual(0.5);
+      expect(item.text!.right).toBeLessThanOrEqual(item.liRight + 0.5);
+    });
+  }
+
+  test('a truncated item is one line, a clamped one two', async ({ page }) => {
+    const truncated = await itemBox(page, 'nc-list-truncate');
+    const clamped = await itemBox(page, 'nc-list-clamp');
+    expect(truncated.text!.height).toBeCloseTo(truncated.lineHeight, 0);
+    expect(clamped.text!.height).toBeCloseTo(2 * clamped.lineHeight, 0);
+    expect(await getStyle(byId(page, 'nc-list-truncate').locator('.vane-list-item-text'), 'text-overflow')).toBe('ellipsis');
+  });
+
+  test('an icon item keeps the icon and the cut text on one line', async ({ page }) => {
+    const li = byId(page, 'nc-list-icon-truncate');
+    const icon = await li.locator('.vane-list-item-icon').boundingBox();
+    const text = await li.locator('.vane-list-item-text').boundingBox();
+    expect(icon!.y).toBeLessThan(text!.y + text!.height);
+    expect(icon!.x + icon!.width).toBeLessThanOrEqual(text!.x + 0.5);
+  });
+});

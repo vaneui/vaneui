@@ -700,6 +700,9 @@ edge of a `Card`; its border, shadow and focus outline stay.
 </List>
 ```
 
+`truncate` or `lineClamp2` to `lineClamp5` on a `ListItem` cuts its text inside the item and keeps
+its marker or icon (the text sits in a `span.vane-list-item-text`).
+
 ### Inline code in text
 
 ```tsx

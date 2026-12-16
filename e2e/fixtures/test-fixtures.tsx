@@ -2713,6 +2713,17 @@ function NarrowContentFixtures() {
       <div style={{ width: 238 }}>
         <Text>Then <Code whitespaceNowrap data-testid="nc-code-nowrap">{'import { Button } from "@vaneui/ui"'}</Code></Text>
       </div>
+
+      {/* truncated and clamped list items keep their markers */}
+      <List style={{ width: 240 }} data-testid="nc-list">
+        <ListItem data-testid="nc-list-plain">Plain item</ListItem>
+        <ListItem truncate data-testid="nc-list-truncate">{longItem}</ListItem>
+        <ListItem lineClamp2 data-testid="nc-list-clamp">{longItem}, and it goes on for a third line in this list</ListItem>
+      </List>
+      <List listDecimal style={{ width: 240 }}>
+        <ListItem truncate data-testid="nc-olist-truncate">{longItem}</ListItem>
+        <ListItem truncate icon={<StarIcon />} data-testid="nc-list-icon-truncate">{longItem}</ListItem>
+      </List>
     </section>
   );
 }
