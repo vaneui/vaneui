@@ -695,16 +695,27 @@
     .vane-alert > svg:where(:not([class*='size-'])) { width: var(--icon-size); }
     /* The message block takes the free width, so trailing actions sit at the end edge. */
     .vane-alert > :is(.vane-text, .vane-col, .vane-stack, .vane-row) { flex: 1 1 0%; min-width: 0; }
-    /* A Text that carries the message (on its own or in that block) follows the Alert's size like
-       bare text does: md is the Alert's text size and every other size keeps its step from md, so
-       a `sm` line stays one step below. --alert-fs-step is the Alert's distance from body text.
-       A md Text has the Alert's own line height, so its first line is the leading icon's line box. */
+    /* A Text that carries the message (on its own or in the message block, which may be Col, Stack
+       and Row wrappers at any depth, such as a Col of title and description above a Row of buttons)
+       follows the Alert's size like bare text does: md is the Alert's text size and every other size
+       keeps its step from md, so a `sm` line stays one step below. --alert-fs-step is the Alert's
+       distance from body text. A md Text has the Alert's own line height, so its first line is the
+       leading icon's line box. The scope ends at any other component (a Button, a Card), whose text
+       keeps its own size. :scope keeps these above the Text's own size rules. */
     .vane-alert { --alert-fs-step: calc(var(--fs-unit) - var(--fs-unit-md)); }
+    /* One wrapper deep, for browsers without @scope */
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xs"] { --fs-unit: calc(var(--fs-unit-xs) + var(--alert-fs-step)); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="sm"] { --fs-unit: calc(var(--fs-unit-sm) + var(--alert-fs-step)); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--lh-base); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); }
+    @scope (.vane-alert) to (:not(:scope, .vane-col, .vane-stack, .vane-row) > :not(:scope)) {
+        :scope .vane-text[data-size="xs"] { --fs-unit: calc(var(--fs-unit-xs) + var(--alert-fs-step)); }
+        :scope .vane-text[data-size="sm"] { --fs-unit: calc(var(--fs-unit-sm) + var(--alert-fs-step)); }
+        :scope .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--lh-base); }
+        :scope .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); }
+        :scope .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); }
+    }
 
     /* Modal and Popup are floating surfaces: the viewport is their whole budget on a phone,
        so their inset ramps with it. Both stay square. */
@@ -1941,8 +1952,15 @@
     }
     .vane-alert[data-variant="outline"] > svg { color: var(--app-text); }
     .vane-alert[data-variant="outline"]:not(:has(> svg, > .vane-icon, > .vane-col, > .vane-stack)) { --text-color: var(--app-text); }
+    /* The message block reaches through Col, Stack and Row wrappers at any depth (a Col of title and
+       description above a Row of buttons), and ends at any other component, like the size rules.
+       The first two rules cover one wrapper for browsers without @scope. */
     .vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text:first-child { --text-color: var(--app-text); }
     .vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text + .vane-text { --text-color: var(--color-text-secondary); }
+    @scope (.vane-alert[data-variant="outline"]) to (:not(:scope, .vane-col, .vane-stack, .vane-row) > :not(:scope)) {
+        :scope :is(.vane-col, .vane-stack) > .vane-text:first-child { --text-color: var(--app-text); }
+        :scope :is(.vane-col, .vane-stack) > .vane-text + .vane-text { --text-color: var(--color-text-secondary); }
+    }
     /* Kbd and Avatar: a flat gray key and a gray circle, with the key's text secondary. */
     .vane-kbd[data-appearance="secondary"][data-variant="outline"] {
         --text-color: var(--color-text-secondary);

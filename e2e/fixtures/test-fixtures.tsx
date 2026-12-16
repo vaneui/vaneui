@@ -2648,6 +2648,64 @@ function NumbersAndDividersFixtures() {
   );
 }
 
+/** Text in narrow boxes and nested message blocks (e2e/narrow-content.spec.ts): the Alert's
+ *  message one wrapper deeper, inline Code in a sentence, truncated list items, a long token in
+ *  a Row, a Label sentence with inline elements and a wrapped Breadcrumb item */
+function NarrowContentFixtures() {
+  const longItem = 'A list item far longer than the narrow list it sits in, so it has to be cut short';
+  return (
+    <section data-testid="narrow-content-section">
+      {/* the message block one wrapper deeper: Col > Col (title, description) and Row (buttons) */}
+      <Alert danger data-testid="nc-alert-nested">
+        <Col>
+          <Col noGap>
+            <Text fontSemibold data-testid="nc-alert-nested-title">Payment failed</Text>
+            <Text data-testid="nc-alert-nested-desc">The card ending in 4242 was declined.</Text>
+          </Col>
+          <Row>
+            <Button danger filled data-testid="nc-alert-nested-button">Update card</Button>
+          </Row>
+        </Col>
+      </Alert>
+      {/* the same text one wrapper up, as the reference */}
+      <Alert danger data-testid="nc-alert-direct">
+        <Col noGap>
+          <Text fontSemibold data-testid="nc-alert-direct-title">Payment failed</Text>
+          <Text data-testid="nc-alert-direct-desc">The card ending in 4242 was declined.</Text>
+        </Col>
+      </Alert>
+      {/* Row > Col: the message and an action in a Row of their own */}
+      <Alert danger data-testid="nc-alert-row">
+        <Row>
+          <Col noGap>
+            <Text fontSemibold data-testid="nc-alert-row-title">Payment failed</Text>
+            <Text data-testid="nc-alert-row-desc">The card ending in 4242 was declined.</Text>
+          </Col>
+          <Button danger filled>Update card</Button>
+        </Row>
+      </Alert>
+      {/* a Card in the message block is not part of it: its Text keeps the Card's look */}
+      <Alert danger data-testid="nc-alert-card">
+        <Col>
+          <Text fontSemibold>Payment failed</Text>
+          <Card>
+            <Col noGap>
+              <Text data-testid="nc-alert-card-first">Card on file</Text>
+              <Text data-testid="nc-alert-card-second">Visa ending in 4242</Text>
+            </Col>
+          </Card>
+        </Col>
+      </Alert>
+      <Card data-testid="nc-card-reference">
+        <Col noGap>
+          <Text data-testid="nc-card-reference-first">Card on file</Text>
+          <Text data-testid="nc-card-reference-second">Visa ending in 4242</Text>
+        </Col>
+      </Card>
+    </section>
+  );
+}
+
 /** The name of a top-level fixture section: the `data-testid` of an inline `<section>`, or the
  *  name of a fixture component (`FormStateFixtures`). Specs list the names they need in
  *  `test.use({ sections: [...] })` (see e2e/base.ts). */
@@ -4231,6 +4289,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
 
         <ScrollEffectsFixtures />
         <NumbersAndDividersFixtures />
+        <NarrowContentFixtures />
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />
