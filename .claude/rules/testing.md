@@ -93,3 +93,9 @@ Every component/sub-component that has its own categories array + theme must be 
 ## E2E Tests
 
 For computed CSS validation (color inheritance, font-size scaling, border rendering), see `.claude/rules/e2e-testing.md`. The full verification pipeline includes both unit tests (`npm test`) and e2e tests (`npm run test:e2e`).
+
+Unit tests check classes and attributes; they cannot see a label running out of its box on a phone, a color that fails on a dark Card, or a style that stops one wrapper deep. A change is done when the four fixtures in `.claude/rules/e2e-testing.md` ("Done means four fixtures") exist, not when the unit tests pass.
+
+## Fixing a bug
+
+Write the test that fails without the fix first, then fix the family (CLAUDE.md, "Fixing a Bug: Fix the Family"): find every component with the same default, selector or token and fix or test it in the same change.

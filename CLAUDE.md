@@ -54,6 +54,11 @@ When creating or modifying components, **ALL steps below must be completed**. Us
 5. **Add E2E Fixtures & Tests**
    - Add test fixtures to `e2e/fixtures/test-fixtures.tsx` with `data-testid` attributes
    - Add e2e spec in `e2e/` validating computed CSS styles (see `.claude/rules/e2e-testing.md`)
+   - Cover the four places where bugs shipped before (see "Done means four fixtures" in `.claude/rules/e2e-testing.md`):
+     **phone** (its everyday use with long content in `e2e/fixtures/phone-fixtures.tsx`, checked at 320 and 375px),
+     **dark** (every appearance and variant that shows text in `e2e/fixtures/contrast-fixtures.tsx`, checked on the light page, dark page, dark Card and filled Cards),
+     **nested** (the same assertion one wrapper deeper: in a `Col`, `Row` or `Card` part inside the parent that styles it),
+     **edge** (anything that floats or follows the pointer at the screen's edges and corners)
 
 6. **Verify (ALL must pass)**
    ```bash
@@ -111,6 +116,22 @@ and why it is not a patch, and let the maintainer choose the number.
 
 Do not reclassify a genuine minor as a patch to avoid the question. The CHANGELOG's rules
 still decide what the bump should be; this policy only decides who authorises it.
+
+## Fixing a Bug: Fix the Family
+
+A bug is rarely alone. Of the 178 bugs found in the November and December reviews, 30 were the same
+mistake found again in a sibling: a `white-space: nowrap` label that cannot shrink on a phone (8),
+a style that stops one wrapper deep (4), a color that fails in one more appearance, variant or
+surface (13), a component that ignores the `Field` or `Label` around it (6). Before closing a bug:
+
+1. **Name the mistake, not the component**: the default, the selector, the prop or the token that
+   was wrong (`whitespaceNowrap` with no way to shrink; a `> *` selector that stops at one level;
+   a text token that is only checked on the page color).
+2. **Search for it everywhere**: grep the defaults files, `rules.css` and the class mappers for the
+   same default, selector or token, and list every component that has it.
+3. **Fix or test each one**: fix the siblings in the same change, or add a fixture that shows they
+   are fine. Each one gets a test that fails without its fix.
+4. **Say so in the CHANGELOG**: one entry for the family, naming every component it touched.
 
 ## Repository Hygiene
 

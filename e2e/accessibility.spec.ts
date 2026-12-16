@@ -6,15 +6,12 @@ import { test, expect, type Page } from './base';
 // automatically as components are added to the harness — no per-component
 // test-writing burden. Fails on serious/critical violations.
 //
-// The color-contrast rule is excluded here: contrast is gated by the
-// dedicated filled-contrast.spec.ts (plus the dark grid in dark-mode.spec.ts),
-// which owns the threshold policy for the appearance matrix. Be aware of what
-// that policy currently is: a 3:1 floor (the WCAG large-text/UI bar) over a
-// curated component grid — NOT the 4.5:1 normal-text bar, and NOT every text
-// node on the page. Raising the light palette to 4.5:1 needs design decisions
-// (tertiary filled sits ≈3.9:1) and is tracked in the architecture-review
-// tracker's follow-ups; axe's color-contrast rule stays disabled so the gate
-// doesn't double-report the same curated pairs at a different threshold.
+// The color-contrast rule is excluded here: this page holds fixtures that are low on purpose
+// (bare dark subtrees with no surface, placeholder probes, disabled labels). Contrast is gated by
+// contrast-sweep.spec.ts, which runs the axe rule at 4.5:1 over every text component in every
+// appearance and variant on the light page, the dark page, a dark Card and inside filled Cards,
+// and by the specs for the pairs axe cannot read: filled-contrast, tint-contrast,
+// checked-toggle-contrast, placeholder-contrast and the dark grid in dark-mode.
 
 type Violation = {
   id: string;
