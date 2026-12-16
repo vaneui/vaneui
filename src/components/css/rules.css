@@ -2001,7 +2001,8 @@
         --bg-color: var(--app-bg-active);
     }
 
-    /* Text fields take the form-control border, like Checkbox, Radio and Switch; colored appearances keep their own. */
+    /* Text fields take the form-control border, a step darker than a Card's; colored appearances keep
+       their own. (An unchecked Checkbox, Radio or Switch takes the stronger --color-border-toggle.) */
     :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="primary"][data-variant="outline"] {
         --ring-color: var(--color-border-form);
     }
@@ -2022,10 +2023,11 @@
 
     /* Checkboxes need a visible unchecked border despite filled's transparent; set border+ring color (ring dormant, noRing default). */
 
-    /* Unchecked: neutral --color-border-form (not appearance tokens), so other components keep their lighter border. */
+    /* Unchecked: the neutral --color-border-toggle (not appearance tokens), 3:1 against the page, so
+       other components keep their lighter border. */
     .vane-checkbox[data-variant] {
-        --border-color: var(--color-border-form);
-        --ring-color: var(--color-border-form);
+        --border-color: var(--color-border-toggle);
+        --ring-color: var(--color-border-toggle);
     }
 
     /* Checked/indeterminate + filled: border matches background (hidden into the fill color) */
@@ -2044,8 +2046,8 @@
 
     /* Radio mirrors the checkbox border treatment: neutral unchecked border, appearance color once checked. */
     .vane-radio[data-variant] {
-        --border-color: var(--color-border-form);
-        --ring-color: var(--color-border-form);
+        --border-color: var(--color-border-toggle);
+        --ring-color: var(--color-border-toggle);
     }
 
     .vane-radio[data-variant="filled"]:checked {
@@ -2061,8 +2063,8 @@
     /* Switch track needs a visible unchecked border despite filled's transparent — same as Checkbox.
        Kept as its own block rather than widening the checkbox selectors, so checkbox behavior is untouched. */
     .vane-switch[data-variant] {
-        --border-color: var(--color-border-form);
-        --ring-color: var(--color-border-form);
+        --border-color: var(--color-border-toggle);
+        --ring-color: var(--color-border-toggle);
     }
 
     .vane-switch[data-variant="filled"]:checked {
@@ -2071,9 +2073,10 @@
     }
 
     /* A filled Switch that is off: a gray track with no edge and a white knob with a small shadow
-       (a white track with a gray knob read as disabled). Outline and ghost keep the field track. */
+       (a white track with a gray knob read as disabled). Outline and ghost keep the field track, with
+       a knob in the color of their edge. */
     .vane-switch { --vane-switch-track: var(--color-bg-form); }
-    .vane-switch-wrapper { --vane-switch-knob: var(--color-border-form); }
+    .vane-switch-wrapper { --vane-switch-knob: var(--color-border-toggle); }
     .vane-switch[data-variant="filled"] { --vane-switch-track: var(--color-bg-toggle); }
     .vane-switch-wrapper[data-variant="filled"] { --vane-switch-knob: var(--color-bg-toggle-knob); }
     .vane-switch[data-variant="filled"]:not(:checked) {

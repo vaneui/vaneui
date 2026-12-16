@@ -2111,7 +2111,8 @@ const TOGGLE_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'succe
 /** A checked Checkbox, an indeterminate Checkbox, a checked Radio and a checked Switch in every
     variant and appearance, on a light and on a dark page (a primary Section) and on a dark Card
     (`raised`, one step above the dark page): the mark has to show against its box, and the box
-    against the surface. */
+    against the surface. An unchecked Checkbox and Radio and an off Switch sit next to them: their
+    edge (and the knob of the Switch) has to show against the surface too. */
 function CheckedToggleFixtures() {
   return (
     <>
@@ -2128,6 +2129,9 @@ function CheckedToggleFixtures() {
                   <Checkbox {...look} indeterminate aria-label={`${name} mixed checkbox`} data-testid={`checked-toggle-indeterminate-${id}`} />
                   <Radio {...look} defaultChecked name={`checked-toggle-${id}`} aria-label={`${name} radio`} data-testid={`checked-toggle-radio-${id}`} />
                   <Switch {...look} defaultChecked aria-label={`${name} switch`} data-testid={`checked-toggle-switch-${id}`} />
+                  <Checkbox {...look} aria-label={`${name} unchecked checkbox`} data-testid={`unchecked-toggle-checkbox-${id}`} />
+                  <Radio {...look} name={`unchecked-toggle-${id}`} aria-label={`${name} unchecked radio`} data-testid={`unchecked-toggle-radio-${id}`} />
+                  <Switch {...look} aria-label={`${name} off switch`} data-testid={`unchecked-toggle-switch-${id}`} />
                 </React.Fragment>
               );
             })}

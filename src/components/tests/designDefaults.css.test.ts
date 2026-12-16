@@ -98,7 +98,7 @@ describe('more contrast (prefers-contrast: more)', () => {
   });
 
   it('gives surface and field borders and the off Switch track at least 3:1, in both schemes', () => {
-    for (const name of ['color-border-primary', 'color-border-secondary', 'color-border-tertiary', 'color-border-form', 'color-bg-toggle']) {
+    for (const name of ['color-border-primary', 'color-border-secondary', 'color-border-tertiary', 'color-border-form', 'color-border-toggle', 'color-bg-toggle']) {
       const { light, dark } = sides(pairs.get(name)!);
       expect([name, contrast(light, page.light) >= 3]).toEqual([name, true]);
       expect([name, contrast(dark, page.dark) >= 3]).toEqual([name, true]);
@@ -183,6 +183,29 @@ describe('text field focus', () => {
   });
 });
 
+describe('the edge of an unchecked Checkbox, Radio and Switch', () => {
+  // WCAG 1.4.11: the parts that show where a control is reach 3:1 against what is around it. An
+  // unchecked box, an off track and the knob of an outline Switch are drawn only by these colors.
+  const theme = declarations(tokensCss.slice(tokensCss.indexOf('@theme {'), tokensCss.indexOf('\n}\n')));
+
+  it('reaches 3:1 on the page and on a raised Card, in both schemes', () => {
+    for (const name of ['color-border-toggle', 'color-bg-toggle']) {
+      const { light, dark } = sides(schemePairs.get(name)!);
+      expect([name, theme.get(name)]).toEqual([name, light]);
+      expect([name, contrast(light, page.light) >= 3]).toEqual([name, true]);
+      expect([name, contrast(dark, page.dark) >= 3]).toEqual([name, true]);
+      expect([name, contrast(dark, raised) >= 3]).toEqual([name, true]);
+    }
+  });
+
+  it('draws the unchecked Checkbox, Radio and Switch with it, and leaves text fields on the form border', () => {
+    for (const control of ['.vane-checkbox', '.vane-radio', '.vane-switch']) {
+      expect([control, ruleBody(rulesCss, [`${control}[data-variant]`])]).toEqual([control, expect.stringMatching(/--border-color: var\(--color-border-toggle\);\s*--ring-color: var\(--color-border-toggle\);/)]);
+    }
+    expect(ruleBody(rulesCss, [':is(.vane-input, .vane-select, .vane-textarea)[data-appearance="primary"][data-variant="outline"]'])).toMatch(/--ring-color: var\(--color-border-form\);/);
+  });
+});
+
 describe('Switch track and knob tokens', () => {
   const theme = declarations(tokensCss.slice(tokensCss.indexOf('@theme {'), tokensCss.indexOf('\n}\n')));
 
@@ -193,9 +216,9 @@ describe('Switch track and knob tokens', () => {
     }
   });
 
-  it('paints a filled Switch from them and keeps the field colors for outline and ghost', () => {
+  it('paints a filled Switch from them and keeps the field track for outline and ghost', () => {
     expect(rulesCss).toContain('.vane-switch { --vane-switch-track: var(--color-bg-form); }');
-    expect(rulesCss).toContain('.vane-switch-wrapper { --vane-switch-knob: var(--color-border-form); }');
+    expect(rulesCss).toContain('.vane-switch-wrapper { --vane-switch-knob: var(--color-border-toggle); }');
     expect(rulesCss).toContain('.vane-switch[data-variant="filled"] { --vane-switch-track: var(--color-bg-toggle); }');
     expect(rulesCss).toContain('.vane-switch-wrapper[data-variant="filled"] { --vane-switch-knob: var(--color-bg-toggle-knob); }');
   });
