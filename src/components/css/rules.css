@@ -1315,6 +1315,9 @@
     .vane-breadcrumb[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
     .vane-breadcrumb[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
     .vane-breadcrumb-separator :where(svg:not([class*='size-'])) { width: 1em; height: 1em; }
+    /* The separator is one line tall and the <li> aligns it to the top of the item, so next to an
+       item that wraps it stays centred on the item's first line. */
+    .vane-breadcrumb-separator { block-size: 1lh; }
 
     /* Accordion: a Card split into rows. The summary and the content take the size from their own
        data-size (the item hands the Accordion's down): inset 8/12/16/20/24px vertically and a

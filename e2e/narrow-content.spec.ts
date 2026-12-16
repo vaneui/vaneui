@@ -190,3 +190,26 @@ test.describe('A Label sentence with inline Code', () => {
     expect(layout.right).toBeLessThanOrEqual(layout.labelRight + 0.5);
   });
 });
+
+test.describe('Breadcrumb with an item that wraps', () => {
+  test('the separator stays centred on the first line of the item', async ({ page }) => {
+    const layout = await byId(page, 'nc-breadcrumb-long').evaluate(item => {
+      const li = item.closest('li')!;
+      const icon = li.querySelector('.vane-breadcrumb-separator svg')!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(item);
+      const lines = [...range.getClientRects()];
+      const firstLine = lines[0];
+      return {
+        lines: new Set(lines.map(rect => Math.round(rect.top))).size,
+        iconMiddle: icon.top + icon.height / 2,
+        // the middle of the first line box: the text rect is the font's box, centred in the line
+        lineMiddle: firstLine.top + firstLine.height / 2,
+        secondLineTop: lines.map(rect => rect.top).find(top => top > firstLine.bottom - 1)!,
+      };
+    });
+    expect(layout.lines).toBeGreaterThan(1);
+    expect(Math.abs(layout.iconMiddle - layout.lineMiddle)).toBeLessThanOrEqual(1.5);
+    expect(layout.iconMiddle).toBeLessThan(layout.secondLineTop);
+  });
+});

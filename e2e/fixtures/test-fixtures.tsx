@@ -2743,6 +2743,13 @@ function NarrowContentFixtures() {
         </Label>
       </div>
 
+      {/* a wrapped Breadcrumb item: the separator stays on its first line */}
+      <div style={{ width: 200 }}>
+        <Breadcrumb data-testid="nc-breadcrumb">
+          <BreadcrumbItem href="#docs">Docs</BreadcrumbItem>
+          <BreadcrumbItem data-testid="nc-breadcrumb-long">Configuring field sections for prefixes and units</BreadcrumbItem>
+        </Breadcrumb>
+      </div>
     </section>
   );
 }

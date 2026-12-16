@@ -487,8 +487,8 @@ import NextLink from 'next/link'; // your router's link component
 meant here: it brings the link color and underline, and the item would no longer read as part of
 the trail. Without `tag` an item with `href` renders a plain `<a>`.
 
-A long item wraps onto more lines, so the trail fits a phone screen; `whitespaceNowrap` on an item
-keeps it on one line. A Breadcrumb has no variant (it paints no surface): `filled`, `outline` and
+A long item wraps onto more lines, so the trail fits a phone screen, and the separator before it
+stays on its first line; `whitespaceNowrap` on an item keeps it on one line. A Breadcrumb has no variant (it paints no surface): `filled`, `outline` and
 `ghost` are deprecated and change nothing.
 
 ### Segmented control
