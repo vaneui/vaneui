@@ -3224,6 +3224,13 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <NavLink danger filled data-testid="navlink-idle-danger-filled">Danger Filled NavLink (idle)</NavLink>
           <NavLink danger active data-testid="navlink-active-danger">Danger NavLink (active)</NavLink>
           <NavLink danger filled active data-testid="navlink-active-danger-filled">Danger Filled NavLink (active)</NavLink>
+          <NavLink href="#current-nav" active data-testid="navlink-active-primary">Primary NavLink (active)</NavLink>
+          {/* a phone navigation menu marks its current page with aria-current, as a NavLink does with active */}
+          <Col role="menu" noGap>
+            <MenuItem href="#current-menu" aria-current="page" data-testid="menu-item-current">Current page</MenuItem>
+            <MenuItem href="#not-current-menu" aria-current="false" data-testid="menu-item-not-current">Not current</MenuItem>
+            <MenuItem href="#other-menu" data-testid="menu-item-other">Other page</MenuItem>
+          </Col>
         </section>
 
         {/* ── Parts that paint no surface, on a fill: a Breadcrumb trail, a Table's header

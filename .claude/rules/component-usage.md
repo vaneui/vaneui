@@ -830,6 +830,16 @@ stop.
 </Menu>
 ```
 
+A navigation menu (the links a phone header folds into a menu button) marks the page it is on with
+`aria-current="page"` on its `MenuItem`: the item takes the tint and the weight of an active `NavLink`.
+
+```tsx
+<Menu trigger={<IconButton aria-label="Menu"><MenuIcon /></IconButton>}>
+  <MenuItem href="/pricing">Pricing</MenuItem>
+  <MenuItem href="/changelog" aria-current="page">Changelog</MenuItem>
+</Menu>
+```
+
 ### Popup placement
 
 `Popup` positions itself against its anchor via one of 12 `place*` props: `placeTop`, `placeBottom`, `placeLeft`, `placeRight` plus each side's `*Start`/`*End` alignment (`placeTopStart`, `placeTopEnd`, `placeBottomStart`, `placeBottomEnd`, `placeLeftStart`, `placeLeftEnd`, `placeRightStart`, `placeRightEnd`).

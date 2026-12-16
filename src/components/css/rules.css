@@ -897,9 +897,10 @@
     .vane-nav-link[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
     .vane-nav-link[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
 
-    /* Active NavLink: a weight cue (the tint alone is under 3:1), and hover keeps the pressed tint because utilities outrank this layer. */
-    .vane-nav-link[data-active] { font-weight: 600; }
-    .vane-nav-link[data-active]:is([data-variant="outline"], [data-variant="filled"]) {
+    /* Active NavLink: a weight cue (the tint alone is under 3:1), and hover keeps the pressed tint because utilities outrank this layer.
+       A MenuItem marked as the current one (aria-current, such as the page a phone navigation menu is on) looks the same. */
+    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"])) { font-weight: 600; }
+    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"])):is([data-variant="outline"], [data-variant="filled"]) {
         background-color: var(--bg-active-color);
         --bg-hover-color: var(--bg-active-color);
     }
