@@ -2724,6 +2724,17 @@ function NarrowContentFixtures() {
         <ListItem truncate data-testid="nc-olist-truncate">{longItem}</ListItem>
         <ListItem truncate icon={<StarIcon />} data-testid="nc-list-icon-truncate">{longItem}</ListItem>
       </List>
+
+      {/* a long token next to a label in a Row: the token wraps, the label keeps its words */}
+      <Row paddingY justifyBetween style={{ width: 220 }} data-testid="nc-token-row">
+        <Text data-testid="nc-token-label">Billing email</Text>
+        <Text secondary data-testid="nc-token-value">billing@northwind.example</Text>
+      </Row>
+      {/* a short label beside a full-width control keeps its word whole */}
+      <Row style={{ width: 220 }} data-testid="nc-label-row">
+        <Text data-testid="nc-label-row-text">Workspace</Text>
+        <Input aria-label="Workspace" wFull />
+      </Row>
     </section>
   );
 }

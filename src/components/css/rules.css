@@ -860,6 +860,15 @@
     /* Flex rows and auto tables shrink by min-content, so there words stay whole and the box is capped instead. */
     :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list),
     :where(.vane-table-cell) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: break-word; max-width: 100%; }
+    /* A word in a row keeps that minimum, but a token longer than 12ch (an email, a URL) may shrink
+       to 12ch and wrap inside itself, so it no longer pushes the row past its box while the label
+       beside it wraps. Text that must not wrap (truncate, nowrap or pre white-space, a clamp) keeps
+       the browser's own minimum. Without calc-size() the token keeps its whole width. */
+    @supports (min-width: calc-size(min-content, size)) {
+        :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list):not(.truncate, .text-nowrap, .whitespace-nowrap, .whitespace-pre, [class*="line-clamp-"]) {
+            min-width: calc-size(min-content, min(size, 12ch));
+        }
+    }
 
     /* MenuItem: padding scale matches Button's so larger sizes render visibly larger items. */
     /* Rows of 24 / 32 / 36px at xs to md with 14px text from sm, a quarter of the height as corners. */

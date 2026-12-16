@@ -132,3 +132,25 @@ test.describe('Truncated list items', () => {
     expect(icon!.x + icon!.width).toBeLessThanOrEqual(text!.x + 0.5);
   });
 });
+
+test.describe('A long token in a Row', () => {
+  test('an email beside its label wraps inside the row instead of running past it', async ({ page }) => {
+    const row = await byId(page, 'nc-token-row').boundingBox();
+    const value = await byId(page, 'nc-token-value').evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return { right: box.right, scroll: el.scrollWidth, client: el.clientWidth };
+    });
+    expect(value.right).toBeLessThanOrEqual(row!.x + row!.width + 0.5);
+    expect(value.scroll).toBeLessThanOrEqual(value.client);
+  });
+
+  test('a short label beside a full-width control keeps its word whole', async ({ page }) => {
+    const label = byId(page, 'nc-label-row-text');
+    const lines = await label.evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size;
+    });
+    expect(lines).toBe(1);
+  });
+});

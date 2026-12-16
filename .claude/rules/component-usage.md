@@ -610,6 +610,10 @@ the start of each new line; give a Stack `flexNoWrap` when its items may wrap.
 </Col>
 ```
 
+A long token in a `Text` in a `Row` (an email, a URL) wraps inside itself once the row runs out of
+room: it can shrink to 12 characters, while ordinary words stay whole. This needs `calc-size()`
+(Chrome 129); in other browsers give the value `breakAll`, or the token keeps its whole width.
+
 In a `Row`, `flex1` makes a `Text` or a `Divider` take the free room and `noShrink` keeps a label
 at its own width. A `Code` with `truncate minW0` ends a long key in an ellipsis:
 
