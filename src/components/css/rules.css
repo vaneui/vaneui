@@ -1367,6 +1367,12 @@
     .vane-segmented-control-item[data-size="lg"] { --fs-unit: 7; --py-unit: 1.5;  --px: calc(var(--spacing) * 3.5); }
     .vane-segmented-control-item[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 2; --px: calc(var(--spacing) * 4); }
     .vane-segmented-control-item :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
+    /* The control never runs past its container: the track stops at the container's width (a
+       full-width one already fills it), the segments shrink below their labels, and a label that
+       has no room left ends in an ellipsis. Its padding keeps the tails of the letters. */
+    .vane-segmented-control { max-inline-size: 100%; }
+    .vane-segmented-control-item { min-inline-size: 0; }
+    .vane-segmented-control-item > .vane-text-run { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
 
     /* The radio covers its segment unseen, so a click, a tap and the arrow keys work as on any
        radio group. A segment that is not selected shows muted text on the track. */

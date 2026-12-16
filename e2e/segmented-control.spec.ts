@@ -149,6 +149,59 @@ test.describe('SegmentedControl size', () => {
   });
 });
 
+test.describe('SegmentedControl in a narrow container', () => {
+  /** The right edge of an element's content box */
+  const contentRight = (locator: Locator) => locator.evaluate(el => {
+    const style = getComputedStyle(el);
+    return el.getBoundingClientRect().right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+  });
+
+  /** Every segment of a control ends inside the track, and the long label ends in an ellipsis */
+  const expectSegmentsInside = async (page: Page, control: string, longSegment: string) => {
+    const trackRight = await contentRight(page.getByTestId(control));
+    const segments = page.getByTestId(control).locator('label');
+    for (let i = 0; i < await segments.count(); i++) {
+      const rect = await box(segments.nth(i));
+      expect(rect.x + rect.width, `segment ${i}`).toBeLessThanOrEqual(trackRight + 0.5);
+    }
+    const label = segment(page, longSegment).locator('.vane-text-run');
+    expect(await getStyle(label, 'text-overflow')).toBe('ellipsis');
+    expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  };
+
+  test('stays inside a 288px Card, its labels cut short', async ({ page }) => {
+    // the track was as wide as its labels (273px) and ran past the Card's 238px content box
+    const card = await contentRight(page.getByTestId('seg-narrow-card'));
+    const control = await box(page.getByTestId('seg-narrow'));
+    expect(control.x + control.width).toBeLessThanOrEqual(card + 0.5);
+    await expectSegmentsInside(page, 'seg-narrow', 'seg-narrow-away');
+  });
+
+  test('keeps the segments of a full-width control inside its track', async ({ page }) => {
+    // the track filled the Card, but its segments could not shrink and ran out of it
+    const card = await contentRight(page.getByTestId('seg-narrow-full-card'));
+    const control = await box(page.getByTestId('seg-narrow-full'));
+    expect(control.x + control.width).toBeCloseTo(card, 0);
+    await expectSegmentsInside(page, 'seg-narrow-full', 'seg-narrow-full-away');
+  });
+
+  test('draws the selected surface on the shrunk segment', async ({ page }) => {
+    for (const [control, selected] of [['seg-narrow', 'seg-narrow-available'], ['seg-narrow-full', 'seg-narrow-full-away']]) {
+      const target = await box(segment(page, selected));
+      const surface = await getSegmentSurface(segment(page, selected));
+      if (!surface.indicator) continue;
+      // the control's ::before, placed on the selected segment by anchor positioning
+      const indicator = await page.getByTestId(control).evaluate(el => {
+        const style = getComputedStyle(el, '::before');
+        const rect = el.getBoundingClientRect();
+        return { x: rect.x + el.clientLeft + parseFloat(style.left), width: parseFloat(style.width) };
+      });
+      expect(Math.abs(indicator.x - target.x), control).toBeLessThan(0.5);
+      expect(Math.abs(indicator.width - target.width), control).toBeLessThan(0.5);
+    }
+  });
+});
+
 test.describe('SegmentedControl colors', () => {
   test('raises the selected segment as a surface on a neutral track', async ({ page }) => {
     const track = await getBg(page.getByTestId('seg-default'));

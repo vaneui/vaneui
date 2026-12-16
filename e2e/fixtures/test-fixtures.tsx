@@ -1712,6 +1712,22 @@ function SegmentedControlFixtures() {
           </div>
         </Card>
       </div>
+
+      {/* labels wider than a 288px Card (a phone's content column): the control stays inside */}
+      <Card style={{ width: 288 }} data-testid="seg-narrow-card">
+        <SegmentedControl aria-label="Availability" defaultValue="available" data-testid="seg-narrow">
+          <SegmentedControlItem value="available" data-testid="seg-narrow-available">Available</SegmentedControlItem>
+          <SegmentedControlItem value="focusing">Focusing</SegmentedControlItem>
+          <SegmentedControlItem value="away" data-testid="seg-narrow-away">Out of office</SegmentedControlItem>
+        </SegmentedControl>
+      </Card>
+      <Card style={{ width: 288 }} data-testid="seg-narrow-full-card">
+        <SegmentedControl wFull aria-label="Availability, full width" defaultValue="away" data-testid="seg-narrow-full">
+          <SegmentedControlItem value="available">Available</SegmentedControlItem>
+          <SegmentedControlItem value="focusing">Focusing</SegmentedControlItem>
+          <SegmentedControlItem value="away" data-testid="seg-narrow-full-away">Out of office</SegmentedControlItem>
+        </SegmentedControl>
+      </Card>
     </section>
   );
 }

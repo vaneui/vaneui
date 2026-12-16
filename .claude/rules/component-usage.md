@@ -508,7 +508,9 @@ value under `name`. The control is as tall as a Button of its size (`sm` by defa
 appearance, variant and shape reach the segments: `<SegmentedControl accent filled>` fills the
 selected segment with the accent color, and `ghost` drops the track and tints the selected segment. A segment with its own appearance keeps it, `disabled` on a
 segment skips it. The control is as wide as its segments, also in a `Card`, `Col` or `Field`, and
-`wFull` stretches the segments to fill the width. A segment's `className`
+`wFull` stretches the segments to fill the width. It never runs past its container: in a narrow one
+(a phone's Card) the segments shrink and a label without room ends in an ellipsis, so keep the
+labels short. A segment's `className`
 and `style` go to its `<label>`; `ref` and the other attributes go to its radio. `readOnly` keeps
 the selection and `invalid` draws a danger ring with `aria-invalid`. In a `Field` the
 control takes the Field's size, its `error` (as `invalid`) and `readOnly`, and the
