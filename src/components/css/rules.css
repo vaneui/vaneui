@@ -2033,12 +2033,15 @@
     :is(.vane-input, .vane-textarea):is([data-variant="outline"], [data-variant="ghost"])::placeholder {
         color: var(--color-text-secondary);
     }
-    /* Placeholder on a filled field: the text color mixed toward the fill as far as 4.5:1 allows. The
-       neutral fills leave room for it to sit lighter than a value (primary at 65%, secondary at
-       85%). A status or tertiary fill, and a seeded one, is set for its text to just reach 4.5:1
-       (white on accent-blue is 5.3:1), so there the placeholder takes the text color: the half-
-       transparent mix it had was 1.9 to 2.4:1. */
-    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"] { --vane-placeholder-color: var(--text-color); }
+    /* Placeholder on a filled field: the text color mixed toward the fill. The neutral fills leave
+       room for 4.5:1 with the placeholder lighter than a value (primary at 65%, secondary at 85%).
+       A status or tertiary fill, and a seeded one, is set for its text to just reach 4.5:1 (white
+       on accent-blue is 5.3:1), so a placeholder at 4.5:1 would be the value's own color and an
+       empty field would look filled. There it takes 80%, 3.5 to 4:1, still a step lighter than a
+       value; the half-transparent mix it had was 1.9 to 2.4:1. */
+    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"] {
+        --vane-placeholder-color: color-mix(in oklab, var(--text-color) 80%, var(--bg-color));
+    }
     :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"][data-appearance="primary"] {
         --vane-placeholder-color: color-mix(in oklab, var(--text-color) 65%, var(--bg-color));
     }

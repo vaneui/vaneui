@@ -116,12 +116,12 @@ rather than on a fixed calendar.
   was 4.2:1 light and 3.9:1 dark, a tertiary one 3.2:1, and the tertiary preview line of an active
   conversation row 3.9 to 4.05:1. A primary NavLink looks the same as before; on a fill the links
   keep the fill's text color.
-- `Input`, `Textarea` and `Select` with `filled`: the placeholder reaches 4.5:1 on the fill, in both
-  schemes. It kept the browser's half-transparent text color, 1.9 to 3.2:1 on a fill (danger 1.9:1,
-  primary 3.2:1 in the dark scheme). On the primary and secondary fills it is now the text color
-  mixed 35% and 15% toward the fill, lighter than a value (primary 7.0:1 against a 17.2:1 value). A
-  status or tertiary fill, and a seeded one, only gives its text 4.5 to 5.3:1, so there the
-  placeholder is drawn in the text color itself, like a value.
+- `Input`, `Textarea` and `Select` with `filled`: the placeholder reads on the fill. It kept the
+  browser's half-transparent text color, 1.9 to 3.2:1 on a fill (danger 1.9:1, primary 3.2:1 in the
+  dark scheme). On the primary and secondary fills it is now the text color mixed 35% and 15% toward
+  the fill, 4.5:1 or more and lighter than a value (primary 7.0:1 against a 17.2:1 value). A status
+  or tertiary fill, and a seeded one, gives its own text only 4.5 to 5.3:1, so a placeholder at 4.5:1
+  would look like a value; there it is the text color mixed 20% toward the fill, 3.5 to 4:1.
 
 ## 1.12.1
 
