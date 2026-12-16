@@ -183,6 +183,22 @@ describe('text field focus', () => {
   });
 });
 
+describe('tertiary text', () => {
+  // A tertiary Button, Badge or Chip draws tertiary text on the tertiary tint (U-11: 4.35:1 before).
+  const theme = declarations(tokensCss.slice(tokensCss.indexOf('@theme {'), tokensCss.indexOf('\n}\n')));
+
+  it('reaches 4.5:1 on its own tint and stays lighter than secondary text, in both schemes', () => {
+    const text = sides(schemePairs.get('color-text-tertiary')!);
+    const tint = sides(schemePairs.get('color-bg-tertiary')!);
+    const secondary = sides(schemePairs.get('color-text-secondary')!);
+    expect(theme.get('color-text-tertiary')).toBe(text.light);
+    expect(contrast(text.light, tint.light)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(text.dark, tint.dark)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(text.light, page.light)).toBeLessThan(contrast(secondary.light, page.light));
+    expect(contrast(text.dark, page.dark)).toBeLessThan(contrast(secondary.dark, page.dark));
+  });
+});
+
 describe('the edge of an unchecked Checkbox, Radio and Switch', () => {
   // WCAG 1.4.11: the parts that show where a control is reach 3:1 against what is around it. An
   // unchecked box, an off track and the knob of an outline Switch are drawn only by these colors.

@@ -2193,6 +2193,59 @@ function PlaceholderContrastFixtures() {
   );
 }
 
+/** Text on a tint of its own appearance, on a light page, a dark page and a dark Card (`raised`): a
+    tertiary Button, Badge and Chip on the tertiary tint, an active NavLink, a selected NavLink (a tab)
+    and a current MenuItem in every appearance on their selection tint, and muted Text inside an
+    active NavLink (a conversation list row). Every one has to read as text (4.5:1). */
+function TintContrastFixtures() {
+  return (
+    <section data-testid="tint-contrast-section">
+      {(['light', 'dark', 'raised'] as const).map((scheme) => {
+        const content = (
+          <Col>
+            <Row flexWrap>
+              <Button tertiary data-testid={`tint-${scheme}-button-tertiary`}>Tertiary</Button>
+              <Badge tertiary data-testid={`tint-${scheme}-badge-tertiary`}>Tertiary</Badge>
+              <Chip tertiary data-testid={`tint-${scheme}-chip-tertiary`}>Tertiary</Chip>
+            </Row>
+            <Row flexWrap>
+              {TOGGLE_APPEARANCES.map((appearance) => (
+                <NavLink key={appearance} {...{ [appearance]: true }} href={`#tint-${appearance}`} active wFit data-testid={`tint-${scheme}-navlink-active-${appearance}`}>{appearance}</NavLink>
+              ))}
+            </Row>
+            <Row flexWrap role="tablist" aria-label={`${scheme} tabs`}>
+              {TOGGLE_APPEARANCES.map((appearance) => (
+                <NavLink key={appearance} {...{ [appearance]: true }} role="tab" aria-selected="true" wFit data-testid={`tint-${scheme}-navlink-selected-${appearance}`}>{appearance}</NavLink>
+              ))}
+            </Row>
+            <Row flexWrap role="menu" aria-label={`${scheme} menu`}>
+              {TOGGLE_APPEARANCES.map((appearance) => (
+                <MenuItem key={appearance} {...{ [appearance]: true }} href={`#tint-menu-${appearance}`} aria-current="page" wFit data-testid={`tint-${scheme}-menuitem-current-${appearance}`}>{appearance}</MenuItem>
+              ))}
+            </Row>
+            <Col noGap>
+              <NavLink href="#tint-conversation" active data-testid={`tint-${scheme}-navlink-row`}>
+                <Col noGap>
+                  <Text sm>Ada Lovelace</Text>
+                  <Text xs tertiary data-testid={`tint-${scheme}-row-tertiary`}>Sent the draft</Text>
+                  <Text xs secondary data-testid={`tint-${scheme}-row-secondary`}>2h</Text>
+                </Col>
+              </NavLink>
+            </Col>
+          </Col>
+        );
+        return (
+          <div key={scheme} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
+            {scheme === 'raised'
+              ? <Card data-testid={`tint-page-${scheme}`}>{content}</Card>
+              : <Section primary sm data-testid={`tint-page-${scheme}`}>{content}</Section>}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 /** A control the library does not ship: a plain <input> that takes its Field wiring from the public hook. */
 function PlainFieldInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...useFieldControlProps(props)} />;
@@ -4336,6 +4389,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <DisabledLinkFixtures />
         <CheckedToggleFixtures />
         <PlaceholderContrastFixtures />
+        <TintContrastFixtures />
         <PlainFieldFixtures />
 
         <LayoutAdditionsFixtures />

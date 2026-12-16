@@ -2,7 +2,8 @@
     /* Text Colors */
     --color-text-primary: var(--color-neutral-950);
     --color-text-secondary: oklch(52% 0 0);
-    --color-text-tertiary: var(--color-neutral-500);
+    /* neutral 54%: 4.5:1 on its own tint (--color-bg-tertiary), so a tertiary Button, Badge or Chip reads */
+    --color-text-tertiary: oklch(54% 0 0);
     --color-text-link: var(--color-blue-600);
     --color-text-accent: var(--color-blue-700);
     --color-text-success: var(--color-emerald-700);
@@ -323,7 +324,7 @@
     /* Text Colors */
     --color-text-primary: light-dark(oklch(14.5% 0 0), oklch(98.5% 0 0)); /* neutral-950 / neutral-50 */
     --color-text-secondary: light-dark(oklch(52% 0 0), oklch(70.8% 0 0)); /* neutral 52% / neutral-400 */
-    --color-text-tertiary: light-dark(oklch(55.6% 0 0), oklch(65% 0 0)); /* neutral-500 / neutral 65% */
+    --color-text-tertiary: light-dark(oklch(54% 0 0), oklch(65% 0 0)); /* neutral 54% / neutral 65%: 4.5:1 on the tertiary tint too */
     --color-text-link: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
     --color-text-accent: light-dark(oklch(48.8% 0.243 264.376), oklch(70.7% 0.165 254.624)); /* blue-700 / blue-400 */
     --color-text-success: light-dark(oklch(50.8% 0.118 165.612), oklch(76.5% 0.177 163.223)); /* emerald-700 / emerald-400 */

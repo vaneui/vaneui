@@ -1918,6 +1918,18 @@
     [data-variant="filled"] .vane-nav-link[data-active][data-variant="outline"] {
         --bg-hover-color: var(--bg-active-color);
     }
+    /* Text on a selection tint. An active NavLink and a current MenuItem sit on the pressed step of
+       their appearance, a selected one (aria-selected) on the hover step: tints the text tokens are
+       not tuned for (a success NavLink was 4.2:1, tertiary text inside an active one 3.9:1). Their
+       text, and secondary or tertiary typography inside them, moves 30% toward the primary text
+       color, which keeps 4.5:1 on every appearance in both schemes. On a fill they keep the fill's
+       own text color (the rules above). */
+    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]:not([data-variant="filled"] *),
+    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"]:is([data-variant="outline"], [data-variant="ghost"]):not([data-variant="filled"] *),
+    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]:not([data-variant="filled"] *) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote):is([data-appearance="secondary"], [data-appearance="tertiary"]),
+    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"]:is([data-variant="outline"], [data-variant="ghost"]):not([data-variant="filled"] *) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote):is([data-appearance="secondary"], [data-appearance="tertiary"]) {
+        --text-color: color-mix(in oklab, var(--app-text), var(--color-text-primary) 30%);
+    }
     /* The current page and a hovered link take the strong text color off a fill, the trail's own
        color on one (BreadcrumbItem reads --breadcrumb-strong-color). */
     .vane-breadcrumb-item { --breadcrumb-strong-color: var(--color-text-primary); }
