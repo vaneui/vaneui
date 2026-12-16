@@ -10,6 +10,119 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Added
+
+- `--color-border-toggle`, the edge color of an unchecked `Checkbox` and `Radio` and of the knob of
+  an outline or ghost `Switch` (see Fixed). Set it to change those edges without touching the text
+  fields' `--color-border-form`.
+
+### Changed
+
+- `Code`: inline code now wraps with the sentence around it. Before, `Code` defaulted to
+  `whitespaceNowrap`, so a sentence with a longer snippet (`import { Button } from "@vaneui/ui"`)
+  could not wrap and stuck out of its column on a phone. Now the code breaks at its spaces, a token
+  longer than the line (a key, a hash) breaks anywhere, and every line keeps the chip's padding and
+  corners. Add `whitespaceNowrap` to keep a snippet on one line.
+
+### Fixed
+
+- `Menu`, and a `Popup` placed at an edge of its anchor (`placeBottomStart`, `placeTopEnd`,
+  `placeRightStart` and the others): in a corner of the screen (a row menu on the last row of a
+  table, a trigger in the bottom-right corner) the dropdown covered its own trigger or ran off the
+  screen. Its list of fallback positions held six entries and Chrome tries no more than five, so the
+  one that flips both ways was never reached. Now the popup tries the other side, the other edge,
+  then both, and only then a capped position on the roomier side, so in a corner it opens above the
+  trigger and lines up with its other edge. A popup with more items than the screen holds still
+  scrolls, with its last item on screen.
+- `Menu`: near the right edge of the screen a menu shrank into the room left beside its trigger and
+  wrapped every item onto two lines (on a 768px screen, items 52px tall instead of 32px). A menu of
+  its own width now keeps the width of its longest item, up to half the screen, and opens past the
+  other edge of its trigger when its own side is too narrow. Browsers without `calc-size()` (Chrome
+  before 129) shrink the menu into the room as before.
+- `Select`: a field near the bottom of the screen opened its list in the few pixels left below it,
+  one option tall and scrolling, although the whole list fit above it. The list now opens below only
+  when all of it, or 12rem of a long list, fits there, and above otherwise; a list that fits below
+  still opens below, also when there is more room above. Browsers without `calc-size()` keep the
+  list below as before. This applies where the list is drawn by the page (`appearance: base-select`,
+  Chrome 135); elsewhere the browser places its own list.
+- `Modal` (and `Popup`, `Overlay`): pressing Escape on an open `Select` list inside the dialog
+  closed the list and the dialog together, losing what was typed in it. The first Escape now closes
+  only the list and the next one closes the dialog. Browsers without the `:open` selector behave as
+  before.
+- `Overlay` with `portal={false}` and `absolute` covers its nearest positioned ancestor again (a
+  scrim over one Card). Since 1.8.6 every open Overlay went into the browser's top layer, where an
+  absolute element is placed against the viewport: the scrim covered the top of the page, out of
+  sight once the page was scrolled, and nothing appeared on the Card. An Overlay rendered in place
+  that is not `fixed` now stays in the page with its `z-index` and still closes on Escape; a fixed
+  one (the default), portaled or not, sits in the top layer as before.
+- `SegmentedControl` stays inside its container. The track was as wide as its labels and a segment
+  could not shrink below its label, so in a narrow Card (a phone's 288px Card with Available,
+  Focusing and Out of office) the control ran past the Card's edge, and with `wFull` the track fit
+  but the last segment spilled out of it. The track now stops at the container's width, the segments
+  shrink, and a label without room ends in an ellipsis. The selected surface still covers its
+  segment.
+- `Alert`: a title and description one wrapper deeper now look like the ones placed straight in the
+  message block. Before, an Alert colored its title, made the description secondary and set its own
+  text size only for a `Text` in a `Col`, `Stack` or `Row` placed straight in the Alert, so a `Col`
+  of title and description above a `Row` of buttons (or a `Row` holding the `Col` and an action)
+  showed 16px text in the default color. Now `Col`, `Stack` and `Row` wrappers at any depth count as
+  the message block, and any other component inside it (a `Button`, a `Card`) keeps its own text.
+  Browsers without `@scope` (Firefox before 146) keep the one-wrapper rule.
+- `ListItem`: a truncated or clamped item keeps its bullet or number. Before, `truncate` clipped the
+  marker (the item got `overflow: hidden`), `lineClamp2` to `lineClamp5` removed it (the item was no
+  longer a list item), and `noTruncate` removed it too. Now the item cuts its text in an inner
+  `span.vane-list-item-text` and stays a list item, with an `icon` kept on the same line.
+- `Text` in a `Row`: a long token (an email, a URL) beside a label now wraps inside the row. Before,
+  the token kept its whole width as the row's minimum, so in a 220px row "billing@northwind.example"
+  ran 48px past the edge while the label beside it wrapped. Now, in browsers with `calc-size()`
+  (Chrome 129), a word in a row keeps its width but a token longer than 12 characters can shrink and
+  wrap; ordinary words still never break mid-word. Other browsers keep the old width; `breakAll` on
+  the value wraps it there.
+- `Label`: a sentence with inline `Code`, `Kbd`, `Mark`, `Link` or emphasis stays one piece next to
+  its control. Before, `<Label row><Checkbox />Explicit <Code>xs</Code> checkbox overrides the
+  <Code>lg</Code> label</Label>` split into five narrow columns beside the checkbox (and in a column
+  Label each code word sat on a line of its own). Now the text and the inline elements in it share
+  one `span.vane-label-text` that wraps as a paragraph.
+- `Breadcrumb`: the separator before an item that wraps onto more lines stays on the item's first
+  line. It was centred against the whole item, so it sat between the item's lines.
+- `skeleton`: the bar of an empty text stays inside a narrow container. Before, a fit-width `Title`
+  or `Text` with nothing in it took the width of its 8 to 16-character bar, so in a narrow Card (on
+  a 320px phone) a long bar ran past the Card's padding and edge, and beside an `Avatar` in a `Row`
+  it pushed the row wider. Now the bar stops at the container's content edge.
+- `Checkbox`, `Radio` and `Switch`: an unchecked box, an unchecked radio and the off track of a
+  `Switch` reach 3:1 against the page and a Card, in the light and the dark scheme (WCAG 1.4.11 asks
+  3:1 for the edge that shows where a control is). The gray edge was 1.4:1 on a white Card and on a
+  dark one, and the off track of a filled Switch 1.3:1, so the unchecked boxes of a settings matrix
+  all but vanished. The edge takes the new `--color-border-toggle` token (neutral 62% light, 55%
+  dark), the off track `--color-bg-toggle` (now neutral 62% light, 52% dark), and the knob of an
+  outline or ghost Switch takes the edge color. Text fields keep the lighter `--color-border-form`,
+  which drew these controls before; their label, placeholder and size already show where they are.
+- `MenuItem` with `aria-current` (`"page"`, or any value but `"false"`) takes the tint and the
+  semibold weight of an active `NavLink`, and keeps the tint under the pointer. MenuItem had a style
+  for `aria-selected` only, so a phone navigation menu built from MenuItems showed its current page
+  like every other item.
+- `Avatar` with `primary` (an `outline` Avatar, the default variant) draws a hairline in
+  `--color-border-primary` around its shape, as a primary outline Button or Chip does. It was
+  painted in the page color with no border, so its initials floated with no circle around them, and
+  two of them in an `AvatarGroup` read as one word ("AL AT"). The other appearances keep their tint.
+- Tertiary text (`--color-text-tertiary`) is neutral 54% in the light scheme, from 55.6%
+  (neutral-500), so a tertiary `Button`, `Badge` or `Chip` reaches 4.5:1 on its own tint: it was
+  4.35:1. It stays lighter than secondary text (52%), and the dark scheme keeps 65%.
+- `NavLink` with `active`, a `MenuItem` with `aria-current`, and a NavLink or MenuItem with
+  `aria-selected="true"`: their text, and a secondary or tertiary `Text` (or other typography)
+  inside them, is drawn 30% closer to the primary text color, so it keeps 4.5:1 on the selection
+  tint in every appearance and both schemes. The tint is the pressed (or, for `aria-selected`, the
+  hover) step of the appearance, which the text tokens are not tuned for: an active success NavLink
+  was 4.2:1 light and 3.9:1 dark, a tertiary one 3.2:1, and the tertiary preview line of an active
+  conversation row 3.9 to 4.05:1. A primary NavLink looks the same as before; on a fill the links
+  keep the fill's text color.
+- `Input`, `Textarea` and `Select` with `filled`: the placeholder reaches 4.5:1 on the fill, in both
+  schemes. It kept the browser's half-transparent text color, 1.9 to 3.2:1 on a fill (danger 1.9:1,
+  primary 3.2:1 in the dark scheme). On the primary and secondary fills it is now the text color
+  mixed 35% and 15% toward the fill, lighter than a value (primary 7.0:1 against a 17.2:1 value). A
+  status or tertiary fill, and a seeded one, only gives its text 4.5 to 5.3:1, so there the
+  placeholder is drawn in the text color itself, like a value.
+
 ## 1.12.1
 
 `2026-12-15`
