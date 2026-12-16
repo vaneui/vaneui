@@ -44,25 +44,46 @@ describe('Menu scrolling: the room a long menu may take', () => {
   it('should try the capped options only after the plain flips', () => {
     renderMenu();
     expect(fallbacksOf(getMenu())).toBe(
-      'flip-block, flip-inline, --vane-popup-cap-below, --vane-popup-cap-below flip-block, '
-      + '--vane-popup-cap-below flip-inline, --vane-popup-cap-below flip-block flip-inline'
+      'flip-block, flip-inline, flip-block flip-inline, --vane-popup-cap-y, --vane-popup-cap-y flip-inline'
     );
   });
 
-  it('should cap a menu over its trigger by the room above it', () => {
-    renderMenu({ placeTopStart: true });
-    expect(capsOf(getMenu())[0]).toBe('--vane-popup-cap-above');
+  // a menu in a corner of the screen (the last row of a table) has room only above and to the other side
+  it('should try the other side and the other edge together before capping', () => {
+    renderMenu();
+    const options = fallbacksOf(getMenu()).split(', ');
+    expect(options.indexOf('flip-block flip-inline')).toBeGreaterThan(options.indexOf('flip-inline'));
+    expect(options.indexOf('flip-block flip-inline')).toBeLessThan(options.findIndex(option => option.startsWith('--')));
   });
 
-  it('should measure a menu placed beside its trigger from the trigger edges', () => {
+  // Chrome tries the first five options and never gets to the rest
+  it('should list no more than five options for an edge-aligned popup', () => {
+    const placements = ['placeBottomStart', 'placeBottomEnd', 'placeTopStart', 'placeTopEnd',
+      'placeRightStart', 'placeRightEnd', 'placeLeftStart', 'placeLeftEnd'];
+    for (const placement of placements) {
+      const { unmount } = renderMenu({ [placement]: true });
+      expect(fallbacksOf(getMenu()).split(', ')).toHaveLength(5);
+      unmount();
+    }
+  });
+
+  it('should cap a menu over or under its trigger by the roomier side, its own edge first', () => {
+    const { unmount } = renderMenu({ placeTopStart: true });
+    expect(capsOf(getMenu())).toEqual(['--vane-popup-cap-y', '--vane-popup-cap-y flip-inline']);
+    unmount();
+
+    // aligned to the trigger's end edge: the option's area is flipped to that edge first
+    renderMenu({ placeBottomEnd: true });
+    expect(capsOf(getMenu())).toEqual(['--vane-popup-cap-y flip-inline', '--vane-popup-cap-y']);
+  });
+
+  it('should cap a menu placed beside its trigger by the roomier side, its own side first', () => {
     const { unmount } = renderMenu({ placeRightStart: true });
-    // hangs down from the trigger's top edge
-    expect(capsOf(getMenu())[0]).toBe('--vane-popup-cap-down');
+    expect(capsOf(getMenu())).toEqual(['--vane-popup-cap-x', '--vane-popup-cap-x flip-inline']);
     unmount();
 
     renderMenu({ placeLeftEnd: true });
-    // stands on the trigger's bottom edge
-    expect(capsOf(getMenu())[0]).toBe('--vane-popup-cap-up');
+    expect(capsOf(getMenu())).toEqual(['--vane-popup-cap-x flip-inline', '--vane-popup-cap-x']);
   });
 
   it('should give a popup centred beside its anchor no capped option', () => {
@@ -106,7 +127,7 @@ describe('Menu scrolling: the room a long menu may take', () => {
     );
     const { rerender } = render(ui('Edit'));
     rerender(ui('Rename'));
-    expect(capsOf(getMenu())).toHaveLength(4);
+    expect(capsOf(getMenu())).toHaveLength(2);
     expect(getMenu().style.color).toBe('red');
   });
 
@@ -247,16 +268,28 @@ describe('Menu scrolling: the stylesheet', () => {
       // height, not max-height: Chrome 148 ignores a max-height from an option on an auto-height box
       expect(positionTry(name)).toMatch(/(^|[^-])height: calc\(100% - var\(--popup-gap, 0px\)\)/);
     }
-    for (const name of ['--vane-popup-cap-down', '--vane-popup-cap-up']) {
-      expect(positionTry(name)).toMatch(/(^|[^-])height: 100%/);
+    // the edge-aligned options stretch to the room their insets leave
+    for (const name of ['--vane-popup-cap-y', '--vane-popup-cap-x']) {
+      expect(positionTry(name)).toContain('align-self: stretch');
     }
+    expect(positionTry('--vane-popup-cap-y')).toContain('position-area: span-all span-right');
+    expect(positionTry('--vane-popup-cap-x')).toContain('position-area: span-all right');
   });
 
   it('should take all the room from a capped option when the other side has more', () => {
     expect(positionTry('--vane-popup-cap-below')).toContain('top: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%)');
     expect(positionTry('--vane-popup-cap-above')).toContain('bottom: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%)');
-    expect(positionTry('--vane-popup-cap-down')).toContain('top: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%)');
-    expect(positionTry('--vane-popup-cap-up')).toContain('bottom: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%)');
+  });
+
+  it('should stop an edge-aligned capped option at the anchor on the roomier side only', () => {
+    // under the anchor when there is more room below, over it when there is more above
+    expect(positionTry('--vane-popup-cap-y')).toContain(
+      'top: clamp(0px, calc((100% - anchor(bottom) - anchor(top)) * 1000), calc(anchor(bottom) + var(--popup-gap, 0px)))');
+    expect(positionTry('--vane-popup-cap-y')).toContain(
+      'bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), calc(anchor(top) + var(--popup-gap, 0px)))');
+    // hanging down from the anchor's top edge, or standing on its bottom edge
+    expect(positionTry('--vane-popup-cap-x')).toContain('top: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(top))');
+    expect(positionTry('--vane-popup-cap-x')).toContain('bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(bottom))');
   });
 
   it('should scroll the menu vertically instead of letting items spill', () => {

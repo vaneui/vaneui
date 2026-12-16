@@ -2712,14 +2712,19 @@ svg:is([data-skeleton] *) {
 
 /* A popup taller than the room on both sides of its anchor scrolls inside itself on the roomier side.
    Popup.tsx lists these options after the plain flips (position-try-fallbacks), so a popup that fits on
-   its own side, or on the other one, goes there first. Each option is as tall as the room in its
-   position area, less the gap to the anchor; its inset takes all of that room away when the other side
-   has more (the difference times 1000, clamped), so the browser goes on to the option for that side.
-   below/above: a popup under or over its anchor. down/up: one beside it, hanging down from the anchor's
-   top edge (-start) or standing on its bottom edge (-end).
-   The options set height, not max-height: Chrome 148 ignores a max-height from an option on a box of
-   auto height. An option is only tried when the content is taller than the room on both sides, so the
-   height is the room either way. */
+   its own side, or on the other one, goes there first. An option is only tried when the content is
+   taller than the room on both sides, so the box is as tall as the room either way.
+   below/above (a popup centred under or over its anchor): as tall as the room in its position area, less
+   the gap to the anchor; the inset takes all of that room away when the other side has more (the
+   difference times 1000, clamped), so the browser goes on to the option for that side. They set height,
+   not max-height: Chrome 148 ignores a max-height from an option on a box of auto height.
+   y and x (a popup aligned to an edge of its anchor) pick the roomier side themselves, so one option
+   covers both sides: Chrome tries no more than five options, and such a popup lists three plain flips
+   first (Popup.tsx). The area spans the whole block axis; one inset stays 0 and the other stops at the
+   anchor on the roomier side (the room on one side less the other, times 1000, clamped between 0 and
+   that edge), and the box stretches to the room left between them. y: under or over the anchor, its
+   start edge on the anchor's (flip-inline for the end edge). x: right of the anchor (flip-inline for
+   left), hanging down from its top edge or standing on its bottom edge. */
 @position-try --vane-popup-cap-below {
     height: calc(100% - var(--popup-gap, 0px));
     top: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
@@ -2728,11 +2733,17 @@ svg:is([data-skeleton] *) {
     height: calc(100% - var(--popup-gap, 0px));
     bottom: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
 }
-@position-try --vane-popup-cap-down {
-    height: 100%;
-    top: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
+@position-try --vane-popup-cap-y {
+    position-area: span-all span-right;
+    align-self: stretch;
+    margin-top: 0;
+    margin-bottom: 0;
+    top: clamp(0px, calc((100% - anchor(bottom) - anchor(top)) * 1000), calc(anchor(bottom) + var(--popup-gap, 0px)));
+    bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), calc(anchor(top) + var(--popup-gap, 0px)));
 }
-@position-try --vane-popup-cap-up {
-    height: 100%;
-    bottom: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
+@position-try --vane-popup-cap-x {
+    position-area: span-all right;
+    align-self: stretch;
+    top: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(top));
+    bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(bottom));
 }

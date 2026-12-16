@@ -1,4 +1,4 @@
-import { test, expect, getStyle, getColor } from './base';
+import { test, expect, getStyle, getColor, type Locator, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['menu-section', 'checkbox-section'] });
@@ -163,5 +163,64 @@ test.describe('Menu padding scales with size', () => {
       expect(pys[i]).toBeGreaterThan(pys[i - 1]);
       expect(pxs[i]).toBeGreaterThan(pxs[i - 1]);
     }
+  });
+});
+
+// A row menu on the last row of a table opens next to the bottom-right corner of the screen: there is
+// no room under its trigger nor right of its start edge, so it has to go above and to the other side.
+test.describe('Menu near a screen edge', () => {
+  test.use({ sections: ['menu-section', 'MenuEdgeFixtures'] });
+
+  type Box = { left: number; top: number; right: number; bottom: number };
+  const boxOf = (loc: Locator): Promise<Box> => loc.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    return { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+  });
+  const viewportOf = (page: Page) => page.evaluate(() => ({
+    width: document.documentElement.clientWidth, height: document.documentElement.clientHeight,
+  }));
+
+  for (const [width, height] of [[667, 375], [1280, 720], [320, 568]] as const) {
+    test(`a menu opened from the bottom-right corner stays on screen and off its trigger (${width}x${height})`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const trigger = page.locator('[data-testid="edge-corner-trigger"]');
+      const menu = page.locator('[data-testid="edge-corner-menu"]');
+      await trigger.click();
+      await expect(menu).toHaveAttribute('data-state', 'entered');
+
+      const view = await viewportOf(page);
+      const t = await boxOf(trigger);
+      const m = await boxOf(menu);
+      expect(m.left).toBeGreaterThanOrEqual(-0.5);
+      expect(m.top).toBeGreaterThanOrEqual(-0.5);
+      expect(m.right).toBeLessThanOrEqual(view.width + 0.5);
+      expect(m.bottom).toBeLessThanOrEqual(view.height + 0.5);
+      // above its trigger, the only side with room: the trigger stays uncovered
+      expect(m.bottom).toBeLessThanOrEqual(t.top + 0.5);
+      await expect(page.locator('[data-testid="edge-corner-last"]')).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test('a long menu at the right edge near the bottom takes the room above and scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const trigger = page.locator('[data-testid="edge-tall-trigger"]');
+    const menu = page.locator('[data-testid="edge-tall-menu"]');
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveAttribute('data-state', 'entered');
+
+    const view = await viewportOf(page);
+    const t = await boxOf(trigger);
+    const m = await boxOf(menu);
+    expect(m.left).toBeGreaterThanOrEqual(-0.5);
+    expect(m.right).toBeLessThanOrEqual(view.width + 0.5);
+    expect(m.bottom).toBeLessThanOrEqual(t.top + 0.5);
+    // as tall as the room above the trigger
+    expect(m.top).toBeGreaterThanOrEqual(-0.5);
+    expect(m.top).toBeLessThanOrEqual(1);
+
+    await page.keyboard.press('End');
+    await expect(page.locator('[data-testid="edge-tall-item-39"]')).toBeFocused();
+    await expect(page.locator('[data-testid="edge-tall-item-39"]')).toBeInViewport({ ratio: 1 });
   });
 });

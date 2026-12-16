@@ -857,6 +857,33 @@ function OverlayFocusFixtures() {
   );
 }
 
+/** Menus whose triggers sit near a screen edge (menu.spec.ts): the row menu of a table's last row in
+ *  the bottom-right corner, and a long one at the right edge near the bottom. Fixed, so they stay at
+ *  the edge while the page scrolls. */
+function MenuEdgeFixtures() {
+  return (
+    <section data-testid="menu-edge-section">
+      <Menu
+        data-testid="edge-corner-menu"
+        trigger={<Button data-testid="edge-corner-trigger" style={{ position: 'fixed', right: 12, bottom: 12 }}>Row actions</Button>}
+      >
+        <MenuItem>Edit</MenuItem>
+        <MenuItem>Duplicate</MenuItem>
+        <MenuItem>Revoke key</MenuItem>
+        <MenuItem danger data-testid="edge-corner-last">Remove member</MenuItem>
+      </Menu>
+      <Menu
+        data-testid="edge-tall-menu"
+        trigger={<Button data-testid="edge-tall-trigger" style={{ position: 'fixed', right: 12, bottom: 60 }}>All actions</Button>}
+      >
+        {Array.from({ length: 40 }, (_, i) => (
+          <MenuItem key={i} data-testid={`edge-tall-item-${i}`}>Action number {i + 1}</MenuItem>
+        ))}
+      </Menu>
+    </section>
+  );
+}
+
 /** Interactive nested-submenu fixture (B2): opened via click/keyboard in e2e. */
 function SubmenuFixtures() {
   return (
@@ -2959,6 +2986,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         {/* ── Nested submenu (B2) ── */}
 
         <SubmenuFixtures />
+        <MenuEdgeFixtures />
 
         {/* ── PopupTrigger focus group (R9) ── */}
 
