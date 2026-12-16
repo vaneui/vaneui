@@ -154,3 +154,39 @@ test.describe('A long token in a Row', () => {
     expect(lines).toBe(1);
   });
 });
+
+test.describe('A Label sentence with inline Code', () => {
+  test('the sentence is one flex item next to the control and wraps as a paragraph', async ({ page }) => {
+    const layout = await byId(page, 'nc-label').evaluate(label => {
+      const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+      const sentence: Node[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.textContent!.trim() !== '') sentence.push(node);
+      }
+      const rectsOf = (node: Node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()];
+      };
+      const first = rectsOf(sentence[0])[0];
+      // every box of the sentence on a later line than its first word
+      const later = [...sentence.flatMap(rectsOf), ...[...label.querySelectorAll('code')].map(code => code.getBoundingClientRect())]
+        .filter(rect => rect.top > first.bottom - 2);
+      const control = (label.firstElementChild as HTMLElement).getBoundingClientRect();
+      return {
+        items: label.children.length,
+        firstLeft: first.left,
+        laterLines: later.length, laterLeft: Math.min(...later.map(rect => rect.left)),
+        controlRight: control.right, labelRight: label.getBoundingClientRect().right,
+        right: Math.max(...sentence.flatMap(rectsOf).map(r => r.right)),
+      };
+    });
+    // the control and the sentence
+    expect(layout.items).toBe(2);
+    expect(layout.firstLeft).toBeGreaterThan(layout.controlRight);
+    // the sentence wraps onto a second line that starts under its first word
+    expect(layout.laterLines).toBeGreaterThan(0);
+    expect(Math.abs(layout.laterLeft - layout.firstLeft)).toBeLessThanOrEqual(1);
+    expect(layout.right).toBeLessThanOrEqual(layout.labelRight + 0.5);
+  });
+});

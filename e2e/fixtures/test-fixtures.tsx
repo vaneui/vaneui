@@ -2735,6 +2735,14 @@ function NarrowContentFixtures() {
         <Text data-testid="nc-label-row-text">Workspace</Text>
         <Input aria-label="Workspace" wFull />
       </Row>
+
+      {/* a Label sentence with inline Code is one flex item next to the control */}
+      <div style={{ width: 280 }}>
+        <Label lg row itemsCenter data-testid="nc-label">
+          <Checkbox xs data-testid="nc-label-checkbox" />Explicit <Code>xs</Code> checkbox overrides the <Code>lg</Code> label
+        </Label>
+      </div>
+
     </section>
   );
 }

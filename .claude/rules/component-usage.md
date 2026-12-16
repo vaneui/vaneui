@@ -1087,7 +1087,7 @@ Button, IconButton, Badge, Chip, MenuItem, MenuLabel, SegmentedControlItem, Aler
 
 - In tests, find a component by its role or class (`getByRole('button', { name: 'Save changes' })`). `getByText('Save changes')` returns the span, not the button.
 - Text passed as an element (a translation component, a fragment, your own `<span>`) is not wrapped. Give your own span `className="vane-text-run"` to center it the same way.
-- Label renders each run of its own text in a plain `<span class="vane-label-text">`, which is not trimmed.
+- Label renders each run of its own text in a plain `<span class="vane-label-text">`, which is not trimmed. The run takes in the inline elements within the sentence (`Code`, `Kbd`, `Mark`, `Link`, `<strong>`, `<em>`, `<a>` and the like, not a plain `<span>` or an icon), so `<Label row><Checkbox />Use <Code>xs</Code> here</Label>` is the control and one sentence that wraps as a paragraph.
 
 ## Anti-Patterns
 

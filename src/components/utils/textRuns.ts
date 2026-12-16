@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, isValidElement } from 'react';
 import type { ReactNode } from 'react';
 
 /** Class of the span a component renders around each run of its own text. */
@@ -11,30 +11,51 @@ export const TEXT_RUN_CLASS = 'vane-text-run';
  */
 export const LABEL_TEXT_CLASS = 'vane-label-text';
 
-type Kind = 'text' | 'empty' | 'other' | 'mixed';
+type Kind = 'text' | 'inline' | 'empty' | 'other' | 'mixed';
+
+// Elements that sit inside a line of text: with `joinInline`, a run of text takes them in, so a
+// sentence with a code word or a link stays one flex item instead of splitting into columns. A
+// plain `span` or `svg` is left out: it is often an icon or a box of its own next to the text.
+const INLINE_TAGS = new Set([
+  'a', 'abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'data', 'del', 'dfn', 'em', 'i', 'ins',
+  'kbd', 'mark', 'q', 's', 'samp', 'small', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr',
+]);
+// VaneUI's own inline components, by display name
+const INLINE_COMPONENTS = new Set(['Code', 'Kbd', 'Mark', 'Link']);
+
+function isInlineElement(node: ReactNode): boolean {
+  if (!isValidElement(node)) return false;
+  const { type } = node;
+  if (typeof type === 'string') return INLINE_TAGS.has(type);
+  const name = (type as { displayName?: unknown }).displayName;
+  return typeof name === 'string' && INLINE_COMPONENTS.has(name);
+}
 
 // White space a flex container drops: text made only of these characters produces no flex item,
 // so a span around it would add an item (and a gap) that is not there today.
 const BLANK = /^[ \t\n\r\f]*$/;
 
-function kindOf(node: ReactNode): Kind {
+function kindOf(node: ReactNode, joinInline: boolean): Kind {
   if (typeof node === 'string') return node === '' ? 'empty' : 'text';
   if (typeof node === 'number' || typeof node === 'bigint') return 'text';
   if (node == null || typeof node === 'boolean') return 'empty';
   if (Array.isArray(node)) {
     let text = false;
+    let inline = false;
     let other = false;
     for (const child of node as ReactNode[]) {
-      const kind = kindOf(child);
+      const kind = kindOf(child, joinInline);
       if (kind === 'mixed') return 'mixed';
       if (kind === 'text') text = true;
+      else if (kind === 'inline') inline = true;
       else if (kind === 'other') other = true;
     }
-    if (text && other) return 'mixed';
+    if ((text || inline) && other) return 'mixed';
     if (text) return 'text';
+    if (inline) return 'inline';
     return other ? 'other' : 'empty';
   }
-  return 'other';
+  return joinInline && isInlineElement(node) ? 'inline' : 'other';
 }
 
 function textOf(node: ReactNode): string {
@@ -59,16 +80,25 @@ function textOf(node: ReactNode): string {
  * - white space on its own stays bare, because a flex container renders nothing for it;
  * - elements are returned untouched and at the same index, so their state and keys hold;
  * - text that sits in a nested array next to elements is left as it is.
+ *
+ * With `joinInline`, a run also takes in the inline elements between and around its text
+ * (`<code>`, `<strong>`, a link, VaneUI's `Code`, `Kbd`, `Mark` and `Link`), so `Use <Code>xs</Code>
+ * here` is one span, one flex item that wraps as a sentence. A run of inline elements with no text
+ * stays as it is. Label uses it: its text sits next to a control in a flex row or column.
  */
-export function wrapTextRuns(children: ReactNode, className: string = TEXT_RUN_CLASS): ReactNode {
+export function wrapTextRuns(
+  children: ReactNode,
+  className: string = TEXT_RUN_CLASS,
+  { joinInline = false }: { joinInline?: boolean } = {},
+): ReactNode {
   if (!Array.isArray(children)) {
-    return kindOf(children) === 'text' && !BLANK.test(textOf(children))
+    return kindOf(children, false) === 'text' && !BLANK.test(textOf(children))
       ? createElement('span', { className }, children)
       : children;
   }
 
   const items = children as ReactNode[];
-  const kinds = items.map(kindOf);
+  const kinds = items.map(child => kindOf(child, joinInline));
   if (kinds.includes('mixed') || !kinds.includes('text')) return children;
 
   const result = items.slice();
@@ -88,7 +118,7 @@ export function wrapTextRuns(children: ReactNode, className: string = TEXT_RUN_C
   };
 
   kinds.forEach((kind, index) => {
-    if (kind === 'text') {
+    if (kind === 'text' || kind === 'inline') {
       if (start < 0) start = index;
     } else if (kind === 'other') {
       closeRun(index);
