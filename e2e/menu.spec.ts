@@ -245,9 +245,9 @@ test.describe('Menu near a screen edge', () => {
     expect(m.left).toBeGreaterThanOrEqual(-0.5);
     expect(m.right).toBeLessThanOrEqual(view.width + 0.5);
     expect(m.bottom).toBeLessThanOrEqual(t.top + 0.5);
-    // as tall as the room above the trigger
+    // as tall as the room above the trigger (WebKit 26 keeps the popup's 4px gap at the screen edge)
     expect(m.top).toBeGreaterThanOrEqual(-0.5);
-    expect(m.top).toBeLessThanOrEqual(1);
+    expect(m.top).toBeLessThanOrEqual(5);
 
     await page.keyboard.press('End');
     await expect(page.locator('[data-testid="edge-tall-item-39"]')).toBeFocused();
