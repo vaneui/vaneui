@@ -8,16 +8,23 @@ import { findSpills } from './spills';
 
 const PHONES = [320, 375];
 
-// Intentional cases the component check leaves alone, each with the reason.
-const ALLOWED: { owner: string; reason: string }[] = [
+// Intentional cases the component check leaves alone, each with the reason. `match` is found in the
+// owner or the part that runs out of it.
+const ALLOWED: { match: string; reason: string }[] = [
   {
-    owner: 'button[data-testid="text-run-wrapped',
+    match: 'button[data-testid="text-run-wrapped',
     reason: 'a Button set to 120px with a 40-character label: a Button label stays on one line, so it runs '
       + 'past a fixed width. The fixture checks the text trim of a long run.',
   },
+  {
+    match: 'code[data-testid="nc-code-nowrap"]',
+    reason: 'whitespaceNowrap asks for one line, so a 35-character import runs past a 238px column; how far '
+      + 'depends on the monospace font (Firefox: 11px). The fixture checks that it stays on one line.',
+  },
 ];
 
-const isAllowed = (owner: string) => ALLOWED.some(a => owner.includes(a.owner));
+const isAllowed = (s: { owner: string; content: string }) =>
+  ALLOWED.some(a => s.owner.includes(a.match) || s.content.includes(a.match));
 
 test.describe('every fixture at phone widths', () => {
   // the whole harness: every component the e2e suite renders, in every variant
@@ -29,7 +36,7 @@ test.describe('every fixture at phone widths', () => {
       await page.waitForSelector('[data-testid="variant-inherit"]', { state: 'attached' });
       await page.evaluate(() => document.fonts.ready);
       const spills = (await page.evaluate(findSpills, { selector: '#root', scope: 'components' as const }))
-        .filter(s => !isAllowed(s.owner));
+        .filter(s => !isAllowed(s));
       expect(spills).toEqual([]);
     });
   }
