@@ -1,7 +1,7 @@
 import { test, expect, getStyle, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
-test.use({ sections: ['SelectPlacementFixtures', 'form-controls-section'] });
+test.use({ sections: ['SelectPlacementFixtures', 'SelectInModalFixtures', 'form-controls-section'] });
 
 // The picker's own box only exists under `appearance: base-select`, so the file skips elsewhere.
 
@@ -84,6 +84,29 @@ test.describe('Select picker placement', () => {
     expect(box.top).toBeGreaterThanOrEqual(box.selectBottom - 1);
 
     await page.keyboard.press('Escape');
+  });
+});
+
+// U-3: the browser closes the list after the key has gone through the page, so the Modal's own
+// Escape handler saw it too and closed the dialog with everything typed in it
+test.describe('Select picker in a Modal', () => {
+  test('Escape closes the open list and leaves the dialog open; the next Escape closes the dialog', async ({ page }) => {
+    await page.locator('[data-testid="sim-open"]').click();
+    const modal = page.locator('[data-testid="sim-modal"]');
+    await expect(modal).toBeVisible();
+    await page.locator('[data-testid="sim-email"]').fill('someone@example.com');
+
+    const role = page.locator('[data-testid="sim-role"]');
+    await role.click();
+    await expect.poll(() => role.evaluate((el) => el.matches(':open'))).toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect.poll(() => role.evaluate((el) => el.matches(':open'))).toBe(false);
+    await expect(modal).toBeVisible();
+    await expect(page.locator('[data-testid="sim-email"]')).toHaveValue('someone@example.com');
+
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
   });
 });
 

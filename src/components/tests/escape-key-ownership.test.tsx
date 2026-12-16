@@ -88,3 +88,59 @@ describe('Escape that belongs to something inside the layer', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+// U-3: the browser closes a Select's open list on Escape after the key has gone through the page,
+// without preventDefault, so the layer has to see the open list itself (`:open`, which jsdom lacks).
+describe('Escape that closes the open list of a Select', () => {
+  beforeEach(() => {
+    resetStackCount();
+    resetOverlayStack();
+    resetEscapeStack();
+  });
+
+  /** Make `:open` match while `isOpen()` says so; other selectors go to the real matches(). */
+  function stubOpen(isOpen: () => boolean | 'throw') {
+    const real = Element.prototype.matches;
+    return jest.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+      if (selector !== ':open') return real.call(this, selector);
+      const state = isOpen();
+      if (state === 'throw') throw new SyntaxError(`'${selector}' is not a valid selector`);
+      return state && this.tagName === 'SELECT';
+    });
+  }
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('should keep a Modal open on the Escape that closes its Select list, and close it on the next', () => {
+    let listOpen = true;
+    stubOpen(() => listOpen);
+    const onClose = jest.fn();
+    render(wrap(
+      <Modal open onClose={onClose} title="Invite">
+        <select aria-label="Role"><option>Viewer</option><option>Editor</option></select>
+      </Modal>
+    ));
+    const select = screen.getByLabelText('Role');
+
+    // the key comes from an option in the open list, or from the field itself
+    fireEvent.keyDown(select.querySelector('option')!, { key: 'Escape' });
+    fireEvent.keyDown(select, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+
+    listOpen = false;
+    fireEvent.keyDown(select, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('should close the Modal on Escape where the browser does not know :open', () => {
+    stubOpen(() => 'throw');
+    const onClose = jest.fn();
+    render(wrap(
+      <Modal open onClose={onClose} title="Invite">
+        <select aria-label="Role"><option>Viewer</option></select>
+      </Modal>
+    ));
+    fireEvent.keyDown(screen.getByLabelText('Role'), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

@@ -247,6 +247,27 @@ function SelectPlacementFixtures() {
   );
 }
 
+/** A Select in a Modal (U-3): the Escape that closes the open list must leave the dialog open. */
+function SelectInModalFixtures() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section data-testid="select-in-modal-section">
+      <button data-testid="sim-open" onClick={() => setOpen(true)}>invite</button>
+      <Modal open={open} onClose={() => setOpen(false)} noAnimation data-testid="sim-modal">
+        <ModalHeader>Invite</ModalHeader>
+        <ModalBody>
+          <Input aria-label="Email" data-testid="sim-email" />
+          <Select aria-label="Role" data-testid="sim-role">
+            <option value="viewer">Viewer</option>
+            <option value="editor">Editor</option>
+            <option value="admin">Admin</option>
+          </Select>
+        </ModalBody>
+      </Modal>
+    </section>
+  );
+}
+
 /** Grid column-count fixtures (B10): desktop-first ramps measured at viewports. */
 function GridFixtures() {
   return (
@@ -3006,6 +3027,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
 
         <ArrowFlipFixtures />
         <SelectPlacementFixtures />
+        <SelectInModalFixtures />
 
         {/* ── Grid column counts (B10) ── */}
 
