@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.13.0
+
+`2026-12-16`
+
 ### Added
 
 - `--color-border-toggle`, the edge color of an unchecked `Checkbox` and `Radio` and of the knob of
