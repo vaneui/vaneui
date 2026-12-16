@@ -2157,11 +2157,11 @@ function CheckedToggleFixtures() {
   );
 }
 
-const PLACEHOLDER_VARIANTS = ['outline', 'ghost'] as const;
+const PLACEHOLDER_VARIANTS = ['outline', 'ghost', 'filled'] as const;
 
-/** An Input, a Textarea and a Select showing their placeholder in every appearance of the outline
-    and ghost variants, on a light and on a dark page surface: the placeholder has to read as text
-    (4.5:1) against the field. */
+/** An Input, a Textarea and a Select showing their placeholder in every appearance of the outline,
+    ghost and filled variants, on a light and on a dark page surface: the placeholder has to read as
+    text (4.5:1) against the field. A filled Input with a value sits next to each filled row. */
 function PlaceholderContrastFixtures() {
   return (
     <section data-testid="placeholder-contrast-section">
@@ -2181,6 +2181,9 @@ function PlaceholderContrastFixtures() {
                       <Select {...look} wFit placeholder="Country" aria-label={`${name} select`} data-testid={`placeholder-select-${id}`}>
                         <option value="ee">Estonia</option>
                       </Select>
+                      {variant === 'filled' && (
+                        <Input {...look} wFit defaultValue="Email" aria-label={`${name} input with a value`} data-testid={`value-input-${id}`} />
+                      )}
                     </React.Fragment>
                   );
                 })}

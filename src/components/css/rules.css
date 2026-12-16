@@ -2028,11 +2028,24 @@
     /* Placeholder on an outline or ghost field: the secondary text color, lighter than a value and
        at least 4.5:1 on every appearance's field surface (a tinted one too) in both schemes; the
        tertiary color drops under that on a tint. The preflight's half-transparent text color was
-       3.4:1 on white. A filled field keeps that mix, which follows its fill. The Select
-       placeholder (a selected disabled option) gets the same color in the unlayered block below. */
+       3.4:1 on white. The Select placeholder (a selected disabled option) gets the same color in
+       the unlayered block below. */
     :is(.vane-input, .vane-textarea):is([data-variant="outline"], [data-variant="ghost"])::placeholder {
         color: var(--color-text-secondary);
     }
+    /* Placeholder on a filled field: the text color mixed toward the fill as far as 4.5:1 allows. The
+       neutral fills leave room for it to sit lighter than a value (primary at 65%, secondary at
+       85%). A status or tertiary fill, and a seeded one, is set for its text to just reach 4.5:1
+       (white on accent-blue is 5.3:1), so there the placeholder takes the text color: the half-
+       transparent mix it had was 1.9 to 2.4:1. */
+    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"] { --vane-placeholder-color: var(--text-color); }
+    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"][data-appearance="primary"] {
+        --vane-placeholder-color: color-mix(in oklab, var(--text-color) 65%, var(--bg-color));
+    }
+    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"][data-appearance="secondary"] {
+        --vane-placeholder-color: color-mix(in oklab, var(--text-color) 85%, var(--bg-color));
+    }
+    :is(.vane-input, .vane-textarea)[data-variant="filled"]::placeholder { color: var(--vane-placeholder-color); }
     /* An outline field does not tint on hover (its border and the focus ring say enough), and a
        disabled one sits on the muted gray. */
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"] { --bg-hover-color: var(--bg-color); }
@@ -2446,6 +2459,10 @@ svg:is([data-skeleton] *) {
 
 .vane-select:is([data-variant="outline"], [data-variant="ghost"]):has(option:checked:disabled) {
     color: var(--color-text-secondary);
+}
+
+.vane-select[data-variant="filled"]:has(option:checked:disabled) {
+    color: var(--vane-placeholder-color);
 }
 
 /* Also unlayered: a dimmed wrapper's nested control would else stack a second 0.5 on top. */

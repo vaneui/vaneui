@@ -8,12 +8,13 @@ test.use({ sections: ['PlaceholderContrastFixtures'] });
 // and the Input and Textarea placeholders took half of the field's text color, 3.4:1 on white,
 // which axe reports for the Select as a serious color-contrast violation. Outline and ghost
 // fields now draw it in the secondary text color, checked here in every appearance on a light
-// and on a dark page.
+// and on a dark page. Filled fields kept that half mix, 1.9 to 3.2:1 on their fill (U-12); they
+// now mix the text color toward the fill only as far as 4.5:1 allows.
 
 const MIN_CONTRAST = 4.5;
 
 const SCHEMES = ['light', 'dark'] as const;
-const VARIANTS = ['outline', 'ghost'] as const;
+const VARIANTS = ['outline', 'ghost', 'filled'] as const;
 const APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 const KINDS = ['input', 'textarea', 'select'] as const;
 
@@ -52,14 +53,14 @@ async function measurePlaceholders(page: Page): Promise<Record<string, number>> 
     };
 
     const measured: Record<string, number> = {};
-    for (const field of Array.from(document.querySelectorAll('[data-testid^="placeholder-"]:is(input, textarea, select)'))) {
+    for (const field of Array.from(document.querySelectorAll('[data-testid^="placeholder-"]:is(input, textarea, select), [data-testid^="value-"]:is(input)'))) {
       const id = field.getAttribute('data-testid')!.replace('placeholder-', '');
-      const scheme = id.split('-')[1];
-      const surface = document.querySelector(`[data-testid="placeholder-page-${scheme}"]`)!;
+      const surface = field.closest('[data-testid^="placeholder-page-"]')!;
       const pageColor = toRgba(getComputedStyle(surface).backgroundColor);
       const background = over(toRgba(getComputedStyle(field).backgroundColor), pageColor);
-      // a Select shows its placeholder as the selected (disabled) option, in the field's own color
-      const text = field.tagName === 'SELECT'
+      // a Select shows its placeholder as the selected (disabled) option, in the field's own color;
+      // an Input with a value shows the value
+      const text = field.tagName === 'SELECT' || id.startsWith('value-')
         ? getComputedStyle(field).color
         : getComputedStyle(field, '::placeholder').color;
       measured[id] = contrast(over(toRgba(text), background), background);
@@ -89,6 +90,20 @@ for (const scheme of SCHEMES) {
     });
   }
 }
+
+test('on a neutral fill the placeholder stays lighter than a value', async ({ page }) => {
+  const measured = await measurePlaceholders(page);
+  for (const scheme of SCHEMES) {
+    for (const appearance of ['primary', 'secondary'] as const) {
+      const id = `${scheme}-filled-${appearance}`;
+      const value = measured[`value-input-${id}`];
+      expect(value, `value-input-${id} measured`).toBeDefined();
+      for (const kind of KINDS) {
+        expect([kind, id, measured[`${kind}-${id}`] < value - 1]).toEqual([kind, id, true]);
+      }
+    }
+  }
+});
 
 test('the Select placeholder starts selected and muted', async ({ page }) => {
   const select = page.locator('[data-testid="placeholder-select-light-outline-primary"]');
