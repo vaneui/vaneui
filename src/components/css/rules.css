@@ -2122,6 +2122,15 @@
         }
     }
 
+    /* An empty text in a skeleton draws its bar in ::before (SKELETON, below), and a fit-width
+       text is as wide as that bar. The text stops at its container's width and may shrink in a
+       row, so the bar, at most as wide as the text, stays inside a narrow Card. In this layer, so
+       a width class on the text wins. */
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-list-item, .vane-blockquote, .vane-nav-link, .vane-menu-item, .vane-menu-label, .vane-breadcrumb-item):is([data-skeleton], [data-skeleton] *):empty {
+        max-inline-size: 100%;
+        min-inline-size: 0;
+    }
+
 }
 
 /* TRAILING-ICON PADDING — deliberately unlayered.

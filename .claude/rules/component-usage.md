@@ -448,7 +448,8 @@ The element with the prop gets `aria-busy="true"` and `inert`: nothing inside ta
 clicks, and it is hidden from screen readers, so announce the wait elsewhere (for example a
 `<Text srOnly role="status">Loading profile</Text>`). A text with nothing in it yet (`{user?.name}`
 while `user` is undefined) draws one bar 8 to 16 characters long, a length of its own (12 in a
-browser without `random()`); set `--skeleton-text-width` to give every bar one length. An empty Button, Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label
+browser without `random()`) and never wider than its container (in a narrow Card it stops at the
+Card's padding); set `--skeleton-text-width` to give every bar one length. An empty Button, Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label
 (`--skeleton-label-width`). Placeholder text of the expected length matches the loaded layout
 more closely. Keep text in a component of its own (`Text`, `Title`, a cell): Safari draws the bar
 over text placed straight in a `Row`, `Col`, `Card`, `Stack`, `Section` or `Container` as a thin

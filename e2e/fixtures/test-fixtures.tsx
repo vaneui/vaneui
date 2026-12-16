@@ -1209,6 +1209,15 @@ function SkeletonFixtures() {
         </svg>
       </Card>
       <Text data-testid="skeleton-empty-outside" />
+      {/* a narrow Card: a bar longer than the room stops at the Card's content edge */}
+      <Card skeleton style={{ width: 120 }} data-testid="skeleton-narrow-card">
+        <Title style={{ '--skeleton-text-width': '30ch' } as React.CSSProperties} data-testid="skeleton-narrow-title">{undefined}</Title>
+        <Text style={{ '--skeleton-text-width': '30ch' } as React.CSSProperties} data-testid="skeleton-narrow-text" />
+        <Row data-testid="skeleton-narrow-row">
+          <Avatar name="Ada Lovelace" />
+          <Title data-testid="skeleton-narrow-row-title">{undefined}</Title>
+        </Row>
+      </Card>
       <Breadcrumb skeleton data-testid="skeleton-breadcrumb">
         <BreadcrumbItem href="#home">Home</BreadcrumbItem>
         <BreadcrumbItem href="#docs">Docs</BreadcrumbItem>
