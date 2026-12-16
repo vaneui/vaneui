@@ -10,6 +10,14 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Fixed
+
+- `Code` in a table cell keeps a prop name or a key on one line again. Since 1.13.0 a token in
+  `Code` could break anywhere, and a table sizes its columns from their narrowest content, so a
+  column of prop names on a phone shrank until each name broke into pieces (`mobile` / `Hide`). In a
+  cell the token now counts at its whole width; a token longer than a cell the table cannot widen
+  still breaks at the cell's edge. Code in running text still wraps anywhere.
+
 ## 1.13.0
 
 `2026-12-16`

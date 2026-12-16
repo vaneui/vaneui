@@ -2790,6 +2790,17 @@ function NarrowContentFixtures() {
       <div style={{ width: 238 }}>
         <Text>Then <Code whitespaceNowrap data-testid="nc-code-nowrap">{'import { Button } from "@vaneui/ui"'}</Code></Text>
       </div>
+      {/* a props table in a phone's column: the prop names keep their width */}
+      <div style={{ width: 300 }} data-testid="nc-code-table-box">
+        <Table>
+          <Tbody>
+            <Tr>
+              <Td><Code data-testid="nc-code-cell">desktopHide</Code></Td>
+              <Td><Text>Hide below 1280px (80rem); the 1280px boundary itself stays visible on wide screens</Text></Td>
+            </Tr>
+          </Tbody>
+        </Table>
+      </div>
 
       {/* truncated and clamped list items keep their markers */}
       <List style={{ width: 240 }} data-testid="nc-list">

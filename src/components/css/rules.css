@@ -263,6 +263,11 @@
        line (a key, a hash) anywhere. Every line keeps the padding and the corners. `whitespaceNowrap`
        keeps it on one line, and a word-break prop (a utility) wins over the overflow-wrap here. */
     .vane-code { overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    /* A table sizes its columns from their narrowest content, and with `anywhere` that is one
+       character of code: a column of prop names or keys shrank until each one broke into pieces. In a
+       cell, a token counts at its whole width (`break-word`), so the column keeps it on one line, and
+       a token longer than a cell the table cannot widen still breaks at the cell's edge. */
+    :is(td, th) .vane-code { overflow-wrap: break-word; }
 
     /* Default chip: near-body text on gray-100, scoped to secondary+outline (what codeDefaults + md's mdCode emit) so colored code keeps its appearance. */
     .vane-code[data-appearance="secondary"][data-variant="outline"] {

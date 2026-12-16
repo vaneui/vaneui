@@ -73,6 +73,13 @@ test.describe('Inline Code in a narrow column', () => {
     expect(await getStyle(byId(page, 'nc-code'), 'box-decoration-break')).toBe('clone');
   });
 
+  test('a prop name in a table cell keeps its width and stays on one line', async ({ page }) => {
+    const code = byId(page, 'nc-code-cell');
+    expect(await code.evaluate(el => el.getClientRects().length)).toBe(1);
+    const box = await byId(page, 'nc-code-table-box').evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(box.scroll).toBeLessThanOrEqual(box.client);
+  });
+
   test('whitespaceNowrap keeps the code on one line', async ({ page }) => {
     const code = byId(page, 'nc-code-nowrap');
     expect(await getStyle(code, 'white-space-collapse') + ' ' + await getStyle(code, 'text-wrap-mode')).toBe('collapse nowrap');

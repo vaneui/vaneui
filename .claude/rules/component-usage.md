@@ -716,7 +716,8 @@ its marker or icon (the text sits in a `span.vane-list-item-text`).
 
 Code wraps like the text around it: at its spaces, and a token longer than the line (a key, a
 hash) anywhere, so a sentence with code fits a phone's column. Each line keeps the padding and the
-corners. `whitespaceNowrap` keeps a short snippet on one line.
+corners. `whitespaceNowrap` keeps a short snippet on one line. In a table cell a token keeps its
+whole width, so a column of prop names or keys is as wide as its longest one.
 
 ### Custom tag rendering
 
