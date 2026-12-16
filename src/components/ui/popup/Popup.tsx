@@ -196,19 +196,27 @@ function supportsAnchorPositioning(): boolean {
 // A popup taller than the room on both sides of its anchor then takes one of the capped options
 // (@position-try rules in rules.css): as tall as the room on the roomier side, scrolling inside.
 // Popups centred beside their anchor (left, right) have no other side to go to, so they get none.
+//
+// An edge-aligned popup (-start, -end) tries the other side, the other edge, then both: in a corner of
+// the screen (a menu on the last row of a table) only both flips put it on screen beside its anchor.
+// Chrome tries no more than five options (seen in 148 and 158), so the list stops there: the capped
+// options for an edge-aligned popup each pick the roomier side by themselves (--vane-popup-cap-y above
+// or below the anchor, --vane-popup-cap-x hanging down or standing up beside it), one per edge. Their
+// area lies right of the anchor's start edge; a popup aligned to its end edge takes them flipped first.
 function getTryFallbacks(placement: PopupPlacement): string {
   const [side, align] = placement.split('-');
-  const cap = side === 'bottom' ? '--vane-popup-cap-below'
-    : side === 'top' ? '--vane-popup-cap-above'
-    : align === 'start' ? '--vane-popup-cap-down'
-    : align === 'end' ? '--vane-popup-cap-up'
-    : null;
-  const flips = placement === 'top' ? 'flip-block, top span-right, top span-left, bottom span-right, bottom span-left'
-    : placement === 'bottom' ? 'flip-block, bottom span-right, bottom span-left, top span-right, top span-left'
-    : 'flip-block, flip-inline';
-  if (!cap) return flips;
-  const caps = align ? [cap, `${cap} flip-block`, `${cap} flip-inline`, `${cap} flip-block flip-inline`] : [cap, `${cap} flip-block`];
-  return [flips, ...caps].join(', ');
+  if (placement === 'top' || placement === 'bottom') {
+    const cap = side === 'bottom' ? '--vane-popup-cap-below' : '--vane-popup-cap-above';
+    const flips = placement === 'top' ? 'flip-block, top span-right, top span-left, bottom span-right, bottom span-left'
+      : 'flip-block, bottom span-right, bottom span-left, top span-right, top span-left';
+    return [flips, cap, `${cap} flip-block`].join(', ');
+  }
+  if (!align) return 'flip-block, flip-inline';
+  const vertical = side === 'top' || side === 'bottom';
+  const cap = vertical ? '--vane-popup-cap-y' : '--vane-popup-cap-x';
+  const endSide = vertical ? align === 'end' : side === 'left';
+  const caps = endSide ? [`${cap} flip-inline`, cap] : [cap, `${cap} flip-inline`];
+  return ['flip-block, flip-inline, flip-block flip-inline', ...caps].join(', ');
 }
 
 // align-self / justify-self are applied as VaneUI props (see anchorSelfProps),

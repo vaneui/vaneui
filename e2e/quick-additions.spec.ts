@@ -54,6 +54,19 @@ test.describe('Avatar', () => {
     expect(await px(avatar, 'border-top-width')).toBe(0);
   });
 
+  // A primary outline Avatar is painted in the page color with no border, so its initials floated
+  // with no shape around them, and two in a group read as one word (U-17).
+  test('shows its shape in the primary appearance, on a light and a dark page', async ({ page }) => {
+    for (const scheme of ['light', 'dark']) {
+      const avatar = page.getByTestId(`avatar-primary-${scheme}`);
+      const surface = await getBg(page.getByTestId(`avatar-primary-${scheme}-surface`));
+      const fill = await getBg(avatar);
+      const shadow = await getStyle(avatar, 'box-shadow');
+      const edge = shadow === 'none' ? surface : shadow.slice(0, shadow.indexOf(')') + 1);
+      expect([scheme, fill !== surface || edge !== surface]).toEqual([scheme, true]);
+    }
+  });
+
   test('fills the circle with the image', async ({ page }) => {
     const avatar = page.getByTestId('avatar-image');
     const img = avatar.locator('img');

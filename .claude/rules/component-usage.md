@@ -165,7 +165,7 @@ The filled background is the seed itself. The text (at most 0.5 OKLCH lightness 
 | Loading placeholder | `skeleton` prop, or `Skeleton` | `skeleton` on a component (or a container) draws it and everything inside as a placeholder in the same layout. `Skeleton` is a plain box for an area with no component, such as a chart |
 | Overlapping avatars | `AvatarGroup` | Takes the size for its avatars; `max` and `total` add a "+N" avatar, read as "N more". Give it an `aria-label` |
 | Tag / filter token | `Chip` | Rounded, sans-serif, secondary by default |
-| Inline code | `Code` | Monospace, rounded, with padding |
+| Inline code | `Code` | Monospace, rounded, with padding. Wraps with the sentence around it; `whitespaceNowrap` keeps it on one line |
 | Keyboard shortcut | `Kbd` | A flat gray key in the UI font; `border` adds an edge, `fontMono` the monospace font |
 | Text highlight | `Mark` | Background highlight, defaults to warning (yellow) |
 | Quoted content | `Blockquote` | Left border accent, inherits parent appearance |
@@ -406,7 +406,7 @@ An empty string for `error` or `description` means no message, so `error={errors
 
 A `Text`, `Col`, `Stack` or `Row` placed directly in an Alert takes the free width, so the Button after it sits at the end edge. Wrap a bare-text message in `Text` when an action follows it. `itemsCenter` centres the action on a short message; leave it out when the Alert has a leading icon and a message of several lines, so the icon stays on the first line. For a long message, put the buttons in the `Col`, under the text.
 
-Alert text is one step below body text (14px at `md`), and its radius, padding, gap and a leading icon follow the size prop. A `Text` that carries the message, on its own or in that `Col`, follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). An outline Alert is a neutral strip: with a status appearance (`danger`, `success`, ...) its leading icon and its title (the first `Text` of the `Col`) take the status color, and the `Text` after the title is secondary text. A status Alert with neither an icon nor a `Col` (a plain message) takes the status color for its text. A `filled` Alert paints the whole strip in the status color. A plain `<svg>` icon is sized by the Alert; give it a `size-*` class to set your own.
+Alert text is one step below body text (14px at `md`), and its radius, padding, gap and a leading icon follow the size prop. A `Text` that carries the message, on its own, in that `Col` or in `Col`, `Stack` and `Row` wrappers inside it (at any depth, such as a `Col` of title and description above a `Row` of buttons), follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). An outline Alert is a neutral strip: with a status appearance (`danger`, `success`, ...) its leading icon and its title (the first `Text` of a `Col` or `Stack` in the message) take the status color, and the `Text` after the title is secondary text. A component other than those wrappers (a `Card`, a `Button`) keeps its own text. A status Alert with neither an icon nor a `Col` (a plain message) takes the status color for its text. A `filled` Alert paints the whole strip in the status color. A plain `<svg>` icon is sized by the Alert; give it a `size-*` class to set your own.
 
 A status dot before the text, or a dot on its own:
 
@@ -448,7 +448,8 @@ The element with the prop gets `aria-busy="true"` and `inert`: nothing inside ta
 clicks, and it is hidden from screen readers, so announce the wait elsewhere (for example a
 `<Text srOnly role="status">Loading profile</Text>`). A text with nothing in it yet (`{user?.name}`
 while `user` is undefined) draws one bar 8 to 16 characters long, a length of its own (12 in a
-browser without `random()`); set `--skeleton-text-width` to give every bar one length. An empty Button, Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label
+browser without `random()`) and never wider than its container (in a narrow Card it stops at the
+Card's padding); set `--skeleton-text-width` to give every bar one length. An empty Button, Badge, Chip, Code, Kbd or Mark takes the room of a 6-character label
 (`--skeleton-label-width`). Placeholder text of the expected length matches the loaded layout
 more closely. Keep text in a component of its own (`Text`, `Title`, a cell): Safari draws the bar
 over text placed straight in a `Row`, `Col`, `Card`, `Stack`, `Section` or `Container` as a thin
@@ -487,8 +488,8 @@ import NextLink from 'next/link'; // your router's link component
 meant here: it brings the link color and underline, and the item would no longer read as part of
 the trail. Without `tag` an item with `href` renders a plain `<a>`.
 
-A long item wraps onto more lines, so the trail fits a phone screen; `whitespaceNowrap` on an item
-keeps it on one line. A Breadcrumb has no variant (it paints no surface): `filled`, `outline` and
+A long item wraps onto more lines, so the trail fits a phone screen, and the separator before it
+stays on its first line; `whitespaceNowrap` on an item keeps it on one line. A Breadcrumb has no variant (it paints no surface): `filled`, `outline` and
 `ghost` are deprecated and change nothing.
 
 ### Segmented control
@@ -508,7 +509,9 @@ value under `name`. The control is as tall as a Button of its size (`sm` by defa
 appearance, variant and shape reach the segments: `<SegmentedControl accent filled>` fills the
 selected segment with the accent color, and `ghost` drops the track and tints the selected segment. A segment with its own appearance keeps it, `disabled` on a
 segment skips it. The control is as wide as its segments, also in a `Card`, `Col` or `Field`, and
-`wFull` stretches the segments to fill the width. A segment's `className`
+`wFull` stretches the segments to fill the width. It never runs past its container: in a narrow one
+(a phone's Card) the segments shrink and a label without room ends in an ellipsis, so keep the
+labels short. A segment's `className`
 and `style` go to its `<label>`; `ref` and the other attributes go to its radio. `readOnly` keeps
 the selection and `invalid` draws a danger ring with `aria-invalid`. In a `Field` the
 control takes the Field's size, its `error` (as `invalid`) and `readOnly`, and the
@@ -608,6 +611,10 @@ the start of each new line; give a Stack `flexNoWrap` when its items may wrap.
 </Col>
 ```
 
+A long token in a `Text` in a `Row` (an email, a URL) wraps inside itself once the row runs out of
+room: it can shrink to 12 characters, while ordinary words stay whole. This needs `calc-size()`
+(Chrome 129); in other browsers give the value `breakAll`, or the token keeps its whole width.
+
 In a `Row`, `flex1` makes a `Text` or a `Divider` take the free room and `noShrink` keeps a label
 at its own width. A `Code` with `truncate minW0` ends a long key in an ellipsis:
 
@@ -698,11 +705,18 @@ edge of a `Card`; its border, shadow and focus outline stay.
 </List>
 ```
 
+`truncate` or `lineClamp2` to `lineClamp5` on a `ListItem` cuts its text inside the item and keeps
+its marker or icon (the text sits in a `span.vane-list-item-text`).
+
 ### Inline code in text
 
 ```tsx
 <Text>Run <Code>npm install @vaneui/ui</Code> to get started.</Text>
 ```
+
+Code wraps like the text around it: at its spaces, and a token longer than the line (a key, a
+hash) anywhere, so a sentence with code fits a phone's column. Each line keeps the padding and the
+corners. `whitespaceNowrap` keeps a short snippet on one line.
 
 ### Custom tag rendering
 
@@ -798,7 +812,7 @@ const [open, setOpen] = useState(false);
 
 An open Modal makes the rest of the page inert. VaneUI's own overlays stay usable. A child of `<body>` that has to stay usable too (a toast region, a container another library portals there) takes the `data-vane-overlay` attribute, or registers itself with the ref from `useOverlayRegistration()`. A registered element deeper in the page (a toast region rendered inside the app root) stays usable too, and the rest of the page around it is still made inert. `inertBackground={false}` turns the inert pass off for one modal.
 
-An open `Modal`, `Overlay` or `Popup` (a Menu dropdown and a Tooltip too) sits in the browser's top layer, as a manual popover: nothing on the page covers it, whatever its `z-index`, and an ancestor with `overflow: hidden` or a `transform` does not clip a popup rendered in place (`portal={false}`). The latest one opened is on top, and a popup opened from a dialog sits above it. Everything outside the top layer paints under an open overlay, so an element of your own that must show above a Modal (a toast region) takes `data-vane-overlay` or `useOverlayRegistration()` as above: while a VaneUI overlay is open, VaneUI lifts it into the top layer too, above the overlay (the nearest `position: fixed` element at or around it, else the element itself), and puts it back when the last one closes. A popover of another library (an element with its own `popover` attribute) is left alone. Browsers without the popover API (before Chrome 114, Firefox 125 and Safari 17) stack the overlays by `z-index` as before.
+An open `Modal`, `Overlay` or `Popup` (a Menu dropdown and a Tooltip too) sits in the browser's top layer, as a manual popover: nothing on the page covers it, whatever its `z-index`, and an ancestor with `overflow: hidden` or a `transform` does not clip a popup rendered in place (`portal={false}`). An `Overlay` rendered in place that is `absolute` stays in the page instead: it covers its nearest positioned ancestor (`<Card relative>`) and keeps its `z-index`. The latest one opened is on top, and a popup opened from a dialog sits above it. Everything outside the top layer paints under an open overlay, so an element of your own that must show above a Modal (a toast region) takes `data-vane-overlay` or `useOverlayRegistration()` as above: while a VaneUI overlay is open, VaneUI lifts it into the top layer too, above the overlay (the nearest `position: fixed` element at or around it, else the element itself), and puts it back when the last one closes. A popover of another library (an element with its own `popover` attribute) is left alone. Browsers without the popover API (before Chrome 114, Firefox 125 and Safari 17) stack the overlays by `z-index` as before.
 
 The focus trap keeps Tab inside the dialog. Two invisible focus guards (`span.vane-focus-guard`)
 sit before and after the dialog in its overlay: a key pressed inside an iframe never reaches the
@@ -813,6 +827,16 @@ stop.
   <MenuItem>Duplicate</MenuItem>
   <Divider />
   <MenuItem danger>Delete</MenuItem>
+</Menu>
+```
+
+A navigation menu (the links a phone header folds into a menu button) marks the page it is on with
+`aria-current="page"` on its `MenuItem`: the item takes the tint and the weight of an active `NavLink`.
+
+```tsx
+<Menu trigger={<IconButton aria-label="Menu"><MenuIcon /></IconButton>}>
+  <MenuItem href="/pricing">Pricing</MenuItem>
+  <MenuItem href="/changelog" aria-current="page">Changelog</MenuItem>
 </Menu>
 ```
 
@@ -840,7 +864,7 @@ const [open, setOpen] = useState(false);
 </Popup>
 ```
 
-For size-driven floating dimensions, `constrainWidth` applies a size-dependent minimum width and `clampHeight` a size-dependent maximum height (12rem at `xs` to 28rem at `xl`, 20rem at `md`). A Popup's content already scrolls past that height without it, so on a Popup `clampHeight` only takes the padding into the cap. A Menu grows with its items until the room beside its trigger runs out; `clampHeight` caps it at that height.
+For size-driven floating dimensions, `constrainWidth` applies a size-dependent minimum width and `clampHeight` a size-dependent maximum height (12rem at `xs` to 28rem at `xl`, 20rem at `md`). A Popup's content already scrolls past that height without it, so on a Popup `clampHeight` only takes the padding into the cap. A Menu grows with its items until the room beside its trigger runs out; `clampHeight` caps it at that height. A Menu keeps the width of its longest item, up to half the screen, and opens past the other edge of its trigger, or above it, when the room on its own side is narrower or shorter (in browsers without `calc-size()` it shrinks into the room instead).
 
 ### Card with sub-components
 
@@ -1074,7 +1098,7 @@ Button, IconButton, Badge, Chip, MenuItem, MenuLabel, SegmentedControlItem, Aler
 
 - In tests, find a component by its role or class (`getByRole('button', { name: 'Save changes' })`). `getByText('Save changes')` returns the span, not the button.
 - Text passed as an element (a translation component, a fragment, your own `<span>`) is not wrapped. Give your own span `className="vane-text-run"` to center it the same way.
-- Label renders each run of its own text in a plain `<span class="vane-label-text">`, which is not trimmed.
+- Label renders each run of its own text in a plain `<span class="vane-label-text">`, which is not trimmed. The run takes in the inline elements within the sentence (`Code`, `Kbd`, `Mark`, `Link`, `<strong>`, `<em>`, `<a>` and the like, not a plain `<span>` or an icon), so `<Label row><Checkbox />Use <Code>xs</Code> here</Label>` is the control and one sentence that wraps as a paragraph.
 
 ## Anti-Patterns
 

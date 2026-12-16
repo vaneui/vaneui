@@ -209,7 +209,7 @@ test.describe('more contrast', () => {
       expect(root).toBeGreaterThanOrEqual(7);
       expect(dark).toBeGreaterThanOrEqual(7);
     }
-    for (const border of ['border-primary', 'border-form', 'bg-toggle']) {
+    for (const border of ['border-primary', 'border-form', 'border-toggle', 'bg-toggle']) {
       const { root, dark } = await contrastOf(page, border, 'bg-primary');
       expect([border, root >= 3, dark >= 3]).toEqual([border, true, true]);
     }

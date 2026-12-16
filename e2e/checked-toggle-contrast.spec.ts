@@ -38,9 +38,10 @@ type Measured = {
   boxVsPage: number;
 };
 
-/** Contrast of every checked-toggle fixture, keyed by its id (`checkbox-light-ghost-primary`). */
-async function measureToggles(page: Page): Promise<Record<string, Measured>> {
-  return page.evaluate(() => {
+/** Contrast of every checked-toggle fixture (or, with `unchecked-toggle-`, of every unchecked one),
+ *  keyed by its id (`checkbox-light-ghost-primary`). */
+async function measureToggles(page: Page, prefix = 'checked-toggle-'): Promise<Record<string, Measured>> {
+  return page.evaluate((prefix) => {
     // a canvas resolves any CSS color (oklch, light-dark, rgb) to sRGB bytes
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
@@ -73,8 +74,8 @@ async function measureToggles(page: Page): Promise<Record<string, Measured>> {
     };
 
     const measured: Record<string, { marks: number; markVsBox: number; boxVsPage: number }> = {};
-    for (const input of Array.from(document.querySelectorAll('input[data-testid^="checked-toggle-"]'))) {
-      const id = input.getAttribute('data-testid')!.replace('checked-toggle-', '');
+    for (const input of Array.from(document.querySelectorAll(`input[data-testid^="${prefix}"]`))) {
+      const id = input.getAttribute('data-testid')!.replace(prefix, '');
       const scheme = id.split('-')[1];
       const surface = document.querySelector(`[data-testid="checked-toggle-page-${scheme}"]`)!;
       const pageColor = toRgba(getComputedStyle(surface).backgroundColor);
@@ -102,7 +103,7 @@ async function measureToggles(page: Page): Promise<Record<string, Measured>> {
       };
     }
     return measured;
-  });
+  }, prefix);
 }
 
 test.beforeEach(async ({ page, testPage }) => {
@@ -142,6 +143,32 @@ for (const scheme of SCHEMES) {
       });
     });
   }
+}
+
+// An unchecked Checkbox or Radio and an off Switch are shown only by their edge (and the Switch by its
+// track and knob). Their gray edge was 1.4:1 on a white Card and on a dark one, and the off track
+// of a filled Switch 1.3:1, so an unchecked box in a settings matrix all but vanished (U-10).
+const UNCHECKED_KINDS = ['checkbox', 'radio', 'switch'] as const;
+
+for (const scheme of SCHEMES) {
+  test(`an unchecked Checkbox, Radio and Switch show their edge on the ${SURFACE[scheme]}`, async ({ page }) => {
+    const measured = await measureToggles(page, 'unchecked-toggle-');
+    const tooFaint: string[] = [];
+    for (const variant of VARIANTS) {
+      for (const appearance of APPEARANCES) {
+        for (const kind of UNCHECKED_KINDS) {
+          const id = `${kind}-${scheme}-${variant}-${appearance}`;
+          expect(measured[id], `${id} measured`).toBeDefined();
+          const { marks, markVsBox, boxVsPage } = measured[id];
+          if (boxVsPage < MIN_CONTRAST) tooFaint.push(`${id} box: ${boxVsPage.toFixed(2)}`);
+          // the knob of an off Switch shows which side it is on; a box or a circle shows no mark
+          expect(marks, `${id}: visible marks`).toBe(kind === 'switch' ? 1 : 0);
+          if (kind === 'switch' && markVsBox < MIN_CONTRAST) tooFaint.push(`${id} knob: ${markVsBox.toFixed(2)}`);
+        }
+      }
+    }
+    expect(tooFaint).toEqual([]);
+  });
 }
 
 test('the three surfaces really differ (light page, dark page, dark Card)', async ({ page }) => {

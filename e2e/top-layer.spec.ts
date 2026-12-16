@@ -105,6 +105,48 @@ test.describe('Modal in the top layer', () => {
   });
 });
 
+test.describe('Overlay rendered in place', () => {
+  // U-5: in the top layer an absolute element is placed against the viewport, so the scoped scrim
+  // covered the top of the page and nothing appeared on its card
+  test('an absolute Overlay covers its card and stays out of the top layer', async ({ page }) => {
+    const card = page.getByTestId('tl-scoped-card');
+    await card.scrollIntoViewIfNeeded();
+    await page.getByTestId('tl-scoped-open').click();
+    const overlay = page.getByTestId('tl-scoped-overlay');
+    await expect(overlay).toBeVisible();
+    expect(await isPopoverOpen(overlay)).toBe(false);
+
+    const o = (await overlay.boundingBox())!;
+    const c = (await card.boundingBox())!;
+    // the card's padding box: inside its border, all of it
+    expect(o.x).toBeGreaterThanOrEqual(c.x);
+    expect(o.y).toBeGreaterThanOrEqual(c.y);
+    expect(o.x + o.width).toBeLessThanOrEqual(c.x + c.width);
+    expect(o.y + o.height).toBeLessThanOrEqual(c.y + c.height);
+    expect(o.width).toBeGreaterThan(c.width - 4);
+    expect(o.height).toBeGreaterThan(c.height - 4);
+    expect(await hitAt(page, card)).toBe('tl-scoped-overlay');
+
+    // still a layer of its own for Escape
+    await page.keyboard.press('Escape');
+    await expect(overlay).toBeHidden();
+  });
+
+  test('a fixed Overlay rendered in place still covers the screen from the top layer', async ({ page }) => {
+    await page.getByTestId('tl-inplace-open').scrollIntoViewIfNeeded();
+    await page.getByTestId('tl-inplace-open').click();
+    const overlay = page.getByTestId('tl-inplace-overlay');
+    await expect(overlay).toBeVisible();
+    expect(await isPopoverOpen(overlay)).toBe(true);
+    const box = (await overlay.boundingBox())!;
+    const viewport = page.viewportSize()!;
+    expect(box.width).toBeGreaterThanOrEqual(viewport.width - 1);
+    expect(box.height).toBeGreaterThanOrEqual(viewport.height - 1);
+    await page.keyboard.press('Escape');
+    await expect(overlay).toBeHidden();
+  });
+});
+
 test.describe('Focus after a press outside', () => {
   test('closing the Tooltip open since page load does not scroll the page back to its trigger', async ({ page }) => {
     // cc-tooltip-anchor's Tooltip opens with the page (defaultOpen), far above this section. A press

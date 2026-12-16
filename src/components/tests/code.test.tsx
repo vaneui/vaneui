@@ -375,6 +375,15 @@ describe('Code Component', () => {
       expect(codeElement).not.toHaveClass(RING_INSET_CLASS);
     });
 
+    it('should let the code wrap by default, and keep it on one line with whitespaceNowrap', () => {
+      const { container, rerender } = render(<Code>import {'{'} Button {'}'} from "@vaneui/ui"</Code>);
+      const codeElement = container.querySelector('code');
+      expect(codeElement).not.toHaveClass('whitespace-nowrap');
+
+      rerender(<Code whitespaceNowrap>import {'{'} Button {'}'} from "@vaneui/ui"</Code>);
+      expect(container.querySelector('code')).toHaveClass('whitespace-nowrap');
+    });
+
     it('should allow explicit inline prop', () => {
       const { container } = render(<Code inline>test</Code>);
       const codeElement = container.querySelector('code');

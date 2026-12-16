@@ -41,7 +41,7 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
       <ThemedComponent theme={labelTheme} ref={ref} {...props}>
         <LabelSizeContext.Provider value={resolvedSize}>
           <InsideLabelContext.Provider value={true}>
-            {wrapTextRuns(props.children, LABEL_TEXT_CLASS)}
+            {wrapTextRuns(props.children, LABEL_TEXT_CLASS, { joinInline: true })}
           </InsideLabelContext.Provider>
         </LabelSizeContext.Provider>
       </ThemedComponent>

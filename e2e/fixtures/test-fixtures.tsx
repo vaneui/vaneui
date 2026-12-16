@@ -223,6 +223,47 @@ function SelectPlacementFixtures() {
         <option value="a">A</option>
         <option value="b">B</option>
       </Select>
+      {/* a little room below, not enough for five options: the list opens above instead of shrinking (U-2) */}
+      <Select
+        aria-label="select pinned low"
+        data-testid="select-place-low"
+        style={{ position: 'fixed', bottom: 48, left: 660, zIndex: 1, width: 160 }}
+      >
+        {['Draft', 'In review', 'Approved', 'Published', 'Archived'].map((label) => (
+          <option key={label} value={label}>{label}</option>
+        ))}
+      </Select>
+      {/* a long list with 12rem and more below: it stays below and scrolls, though more room is above */}
+      <Select
+        aria-label="select long list"
+        data-testid="select-place-long"
+        style={{ position: 'fixed', top: '55vh', left: 840, zIndex: 1, width: 160 }}
+      >
+        {Array.from({ length: 30 }, (_, i) => (
+          <option key={i} value={String(i)}>Option {i + 1}</option>
+        ))}
+      </Select>
+    </section>
+  );
+}
+
+/** A Select in a Modal (U-3): the Escape that closes the open list must leave the dialog open. */
+function SelectInModalFixtures() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section data-testid="select-in-modal-section">
+      <button data-testid="sim-open" onClick={() => setOpen(true)}>invite</button>
+      <Modal open={open} onClose={() => setOpen(false)} noAnimation data-testid="sim-modal">
+        <ModalHeader>Invite</ModalHeader>
+        <ModalBody>
+          <Input aria-label="Email" data-testid="sim-email" />
+          <Select aria-label="Role" data-testid="sim-role">
+            <option value="viewer">Viewer</option>
+            <option value="editor">Editor</option>
+            <option value="admin">Admin</option>
+          </Select>
+        </ModalBody>
+      </Modal>
     </section>
   );
 }
@@ -857,6 +898,41 @@ function OverlayFocusFixtures() {
   );
 }
 
+/** Menus whose triggers sit near a screen edge (menu.spec.ts): the row menu of a table's last row in
+ *  the bottom-right corner, one a little way in from the right edge with longer items, and a long one
+ *  at the right edge near the bottom. Fixed, so they stay at the edge while the page scrolls. */
+function MenuEdgeFixtures() {
+  return (
+    <section data-testid="menu-edge-section">
+      <Menu
+        data-testid="edge-corner-menu"
+        trigger={<Button data-testid="edge-corner-trigger" style={{ position: 'fixed', right: 12, bottom: 12 }}>Row actions</Button>}
+      >
+        <MenuItem>Edit</MenuItem>
+        <MenuItem>Duplicate</MenuItem>
+        <MenuItem>Revoke key</MenuItem>
+        <MenuItem danger data-testid="edge-corner-last">Remove member</MenuItem>
+      </Menu>
+      <Menu
+        data-testid="edge-side-menu"
+        trigger={<Button data-testid="edge-side-trigger" style={{ position: 'fixed', right: 70, top: 120 }}>Endpoint</Button>}
+      >
+        <MenuItem data-testid="edge-side-item-0">Send a test event</MenuItem>
+        <MenuItem data-testid="edge-side-item-1">Roll the signing secret</MenuItem>
+        <MenuItem data-testid="edge-side-item-2">Disable</MenuItem>
+      </Menu>
+      <Menu
+        data-testid="edge-tall-menu"
+        trigger={<Button data-testid="edge-tall-trigger" style={{ position: 'fixed', right: 12, bottom: 60 }}>All actions</Button>}
+      >
+        {Array.from({ length: 40 }, (_, i) => (
+          <MenuItem key={i} data-testid={`edge-tall-item-${i}`}>Action number {i + 1}</MenuItem>
+        ))}
+      </Menu>
+    </section>
+  );
+}
+
 /** Interactive nested-submenu fixture (B2): opened via click/keyboard in e2e. */
 function SubmenuFixtures() {
   return (
@@ -1133,6 +1209,15 @@ function SkeletonFixtures() {
         </svg>
       </Card>
       <Text data-testid="skeleton-empty-outside" />
+      {/* a narrow Card: a bar longer than the room stops at the Card's content edge */}
+      <Card skeleton style={{ width: 120 }} data-testid="skeleton-narrow-card">
+        <Title style={{ '--skeleton-text-width': '30ch' } as React.CSSProperties} data-testid="skeleton-narrow-title">{undefined}</Title>
+        <Text style={{ '--skeleton-text-width': '30ch' } as React.CSSProperties} data-testid="skeleton-narrow-text" />
+        <Row data-testid="skeleton-narrow-row">
+          <Avatar name="Ada Lovelace" />
+          <Title data-testid="skeleton-narrow-row-title">{undefined}</Title>
+        </Row>
+      </Card>
       <Breadcrumb skeleton data-testid="skeleton-breadcrumb">
         <BreadcrumbItem href="#home">Home</BreadcrumbItem>
         <BreadcrumbItem href="#docs">Docs</BreadcrumbItem>
@@ -1380,6 +1465,8 @@ function TopLayerFixtures() {
   const [coverOpen, setCoverOpen] = useState(false);
   const [clipOpen, setClipOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [scopedOpen, setScopedOpen] = useState(false);
+  const [inPlaceOpen, setInPlaceOpen] = useState(false);
   return (
     <section data-testid="top-layer-section">
       {/* a sticky header of another library: the highest z-index there is */}
@@ -1432,6 +1519,20 @@ function TopLayerFixtures() {
           <MenuItem data-testid="tl-modal-menu-item">Rename</MenuItem>
         </Menu>
       </Modal>
+
+      {/* U-5: an Overlay rendered in place and `absolute` covers its card, not the page */}
+      <Card relative style={{ height: 160 }} data-testid="tl-scoped-card">
+        <Text>Parent card</Text>
+        <Button data-testid="tl-scoped-open" onClick={() => setScopedOpen(true)}>Show scoped overlay</Button>
+        <Overlay open={scopedOpen} onClose={() => setScopedOpen(false)} portal={false} absolute noAnimation data-testid="tl-scoped-overlay">
+          <Text>Scoped to this card</Text>
+        </Overlay>
+      </Card>
+      {/* rendered in place but fixed (the default): it covers the screen from the top layer */}
+      <div style={{ transform: 'translateZ(0)', overflow: 'hidden', height: 40 }}>
+        <Button data-testid="tl-inplace-open" onClick={() => setInPlaceOpen(true)}>Show in-place overlay</Button>
+        <Overlay open={inPlaceOpen} onClose={() => setInPlaceOpen(false)} portal={false} noAnimation data-testid="tl-inplace-overlay" />
+      </div>
     </section>
   );
 }
@@ -1620,6 +1721,22 @@ function SegmentedControlFixtures() {
           </div>
         </Card>
       </div>
+
+      {/* labels wider than a 288px Card (a phone's content column): the control stays inside */}
+      <Card style={{ width: 288 }} data-testid="seg-narrow-card">
+        <SegmentedControl aria-label="Availability" defaultValue="available" data-testid="seg-narrow">
+          <SegmentedControlItem value="available" data-testid="seg-narrow-available">Available</SegmentedControlItem>
+          <SegmentedControlItem value="focusing">Focusing</SegmentedControlItem>
+          <SegmentedControlItem value="away" data-testid="seg-narrow-away">Out of office</SegmentedControlItem>
+        </SegmentedControl>
+      </Card>
+      <Card style={{ width: 288 }} data-testid="seg-narrow-full-card">
+        <SegmentedControl wFull aria-label="Availability, full width" defaultValue="away" data-testid="seg-narrow-full">
+          <SegmentedControlItem value="available">Available</SegmentedControlItem>
+          <SegmentedControlItem value="focusing">Focusing</SegmentedControlItem>
+          <SegmentedControlItem value="away" data-testid="seg-narrow-full-away">Out of office</SegmentedControlItem>
+        </SegmentedControl>
+      </Card>
     </section>
   );
 }
@@ -1743,6 +1860,14 @@ function QuickAdditionsFixtures() {
         <Avatar src={AVATAR_PHOTO} name="Grace Hopper" data-testid="avatar-image" />
         <Avatar rounded data-testid="avatar-rounded" />
       </Row>
+      {/* primary is the page color: it needs an edge to show its shape, on a light and a dark page */}
+      {(['light', 'dark'] as const).map(scheme => (
+        <div key={scheme} data-theme={scheme}>
+          <Section primary sm data-testid={`avatar-primary-${scheme}-surface`}>
+            <Avatar primary name="Ada Lovelace" data-testid={`avatar-primary-${scheme}`} />
+          </Section>
+        </div>
+      ))}
       <AvatarGroup aria-label="Editors" max={2} data-testid="avatar-group">
         <Avatar name="Ada Lovelace" data-testid="avatar-group-first" />
         <Avatar name="Alan Turing" data-testid="avatar-group-second" />
@@ -1994,7 +2119,8 @@ const TOGGLE_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'succe
 /** A checked Checkbox, an indeterminate Checkbox, a checked Radio and a checked Switch in every
     variant and appearance, on a light and on a dark page (a primary Section) and on a dark Card
     (`raised`, one step above the dark page): the mark has to show against its box, and the box
-    against the surface. */
+    against the surface. An unchecked Checkbox and Radio and an off Switch sit next to them: their
+    edge (and the knob of the Switch) has to show against the surface too. */
 function CheckedToggleFixtures() {
   return (
     <>
@@ -2011,6 +2137,9 @@ function CheckedToggleFixtures() {
                   <Checkbox {...look} indeterminate aria-label={`${name} mixed checkbox`} data-testid={`checked-toggle-indeterminate-${id}`} />
                   <Radio {...look} defaultChecked name={`checked-toggle-${id}`} aria-label={`${name} radio`} data-testid={`checked-toggle-radio-${id}`} />
                   <Switch {...look} defaultChecked aria-label={`${name} switch`} data-testid={`checked-toggle-switch-${id}`} />
+                  <Checkbox {...look} aria-label={`${name} unchecked checkbox`} data-testid={`unchecked-toggle-checkbox-${id}`} />
+                  <Radio {...look} name={`unchecked-toggle-${id}`} aria-label={`${name} unchecked radio`} data-testid={`unchecked-toggle-radio-${id}`} />
+                  <Switch {...look} aria-label={`${name} off switch`} data-testid={`unchecked-toggle-switch-${id}`} />
                 </React.Fragment>
               );
             })}
@@ -2028,11 +2157,11 @@ function CheckedToggleFixtures() {
   );
 }
 
-const PLACEHOLDER_VARIANTS = ['outline', 'ghost'] as const;
+const PLACEHOLDER_VARIANTS = ['outline', 'ghost', 'filled'] as const;
 
-/** An Input, a Textarea and a Select showing their placeholder in every appearance of the outline
-    and ghost variants, on a light and on a dark page surface: the placeholder has to read as text
-    (4.5:1) against the field. */
+/** An Input, a Textarea and a Select showing their placeholder in every appearance of the outline,
+    ghost and filled variants, on a light and on a dark page surface: the placeholder has to read as
+    text (4.5:1) against the field. A filled Input with a value sits next to each filled row. */
 function PlaceholderContrastFixtures() {
   return (
     <section data-testid="placeholder-contrast-section">
@@ -2052,6 +2181,9 @@ function PlaceholderContrastFixtures() {
                       <Select {...look} wFit placeholder="Country" aria-label={`${name} select`} data-testid={`placeholder-select-${id}`}>
                         <option value="ee">Estonia</option>
                       </Select>
+                      {variant === 'filled' && (
+                        <Input {...look} wFit defaultValue="Email" aria-label={`${name} input with a value`} data-testid={`value-input-${id}`} />
+                      )}
                     </React.Fragment>
                   );
                 })}
@@ -2060,6 +2192,59 @@ function PlaceholderContrastFixtures() {
           </Card>
         </div>
       ))}
+    </section>
+  );
+}
+
+/** Text on a tint of its own appearance, on a light page, a dark page and a dark Card (`raised`): a
+    tertiary Button, Badge and Chip on the tertiary tint, an active NavLink, a selected NavLink (a tab)
+    and a current MenuItem in every appearance on their selection tint, and muted Text inside an
+    active NavLink (a conversation list row). Every one has to read as text (4.5:1). */
+function TintContrastFixtures() {
+  return (
+    <section data-testid="tint-contrast-section">
+      {(['light', 'dark', 'raised'] as const).map((scheme) => {
+        const content = (
+          <Col>
+            <Row flexWrap>
+              <Button tertiary data-testid={`tint-${scheme}-button-tertiary`}>Tertiary</Button>
+              <Badge tertiary data-testid={`tint-${scheme}-badge-tertiary`}>Tertiary</Badge>
+              <Chip tertiary data-testid={`tint-${scheme}-chip-tertiary`}>Tertiary</Chip>
+            </Row>
+            <Row flexWrap>
+              {TOGGLE_APPEARANCES.map((appearance) => (
+                <NavLink key={appearance} {...{ [appearance]: true }} href={`#tint-${appearance}`} active wFit data-testid={`tint-${scheme}-navlink-active-${appearance}`}>{appearance}</NavLink>
+              ))}
+            </Row>
+            <Row flexWrap role="tablist" aria-label={`${scheme} tabs`}>
+              {TOGGLE_APPEARANCES.map((appearance) => (
+                <NavLink key={appearance} {...{ [appearance]: true }} role="tab" aria-selected="true" wFit data-testid={`tint-${scheme}-navlink-selected-${appearance}`}>{appearance}</NavLink>
+              ))}
+            </Row>
+            <Row flexWrap role="menu" aria-label={`${scheme} menu`}>
+              {TOGGLE_APPEARANCES.map((appearance) => (
+                <MenuItem key={appearance} {...{ [appearance]: true }} href={`#tint-menu-${appearance}`} aria-current="page" wFit data-testid={`tint-${scheme}-menuitem-current-${appearance}`}>{appearance}</MenuItem>
+              ))}
+            </Row>
+            <Col noGap>
+              <NavLink href="#tint-conversation" active data-testid={`tint-${scheme}-navlink-row`}>
+                <Col noGap>
+                  <Text sm>Ada Lovelace</Text>
+                  <Text xs tertiary data-testid={`tint-${scheme}-row-tertiary`}>Sent the draft</Text>
+                  <Text xs secondary data-testid={`tint-${scheme}-row-secondary`}>2h</Text>
+                </Col>
+              </NavLink>
+            </Col>
+          </Col>
+        );
+        return (
+          <div key={scheme} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
+            {scheme === 'raised'
+              ? <Card data-testid={`tint-page-${scheme}`}>{content}</Card>
+              : <Section primary sm data-testid={`tint-page-${scheme}`}>{content}</Section>}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -2540,6 +2725,112 @@ function NumbersAndDividersFixtures() {
   );
 }
 
+/** Text in narrow boxes and nested message blocks (e2e/narrow-content.spec.ts): the Alert's
+ *  message one wrapper deeper, inline Code in a sentence, truncated list items, a long token in
+ *  a Row, a Label sentence with inline elements and a wrapped Breadcrumb item */
+function NarrowContentFixtures() {
+  const longItem = 'A list item far longer than the narrow list it sits in, so it has to be cut short';
+  return (
+    <section data-testid="narrow-content-section">
+      {/* the message block one wrapper deeper: Col > Col (title, description) and Row (buttons) */}
+      <Alert danger data-testid="nc-alert-nested">
+        <Col>
+          <Col noGap>
+            <Text fontSemibold data-testid="nc-alert-nested-title">Payment failed</Text>
+            <Text data-testid="nc-alert-nested-desc">The card ending in 4242 was declined.</Text>
+          </Col>
+          <Row>
+            <Button danger filled data-testid="nc-alert-nested-button">Update card</Button>
+          </Row>
+        </Col>
+      </Alert>
+      {/* the same text one wrapper up, as the reference */}
+      <Alert danger data-testid="nc-alert-direct">
+        <Col noGap>
+          <Text fontSemibold data-testid="nc-alert-direct-title">Payment failed</Text>
+          <Text data-testid="nc-alert-direct-desc">The card ending in 4242 was declined.</Text>
+        </Col>
+      </Alert>
+      {/* Row > Col: the message and an action in a Row of their own */}
+      <Alert danger data-testid="nc-alert-row">
+        <Row>
+          <Col noGap>
+            <Text fontSemibold data-testid="nc-alert-row-title">Payment failed</Text>
+            <Text data-testid="nc-alert-row-desc">The card ending in 4242 was declined.</Text>
+          </Col>
+          <Button danger filled>Update card</Button>
+        </Row>
+      </Alert>
+      {/* a Card in the message block is not part of it: its Text keeps the Card's look */}
+      <Alert danger data-testid="nc-alert-card">
+        <Col>
+          <Text fontSemibold>Payment failed</Text>
+          <Card>
+            <Col noGap>
+              <Text data-testid="nc-alert-card-first">Card on file</Text>
+              <Text data-testid="nc-alert-card-second">Visa ending in 4242</Text>
+            </Col>
+          </Card>
+        </Col>
+      </Alert>
+      <Card data-testid="nc-card-reference">
+        <Col noGap>
+          <Text data-testid="nc-card-reference-first">Card on file</Text>
+          <Text data-testid="nc-card-reference-second">Visa ending in 4242</Text>
+        </Col>
+      </Card>
+
+      {/* inline Code in a sentence, in a phone's column */}
+      <div style={{ width: 238 }} data-testid="nc-code-box">
+        <Text data-testid="nc-code-text">Then import it with <Code data-testid="nc-code">{'import { Button } from "@vaneui/ui"'}</Code> in any component file.</Text>
+      </div>
+      <div style={{ width: 238 }} data-testid="nc-code-token-box">
+        <Text data-testid="nc-code-token-text">The key <Code data-testid="nc-code-token">vk_demo_51HxQmZ2eZvKYlo2CkT7dJqL0aVbN3mR8pW4sX9yU6tI1oE5</Code> is secret.</Text>
+      </div>
+      <div style={{ width: 238 }}>
+        <Text>Then <Code whitespaceNowrap data-testid="nc-code-nowrap">{'import { Button } from "@vaneui/ui"'}</Code></Text>
+      </div>
+
+      {/* truncated and clamped list items keep their markers */}
+      <List style={{ width: 240 }} data-testid="nc-list">
+        <ListItem data-testid="nc-list-plain">Plain item</ListItem>
+        <ListItem truncate data-testid="nc-list-truncate">{longItem}</ListItem>
+        <ListItem lineClamp2 data-testid="nc-list-clamp">{longItem}, and it goes on for a third line in this list</ListItem>
+      </List>
+      <List listDecimal style={{ width: 240 }}>
+        <ListItem truncate data-testid="nc-olist-truncate">{longItem}</ListItem>
+        <ListItem truncate icon={<StarIcon />} data-testid="nc-list-icon-truncate">{longItem}</ListItem>
+      </List>
+
+      {/* a long token next to a label in a Row: the token wraps, the label keeps its words */}
+      <Row paddingY justifyBetween style={{ width: 220 }} data-testid="nc-token-row">
+        <Text data-testid="nc-token-label">Billing email</Text>
+        <Text secondary data-testid="nc-token-value">billing@northwind.example</Text>
+      </Row>
+      {/* a short label beside a full-width control keeps its word whole */}
+      <Row style={{ width: 220 }} data-testid="nc-label-row">
+        <Text data-testid="nc-label-row-text">Workspace</Text>
+        <Input aria-label="Workspace" wFull />
+      </Row>
+
+      {/* a Label sentence with inline Code is one flex item next to the control */}
+      <div style={{ width: 280 }}>
+        <Label lg row itemsCenter data-testid="nc-label">
+          <Checkbox xs data-testid="nc-label-checkbox" />Explicit <Code>xs</Code> checkbox overrides the <Code>lg</Code> label
+        </Label>
+      </div>
+
+      {/* a wrapped Breadcrumb item: the separator stays on its first line */}
+      <div style={{ width: 200 }}>
+        <Breadcrumb data-testid="nc-breadcrumb">
+          <BreadcrumbItem href="#docs">Docs</BreadcrumbItem>
+          <BreadcrumbItem data-testid="nc-breadcrumb-long">Configuring field sections for prefixes and units</BreadcrumbItem>
+        </Breadcrumb>
+      </div>
+    </section>
+  );
+}
+
 /** The name of a top-level fixture section: the `data-testid` of an inline `<section>`, or the
  *  name of a fixture component (`FormStateFixtures`). Specs list the names they need in
  *  `test.use({ sections: [...] })` (see e2e/base.ts). */
@@ -2951,6 +3242,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
 
         <ArrowFlipFixtures />
         <SelectPlacementFixtures />
+        <SelectInModalFixtures />
 
         {/* ── Grid column counts (B10) ── */}
 
@@ -2959,6 +3251,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         {/* ── Nested submenu (B2) ── */}
 
         <SubmenuFixtures />
+        <MenuEdgeFixtures />
 
         {/* ── PopupTrigger focus group (R9) ── */}
 
@@ -2995,6 +3288,13 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <NavLink danger filled data-testid="navlink-idle-danger-filled">Danger Filled NavLink (idle)</NavLink>
           <NavLink danger active data-testid="navlink-active-danger">Danger NavLink (active)</NavLink>
           <NavLink danger filled active data-testid="navlink-active-danger-filled">Danger Filled NavLink (active)</NavLink>
+          <NavLink href="#current-nav" active data-testid="navlink-active-primary">Primary NavLink (active)</NavLink>
+          {/* a phone navigation menu marks its current page with aria-current, as a NavLink does with active */}
+          <Col role="menu" noGap>
+            <MenuItem href="#current-menu" aria-current="page" data-testid="menu-item-current">Current page</MenuItem>
+            <MenuItem href="#not-current-menu" aria-current="false" data-testid="menu-item-not-current">Not current</MenuItem>
+            <MenuItem href="#other-menu" data-testid="menu-item-other">Other page</MenuItem>
+          </Col>
         </section>
 
         {/* ── Parts that paint no surface, on a fill: a Breadcrumb trail, a Table's header
@@ -4092,6 +4392,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <DisabledLinkFixtures />
         <CheckedToggleFixtures />
         <PlaceholderContrastFixtures />
+        <TintContrastFixtures />
         <PlainFieldFixtures />
 
         <LayoutAdditionsFixtures />
@@ -4121,6 +4422,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
 
         <ScrollEffectsFixtures />
         <NumbersAndDividersFixtures />
+        <NarrowContentFixtures />
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />

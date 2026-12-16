@@ -1,7 +1,7 @@
 import { test, expect, getStyle, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
-test.use({ sections: ['SelectPlacementFixtures', 'form-controls-section'] });
+test.use({ sections: ['SelectPlacementFixtures', 'SelectInModalFixtures', 'form-controls-section'] });
 
 // The picker's own box only exists under `appearance: base-select`, so the file skips elsewhere.
 
@@ -52,6 +52,61 @@ test.describe('Select picker placement', () => {
     expect(box.bottom).toBeLessThanOrEqual(box.selectTop + 1);
 
     await page.keyboard.press('Escape');
+  });
+
+  // U-2: with a little room below, the list squeezed in there (one option and a half, scrolling)
+  // instead of opening above, where all five fit
+  test('opens above when only a sliver of the list fits below', async ({ page }) => {
+    await page.locator('[data-testid="select-place-low"]').click();
+
+    const box = await optionsBox(page, 'select-place-low');
+    const room = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="select-place-low"]') as HTMLSelectElement;
+      const rects = [...el.querySelectorAll('option')].map((o) => o.getBoundingClientRect());
+      return { count: rects.length };
+    });
+    // the premise: some room below, far less than the whole list
+    expect(box.spaceBelow).toBeGreaterThan(20);
+    expect(box.spaceBelow).toBeLessThan(box.bottom - box.top);
+    expect(room.count).toBe(5);
+    expect(box.bottom).toBeLessThanOrEqual(box.selectTop + 1);
+    expect(box.top).toBeGreaterThanOrEqual(0);
+
+    await page.keyboard.press('Escape');
+  });
+
+  test('a long list stays below when 12rem of it fits there', async ({ page }) => {
+    await page.locator('[data-testid="select-place-long"]').click();
+
+    const box = await optionsBox(page, 'select-place-long');
+    expect(box.spaceBelow).toBeGreaterThan(192 + 16);
+    expect(box.spaceAbove).toBeGreaterThan(box.spaceBelow);
+    expect(box.top).toBeGreaterThanOrEqual(box.selectBottom - 1);
+
+    await page.keyboard.press('Escape');
+  });
+});
+
+// U-3: the browser closes the list after the key has gone through the page, so the Modal's own
+// Escape handler saw it too and closed the dialog with everything typed in it
+test.describe('Select picker in a Modal', () => {
+  test('Escape closes the open list and leaves the dialog open; the next Escape closes the dialog', async ({ page }) => {
+    await page.locator('[data-testid="sim-open"]').click();
+    const modal = page.locator('[data-testid="sim-modal"]');
+    await expect(modal).toBeVisible();
+    await page.locator('[data-testid="sim-email"]').fill('someone@example.com');
+
+    const role = page.locator('[data-testid="sim-role"]');
+    await role.click();
+    await expect.poll(() => role.evaluate((el) => el.matches(':open'))).toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect.poll(() => role.evaluate((el) => el.matches(':open'))).toBe(false);
+    await expect(modal).toBeVisible();
+    await expect(page.locator('[data-testid="sim-email"]')).toHaveValue('someone@example.com');
+
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
   });
 });
 

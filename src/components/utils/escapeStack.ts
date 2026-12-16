@@ -15,12 +15,28 @@ interface EscapeEntry {
 const stack: EscapeEntry[] = [];
 let listenerAttached = false;
 
+// The open picker of a native control (a Select's list) closes on Escape by itself, after the key
+// has gone through the page, so the layer around the field must leave that key alone; the next one
+// closes the layer. Engines that do not know `:open` throw on it, and the key goes to the layer.
+function closesOpenPicker(event: KeyboardEvent): boolean {
+  const origin = typeof event.composedPath === 'function' ? event.composedPath()[0] : event.target;
+  if (!(origin instanceof Element)) return false;
+  const control = origin.closest('select, input');
+  if (!control) return false;
+  try {
+    return control.matches(':open');
+  } catch {
+    return false;
+  }
+}
+
 function handleKeyDown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || stack.length === 0) return;
   // The key belongs to something else: an IME composition it cancels (some engines report the
-  // key as Escape with keyCode 229 just after the composition ends), or a widget inside the layer
-  // that already handled it, such as a combobox closing its list.
+  // key as Escape with keyCode 229 just after the composition ends), a widget inside the layer
+  // that already handled it, such as a combobox closing its list, or a native picker it closes.
   if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+  if (closesOpenPicker(event)) return;
 
   const activeEls = new Set(stack.map((s) => s.el).filter((el): el is HTMLElement => el != null));
   const hasActiveDescendant = (el: HTMLElement | null) =>

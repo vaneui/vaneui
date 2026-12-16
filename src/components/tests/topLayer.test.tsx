@@ -75,6 +75,25 @@ describe('top layer', () => {
     expect(order()).toEqual(['overlay', 'popup']);
   });
 
+  // U-5: in the top layer an absolute element is placed against the viewport, not its container
+  it('keeps an Overlay rendered in place out of the top layer unless it is fixed', () => {
+    const { getByTestId } = render(
+      <div style={{ position: 'relative' }}>
+        <Overlay open noAnimation portal={false} onClose={() => {}} style={{ position: 'absolute' }} data-testid="scoped">
+          <PopupIn open testId="popup" />
+        </Overlay>
+        <Overlay open noAnimation portal={false} style={{ position: 'fixed' }} data-testid="in-place-fixed" />
+      </div>
+    );
+    expect([...order()].sort()).toEqual(['in-place-fixed', 'popup']);
+    const scoped = getByTestId('scoped');
+    expect(scoped.hasAttribute('popover')).toBe(false);
+    // it keeps its place in the stacking order: above the base layer, under the popup it opened
+    const z = (id: string) => Number(getByTestId(id).style.getPropertyValue('--z-index'));
+    expect(z('scoped')).toBeGreaterThan(200);
+    expect(z('popup')).toBeGreaterThan(z('scoped'));
+  });
+
   it('puts a popup opened inside a modal above the modal', () => {
     function Page(props: { popupOpen: boolean }) {
       return (

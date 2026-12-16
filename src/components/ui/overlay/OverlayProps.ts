@@ -44,7 +44,8 @@ export type OverlayProps = BaseProps &
     open?: boolean;
     /** Called when overlay background is clicked */
     onClose?: () => void;
-    /** Render inside portal to document.body (default: true) */
+    /** Render inside portal to document.body (default: true). With false and `absolute`, the
+     *  overlay covers its nearest positioned ancestor instead of the screen. */
     portal?: boolean;
     /** Keep DOM mounted when closed (default: false) */
     keepMounted?: boolean;

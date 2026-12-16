@@ -253,6 +253,23 @@ test.describe('skeleton on components with no text yet', () => {
     expect(parseFloat(await pseudo(short, '::before', 'width'))).toBeCloseTo(5 * await ch(short), 0);
   });
 
+  test('a bar longer than the room stops at the content edge of a narrow Card, also beside an Avatar in a Row', async ({ page }) => {
+    const card = page.getByTestId('skeleton-narrow-card');
+    const cardBox = await box(card);
+    const contentRight = cardBox.x + cardBox.width - await px(card, 'padding-right') - await px(card, 'border-right-width');
+    for (const id of ['title', 'text', 'row-title']) {
+      const text = page.getByTestId(`skeleton-narrow-${id}`);
+      const textBox = await box(text);
+      const bar = parseFloat(await pseudo(text, '::before', 'width'));
+      expect(bar, id).toBeGreaterThan(0);
+      expect(textBox.x + textBox.width, id).toBeLessThanOrEqual(contentRight + 0.5);
+      expect(textBox.x + bar, id).toBeLessThanOrEqual(contentRight + 0.5);
+    }
+    // a 30-character bar fills the line it has
+    const title = page.getByTestId('skeleton-narrow-title');
+    expect(parseFloat(await pseudo(title, '::before', 'width'))).toBeCloseTo(contentRight - (await box(title)).x, 0);
+  });
+
   test('with random(), each empty text draws its own length and keeps it', async ({ page }) => {
     test.skip(!(await page.evaluate(() => CSS.supports('inline-size', 'random(8ch, 16ch)'))), 'needs random()');
     const read = () => page.evaluate(() => {

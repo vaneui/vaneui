@@ -40,7 +40,15 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
     const hydrated = useHydrated();
     const effectiveOpen = open && (!portal || hydrated);
     const { mounted, state } = useTransition(effectiveOpen, transitionDuration, noAnimation, { onEnterComplete, onExitComplete });
-    const zIndex = useStackingContext(effectiveOpen, 'overlay', overlayRef);
+    // An Overlay rendered in place that is not fixed (an `absolute` scrim over one card) is placed
+    // by its container: in the top layer its containing block would be the viewport, so it stays out
+    // and keeps its z-index in the stacking order. A fixed one covers the screen either way and goes
+    // to the top layer like a portaled one, so no ancestor's transform or overflow clips it.
+    const inTopLayer = () => {
+      const el = overlayRef.current;
+      return portal || !el || getComputedStyle(el).position === 'fixed';
+    };
+    const zIndex = useStackingContext(effectiveOpen, 'overlay', overlayRef, undefined, inTopLayer);
 
     // keyboard parity with backdrop click-to-close: Escape dismisses a
     // dismissible (onClose) overlay — only the topmost one, via the shared stack.

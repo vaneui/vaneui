@@ -2,7 +2,8 @@
     /* Text Colors */
     --color-text-primary: var(--color-neutral-950);
     --color-text-secondary: oklch(52% 0 0);
-    --color-text-tertiary: var(--color-neutral-500);
+    /* neutral 54%: 4.5:1 on its own tint (--color-bg-tertiary), so a tertiary Button, Badge or Chip reads */
+    --color-text-tertiary: oklch(54% 0 0);
     --color-text-link: var(--color-blue-600);
     --color-text-accent: var(--color-blue-700);
     --color-text-success: var(--color-emerald-700);
@@ -39,8 +40,9 @@
        system so it can flip per color scheme without touching appearance
        backgrounds. */
     --color-bg-form: var(--color-white);
-    /* The track of a filled Switch that is off, and its knob: a gray track with a white knob. */
-    --color-bg-toggle: oklch(92.2% 0 0);
+    /* The track of a filled Switch that is off, and its knob: a gray track with a white knob. The
+       track reaches 3:1 against the page (WCAG 1.4.11), so the switch shows where it is. */
+    --color-bg-toggle: oklch(62% 0 0);
     --color-bg-toggle-knob: var(--color-white);
 
     /* UI Background Hover Colors */
@@ -103,6 +105,11 @@
        the appearance system so secondary-appearance Card/Button/Chip do
        not pick up the darker shade. */
     --color-border-form: oklch(89% 0 0);
+    /* The edge of an unchecked Checkbox or Radio and of a Switch that is off (its knob too, in the
+       outline and ghost variants): 3:1 against the page and a raised Card (WCAG 1.4.11), where the
+       edge is all that shows the control. Text fields keep the lighter --color-border-form: their
+       label, placeholder and size already show them. */
+    --color-border-toggle: oklch(62% 0 0);
     --color-border-accent: var(--color-blue-300);
     --color-border-success: var(--color-emerald-300);
     --color-border-danger: var(--color-red-300);
@@ -317,7 +324,7 @@
     /* Text Colors */
     --color-text-primary: light-dark(oklch(14.5% 0 0), oklch(98.5% 0 0)); /* neutral-950 / neutral-50 */
     --color-text-secondary: light-dark(oklch(52% 0 0), oklch(70.8% 0 0)); /* neutral 52% / neutral-400 */
-    --color-text-tertiary: light-dark(oklch(55.6% 0 0), oklch(65% 0 0)); /* neutral-500 / neutral 65% */
+    --color-text-tertiary: light-dark(oklch(54% 0 0), oklch(65% 0 0)); /* neutral 54% / neutral 65%: 4.5:1 on the tertiary tint too */
     --color-text-link: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
     --color-text-accent: light-dark(oklch(48.8% 0.243 264.376), oklch(70.7% 0.165 254.624)); /* blue-700 / blue-400 */
     --color-text-success: light-dark(oklch(50.8% 0.118 165.612), oklch(76.5% 0.177 163.223)); /* emerald-700 / emerald-400 */
@@ -344,7 +351,7 @@
     /* Form-control field a step above the dark page; the form border
        carries the affordance. */
     --color-bg-form: light-dark(#fff, oklch(17% 0 0)); /* white / neutral 17% */
-    --color-bg-toggle: light-dark(oklch(92.2% 0 0), oklch(32% 0 0)); /* neutral 92.2% / 32% */
+    --color-bg-toggle: light-dark(oklch(62% 0 0), oklch(52% 0 0)); /* neutral 62% / 52%: 3:1 on the page and a raised Card */
     --color-bg-toggle-knob: light-dark(#fff, oklch(87% 0 0)); /* white / neutral 87% */
 
     /* UI Background Hover Colors — the dark primary hover is neutral-800, one step above a raised
@@ -397,6 +404,7 @@
     --color-border-secondary: light-dark(oklch(92.2% 0 0), oklch(28% 0 0)); /* neutral-200 / neutral 28% */
     --color-border-tertiary: light-dark(oklch(92.2% 0 0), oklch(28% 0 0)); /* neutral-200 / neutral 28% */
     --color-border-form: light-dark(oklch(89% 0 0), oklch(32% 0 0)); /* neutral 89% / neutral 32% */
+    --color-border-toggle: light-dark(oklch(62% 0 0), oklch(55% 0 0)); /* neutral 62% / 55%: 3:1 on the page and a raised Card */
     --color-border-accent: light-dark(oklch(80.9% 0.105 251.813), oklch(48.8% 0.243 264.376)); /* blue-300 / blue-700 */
     --color-border-success: light-dark(oklch(84.5% 0.143 164.978), oklch(50.8% 0.118 165.612)); /* emerald-300 / emerald-700 */
     --color-border-danger: light-dark(oklch(80.8% 0.114 19.571), oklch(50.5% 0.213 27.518)); /* red-300 / red-700 */
@@ -439,6 +447,7 @@
         --color-border-secondary: oklch(60% 0 0);
         --color-border-tertiary: oklch(60% 0 0);
         --color-border-form: oklch(50% 0 0);
+        --color-border-toggle: oklch(50% 0 0);
         --color-bg-toggle: oklch(60% 0 0);
     }
 
@@ -453,6 +462,7 @@
         --color-border-secondary: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
         --color-border-tertiary: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
         --color-border-form: light-dark(oklch(50% 0 0), oklch(60% 0 0)); /* neutral 50% / 60% */
-        --color-bg-toggle: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
+        --color-border-toggle: light-dark(oklch(50% 0 0), oklch(60% 0 0)); /* neutral 50% / 60% */
+        --color-bg-toggle: light-dark(oklch(60% 0 0), oklch(56% 0 0)); /* neutral 60% / 56% */
     }
 }

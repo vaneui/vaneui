@@ -4,6 +4,8 @@ import { render } from '@testing-library/react';
 import {
   Label,
   Checkbox,
+  Code,
+  Kbd,
   ThemeProvider,
   defaultTheme
 } from '../../index';
@@ -593,6 +595,29 @@ describe('Label Component Tests', () => {
       expect(label.children[0]).toHaveClass('vane-label-text');
       expect(label.children[0]).toHaveTextContent('Email');
       expect(label.children[1].tagName).toBe('INPUT');
+    });
+
+    it('keeps a sentence with inline Code, Kbd, a link and emphasis in one span', () => {
+      const { container } = render(
+        <Label lg row itemsCenter>
+          <Checkbox xs />Explicit <Code>xs</Code> checkbox, <Kbd>Tab</Kbd> to <strong>move</strong>, <a href="#more">more</a>
+        </Label>
+      );
+      const label = container.querySelector('label')!;
+      const spans = label.querySelectorAll(':scope > span.vane-label-text');
+      expect(spans).toHaveLength(1);
+      expect(spans[0]).toHaveTextContent('Explicit xs checkbox, Tab to move, more');
+      expect(spans[0].querySelectorAll('code, kbd, strong, a')).toHaveLength(4);
+      // the control stays a child of its own, before the sentence
+      expect(label.firstElementChild).not.toBe(spans[0]);
+      expect(label.firstElementChild!.contains(label.querySelector('input[type="checkbox"]'))).toBe(true);
+    });
+
+    it('leaves an inline element without text next to it alone', () => {
+      const { container } = render(<Label row><Checkbox /> <Code>xs</Code></Label>);
+      const label = container.querySelector('label')!;
+      expect(label.querySelector('.vane-label-text')).toBeNull();
+      expect(label.querySelector('code')!.parentElement).toBe(label);
     });
 
     it('keeps white space and elements bare', () => {

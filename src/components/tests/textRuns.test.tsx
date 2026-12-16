@@ -126,6 +126,41 @@ describe('wrapTextRuns', () => {
     const wrapped = render(<div>{wrapTextRuns(children)}</div>).container.textContent;
     expect(wrapped).toBe(plain);
   });
+
+  describe('joinInline', () => {
+    const renderJoined = (children: React.ReactNode) =>
+      render(<div data-testid="host">{wrapTextRuns(children, TEXT_RUN_CLASS, { joinInline: true })}</div>);
+
+    it('takes inline elements between and around the text into one run', () => {
+      const { getByTestId } = renderJoined([<Icon key="i" />, 'Use ', <code key="c">xs</code>, ' and ', <em key="e">lg</em>]);
+      const host = getByTestId('host');
+      const runs = host.querySelectorAll(RUN);
+      expect(runs).toHaveLength(1);
+      expect(runs[0].textContent).toBe('Use xs and lg');
+      expect(host.firstElementChild).toBe(host.querySelector('svg'));
+    });
+
+    it('ends the run at an element that is not inline', () => {
+      const { getByTestId } = renderJoined(['Before ', <code key="c">x</code>, <Icon key="i" />, <code key="d">y</code>, ' after']);
+      const runs = getByTestId('host').querySelectorAll(RUN);
+      expect(Array.from(runs, run => run.textContent)).toEqual(['Before x', 'y after']);
+    });
+
+    it('takes no plain span into the run', () => {
+      const { getByTestId } = renderJoined([<span key="s" data-testid="own">★</span>, ' Starred']);
+      expect(getByTestId('own').parentElement).toBe(getByTestId('host'));
+    });
+
+    it('returns inline elements without text untouched', () => {
+      const children = [<code key="c">a</code>, ' ', <kbd key="k">b</kbd>];
+      expect(wrapTextRuns(children, TEXT_RUN_CLASS, { joinInline: true })).toBe(children);
+    });
+
+    it('leaves inline elements as their own children without the option', () => {
+      const { getByTestId } = renderRuns(['Use ', <code key="c">xs</code>, ' here']);
+      expect(getByTestId('host').querySelectorAll(RUN)).toHaveLength(2);
+    });
+  });
 });
 
 describe('Text runs in components', () => {
