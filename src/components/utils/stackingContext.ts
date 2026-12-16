@@ -36,6 +36,8 @@ interface StackEntry {
   getParent: () => HTMLElement | null;
   baseZ: number;
   z: number;
+  /** false for an element laid out by its container (an in-place Overlay that is not fixed) */
+  topLayer: boolean;
 }
 let entries: StackEntry[] = [];
 let nextId = 1;
@@ -67,6 +69,7 @@ function recompute(): void {
   syncTopLayer(
     [...entries]
       .sort((a, b) => a.z - b.z || a.id - b.id)
+      .filter((e) => e.topLayer)
       .map((e) => e.el)
       .filter((el): el is HTMLElement => !!el),
   );
@@ -84,6 +87,8 @@ export function useStackingContext(
   layer: ZLayer = 'overlay',
   elRef?: RefObject<HTMLElement | null>,
   getParent: () => HTMLElement | null = () => null,
+  // read once when the element opens: whether it goes to the top layer or keeps its z-index in place
+  inTopLayer: () => boolean = () => true,
 ): number {
   const [zIndex, setZIndex] = useState(LAYER_DEFAULTS[layer]);
   const openedRef = useRef(false);
@@ -102,7 +107,7 @@ export function useStackingContext(
     const currentMax = entries.length ? Math.max(...entries.map((e) => e.z)) : 0;
     const baseZ = Math.max(getLayerBaseZ(layer) + 1, currentMax + 1);
     const id = nextId++;
-    entries.push({ id, el: elRef?.current ?? null, getParent, baseZ, z: baseZ });
+    entries.push({ id, el: elRef?.current ?? null, getParent, baseZ, z: baseZ, topLayer: inTopLayer() });
     recompute();
 
     const update = () => {
@@ -119,7 +124,7 @@ export function useStackingContext(
       recompute();
       notify();
     };
-    // getParent/elRef read stable refs inside the effect; re-run only on open/layer.
+    // getParent/elRef/inTopLayer read stable refs inside the effect; re-run only on open/layer.
   }, [open, layer]);
 
   return zIndex;

@@ -4,7 +4,8 @@ import { OVERLAY_ATTRIBUTE } from './inertBackground';
 // Open floating elements (Modal, Overlay, Popup and the Menu and Tooltip built on it) go into the
 // browser's top layer as manual popovers, so no element of the page covers or clips them: not a
 // sticky header with a higher z-index, not an ancestor with `overflow: hidden`, a `transform` or
-// `contain` (a popup rendered in place, `portal={false}`). A manual popover keeps every behaviour
+// `contain` (a popup rendered in place, `portal={false}`; an Overlay rendered in place that is not
+// fixed stays out, see Overlay.tsx). A manual popover keeps every behaviour
 // in script: no light dismiss, no Escape, no focus move. Browsers without the popover API keep the
 // z-index the stacking context gives each element.
 //

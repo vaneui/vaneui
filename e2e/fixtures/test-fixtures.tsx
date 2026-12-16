@@ -1456,6 +1456,8 @@ function TopLayerFixtures() {
   const [coverOpen, setCoverOpen] = useState(false);
   const [clipOpen, setClipOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [scopedOpen, setScopedOpen] = useState(false);
+  const [inPlaceOpen, setInPlaceOpen] = useState(false);
   return (
     <section data-testid="top-layer-section">
       {/* a sticky header of another library: the highest z-index there is */}
@@ -1508,6 +1510,20 @@ function TopLayerFixtures() {
           <MenuItem data-testid="tl-modal-menu-item">Rename</MenuItem>
         </Menu>
       </Modal>
+
+      {/* U-5: an Overlay rendered in place and `absolute` covers its card, not the page */}
+      <Card relative style={{ height: 160 }} data-testid="tl-scoped-card">
+        <Text>Parent card</Text>
+        <Button data-testid="tl-scoped-open" onClick={() => setScopedOpen(true)}>Show scoped overlay</Button>
+        <Overlay open={scopedOpen} onClose={() => setScopedOpen(false)} portal={false} absolute noAnimation data-testid="tl-scoped-overlay">
+          <Text>Scoped to this card</Text>
+        </Overlay>
+      </Card>
+      {/* rendered in place but fixed (the default): it covers the screen from the top layer */}
+      <div style={{ transform: 'translateZ(0)', overflow: 'hidden', height: 40 }}>
+        <Button data-testid="tl-inplace-open" onClick={() => setInPlaceOpen(true)}>Show in-place overlay</Button>
+        <Overlay open={inPlaceOpen} onClose={() => setInPlaceOpen(false)} portal={false} noAnimation data-testid="tl-inplace-overlay" />
+      </div>
     </section>
   );
 }
