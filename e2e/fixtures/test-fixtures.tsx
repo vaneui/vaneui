@@ -1860,6 +1860,14 @@ function QuickAdditionsFixtures() {
         <Avatar src={AVATAR_PHOTO} name="Grace Hopper" data-testid="avatar-image" />
         <Avatar rounded data-testid="avatar-rounded" />
       </Row>
+      {/* primary is the page color: it needs an edge to show its shape, on a light and a dark page */}
+      {(['light', 'dark'] as const).map(scheme => (
+        <div key={scheme} data-theme={scheme}>
+          <Section primary sm data-testid={`avatar-primary-${scheme}-surface`}>
+            <Avatar primary name="Ada Lovelace" data-testid={`avatar-primary-${scheme}`} />
+          </Section>
+        </div>
+      ))}
       <AvatarGroup aria-label="Editors" max={2} data-testid="avatar-group">
         <Avatar name="Ada Lovelace" data-testid="avatar-group-first" />
         <Avatar name="Alan Turing" data-testid="avatar-group-second" />
