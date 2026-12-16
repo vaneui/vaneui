@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.13.1
+
+`2026-12-16`
+
 ### Fixed
 
 - `Code` in a table cell keeps a prop name or a key on one line again. Since 1.13.0 a token in
