@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.13.2
+
+`2026-12-17`
+
 ### Fixed
 
 - Trigger ARIA of `PopupTrigger`, `Menu` and `Tooltip`: the attributes they add to the element
