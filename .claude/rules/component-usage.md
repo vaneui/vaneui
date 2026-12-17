@@ -867,6 +867,37 @@ const [open, setOpen] = useState(false);
 
 For size-driven floating dimensions, `constrainWidth` applies a size-dependent minimum width and `clampHeight` a size-dependent maximum height (12rem at `xs` to 28rem at `xl`, 20rem at `md`). A Popup's content already scrolls past that height without it, so on a Popup `clampHeight` only takes the padding into the cap. A Menu grows with its items until the room beside its trigger runs out; `clampHeight` caps it at that height. A Menu keeps the width of its longest item, up to half the screen, and opens past the other edge of its trigger, or above it, when the room on its own side is narrower or shorter (in browsers without `calc-size()` it shrinks into the room instead).
 
+### What the trigger of a Menu, Popup or Tooltip gets
+
+The trigger of a `Menu` or a `PopupTrigger` takes the ARIA that fits the element it renders. A
+`Button`, `IconButton`, link or `MenuItem` gets `aria-haspopup`, `aria-expanded` and, while open,
+`aria-controls`. An `Input`, `Textarea` or `Select` (a search field that opens suggestions on
+focus) gets only `aria-controls`, and the popup takes the field's label as its name; give the field
+`role="combobox"` for the combobox pattern, which adds `aria-expanded`. Anything else (a `Badge`, an
+`Avatar`, a `Card`) gets only `aria-controls` and a development warning, because a keyboard cannot
+reach it: put it inside an `IconButton` or `Button` instead.
+
+```tsx
+<Menu trigger={<IconButton aria-label="Account"><Avatar name="Ada Lovelace" alt="" /></IconButton>}>
+  <MenuItem>Profile</MenuItem>
+</Menu>
+
+<PopupTrigger triggerOnFocus popup={<Text>Recent searches</Text>}>
+  <Input aria-label="Search" />
+</PopupTrigger>
+```
+
+A `Tooltip` around a `Menu` or a `PopupTrigger` goes onto the button that opens it, so the button
+is described by the tooltip and the menu or popup opens as before.
+
+```tsx
+<Tooltip content="More actions">
+  <Menu trigger={<IconButton aria-label="More"><MoreHorizontal /></IconButton>}>
+    <MenuItem>Rename</MenuItem>
+  </Menu>
+</Tooltip>
+```
+
 ### Card with sub-components
 
 ```tsx

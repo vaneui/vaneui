@@ -10,6 +10,35 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Fixed
+
+- Trigger ARIA of `PopupTrigger`, `Menu` and `Tooltip`: the attributes they add to the element
+  that opens them now depend on what that element renders. Before, `PopupTrigger` gave every
+  component trigger `aria-expanded` and `aria-haspopup`, and `Menu` gave them to any trigger, so an
+  `Input`, an `Input` with a section, a `Textarea`, a `Badge`, a `Card`, a `Text`, an `Avatar` (an
+  image) and a link without `href` carried attributes ARIA does not allow on them, and screen
+  readers announced a text field as a collapsed button. Now a button, a link or a menu item gets
+  `aria-haspopup`, `aria-expanded` and `aria-controls`; a text field, textarea or select only
+  `aria-controls`; an element with `role="combobox"` gets `aria-expanded` (which a combobox
+  requires, also when disabled); any other element only `aria-controls`, and a development warning
+  says to use a `Button` or `IconButton` (with the `Avatar` or `Badge` inside), since a keyboard
+  cannot reach it. The server markup follows the trigger's element too.
+- `PopupTrigger`: `aria-haspopup` took the popup's role as its value, which is invalid for
+  `alertdialog`, `region`, `group`, `status` and the other roles ARIA has no value for. An
+  `alertdialog` is now announced as `dialog`, and a popup role without a value sets no
+  `aria-haspopup`.
+- `PopupTrigger` and `Menu` opened from a text field: the popup was named after the field, and a
+  reference to a field reads its value, so a dialog opened from an empty field had no name. The
+  popup now takes the field's own name: its `aria-labelledby`, `aria-label`, the `Label` or `Field`
+  label around it (which gets an id when it has none), or its `title` or `placeholder`.
+- `Tooltip` around a `Menu` or a `PopupTrigger`: the tooltip went to the menu's dropdown or was
+  dropped, so it never showed, and around a `Menu` the tooltip's ref replaced the menu's own, so
+  the first item no longer took focus when the menu opened. The `Tooltip` now moves onto the
+  button that opens the menu or popup, and describes it.
+- `Input` with `readOnly` and `type` `button`, `submit`, `reset` or `image`: it carried
+  `aria-readonly`, which ARIA does not allow on a button. Text, number and the other field types,
+  and `Checkbox`, keep it.
+
 ## 1.13.1
 
 `2026-12-16`

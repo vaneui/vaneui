@@ -11,6 +11,7 @@ import { defaultSelectChevronTheme } from "./defaultSelectChevronTheme";
 import { defaultSelectWrapperTheme } from "./defaultSelectWrapperTheme";
 import { defaultInputSectionTheme } from "../input/defaultInputSectionTheme";
 import { hasSection, sectionKeysOf, splitStyle, useSectionWidths, withSectionEstimates } from "../input/fieldSections";
+import { registerTriggerTag } from '../../utils/triggerAria';
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select(rawProps, ref) {
@@ -138,3 +139,5 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 );
 
 Select.displayName = 'Select';
+// a Menu or PopupTrigger around it gives it the ARIA of a field from the first render
+registerTriggerTag(Select, 'select');

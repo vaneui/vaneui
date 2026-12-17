@@ -11,6 +11,7 @@ import { defaultInputSectionTheme } from "./defaultInputSectionTheme";
 import { hasSection, sectionKeysOf, splitWrapperProps, useSectionWidths, withSectionEstimates } from "./fieldSections";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import type { InputWrapperProps } from "./InputWrapperProps";
+import { registerTriggerTag } from '../../utils/triggerAria';
 
 // The wrapper's state while the input is valid and has no section — a state key, not a visual
 // default: its themed box (inputWrapperDefaults) only exists to position the overlays.
@@ -116,3 +117,5 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 );
 
 Input.displayName = 'Input';
+// a Menu or PopupTrigger around it gives it the ARIA of a field from the first render
+registerTriggerTag(Input, 'input');

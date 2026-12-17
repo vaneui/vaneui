@@ -13,6 +13,8 @@ import { defaultMenuDividerTheme } from '../divider/defaultMenuDividerTheme';
 import { ComponentKeys } from '../props';
 import { composeRefs, getElementRef } from '../../utils/composeRefs';
 import { useTriggerLabelId } from '../../utils/triggerLabel';
+import { registerTriggerSlot } from '../../utils/triggerSlot';
+import { takesExpandedState, useTriggerKind, useWarnNonButtonTrigger } from '../../utils/triggerAria';
 import { isInOverlayFamily } from '../../utils/overlayStack';
 
 export function Menu({
@@ -197,23 +199,32 @@ export function Menu({
   }, [isSubmenu, openMenu]);
 
   // The menu takes its accessible name from the trigger, unless the consumer named it. The trigger
-  // gets an id only for this reference, and only when it has none of its own.
+  // gets an id only for this reference, and only when it has none of its own; a field trigger lends
+  // its label instead.
   const menuHasOwnName = Boolean(
     (popupProps as Record<string, unknown>)['aria-label'] || (popupProps as Record<string, unknown>)['aria-labelledby']
   );
-  const labelledBy = useTriggerLabelId(
+  const menuName = useTriggerLabelId(
     anchorRef,
     (trigger as React.ReactElement<{ id?: string }>).props?.id,
     `${menuId}-trigger`,
     !menuHasOwnName,
   );
 
+  // aria-haspopup and aria-expanded only on an element that takes them: a button, a link, a menu
+  // item (a submenu) or a combobox. On a span, a div, an image or a text field they are not allowed,
+  // so such a trigger keeps aria-controls alone (and a development warning says to use a button).
+  const triggerKind = useTriggerKind(anchorRef, trigger);
+  useWarnNonButtonTrigger('Menu', anchorRef, triggerKind);
+  const disclosureAria = takesExpandedState(triggerKind)
+    ? { 'aria-haspopup': 'menu', 'aria-expanded': effectiveOpen }
+    : {};
+
   // compose with the trigger's own ref — cloneElement would silently
   // replace a ref the consumer attached to their trigger element
   const triggerElement = cloneElement(trigger, {
     ref: composeRefs(getElementRef(trigger), anchorRef),
-    'aria-haspopup': 'menu',
-    'aria-expanded': effectiveOpen,
+    ...disclosureAria,
     'aria-controls': effectiveOpen ? menuId : undefined,
     onClick: handleClick,
     onKeyDown: handleKeyDown,
@@ -284,7 +295,7 @@ export function Menu({
           id={menuId}
           role="menu"
           aria-orientation="vertical"
-          aria-labelledby={labelledBy}
+          {...menuName}
           data-menu-dropdown=""
           transitionDuration={transitionDuration}
           {...submenuPlacementProps}
@@ -298,3 +309,5 @@ export function Menu({
 }
 
 Menu.displayName = 'Menu';
+// a Tooltip around a Menu moves onto its trigger
+registerTriggerSlot(Menu, 'trigger');

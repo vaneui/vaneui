@@ -89,6 +89,13 @@ box), never the value the code has today: a test that pins today's output passes
 A known gap is pinned at its measured value with a comment that says why it is still open (see
 `KNOWN_LOW_FIELD_EDGE` in `contrast-sweep.spec.ts`), so it cannot get worse unnoticed.
 
+Anything that adds ARIA to an element it did not render (a `Menu`, `PopupTrigger` or `Tooltip`
+cloning its trigger, a new overlay) is checked against every kind of element a consumer may pass,
+not only a `Button`: a text field, a `role="combobox"` field, a `Badge`, an `Avatar`, a `Card`, a
+link, and the component wrapped in a `Tooltip`. Add the case to `TriggerAriaFixtures`
+(`e2e/fixtures/trigger-fixtures.tsx`), where `trigger-aria.spec.ts` opens it and runs axe closed and
+open, and to the matrix in `src/components/tests/trigger-aria.test.tsx`.
+
 ## Available Helpers
 
 Shared helpers are exported from `e2e/base.ts`. **Import them — do NOT redefine them locally in spec files** (local copies drift apart):
