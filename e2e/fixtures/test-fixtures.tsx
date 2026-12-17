@@ -80,6 +80,8 @@ import { ThemedComponent } from '../../src/components/themedComponent';
 import { defaultInputTheme } from '../../src/components/ui/input';
 import { useThemedFieldControlProps } from '../../src/components/ui/field/FieldContext';
 import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/ui/label/LabelSizeContext';
+import { PhoneFixtures } from './phone-fixtures';
+import { ContrastFixtures } from './contrast-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -4434,6 +4436,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <ScrollEffectsFixtures />
         <NumbersAndDividersFixtures />
         <NarrowContentFixtures />
+        <PhoneFixtures />
+        <ContrastFixtures />
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />

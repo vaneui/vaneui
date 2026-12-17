@@ -71,6 +71,24 @@ test.beforeEach(async ({ page, testPage }) => {
 - `testPage` adds `?sections=` to the project's page (`/test.html`, or `/test-tailwind.html` for
   the Tailwind pipeline project); open `/test.html` without it in a browser to see everything.
 
+## Done means four fixtures
+
+The bugs that reached users came from four places that tests at the default 1280px viewport, on a
+light page, with the component alone, never look at. A new component, a new prop or a fix that
+changes layout or color is done when all four have a fixture and a check:
+
+| Where | Fixture | Check |
+|-------|---------|-------|
+| **Phone** | Its everyday use, with content as long as real data gets (a long name, a token, a label of several words), in `PhoneFixtures` (`e2e/fixtures/phone-fixtures.tsx`). Follow the docs: where they say how a pattern fits a phone (`minW0` with `truncate`, `flexWrap`, `mobileStack`), do that. | `phone-widths.spec.ts` checks that nothing runs out of its box and the page does not scroll sideways at 320 and 375px. It also checks every fixture on the page for text or parts that run out of their own component. |
+| **Dark** | Every appearance and variant that shows text in `Swatches` (`e2e/fixtures/contrast-fixtures.tsx`); a component that holds other components on a fill goes in `OnFill`. | `contrast-sweep.spec.ts` runs the axe contrast rule at 4.5:1 on the light page, the dark page, a dark Card and inside filled Cards, and checks field edges. |
+| **Nested** | The same assertion with the component one wrapper deeper: in a `Col`, `Row` or a Card part, inside the parent whose styles it should take (an `Alert`, a `Card`, a `Field`, a `Label`). | In the component's own spec, next to the direct case. |
+| **Edge** | For anything that floats or follows the pointer (Popup, Menu, Tooltip, a chart tooltip): its trigger at each screen edge and corner, and on a phone. | In the component's own spec: the floating box stays inside the viewport. |
+
+A check that reads a color, a size or a position asserts the value a user needs (4.5:1, inside the
+box), never the value the code has today: a test that pins today's output passes on the bug.
+A known gap is pinned at its measured value with a comment that says why it is still open (see
+`KNOWN_LOW_FIELD_EDGE` in `contrast-sweep.spec.ts`), so it cannot get worse unnoticed.
+
 ## Available Helpers
 
 Shared helpers are exported from `e2e/base.ts`. **Import them — do NOT redefine them locally in spec files** (local copies drift apart):

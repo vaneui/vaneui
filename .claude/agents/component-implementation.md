@@ -81,6 +81,7 @@ Create test file: `src/components/tests/{component}.test.tsx`
 - Add fixtures for the component to `e2e/fixtures/test-fixtures.tsx` with `data-testid` attributes
 - Create `e2e/{component}.spec.ts` validating computed CSS styles in a real browser (color inheritance, font-size scaling, border rendering)
 - See `.claude/rules/e2e-testing.md` for patterns
+- Done means four fixtures (`.claude/rules/e2e-testing.md`, "Done means four fixtures"): the component's everyday use with long content in `e2e/fixtures/phone-fixtures.tsx` (phone-widths.spec checks 320 and 375px), its text-bearing appearances and variants in `e2e/fixtures/contrast-fixtures.tsx` (contrast-sweep.spec checks light, dark, a dark Card and filled Cards), the same assertion one wrapper deeper (nested), and screen edges for anything that floats
 
 Required test coverage:
 
