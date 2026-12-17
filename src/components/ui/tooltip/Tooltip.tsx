@@ -1,10 +1,11 @@
-import { cloneElement, forwardRef, useMemo } from 'react';
+import { cloneElement, forwardRef, isValidElement, useMemo } from 'react';
 import type React from 'react';
 import type { TooltipProps } from "./TooltipProps";
 import { PopupTrigger } from "../popup/PopupTrigger";
 import { useTheme } from "../../themeContext";
 import { ThemeProvider } from "../../ThemeProvider";
 import { composeRefs, getElementRef } from "../../utils/composeRefs";
+import { triggerSlotOf } from "../../utils/triggerSlot";
 import { wrapTextRuns } from "../../utils/textRuns";
 import { defaultTooltipTheme } from "./defaultTooltipTheme";
 
@@ -23,23 +24,35 @@ const isEmptyContent = (content: React.ReactNode) =>
   content === undefined || content === null || content === '' || typeof content === 'boolean';
 
 export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
-  function Tooltip({
-    children,
-    content,
-    open,
-    defaultOpen,
-    onOpenChange,
-    openDelay = 300,
-    closeDelay = 100,
-    popupProps,
-    popupId,
-    disabled,
-    ...directProps
-  }, ref) {
+  function TooltipRender(props, ref) {
+    const {
+      children,
+      content,
+      open,
+      defaultOpen,
+      onOpenChange,
+      openDelay = 300,
+      closeDelay = 100,
+      popupProps,
+      popupId,
+      disabled,
+      ...directProps
+    } = props;
     const theme = useTheme();
     const tooltipTheme = theme?.tooltip ?? defaultTooltipTheme;
     // pushed as defaults rather than props so every visual aspect stays themeable
     const childThemeDefaults = useMemo(() => ({ popup: tooltipTheme.defaults }), [tooltipTheme]);
+
+    // A Tooltip around a Menu or a PopupTrigger describes the button that opens it, so it moves
+    // onto that button. Cloned onto the Menu, its aria-describedby, handlers and ref went to the
+    // menu's popup (and PopupTrigger dropped them), and the button got no tooltip at all.
+    const slot = triggerSlotOf(children);
+    const slotTrigger = slot ? (children.props as Record<string, unknown>)[slot] : undefined;
+    if (slot && isValidElement(slotTrigger)) {
+      return cloneElement(children, {
+        [slot]: <Tooltip {...props} ref={ref}>{slotTrigger}</Tooltip>,
+      } as Record<string, unknown>);
+    }
 
     const directPopupProps: Record<string, unknown> = {};
     const triggerProps: Record<string, unknown> = {};

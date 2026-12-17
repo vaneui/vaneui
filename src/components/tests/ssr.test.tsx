@@ -230,6 +230,19 @@ describe('SSR rendering', () => {
     expect(rulesCss).toContain('var(--field-end-section, calc(var(--field-end-text, var(--icon-size))');
   });
 
+  it('should give a field trigger the ARIA of a field in the server markup', () => {
+    // aria-expanded is not allowed on a textbox; the first render must not wait for the
+    // client to measure the element the Input renders
+    const html = renderSSR(
+      <PopupTrigger triggerOnFocus popup={<Text>Content</Text>}>
+        <Input aria-label="Search" />
+      </PopupTrigger>
+    );
+    expect(html).toContain('<input');
+    expect(html).not.toContain('aria-expanded');
+    expect(html).not.toContain('aria-haspopup');
+  });
+
   it('should cover every component export of the package in this smoke test', () => {
     const covered = new Set([
       'ThemeProvider', 'Button', 'IconButton', 'Icon', 'Badge', 'Divider', 'Chip', 'Code', 'Kbd',

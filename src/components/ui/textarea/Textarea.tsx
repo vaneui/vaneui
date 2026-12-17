@@ -6,6 +6,7 @@ import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { defaultTextareaTheme } from "./defaultTextareaTheme";
+import { registerTriggerTag } from '../../utils/triggerAria';
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   function Textarea(rawProps, ref) {
@@ -31,3 +32,5 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 );
 
 Textarea.displayName = 'Textarea';
+// a Menu or PopupTrigger around it gives it the ARIA of a field from the first render
+registerTriggerTag(Textarea, 'textarea');

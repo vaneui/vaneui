@@ -4,7 +4,9 @@ import { Popup } from './Popup';
 import { useControllableState } from '../../utils/controllableState';
 import { composeRefs, getElementRef } from '../../utils/composeRefs';
 import { useTriggerLabelId } from '../../utils/triggerLabel';
+import { hasPopupValue, useTriggerKind, useWarnNonButtonTrigger } from '../../utils/triggerAria';
 import { isInOverlayFamily } from '../../utils/overlayStack';
+import { registerTriggerSlot } from '../../utils/triggerSlot';
 
 export function PopupTrigger({
   children,
@@ -24,10 +26,8 @@ export function PopupTrigger({
   const popupRole = popupProps?.role || 'dialog';
   // tooltip semantics differ from disclosure semantics: the trigger is
   // DESCRIBED BY the tooltip, and aria-haspopup/aria-expanded do not apply
-  // (haspopup has no "tooltip" value). aria-controls/aria-describedby are
-  // emitted only while the popup is open — the popup unmounts when closed, so
-  // referencing its id while closed would be a dangling IDREF (worse than
-  // absent). aria-haspopup + aria-expanded already advertise the relationship.
+  // (haspopup has no "tooltip" value). aria-describedby is emitted only while
+  // the tooltip is open, as the popup unmounts when closed.
   const isTooltip = popupRole === 'tooltip';
   const isHover = triggerOnHover ?? false;
   const isFocus = triggerOnFocus ?? false;
@@ -188,33 +188,41 @@ export function PopupTrigger({
   }
 
 
-  // aria-haspopup / aria-expanded are only valid on button-like roles, not on a
-  // plain <input> textbox or generic div/span (axe aria-allowed-attr). When the
-  // trigger is a known non-button element, expose only aria-controls (a global
-  // attribute, valid anywhere); a consumer wanting the combobox pattern can set
-  // role="combobox" on the trigger themselves. Component triggers (e.g. Button)
-  // are assumed button-like.
-  const triggerType = (children as React.ReactElement).type;
-  const triggerSupportsDisclosureAria =
-    typeof triggerType !== 'string' || ['button', 'a', 'summary'].includes(triggerType);
+  // The ARIA the trigger takes depends on the element it renders, which for a component trigger
+  // (an Input, a Badge, a Card) is known only once it is in the page: see useTriggerKind.
+  //  - a button or link: aria-haspopup (for the popup roles ARIA has a value for), aria-expanded
+  //    and, while open, aria-controls (the disclosure pattern)
+  //  - role="combobox": the same; aria-expanded is required on a combobox, also when disabled
+  //  - a text field, textarea or select, or a non-widget element (a div, span or image):
+  //    aria-controls alone (a global attribute). aria-expanded is not allowed there; a consumer
+  //    wanting the combobox pattern gives the field role="combobox"
+  // The popup unmounts when closed, so aria-controls is set only while it is open: an id that
+  // points at nothing would be a dangling IDREF.
+  const triggerKind = useTriggerKind(anchorRef, children);
+  useWarnNonButtonTrigger('PopupTrigger', anchorRef, isTooltip ? 'button' : triggerKind);
+  const controls = !disabled && open ? popupId : undefined;
 
-  const triggerAria: Record<string, unknown> = isTooltip
-    ? { 'aria-describedby': !disabled && open ? popupId : undefined }
-    : triggerSupportsDisclosureAria
-      ? {
-          'aria-expanded': disabled ? undefined : open,
-          'aria-haspopup': disabled ? undefined : popupRole,
-          'aria-controls': !disabled && open ? popupId : undefined,
-        }
-      : {
-          'aria-controls': !disabled && open ? popupId : undefined,
-        };
+  let triggerAria: Record<string, unknown>;
+  if (isTooltip) {
+    triggerAria = { 'aria-describedby': !disabled && open ? popupId : undefined };
+  } else if (triggerKind === 'combobox') {
+    triggerAria = { 'aria-expanded': !disabled && open, 'aria-haspopup': hasPopupValue(popupRole), 'aria-controls': controls };
+  } else if (triggerKind === 'button') {
+    triggerAria = {
+      'aria-expanded': disabled ? undefined : open,
+      'aria-haspopup': disabled ? undefined : hasPopupValue(popupRole),
+      'aria-controls': controls,
+    };
+  } else {
+    triggerAria = { 'aria-controls': controls };
+  }
 
   // The popup takes its accessible name from the trigger (a dialog without a name is an ARIA
   // violation), unless it is a tooltip, which is named by its own text, or the consumer named it.
-  // The trigger gets an id only for this reference, and only when it has none of its own.
+  // The trigger gets an id only for this reference, and only when it has none of its own; a field
+  // lends the popup its label instead (its value is what a reference to it would read).
   const popupHasOwnName = Boolean(popupProps?.['aria-label'] || popupProps?.['aria-labelledby']);
-  const labelledBy = useTriggerLabelId(
+  const popupName = useTriggerLabelId(
     anchorRef,
     (children as React.ReactElement<{ id?: string }>).props?.id,
     `popup-trigger-anchor-${generatedId}`,
@@ -250,7 +258,7 @@ export function PopupTrigger({
         onClose={handleClose}
         anchorRef={anchorRef}
         id={popupId}
-        aria-labelledby={labelledBy}
+        {...popupName}
         disabled={disabled}
         // click-opened dialogs portal to document.body, breaking Tab order —
         // move focus in on open; never steal focus for hover/focus modes or
@@ -266,3 +274,5 @@ export function PopupTrigger({
 }
 
 PopupTrigger.displayName = 'PopupTrigger';
+// a Tooltip around a PopupTrigger moves onto its trigger
+registerTriggerSlot(PopupTrigger, 'children');

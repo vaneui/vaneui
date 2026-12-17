@@ -550,9 +550,11 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       // aria-readonly belongs on the control itself; a toggle's wrapper span only takes the visual cue
       const isFormControlTag = typeof componentTag !== 'string' || ['input', 'textarea', 'select'].includes(componentTag);
       // ARIA does not allow aria-readonly on the radio role (it is valid on the radiogroup,
-      // which RadioGroup sets), so a radio input keeps only the native attribute and data-readonly
-      const isRadio = rawProps.type === 'radio';
-      if (rawProps['aria-readonly'] === undefined && isFormControlTag && !isRadio) {
+      // which RadioGroup sets) or on the button role of a button, submit, reset or image input,
+      // so those keep only the native attribute and data-readonly
+      const inputType = typeof rawProps.type === 'string' ? rawProps.type.toLowerCase() : '';
+      const takesNoReadonly = ['radio', 'button', 'submit', 'reset', 'image'].includes(inputType);
+      if (rawProps['aria-readonly'] === undefined && isFormControlTag && !takesNoReadonly) {
         dataAttributes['aria-readonly'] = 'true';
       }
     }
