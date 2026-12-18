@@ -84,6 +84,9 @@ When a task matches an agent's trigger below, you **MUST** delegate to that agen
 | Debugging component rendering, prop, or styling issues | `debugger` | Traces 3-layer prop system end-to-end |
 | Debugging theme/CSS variable issues specifically | `theme-debugger` | Specializes in CSS variable chain and theme inheritance |
 | Reviewing code quality, patterns, security | `code-reviewer` | Cross-layer review with VaneUI conventions |
+| Writing the tests for a change to `src/`, before its code | `test-writer` | Spec-first tests from the ask and `.claude/checklist.md`; edits tests only |
+| Writing the code that makes those tests pass | `implementer` | Cannot edit tests |
+| Gate before a merge to `main` and before `prod` | `reviewer` | Read-only, fresh context; its verdict is the review record |
 
 **Exception:** Do not delegate tasks completable in 1-2 tool calls (reading a file, checking a type, small inline edit).
 
@@ -102,7 +105,8 @@ When a task matches an agent's trigger below, you **MUST** delegate to that agen
 Releases run off branch pushes, so the branch you push decides what ships:
 
 - `git push origin main` — runs the full CI gate, and publishes a **pre-release (alpha)** while the version in `package.json` is not on npm yet. After a stable release, pushes to `main` publish nothing until the version is bumped: npmjs.com shows the README only while the newest publish is the `latest` one, so an alpha published after a stable release would leave the package page without its README.
-- `git push origin main:prod` — publishes the **stable** release, tags it, and cuts the GitHub release.
+- `git push origin main:prod` — publishes the **stable** release, tags it, and cuts the GitHub release. It needs the reviewer's
+  record of that version, `.claude/reviews/<version>.md` (see "Three Roles" below).
 
 **Only a patch bump may be released without asking.** In `X.Y.Z`, that is `Z` — the third
 number. Bumping `Y` (minor) or `X` (major) requires explicit approval from the maintainer
@@ -132,6 +136,28 @@ surface (13), a component that ignores the `Field` or `Label` around it (6). Bef
 3. **Fix or test each one**: fix the siblings in the same change, or add a fixture that shows they
    are fine. Each one gets a test that fails without its fix.
 4. **Say so in the CHANGELOG**: one entry for the family, naming every component it touched.
+
+## Three Roles: Tests, Code, Review
+
+A change to `src/` is written by three agents, each in a fresh context with only the tools its job
+needs, because one agent that writes the code, its tests and its checklist shares its own blind
+spots with all three:
+
+1. **`test-writer`** writes the tests first, from the ask and `.claude/checklist.md`, and shows that
+   each fails on the current code. It edits test files only (`src/**/tests`, `*.test.*`, `e2e/`).
+2. **`implementer`** makes those tests pass. It cannot edit a test, a fixture or a snapshot; a test
+   it thinks is wrong goes back to the test writer.
+3. **`reviewer`** reads the diff against `.claude/checklist.md` in a fresh context, runs the checks
+   and returns a verdict. It is read-only. A merge to `main` waits for its `pass`; so does `prod`.
+
+`.claude/hooks/role-guard.mjs` holds each role to its files (a `PreToolUse` hook in each agent's
+frontmatter). The main session hands the work from one role to the next and does not write the code
+or the tests itself. Changes to tests, docs or tooling alone skip the implementer.
+
+**Before prod**, the reviewer reads everything the version ships (`<previous tag>..HEAD`) and its
+verdict is saved word for word as `.claude/reviews/<version>.md`. `npm run check:review` (a step of
+`npm-publish-stable.yml`) refuses to publish without that record, without `Verdict: pass`, or when a
+file other than the release files changed after the commit it names.
 
 ## Repository Hygiene
 

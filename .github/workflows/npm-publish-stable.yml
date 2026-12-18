@@ -150,6 +150,9 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          # the review check below compares the reviewed commit with this one
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -180,6 +183,13 @@ jobs:
             echo "Version $VERSION is new. Proceeding to publish."
             echo "should_publish=true" >> $GITHUB_OUTPUT
           fi
+
+      # A stable release ships only code the read-only reviewer passed (.claude/agents/reviewer.md):
+      # .claude/reviews/<version>.md with "Verdict: pass" and the commit it read, and no source change
+      # after that commit.
+      - name: Check the Review of This Version
+        if: steps.check_version.outputs.should_publish == 'true'
+        run: npm run check:review -- "${{ steps.check_version.outputs.version }}"
 
       # Proceed only if the version is new
       - name: Build Package
