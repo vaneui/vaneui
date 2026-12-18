@@ -124,7 +124,11 @@ Notes that cost a day to learn:
   the library both provide a behaviour (popover `source` and the Tab-order fallback), walk it twice,
   once with the browser feature removed by an init script. Mix pointer and keys: hover and leave
   with focus elsewhere (focus must not move), keyboard focus and a pointer pass-over (the popup
-  stays).
+  stays). Engines differ on where their own Tab goes from a popover with a `source` (Firefox
+  wraps inside it) and from an element whose menu closes during the keydown, so a Tab the library
+  depends on is moved by the library and the spec stays in `CROSS_ENGINE_SPECS`.
+- Screenshots compared before and after a change stop short of the screen's edge: WebKit's overlay
+  scrollbar fades in there after a scroll.
 - Colors: finish the element's animations (`el.getAnimations().forEach(a => a.finish())`) before
   reading a color after a state change.
 - Selectors a consumer's build rewrites (`:dir()` lowered to `:lang()` by lightningcss with Next.js

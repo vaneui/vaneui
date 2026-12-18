@@ -1,6 +1,5 @@
 import { useEffect, useRef, RefObject } from 'react';
 import { findOverlayOpener, getOpenAnchoredOverlays, hasOverlayOpener, isInClosedOverlay, setOverlayOpener } from './overlayStack';
-import { isTabOrderedByBrowser } from './topLayer';
 import { useFocusedAtOpen } from './focusedAtOpen';
 
 const FOCUSABLE_SELECTOR = [
@@ -164,14 +163,16 @@ export function getTabSequence(container: HTMLElement): HTMLElement[] {
 }
 
 /**
- * Tab and Shift+Tab with an open popup, in an engine that does not order the popup after its
- * opener itself: when the next stop of the popup Tab order differs from the next element in the
- * document, focus goes there instead. Runs on the window after every other handler (a dialog's
- * trap, a menu's own Tab handling), so it only acts on a Tab nothing else has taken.
+ * Tab and Shift+Tab with an open popup: when the next stop of the popup Tab order differs from the
+ * next element in the document, focus goes there instead. Runs on the window after every other
+ * handler (a dialog's trap, a menu's own Tab handling), so it only acts on a Tab nothing else has
+ * taken. It runs in every engine, also where the popup was shown with its anchor as the source:
+ * Chromium then walks the same order by itself, but Firefox puts the content after the anchor and,
+ * from its last control, wraps back to its first instead of going on past the anchor.
  */
 function handlePopupTabOrder(event: KeyboardEvent): void {
   if (event.key !== 'Tab' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (!getOpenAnchoredOverlays().some(({ el }) => !isTabOrderedByBrowser(el))) return;
+  if (getOpenAnchoredOverlays().length === 0) return;
   const active = deepActiveElement();
   if (!(active instanceof HTMLElement) || active === document.body) return;
   const step = event.shiftKey ? -1 : 1;
@@ -188,7 +189,7 @@ function handlePopupTabOrder(event: KeyboardEvent): void {
 
 let popupTabOrderUsers = 0;
 
-/** Keep the popup Tab order for engines without `showPopover({ source })` while a popup is open. */
+/** Keep the popup Tab order while a popup is open. */
 export function retainPopupTabOrder(): () => void {
   if (typeof window === 'undefined') return () => {};
   if (popupTabOrderUsers++ === 0) window.addEventListener('keydown', handlePopupTabOrder);
@@ -223,6 +224,35 @@ export function focusEdgeStop(container: HTMLElement, edge: 'first' | 'last'): v
     container.setAttribute('tabindex', '-1');
     container.focus();
   }
+}
+
+// The containers of the focus traps that are on, the latest last.
+const activeTraps: HTMLElement[] = [];
+
+/**
+ * The stop Tab (Shift+Tab with `backwards`) reaches from `from` once the elements `leaving` picks
+ * are gone (a menu that closes on that Tab): in the innermost dialog whose Tab order holds `from`,
+ * wrapping at its ends as its trap does, else in the page, where there is none past either end
+ * (the browser moves on to its own controls).
+ */
+export function getTabStopFrom(
+  from: HTMLElement,
+  backwards: boolean,
+  leaving?: (el: HTMLElement) => boolean,
+): HTMLElement | null {
+  const step = backwards ? -1 : 1;
+  const stopsOf = (container: HTMLElement) => {
+    const stops = getTabSequence(container);
+    return leaving ? stops.filter((el) => el === from || !leaving(el)) : stops;
+  };
+  for (let i = activeTraps.length - 1; i >= 0; i--) {
+    const stops = stopsOf(activeTraps[i]);
+    const at = stops.indexOf(from);
+    if (at !== -1) return stops[(at + step + stops.length) % stops.length];
+  }
+  const stops = stopsOf(document.body);
+  const at = stops.indexOf(from);
+  return at === -1 ? null : stops[at + step] ?? null;
 }
 
 export interface FocusTrapOptions {
@@ -307,6 +337,7 @@ export function createFocusTrap(
 ): () => void {
   const { returnFocus = true, initialFocus } = options || {};
   const returnTargets = getReturnTargets(triggerElement);
+  activeTraps.push(container);
 
   requestAnimationFrame(() => {
     // Content that placed focus itself (an autoFocus field) keeps it; an explicit initialFocus wins.
@@ -353,6 +384,8 @@ export function createFocusTrap(
 
   return () => {
     document.removeEventListener('keydown', handleKeyDown);
+    const at = activeTraps.lastIndexOf(container);
+    if (at !== -1) activeTraps.splice(at, 1);
     if (returnFocus) restoreFocus(returnTargets);
   };
 }

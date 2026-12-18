@@ -16,6 +16,7 @@ import { useTriggerLabelId } from '../../utils/triggerLabel';
 import { registerTriggerSlot } from '../../utils/triggerSlot';
 import { takesExpandedState, useTriggerKind, useWarnNonButtonTrigger } from '../../utils/triggerAria';
 import { isInOverlayFamily } from '../../utils/overlayStack';
+import { getTabStopFrom } from '../../utils/focusTrap';
 import { isRtl } from '../../utils/direction';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 
@@ -96,6 +97,17 @@ export function Menu({
       openMenu();
     }
   }, [effectiveOpen, closeMenu, openMenu]);
+
+  // Tab in the menu closes the whole tree and moves focus one stop on from the root trigger. The
+  // library moves it: the browser's own Tab starts from the item while the menu is still open, and
+  // engines differ on where it goes from there (Firefox stayed on the trigger).
+  const tabTargetFromTrigger = useCallback((backwards: boolean): HTMLElement | null => {
+    if (isSubmenu && parentCtx) return parentCtx.tabTargetFromTrigger(backwards);
+    const trigger = anchorRef.current;
+    if (!trigger) return null;
+    const popup = contentRef.current;
+    return getTabStopFrom(trigger, backwards, (el) => !!popup && isInOverlayFamily(el, popup));
+  }, [isSubmenu, parentCtx]);
 
   // the open child submenu at this level, closed when the pointer moves to a sibling item
   const openSubmenuCloseRef = useRef<(() => void) | null>(null);
@@ -309,7 +321,8 @@ export function Menu({
     closeSubmenu: isSubmenu ? closeSelf : undefined,
     setOpenSubmenu,
     closeOpenSubmenu,
-  }), [closeMenu, closeOnItemClick, loop, isSubmenu, closeSelf, setOpenSubmenu, closeOpenSubmenu]);
+    tabTargetFromTrigger,
+  }), [closeMenu, closeOnItemClick, loop, isSubmenu, closeSelf, setOpenSubmenu, closeOpenSubmenu, tabTargetFromTrigger]);
 
   // a submenu defaults to opening on the inline-end side (flips if no room): the right, or the
   // left in a right-to-left page. The direction is read from the trigger when the submenu opens.

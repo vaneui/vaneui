@@ -83,8 +83,13 @@ rather than on a fixed calendar.
   Tab from the last control of a click-opened popup went to the end of the page instead of the
   control after the trigger. A popup's content now comes right after its trigger in the Tab order,
   forward and back, nested popups and popups opened inside a `Modal` included: the popup is shown
-  with `showPopover({ source })` where the browser has it, and the library keeps the same order
-  elsewhere. A popup that is closing is inert during its exit animation.
+  with `showPopover({ source })` where the browser has it, and the library keeps the Tab key in the
+  same order in every engine (Firefox puts the content after the trigger but, from its last
+  control, went back to its first). A popup that is closing is inert during its exit animation.
+- `Menu`: Tab and Shift+Tab in an open menu close it and should move on from its trigger. The
+  browser's own Tab started from the item while the menu was still open, and Firefox left focus on
+  the trigger. The menu now moves focus itself, to the control after its trigger (Shift+Tab: the
+  one before), from a submenu too, and inside a `Modal` it wraps as the dialog's Tab does.
 - `Popup`: the scroll box of every plain-content popup was a tab stop of its own, an empty stop
   between the trigger and the popup's first control. It is a tab stop only while its content
   overflows and holds no control.

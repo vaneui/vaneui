@@ -177,8 +177,11 @@ test.describe('content stress', () => {
         await select.scrollIntoViewIfNeeded();
         const field = (await select.boundingBox())!;
         const chevron = (await select.locator('~ .vane-select-chevron').boundingBox())!;
-        // from just before the chevron to the edge of the screen: the value draws nothing there
-        const clip = { x: chevron.x - 2, y: field.y, width: width - (chevron.x - 2), height: field.height };
+        // from just before the chevron to 12px past the field's border: the value draws nothing
+        // there. Not to the screen's edge: WebKit's overlay scrollbar fades in there after a
+        // scroll and out again while the two screenshots are taken.
+        const right = Math.min(width, field.x + field.width + 12);
+        const clip = { x: chevron.x - 2, y: field.y, width: right - (chevron.x - 2), height: field.height };
         expect(await changedBy(page, select, clip, { color: 'transparent' }), 'the value shows under the chevron or past the border').toBe(0);
       }
     });

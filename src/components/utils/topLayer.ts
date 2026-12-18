@@ -73,14 +73,6 @@ export function supportsPopoverSource(): boolean {
   return sourceSupport;
 }
 
-// the elements shown with a source the browser orders them by
-const ordered = new WeakSet<HTMLElement>();
-
-/** Whether the browser itself puts the content of `el` after the element it was opened from in the Tab order. */
-export function isTabOrderedByBrowser(el: HTMLElement): boolean {
-  return ordered.has(el) && isShown(el);
-}
-
 function show(el: HTMLElement): boolean {
   try {
     // set here rather than rendered: the attribute hides an element until it is shown, which
@@ -90,15 +82,15 @@ function show(el: HTMLElement): boolean {
     if (isShown(el)) el.hidePopover();
     // A popup names its anchor as the popover's source, so the browser puts the popup's content
     // right after the anchor in the Tab order (the popup is the last child of <body>): Tab from the
-    // anchor goes into it, and Tab from its last control on to the control after the anchor.
-    // Engines without the option get the same order from focusTrap.ts (handlePopupTabOrder).
+    // anchor goes into it, and Tab from its last control on to the control after the anchor. The
+    // Tab key itself is kept in that order by focusTrap.ts (handlePopupTabOrder) in every engine,
+    // since not all of them leave the popup the same way; the source still serves a Tab that
+    // starts from a click inside the popup, where no element has focus.
     const source = getOverlayOpener(el);
     if (source && source.isConnected && supportsPopoverSource()) {
       (el.showPopover as (options: { source: HTMLElement }) => void)({ source });
-      ordered.add(el);
     } else {
       el.showPopover();
-      ordered.delete(el);
     }
     return true;
   } catch {

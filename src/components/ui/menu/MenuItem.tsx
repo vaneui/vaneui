@@ -88,8 +88,15 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
           ctx.closeSubmenu();
         }
 
-        if (event.key === 'Tab') {
-          ctx?.closeMenu();
+        // Tab closes the menu and goes on from its trigger, to the stop after it (Shift+Tab: the
+        // one before), moved here rather than left to the browser (see tabTargetFromTrigger)
+        if (event.key === 'Tab' && ctx) {
+          const target = ctx.tabTargetFromTrigger(event.shiftKey);
+          ctx.closeMenu();
+          if (target) {
+            event.preventDefault();
+            target.focus();
+          }
         }
       },
     }), [loop, rest.onKeyDown, disabled, ctx]);
