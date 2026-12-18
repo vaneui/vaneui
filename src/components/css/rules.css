@@ -1474,9 +1474,10 @@
     .vane-segmented-control[aria-readonly="true"] { opacity: 0.7; }
     .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--color-text-secondary); }
     .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--vane-danger-ink); }
-    /* The focus ring hugs the segment, so it stays inside the track */
+    /* The focus ring hugs the segment, so it stays inside the track, on the track's own color: it
+       keeps the segment's focus color on a fill too (FOCUS RING ON A FILL) */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:focus-visible) {
-        outline: 2px solid var(--focus-color);
+        outline: 2px solid var(--app-focus, var(--focus-color));
         outline-offset: 0;
     }
     /* A line between two segments that are not selected */
@@ -1880,7 +1881,7 @@
         --border-color: var(--app-border);
         --ring-color: var(--app-border);
         --divider-color: var(--app-border);
-        --focus-color: var(--app-focus);
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus));
         --accent-color: var(--app-bg);
         --checked-bg-color: var(--app-bg);
         --link-text: var(--color-text-link);
@@ -1893,7 +1894,7 @@
         --border-color: transparent;
         --ring-color: transparent;
         --divider-color: var(--color-divider-filled);
-        --focus-color: var(--app-focus);
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus));
         --accent-color: var(--app-bg-filled);
         --checked-bg-color: var(--app-bg-filled);
         /* the fill's own text color: no single link tint reads on both light and dark fills */
@@ -1907,11 +1908,23 @@
         --border-color: transparent;
         --ring-color: transparent;
         --divider-color: var(--app-border);
-        --focus-color: var(--app-focus);
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus));
         --accent-color: var(--app-bg);
         --checked-bg-color: var(--app-bg);
         --link-text: var(--color-text-link);
     }
+
+    /* FOCUS RING ON A FILL. A ring is drawn outside its control, on the surface around it, and the
+       appearance's focus color is a mid tone that a fill can match (blue-600 is the accent fill). So
+       a filled surface (Card, Section, Alert, Accordion, Row...) gives the controls inside it its
+       own text color, which is made to contrast with the fill, and the surface's own ring keeps the
+       color of the surface around it. A surface that paints its own background on the fill (an
+       outline Card) starts over; a transparent one (a Col, a Table, a ghost Card) passes it on.
+       The fill's own text color is read on the fill, so a filled surface placed directly in another
+       one rings in its own text color. */
+    [data-vane-type="layout"][data-variant="filled"] { --vane-fill-ink: var(--app-text-filled); }
+    [data-vane-type="layout"][data-variant="filled"] > * { --vane-ring-on-fill: var(--vane-fill-ink); }
+    [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) > * { --vane-ring-on-fill: initial; }
 
     /* Field help/error pin secondary/danger, which are tuned for a light page. On any filled
        surface — the Field itself or a Card/Row above it — they take that surface's text color. */
@@ -2221,10 +2234,11 @@
    color with a 3px halo, instead of an outline 2px outside its border (a double frame on every
    click). An invalid field keeps the danger color. Only a field with `focusVisible` (the default)
    carries the vane-field-focus marker, so `noFocusVisible` turns the ring off: no layered class
-   could beat this rule. */
+   could beat this rule. The line sits on the field's own background, so it keeps the field's focus
+   color on a fill too (FOCUS RING ON A FILL). */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);
+    box-shadow: inset 0 0 0 1px var(--app-focus, var(--focus-color)), 0 0 0 3px color-mix(in oklab, var(--app-focus, var(--focus-color)) 50%, transparent);
 }
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:is([data-status="error"], :user-invalid):focus-visible {
     box-shadow: inset 0 0 0 1px var(--vane-danger-ink), 0 0 0 3px color-mix(in oklab, var(--vane-danger-ink) 50%, transparent);
