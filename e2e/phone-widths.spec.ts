@@ -220,4 +220,33 @@ test.describe('content stress', () => {
     }
     expect(cut).toEqual([]);
   });
+
+  for (const width of PHONES) {
+    test(`the numbers of an ordered list past 999 stay inside the list at ${width}px`, async ({ page, testPage }) => {
+      await open(page, testPage, width);
+      for (const testid of ['stress-ordered-list', 'stress-ordered-list-long', 'stress-ordered-roman']) {
+        const out = await page.locator(`[data-testid="${testid}"]`).evaluate((ol) => {
+          const roman = (n: number) => {
+            const table: [number, string][] = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
+            let s = '';
+            for (const [v, r] of table) while (n >= v) { s += r; n -= v; }
+            return s;
+          };
+          const list = ol as HTMLOListElement;
+          const style = getComputedStyle(list).listStyleType;
+          const ctx = document.createElement('canvas').getContext('2d')!;
+          const left = list.getBoundingClientRect().left;
+          return Array.from(list.children).map((li, i) => {
+            const n = list.start + i;
+            const marker = `${style === 'lower-roman' ? roman(n) : n}. `;
+            const s = getComputedStyle(li);
+            ctx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+            const markerLeft = li.getBoundingClientRect().left - ctx.measureText(marker).width;
+            return { marker, by: Math.round(left - markerLeft) };
+          }).filter(m => m.by > 0);
+        });
+        expect(out, `${testid}: markers past the start of the list`).toEqual([]);
+      }
+    });
+  }
 });

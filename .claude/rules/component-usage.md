@@ -708,6 +708,10 @@ edge of a `Card`; its border, shadow and focus outline stay.
 `truncate` or `lineClamp2` to `lineClamp5` on a `ListItem` cuts its text inside the item and keeps
 its marker or icon (the text sits in a `span.vane-list-item-text`).
 
+An ordered list whose numbers outgrow the indent (`start={998}`, a long `listLowerRoman` list) is
+indented by its widest number, counted from `start`, `reversed` and the number of items, so the
+numbers stay inside the list and a Card's padding.
+
 ### Inline code in text
 
 ```tsx

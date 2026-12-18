@@ -589,6 +589,10 @@
     .vane-list[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 6; }
     .vane-list[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 7; }
     .vane-list[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 8; }
+    /* An ordered list whose numbers outgrow the indent (998 to 1001, xxxviii) is indented by its widest
+       number: List sets --vane-list-marker to its width in ch, and the period and space after it take
+       about 1.5ch more. Without it the numbers ran out of the list, across a Card's border. */
+    .vane-list[data-size] { --pl: max(calc(var(--py-unit) * var(--spacing)), calc((var(--vane-list-marker, -9) + 1.5) * 1ch)); }
 
     /* Text */
     /* UI line heights on a 4px grid: 12/16, 14/20, 16/24, 18/28, 20/28. */
@@ -2537,6 +2541,14 @@ svg:is([data-skeleton] *) {
         overflow-clip-margin: 0.25em;
         clip-path: inset(-0.25em 0 0);
     }
+}
+
+/* The widest number of an ordered List, in ch (see the List rules in the components layer). It must
+   not inherit, or a list nested in an item would take its parent's indent. */
+@property --vane-list-marker {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: -9;
 }
 
 /* GLIDE — unlayered, so the hover and active tints of the NavLinks in a `glide` Row or Col (a
