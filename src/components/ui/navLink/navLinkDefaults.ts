@@ -12,7 +12,7 @@ export const navLinkDefaults: Partial<NavLinkProps> = {
   noShadow: true,
   noInsetRing: true,
   wFull: true,
-  textLeft: true,
+  textStart: true,
   primary: true,
   outline: true,
   cursorPointer: true,

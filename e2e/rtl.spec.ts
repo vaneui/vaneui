@@ -196,3 +196,83 @@ test.describe('NavLink indicator and Switch thumb follow the element\'s own dire
     expect(await thumbSide(page, 'dir-island-switch')).toBe(1);
   });
 });
+
+// ── RTL sweep (fixtures/rtl-fixtures.tsx, RtlSweepFixtures) ──────────────────
+//
+// What a right-to-left reader needs from every component, not one case per bug: text starts at
+// the right with no alignment prop, a chevron points along the reading direction, the submenu
+// opens toward the inline end with the arrow key that points there, a component inside an island
+// of the other direction follows its own region, and code reads as written inside Arabic text.
+// The `next` project runs this spec on the stylesheet as a Next.js build lowers it.
+
+/** Where an element's text sits in its box, or in the box of the element `container` selects
+ *  among its ancestors (for a component as wide as its text, the column it sits in): the distance
+ *  from each edge to the text (text nodes only, so a checkbox or an icon beside the text does not
+ *  count). */
+async function textSide(locator: Locator, container?: string): Promise<{ fromLeft: number; fromRight: number; width: number; align: string }> {
+  return locator.evaluate((el, container) => {
+    const range = document.createRange();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let left = Infinity;
+    let right = -Infinity;
+    // the side the lines of the text start on, which shows once the text wraps
+    let align = '';
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (!t.textContent?.trim()) continue;
+      if (!align) {
+        const style = getComputedStyle(t.parentElement!);
+        const rtl = style.direction === 'rtl';
+        align = style.textAlign === 'start' ? (rtl ? 'right' : 'left')
+          : style.textAlign === 'end' ? (rtl ? 'left' : 'right') : style.textAlign;
+      }
+      range.selectNodeContents(t);
+      for (const r of Array.from(range.getClientRects())) {
+        if (r.width === 0) continue;
+        left = Math.min(left, r.left);
+        right = Math.max(right, r.right);
+      }
+    }
+    const box = (container ? el.closest(container)! : el).getBoundingClientRect();
+    return { fromLeft: left - box.left, fromRight: box.right - right, width: box.width, align };
+  }, container);
+}
+
+test.describe('RTL sweep', () => {
+  // the sweep's own section only: the always-open dialog of dark-portal-section covers the page
+  test.use({ sections: ['RtlSweepFixtures'] });
+
+  test.describe('default alignment of every text-bearing component', () => {
+    // [testid suffix, the part holding the text, the box it sits in when the part is as wide as its text]
+    const ALIGNED: [string, string, string?][] = [
+      ['text', ''], ['title', ''], ['section-title', ''], ['page-title', ''], ['blockquote', ''],
+      ['list-item', ''], ['caption', ''], ['th', ''], ['td', ''], ['nav-link', ''],
+      ['menu-label', ''], ['menu-item', ''], ['field', ' .vane-field-description', '.vane-field'],
+      ['field', ' .vane-field-error', '.vane-field'], ['field', ' label', '.vane-field'], ['alert', ''],
+      ['card-text', ''], ['accordion-item', ' .vane-accordion-summary'], ['label', ''],
+    ];
+
+    for (const dir of ['rtl', 'ltr'] as const) {
+      for (const [name, inner, container] of ALIGNED) {
+        test(`${dir}: ${name}${inner} starts at the ${dir === 'rtl' ? 'right' : 'left'}`, async ({ page }) => {
+          const el = page.locator(`[data-testid="align-${dir}-${name}"]${inner}`).first();
+          const { fromLeft, fromRight, width, align } = await textSide(el, container);
+          // its lines start at the reading start, so a label that wraps does not hug the far edge
+          expect(align).toBe(dir === 'rtl' ? 'right' : 'left');
+          // and the text sits there in its box
+          const [start, end] = dir === 'rtl' ? [fromRight, fromLeft] : [fromLeft, fromRight];
+          expect(start, `text ${fromLeft}px from the left, ${fromRight}px from the right`).toBeLessThan(width * 0.25);
+          expect(end).toBeGreaterThan(width * 0.5);
+        });
+      }
+
+      test(`${dir}: a Select's value and an input's text start at the reading start`, async ({ page }) => {
+        for (const testid of [`align-${dir}-select`]) {
+          const align = await getStyle(page.locator(`[data-testid="${testid}"]`), 'text-align');
+          expect(dir === 'rtl' ? ['start', 'right'] : ['start', 'left']).toContain(align);
+        }
+        const input = page.locator(`[data-testid="align-${dir}-field"] input`);
+        expect(dir === 'rtl' ? ['start', 'right'] : ['start', 'left']).toContain(await getStyle(input, 'text-align'));
+      });
+    }
+  });
+});

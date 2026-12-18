@@ -12,7 +12,7 @@ export const menuLabelDefaults: Partial<MenuLabelProps> = {
   noShadow: true,
   noInsetRing: true,
   wFull: true,
-  textLeft: true,
+  textStart: true,
   secondary: true,
   outline: true,
   fontSans: true,

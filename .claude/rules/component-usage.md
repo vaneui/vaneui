@@ -1113,6 +1113,8 @@ Text alignment offers both modes:
 - `textStart` / `textEnd` — direction-aware: start is left in LTR, right in RTL
 - `textLeft` / `textRight` — physical: always that side, never flip
 
+The components that show text (`Text`, the titles, `NavLink`, `MenuItem`, `MenuLabel`, `Th`, `Td`, `Caption` and a `Field`'s messages) default to `textStart`.
+
 ```tsx
 <Text textStart>Aligns to the reading-direction start</Text>
 <Text textEnd>Aligns to the reading-direction end</Text>

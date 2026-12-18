@@ -210,7 +210,7 @@ Loading placeholders: `skeleton` on any component sets `data-skeleton`, `aria-bu
 | **Stack** | md, flex, column, flexWrap, gap, padding, noBorder, noInsetRing, outline, sharp |
 | **Badge** | sm, secondary (neutral default; color via success/danger/…), outline, pill, fontMedium |
 | **Chip** | md, secondary (not primary!), outline, squircle, fontSans |
-| **NavLink** | sm, primary, outline, squircle, noBorder, noShadow, noInsetRing, wFull, textLeft, focusVisible |
+| **NavLink** | sm, primary, outline, squircle, noBorder, noShadow, noInsetRing, wFull, textStart, focusVisible |
 | **Progress** | md, primary, pill, transition, overflowHidden, wFull, noMargin (`value` required unless `indeterminate` or `scrollProgress`, `max` 100). Fill sub-theme `progress.fill`: accent, filled, wFull, hFull (the fill takes the track's appearance only when one is set) |
 | **Link** | md, underline, fontSans, cursorPointer, inheritSize, wFit, focusVisible (link color by default; no appearance or variant default) |
 | **Input** | sm, primary, outline, squircle, wFull, insetRing, focusVisible |

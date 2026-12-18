@@ -194,7 +194,7 @@ describe('Table Component Tests', () => {
       expect(th).toHaveClass(BORDER_B_CLASS);
       expect(th).toHaveClass('border-(--border-color)');
       expect(th).toHaveClass('text-(--text-color)'); // secondary muted header text
-      expect(th).toHaveClass('text-left');
+      expect(th).toHaveClass('text-start');
       expect(th).toHaveClass('px-(--px)', 'py-(--py)');
       expect(th).toHaveClass('text-(length:--fs)'); // font-size scales with size
     });
@@ -269,7 +269,7 @@ describe('Table Component Tests', () => {
       const td = container.querySelector('td');
       expect(td).toHaveClass(BORDER_B_CLASS);
       expect(td).toHaveClass('border-(--border-color)');
-      expect(td).toHaveClass('text-left');
+      expect(td).toHaveClass('text-start');
       expect(td).toHaveClass('px-(--px)', 'py-(--py)');
       expect(td).toHaveClass('text-(length:--fs)'); // font-size scales with size
       // Td omits the text-color mapper so body text stays uncolored
@@ -312,7 +312,7 @@ describe('Table Component Tests', () => {
       const caption = container.querySelector('caption.vane-table-caption');
       expect(caption).toBeInTheDocument();
       expect(caption?.tagName.toLowerCase()).toBe('caption');
-      expect(caption).toHaveClass('text-(--text-color)', 'text-left');
+      expect(caption).toHaveClass('text-(--text-color)', 'text-start');
       expect(caption).toHaveClass('text-(length:--fs)'); // font-size scales with size
       expect(caption).toHaveAttribute('data-vane-type', 'layout');
     });

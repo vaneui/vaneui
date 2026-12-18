@@ -6,7 +6,7 @@ export const sectionTitleDefaults: Partial<TypographyProps> = {
   wFit: true,
   fontHeading: true,
   fontSemibold: true,
-  textLeft: true,
+  textStart: true,
   outline: true,
   inheritAppearance: true,
   responsiveSizing: true,
