@@ -38,12 +38,13 @@ type TestOptions = { harnessPage: string };
 // and minifies on its own. phone-widths renders at 320 and 375px, where the
 // layout leans on the breakpoint classes (max-mobile:, max-tablet:) each
 // pipeline has to generate. contrast-sweep resolves every text color the way
-// tint-contrast does. forced-colors depends on the @media (forced-colors:
-// active) block of rules.css, which each pipeline compiles on its own.
+// tint-contrast does. forced-colors and print depend on the @media
+// (forced-colors: active) and @media print blocks of rules.css and tokens.css,
+// which each pipeline compiles on its own.
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print)\.spec\.ts$/;
 
 // Behavior-critical specs that ALSO run on Firefox and WebKit. These cover
 // component mechanics where engines genuinely differ — most importantly the

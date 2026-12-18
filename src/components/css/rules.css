@@ -3034,3 +3034,24 @@ svg:is([data-skeleton] *) {
     }
 }
 
+/* PRINT — unlayered. Paper is white, and a browser prints no background unless an element asks
+   for it (the "background graphics" box is off by default). What the library draws with a
+   background would lose its meaning there: the box of a checked Checkbox or Radio and the track
+   of an on Switch (its knob too), the value of a Progress, the selected segment of a
+   SegmentedControl, a Badge dot and a Divider, and the fill of every filled component, whose white
+   text would print on white paper. Those backgrounds print as they show. A dark page prints in the
+   light scheme (PRINT in tokens.css). */
+@media print {
+    .vane-checkbox,
+    .vane-radio,
+    .vane-switch,
+    .vane-switch-thumb,
+    .vane-progress,
+    .vane-segmented-control,
+    .vane-badge-dot::before,
+    .vane-badge-dot:empty,
+    .vane-divider,
+    [data-variant="filled"] {
+        print-color-adjust: exact;
+    }
+}
