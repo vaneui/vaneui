@@ -400,6 +400,13 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     return state.responsiveClasses;
   }
 
+  /** Whether a ThemeProvider (themeDefaults, themeOverride or a `theme` object) changed the key this
+   *  theme picks for a category from the one it was built with. */
+  hasCustomDefault(category: ComponentCategoryKey): boolean {
+    return pickFirstTruthyKeyByCategory(NO_PROPS, this.defaults as Record<string, boolean>, category)
+      !== pickFirstTruthyKeyByCategory(NO_PROPS, this.ownDefaults as Record<string, boolean>, category);
+  }
+
   getTag(props: P): React.ElementType {
     if (this.tagFunction) {
       return this.tagFunction(props, this.defaults);

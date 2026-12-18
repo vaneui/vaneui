@@ -4,7 +4,7 @@ import { ThemeProvider } from '../ThemeProvider';
 import { useTheme } from '../themeContext';
 import { defaultTheme } from '../defaultTheme';
 import type { ThemeProps, ThemeProviderProps } from '../themeTypes';
-import { deepClone, deepMerge, mergeDefaults } from '../utils/deepMerge';
+import { deepClone, deepMerge, mergeDefaults, resolveOverriddenDefaults, snapshotDefaults } from '../utils/deepMerge';
 import { Button, Card, Menu, MenuItem, Tooltip } from '../../index';
 
 // A customized ThemeProvider used to deep-clone the whole theme tree (about 2,700
@@ -325,7 +325,13 @@ function referenceTheme(base: ThemeProps, options: ProviderOptions): ThemeProps 
   };
 
   let theme = options.theme ? deepMerge(deepClone(base), options.theme) : deepClone(base);
-  if (typeof options.themeOverride === 'function') theme = options.themeOverride(deepClone(theme));
+  if (typeof options.themeOverride === 'function') {
+    // a key the override turns on wins over the keys of its group that were on before
+    const clone = deepClone(theme);
+    const before = snapshotDefaults(clone);
+    theme = options.themeOverride(clone);
+    resolveOverriddenDefaults(theme, before);
+  }
   if (options.themeDefaults !== undefined) applyInPlace(theme, options.themeDefaults, 'defaults');
   if (options.extraClasses !== undefined) applyInPlace(theme, options.extraClasses, 'extraClasses');
   return theme;

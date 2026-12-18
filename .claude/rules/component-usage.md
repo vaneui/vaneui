@@ -52,6 +52,8 @@ Customize defaults globally. Components with sub-themes (Button, Card, Modal, Me
 
 Components without sub-themes (Badge, Chip, Text, Row, ...) use the flat form: `themeDefaults={{ badge: { success: true } }}`. A path that matches no theme node does nothing (a dev-mode console warning calls it out). `IconButton` has its own node (`iconButton`), so `button.main` defaults do not reach it; set both when they should match.
 
+A parent that hands its size down (Label, Field, RadioGroup, AvatarGroup, SegmentedControl, Accordion) and a provider default for the component inside it settle the size in this order, strongest first: the component's own size prop, a size chosen on the parent (its prop, or a provider default for the parent), the provider default for the component, the parent's built-in size (Label and Field are `sm`), the component's built-in size. So `themeDefaults={{ checkbox: { input: { lg: true } } }}` makes a Checkbox in a plain `<Label>` large, and `<Field xs>` still makes its control small.
+
 Add extra CSS classes per prop:
 
 ```tsx

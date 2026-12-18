@@ -265,7 +265,7 @@ src/
 
 **Top layer**: an open Modal, Overlay or Popup is shown with `showPopover()` as a manual popover (`utils/topLayer.ts`, driven from `stackingContext.ts` so the top-layer order follows the z-index order; the attribute is set in script, never rendered, so server markup stays visible). An Overlay rendered in place (`portal={false}`) that is not `fixed` (an `absolute` scrim over a card) stays out of the top layer, which would place it against the viewport, and keeps its z-index (`Overlay.tsx`, the `inTopLayer` argument of `useStackingContext`). Marked (`data-vane-overlay`) and registered (`useOverlayRegistration`) overlays of other libraries are lifted above while one is open. The `[data-vane-top-layer][popover]` reset in the base layer of `rules.css` undoes the browser's popover box. Focus trap, inert background, Escape and outside clicks stay in script.
 
-**ThemeProvider**: Supports `themeDefaults`, `extraClasses`, `themeOverride`, nested providers with `mergeStrategy` ("merge" | "replace").
+**ThemeProvider**: Supports `themeDefaults`, `extraClasses`, `themeOverride`, nested providers with `mergeStrategy` ("merge" | "replace"). A key a `themeOverride` turns on in a node's `defaults` (`{ ...defaults, lg: true }`) wins over the keys of its group that were on before (`snapshotDefaults`/`resolveOverriddenDefaults` in `utils/deepMerge.ts`). A size passed down by a parent (Label, Field, RadioGroup, AvatarGroup) carries whether it was chosen (`LabelSizeChosenContext`, `withLabelSizeDefault`): a chosen parent size beats a provider default for the control, the parent's built-in size does not (`ComponentTheme.hasCustomDefault`).
 
 ## Exports
 

@@ -4,7 +4,7 @@ import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory, collectTruthyKeysByCategory, MULTI_VALUE_CATEGORIES, resetConflictKey } from "../../utils/componentUtils";
 import { ComponentKeys } from "../props";
-import { LabelSizeContext } from "../label/LabelSizeContext";
+import { LabelSizeChosenContext, LabelSizeContext } from "../label/LabelSizeContext";
 import { SegmentedControl } from "../segmentedControl/SegmentedControl";
 import { FieldControlContext } from "./FieldContext";
 import { FIELD_CATEGORIES } from "./FieldCategories";
@@ -215,6 +215,10 @@ export const Field = forwardRef<FieldElement, FieldProps>(
       'size'
     ) ?? 'sm';
     const helpSize = HELP_SIZE[resolvedSize];
+    // a size prop or a ThemeProvider default of the Field is chosen; the Field's built-in sm gives
+    // way to a size a ThemeProvider set for the control
+    const sizeChosen = pickFirstTruthyKeyByCategory(rest as Record<string, unknown>, {}, 'size') !== undefined
+      || fieldTheme.hasCustomDefault('size');
 
     const { controlProps, wrapperProps } = childrenMode
       ? { controlProps: {}, wrapperProps: childrenMode.wrapperProps }
@@ -239,11 +243,13 @@ export const Field = forwardRef<FieldElement, FieldProps>(
     );
     const controlElement = (
       <LabelSizeContext.Provider value={resolvedSize}>
-        <FieldControlContext.Provider value={fieldControlValue}>
-          {Control
-            ? <Control ref={ref} {...controlProps}>{children}</Control>
-            : children}
-        </FieldControlContext.Provider>
+        <LabelSizeChosenContext.Provider value={sizeChosen}>
+          <FieldControlContext.Provider value={fieldControlValue}>
+            {Control
+              ? <Control ref={ref} {...controlProps}>{children}</Control>
+              : children}
+          </FieldControlContext.Provider>
+        </LabelSizeChosenContext.Provider>
       </LabelSizeContext.Provider>
     );
 

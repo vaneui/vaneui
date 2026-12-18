@@ -3,7 +3,7 @@ import type { InputProps } from "./InputProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
-import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
+import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { defaultInputTheme } from "./defaultInputTheme";
 import { defaultInputErrorIconTheme } from "./defaultInputErrorIconTheme";
 import { defaultInputWrapperTheme } from "./defaultInputWrapperTheme";
@@ -22,21 +22,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const { startSection, endSection, ...props } = useThemedFieldControlProps(rawProps);
     const theme = useTheme();
     const inputThemeBase = theme?.input ?? defaultInputTheme;
-    const errorIconThemeBase = theme?.inputErrorIcon ?? defaultInputErrorIconTheme;
+    const errorIconTheme = theme?.inputErrorIcon ?? defaultInputErrorIconTheme;
     const wrapperTheme = theme?.inputWrapper ?? defaultInputWrapperTheme;
     const sectionTheme = theme?.inputSection ?? defaultInputSectionTheme;
     // inside a Label, the Label's resolved size becomes this input's size
     // default; explicit size props on the Input still win at extraction
-    const labelSize = useLabelSizeContext();
+    const labelSize = usePassedLabelSize();
     const inputTheme = useMemo(
-      () => withLabelSizeDefault(inputThemeBase, labelSize),
-      [inputThemeBase, labelSize]
-    );
-    // the icon resolves the same size as the input (explicit prop > Label size >
-    // default), so its --fs/--px scale tracks the field
-    const errorIconTheme = useMemo(
-      () => withLabelSizeDefault(errorIconThemeBase, labelSize),
-      [errorIconThemeBase, labelSize]
+      () => withLabelSizeDefault(inputThemeBase, labelSize.size, labelSize.chosen),
+      [inputThemeBase, labelSize.size, labelSize.chosen]
     );
 
     const hasStart = hasSection(startSection);
@@ -62,8 +56,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     // hide, ref) on the <input>. With a section, the span is the box the sections sit
     // in, so it takes the props that size and place the control, like Select's wrapper.
     const invalid = !!props.invalid;
-    const { xs, sm, md, lg, xl } = props;
-    const iconSize = { xs, sm, md, lg, xl };
+    // the icon takes the size the input resolved (its prop, a Label's or Field's size, a
+    // ThemeProvider default), so its --fs/--px scale tracks the field
+    const inputSize = pickFirstTruthyKeyByCategory(
+      props as unknown as Record<string, unknown>,
+      inputTheme.defaults as unknown as Record<string, unknown>,
+      'size'
+    );
+    const iconSize = inputSize ? { [inputSize]: true } : undefined;
     const sectionKeys = sectionKeysOf(
       props as unknown as Record<string, unknown>,
       inputTheme.defaults as unknown as Record<string, unknown>

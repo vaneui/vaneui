@@ -3,7 +3,7 @@ import type { CheckboxProps } from './CheckboxProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
-import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
+import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { useMergedRef } from "../../utils/mergedRef";
 import { defaultCheckboxTheme } from "./defaultCheckboxTheme";
 import { defaultCheckboxCheckTheme } from "./defaultCheckboxCheckTheme";
@@ -26,14 +26,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     // inside a Label, the Label's resolved size becomes the size default for
     // the sized sub-themes (wrapper + input; check/indeterminate have no size
     // category — they scale via CSS variables). Explicit size props still win.
-    const labelSize = useLabelSizeContext();
+    const labelSize = usePassedLabelSize();
     const wrapperTheme = useMemo(
-      () => withLabelSizeDefault(wrapperThemeBase, labelSize),
-      [wrapperThemeBase, labelSize]
+      () => withLabelSizeDefault(wrapperThemeBase, labelSize.size, labelSize.chosen),
+      [wrapperThemeBase, labelSize.size, labelSize.chosen]
     );
     const checkboxInputTheme = useMemo(
-      () => withLabelSizeDefault(inputThemeBase, labelSize),
-      [inputThemeBase, labelSize]
+      () => withLabelSizeDefault(inputThemeBase, labelSize.size, labelSize.chosen),
+      [inputThemeBase, labelSize.size, labelSize.chosen]
     );
 
     const {
