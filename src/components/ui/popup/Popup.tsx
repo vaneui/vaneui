@@ -318,9 +318,11 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       setOpen(false);
     }, [onCloseProp, setOpen]);
 
-    // only the portal path lacks server markup, so only it waits for hydration
+    // An open popup has no server markup: a portaled one has no target there, and one in place is
+    // placed by an anchor name the client sets, so its server markup sat at the corner of its
+    // containing block over the page until hydration. Both open on the first client commit.
     const hydrated = useHydrated();
-    const effectiveOpen = open && !disabled && (!portal || hydrated);
+    const effectiveOpen = open && !disabled && hydrated;
 
     const placementKey = pickFirstTruthyKeyByCategory(
       props as Record<string, unknown>,
