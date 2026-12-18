@@ -128,9 +128,10 @@ test.describe('Text run next to scrolling', () => {
 
   test('a truncated NavLink label keeps its ellipsis and cannot be scrolled', async ({ page }) => {
     const label = byId(page, 'text-run-nav-link-truncated').locator('.vane-nav-link-label');
-    // clip, not hidden: a hidden box scrolls for a text search or a selection drag
+    // clip, not hidden: a hidden box scrolls for a text search or a selection drag. The block axis
+    // may stay visible, so the marks a script stacks above its capitals are not cut (phone-widths.spec)
     expect(await getStyle(label, 'overflow-x')).toBe('clip');
-    expect(await getStyle(label, 'overflow-y')).toBe('clip');
+    expect(['clip', 'visible']).toContain(await getStyle(label, 'overflow-y'));
     expect(await getStyle(label, 'text-overflow')).toBe('ellipsis');
     expect(await label.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
     const scrolled = await label.evaluate((el) => {

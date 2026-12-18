@@ -638,6 +638,12 @@
        so the marker sits on its first line. */
     .vane-list-item-text { display: inline-block; max-inline-size: 100%; vertical-align: top; }
     .vane-list-item-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; overflow: hidden; }
+    /* Truncated and clamped text clips without scrolling where the browser can keep its marks (see
+       TRUNCATED AND CLAMPED TEXT below), so it shrinks in a flex row as a hidden box did. */
+    @supports (overflow-clip-margin: 1px) {
+        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate,
+        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
+    }
     .vane-list-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-list-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
     .vane-list-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
@@ -1419,6 +1425,8 @@
     .vane-segmented-control { max-inline-size: 100%; }
     .vane-segmented-control-item { min-inline-size: 0; }
     .vane-segmented-control-item > .vane-text-run { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+    /* only across: marks stacked above a capital (Vietnamese) reach past the trimmed text box */
+    @supports (overflow-clip-margin: 1px) { .vane-segmented-control-item > .vane-text-run { overflow: clip visible; } }
 
     /* The radio covers its segment unseen, so a click, a tap and the arrow keys work as on any
        radio group. A segment that is not selected shows muted text on the track. */
@@ -2509,6 +2517,26 @@ svg:is([data-skeleton] *) {
     border-bottom-right-radius: var(--card-corner);
     corner-bottom-left-shape: inherit;
     corner-bottom-right-shape: inherit;
+}
+
+/* TRUNCATED AND CLAMPED TEXT KEEPS ITS MARKS — unlayered, because `truncate` and `line-clamp-*` are
+   utilities whose `overflow: hidden` beats any layered rule. Hidden overflow clips at the box, and
+   the box is the line height: the marks a script stacks above its capitals (Vietnamese "Ẩ", "Ổ")
+   reach past it and were cut, so "Ẩn" read "Ấn". A truncated line now clips only its inline axis.
+   A clamp has to clip below its last line, so it clips at a margin a quarter of the font size wider,
+   and the clip path takes the sides and the bottom back to the box. Both lose the automatic minimum
+   width of a box that scrolls, so the components layer gives them `min-width: 0` (a utility still
+   wins). Browsers without overflow-clip-margin keep the hidden overflow. */
+@supports (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate {
+        overflow: clip visible;
+    }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    .vane-list-item-clamp {
+        overflow: clip;
+        overflow-clip-margin: 0.25em;
+        clip-path: inset(-0.25em 0 0);
+    }
 }
 
 /* GLIDE — unlayered, so the hover and active tints of the NavLinks in a `glide` Row or Col (a

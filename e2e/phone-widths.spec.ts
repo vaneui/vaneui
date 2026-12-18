@@ -183,4 +183,41 @@ test.describe('content stress', () => {
       }
     });
   }
+
+  test('truncated and clamped text keeps the marks stacked above its first line', async ({ page, testPage }) => {
+    await open(page, testPage, 375);
+    // the innermost boxes that clip text inside each marked element: the element itself, or the
+    // label, segment or list item text inside it
+    const targets = await page.evaluate(() => {
+      const names: string[] = [];
+      for (const root of Array.from(document.querySelectorAll('[data-stress-marks]'))) {
+        const clips = (n: Element) => getComputedStyle(n).overflowX !== 'visible' && !!n.textContent?.trim();
+        const boxes = [root, ...Array.from(root.querySelectorAll('*'))].filter(clips)
+          .filter(n => !Array.from(n.querySelectorAll('*')).some(clips));
+        boxes.forEach((n, i) => {
+          const name = `${root.getAttribute('data-stress-marks')}${boxes.length > 1 ? `-${i + 1}` : ''}`;
+          n.setAttribute('data-marks-target', name);
+          names.push(name);
+        });
+        if (boxes.length === 0) names.push(`${root.getAttribute('data-stress-marks')}: nothing clips its text`);
+      }
+      return names;
+    });
+    expect(targets.filter(t => t.includes(':'))).toEqual([]);
+    expect(targets.length).toBeGreaterThan(10);
+    const cut: string[] = [];
+    for (const name of targets) {
+      const target = page.locator(`[data-marks-target="${name}"]`);
+      await target.scrollIntoViewIfNeeded();
+      const area = await target.evaluate((node) => {
+        const r = node.getBoundingClientRect();
+        const lh = parseFloat(getComputedStyle(node).lineHeight) || r.height;
+        // the start of the first line and the room above it: the ellipsis at the end is not compared
+        return { x: r.left, y: r.top - 8, width: r.width / 2, height: 8 + Math.min(r.height, lh) / 2 };
+      });
+      const changed = await changedBy(page, target, area, { overflow: 'visible' });
+      if (changed > 0) cut.push(`${name}: ${changed} pixels of its marks are cut`);
+    }
+    expect(cut).toEqual([]);
+  });
 });
