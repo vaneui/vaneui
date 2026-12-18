@@ -353,3 +353,22 @@ test.describe('filled text on a seed', () => {
     });
   });
 });
+
+test.describe('a seed on a page that also allows the dark scheme', () => {
+  // A page with no data-theme stays light, also when it declares `color-scheme: light dark` and the
+  // system is dark. The seeded colors followed the system there (the rest of the page did not):
+  // seeded Buttons, Badges and tints turned dark inside a light page.
+  test('keeps the light palette when the system is dark', async ({ page }) => {
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--seed-accent', '#7c3aed');
+      document.documentElement.style.setProperty('--seed-danger', '#ea580c');
+      document.documentElement.style.colorScheme = 'light dark';
+    });
+    await page.emulateMedia({ colorScheme: 'light' });
+    const light = await collectPalette(page, 'seed-light');
+    const lightCue = await getStyle(byId(page, 'seed-sub-light-invalid'), 'border-top-color');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    expect(paletteDiff(await collectPalette(page, 'seed-light'), light)).toEqual([]);
+    expect(await getStyle(byId(page, 'seed-sub-light-invalid'), 'border-top-color')).toBe(lightCue);
+  });
+});

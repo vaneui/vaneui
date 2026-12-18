@@ -1697,20 +1697,24 @@
     [data-appearance="warning"] { --vane-seed: var(--seed-warning); }
     [data-appearance="info"] { --vane-seed: var(--seed-info); }
 
-    /* Without relative colors the derived variables are never declared, so the tokens stay. */
+    /* Without relative colors the derived variables are never declared, so the tokens stay.
+       Each light and dark pair is mixed by --vane-dark-mix (tokens.css), which follows data-theme
+       like the tokens do. light-dark() followed the used color-scheme instead, so on a page with no
+       data-theme that declares `color-scheme: light dark`, a dark system turned the seeded colors
+       dark on the light page. */
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
             /* Text: at most L 0.5 on the light page (6:1 on white, 5:1 on the tint), at least 0.78 on
                the dark one. Focus ring a step brighter, at least 3:1 on the page in both schemes. */
-            --vane-seed-text: light-dark(oklch(from var(--vane-seed) min(l, 0.5) c h), oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h));
-            --vane-seed-focus: light-dark(oklch(from var(--vane-seed) min(l, 0.6) c h), oklch(from var(--vane-seed) max(l, 0.72) min(c, 0.19) h));
+            --vane-seed-text: color-mix(in oklab, oklch(from var(--vane-seed) min(l, 0.5) c h), oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h) var(--vane-dark-mix));
+            --vane-seed-focus: color-mix(in oklab, oklch(from var(--vane-seed) min(l, 0.6) c h), oklch(from var(--vane-seed) max(l, 0.72) min(c, 0.19) h) var(--vane-dark-mix));
             /* Tint, hover and pressed steps. In the dark scheme they climb from L 0.27, above the raised
                gray-900 surface (0.21) of a Card or a Menu, so a tint still shows on one and each step
                lightens like the dark tokens do. */
-            --vane-seed-bg: light-dark(oklch(from var(--vane-seed) 0.97 calc(c * 0.18) h), oklch(from var(--vane-seed) 0.27 calc(c * 0.45) h));
-            --vane-seed-bg-hover: light-dark(oklch(from var(--vane-seed) 0.93 calc(c * 0.3) h), oklch(from var(--vane-seed) 0.33 calc(c * 0.5) h));
-            --vane-seed-bg-active: light-dark(oklch(from var(--vane-seed) 0.89 calc(c * 0.45) h), oklch(from var(--vane-seed) 0.39 calc(c * 0.55) h));
-            --vane-seed-border: light-dark(oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h));
+            --vane-seed-bg: color-mix(in oklab, oklch(from var(--vane-seed) 0.97 calc(c * 0.18) h), oklch(from var(--vane-seed) 0.27 calc(c * 0.45) h) var(--vane-dark-mix));
+            --vane-seed-bg-hover: color-mix(in oklab, oklch(from var(--vane-seed) 0.93 calc(c * 0.3) h), oklch(from var(--vane-seed) 0.33 calc(c * 0.5) h) var(--vane-dark-mix));
+            --vane-seed-bg-active: color-mix(in oklab, oklch(from var(--vane-seed) 0.89 calc(c * 0.45) h), oklch(from var(--vane-seed) 0.39 calc(c * 0.55) h) var(--vane-dark-mix));
+            --vane-seed-border: color-mix(in oklab, oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h) var(--vane-dark-mix));
             --vane-seed-filled: var(--vane-seed);
             /* Filled hover and pressed: shades of the seed (its linear RGB scaled, so the hue holds).
                Under light text a shade only adds contrast. Under dark text (a seed of luminance 0.179
@@ -1748,10 +1752,10 @@
     .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
-            --vane-seed-danger-ink: light-dark(oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h));
+            --vane-seed-danger-ink: color-mix(in oklab, oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h) var(--vane-dark-mix));
         }
         .vane-nav-link {
-            --vane-seed-accent-mark: light-dark(oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.72) min(c, 0.19) h));
+            --vane-seed-accent-mark: color-mix(in oklab, oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.72) min(c, 0.19) h) var(--vane-dark-mix));
         }
     }
 
