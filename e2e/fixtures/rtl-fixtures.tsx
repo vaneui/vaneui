@@ -22,6 +22,7 @@ import {
   MenuLabel,
   Modal,
   ModalBody,
+  ModalCloseButton,
   ModalHeader,
   NavLink,
   PageTitle,
@@ -202,7 +203,7 @@ export function PortalContextFixtures() {
             data-testid="pc-modal"
             overlayProps={{ 'data-testid': 'pc-modal-overlay' } as Record<string, unknown>}
           >
-            <ModalHeader><Title data-testid="pc-modal-title">عنوان</Title></ModalHeader>
+            <ModalHeader><Title data-testid="pc-modal-title">عنوان</Title><ModalCloseButton /></ModalHeader>
             <ModalBody>
               <Button accent filled data-testid="pc-modal-button">زر</Button>
             </ModalBody>

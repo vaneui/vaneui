@@ -38,11 +38,12 @@ type TestOptions = { harnessPage: string };
 // and minifies on its own. phone-widths renders at 320 and 375px, where the
 // layout leans on the breakpoint classes (max-mobile:, max-tablet:) each
 // pipeline has to generate. contrast-sweep resolves every text color the way
-// tint-contrast does.
+// tint-contrast does. portal-context compares the seed colours and corners an
+// overlay at the end of <body> resolves with those of the region it was opened from.
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|portal-context)\.spec\.ts$/;
 
 // Specs that ALSO run against the stylesheet as a Next.js app ships it: the Tailwind-consumer
 // output passed through lightningcss with Next.js's default browser targets

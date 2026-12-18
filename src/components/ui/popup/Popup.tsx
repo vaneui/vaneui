@@ -11,6 +11,7 @@ import { useStackingContext } from '../../utils/stackingContext';
 import { useControllableState } from '../../utils/controllableState';
 import { useMergedRef } from '../../utils/mergedRef';
 import { useHydrated } from '../../utils/useHydrated';
+import { usePortalContext, portalContextAttributes } from '../../utils/portalContext';
 import { pushEscapeHandler, ignoreEscape } from '../../utils/escapeStack';
 import { getFocusableElements, useFocusTrap } from '../../utils/focusTrap';
 import { registerOverlay, isInOverlayFamily, setOverlayOpener, recordOutsidePressDismissal } from '../../utils/overlayStack';
@@ -321,6 +322,9 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // only the portal path lacks server markup, so only it waits for hydration
     const hydrated = useHydrated();
     const effectiveOpen = open && !disabled && (!portal || hydrated);
+    // rendered at the end of <body>, the popup takes the direction, language, data-theme, seeds
+    // and corner scales of its anchor's region instead of those of <body>
+    const { context: portalContext } = usePortalContext(portal && effectiveOpen, () => anchorRef.current);
 
     const placementKey = pickFirstTruthyKeyByCategory(
       props as Record<string, unknown>,
@@ -561,13 +565,14 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const style = {
       '--z-index': zIndex,
       ...(transitionDuration !== 200 ? { '--transition-duration': `${transitionDuration}ms` } : undefined),
+      ...(portal ? portalContext?.style : undefined),
       ...props.style,
       ...positionStyles,
     } as React.CSSProperties;
     // `skeleton` makes the content a placeholder, not the popup: an inert popup could not take
     // focus, and the placeholder pulse replaced its open animation
     const busy = skeleton && (props as Record<string, unknown>)['aria-busy'] === undefined ? { 'aria-busy': true } : {};
-    const mergedProps = { ...busy, ...props, style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
+    const mergedProps = { ...busy, ...(portal ? portalContextAttributes(portalContext) : undefined), ...props, style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
 
     // Composite-widget popups (Menu etc.) own their own focusable items, so the
     // scroll box must NOT be a tab stop (it would break the role's required
