@@ -69,7 +69,9 @@ rather than on a fixed calendar.
   and widened the page on a phone (387px at 320). The value is now clipped before the chevron.
   The styled list now also needs `overflow-clip-margin`, which does the clipping: Safari 27 has the
   customizable select but not that property, so there the value ran under the chevron, and Safari
-  keeps its native list, which stops the value before the chevron.
+  keeps its native list, which stops the value before the chevron. Safari's native select also
+  counted a long value's full width as overflow, so a phone page scrolled sideways (392px at 320)
+  though the value was drawn clipped; the field now clips it in every browser.
 - Truncated and clamped text keeps the marks above its capitals. `truncate` and `lineClamp2` to
   `lineClamp5` clipped at the line box, so the marks Vietnamese stacks above a capital were cut
   ("Ẩn" read "Ấn") in `Text`, `Title`, `SectionTitle`, `PageTitle`, `Link`, `Blockquote`,

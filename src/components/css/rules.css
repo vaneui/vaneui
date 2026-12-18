@@ -2268,6 +2268,10 @@
 
 .vane-select {
     padding-inline-end: calc(var(--px) + var(--icon-size) + var(--gap));
+    /* A long selected value must not widen the page. Safari's native select draws the value
+       clipped but still counts its full width as overflow, so a phone page scrolled sideways
+       (392px at 320). The customizable select below adds a margin to this clip. */
+    overflow: clip;
 }
 
 .vane-input[data-status="error"] {
@@ -2673,10 +2677,11 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
     /* The value stops at the content box, before the chevron. The customizable select leaves its
        button's overflow visible, so a selected option longer than the field ran under the chevron
        and past the border (a long product name on a phone, or any value with wider text spacing).
-       The clip reaches a quarter of the font size past the content box, inside the padding: room
-       for accents above the line, still clear of the chevron after it. Without the margin the clip
-       falls on the padding box, under the chevron: hence the second condition of this block. */
-    .vane-select { overflow: clip; overflow-clip-margin: content-box 0.25em; }
+       The clip (overflow: clip on .vane-select, unlayered above) reaches a quarter of the font size
+       past the content box, inside the padding: room for accents above the line, still clear of the
+       chevron after it. Without the margin the clip falls on the padding box, under the chevron:
+       hence the second condition of this block. */
+    .vane-select { overflow-clip-margin: content-box 0.25em; }
 
     /* The list has the corners and inset of a Menu dropdown next to a Button of the field's size
        (a sm field opens a list like the default Menu: 10px corners, 6px inset), and each option
