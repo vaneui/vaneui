@@ -16,7 +16,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
     // inside an AvatarGroup, the group's size is this avatar's size default; an explicit prop wins
     const groupSize = useAvatarGroupSize();
     const avatarTheme = useMemo(
-      () => withLabelSizeDefault(avatarThemeBase, groupSize),
+      () => withLabelSizeDefault(avatarThemeBase, groupSize?.size ?? null, groupSize?.chosen),
       [avatarThemeBase, groupSize]
     );
 

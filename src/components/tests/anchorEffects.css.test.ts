@@ -86,7 +86,8 @@ describe('anchor-positioned effects in rules.css', () => {
         const cls = cssClass(radius[shape].split(' ').find(c => c.startsWith('rounded-'))!);
         expect(supported).toContain(`.vane-segmented-control${cls} > :not(${cls})`);
       }
-      expect(supported).toContain('.vane-segmented-control-item:not([data-disabled="true"])');
+      // a segment disabled by its prop, or natively (a disabled fieldset), paints itself too
+      expect(supported).toContain('.vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled))');
     });
 
     it('turns the anchor segment transparent, so the surface is drawn once', () => {

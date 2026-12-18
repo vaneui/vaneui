@@ -3,7 +3,7 @@ import type { InputProps } from "./InputProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
-import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
+import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { defaultInputTheme } from "./defaultInputTheme";
 import { defaultInputErrorIconTheme } from "./defaultInputErrorIconTheme";
 import { defaultInputWrapperTheme } from "./defaultInputWrapperTheme";
@@ -22,21 +22,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const { startSection, endSection, ...props } = useThemedFieldControlProps(rawProps);
     const theme = useTheme();
     const inputThemeBase = theme?.input ?? defaultInputTheme;
-    const errorIconThemeBase = theme?.inputErrorIcon ?? defaultInputErrorIconTheme;
+    const errorIconTheme = theme?.inputErrorIcon ?? defaultInputErrorIconTheme;
     const wrapperTheme = theme?.inputWrapper ?? defaultInputWrapperTheme;
     const sectionTheme = theme?.inputSection ?? defaultInputSectionTheme;
     // inside a Label, the Label's resolved size becomes this input's size
     // default; explicit size props on the Input still win at extraction
-    const labelSize = useLabelSizeContext();
+    const labelSize = usePassedLabelSize();
     const inputTheme = useMemo(
-      () => withLabelSizeDefault(inputThemeBase, labelSize),
-      [inputThemeBase, labelSize]
-    );
-    // the icon resolves the same size as the input (explicit prop > Label size >
-    // default), so its --fs/--px scale tracks the field
-    const errorIconTheme = useMemo(
-      () => withLabelSizeDefault(errorIconThemeBase, labelSize),
-      [errorIconThemeBase, labelSize]
+      () => withLabelSizeDefault(inputThemeBase, labelSize.size, labelSize.chosen),
+      [inputThemeBase, labelSize.size, labelSize.chosen]
     );
 
     const hasStart = hasSection(startSection);
@@ -59,11 +53,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     // to position, so the span resolves to the display category's `contents` key
     // instead of its themed box: it generates no box and the <input> lays out as a
     // direct child of the span's parent, with every prop (className, style, width,
-    // hide, ref) on the <input>. With a section, the span is the box the sections sit
-    // in, so it takes the props that size and place the control, like Select's wrapper.
+    // hide, ref) on the <input>. With a section or while invalid, the span is the box the
+    // sections and the icon sit in, so it takes the props that size and place the control,
+    // like Select's wrapper.
     const invalid = !!props.invalid;
-    const { xs, sm, md, lg, xl } = props;
-    const iconSize = { xs, sm, md, lg, xl };
+    // the icon takes the size the input resolved (its prop, a Label's or Field's size, a
+    // ThemeProvider default), so its --fs/--px scale tracks the field
+    const inputSize = pickFirstTruthyKeyByCategory(
+      props as unknown as Record<string, unknown>,
+      inputTheme.defaults as unknown as Record<string, unknown>,
+      'size'
+    );
+    const iconSize = inputSize ? { [inputSize]: true } : undefined;
     const sectionKeys = sectionKeysOf(
       props as unknown as Record<string, unknown>,
       inputTheme.defaults as unknown as Record<string, unknown>
@@ -77,9 +78,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       'autosize'
     ) === 'autosize';
 
-    const { wrapperProps, fieldProps } = sectioned
+    // a wrapper that is a box (a section, or the error icon of an invalid field) takes the props
+    // that size and place the control: on the field, a width or a className width narrowed the
+    // field inside the full-width wrapper, the icon stayed at the wrapper's far end and the
+    // field's neighbours moved when the error appeared
+    const boxed = sectioned || invalid;
+    const { wrapperProps, fieldProps } = boxed
       ? splitWrapperProps(props as unknown as Record<string, unknown>)
-      : { wrapperProps: invalid ? {} : BOXLESS_WRAPPER, fieldProps: props };
+      : { wrapperProps: BOXLESS_WRAPPER, fieldProps: props };
     // until the sections are measured (server markup), a text section reserves its estimated width
     const wrapperStyle = sectioned
       ? withSectionEstimates((wrapperProps as { style?: CSSProperties }).style, startSection, endSection)

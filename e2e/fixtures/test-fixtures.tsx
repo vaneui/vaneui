@@ -87,6 +87,7 @@ import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContras
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures } from './focus-ring-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
+import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures } from './context-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -4459,6 +4460,12 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <FocusRingFixtures />
         <RtlSweepFixtures />
         <PortalContextFixtures />
+        <NativeStateFixtures />
+        <InvalidWidthFixtures />
+        <PanelWrapperFixtures />
+        <PageFontFixtures />
+        <SchemeFixtures />
+        <PopupEdgeFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

@@ -9,6 +9,8 @@ export const accordionSummaryDefaults: Partial<AccordionSummaryProps> = {
   gap: true,
   padding: true,
   fontMedium: true,
+  // the UI font like Button and NavLink, not the page's body font
+  fontSans: true,
   cursorPointer: true,
   transition: true,
   focusVisible: true,

@@ -3,7 +3,7 @@ import type { RadioProps } from './RadioProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
-import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
+import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { useRadioGroupContext } from "./RadioGroupContext";
 import { defaultRadioTheme } from "./defaultRadioTheme";
 import { defaultRadioDotTheme } from "./defaultRadioDotTheme";
@@ -22,16 +22,17 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
     const dotTheme = theme?.radio.dot ?? defaultRadioDotTheme;
 
     const group = useRadioGroupContext();
-    // a RadioGroup's explicit size, else the enclosing Label's, seeds the sized sub-themes; own size prop wins
-    const labelSize = useLabelSizeContext();
-    const inheritedSize = group?.size ?? labelSize;
+    // the size a RadioGroup chose, else the enclosing Label's, seeds the sized sub-themes; own size prop wins
+    const labelSize = usePassedLabelSize();
+    const inheritedSize = group?.size ?? labelSize.size;
+    const inheritedChosen = group?.size ? true : labelSize.chosen;
     const wrapperTheme = useMemo(
-      () => withLabelSizeDefault(wrapperThemeBase, inheritedSize),
-      [wrapperThemeBase, inheritedSize]
+      () => withLabelSizeDefault(wrapperThemeBase, inheritedSize, inheritedChosen),
+      [wrapperThemeBase, inheritedSize, inheritedChosen]
     );
     const radioInputTheme = useMemo(
-      () => withLabelSizeDefault(inputThemeBase, inheritedSize),
-      [inputThemeBase, inheritedSize]
+      () => withLabelSizeDefault(inputThemeBase, inheritedSize, inheritedChosen),
+      [inputThemeBase, inheritedSize, inheritedChosen]
     );
 
     const {

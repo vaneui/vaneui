@@ -3,7 +3,7 @@ import type { SwitchProps } from './SwitchProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
-import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
+import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { defaultSwitchTheme } from "./defaultSwitchTheme";
 import { defaultSwitchThumbTheme } from "./defaultSwitchThumbTheme";
@@ -20,14 +20,14 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     // inside a Label, the Label's resolved size becomes the size default for the
     // sized sub-themes (wrapper + input; the thumb has no size category — it
     // scales via CSS variables). Explicit size props still win.
-    const labelSize = useLabelSizeContext();
+    const labelSize = usePassedLabelSize();
     const wrapperTheme = useMemo(
-      () => withLabelSizeDefault(wrapperThemeBase, labelSize),
-      [wrapperThemeBase, labelSize]
+      () => withLabelSizeDefault(wrapperThemeBase, labelSize.size, labelSize.chosen),
+      [wrapperThemeBase, labelSize.size, labelSize.chosen]
     );
     const switchInputTheme = useMemo(
-      () => withLabelSizeDefault(inputThemeBase, labelSize),
-      [inputThemeBase, labelSize]
+      () => withLabelSizeDefault(inputThemeBase, labelSize.size, labelSize.chosen),
+      [inputThemeBase, labelSize.size, labelSize.chosen]
     );
 
     // the track's geometry lives on the wrapper, so a size set on the input (as for Checkbox and Radio) must reach it;

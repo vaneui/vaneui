@@ -11,6 +11,7 @@ import type {
   GapProps,
   PaddingProps,
   FontWeightProps,
+  FontFamilyProps,
   CursorProps,
   TransitionProps,
   FocusVisibleProps,
@@ -21,7 +22,7 @@ import type {
 type PartBase = BaseProps & SizeProps & HideProps & ItemsProps & JustifyProps & PositionProps & DisplayProps & OverflowProps;
 
 /** Props of the summary sub-theme (`<summary>`) */
-export type AccordionSummaryProps = PartBase & GapProps & PaddingProps & FontWeightProps & CursorProps & TransitionProps & FocusVisibleProps & {
+export type AccordionSummaryProps = PartBase & GapProps & PaddingProps & FontWeightProps & FontFamilyProps & CursorProps & TransitionProps & FocusVisibleProps & {
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;
 };

@@ -151,6 +151,61 @@ export function Menu({
     return () => cancelAnimationFrame(raf);
   }, [effectiveOpen, contentEl]);
 
+  // An item can leave the menu while it has focus (an action that removes its own row, with
+  // closeOnItemClick off). Focus then dropped to the body, where the arrow keys reach no item
+  // while the menu stays open: it moves to the item that took the removed one's place, or to the
+  // new last item. Focus that something else took (a field the action showed) stays there.
+  useEffect(() => {
+    if (!effectiveOpen || !contentEl) return;
+    const items = () => Array.from(contentEl.querySelectorAll<HTMLElement>(
+      '[data-menu-item]:not([data-disabled])'
+    )).filter((item) => !item.closest('[inert]'));
+    let focused: { item: HTMLElement; index: number } | null = null;
+    const onFocusIn = (event: FocusEvent) => {
+      const item = (event.target as HTMLElement).closest<HTMLElement>('[data-menu-item]');
+      const index = item ? items().indexOf(item) : -1;
+      focused = item && index >= 0 ? { item, index } : null;
+    };
+    // a removed element may report a focusout with no next target; that one is kept
+    const onFocusOut = (event: FocusEvent) => { if (event.relatedTarget) focused = null; };
+    const observer = new MutationObserver((records) => {
+      if (!focused) return;
+      const list = items();
+      if (focused.item.isConnected) {
+        // keep the place of the focused item current as items come and go around it
+        const index = list.indexOf(focused.item);
+        if (index >= 0) focused.index = index;
+        return;
+      }
+      const active = document.activeElement;
+      const lost = focused;
+      focused = null;
+      if ((active && active !== document.body) || !contentEl.isConnected || list.length === 0) return;
+      // the item that now stands where the removed one stood: count the items before the place
+      // the removed node left (its previous sibling, else its parent's start)
+      const record = records.find(r => Array.from(r.removedNodes).some(node => node === lost.item || node.contains(lost.item)));
+      let place = lost.index;
+      if (record?.target.isConnected) {
+        const prev = record.previousSibling?.isConnected ? record.previousSibling : null;
+        place = list.filter(item => prev
+          ? prev === item || prev.contains(item) || !!(prev.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_PRECEDING)
+          : !!(record.target.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_PRECEDING)).length;
+      }
+      list[Math.min(place, list.length - 1)].focus();
+    });
+    contentEl.addEventListener('focusin', onFocusIn);
+    contentEl.addEventListener('focusout', onFocusOut);
+    observer.observe(contentEl, { childList: true, subtree: true });
+    if (document.activeElement && contentEl.contains(document.activeElement)) {
+      onFocusIn({ target: document.activeElement } as unknown as FocusEvent);
+    }
+    return () => {
+      contentEl.removeEventListener('focusin', onFocusIn);
+      contentEl.removeEventListener('focusout', onFocusOut);
+      observer.disconnect();
+    };
+  }, [effectiveOpen, contentEl]);
+
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
       const original = (trigger as React.ReactElement<Record<string, unknown>>).props?.onClick;

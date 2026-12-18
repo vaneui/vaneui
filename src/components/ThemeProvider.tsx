@@ -2,7 +2,7 @@ import { useContext, useMemo } from 'react';
 import type { ThemeProviderProps } from './themeTypes';
 import { ThemeContext } from './themeContext';
 import { defaultTheme } from './defaultTheme';
-import { deepClone, deepMerge, mergeDefaults } from "./utils/deepMerge";
+import { deepClone, deepMerge, mergeDefaults, resolveOverriddenDefaults, snapshotDefaults } from "./utils/deepMerge";
 
 // dev-only: a customization key that matches no theme node is silently
 // discarded by the duck-typed descent below — the #1 trap is the flat form
@@ -72,6 +72,10 @@ function withCustomization<T>(
     const keyPath = path ? `${path}.${key}` : key;
     const child = key in themeNode ? themeNode[key] : undefined;
     const childCustomization = customization[key];
+    // an absent branch (`button: compact ? { ... } : undefined`) customizes nothing, as in deepMerge
+    if (childCustomization === undefined || childCustomization === null) {
+      continue;
+    }
     if (isObjectLike(child) && isObjectLike(childCustomization)) {
       const nextChild = withCustomization(child, childCustomization, slot, keyPath);
       if (nextChild !== child) {
@@ -123,7 +127,10 @@ export function ThemeProvider(
       // themeOverride may mutate anything it is handed, so it is the one input that
       // still gets a private clone of the whole tree
       if (typeof themeOverride === 'function') {
-        finalTheme = themeOverride(deepClone(finalTheme));
+        const clone = deepClone(finalTheme);
+        const before = snapshotDefaults(clone);
+        finalTheme = themeOverride(clone);
+        resolveOverriddenDefaults(finalTheme, before);
       }
 
       if (themeDefaults !== undefined) {

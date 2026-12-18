@@ -1,0 +1,343 @@
+import React, { useState } from 'react';
+import {
+  Accordion,
+  AccordionItem,
+  Alert,
+  Avatar,
+  Badge,
+  Blockquote,
+  Breadcrumb,
+  BreadcrumbItem,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  Code,
+  Col,
+  Field,
+  Kbd,
+  Link,
+  List,
+  ListItem,
+  Mark,
+  Menu,
+  MenuItem,
+  MenuLabel,
+  Modal,
+  ModalBody,
+  ModalHeader,
+  PageTitle,
+  PopupTrigger,
+  SectionTitle,
+  Table,
+  Tbody,
+  Td,
+  Text,
+  Th,
+  Thead,
+  Title,
+  Tr,
+  IconButton,
+  Input,
+  Label,
+  NavLink,
+  Radio,
+  RadioGroup,
+  Row,
+  SegmentedControl,
+  SegmentedControlItem,
+  Select,
+  Switch,
+  Textarea,
+} from '../../src';
+
+/* Fixtures for the states a page sets from outside a component: a <fieldset disabled> that
+   disables the controls in it natively, and an error that turns a field invalid while a width
+   from the page sizes it. Inline styles and the <style> below stand in for a consumer's own
+   classes, since the prebuilt stylesheet has no arbitrary utilities. */
+
+const PlusIcon = () => (
+  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d="M8 3v10M3 8h10" />
+  </svg>
+);
+
+// A fieldset that draws nothing of its own, so the twins differ only in the disabled state.
+const BARE_FIELDSET: React.CSSProperties = { border: 0, margin: 0, padding: 0, minWidth: 0 };
+
+/** Each control once with every way of disabling it. `d` is the disabled prop. */
+const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
+  ['button', d => <Button disabled={d}>Save</Button>],
+  ['button-filled', d => <Button filled disabled={d}>Save</Button>],
+  ['button-ghost', d => <Button ghost disabled={d}>Save</Button>],
+  ['icon-button', d => <IconButton disabled={d} aria-label="Add"><PlusIcon /></IconButton>],
+  ['nav-link', d => <NavLink disabled={d}>Settings</NavLink>],
+  ['input', d => <Input disabled={d} aria-label="Name" defaultValue="Ada" />],
+  ['input-section', d => <Input disabled={d} aria-label="Price" startSection="$" endSection="USD" defaultValue="12" />],
+  ['input-invalid', d => <Input disabled={d} invalid aria-label="Email" defaultValue="ada@" />],
+  ['select', d => <Select disabled={d} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
+  ['textarea', d => <Textarea disabled={d} aria-label="Bio" defaultValue="Hello" />],
+  ['checkbox', d => <Checkbox disabled={d} aria-label="Agree" defaultChecked />],
+  ['radio', (d, name) => <Radio disabled={d} aria-label="Daily" name={name} value="daily" defaultChecked />],
+  ['switch', d => <Switch disabled={d} aria-label="Wi-Fi" defaultChecked />],
+  ['label-input', d => <Label>Name<Input disabled={d} defaultValue="Ada" /></Label>],
+  ['label-section', d => <Label>Price<Input disabled={d} startSection="$" defaultValue="12" /></Label>],
+  ['label-select', d => <Label>Plan<Select disabled={d}><option>Free</option></Select></Label>],
+  ['label-checkbox', d => <Label row><Checkbox disabled={d} defaultChecked />Agree to the terms</Label>],
+  ['label-switch', d => <Label row><Switch disabled={d} />Wi-Fi</Label>],
+  ['segmented', d => (
+    <SegmentedControl disabled={d} aria-label="View" defaultValue="list">
+      <SegmentedControlItem value="list">List</SegmentedControlItem>
+      <SegmentedControlItem value="board">Board</SegmentedControlItem>
+    </SegmentedControl>
+  )],
+  ['radio-group', (d, name) => (
+    <RadioGroup disabled={d} aria-label="Plan" name={name} defaultValue="free">
+      <Label row><Radio value="free" />Free</Label>
+      <Label row><Radio value="team" />Team</Label>
+    </RadioGroup>
+  )],
+  ['field-input', d => <Field disabled={d} label="Email" description="Your work address"><Input defaultValue="ada@example.com" /></Field>],
+  ['field-select', d => <Field disabled={d} label="Plan"><Select><option>Free</option></Select></Field>],
+  ['field-textarea', d => <Field disabled={d} label="Bio"><Textarea defaultValue="Hello" /></Field>],
+  ['field-checkbox', d => <Field disabled={d} checkbox label="Subscribe" description="One mail a week" />],
+  ['field-switch', d => <Field disabled={d} switch label="Notifications" />],
+];
+
+/** Every control three times: disabled by its prop, by a <fieldset disabled> around it, and by
+ *  both. The spec compares the last two with the first, element by element. */
+export function NativeStateFixtures() {
+  return (
+    <section data-testid="native-state-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {NATIVE_STATE_CASES.map(([id, render]) => (
+        <div key={id} data-ns-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <fieldset data-ns="prop" style={BARE_FIELDSET}>{render(true, `ns-${id}-prop`)}</fieldset>
+          <fieldset data-ns="native" disabled style={BARE_FIELDSET}>{render(false, `ns-${id}-native`)}</fieldset>
+          <fieldset data-ns="both" disabled style={BARE_FIELDSET}>{render(true, `ns-${id}-both`)}</fieldset>
+          <fieldset data-ns="enabled" style={BARE_FIELDSET}>{render(false, `ns-${id}-enabled`)}</fieldset>
+        </div>
+      ))}
+      {/* a disabled placeholder option is not a disabled control: the Label and Field stay on */}
+      <div data-ns-placeholder style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+        <Label data-testid="ns-placeholder-label">Plan
+          <Select defaultValue=""><option value="" disabled>Choose a plan</option><option>Free</option></Select>
+        </Label>
+        <Field label="Plan" data-testid="ns-placeholder-field">
+          <Select defaultValue=""><option value="" disabled>Choose a plan</option><option>Free</option></Select>
+        </Field>
+      </div>
+    </section>
+  );
+}
+
+/** One invalid field sized from outside, next to a Button, and its valid twin. */
+const INVALID_WIDTH_CASES: ReadonlyArray<readonly [string, (invalid: boolean) => React.ReactNode]> = [
+  ['style-width', invalid => <Input invalid={invalid} aria-label="Code" style={{ width: 200 }} defaultValue="AB-12" />],
+  ['style-max-width', invalid => <Input invalid={invalid} aria-label="Code" style={{ maxWidth: 180 }} defaultValue="AB-12" />],
+  ['class-width', invalid => <Input invalid={invalid} aria-label="Code" className="ctx-w-200" defaultValue="AB-12" />],
+  ['w-fit', invalid => <Input invalid={invalid} aria-label="Code" wFit defaultValue="AB-12" />],
+  ['flex-1', invalid => <Input invalid={invalid} aria-label="Code" flex1 defaultValue="AB-12" />],
+  ['no-shrink', invalid => <Input invalid={invalid} aria-label="Code" noShrink style={{ width: 160 }} defaultValue="AB-12" />],
+  ['mobile-hide', invalid => <Input invalid={invalid} aria-label="Code" mobileHide style={{ width: 200 }} defaultValue="AB-12" />],
+  ['autosize', invalid => <Input invalid={invalid} aria-label="Code" autosize defaultValue="AB-12" />],
+  ['field-style-width', invalid => (
+    <Field label="Code" error={invalid ? 'Use letters and digits' : undefined}>
+      <Input style={{ width: 200 }} defaultValue="AB-12" />
+    </Field>
+  )],
+  ['field-class-width', invalid => (
+    <Field label="Code" error={invalid ? 'Use letters and digits' : undefined}>
+      <Input className="ctx-w-200" defaultValue="AB-12" />
+    </Field>
+  )],
+];
+
+export function InvalidWidthFixtures() {
+  return (
+    <section data-testid="invalid-width-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <style>{'.ctx-w-200 { width: 200px; }'}</style>
+      {INVALID_WIDTH_CASES.map(([id, render]) => (
+        <div key={id} data-iw-case={id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Row data-iw="valid" itemsStart>{render(false)}<Button>Next</Button></Row>
+          <Row data-iw="invalid" itemsStart>{render(true)}<Button>Next</Button></Row>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** The copy of a panel behind the plain HTML wrappers a form brings, and the nested text of a
+ *  document: every unsized Text, List level and Title must read at the panel's size. */
+function PanelCopy({ id }: { id: string }) {
+  return (
+    <>
+      <Title data-testid={`${id}-ref-title`}>Account</Title>
+      <Text data-testid={`${id}-ref-text`}>Reference copy</Text>
+      <form onSubmit={e => e.preventDefault()}>
+        <Title data-testid={`${id}-form-title`}>Billing</Title>
+        <Text data-testid={`${id}-form-text`}>Copy in a form</Text>
+        <Col><Text data-testid={`${id}-form-col-text`}>Copy in a Col in a form</Text></Col>
+        <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+          <Text data-testid={`${id}-fieldset-text`}>Copy in a fieldset in a form</Text>
+        </fieldset>
+      </form>
+      <List data-testid={`${id}-list-1`}>
+        <ListItem>Level one
+          <List data-testid={`${id}-list-2`}>
+            <ListItem>Level two
+              <List data-testid={`${id}-list-3`}><ListItem>Level three</ListItem></List>
+            </ListItem>
+          </List>
+        </ListItem>
+      </List>
+      <Text>A paragraph with <Text tag="span" data-testid={`${id}-inline-text`}>an inline span</Text> in it.</Text>
+      <Blockquote><Text data-testid={`${id}-quote-text`}>Quoted copy</Text></Blockquote>
+    </>
+  );
+}
+
+export function PanelWrapperFixtures() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section data-testid="panel-wrapper-section" style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 520 }}>
+      <Card data-testid="pw-card"><PanelCopy id="pw-card" /></Card>
+      <Card><Col><PanelCopy id="pw-card-col" /></Col></Card>
+      <Alert>
+        <form onSubmit={e => e.preventDefault()} style={{ flex: '1 1 0%' }}>
+          <Text data-testid="pw-alert-form-text">Alert copy in a form</Text>
+        </form>
+      </Alert>
+      <Alert><Text data-testid="pw-alert-text">Alert copy</Text></Alert>
+      <Button data-testid="pw-modal-open" onClick={() => setOpen(true)}>Open</Button>
+      <Modal open={open} onClose={() => setOpen(false)} noAnimation aria-label="Panel wrappers">
+        <ModalHeader><Title>Settings</Title></ModalHeader>
+        <ModalBody><PanelCopy id="pw-modal" /></ModalBody>
+      </Modal>
+    </section>
+  );
+}
+
+/** Every component that shows text, on a page whose body font is a serif: none of them may take
+ *  the page font, except the prose components that are meant to (none today). */
+export function PageFontFixtures() {
+  return (
+    <section data-testid="page-font-section" style={{ fontFamily: 'serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <span data-testid="page-font-sentinel">Page body text</span>
+      <PageTitle>Page title</PageTitle>
+      <SectionTitle>Section title</SectionTitle>
+      <Title>Title</Title>
+      <Text>Text with a <Link href="#font">link</Link>, <Mark>a mark</Mark> and <Code>code</Code>, <Kbd>Ctrl</Kbd>.</Text>
+      <List><ListItem>List item</ListItem></List>
+      <Blockquote>Quote</Blockquote>
+      <Row flexWrap>
+        <Button>Button</Button>
+        <Badge>Badge</Badge>
+        <Chip>Chip</Chip>
+        <Avatar name="Ada Lovelace" />
+        <NavLink wFit>NavLink</NavLink>
+      </Row>
+      <Breadcrumb><BreadcrumbItem href="#font">Home</BreadcrumbItem><BreadcrumbItem>Page</BreadcrumbItem></Breadcrumb>
+      <Field label="Field label" description="Field help" error="Field error"><Input defaultValue="Input value" /></Field>
+      <Label>Label text<Select><option>Select option</option></Select></Label>
+      <Textarea aria-label="Notes" defaultValue="Textarea value" />
+      <Label row><Checkbox defaultChecked />Checkbox label</Label>
+      <Label row><Switch />Switch label</Label>
+      <SegmentedControl aria-label="View" defaultValue="a">
+        <SegmentedControlItem value="a">Segment A</SegmentedControlItem>
+        <SegmentedControlItem value="b">Segment B</SegmentedControlItem>
+      </SegmentedControl>
+      <Accordion>
+        <AccordionItem title="Accordion title" defaultOpen><Text>Accordion content</Text></AccordionItem>
+      </Accordion>
+      <Alert>Alert message</Alert>
+      <Card><Title>Card title</Title><Text>Card text</Text></Card>
+      <Table><Thead><Tr><Th>Header</Th></Tr></Thead><Tbody><Tr><Td>Cell</Td></Tr></Tbody></Table>
+    </section>
+  );
+}
+
+/** The same components with no scheme of their own, in a light island and in a dark island. The
+ *  spec renders them with the OS asking for light, then for dark: the page decides, not the OS. */
+function SchemeSet() {
+  return (
+    <Col>
+      <Text>Body copy</Text>
+      <Row flexWrap>
+        <Button>Outline</Button>
+        <Button filled>Filled</Button>
+        <Badge success>Badge</Badge>
+        <Chip>Chip</Chip>
+      </Row>
+      <Input aria-label="Field" defaultValue="Value" />
+      <Select aria-label="Plan"><option>Free</option></Select>
+      <Label row><Checkbox defaultChecked />Checked</Label>
+      <Alert danger>Alert</Alert>
+      <Card><Text>Card copy</Text></Card>
+    </Col>
+  );
+}
+
+export function SchemeFixtures() {
+  return (
+    <section data-testid="scheme-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div data-scheme="page"><SchemeSet /></div>
+      <div data-scheme="light" data-theme="light"><Card><SchemeSet /></Card></div>
+      <div data-scheme="dark" data-theme="dark"><Card><SchemeSet /></Card></div>
+    </section>
+  );
+}
+
+/** Popups opened from a trigger at a screen edge, with their placement toward that edge: the room
+ *  beside the trigger is a sliver, so the popup has to open past the trigger's other edge. One case
+ *  at a time is open (a click opens it, the next click outside closes it). */
+const EDGE_CASES: ReadonlyArray<{ id: string; place: Record<string, true>; at: React.CSSProperties; wide?: boolean }> = [
+  { id: 'right-bottom-start', place: { placeBottomStart: true }, at: { right: 8, top: 40 } },
+  { id: 'right-top-start', place: { placeTopStart: true }, at: { right: 8, bottom: 40 } },
+  { id: 'left-bottom-end', place: { placeBottomEnd: true }, at: { left: 8, top: 40 } },
+  { id: 'left-top-end', place: { placeTopEnd: true }, at: { left: 8, bottom: 40 } },
+  { id: 'right-bottom-start-wide', place: { placeBottomStart: true }, at: { right: 8, top: 100 }, wide: true },
+];
+
+const SIDE_CASES = [{ id: 'side-down', top: '35%' }, { id: 'side-up', top: '65%' }] as const;
+
+export function PopupEdgeFixtures() {
+  return (
+    <section data-testid="popup-edge-section">
+      {EDGE_CASES.map(({ id, place, at, wide }) => (
+        <div key={id} data-edge-case={id} style={{ position: 'fixed', ...at, zIndex: 1 }}>
+          <PopupTrigger
+            popupProps={{ ...place, noAnimation: true, 'data-testid': `edge-${id}-popup` } as Record<string, unknown>}
+            popup={
+              <Col>
+                <Title>Saved filters</Title>
+                <Text>{wide
+                  ? 'Open invoices that are due this week, grouped by customer and sorted by the amount still owed.'
+                  : 'Open invoices due this week'}</Text>
+              </Col>
+            }
+          >
+            <Button data-testid={`edge-${id}-trigger`}>Filters</Button>
+          </PopupTrigger>
+        </div>
+      ))}
+      {/* menus beside a trigger on the left edge, taller than the screen: one hangs down from the
+          trigger's top edge (more room below it), the other stands on its bottom edge */}
+      {SIDE_CASES.map(({ id, top }) => (
+        <div key={id} style={{ position: 'fixed', left: 8, top, zIndex: 1 }}>
+          <Menu placeRightStart noAnimation data-testid={`edge-${id}-popup`} trigger={<Button data-testid={`edge-${id}-trigger`}>Saved</Button>}>
+            {Array.from({ length: 30 }, (_, i) => <MenuItem key={i}>Saved filter number {i + 1}</MenuItem>)}
+          </Menu>
+        </div>
+      ))}
+      {/* a menu taller than the room above and below a trigger in the middle of the screen */}
+      <div style={{ position: 'fixed', left: '50%', top: '45%', zIndex: 1 }}>
+        <Menu noAnimation data-testid="edge-mid-menu" trigger={<Button data-testid="edge-mid-trigger">All actions</Button>}>
+          <MenuLabel>Actions</MenuLabel>
+          {Array.from({ length: 15 }, (_, i) => (
+            <MenuItem key={i} data-testid={`edge-mid-item-${i}`}>Action number {i + 1}</MenuItem>
+          ))}
+        </Menu>
+      </div>
+    </section>
+  );
+}

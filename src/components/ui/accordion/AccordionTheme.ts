@@ -4,7 +4,7 @@ import type { SimpleConsumerClassMapper, ShadowAppearanceClassMapper, DisabledCl
 import type { StrongBorderClassMapper } from "../theme/appearance";
 import type { BorderClassMapper, DirectionClassMapper, RadiusClassMapper, RingClassMapper, MultipleClassMapper, CursorClassMapper, FocusVisibleClassMapper, TransitionClassMapper, ShrinkClassMapper } from "../theme/layout";
 import type { GapClassMapper, MarginClassMapper, PxClassMapper, PyClassMapper, FontSizeClassMapper } from "../theme/size";
-import type { FontWeightClassMapper } from "../theme/typography";
+import type { FontFamilyClassMapper, FontWeightClassMapper } from "../theme/typography";
 
 /** Theme interface for the Accordion group */
 export interface AccordionTheme extends BaseComponentTheme {
@@ -58,6 +58,7 @@ export interface AccordionSummaryTheme extends BaseComponentTheme {
   };
   typography: {
     fontWeight: FontWeightClassMapper;
+    fontFamily: FontFamilyClassMapper;
   };
 }
 

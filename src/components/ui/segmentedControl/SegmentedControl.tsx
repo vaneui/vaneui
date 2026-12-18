@@ -4,7 +4,7 @@ import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { FieldControlContext, useFieldGroupProps } from "../field/FieldContext";
-import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
+import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { SegmentedControlContext } from "./SegmentedControlContext";
 import { defaultSegmentedControlTheme } from "./defaultSegmentedControlTheme";
 import { segmentedControlDefaults } from "./segmentedControlDefaults";
@@ -22,10 +22,10 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
     const mainThemeBase = theme?.segmentedControl?.main ?? defaultSegmentedControlTheme;
     // inside a Field (or a Label) the enclosing size becomes the control's size default, and with
     // it the segments'; an explicit size prop still wins
-    const labelSize = useLabelSizeContext();
+    const labelSize = usePassedLabelSize();
     const mainTheme = useMemo(
-      () => withLabelSizeDefault(mainThemeBase, labelSize),
-      [mainThemeBase, labelSize]
+      () => withLabelSizeDefault(mainThemeBase, labelSize.size, labelSize.chosen),
+      [mainThemeBase, labelSize.size, labelSize.chosen]
     );
     const { name, value, defaultValue, onChange, disabled: ownDisabled, readOnly: ownReadOnly, required: ownRequired, invalid: ownInvalid, ...rest } = props;
     const disabled = ownDisabled ?? field?.disabled;
