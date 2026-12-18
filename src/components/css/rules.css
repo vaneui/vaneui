@@ -863,17 +863,21 @@
        size) match the 14px Text there. */
     :is(.vane-card, .vane-modal) { font-size: calc(var(--fs-unit-sm) * var(--fs-base)); line-height: calc(20 / 14); }
 
-    /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport. */
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: anywhere; }
+    /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport.
+       A Link or a Label outside a Text (a URL on its own in a Card, a Field's label) is text too, and so
+       is the text run of a boxed label that wraps (an Alert message, a Tooltip, a MenuItem): without
+       it a long token ran past the box, or was cut off unread in a Tooltip or a Menu. Labels that stay
+       on one line (Button, Badge, Chip) do not wrap, so the rule changes nothing there. */
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label, .vane-text-run) { overflow-wrap: anywhere; }
     /* Flex rows and auto tables shrink by min-content, so there words stay whole and the box is capped instead. */
-    :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list),
-    :where(.vane-table-cell) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: break-word; max-width: 100%; }
+    :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label),
+    :where(.vane-table-cell) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label) { overflow-wrap: break-word; max-width: 100%; }
     /* A word in a row keeps that minimum, but a token longer than 12ch (an email, a URL) may shrink
        to 12ch and wrap inside itself, so it no longer pushes the row past its box while the label
        beside it wraps. Text that must not wrap (truncate, nowrap or pre white-space, a clamp) keeps
        the browser's own minimum. Without calc-size() the token keeps its whole width. */
     @supports (min-width: calc-size(min-content, size)) {
-        :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list):not(.truncate, .text-nowrap, .whitespace-nowrap, .whitespace-pre, [class*="line-clamp-"]) {
+        :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label):not(.truncate, .text-nowrap, .whitespace-nowrap, .whitespace-pre, [class*="line-clamp-"]) {
             min-width: calc-size(min-content, min(size, 12ch));
         }
     }
@@ -2533,6 +2537,13 @@ svg:is([data-skeleton] *) {
 
     /* the themed chevron already occupies the trailing edge */
     .vane-select::picker-icon { display: none; }
+
+    /* The value stops at the content box, before the chevron. The customizable select leaves its
+       button's overflow visible, so a selected option longer than the field ran under the chevron
+       and past the border (a long product name on a phone, or any value with wider text spacing).
+       The clip reaches a quarter of the font size past the content box, inside the padding: room
+       for accents above the line, still clear of the chevron after it. */
+    .vane-select { overflow: clip; overflow-clip-margin: content-box 0.25em; }
 
     /* The list has the corners and inset of a Menu dropdown next to a Button of the field's size
        (a sm field opens a list like the default Menu: 10px corners, 6px inset), and each option

@@ -80,7 +80,7 @@ import { ThemedComponent } from '../../src/components/themedComponent';
 import { defaultInputTheme } from '../../src/components/ui/input';
 import { useThemedFieldControlProps } from '../../src/components/ui/field/FieldContext';
 import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/ui/label/LabelSizeContext';
-import { PhoneFixtures } from './phone-fixtures';
+import { PhoneFixtures, ContentStressFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
 import { TriggerAriaFixtures } from './trigger-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
@@ -4442,6 +4442,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <NumbersAndDividersFixtures />
         <NarrowContentFixtures />
         <PhoneFixtures />
+        <ContentStressFixtures />
         <ContrastFixtures />
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />

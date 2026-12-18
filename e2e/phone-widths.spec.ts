@@ -1,4 +1,4 @@
-import { test, expect } from './base';
+import { test, expect, type Locator, type Page } from './base';
 import { findSpills } from './spills';
 
 // The phone pass. Most specs run at the default 1280px viewport, so a component that only breaks
@@ -57,6 +57,130 @@ test.describe('phone layouts', () => {
       // and the page does not scroll sideways
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollWidth).toBeLessThanOrEqual(width);
+    });
+  }
+});
+
+// ── Content stress (fixtures/phone-fixtures.tsx, ContentStressFixtures) ──────
+//
+// Content as long and as varied as real content gets: URLs, API keys, long compound words and CJK
+// text in every component that shows text, values longer than their field, Vietnamese capitals with
+// stacked marks under truncation, an ordered list that counts past 999, and an open Tooltip and
+// Menu. What a phone reader needs from each: the text breaks inside the box that shows it, nothing
+// that should wrap is cut off unread, and the page does not scroll sideways.
+
+/** Boxes under the selector (and open popups) that cut their content although nothing asks them to:
+ *  their content is wider than they are, and they are not a field, a scroll box meant to scroll
+ *  sideways, or text that ends in an ellipsis or a line clamp on purpose. */
+function findCutContent(selector: string) {
+  const cut: { box: string; scrollWidth: number; clientWidth: number }[] = [];
+  const boxes = [
+    ...Array.from(document.querySelectorAll(`${selector} *`)),
+    ...Array.from(document.querySelectorAll('.vane-popup *')),
+  ];
+  for (const el of boxes) {
+    const s = getComputedStyle(el);
+    if (s.overflowX === 'visible' || s.display === 'none') continue;
+    if (el.matches('input, textarea, select, option, svg *')) continue;
+    if (s.textOverflow === 'ellipsis' || el.matches('[class*="line-clamp-"], .vane-list-item-clamp')) continue;
+    if (el.scrollWidth > el.clientWidth + 1) {
+      const id = el.getAttribute('data-testid');
+      const vane = Array.from(el.classList).find(c => c.startsWith('vane-'));
+      cut.push({ box: `${el.tagName.toLowerCase()}${id ? `[data-testid="${id}"]` : ''}${vane ? `.${vane}` : ''}`, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth });
+    }
+  }
+  return cut;
+}
+
+/** How many pixels differ clearly between two screenshots of the same area. */
+async function differingPixels(page: Page, a: Buffer, b: Buffer): Promise<number> {
+  return page.evaluate(async ([srcA, srcB]) => {
+    const read = async (src: string) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    };
+    const [da, db] = await Promise.all([read(srcA), read(srcB)]);
+    let n = 0;
+    for (let i = 0; i < da.length; i += 4) {
+      if (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]) > 96) n++;
+    }
+    return n;
+  }, [`data:image/png;base64,${a.toString('base64')}`, `data:image/png;base64,${b.toString('base64')}`]);
+}
+
+/** Screenshots of an area with and without a temporary style on an element: how many pixels it changes. */
+async function changedBy(page: Page, el: Locator, clip: { x: number; y: number; width: number; height: number }, style: Record<string, string>): Promise<number> {
+  const before = await page.screenshot({ clip });
+  await el.evaluate((node, style) => {
+    for (const [prop, value] of Object.entries(style)) (node as HTMLElement).style.setProperty(prop, value, 'important');
+  }, style);
+  const after = await page.screenshot({ clip });
+  await el.evaluate((node, style) => {
+    for (const prop of Object.keys(style)) (node as HTMLElement).style.removeProperty(prop);
+  }, style);
+  return differingPixels(page, before, after);
+}
+
+test.describe('content stress', () => {
+  test.use({ sections: ['ContentStressFixtures'] });
+
+  const open = async (page: Page, testPage: string, width: number) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(testPage);
+    await page.waitForSelector('[data-testid="content-stress-section"]');
+    await page.evaluate(() => document.fonts.ready);
+  };
+
+  for (const width of PHONES) {
+    test(`long tokens, CJK text and long values stay in their boxes at ${width}px`, async ({ page, testPage }) => {
+      await open(page, testPage, width);
+      const spills = await page.evaluate(findSpills, { selector: '[data-testid="content-stress-section"]', scope: 'all' as const });
+      expect(spills).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the page scrolls sideways').toBeLessThanOrEqual(width);
+    });
+
+    test(`nothing that should wrap is cut off, in the page, an open Tooltip and an open Menu, at ${width}px`, async ({ page, testPage }) => {
+      await open(page, testPage, width);
+      expect(await page.evaluate(findCutContent, '[data-testid="content-stress-section"]')).toEqual([]);
+
+      await page.locator('[data-testid="stress-tooltip-trigger"]').focus();
+      const tooltip = page.locator('[role="tooltip"]');
+      await expect(tooltip).toBeVisible();
+      expect(await page.evaluate(findCutContent, '[role="tooltip"]'), 'the tooltip').toEqual([]);
+      const tip = await tooltip.boundingBox();
+      expect(tip!.x).toBeGreaterThanOrEqual(0);
+      expect(tip!.x + tip!.width).toBeLessThanOrEqual(width);
+      await page.keyboard.press('Escape');
+
+      await page.locator('[data-testid="stress-menu-trigger"]').click();
+      const menu = page.getByRole('menu');
+      await expect(menu).toBeVisible();
+      expect(await page.evaluate(findCutContent, '[role="menu"]'), 'the menu').toEqual([]);
+      const box = await menu.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    });
+
+    test(`a Select's long value stays inside the field, before its chevron, at ${width}px`, async ({ page, testPage }) => {
+      await open(page, testPage, width);
+      for (const select of [
+        page.locator('[data-testid="stress-select"]'),
+        page.locator('select[data-testid="stress-field-select"]'), // a Field passes the test id to its control
+      ]) {
+        await select.scrollIntoViewIfNeeded();
+        const field = (await select.boundingBox())!;
+        const chevron = (await select.locator('~ .vane-select-chevron').boundingBox())!;
+        // from just before the chevron to the edge of the screen: the value draws nothing there
+        const clip = { x: chevron.x - 2, y: field.y, width: width - (chevron.x - 2), height: field.height };
+        expect(await changedBy(page, select, clip, { color: 'transparent' }), 'the value shows under the chevron or past the border').toBe(0);
+      }
     });
   }
 });

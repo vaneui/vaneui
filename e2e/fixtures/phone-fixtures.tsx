@@ -29,9 +29,14 @@ import {
   List,
   ListItem,
   Mark,
+  Menu,
+  MenuItem,
+  MenuLabel,
   NavLink,
+  PageTitle,
   Progress,
   Row,
+  SectionTitle,
   SegmentedControl,
   SegmentedControlItem,
   Select,
@@ -44,6 +49,7 @@ import {
   Th,
   Thead,
   Title,
+  Tooltip,
   Tr,
 } from '../../src';
 
@@ -256,6 +262,144 @@ export function PhoneFixtures() {
         <ListItem icon={<Icon />}>Unlimited projects and members</ListItem>
         <ListItem icon={<Icon />}>Single sign-on with any identity provider that supports the standard protocols</ListItem>
       </List>
+    </section>
+  );
+}
+
+const URL = 'https://api.example.com/v1/accounts/settings/notifications/preferences';
+const TOKEN = 'key_0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN';
+const COMPOUND = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerk';
+const CJK = '设置通知偏好以便在每个共享项目中接收每周活动摘要和提醒';
+const VI = 'Ảnh Ứng dụng Ẩn Ổ đĩa Ở Ẫm Ỗ Ặc';
+const ORDERED_START = { start: 998 };
+
+/**
+ * Content stress (phone-widths.spec.ts, "content stress"): content as long and as varied as real
+ * content gets, in every component that shows text, at 320 and 375px. A URL, an API key and a
+ * long compound word break inside the box that shows them; CJK text wraps by character; a long
+ * selected option stays inside its Select; truncated and clamped text keeps the marks stacked
+ * above Vietnamese capitals; the numbers of a long ordered list stay inside their Card; and the
+ * open Tooltip and Menu wrap their text instead of cutting it. `data-stress-marks` marks the
+ * elements whose stacked marks the spec compares with and without clipping.
+ */
+export function ContentStressFixtures() {
+  return (
+    <section data-testid="content-stress-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* long tokens in every text-bearing component that wraps */}
+      <Card data-testid="stress-tokens">
+        <Title>{URL}</Title>
+        <SectionTitle>{COMPOUND}</SectionTitle>
+        <PageTitle>{TOKEN}</PageTitle>
+        <Text>Could not reach {URL} after three tries.</Text>
+        <Text>{COMPOUND}</Text>
+        <Link href={URL}>{URL}</Link>
+        <Blockquote>{TOKEN}</Blockquote>
+        <List>
+          <ListItem>{URL}</ListItem>
+          <ListItem icon={<Icon />}>{TOKEN}</ListItem>
+        </List>
+        <Breadcrumb>
+          <BreadcrumbItem href="#home">Home</BreadcrumbItem>
+          <BreadcrumbItem>{TOKEN}</BreadcrumbItem>
+        </Breadcrumb>
+        <Field label={`Webhook ${URL}`} description={`Calls ${URL} on every change.`} error={`${URL} answered 404.`}>
+          <Input defaultValue={URL} />
+        </Field>
+        <Label row>
+          <Checkbox />
+          Notify {URL}
+        </Label>
+        <Accordion>
+          <AccordionItem title={`Why does ${URL} fail?`} defaultOpen>
+            <Text>{TOKEN}</Text>
+          </AccordionItem>
+        </Accordion>
+      </Card>
+
+      {/* a status message with nothing around its text: the plain message, with an icon, and in CJK */}
+      <Alert danger data-testid="stress-alert-url">Could not reach {URL}</Alert>
+      <Alert warning data-testid="stress-alert-compound"><Icon />{COMPOUND}</Alert>
+      <Alert info data-testid="stress-alert-cjk">{CJK}</Alert>
+
+      {/* CJK text, which has no spaces to wrap at */}
+      <Card data-testid="stress-cjk">
+        <Title>{CJK}</Title>
+        <Text>{CJK}</Text>
+        <Blockquote>{CJK}</Blockquote>
+        <Label row>
+          <Switch />
+          {CJK}
+        </Label>
+      </Card>
+
+      {/* fields with values longer than the field */}
+      <Card data-testid="stress-fields">
+        <Select aria-label="Country" defaultValue="uk" data-testid="stress-select">
+          <option value="uk">United Kingdom of Great Britain and Northern Ireland</option>
+          <option value="vc">Saint Vincent and the Grenadines</option>
+        </Select>
+        <Field select label="Country of residence" defaultValue="uk" data-testid="stress-field-select">
+          <option value="uk">United Kingdom of Great Britain and Northern Ireland</option>
+          <option value="vc">Saint Vincent and the Grenadines</option>
+        </Field>
+        <Input aria-label="Key" defaultValue={TOKEN} />
+        <Textarea aria-label="Note" defaultValue={`${URL} ${TOKEN}`} />
+      </Card>
+
+      {/* truncated and clamped text: Vietnamese capitals stack a tone mark over a vowel mark */}
+      <Card data-testid="stress-marks">
+        <Text sm truncate data-stress-marks="text-sm">{VI} {VI}</Text>
+        <Text truncate data-stress-marks="text">{VI} {VI}</Text>
+        <Text lg truncate data-stress-marks="text-lg">{VI} {VI}</Text>
+        <Text lineClamp2 data-stress-marks="text-clamp">{VI} {VI} {VI} {VI} {VI}</Text>
+        <Title truncate data-stress-marks="title">{VI} {VI}</Title>
+        <SectionTitle truncate data-stress-marks="section-title">{VI} {VI}</SectionTitle>
+        <PageTitle truncate data-stress-marks="page-title">{VI} {VI}</PageTitle>
+        <Link href="#vi" truncate data-stress-marks="link">{VI} {VI}</Link>
+        <Blockquote lineClamp2 data-stress-marks="blockquote-clamp">{VI} {VI} {VI} {VI} {VI}</Blockquote>
+        <List>
+          <ListItem truncate data-stress-marks="list-item">{VI} {VI}</ListItem>
+          <ListItem lineClamp2 data-stress-marks="list-item-clamp">{VI} {VI} {VI} {VI} {VI}</ListItem>
+        </List>
+        <Col noGap>
+          <NavLink href="#vi" data-stress-marks="nav-link">{VI} {VI}</NavLink>
+        </Col>
+        <SegmentedControl aria-label="Vietnamese" defaultValue="a" wFull data-stress-marks="segment">
+          <SegmentedControlItem value="a">{VI}</SegmentedControlItem>
+          <SegmentedControlItem value="b">Ổ đĩa Ẩn</SegmentedControlItem>
+        </SegmentedControl>
+      </Card>
+
+      {/* an ordered list that counts past 999 */}
+      <Card data-testid="stress-ordered">
+        <List listDecimal {...ORDERED_START} data-testid="stress-ordered-list">
+          <ListItem>Nine hundred ninety-eight</ListItem>
+          <ListItem>Nine hundred ninety-nine</ListItem>
+          <ListItem>One thousand</ListItem>
+          <ListItem>One thousand and one</ListItem>
+        </List>
+        <List listDecimal {...{ start: 99998 }} data-testid="stress-ordered-list-long">
+          <ListItem>Ninety-nine thousand nine hundred ninety-eight</ListItem>
+          <ListItem>One hundred thousand</ListItem>
+          <ListItem>One hundred thousand and one</ListItem>
+        </List>
+        <List listLowerRoman {...{ start: 38 }} data-testid="stress-ordered-roman">
+          <ListItem>Thirty-eight</ListItem>
+          <ListItem>Thirty-nine</ListItem>
+        </List>
+      </Card>
+
+      {/* an open Tooltip and an open Menu with long tokens */}
+      <Row flexWrap>
+        <Tooltip content={`Copies ${URL} to the clipboard`} openDelay={0}>
+          <Button data-testid="stress-tooltip-trigger">Copy</Button>
+        </Tooltip>
+        <Menu portal={false} trigger={<Button data-testid="stress-menu-trigger">Endpoints</Button>}>
+          <MenuLabel>{URL}</MenuLabel>
+          <MenuItem>{TOKEN}</MenuItem>
+          <MenuItem>{CJK}</MenuItem>
+        </Menu>
+      </Row>
     </section>
   );
 }
