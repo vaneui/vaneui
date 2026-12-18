@@ -843,6 +843,9 @@ A navigation menu (the links a phone header folds into a menu button) marks the 
 </Menu>
 ```
 
+A `MenuItem` with `href` is a link to the browser too: Ctrl/Cmd+Enter opens it in a new tab and
+Shift+Enter in a new window.
+
 ### Popup placement
 
 `Popup` positions itself against its anchor via one of 12 `place*` props: `placeTop`, `placeBottom`, `placeLeft`, `placeRight` plus each side's `*Start`/`*End` alignment (`placeTopStart`, `placeTopEnd`, `placeBottomStart`, `placeBottomEnd`, `placeLeftStart`, `placeLeftEnd`, `placeRightStart`, `placeRightEnd`).
@@ -891,6 +894,14 @@ reach it: put it inside an `IconButton` or `Button` instead.
 
 A `Tooltip` around a `Menu` or a `PopupTrigger` goes onto the button that opens it, so the button
 is described by the tooltip and the menu or popup opens as before.
+
+An open popup's content comes right after its trigger in the Tab order, though it is rendered at the
+end of `<body>`: Tab from the trigger goes into a hover card, a focus popup or a Tooltip with a link,
+and Tab from the last control of a popup goes on to the control after the trigger (Shift+Tab walks
+back the same way; a Menu closes on Tab, as menus do). Focus goes back to the trigger when a popup
+closes only if it was in the popup, so pointing at a trigger and away never moves focus. A popup
+shown by keyboard focus stays open while the pointer passes over its trigger. The popup's scroll box
+is a tab stop only while its content overflows and holds no control of its own.
 
 ```tsx
 <Tooltip content="More actions">

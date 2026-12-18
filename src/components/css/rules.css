@@ -969,9 +969,26 @@
     .vane-popup[data-size="xl"] { --br-unit: 3.5; --max-height: 28rem; --popup-min-w: 10rem; --popup-arrow-size: 10px; }
 
     /* Inner scroll viewport: clamps height & scrolls so the outer box (which hosts the arrow) stays overflow:visible.
-       tabindex=0 (set in Popup.tsx) keeps the scroll region keyboard-operable (WCAG 2.1.1). */
+       While it overflows with no control in it, it is a tab stop (tabindex=0, set in Popup.tsx), so the
+       keyboard can scroll it (WCAG 2.1.1). */
     /* gap inherits the outer box's resolved gap, so noGap (Menu) and the responsive gap classes reach the children. */
-    .vane-popup-scroll { display: flex; flex-direction: column; gap: inherit; max-height: var(--max-height); overflow: auto; min-height: 0; }
+    /* A scroll box cuts off what its content draws past it, and a focus ring reaches up to 4px outside
+       its control (an outline 2px wide, 2px off it; a field's 3px halo). On each axis the popup pads,
+       the box reaches 4px into that padding and its negative margin takes the space back, so the
+       content does not move and a control at the edge keeps its whole ring, also when scrolled to
+       (scroll-padding). An axis without padding has no room for it and keeps no inset. */
+    .vane-popup-scroll {
+        --vane-scroll-inset-x: 0px;
+        --vane-scroll-inset-y: 0px;
+        display: flex; flex-direction: column; gap: inherit; overflow: auto; min-height: 0;
+        box-sizing: border-box;
+        padding: var(--vane-scroll-inset-y) var(--vane-scroll-inset-x);
+        margin: calc(-1 * var(--vane-scroll-inset-y)) calc(-1 * var(--vane-scroll-inset-x));
+        scroll-padding-block: var(--vane-scroll-inset-y);
+        max-height: calc(var(--max-height) + 2 * var(--vane-scroll-inset-y));
+    }
+    .vane-popup.px-\(--px-desktop\) > .vane-popup-scroll { --vane-scroll-inset-x: 4px; }
+    .vane-popup.py-\(--py-desktop\) > .vane-popup-scroll { --vane-scroll-inset-y: 4px; }
     /* Menu dropdowns grow with their items until the room beside the anchor runs out, then scroll: the popup
        takes a capped @position-try option (end of this file) as tall as that room, and this box shrinks with
        it, as it does under clampHeight on the outer box.
@@ -1231,10 +1248,11 @@
             box-sizing: border-box;
             min-block-size: 1lh;
         }
-        /* same size as before: the margin takes back what the padding adds */
+        /* same size as before: the margin takes back what the padding adds (room for the descenders,
+           and for the ring of a link on the last line, whichever is larger) */
         .vane-popup[data-tooltip] > .vane-popup-scroll {
-            padding-block-end: 0.25em;
-            margin-block-end: -0.25em;
+            padding-block-end: max(var(--vane-scroll-inset-y), 0.25em);
+            margin-block-end: calc(-1 * max(var(--vane-scroll-inset-y), 0.25em));
         }
     }
 
@@ -1470,9 +1488,10 @@
     .vane-segmented-control[aria-readonly="true"] { opacity: 0.7; }
     .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--color-text-secondary); }
     .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--vane-danger-ink); }
-    /* The focus ring hugs the segment, so it stays inside the track */
+    /* The focus ring hugs the segment, so it stays inside the track, on the track's own color: it
+       keeps the segment's focus color on a fill too (FOCUS RING ON A FILL) */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:focus-visible) {
-        outline: 2px solid var(--focus-color);
+        outline: 2px solid var(--app-focus, var(--focus-color));
         outline-offset: 0;
     }
     /* A line between two segments that are not selected */
@@ -1880,7 +1899,7 @@
         --border-color: var(--app-border);
         --ring-color: var(--app-border);
         --divider-color: var(--app-border);
-        --focus-color: var(--app-focus);
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus));
         --accent-color: var(--app-bg);
         --checked-bg-color: var(--app-bg);
         --link-text: var(--color-text-link);
@@ -1893,7 +1912,7 @@
         --border-color: transparent;
         --ring-color: transparent;
         --divider-color: var(--color-divider-filled);
-        --focus-color: var(--app-focus);
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus));
         --accent-color: var(--app-bg-filled);
         --checked-bg-color: var(--app-bg-filled);
         /* the fill's own text color: no single link tint reads on both light and dark fills */
@@ -1907,11 +1926,23 @@
         --border-color: transparent;
         --ring-color: transparent;
         --divider-color: var(--app-border);
-        --focus-color: var(--app-focus);
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus));
         --accent-color: var(--app-bg);
         --checked-bg-color: var(--app-bg);
         --link-text: var(--color-text-link);
     }
+
+    /* FOCUS RING ON A FILL. A ring is drawn outside its control, on the surface around it, and the
+       appearance's focus color is a mid tone that a fill can match (blue-600 is the accent fill). So
+       a filled surface (Card, Section, Alert, Accordion, Row...) gives the controls inside it its
+       own text color, which is made to contrast with the fill, and the surface's own ring keeps the
+       color of the surface around it. A surface that paints its own background on the fill (an
+       outline Card) starts over; a transparent one (a Col, a Table, a ghost Card) passes it on.
+       The fill's own text color is read on the fill, so a filled surface placed directly in another
+       one rings in its own text color. */
+    [data-vane-type="layout"][data-variant="filled"] { --vane-fill-ink: var(--app-text-filled); }
+    [data-vane-type="layout"][data-variant="filled"] > * { --vane-ring-on-fill: var(--vane-fill-ink); }
+    [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) > * { --vane-ring-on-fill: initial; }
 
     /* Field help/error pin secondary/danger, which are tuned for a light page. On any filled
        surface — the Field itself or a Card/Row above it — they take that surface's text color. */
@@ -2226,10 +2257,11 @@
    color with a 3px halo, instead of an outline 2px outside its border (a double frame on every
    click). An invalid field keeps the danger color. Only a field with `focusVisible` (the default)
    carries the vane-field-focus marker, so `noFocusVisible` turns the ring off: no layered class
-   could beat this rule. */
+   could beat this rule. The line sits on the field's own background, so it keeps the field's focus
+   color on a fill too (FOCUS RING ON A FILL). */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);
+    box-shadow: inset 0 0 0 1px var(--app-focus, var(--focus-color)), 0 0 0 3px color-mix(in oklab, var(--app-focus, var(--focus-color)) 50%, transparent);
 }
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:is([data-status="error"], :user-invalid):focus-visible {
     box-shadow: inset 0 0 0 1px var(--vane-danger-ink), 0 0 0 3px color-mix(in oklab, var(--vane-danger-ink) 50%, transparent);

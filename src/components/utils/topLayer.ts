@@ -1,4 +1,4 @@
-import { getActiveOverlayPortals, subscribeOverlayStack } from './overlayStack';
+import { getActiveOverlayPortals, getOverlayOpener, subscribeOverlayStack } from './overlayStack';
 import { OVERLAY_ATTRIBUTE } from './inertBackground';
 
 // Open floating elements (Modal, Overlay, Popup and the Menu and Tooltip built on it) go into the
@@ -44,6 +44,43 @@ function isShown(el: HTMLElement): boolean {
   }
 }
 
+let sourceSupport: boolean | undefined;
+
+/**
+ * Whether `showPopover({ source })` is supported: the browser then puts the popover's content
+ * right after the source in the Tab order. An engine converts the options before it checks the
+ * element, so a getter on them tells, on an element that is never shown.
+ */
+export function supportsPopoverSource(): boolean {
+  if (sourceSupport === undefined) {
+    sourceSupport = false;
+    if (typeof document !== 'undefined') {
+      const probe = document.createElement('div');
+      if (typeof probe.showPopover === 'function') {
+        try {
+          (probe.showPopover as (options: object) => void)({
+            get source() {
+              sourceSupport = true;
+              return undefined;
+            },
+          });
+        } catch {
+          // not a popover: the probe is never shown
+        }
+      }
+    }
+  }
+  return sourceSupport;
+}
+
+// the elements shown with a source the browser orders them by
+const ordered = new WeakSet<HTMLElement>();
+
+/** Whether the browser itself puts the content of `el` after the element it was opened from in the Tab order. */
+export function isTabOrderedByBrowser(el: HTMLElement): boolean {
+  return ordered.has(el) && isShown(el);
+}
+
 function show(el: HTMLElement): boolean {
   try {
     // set here rather than rendered: the attribute hides an element until it is shown, which
@@ -51,7 +88,18 @@ function show(el: HTMLElement): boolean {
     if (el.getAttribute('popover') !== 'manual') el.setAttribute('popover', 'manual');
     el.setAttribute(MARKER, '');
     if (isShown(el)) el.hidePopover();
-    el.showPopover();
+    // A popup names its anchor as the popover's source, so the browser puts the popup's content
+    // right after the anchor in the Tab order (the popup is the last child of <body>): Tab from the
+    // anchor goes into it, and Tab from its last control on to the control after the anchor.
+    // Engines without the option get the same order from focusTrap.ts (handlePopupTabOrder).
+    const source = getOverlayOpener(el);
+    if (source && source.isConnected && supportsPopoverSource()) {
+      (el.showPopover as (options: { source: HTMLElement }) => void)({ source });
+      ordered.add(el);
+    } else {
+      el.showPopover();
+      ordered.delete(el);
+    }
     return true;
   } catch {
     // not connected, or inside a document that cannot show it

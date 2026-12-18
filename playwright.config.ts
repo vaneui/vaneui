@@ -44,7 +44,7 @@ type TestOptions = { harnessPage: string };
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast)\.spec\.ts$/;
 
 // Behavior-critical specs that ALSO run on Firefox and WebKit. These cover
 // component mechanics where engines genuinely differ — most importantly the
@@ -62,9 +62,12 @@ const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|ch
 //   phone-widths      — nothing runs out of its box at 320 and 375px; text
 //                       wrapping and shrinking differ by engine (calc-size(),
 //                       field-sizing and text-box are Chromium-first)
+//   popup-keyboard    — real Tab / Shift+Tab into, through and out of every
+//                       popup kind; sequential focus order around popovers
+//                       and which elements Tab reaches differ by engine
 // CSS-pipeline specs (resolved colors/sizes/contrast/css-noise) stay
 // Chromium-only: they validate the stylesheet build, not engine behavior.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',

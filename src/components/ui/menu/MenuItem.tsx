@@ -66,7 +66,12 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
           (origKeyDown as (e: React.KeyboardEvent<HTMLButtonElement>) => void)(event as React.KeyboardEvent<HTMLButtonElement>);
         }
 
-        if (event.key === 'Enter' || event.key === ' ') {
+        // Enter on a link is left to the browser: its own click carries the modifier keys, so
+        // Ctrl/Cmd+Enter opens the page in a new tab and Shift+Enter in a new window, as on any
+        // link (the click still runs onClick, which closes the menu). A click made here had none.
+        const nativeLink = event.key === 'Enter' && !disabled
+          && event.currentTarget instanceof HTMLAnchorElement && event.currentTarget.hasAttribute('href');
+        if ((event.key === 'Enter' || event.key === ' ') && !nativeLink) {
           event.preventDefault();
           if (!disabled) {
             event.currentTarget.click();

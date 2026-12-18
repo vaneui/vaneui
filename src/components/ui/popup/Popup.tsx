@@ -12,10 +12,10 @@ import { useControllableState } from '../../utils/controllableState';
 import { useMergedRef } from '../../utils/mergedRef';
 import { useHydrated } from '../../utils/useHydrated';
 import { pushEscapeHandler, ignoreEscape } from '../../utils/escapeStack';
-import { getFocusableElements, useFocusTrap } from '../../utils/focusTrap';
+import { getFocusableElements, getTabStops, retainPopupTabOrder, useFocusTrap } from '../../utils/focusTrap';
 import { registerOverlay, isInOverlayFamily, setOverlayOpener, recordOutsidePressDismissal } from '../../utils/overlayStack';
 import { addAnchorName } from '../../utils/anchorName';
-import { SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
+import { INERT_PROPS, SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
 
 type PopupPlacement =
   | 'top'
@@ -255,6 +255,11 @@ function anchorSelfProps(placement: PopupPlacement): Record<string, boolean> {
   return out;
 }
 
+// Composite-widget popups (Menu etc.) own their own focusable items, so the scroll box must NOT be
+// a tab stop (it would break the role's required children), and a tooltip is never focusable
+// itself: it describes its trigger.
+const COMPOSITE_ROLES = ['menu', 'menubar', 'listbox', 'tree', 'treegrid', 'grid', 'tablist', 'radiogroup'];
+
 // Focus the first control of a popup's content; the scroll box is a tab stop only for scrolling.
 // With nothing focusable (or content that is still a placeholder), the popup itself takes focus.
 function focusPopupContent(popup: HTMLElement): void {
@@ -336,6 +341,14 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // registry) so nesting is known even before the parent overlay registers.
     const resolveParentOverlay = (): HTMLElement | null =>
       (anchorRef.current?.closest('.vane-overlay, .vane-popup') as HTMLElement | null) ?? null;
+    // The anchor is what this popup was opened from. Recorded for as long as the popup element
+    // exists (not only while open), so a dialog opened from inside it (a menu item) can send
+    // focus back to the anchor after the popup has closed. Recorded before useStackingContext
+    // shows the popup, which names the anchor as its source for the Tab order (topLayer.ts).
+    useIsomorphicLayoutEffect(() => {
+      const popup = popupRef.current;
+      if (popup) setOverlayOpener(popup, () => anchorRef.current);
+    }, [mounted, keepMounted, portal, hydrated, anchorRef]);
     const zIndex = useStackingContext(effectiveOpen, 'popup', popupRef, resolveParentOverlay);
 
     // stable ref to prevent effect dependency churn
@@ -488,16 +501,14 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       if (!effectiveOpen) return;
       const popup = popupRef.current;
       if (!popup) return;
-      return registerOverlay(popup, resolveParentOverlay());
+      const unregister = registerOverlay(popup, resolveParentOverlay());
+      // its content follows the anchor in the Tab order, also where the browser cannot do it
+      const releaseTabOrder = retainPopupTabOrder();
+      return () => {
+        releaseTabOrder();
+        unregister();
+      };
     }, [effectiveOpen, anchorRef]);
-
-    // The anchor is what this popup was opened from. Recorded for as long as the popup element
-    // exists (not only while open), so a dialog opened from inside it (a menu item) can send
-    // focus back to the anchor after the popup has closed.
-    useIsomorphicLayoutEffect(() => {
-      const popup = popupRef.current;
-      if (popup) setOverlayOpener(popup, () => anchorRef.current);
-    }, [mounted, keepMounted, portal, hydrated, anchorRef]);
 
     useEffect(() => {
       if (!effectiveOpen || !closeOnClickOutside) return;
@@ -529,6 +540,41 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         document.removeEventListener('mousedown', handleClickOutside);
       };
     }, [effectiveOpen, closeOnClickOutside, anchorRef, role]);
+
+    // The scroll box of a plain-content popup is a tab stop only while it is one a keyboard needs:
+    // its content overflows and holds no control of its own to scroll it into view (the rule
+    // browsers apply to scroll boxes). Always one, it was an empty stop between the anchor and the
+    // popup's first control.
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const scrollMayTakeFocus = !(role && (COMPOSITE_ROLES.includes(role) || role === 'tooltip'));
+    useEffect(() => {
+      const box = scrollRef.current;
+      if (!box || !effectiveOpen || !scrollMayTakeFocus) return;
+      const update = () => {
+        const overflows = box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1;
+        // written only when it changes: the observer below sees the box's own attribute too
+        const stop = overflows && getTabStops(box).length === 0;
+        if (stop && box.getAttribute('tabindex') !== '0') box.setAttribute('tabindex', '0');
+        else if (!stop && box.hasAttribute('tabindex')) box.removeAttribute('tabindex');
+      };
+      update();
+      const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+      const observeSizes = () => {
+        resizeObserver?.disconnect();
+        resizeObserver?.observe(box);
+        for (const child of Array.from(box.children)) resizeObserver?.observe(child);
+      };
+      observeSizes();
+      const mutationObserver = typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => { observeSizes(); update(); })
+        : null;
+      mutationObserver?.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'tabindex', 'hidden', 'inert'] });
+      return () => {
+        resizeObserver?.disconnect();
+        mutationObserver?.disconnect();
+        box.removeAttribute('tabindex');
+      };
+    }, [effectiveOpen, scrollMayTakeFocus]);
 
     const [isDetached, setIsDetached] = useState(false);
     useEffect(() => {
@@ -567,14 +613,12 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // `skeleton` makes the content a placeholder, not the popup: an inert popup could not take
     // focus, and the placeholder pulse replaced its open animation
     const busy = skeleton && (props as Record<string, unknown>)['aria-busy'] === undefined ? { 'aria-busy': true } : {};
-    const mergedProps = { ...busy, ...props, style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
-
-    // Composite-widget popups (Menu etc.) own their own focusable items, so the
-    // scroll box must NOT be a tab stop (it would break the role's required
-    // children). Plain-content popups make the scroll box keyboard-scrollable.
-    const compositeRoles = ['menu', 'menubar', 'listbox', 'tree', 'treegrid', 'grid', 'tablist', 'radiogroup'];
-    // a tooltip is never focusable itself: it describes its trigger
-    const scrollTabIndex = role && (compositeRoles.includes(role) || role === 'tooltip') ? undefined : 0;
+    // A popup that is closing (its exit animation) takes no focus or clicks: its content would
+    // otherwise still follow the anchor in the Tab order, and focus that went there would be lost
+    // when it unmounts. Set from the render after the one that closes it, once the closing effects
+    // have sent focus back to the anchor.
+    const closing = state === 'exiting' && !effectiveOpen;
+    const mergedProps = { ...busy, ...props, ...(closing ? INERT_PROPS : undefined), style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
 
     const content = (
       <ThemedComponent
@@ -586,8 +630,8 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         aria-hidden={(isHidden || isDetached) || undefined}
         {...mergedProps}
       >
-        {/* Inner scroll box so clamping never clips the arrow (on the outer, overflow-visible box); tabindex keeps it keyboard-scrollable. */}
-        <div className="vane-popup-scroll" tabIndex={scrollTabIndex} {...(skeleton ? SKELETON_PLACEHOLDER_PROPS : undefined)}>{children}</div>
+        {/* Inner scroll box so clamping never clips the arrow (on the outer, overflow-visible box); a tab stop while it overflows with no control in it (the effect above). */}
+        <div ref={scrollRef} className="vane-popup-scroll" {...(skeleton ? SKELETON_PLACEHOLDER_PROPS : undefined)}>{children}</div>
         {arrow && (
           <div className="vane-popup-arrow" aria-hidden="true" />
         )}

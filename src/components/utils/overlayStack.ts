@@ -182,6 +182,25 @@ function findKnownOverlay(node: Node | null): HTMLElement | null {
   return null;
 }
 
+/** The element the overlay `el` itself was opened from (a popup's anchor), or null. */
+export function getOverlayOpener(el: HTMLElement): HTMLElement | null {
+  return openers.get(el)?.() ?? null;
+}
+
+/**
+ * The open overlays that were opened from an element in the page (popups, menus and tooltips, not
+ * a Modal), each with that element, in the order they opened. Their content follows the element
+ * in the Tab order.
+ */
+export function getOpenAnchoredOverlays(): { el: HTMLElement; anchor: HTMLElement }[] {
+  const out: { el: HTMLElement; anchor: HTMLElement }[] = [];
+  for (const entry of entries) {
+    const anchor = getOverlayOpener(entry.el);
+    if (anchor && anchor.isConnected && entry.el.isConnected) out.push({ el: entry.el, anchor });
+  }
+  return out;
+}
+
 /** The opener of the nearest overlay that is or contains `node`, or null. */
 export function findOverlayOpener(node: Node | null): HTMLElement | null {
   const overlay = findKnownOverlay(node);
