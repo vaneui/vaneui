@@ -66,7 +66,16 @@ describe('top layer', () => {
   });
 
   it('shows an open Popup and Overlay in the top layer', () => {
-    render(
+    // opened one after the other: a portaled Overlay opens in the render after the one that asks
+    // for it (it first reads the region it is rendered in), so two opened in one render would
+    // stack by that, not by their order in the markup
+    const { rerender } = render(
+      <>
+        <Overlay open noAnimation data-testid="overlay" />
+        <PopupIn open={false} testId="popup" />
+      </>
+    );
+    rerender(
       <>
         <Overlay open noAnimation data-testid="overlay" />
         <PopupIn open testId="popup" />

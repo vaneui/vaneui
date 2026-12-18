@@ -268,6 +268,10 @@
        cell, a token counts at its whole width (`break-word`), so the column keeps it on one line, and
        a token longer than a cell the table cannot widen still breaks at the cell's edge. */
     :is(td, th) .vane-code { overflow-wrap: break-word; }
+    /* Code and keys sit apart from the sentence around them and read in the direction of their own
+       first letter: in right-to-left text the punctuation at their edges moved to the other side
+       (`useTheme()` read `()useTheme`, `Ctrl+/` read `/+Ctrl`). */
+    .vane-code, .vane-kbd { unicode-bidi: plaintext; }
 
     /* Default chip: near-body text on gray-100, scoped to secondary+outline (what codeDefaults + md's mdCode emit) so colored code keeps its appearance. */
     .vane-code[data-appearance="secondary"][data-variant="outline"] {
@@ -419,7 +423,8 @@
         --switch-w: calc(var(--size) * 16 / 9);
         --switch-pad: calc(var(--size) / 9);
         --switch-thumb: calc(var(--size) - 2 * var(--switch-pad));
-        --switch-travel: calc(var(--switch-w) - var(--size));
+        /* the other way in right-to-left text (--vane-inline-sign, from the nearest dir attribute) */
+        --switch-travel: calc((var(--switch-w) - var(--size)) * var(--vane-inline-sign, 1));
         /* `rounded` radius for the track; the thumb insets from this one value so the two stay concentric. */
         --switch-br: calc(var(--size) * 0.25 * var(--br-scale));
     }
@@ -464,8 +469,6 @@
         margin-inline-start: var(--switch-pad);
         --br: max(0px, var(--switch-br) - var(--switch-pad));
     }
-    /* :dir() reads the element's own direction, so an LTR region inside an RTL page keeps the LTR travel. */
-    .vane-switch-thumb:dir(rtl) { --switch-travel: calc(var(--size) - var(--switch-w)); }
 
     /* Field: tighter than the layout gap curve, so label/control/help read as one unit (8px at sm). */
     .vane-field { --gap-unit: 2; }
@@ -586,6 +589,10 @@
     .vane-list[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 6; }
     .vane-list[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 7; }
     .vane-list[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 8; }
+    /* An ordered list whose numbers outgrow the indent (998 to 1001, xxxviii) is indented by its widest
+       number: List sets --vane-list-marker to its width in ch, and the period and space after it take
+       about 1.5ch more. Without it the numbers ran out of the list, across a Card's border. */
+    .vane-list[data-size] { --pl: max(calc(var(--py-unit) * var(--spacing)), calc((var(--vane-list-marker, -9) + 1.5) * 1ch)); }
 
     /* Text */
     /* UI line heights on a 4px grid: 12/16, 14/20, 16/24, 18/28, 20/28. */
@@ -635,6 +642,12 @@
        so the marker sits on its first line. */
     .vane-list-item-text { display: inline-block; max-inline-size: 100%; vertical-align: top; }
     .vane-list-item-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; overflow: hidden; }
+    /* Truncated and clamped text clips without scrolling where the browser can keep its marks (see
+       TRUNCATED AND CLAMPED TEXT below), so it shrinks in a flex row as a hidden box did. */
+    @supports (overflow-clip-margin: 1px) {
+        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate,
+        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
+    }
     .vane-list-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-list-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
     .vane-list-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
@@ -860,17 +873,21 @@
        size) match the 14px Text there. */
     :is(.vane-card, .vane-modal) { font-size: calc(var(--fs-unit-sm) * var(--fs-base)); line-height: calc(20 / 14); }
 
-    /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport. */
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: anywhere; }
+    /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport.
+       A Link or a Label outside a Text (a URL on its own in a Card, a Field's label) is text too, and so
+       is the text run of a boxed label that wraps (an Alert message, a Tooltip, a MenuItem): without
+       it a long token ran past the box, or was cut off unread in a Tooltip or a Menu. Labels that stay
+       on one line (Button, Badge, Chip) do not wrap, so the rule changes nothing there. */
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label, .vane-text-run) { overflow-wrap: anywhere; }
     /* Flex rows and auto tables shrink by min-content, so there words stay whole and the box is capped instead. */
-    :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list),
-    :where(.vane-table-cell) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: break-word; max-width: 100%; }
+    :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label),
+    :where(.vane-table-cell) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label) { overflow-wrap: break-word; max-width: 100%; }
     /* A word in a row keeps that minimum, but a token longer than 12ch (an email, a URL) may shrink
        to 12ch and wrap inside itself, so it no longer pushes the row past its box while the label
        beside it wraps. Text that must not wrap (truncate, nowrap or pre white-space, a clamp) keeps
        the browser's own minimum. Without calc-size() the token keeps its whole width. */
     @supports (min-width: calc-size(min-content, size)) {
-        :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list):not(.truncate, .text-nowrap, .whitespace-nowrap, .whitespace-pre, [class*="line-clamp-"]) {
+        :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label):not(.truncate, .text-nowrap, .whitespace-nowrap, .whitespace-pre, [class*="line-clamp-"]) {
             min-width: calc-size(min-content, min(size, 12ch));
         }
     }
@@ -917,9 +934,9 @@
        outrank this layer), and a bottom-* class means a bottom-sticky element, so it gets no top. */
     .sticky:where([data-vane-type]):not([class*="bottom-"]) { top: var(--sticky-top, 0px); }
 
-    /* NavLink indicators flip to the right edge in right-to-left text. :dir() reads the link's own
-       direction, so a dir="ltr" region inside an RTL page keeps them on the left. */
-    .vane-nav-link:dir(rtl) { --indicator-dir: -1; }
+    /* NavLink indicators flip to the right edge in right-to-left text. The sign comes from the
+       nearest dir attribute, so a dir="ltr" region inside an RTL page keeps them on the left. */
+    .vane-nav-link { --indicator-dir: var(--vane-inline-sign, 1); }
 
     /* NAVLINK INDICATOR BARS. On a rounded, pill or squircle NavLink an edge shadow would bend with
        the corner into a crescent, so the mark of an active or selected item is a straight bar inside
@@ -934,9 +951,8 @@
     }
     .vane-indicator-start-bar:is([data-active], [aria-selected="true"]) {
         background-size: 3px 50%;
-        background-position: left 4px top 50%;
+        background-position: var(--vane-start-side, left) 4px top 50%;
     }
-    .vane-indicator-start-bar:is([data-active], [aria-selected="true"]):dir(rtl) { background-position: right 4px top 50%; }
     .vane-indicator-bottom-bar:is([data-active], [aria-selected="true"]) {
         background-size: calc(100% - 2 * var(--px)) 2px;
         background-position: left 50% bottom 2px;
@@ -1356,6 +1372,8 @@
     /* The separator is one line tall and the <li> aligns it to the top of the item, so next to an
        item that wraps it stays centred on the item's first line. */
     .vane-breadcrumb-separator { block-size: 1lh; }
+    /* the default chevron points to the next item: to the left in right-to-left text */
+    .vane-breadcrumb-chevron { scale: var(--vane-inline-sign, 1) 1; }
 
     /* Accordion: a Card split into rows. The summary and the content take the size from their own
        data-size (the item hands the Accordion's down): inset 8/12/16/20/24px vertically and a
@@ -1443,6 +1461,8 @@
     .vane-segmented-control { max-inline-size: 100%; }
     .vane-segmented-control-item { min-inline-size: 0; }
     .vane-segmented-control-item > .vane-text-run { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+    /* only across: marks stacked above a capital (Vietnamese) reach past the trimmed text box */
+    @supports (overflow-clip-margin: 1px) { .vane-segmented-control-item > .vane-text-run { overflow: clip visible; } }
 
     /* The radio covers its segment unseen, so a click, a tap and the arrow keys work as on any
        radio group. A segment that is not selected shows muted text on the track. */
@@ -2562,6 +2582,34 @@ svg:is([data-skeleton] *) {
     corner-bottom-right-shape: inherit;
 }
 
+/* TRUNCATED AND CLAMPED TEXT KEEPS ITS MARKS — unlayered, because `truncate` and `line-clamp-*` are
+   utilities whose `overflow: hidden` beats any layered rule. Hidden overflow clips at the box, and
+   the box is the line height: the marks a script stacks above its capitals (Vietnamese "Ẩ", "Ổ")
+   reach past it and were cut, so "Ẩn" read "Ấn". A truncated line now clips only its inline axis.
+   A clamp has to clip below its last line, so it clips at a margin a quarter of the font size wider,
+   and the clip path takes the sides and the bottom back to the box. Both lose the automatic minimum
+   width of a box that scrolls, so the components layer gives them `min-width: 0` (a utility still
+   wins). Browsers without overflow-clip-margin keep the hidden overflow. */
+@supports (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate {
+        overflow: clip visible;
+    }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    .vane-list-item-clamp {
+        overflow: clip;
+        overflow-clip-margin: 0.25em;
+        clip-path: inset(-0.25em 0 0);
+    }
+}
+
+/* The widest number of an ordered List, in ch (see the List rules in the components layer). It must
+   not inherit, or a list nested in an item would take its parent's indent. */
+@property --vane-list-marker {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: -9;
+}
+
 /* GLIDE — unlayered, so the hover and active tints of the NavLinks in a `glide` Row or Col (a
    utility and a components-layer rule) give way to the pill, which draws them (see GLIDE in the
    components layer). --vane-anchor-name carries a name the stylesheet gives an element into the
@@ -2588,6 +2636,13 @@ svg:is([data-skeleton] *) {
 
     /* the themed chevron already occupies the trailing edge */
     .vane-select::picker-icon { display: none; }
+
+    /* The value stops at the content box, before the chevron. The customizable select leaves its
+       button's overflow visible, so a selected option longer than the field ran under the chevron
+       and past the border (a long product name on a phone, or any value with wider text spacing).
+       The clip reaches a quarter of the font size past the content box, inside the padding: room
+       for accents above the line, still clear of the chevron after it. */
+    .vane-select { overflow: clip; overflow-clip-margin: content-box 0.25em; }
 
     /* The list has the corners and inset of a Menu dropdown next to a Button of the field's size
        (a sm field opens a list like the default Menu: 10px corners, 6px inset), and each option
@@ -2689,12 +2744,14 @@ svg:is([data-skeleton] *) {
    properties carry the --vane- prefix: a registered property takes over every plain custom
    property of the same name on the page. */
 
-/* The physical sides of the inline start and end, for a background position or a gradient, passed
-   down from the nearest dir attribute like --vane-progress-slide above. Left to right without one. */
-[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; }
-[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; }
-[dir="auto"]:dir(ltr) { --vane-start-side: left; --vane-end-side: right; }
-[dir="auto"]:dir(rtl) { --vane-start-side: right; --vane-end-side: left; }
+/* The physical sides of the inline start and end, for a background position or a gradient, and the
+   sign of the inline direction (1, or -1 in right-to-left text) for a translation or a flip, passed
+   down from the nearest dir attribute like --vane-progress-slide above. Left to right without one.
+   Rules read these instead of :dir(rtl), which a build for older browsers lowers to a :lang() list. */
+[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; --vane-inline-sign: 1; }
+[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; --vane-inline-sign: -1; }
+[dir="auto"]:dir(ltr) { --vane-start-side: left; --vane-end-side: right; --vane-inline-sign: 1; }
+[dir="auto"]:dir(rtl) { --vane-start-side: right; --vane-end-side: left; --vane-inline-sign: -1; }
 
 /* scrollHighlight (Mark): the highlight is a gradient in the Mark's own fill (--bg-color, from its
    appearance and variant) drawn from the inline start. Its width grows from none to full while the

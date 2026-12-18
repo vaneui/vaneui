@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import type React from 'react';
 import { render } from '@testing-library/react';
 import type { ListProps } from '../ui/typography/list/ListProps';
 
@@ -568,6 +569,65 @@ describe('List and ListItem Components Tests', () => {
       expect(list).toBeInTheDocument();
       expect(list).toHaveClass(expected);
       expect(list).not.toHaveClass('list-disc');
+    });
+  });
+
+  describe('Indent for wide numbers', () => {
+    const items = (n: number) => Array.from({ length: n }, (_, i) => <ListItem key={i}>item</ListItem>);
+    const markerOf = (props: Record<string, unknown>, count: number, style?: React.CSSProperties) => {
+      const { container } = render(
+        <ThemeProvider theme={defaultTheme}>
+          <List {...props} style={style}>{items(count)}</List>
+        </ThemeProvider>
+      );
+      const list = container.querySelector('ul, ol') as HTMLElement;
+      return list.style.getPropertyValue('--vane-list-marker');
+    };
+
+    it.each([
+      // the widest number decides, wherever it is: the end of a list counting up, the start of one counting down
+      ['998 to 1001', { listDecimal: true, start: 998 }, 4, '4'],
+      ['99998 to 100001', { listDecimal: true, start: 99998 }, 4, '6'],
+      ['1000 down to 997', { listDecimal: true, start: 1000, reversed: true }, 4, '4'],
+      ['-1000 up', { listDecimal: true, start: -1000 }, 2, '4.5'],
+      ['one hundred items', { listDecimal: true }, 100, '3'],
+      // xxxviii is wider than xxxix and xl after it
+      ['xxxviii to xl', { listLowerRoman: true, start: 38 }, 3, '5.9'],
+      ['mmm', { listLowerRoman: true, start: 3000 }, 1, '4.8'],
+    ])('indents a list numbered %s by its widest number', (_, props, count, expected) => {
+      expect(markerOf(props, count)).toBe(expected);
+    });
+
+    it.each([
+      ['a short ordered list', { listDecimal: true }, 9],
+      ['numbers up to 99', { listDecimal: true, start: 90 }, 10],
+      ['letters a to z', { listLowerAlpha: true }, 26],
+      ['an unordered list with a start', { start: 998 }, 4],
+      ['an empty list', { listDecimal: true, start: 998 }, 0],
+    ])('keeps the default indent for %s', (_, props, count) => {
+      expect(markerOf(props, count)).toBe('');
+    });
+
+    it('keeps the style passed in next to the indent', () => {
+      const { container } = render(
+        <ThemeProvider theme={defaultTheme}>
+          <List listDecimal {...{ start: 998 }} style={{ color: 'red' }}>{items(3)}</List>
+        </ThemeProvider>
+      );
+      const list = container.querySelector('ol') as HTMLElement;
+      expect(list.style.color).toBe('red');
+      expect(list.style.getPropertyValue('--vane-list-marker')).toBe('4');
+      expect(list).toHaveAttribute('start', '998');
+    });
+
+    it('counts numbers set by the ThemeProvider', () => {
+      const { container } = render(
+        <ThemeProvider theme={defaultTheme} themeDefaults={{ list: { listDecimal: true } }}>
+          <List {...{ start: 998 }}>{items(3)}</List>
+        </ThemeProvider>
+      );
+      const list = container.querySelector('ul, ol') as HTMLElement;
+      expect(list.style.getPropertyValue('--vane-list-marker')).toBe('4');
     });
   });
 

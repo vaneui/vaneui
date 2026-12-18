@@ -6,6 +6,7 @@ import { useMenuContext } from './MenuContext';
 import { createScopedKeydownHandler } from '../../utils/scopedKeydownHandler';
 import { wrapTextRuns } from '../../utils/textRuns';
 import { defaultMenuItemTheme } from './defaultMenuItemTheme';
+import { isRtl } from '../../utils/direction';
 
 // Roving tabindex: the item focused last is its menu's one tab stop and every other item stays at -1.
 // Focus still moves with the arrow keys; the tab stop is there so that a menu long enough to scroll
@@ -78,9 +79,11 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
           }
         }
 
-        // ArrowLeft inside a submenu closes just that submenu and returns
-        // focus to its trigger (APG submenu pattern); a no-op in a root menu.
-        if (event.key === 'ArrowLeft' && ctx?.isSubmenu && ctx.closeSubmenu) {
+        // The arrow toward the inline start (ArrowLeft, or ArrowRight in a right-to-left page)
+        // inside a submenu closes just that submenu and returns focus to its trigger (APG
+        // submenu pattern); a no-op in a root menu.
+        if (ctx?.isSubmenu && ctx.closeSubmenu
+          && event.key === (isRtl(event.currentTarget as Element) ? 'ArrowRight' : 'ArrowLeft')) {
           event.preventDefault();
           ctx.closeSubmenu();
         }

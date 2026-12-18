@@ -16,6 +16,8 @@ import { useTriggerLabelId } from '../../utils/triggerLabel';
 import { registerTriggerSlot } from '../../utils/triggerSlot';
 import { takesExpandedState, useTriggerKind, useWarnNonButtonTrigger } from '../../utils/triggerAria';
 import { isInOverlayFamily } from '../../utils/overlayStack';
+import { isRtl } from '../../utils/direction';
+import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 
 export function Menu({
   children,
@@ -168,14 +170,15 @@ export function Menu({
       }
 
       if (isSubmenu) {
-        // submenu trigger: ArrowRight opens (the open effect focuses the first
-        // item), ArrowLeft closes just this submenu. ArrowUp/Down and
-        // Enter/Space are left to the trigger MenuItem's own handler (parent
-        // navigation + click-to-open).
-        if (e.key === 'ArrowRight') {
+        // submenu trigger: the arrow toward the inline end opens (the open effect focuses the
+        // first item; ArrowRight, or ArrowLeft in a right-to-left page), the other arrow closes
+        // just this submenu. ArrowUp/Down and Enter/Space are left to the trigger MenuItem's own
+        // handler (parent navigation + click-to-open).
+        const rtl = isRtl(e.currentTarget as Element);
+        if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) {
           e.preventDefault();
           openMenu();
-        } else if (e.key === 'ArrowLeft' && effectiveOpen) {
+        } else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft') && effectiveOpen) {
           e.preventDefault();
           closeSelf();
         }
@@ -253,11 +256,18 @@ export function Menu({
     closeOpenSubmenu,
   }), [closeMenu, closeOnItemClick, loop, isSubmenu, closeSelf, setOpenSubmenu, closeOpenSubmenu]);
 
-  // a submenu defaults to opening on the inline-end side (flips if no room)
+  // a submenu defaults to opening on the inline-end side (flips if no room): the right, or the
+  // left in a right-to-left page. The direction is read from the trigger when the submenu opens.
   const hasExplicitPlacement = ComponentKeys.placement.some(
     (k) => (popupProps as Record<string, unknown>)[k]
   );
-  const submenuPlacementProps = isSubmenu && !hasExplicitPlacement ? { placeRightStart: true } : {};
+  const [submenuRtl, setSubmenuRtl] = useState(false);
+  useIsomorphicLayoutEffect(() => {
+    if (isSubmenu && effectiveOpen) setSubmenuRtl(isRtl(anchorRef.current));
+  }, [isSubmenu, effectiveOpen]);
+  const submenuPlacementProps = isSubmenu && !hasExplicitPlacement
+    ? (submenuRtl ? { placeLeftStart: true } : { placeRightStart: true })
+    : {};
 
   // explicit size on Menu propagates to MenuItem / MenuLabel / Divider; no explicit size keeps each sub-component's default
   const explicitSize = ComponentKeys.size.find(

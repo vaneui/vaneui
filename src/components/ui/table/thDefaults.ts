@@ -8,5 +8,5 @@ export const thDefaults: Partial<ThProps> = {
   borderB: true,
   padding: true,
   fontMedium: true,
-  textLeft: true,
+  textStart: true,
 };

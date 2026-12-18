@@ -80,12 +80,13 @@ import { ThemedComponent } from '../../src/components/themedComponent';
 import { defaultInputTheme } from '../../src/components/ui/input';
 import { useThemedFieldControlProps } from '../../src/components/ui/field/FieldContext';
 import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/ui/label/LabelSizeContext';
-import { PhoneFixtures } from './phone-fixtures';
+import { PhoneFixtures, ContentStressFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
 import { TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures } from './focus-ring-fixtures';
+import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -4444,6 +4445,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <NumbersAndDividersFixtures />
         <NarrowContentFixtures />
         <PhoneFixtures />
+        <ContentStressFixtures />
         <ContrastFixtures />
         <ForcedColorFixtures />
         <PrintFixtures />
@@ -4455,6 +4457,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <PopupKeyboardFixtures />
         <FocusRingClipFixtures />
         <FocusRingFixtures />
+        <RtlSweepFixtures />
+        <PortalContextFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

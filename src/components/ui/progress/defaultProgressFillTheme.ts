@@ -7,8 +7,10 @@ import { bgConsumerClasses } from "../classes/appearanceClasses";
 import { PROGRESS_FILL_CATEGORIES } from "./ProgressFillCategories";
 import { progressFillDefaults } from "./progressFillDefaults";
 
-// a full-width bar slid back by the unfilled share (--progress is the 0..1 ratio set on the track), from the end in RTL
-const slideClasses = "-translate-x-[calc(100%_-_var(--progress,0)_*_100%)] rtl:translate-x-[calc(100%_-_var(--progress,0)_*_100%)]";
+// a full-width bar slid back by the unfilled share (--progress is the 0..1 ratio set on the track),
+// toward the inline start: --vane-inline-sign is -1 under the nearest dir="rtl", so a dir="ltr"
+// island of a right-to-left page fills from the left like any LTR page
+const slideClasses = "translate-x-[calc((var(--progress,0)_*_100%_-_100%)_*_var(--vane-inline-sign,1))]";
 
 export const defaultProgressFillTheme = new ComponentTheme<ProgressFillProps, ProgressFillTheme>(
   "div",

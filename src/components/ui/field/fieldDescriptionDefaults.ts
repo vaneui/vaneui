@@ -5,7 +5,7 @@ export const fieldDescriptionDefaults: Partial<TypographyProps> = {
   sm: true,
   secondary: true,
   fontSans: true,
-  textLeft: true,
+  textStart: true,
   outline: true,
   noMargin: true,
 };

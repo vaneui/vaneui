@@ -12,6 +12,7 @@ import { composeEventHandlers } from '../../utils/composeEventHandlers';
 import { useMergedRef } from '../../utils/mergedRef';
 import { useHydrated } from '../../utils/useHydrated';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
+import { usePortalContext, portalContextAttributes } from '../../utils/portalContext';
 
 export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
   function Overlay(
@@ -38,7 +39,11 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
     const mergedRef = useMergedRef(ref, overlayRef);
     // only the portal path lacks server markup, so only it waits for hydration
     const hydrated = useHydrated();
-    const effectiveOpen = open && (!portal || hydrated);
+    // rendered at the end of <body>, the overlay takes the direction, language, data-theme, seeds
+    // and corner scales of the place it is rendered in, read from a marker left there while it
+    // opens: the overlay opens in the render after that, before the browser paints
+    const { context: portalContext, marker: portalMarker, ready: portalReady } = usePortalContext(portal && open && hydrated);
+    const effectiveOpen = open && (!portal || (hydrated && portalReady));
     const { mounted, state } = useTransition(effectiveOpen, transitionDuration, noAnimation, { onEnterComplete, onExitComplete });
     // An Overlay rendered in place that is not fixed (an `absolute` scrim over one card) is placed
     // by its container: in the top layer its containing block would be the viewport, so it stays out
@@ -80,7 +85,8 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
       return registerOverlay(el);
     }, [effectiveOpen, portal]);
 
-    if (!mounted && !keepMounted) return null;
+    // while it opens, only the marker its context is read from
+    if (!mounted && !keepMounted) return portalMarker;
 
     const handleClick = (event: React.MouseEvent) => {
       // defaultPrevented lets a composed consumer onClick veto the close
@@ -98,6 +104,7 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
         data-state={isHidden ? undefined : state}
         aria-hidden={isHidden || undefined}
         {...{
+          ...(portal ? portalContextAttributes(portalContext) : undefined),
           ...props,
           pointerEventsNone,
           className: [isHidden ? 'hidden' : undefined, consumerClassName].filter(Boolean).join(' ') || undefined,
@@ -105,6 +112,7 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
           style: {
             '--z-index': zIndex,
             ...(transitionDuration !== 200 ? { '--transition-duration': `${transitionDuration}ms` } : undefined),
+            ...(portal ? portalContext?.style : undefined),
             ...consumerStyle,
           } as React.CSSProperties,
         }}
@@ -122,7 +130,7 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
       if (!hydrated) {
         return null;
       }
-      return createPortal(content, document.body);
+      return <>{portalMarker}{createPortal(content, document.body)}</>;
     }
 
     return content;
