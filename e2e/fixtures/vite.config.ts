@@ -18,6 +18,7 @@ export default defineConfig({
       input: {
         test: path.resolve(__dirname, 'test.html'),
         'test-tailwind': path.resolve(__dirname, 'test-tailwind.html'),
+        'test-next': path.resolve(__dirname, 'test-next.html'),
       },
     },
     // Skip minification — the harness only runs in tests; saves build time.

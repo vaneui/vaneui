@@ -156,9 +156,9 @@ test.describe('Text alignment under RTL', () => {
 
 // ── Direction-driven variables: NavLink indicator, Switch thumb travel ───────
 //
-// Both flip through a custom property set for right-to-left elements. It is keyed to the
-// element's own direction (:dir(rtl)), not to any [dir="rtl"] ancestor, so a dir="ltr" region
-// inside an RTL page keeps the LTR indicator edge and thumb travel.
+// Both flip through a custom property (--vane-inline-sign) set by the nearest dir attribute, so a
+// dir="ltr" region inside an RTL page keeps the LTR indicator edge and thumb travel. Not :dir(rtl):
+// a build for older browsers lowers it to a :lang() list (the `next` project checks that build).
 
 test.describe('NavLink indicator and Switch thumb follow the element\'s own direction', () => {
   /** The inset rail of an active indicatorStart NavLink: +2px on the left edge, -2px on the right */
@@ -237,6 +237,88 @@ async function textSide(locator: Locator, container?: string): Promise<{ fromLef
   }, container);
 }
 
+/** What an element draws, row by row: for each row of its screenshot, the horizontal extent (as
+ *  fractions of its width) of the pixels that differ from its most common color (the background),
+ *  or null for a row with none. */
+async function inkRows(page: Page, locator: Locator): Promise<({ left: number; right: number } | null)[]> {
+  const png = await locator.screenshot();
+  return page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const counts = new Map<number, number>();
+    for (let i = 0; i < data.length; i += 4) {
+      const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    let bg = 0;
+    let most = 0;
+    for (const [key, n] of counts) if (n > most) { most = n; bg = key; }
+    const [br, bgG, bb] = [bg >> 16, (bg >> 8) & 255, bg & 255];
+    const rows: ({ left: number; right: number } | null)[] = [];
+    for (let y = 0; y < height; y++) {
+      let left = Infinity;
+      let right = -Infinity;
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        if (Math.abs(data[i] - br) + Math.abs(data[i + 1] - bgG) + Math.abs(data[i + 2] - bb) > 96) {
+          left = Math.min(left, x);
+          right = Math.max(right, x + 1);
+        }
+      }
+      rows.push(left === Infinity ? null : { left: left / width, right: right / width });
+    }
+    return rows;
+  }, `data:image/png;base64,${png.toString('base64')}`);
+}
+
+/** The horizontal extent of everything an element draws, as fractions of its width. */
+async function inkSpan(page: Page, locator: Locator): Promise<{ left: number; right: number }> {
+  const rows = (await inkRows(page, locator)).filter(r => r !== null);
+  expect(rows.length, 'the element draws nothing').toBeGreaterThan(0);
+  return { left: Math.min(...rows.map(r => r!.left)), right: Math.max(...rows.map(r => r!.right)) };
+}
+
+/** Which way a chevron points: +1 right, -1 left. Its tip is the middle of its inked rows, and its
+ *  open end the top and bottom ones. */
+async function chevronPoints(page: Page, svg: Locator): Promise<number> {
+  const rows = (await inkRows(page, svg)).map((r, y) => r && { y, x: (r.left + r.right) / 2 }).filter(r => r !== null);
+  expect(rows.length, 'the chevron draws nothing').toBeGreaterThan(2);
+  const top = rows[0]!.y;
+  const bottom = rows[rows.length - 1]!.y;
+  const middle = (top + bottom) / 2;
+  const mean = (list: typeof rows) => list.reduce((sum, r) => sum + r!.x, 0) / list.length;
+  const tip = mean(rows.filter(r => Math.abs(r!.y - middle) <= 1));
+  const ends = mean(rows.filter(r => r!.y <= top + 1 || r!.y >= bottom - 1));
+  expect(Math.abs(tip - ends), `tip at ${tip}, open end at ${ends}`).toBeGreaterThan(0.05);
+  return Math.sign(tip - ends);
+}
+
+/** Where the checked thumb sits in its track: -1 at the left end, +1 at the right end. */
+async function switchThumbSide(page: Page, testid: string): Promise<number> {
+  const track = await page.locator(`[data-testid="${testid}"]`).boundingBox();
+  const thumb = await page.locator(`[data-testid="${testid}"] + .vane-switch-thumb`).boundingBox();
+  expect(track && thumb).toBeTruthy();
+  expect(thumb!.x, 'the thumb leaves its track').toBeGreaterThanOrEqual(track!.x - 0.5);
+  expect(thumb!.x + thumb!.width, 'the thumb leaves its track').toBeLessThanOrEqual(track!.x + track!.width + 0.5);
+  return Math.sign((thumb!.x + thumb!.width / 2) - (track!.x + track!.width / 2));
+}
+
+/** The part of a Progress fill that shows inside its track, in px from the track's left edge. */
+async function visibleFill(locator: Locator): Promise<{ from: number; to: number; width: number }> {
+  return locator.evaluate((track) => {
+    const fill = track.querySelector('.vane-progress-fill')!.getBoundingClientRect();
+    const box = track.getBoundingClientRect();
+    return { from: Math.max(fill.left, box.left) - box.left, to: Math.min(fill.right, box.right) - box.left, width: box.width };
+  });
+}
+
 test.describe('RTL sweep', () => {
   // the sweep's own section only: the always-open dialog of dark-portal-section covers the page
   test.use({ sections: ['RtlSweepFixtures'] });
@@ -272,6 +354,69 @@ test.describe('RTL sweep', () => {
         }
         const input = page.locator(`[data-testid="align-${dir}-field"] input`);
         expect(dir === 'rtl' ? ['start', 'right'] : ['start', 'left']).toContain(await getStyle(input, 'text-align'));
+      });
+    }
+  });
+
+  test.describe('chevrons and end-side controls follow the reading direction', () => {
+    for (const dir of ['rtl', 'ltr'] as const) {
+      test(`${dir}: the Breadcrumb trail runs ${dir === 'rtl' ? 'right to left' : 'left to right'} and its chevron points to the current page`, async ({ page }) => {
+        const first = await page.locator(`[data-testid="align-${dir}-crumb-first"]`).boundingBox();
+        const current = await page.locator(`[data-testid="align-${dir}-crumb-current"]`).boundingBox();
+        const towardCurrent = Math.sign(current!.x - first!.x);
+        expect(towardCurrent).toBe(dir === 'rtl' ? -1 : 1);
+        const chevron = page.locator(`[data-testid="align-${dir}-breadcrumb"] .vane-breadcrumb-separator svg`).first();
+        expect(await chevronPoints(page, chevron)).toBe(towardCurrent);
+      });
+
+      test(`${dir}: the Select chevron and the Accordion chevron sit at the inline end`, async ({ page }) => {
+        const endSign = dir === 'rtl' ? -1 : 1;
+        for (const [box, part] of [
+          [`[data-testid="align-${dir}-select"]`, `[data-testid="align-${dir}-select"] ~ *`],
+          [`[data-testid="align-${dir}-accordion-item"] .vane-accordion-summary`, `[data-testid="align-${dir}-accordion-item"] .vane-accordion-chevron`],
+        ]) {
+          const b = await page.locator(box).boundingBox();
+          const p = await page.locator(part).first().boundingBox();
+          expect(Math.sign((p!.x + p!.width / 2) - (b!.x + b!.width / 2)), part).toBe(endSign);
+        }
+      });
+    }
+  });
+
+  test.describe('components follow their own region inside an island of the other direction', () => {
+    const REGIONS = [
+      { region: 'ar-rtl', rtl: true, what: 'an Arabic page' },
+      { region: 'ar-ltr-island', rtl: false, what: 'a dir="ltr" island of an Arabic page' },
+      { region: 'en-rtl', rtl: true, what: 'a dir="rtl" region of an English page' },
+      { region: 'ks-rtl', rtl: true, what: 'a dir="rtl" region in a language a build may not list as RTL' },
+      { region: 'ltr', rtl: false, what: 'an LTR page' },
+    ];
+    for (const { region, rtl, what } of REGIONS) {
+      test(`${what}: Switch thumb, NavLink rail and bar, Progress fill and Breadcrumb chevron`, async ({ page }) => {
+        const id = (name: string) => page.locator(`[data-testid="island-${region}-${name}"]`);
+        const start = rtl ? 1 : -1; // the side of the inline start: +1 right, -1 left
+
+        expect(await switchThumbSide(page, `island-${region}-switch`), 'a checked thumb sits at the inline end').toBe(-start);
+
+        for (const indicator of ['rail', 'bar']) {
+          const link = id(indicator);
+          await link.evaluate((el) => {
+            for (const node of [el, ...Array.from(el.querySelectorAll('*'))]) (node as HTMLElement).style.setProperty('color', 'transparent', 'important');
+          });
+          const ink = await inkSpan(page, link);
+          // the mark is the only ink left: within the first fifth of the link from its start edge
+          if (rtl) expect(ink.left, `${indicator} at ${ink.left}..${ink.right}`).toBeGreaterThan(0.8);
+          else expect(ink.right, `${indicator} at ${ink.left}..${ink.right}`).toBeLessThan(0.2);
+        }
+
+        // value 30: the visible fill is 30% of the track, from the inline start
+        const fill = await visibleFill(id('progress'));
+        expect(Math.abs((fill.to - fill.from) - fill.width * 0.3), `fill ${fill.from}..${fill.to} of ${fill.width}`).toBeLessThan(2);
+        if (rtl) expect(fill.width - fill.to, `fill ${fill.from}..${fill.to} of ${fill.width}`).toBeLessThan(2);
+        else expect(fill.from, `fill ${fill.from}..${fill.to} of ${fill.width}`).toBeLessThan(2);
+
+        const chevron = id('breadcrumb').locator('.vane-breadcrumb-separator svg').first();
+        expect(await chevronPoints(page, chevron), 'the chevron points to the inline end').toBe(-start);
       });
     }
   });

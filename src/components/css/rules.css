@@ -419,7 +419,8 @@
         --switch-w: calc(var(--size) * 16 / 9);
         --switch-pad: calc(var(--size) / 9);
         --switch-thumb: calc(var(--size) - 2 * var(--switch-pad));
-        --switch-travel: calc(var(--switch-w) - var(--size));
+        /* the other way in right-to-left text (--vane-inline-sign, from the nearest dir attribute) */
+        --switch-travel: calc((var(--switch-w) - var(--size)) * var(--vane-inline-sign, 1));
         /* `rounded` radius for the track; the thumb insets from this one value so the two stay concentric. */
         --switch-br: calc(var(--size) * 0.25 * var(--br-scale));
     }
@@ -464,8 +465,6 @@
         margin-inline-start: var(--switch-pad);
         --br: max(0px, var(--switch-br) - var(--switch-pad));
     }
-    /* :dir() reads the element's own direction, so an LTR region inside an RTL page keeps the LTR travel. */
-    .vane-switch-thumb:dir(rtl) { --switch-travel: calc(var(--size) - var(--switch-w)); }
 
     /* Field: tighter than the layout gap curve, so label/control/help read as one unit (8px at sm). */
     .vane-field { --gap-unit: 2; }
@@ -917,9 +916,9 @@
        outrank this layer), and a bottom-* class means a bottom-sticky element, so it gets no top. */
     .sticky:where([data-vane-type]):not([class*="bottom-"]) { top: var(--sticky-top, 0px); }
 
-    /* NavLink indicators flip to the right edge in right-to-left text. :dir() reads the link's own
-       direction, so a dir="ltr" region inside an RTL page keeps them on the left. */
-    .vane-nav-link:dir(rtl) { --indicator-dir: -1; }
+    /* NavLink indicators flip to the right edge in right-to-left text. The sign comes from the
+       nearest dir attribute, so a dir="ltr" region inside an RTL page keeps them on the left. */
+    .vane-nav-link { --indicator-dir: var(--vane-inline-sign, 1); }
 
     /* NAVLINK INDICATOR BARS. On a rounded, pill or squircle NavLink an edge shadow would bend with
        the corner into a crescent, so the mark of an active or selected item is a straight bar inside
@@ -934,9 +933,8 @@
     }
     .vane-indicator-start-bar:is([data-active], [aria-selected="true"]) {
         background-size: 3px 50%;
-        background-position: left 4px top 50%;
+        background-position: var(--vane-start-side, left) 4px top 50%;
     }
-    .vane-indicator-start-bar:is([data-active], [aria-selected="true"]):dir(rtl) { background-position: right 4px top 50%; }
     .vane-indicator-bottom-bar:is([data-active], [aria-selected="true"]) {
         background-size: calc(100% - 2 * var(--px)) 2px;
         background-position: left 50% bottom 2px;
@@ -1324,6 +1322,8 @@
     /* The separator is one line tall and the <li> aligns it to the top of the item, so next to an
        item that wraps it stays centred on the item's first line. */
     .vane-breadcrumb-separator { block-size: 1lh; }
+    /* the default chevron points to the next item: to the left in right-to-left text */
+    .vane-breadcrumb-chevron { scale: var(--vane-inline-sign, 1) 1; }
 
     /* Accordion: a Card split into rows. The summary and the content take the size from their own
        data-size (the item hands the Accordion's down): inset 8/12/16/20/24px vertically and a
@@ -2624,12 +2624,14 @@ svg:is([data-skeleton] *) {
    properties carry the --vane- prefix: a registered property takes over every plain custom
    property of the same name on the page. */
 
-/* The physical sides of the inline start and end, for a background position or a gradient, passed
-   down from the nearest dir attribute like --vane-progress-slide above. Left to right without one. */
-[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; }
-[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; }
-[dir="auto"]:dir(ltr) { --vane-start-side: left; --vane-end-side: right; }
-[dir="auto"]:dir(rtl) { --vane-start-side: right; --vane-end-side: left; }
+/* The physical sides of the inline start and end, for a background position or a gradient, and the
+   sign of the inline direction (1, or -1 in right-to-left text) for a translation or a flip, passed
+   down from the nearest dir attribute like --vane-progress-slide above. Left to right without one.
+   Rules read these instead of :dir(rtl), which a build for older browsers lowers to a :lang() list. */
+[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; --vane-inline-sign: 1; }
+[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; --vane-inline-sign: -1; }
+[dir="auto"]:dir(ltr) { --vane-start-side: left; --vane-end-side: right; --vane-inline-sign: 1; }
+[dir="auto"]:dir(rtl) { --vane-start-side: right; --vane-end-side: left; --vane-inline-sign: -1; }
 
 /* scrollHighlight (Mark): the highlight is a gradient in the Mark's own fill (--bg-color, from its
    appearance and variant) drawn from the inline start. Its width grows from none to full while the

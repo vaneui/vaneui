@@ -44,6 +44,16 @@ type TestOptions = { harnessPage: string };
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
 const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep)\.spec\.ts$/;
 
+// Specs that ALSO run against the stylesheet as a Next.js app ships it: the Tailwind-consumer
+// output passed through lightningcss with Next.js's default browser targets
+// (scripts/nextConsumerCss.ts). That step rewrites selectors and functions Tailwind's own build
+// leaves alone: :dir(rtl) becomes a :lang() list of right-to-left languages, so a rule keyed to
+// :dir() silently breaks in a dir="ltr" island of an Arabic page and in a right-to-left region
+// whose lang is another language. A spec belongs here when what it checks depends on how the
+// rules are written, not only on which utilities exist: direction now; add a spec when a rule it
+// covers uses a selector or function newer than those targets.
+const NEXT_PIPELINE_SPECS = /[\\/](rtl)\.spec\.ts$/;
+
 // Behavior-critical specs that ALSO run on Firefox and WebKit. These cover
 // component mechanics where engines genuinely differ — most importantly the
 // floating-element machinery: Firefox and WebKit do not support CSS Anchor
@@ -90,6 +100,11 @@ export default defineConfig<TestOptions>({
       name: 'tailwind',
       use: { channel: 'chromium', harnessPage: '/test-tailwind.html' },
       testMatch: DUAL_PIPELINE_SPECS,
+    },
+    {
+      name: 'next',
+      use: { channel: 'chromium', harnessPage: '/test-next.html' },
+      testMatch: NEXT_PIPELINE_SPECS,
     },
     {
       name: 'firefox',

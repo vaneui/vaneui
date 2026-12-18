@@ -55,12 +55,13 @@ describe('Progress Component Tests', () => {
       expect(fill).toHaveClass('bg-(--bg-color)', 'w-full', 'h-full', 'rounded-full', 'transition');
     });
 
-    it('should slide the fill in by the unfilled share, from the end in RTL', () => {
+    it('should slide the fill in by the unfilled share, toward the inline start of its own region', () => {
       const { container } = renderProgress(<Progress value={40} aria-label="Upload" />);
-      expect(getFill(container)).toHaveClass(
-        '-translate-x-[calc(100%_-_var(--progress,0)_*_100%)]',
-        'rtl:translate-x-[calc(100%_-_var(--progress,0)_*_100%)]'
-      );
+      const fill = getFill(container);
+      // one translation signed by the nearest dir attribute: an `rtl:` variant matched any
+      // right-to-left ancestor, so a dir="ltr" island of an Arabic page filled from the right
+      expect(fill).toHaveClass('translate-x-[calc((var(--progress,0)_*_100%_-_100%)_*_var(--vane-inline-sign,1))]');
+      expect(fill.className).not.toMatch(/(^|\s)rtl:/);
     });
   });
 
