@@ -1273,6 +1273,20 @@
     .vane-progress[data-size="md"] { --size-unit: 1.5; }
     .vane-progress[data-size="lg"] { --size-unit: 2; }
     .vane-progress[data-size="xl"] { --size-unit: 3; }
+    /* The track is neutral. On a fill (--vane-fill-ink set, see the surface rules near SKELETON) the
+       track is a tint of the fill's text color and the value takes that color: a fill of the
+       Progress's own color, or one as dark or light, hid the value. Elsewhere the value is the
+       filled shade of its appearance in the light scheme and its text color in the dark one, where
+       the filled shade sat at 2.3 to 2.9:1 on the track. The ink is read on the track: the value
+       is a filled box itself, and declares its own. */
+    .vane-progress {
+        --vane-progress-ink: var(--vane-fill-ink);
+        --vane-progress-on-fill: color-mix(in oklab, var(--vane-fill-ink) 20%, transparent);
+        --vane-progress-track: var(--vane-progress-on-fill, var(--color-border-primary));
+    }
+    .vane-progress-fill[data-variant="filled"] {
+        --bg-color: var(--vane-progress-ink, color-mix(in oklab, var(--app-bg-filled), var(--app-text) var(--vane-dark-mix)));
+    }
 
     /* Avatar: a --size square (20, 24, 32, 40, 48px), clipped to its shape. Initials are 37.5% of
        the size and at least 10px, the fallback icon 60%, and the image covers the box. Its letters
@@ -1683,20 +1697,24 @@
     [data-appearance="warning"] { --vane-seed: var(--seed-warning); }
     [data-appearance="info"] { --vane-seed: var(--seed-info); }
 
-    /* Without relative colors the derived variables are never declared, so the tokens stay. */
+    /* Without relative colors the derived variables are never declared, so the tokens stay.
+       Each light and dark pair is mixed by --vane-dark-mix (tokens.css), which follows data-theme
+       like the tokens do. light-dark() followed the used color-scheme instead, so on a page with no
+       data-theme that declares `color-scheme: light dark`, a dark system turned the seeded colors
+       dark on the light page. */
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
             /* Text: at most L 0.5 on the light page (6:1 on white, 5:1 on the tint), at least 0.78 on
                the dark one. Focus ring a step brighter, at least 3:1 on the page in both schemes. */
-            --vane-seed-text: light-dark(oklch(from var(--vane-seed) min(l, 0.5) c h), oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h));
-            --vane-seed-focus: light-dark(oklch(from var(--vane-seed) min(l, 0.6) c h), oklch(from var(--vane-seed) max(l, 0.72) min(c, 0.19) h));
+            --vane-seed-text: color-mix(in oklab, oklch(from var(--vane-seed) min(l, 0.5) c h), oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h) var(--vane-dark-mix));
+            --vane-seed-focus: color-mix(in oklab, oklch(from var(--vane-seed) min(l, 0.6) c h), oklch(from var(--vane-seed) max(l, 0.72) min(c, 0.19) h) var(--vane-dark-mix));
             /* Tint, hover and pressed steps. In the dark scheme they climb from L 0.27, above the raised
                gray-900 surface (0.21) of a Card or a Menu, so a tint still shows on one and each step
                lightens like the dark tokens do. */
-            --vane-seed-bg: light-dark(oklch(from var(--vane-seed) 0.97 calc(c * 0.18) h), oklch(from var(--vane-seed) 0.27 calc(c * 0.45) h));
-            --vane-seed-bg-hover: light-dark(oklch(from var(--vane-seed) 0.93 calc(c * 0.3) h), oklch(from var(--vane-seed) 0.33 calc(c * 0.5) h));
-            --vane-seed-bg-active: light-dark(oklch(from var(--vane-seed) 0.89 calc(c * 0.45) h), oklch(from var(--vane-seed) 0.39 calc(c * 0.55) h));
-            --vane-seed-border: light-dark(oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h));
+            --vane-seed-bg: color-mix(in oklab, oklch(from var(--vane-seed) 0.97 calc(c * 0.18) h), oklch(from var(--vane-seed) 0.27 calc(c * 0.45) h) var(--vane-dark-mix));
+            --vane-seed-bg-hover: color-mix(in oklab, oklch(from var(--vane-seed) 0.93 calc(c * 0.3) h), oklch(from var(--vane-seed) 0.33 calc(c * 0.5) h) var(--vane-dark-mix));
+            --vane-seed-bg-active: color-mix(in oklab, oklch(from var(--vane-seed) 0.89 calc(c * 0.45) h), oklch(from var(--vane-seed) 0.39 calc(c * 0.55) h) var(--vane-dark-mix));
+            --vane-seed-border: color-mix(in oklab, oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h) var(--vane-dark-mix));
             --vane-seed-filled: var(--vane-seed);
             /* Filled hover and pressed: shades of the seed (its linear RGB scaled, so the hue holds).
                Under light text a shade only adds contrast. Under dark text (a seed of luminance 0.179
@@ -1734,10 +1752,10 @@
     .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
-            --vane-seed-danger-ink: light-dark(oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h));
+            --vane-seed-danger-ink: color-mix(in oklab, oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h) var(--vane-dark-mix));
         }
         .vane-nav-link {
-            --vane-seed-accent-mark: light-dark(oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.72) min(c, 0.19) h));
+            --vane-seed-accent-mark: color-mix(in oklab, oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.72) min(c, 0.19) h) var(--vane-dark-mix));
         }
     }
 
@@ -2062,53 +2080,58 @@
 
     /* Checkboxes need a visible unchecked border despite filled's transparent; set border+ring color (ring dormant, noRing default). */
 
+    /* TOGGLES ON A FILL. On a filled Card, Alert or Section (--vane-fill-ink set, see the surface
+       rules near SKELETON) every edge below takes the fill's text color: a box or track of the
+       fill's own color, or of one as dark or light, melted into it (an accent box on an accent
+       Card was 1.0:1, an on Switch a lone knob). Elsewhere each rule keeps its own color. */
+
     /* Unchecked: the neutral --color-border-toggle (not appearance tokens), 3:1 against the page, so
        other components keep their lighter border. */
     .vane-checkbox[data-variant] {
-        --border-color: var(--color-border-toggle);
-        --ring-color: var(--color-border-toggle);
+        --border-color: var(--vane-fill-ink, var(--color-border-toggle));
+        --ring-color: var(--vane-fill-ink, var(--color-border-toggle));
     }
 
     /* Checked/indeterminate + filled: border matches background (hidden into the fill color) */
     .vane-checkbox[data-variant="filled"]:is(:checked, :indeterminate) {
-        --border-color: transparent;
-        --ring-color: transparent;
+        --border-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-fill-ink, transparent);
     }
 
     /* Checked/indeterminate + outline or ghost: the fill stays the page-colored --checked-bg-color,
        so the border draws the box. It takes the appearance's text color, the color of the mark;
        the fill color as border left a mark floating with no box around it. */
     .vane-checkbox:is([data-variant="outline"], [data-variant="ghost"]):is(:checked, :indeterminate) {
-        --border-color: var(--app-text);
-        --ring-color: var(--app-text);
+        --border-color: var(--vane-fill-ink, var(--app-text));
+        --ring-color: var(--vane-fill-ink, var(--app-text));
     }
 
     /* Radio mirrors the checkbox border treatment: neutral unchecked border, appearance color once checked. */
     .vane-radio[data-variant] {
-        --border-color: var(--color-border-toggle);
-        --ring-color: var(--color-border-toggle);
+        --border-color: var(--vane-fill-ink, var(--color-border-toggle));
+        --ring-color: var(--vane-fill-ink, var(--color-border-toggle));
     }
 
     .vane-radio[data-variant="filled"]:checked {
-        --border-color: transparent;
-        --ring-color: transparent;
+        --border-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-fill-ink, transparent);
     }
 
     .vane-radio:is([data-variant="outline"], [data-variant="ghost"]):checked {
-        --border-color: var(--app-text);
-        --ring-color: var(--app-text);
+        --border-color: var(--vane-fill-ink, var(--app-text));
+        --ring-color: var(--vane-fill-ink, var(--app-text));
     }
 
     /* Switch track needs a visible unchecked border despite filled's transparent — same as Checkbox.
        Kept as its own block rather than widening the checkbox selectors, so checkbox behavior is untouched. */
     .vane-switch[data-variant] {
-        --border-color: var(--color-border-toggle);
-        --ring-color: var(--color-border-toggle);
+        --border-color: var(--vane-fill-ink, var(--color-border-toggle));
+        --ring-color: var(--vane-fill-ink, var(--color-border-toggle));
     }
 
     .vane-switch[data-variant="filled"]:checked {
-        --border-color: transparent;
-        --ring-color: transparent;
+        --border-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-fill-ink, transparent);
     }
 
     /* A filled Switch that is off: a gray track with no edge and a white knob with a small shadow
@@ -2119,8 +2142,8 @@
     .vane-switch[data-variant="filled"] { --vane-switch-track: var(--color-bg-toggle); }
     .vane-switch-wrapper[data-variant="filled"] { --vane-switch-knob: var(--color-bg-toggle-knob); }
     .vane-switch[data-variant="filled"]:not(:checked) {
-        --border-color: transparent;
-        --ring-color: transparent;
+        --border-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-fill-ink, transparent);
     }
     .vane-switch-wrapper[data-variant="filled"] > .vane-switch-thumb { box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 
@@ -2128,8 +2151,8 @@
        draws the track, in the appearance's text color like the thumb (as for Checkbox and Radio).
        The fill color as border left the thumb as a lone dot with no track around it. */
     .vane-switch:is([data-variant="outline"], [data-variant="ghost"]):checked {
-        --border-color: var(--app-text);
-        --ring-color: var(--app-text);
+        --border-color: var(--vane-fill-ink, var(--app-text));
+        --ring-color: var(--vane-fill-ink, var(--app-text));
     }
 
     /* A field the user has left invalid (:user-invalid: a required field emptied, a value of the
@@ -2352,12 +2375,15 @@
    secondary text color.
    The same surfaces give the rows of a striped or hoverable Table their colors: on a fill its
    hover and pressed steps (a tint hardly shows on a mid or saturated fill), on any other surface
-   none, so the rows take a tint of their text color. */
+   none, so the rows take a tint of their text color.
+   And they tell a toggle or a Progress whether it sits on a fill: --vane-fill-ink is the fill's
+   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL). */
 [data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-skeleton-surface: var(--bg-color);
     --vane-skeleton-ink: var(--color-text-secondary);
     --vane-table-stripe: initial;
     --vane-table-hover: initial;
+    --vane-fill-ink: initial;
 }
 
 [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
@@ -2365,6 +2391,7 @@
     --vane-skeleton-ink: var(--text-color);
     --vane-table-stripe: var(--bg-hover-color);
     --vane-table-hover: var(--bg-active-color);
+    --vane-fill-ink: var(--text-color);
 }
 
 :is([data-skeleton], [data-skeleton] *) {
@@ -2589,10 +2616,16 @@ svg:is([data-skeleton] *) {
     }
     /* An outline field does not tint on hover (its --bg-hover-color is its own surface, above), but
        its list still marks the option under the pointer or keyboard focus with the appearance's hover
-       tint, like a Menu item: the focused option has no outline, so the tint is the only cue. */
+       tint, like a Menu item. */
     .vane-select[data-variant="outline"] option:not(:disabled):hover,
     .vane-select[data-variant="outline"] option:not(:disabled):focus {
         background-color: var(--app-bg-hover);
+    }
+    /* The option under keyboard focus also takes the focus ring, inside it: the tint alone was
+       1.09:1 on the list, and forced colors leave out tints. */
+    .vane-select option:not(:disabled):focus-visible {
+        outline: 2px solid var(--focus-color);
+        outline-offset: -2px;
     }
 
     .vane-select optgroup { padding: calc(var(--py) * 0.5) var(--px); }
@@ -2867,4 +2900,158 @@ svg:is([data-skeleton] *) {
     height: stretch;
     top: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(top));
     bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(bottom));
+}
+
+/* FORCED COLORS — unlayered, like the state rules above. In forced colors (a Windows contrast
+   theme) the browser paints every color in the user's few system colors and drops box-shadows,
+   gradients and background tints. What the library draws with them disappears: the inset ring
+   that is the only edge of a field, a Button, a Chip or a SegmentedControl, a field's focus halo,
+   the selected surface of a segment, a NavLink tab or current page, a pressed toggle button, the
+   knob of a Switch, the value of a Progress, a Badge dot, a Divider and the skeleton shapes. Here
+   each one is drawn again in system colors, which forced colors keep: an edge in ButtonBorder,
+   focus in Highlight, a selected, current or pressed item in Highlight with HighlightText, as the
+   system draws a selected list item. */
+@media (forced-colors: active) {
+    /* Edges of the controls that have only a ring or a tint (focus draws its own ring) */
+    :is(.vane-input, .vane-select, .vane-textarea, .vane-button, .vane-icon-button, .vane-chip, .vane-segmented-control):not(:focus-visible) {
+        outline: 1px solid ButtonBorder;
+        outline-offset: -1px;
+    }
+    /* A focused field draws a halo (a box-shadow) instead of an outline */
+    :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 0;
+    }
+    /* Floating surfaces drawn with a shadow and no border */
+    :is(.vane-modal, .vane-popup) {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+
+    /* Selected, current and pressed items, in Highlight with HighlightText. They opt out of forced
+       colors (forced-color-adjust: none), because the browser paints a Canvas backplate behind
+       their text otherwise, which hides HighlightText; everything set here is a system color. The
+       text inside them follows; a component with its own surface inside one is forced again and
+       keeps the page colors, and a focus ring takes the text color, as everywhere else. */
+    .vane-nav-link[data-active],
+    :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]),
+    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"],
+    .vane-menu-item[aria-checked="true"],
+    :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"],
+    .vane-segmented-control-item:has(> .vane-segmented-control-input:checked) {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        background-image: none;
+        color: HighlightText;
+        border-color: Highlight;
+        box-shadow: none;
+        outline-color: CanvasText;
+    }
+    :is(.vane-nav-link[data-active], :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]), :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"], .vane-menu-item[aria-checked="true"], :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"], .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)) * {
+        color: inherit;
+    }
+    :is(.vane-nav-link[data-active], :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]), :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"], .vane-menu-item[aria-checked="true"], :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"], .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)) :is(.vane-badge, .vane-chip, .vane-kbd, .vane-code, .vane-avatar, .vane-button, .vane-icon-button) {
+        forced-color-adjust: auto;
+    }
+    /* In a glide Row or Col the pill draws the current link's surface and the link clears its own
+       (GLIDE): there the current link paints Highlight itself again, so it beats that rule */
+    .vane-glide:not([data-skeleton], [data-skeleton] *) > .vane-nav-link:not([data-skeleton], [data-disabled="true"], [aria-disabled="true"]):is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
+        background-color: Highlight;
+    }
+    /* A selected item that is disabled */
+    :is(.vane-nav-link, .vane-menu-item, .vane-button, .vane-icon-button, .vane-chip, .vane-segmented-control-item):is(:disabled, [aria-disabled="true"], [data-disabled="true"]):is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], :has(> .vane-segmented-control-input:checked)) {
+        background-color: GrayText;
+        color: Canvas;
+        border-color: GrayText;
+    }
+    /* The current page of a Breadcrumb that is a link reads as text, like a current page that is not */
+    .vane-breadcrumb-item[href][aria-current]:not([aria-current="false"]) {
+        color: CanvasText;
+    }
+
+    /* Switch: the knob in the text color, the on track in Highlight with the knob in HighlightText */
+    .vane-switch {
+        background: Canvas;
+        border-color: ButtonText;
+    }
+    .vane-switch:checked {
+        background: Highlight;
+        border-color: Highlight;
+    }
+    .vane-switch-thumb {
+        background-color: ButtonText;
+    }
+    .vane-switch:checked ~ .vane-switch-thumb {
+        background-color: HighlightText;
+    }
+    .vane-switch:disabled {
+        border-color: GrayText;
+    }
+    .vane-switch:disabled:checked {
+        background: GrayText;
+    }
+    .vane-switch:disabled ~ .vane-switch-thumb {
+        background-color: GrayText;
+    }
+    .vane-switch:disabled:checked ~ .vane-switch-thumb {
+        background-color: Canvas;
+    }
+
+    /* Progress: an edge around the track and the value in Highlight */
+    .vane-progress {
+        background-color: Canvas;
+        outline: 1px solid CanvasText;
+        outline-offset: 0;
+    }
+    .vane-progress-fill {
+        background-color: Highlight;
+    }
+
+    /* Spinner: forced colors give the open side of the ring a color too, which closes it */
+    .vane-spinner {
+        forced-color-adjust: none;
+        border-color: CanvasText;
+        border-right-color: transparent;
+    }
+
+    /* Marks drawn as a background */
+    .vane-badge-dot::before,
+    .vane-badge-dot:empty,
+    .vane-divider {
+        background-color: CanvasText;
+    }
+
+    /* Skeleton: shapes and bars in GrayText. Forced colors paint the placeholder text in the text
+       color whatever its fill, so the letters take Canvas, the color of the backplate behind them. */
+    :is([data-skeleton], [data-skeleton] *) {
+        --vane-skeleton-fill: GrayText;
+        -webkit-text-fill-color: Canvas;
+        text-decoration-color: GrayText;
+    }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-list-item, .vane-blockquote, .vane-table-cell, .vane-table-caption, .vane-nav-link, .vane-menu-item, .vane-menu-label, .vane-breadcrumb-item):is([data-skeleton], [data-skeleton] *):empty::before {
+        background: GrayText content-box;
+        padding-block: calc((1lh - 0.7em) / 2);
+    }
+}
+
+/* PRINT — unlayered. Paper is white, and a browser prints no background unless an element asks
+   for it (the "background graphics" box is off by default). What the library draws with a
+   background would lose its meaning there: the box of a checked Checkbox or Radio and the track
+   of an on Switch (its knob too), the value of a Progress, the selected segment of a
+   SegmentedControl, a Badge dot and a Divider, and the fill of every filled component, whose white
+   text would print on white paper. Those backgrounds print as they show. A dark page prints in the
+   light scheme (PRINT in tokens.css). */
+@media print {
+    .vane-checkbox,
+    .vane-radio,
+    .vane-switch,
+    .vane-switch-thumb,
+    .vane-progress,
+    .vane-segmented-control,
+    .vane-badge-dot::before,
+    .vane-badge-dot:empty,
+    .vane-divider,
+    [data-variant="filled"] {
+        print-color-adjust: exact;
+    }
 }
