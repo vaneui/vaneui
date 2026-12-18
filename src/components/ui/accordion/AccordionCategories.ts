@@ -36,6 +36,7 @@ export const ACCORDION_SUMMARY_CATEGORIES = [
   'gap',
   'padding',
   'fontWeight',
+  'fontFamily',
   'cursor',
   'transition',
   'focusVisible',

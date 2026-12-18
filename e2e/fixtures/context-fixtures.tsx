@@ -1,8 +1,38 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Accordion,
+  AccordionItem,
+  Alert,
+  Avatar,
+  Badge,
+  Blockquote,
+  Breadcrumb,
+  BreadcrumbItem,
   Button,
+  Card,
   Checkbox,
+  Chip,
+  Code,
+  Col,
   Field,
+  Kbd,
+  Link,
+  List,
+  ListItem,
+  Mark,
+  Modal,
+  ModalBody,
+  ModalHeader,
+  PageTitle,
+  SectionTitle,
+  Table,
+  Tbody,
+  Td,
+  Text,
+  Th,
+  Thead,
+  Title,
+  Tr,
   IconButton,
   Input,
   Label,
@@ -128,6 +158,127 @@ export function InvalidWidthFixtures() {
           <Row data-iw="invalid" itemsStart>{render(true)}<Button>Next</Button></Row>
         </div>
       ))}
+    </section>
+  );
+}
+
+/** The copy of a panel behind the plain HTML wrappers a form brings, and the nested text of a
+ *  document: every unsized Text, List level and Title must read at the panel's size. */
+function PanelCopy({ id }: { id: string }) {
+  return (
+    <>
+      <Title data-testid={`${id}-ref-title`}>Account</Title>
+      <Text data-testid={`${id}-ref-text`}>Reference copy</Text>
+      <form onSubmit={e => e.preventDefault()}>
+        <Title data-testid={`${id}-form-title`}>Billing</Title>
+        <Text data-testid={`${id}-form-text`}>Copy in a form</Text>
+        <Col><Text data-testid={`${id}-form-col-text`}>Copy in a Col in a form</Text></Col>
+        <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+          <Text data-testid={`${id}-fieldset-text`}>Copy in a fieldset in a form</Text>
+        </fieldset>
+      </form>
+      <List data-testid={`${id}-list-1`}>
+        <ListItem>Level one
+          <List data-testid={`${id}-list-2`}>
+            <ListItem>Level two
+              <List data-testid={`${id}-list-3`}><ListItem>Level three</ListItem></List>
+            </ListItem>
+          </List>
+        </ListItem>
+      </List>
+      <Text>A paragraph with <Text tag="span" data-testid={`${id}-inline-text`}>an inline span</Text> in it.</Text>
+      <Blockquote><Text data-testid={`${id}-quote-text`}>Quoted copy</Text></Blockquote>
+    </>
+  );
+}
+
+export function PanelWrapperFixtures() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section data-testid="panel-wrapper-section" style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 520 }}>
+      <Card data-testid="pw-card"><PanelCopy id="pw-card" /></Card>
+      <Card><Col><PanelCopy id="pw-card-col" /></Col></Card>
+      <Alert>
+        <form onSubmit={e => e.preventDefault()} style={{ flex: '1 1 0%' }}>
+          <Text data-testid="pw-alert-form-text">Alert copy in a form</Text>
+        </form>
+      </Alert>
+      <Alert><Text data-testid="pw-alert-text">Alert copy</Text></Alert>
+      <Button data-testid="pw-modal-open" onClick={() => setOpen(true)}>Open</Button>
+      <Modal open={open} onClose={() => setOpen(false)} noAnimation aria-label="Panel wrappers">
+        <ModalHeader><Title>Settings</Title></ModalHeader>
+        <ModalBody><PanelCopy id="pw-modal" /></ModalBody>
+      </Modal>
+    </section>
+  );
+}
+
+/** Every component that shows text, on a page whose body font is a serif: none of them may take
+ *  the page font, except the prose components that are meant to (none today). */
+export function PageFontFixtures() {
+  return (
+    <section data-testid="page-font-section" style={{ fontFamily: 'serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <span data-testid="page-font-sentinel">Page body text</span>
+      <PageTitle>Page title</PageTitle>
+      <SectionTitle>Section title</SectionTitle>
+      <Title>Title</Title>
+      <Text>Text with a <Link href="#font">link</Link>, <Mark>a mark</Mark> and <Code>code</Code>, <Kbd>Ctrl</Kbd>.</Text>
+      <List><ListItem>List item</ListItem></List>
+      <Blockquote>Quote</Blockquote>
+      <Row flexWrap>
+        <Button>Button</Button>
+        <Badge>Badge</Badge>
+        <Chip>Chip</Chip>
+        <Avatar name="Ada Lovelace" />
+        <NavLink wFit>NavLink</NavLink>
+      </Row>
+      <Breadcrumb><BreadcrumbItem href="#font">Home</BreadcrumbItem><BreadcrumbItem>Page</BreadcrumbItem></Breadcrumb>
+      <Field label="Field label" description="Field help" error="Field error"><Input defaultValue="Input value" /></Field>
+      <Label>Label text<Select><option>Select option</option></Select></Label>
+      <Textarea aria-label="Notes" defaultValue="Textarea value" />
+      <Label row><Checkbox defaultChecked />Checkbox label</Label>
+      <Label row><Switch />Switch label</Label>
+      <SegmentedControl aria-label="View" defaultValue="a">
+        <SegmentedControlItem value="a">Segment A</SegmentedControlItem>
+        <SegmentedControlItem value="b">Segment B</SegmentedControlItem>
+      </SegmentedControl>
+      <Accordion>
+        <AccordionItem title="Accordion title" defaultOpen><Text>Accordion content</Text></AccordionItem>
+      </Accordion>
+      <Alert>Alert message</Alert>
+      <Card><Title>Card title</Title><Text>Card text</Text></Card>
+      <Table><Thead><Tr><Th>Header</Th></Tr></Thead><Tbody><Tr><Td>Cell</Td></Tr></Tbody></Table>
+    </section>
+  );
+}
+
+/** The same components with no scheme of their own, in a light island and in a dark island. The
+ *  spec renders them with the OS asking for light, then for dark: the page decides, not the OS. */
+function SchemeSet() {
+  return (
+    <Col>
+      <Text>Body copy</Text>
+      <Row flexWrap>
+        <Button>Outline</Button>
+        <Button filled>Filled</Button>
+        <Badge success>Badge</Badge>
+        <Chip>Chip</Chip>
+      </Row>
+      <Input aria-label="Field" defaultValue="Value" />
+      <Select aria-label="Plan"><option>Free</option></Select>
+      <Label row><Checkbox defaultChecked />Checked</Label>
+      <Alert danger>Alert</Alert>
+      <Card><Text>Card copy</Text></Card>
+    </Col>
+  );
+}
+
+export function SchemeFixtures() {
+  return (
+    <section data-testid="scheme-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div data-scheme="page"><SchemeSet /></div>
+      <div data-scheme="light" data-theme="light"><Card><SchemeSet /></Card></div>
+      <div data-scheme="dark" data-theme="dark"><Card><SchemeSet /></Card></div>
     </section>
   );
 }
