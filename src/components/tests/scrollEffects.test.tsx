@@ -71,8 +71,9 @@ describe('Mark scrollHighlight', () => {
   });
 
   it('should take the start side from the nearest dir attribute', () => {
-    expect(rulesCss).toContain('[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; }');
-    expect(rulesCss).toContain('[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; }');
+    // the rules may set more direction variables next to these two
+    expect(rulesCss).toMatch(/\[dir="rtl"\] \{ --vane-start-side: right; --vane-end-side: left;[^}]*\}/);
+    expect(rulesCss).toMatch(/\[dir="ltr"\] \{ --vane-start-side: left; --vane-end-side: right;[^}]*\}/);
   });
 });
 
