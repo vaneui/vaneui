@@ -82,6 +82,7 @@ import { useThemedFieldControlProps } from '../../src/components/ui/field/FieldC
 import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/ui/label/LabelSizeContext';
 import { PhoneFixtures, ContentStressFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
+import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
 import { TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
@@ -4448,6 +4449,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <PhoneFixtures />
         <ContentStressFixtures />
         <ContrastFixtures />
+        <CatalogueFixtures />
         <ForcedColorFixtures />
         <PrintFixtures />
         <FillToggleFixtures />

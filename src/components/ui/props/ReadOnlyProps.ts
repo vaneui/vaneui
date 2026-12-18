@@ -1,9 +1,9 @@
 /**
  * Read-only state for form components.
- * Mutes the field and sets a default cursor; the value stays selectable and submittable.
+ * A field paints the tint of its appearance and every control takes a default cursor; nothing is dimmed, and the value stays selectable and submittable.
  */
 
 export interface ReadOnlyProps {
-  /** Render the field read-only — mutes it (lighter than disabled) and sets a default cursor; the value stays selectable and submittable */
+  /** Render the field read-only: a field paints the tint of its appearance, the cursor is the default one, and the value stays at full strength, selectable and submittable */
   readOnly?: boolean;
 }

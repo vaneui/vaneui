@@ -363,7 +363,8 @@ test.describe('SegmentedControl in a Field', () => {
   test('keeps its selection in a read-only Field, by pointer and by keyboard', async ({ page }) => {
     const control = page.getByTestId('seg-field-control');
     await expect(control).toHaveAttribute('aria-readonly', 'true');
-    expect(await px(control, 'opacity')).toBeLessThan(1);
+    // read-only is not faded: its labels stay as readable as an editable control's
+    expect(await px(control, 'opacity')).toBe(1);
     expect(await getStyle(segment(page, 'seg-field-grid'), 'cursor')).toBe('default');
     await segment(page, 'seg-field-grid').click();
     await expect(page.getByTestId('seg-field-list')).toBeChecked();

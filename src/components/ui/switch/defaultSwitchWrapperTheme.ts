@@ -26,7 +26,7 @@ export const defaultSwitchWrapperTheme = new ComponentTheme<SwitchProps, SwitchW
     },
     appearance: {
       focusVisible: new SimpleConsumerClassMapper({ base: focusVisibleConsumerClass }, 'focusVisible'),
-      // read-only toggles dim like read-only text fields; listed before disabled so a disabled opacity wins
+      // read-only toggles take the default cursor and keep their colors; listed before disabled so a disabled cursor wins
       readOnly: new ReadOnlyClassMapper(),
       disabled: new DisabledOpacityClassMapper(),
     }

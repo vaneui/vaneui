@@ -778,6 +778,20 @@ describe('Menu Component Tests', () => {
       expect(label).toHaveTextContent('Actions');
     });
 
+    it('dims with `disabled`, like the disabled items it heads, and leaks no disabled attribute', () => {
+      renderMenu(
+        <Menu defaultOpen trigger={<Button>Trigger</Button>}>
+          <MenuLabel disabled>Archived</MenuLabel>
+          <MenuLabel>Active</MenuLabel>
+        </Menu>
+      );
+
+      const [dimmed, plain] = Array.from(document.body.querySelectorAll('.vane-menu-label'));
+      expect(dimmed).toHaveClass('opacity-(--disabled-opacity)');
+      expect(dimmed).not.toHaveAttribute('disabled');
+      expect(plain).not.toHaveClass('opacity-(--disabled-opacity)');
+    });
+
     it('should render as div by default (non-interactive)', () => {
       renderMenu(
         <Menu defaultOpen trigger={<Button>Trigger</Button>}>

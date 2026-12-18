@@ -497,15 +497,14 @@ describe('Input Component Tests', () => {
       expect(input).toHaveAttribute('value', 'read only value');
     });
 
-    it('applies the muted look via theme classes (opacity-70 cursor-default), not a raw CSS literal', () => {
+    it('takes the default cursor and is not dimmed: its value keeps full strength', () => {
       const { container } = render(
         <ThemeProvider theme={defaultTheme}><Input readOnly /></ThemeProvider>
       );
       const input = container.querySelector('input') as HTMLElement;
-      // the read-only visual now comes from ReadOnlyClassMapper, mirroring how
-      // disabled uses DisabledClassMapper — not a hardcoded opacity in rules.css
-      expect(input).toHaveClass('opacity-70');
+      // the cursor comes from ReadOnlyClassMapper; the tint is the [data-readonly] rule in rules.css
       expect(input).toHaveClass('cursor-default');
+      expect(input.className).not.toMatch(/(^|\s)opacity-/);
     });
 
     it('has no read-only visual classes when not read-only', () => {
@@ -513,7 +512,8 @@ describe('Input Component Tests', () => {
         <ThemeProvider theme={defaultTheme}><Input /></ThemeProvider>
       );
       const input = container.querySelector('input') as HTMLElement;
-      expect(input).not.toHaveClass('opacity-70');
+      expect(input).not.toHaveClass('cursor-default');
+      expect(input).not.toHaveAttribute('data-readonly');
     });
   });
 

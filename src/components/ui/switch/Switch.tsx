@@ -64,7 +64,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       filled, outline, ghost,
       pill, sharp, rounded, squircle,
       disabled,
-      // read-only dims the wrapper like a read-only text field
+      // read-only gives the wrapper the default cursor (ReadOnlyClassMapper)
       readOnly,
     };
 

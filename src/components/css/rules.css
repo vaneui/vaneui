@@ -1512,9 +1512,8 @@
     .vane-segmented-control-item:not([data-variant="filled"]):has(> .vane-segmented-control-input:checked) {
         color: color-mix(in oklab, var(--text-color), var(--color-text-primary) 30%);
     }
-    /* In a read-only Field the control is dimmed like a read-only field and a segment does not
-       react to the pointer; with the Field's error the track takes the danger ring of a field. */
-    .vane-segmented-control[aria-readonly="true"] { opacity: 0.7; }
+    /* In a read-only Field a segment does not react to the pointer (the control is not dimmed: its
+       labels keep 4.5:1); with the Field's error the track takes the danger ring of a field. */
     .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--color-text-secondary); }
     .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--vane-danger-ink); }
     /* The focus ring hugs the segment, so it stays inside the track, on the track's own color: it
@@ -1721,11 +1720,17 @@
     .vane-skeleton[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
     .vane-skeleton[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
 
-    /* read-only: only the bits with no class equivalent — opacity/cursor are in ReadOnlyClassMapper */
+    /* read-only: only the bits with no class equivalent — the cursor is in ReadOnlyClassMapper */
     [data-readonly="true"] {
         caret-color: transparent;
         --bg-hover-color: var(--bg-color);
         --bg-active-color: var(--bg-color);
+    }
+    /* A read-only field paints the muted gray of a disabled one (--color-bg-tertiary), with its text
+       and edge at full strength, so it reads as not editable and its value keeps 4.5:1. It was
+       dimmed to 70% opacity, which took colored text to 2.8:1. A filled field keeps its fill. */
+    :is(.vane-input, .vane-textarea, .vane-select)[data-readonly="true"]:is([data-variant="outline"], [data-variant="ghost"]) {
+        --bg-color: var(--color-bg-tertiary);
     }
 
     /* Appearance x variant compose: appearance sets intermediate --app-* (palette), variant maps them to final --*-color. */
@@ -1979,26 +1984,38 @@
         --text-color: inherit;
     }
 
+    /* A filled NavLink or MenuItem fills only the item that is current, selected or open (its
+       submenu). At rest and under the pointer it is an outline item: it paints no surface there, so
+       the fill's text color (white on a light page) did not show. */
+    .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]),
+    .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]) {
+        --text-color: var(--app-text);
+        --bg-hover-color: var(--app-bg-hover);
+        --bg-active-color: var(--app-bg-active);
+        --link-text: var(--color-text-link);
+    }
+
     /* Muted typography and neutral ghost buttons on a fill take the nearest surface's text color,
-       and so do the parts that paint no surface of their own: a Breadcrumb trail, the cells of a
-       neutral Table that is not filled itself, and an outline or ghost NavLink. */
-    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote, .vane-breadcrumb):is([data-appearance="secondary"], [data-appearance="tertiary"]),
+       and so do the parts that paint no surface of their own: a Breadcrumb trail, a Blockquote's
+       cite line, a MenuLabel, the cells of a neutral Table that is not filled itself, and an
+       outline or ghost NavLink or MenuItem (a filled one at rest too). */
+    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb):is([data-appearance="secondary"], [data-appearance="tertiary"]),
     [data-variant="filled"] .vane-table:not([data-variant="filled"]):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]),
     [data-variant="filled"] :is(.vane-button, .vane-icon-button):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="ghost"],
-    [data-variant="filled"] .vane-nav-link:is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]):is([data-variant="outline"], [data-variant="ghost"]) {
+    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]):is([data-variant="outline"], [data-variant="ghost"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])) {
         --text-color: inherit;
     }
     [data-variant="filled"] :is(.vane-button, .vane-icon-button)[data-variant="ghost"] {
         --bg-hover-color: color-mix(in oklab, currentColor 12%, transparent);
         --bg-active-color: color-mix(in oklab, currentColor 20%, transparent);
     }
-    /* A NavLink's hover and active tints come from the fill's own palette (its hover and pressed
-       steps), which keep the fill's text readable; an active one keeps its tint on hover. */
-    [data-variant="filled"] .vane-nav-link:is([data-variant="outline"], [data-variant="ghost"]) {
+    /* A NavLink's or MenuItem's hover and active tints come from the fill's own palette (its hover
+       and pressed steps), which keep the fill's text readable; an active one keeps its tint on hover. */
+    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item):is([data-variant="outline"], [data-variant="ghost"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])) {
         --bg-hover-color: inherit;
         --bg-active-color: inherit;
     }
-    [data-variant="filled"] .vane-nav-link[data-active][data-variant="outline"] {
+    [data-variant="filled"] :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"] {
         --bg-hover-color: var(--bg-active-color);
     }
     /* Text on a selection tint. An active NavLink and a current MenuItem sit on the pressed step of
@@ -2281,8 +2298,12 @@
 
 /* ACCORDION FOCUS RING — unlayered: the focus-visible utilities sit in the utilities layer, which
    beats any layered rule. The Accordion clips its rows to its corners, so the ring is drawn inside
-   the summary (a negative offset) instead of outside, where it would be cut off. */
+   the summary (a negative offset) instead of outside, where it would be cut off. The summary has no
+   appearance of its own, so it takes the ring color here: the Accordion's focus color, or on a
+   filled Accordion (or a fill around it) the fill's text color (FOCUS RING ON A FILL). Without it
+   the ring took the browser's default color, which disappeared on a dark fill. */
 .vane-accordion-summary:focus-visible {
+    outline-color: var(--vane-ring-on-fill, var(--focus-color));
     outline-offset: -2px;
 }
 
@@ -3052,6 +3073,16 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
         outline: 2px solid Highlight;
         outline-offset: 0;
     }
+    /* An invalid control: its danger color and ring are gone. A field draws its edge three times as
+       thick in the text color, a toggle a dashed ring around its box. */
+    :is(.vane-input, .vane-select, .vane-textarea):is([aria-invalid="true"], [data-status="error"], :user-invalid):not(:focus-visible) {
+        outline: 3px solid CanvasText;
+        outline-offset: -3px;
+    }
+    :is(.vane-checkbox, .vane-radio, .vane-switch):is([aria-invalid="true"], :user-invalid):not(:focus-visible) {
+        outline: 2px dashed CanvasText;
+        outline-offset: 2px;
+    }
     /* Floating surfaces drawn with a shadow and no border */
     :is(.vane-modal, .vane-popup) {
         outline: 1px solid CanvasText;
@@ -3144,6 +3175,14 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
         border-right-color: transparent;
     }
 
+    /* Mark: the browser paints the text of a mark in MarkText, the dark text of the system highlight,
+       so a ghost Mark, which paints no highlight, was dark on dark with a dark system palette. Every
+       Mark takes the system highlight behind it. */
+    .vane-mark {
+        background-color: Mark;
+        color: MarkText;
+    }
+
     /* Marks drawn as a background */
     .vane-badge-dot::before,
     .vane-badge-dot:empty,
@@ -3182,6 +3221,17 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
     .vane-badge-dot:empty,
     .vane-divider,
     [data-variant="filled"] {
+        print-color-adjust: exact;
+    }
+    /* The edge of a field, a Button, an IconButton and a Chip is an inset ring (a box-shadow), which
+       a browser drops on paper with the backgrounds: a printed form showed its values with no boxes,
+       and an invalid field looked like a valid one. */
+    .vane-input,
+    .vane-select,
+    .vane-textarea,
+    .vane-button,
+    .vane-icon-button,
+    .vane-chip {
         print-color-adjust: exact;
     }
 }

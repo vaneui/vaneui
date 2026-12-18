@@ -79,10 +79,11 @@ describe('Read-only toggles', () => {
     ['Checkbox', <Checkbox readOnly aria-label="x" />],
     ['Radio', <Radio readOnly aria-label="x" />],
     ['Switch', <Switch readOnly aria-label="x" />],
-  ])('%s dims its wrapper like a read-only text field, without aria-readonly on the wrapper', (_name, ui) => {
+  ])('%s gives its wrapper the default cursor and does not dim it, without aria-readonly on the wrapper', (_name, ui) => {
     const { container } = render(wrap(ui));
     const wrapper = container.firstElementChild as HTMLElement;
-    expect(wrapper).toHaveClass('opacity-70');
+    expect(wrapper).toHaveClass('cursor-default');
+    expect(wrapper.className).not.toMatch(/(^|\s)opacity-/);
     expect(wrapper).not.toHaveAttribute('aria-readonly');
   });
 });

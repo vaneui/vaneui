@@ -96,6 +96,33 @@ link, and the component wrapped in a `Tooltip`. Add the case to `TriggerAriaFixt
 (`e2e/fixtures/trigger-fixtures.tsx`), where `trigger-aria.spec.ts` opens it and runs axe closed and
 open, and to the matrix in `src/components/tests/trigger-aria.test.tsx`.
 
+## The catalogue: every component through every sweep
+
+The fixtures above were written by hand, one component at a time, so a component nobody listed was
+never checked. `e2e/fixtures/catalogue/` is generated from the theme instead: `model.ts` reads every
+theme node in `defaultTheme` and the appearances, variants and states its categories accept, and
+`recipes.tsx` holds one recipe per component (how to draw it with a short or long label, its parts,
+and the states the theme does not list: checked, active, open, loading). `CatalogueFixtures` draws
+every recipe in every appearance, variant and state on the surface `?catalogue=<mode>` asks for, and
+`e2e/catalogue.spec.ts` runs the same checks on all of it:
+
+| Mode | Check |
+|------|-------|
+| `light`, `dark`, `raised` (a dark Card), `fills` (each filled Card) | axe text contrast, 4.5:1 (a disabled component is exempt; a read-only one is not) |
+| `forced` | every state changes the look on screen; in forced colors (light and dark system palettes) every state still shows, every button and field shows its edge, keyboard focus shows; and focus shows in normal colors |
+| `print` | text 4.5:1 on paper; a state that shows on screen still shows on paper |
+| `rtl` | every box, and the text in it, mirrors under `dir="rtl"` |
+| `phone` | long content at 320px: nothing runs out of its box, no sideways scroll |
+
+- A new component, part or state gets a recipe (or an `EXEMPT` entry with the reason):
+  `src/components/tests/catalogue-coverage.test.tsx` fails until every exported component and every
+  theme node is drawn or exempt, and every recipe draws without a console warning.
+- A new appearance, variant or theme state needs nothing: the model picks it up from the theme.
+- A gap that stays open goes in `KNOWN` in `catalogue.spec.ts` with its reason and measured value,
+  never as a lower threshold.
+- The spec is long (about 10 minutes in Chromium with two workers); run one sweep with `-g`, for
+  example `-g "print"`.
+
 ## Eight more places to look
 
 A later review found 87 bugs where none of the four fixtures looks: a user setting, a reading
