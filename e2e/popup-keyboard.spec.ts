@@ -310,3 +310,25 @@ test.describe('pointer and keyboard on hover popups', () => {
     expect(await focused(page)).toBe('BODY');
   });
 });
+
+// A MenuItem with href is a link: Ctrl/Cmd+Enter and Shift+Enter on it open the page in a new tab
+// or window, as on any link, and the page with the menu stays where it is.
+test.describe('a link in a Menu', () => {
+  test('Ctrl+Enter and Shift+Enter open it in a new page', async ({ page, context, testPage }) => {
+    await page.goto(testPage);
+    await page.waitForSelector(T('pk-menu-trigger'));
+    const url = page.url();
+    for (const key of ['ControlOrMeta+Enter', 'Shift+Enter']) {
+      if (!(await page.locator(T('pk-menu-link')).isVisible())) await page.locator(T('pk-menu-trigger')).click();
+      await expect.poll(() => focused(page)).toMatch(/^pk-menu-(in1|link)$/);
+      if ((await focused(page)) !== 'pk-menu-link') await page.keyboard.press('End');
+      expect(await focused(page)).toBe('pk-menu-link');
+      const opened = context.waitForEvent('page', { timeout: 5000 });
+      await page.keyboard.press(key);
+      const other = await opened;
+      await other.waitForURL(/opened-from-menu/, { waitUntil: 'commit' });
+      await other.close();
+      expect(page.url(), key).toBe(url);
+    }
+  });
+});

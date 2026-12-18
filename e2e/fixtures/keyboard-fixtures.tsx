@@ -125,6 +125,7 @@ export function PopupKeyboardFixtures() {
           <Menu trigger={<Button data-testid="pk-menu-trigger">Actions</Button>}>
             <MenuItem data-testid="pk-menu-in1">Rename</MenuItem>
             <MenuItem data-testid="pk-menu-in2">Duplicate</MenuItem>
+            <MenuItem data-testid="pk-menu-link" href="?opened-from-menu">Open report</MenuItem>
           </Menu>
           <Button data-testid="pk-menu-after">After</Button>
         </Row>
