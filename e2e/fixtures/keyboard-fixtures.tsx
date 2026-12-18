@@ -1,0 +1,208 @@
+import React, { useState } from 'react';
+import {
+  Button,
+  Col,
+  Input,
+  Link,
+  Menu,
+  MenuItem,
+  Modal,
+  ModalBody,
+  PopupTrigger,
+  Row,
+  Text,
+  Tooltip,
+} from '../../src';
+
+const longText = 'Archived conversations keep their replies, files and labels. '.repeat(12);
+
+/**
+ * Popups with real keys (popup-keyboard.spec.ts): every way a popup opens (a click, the pointer,
+ * focus, a Tooltip, a Menu, inside a Modal, one popup inside another), each between two buttons,
+ * so the spec can walk Tab and Shift+Tab into, through and out of it. Closed at load.
+ */
+export function PopupKeyboardFixtures() {
+  const [modalOpen, setModalOpen] = useState(false);
+  return (
+    <section data-testid="popup-keyboard-section">
+      <Col>
+        {/* Tab from the first button reaches the link and then the second in an engine that Tabs to
+            every control (WebKit can leave buttons and links out; the spec skips there). */}
+        <Row flexWrap>
+          <Button data-testid="pk-probe-a">Probe</Button>
+          <Link href="#probe" data-testid="pk-probe-link">Probe link</Link>
+          <Button data-testid="pk-probe-b">Probe</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-click-before">Before</Button>
+          <PopupTrigger
+            popup={(
+              <Col>
+                <Text>Filters</Text>
+                <Button data-testid="pk-click-in1">Open only</Button>
+                <Button data-testid="pk-click-in2">Mine only</Button>
+              </Col>
+            )}
+            popupProps={{ 'data-testid': 'pk-click-popup' } as Record<string, unknown>}
+          >
+            <Button data-testid="pk-click-trigger">Filters</Button>
+          </PopupTrigger>
+          <Button data-testid="pk-click-after">After</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-hover-before">Before</Button>
+          <PopupTrigger
+            triggerOnHover
+            popup={(
+              <Col>
+                <Text>Ada Lovelace</Text>
+                <Link href="#profile" data-testid="pk-hover-in1">View profile</Link>
+                <Button data-testid="pk-hover-in2">Follow</Button>
+              </Col>
+            )}
+            popupProps={{ 'data-testid': 'pk-hover-popup' } as Record<string, unknown>}
+          >
+            <Button data-testid="pk-hover-trigger">@ada</Button>
+          </PopupTrigger>
+          <Button data-testid="pk-hover-after">After</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-focus-before">Before</Button>
+          <PopupTrigger
+            triggerOnFocus
+            popup={(
+              <Col>
+                <Button data-testid="pk-focus-in1">react</Button>
+                <Button data-testid="pk-focus-in2">react-dom</Button>
+              </Col>
+            )}
+            popupProps={{ 'data-testid': 'pk-focus-popup' } as Record<string, unknown>}
+          >
+            <Input data-testid="pk-focus-trigger" aria-label="Search packages" placeholder="Search..." />
+          </PopupTrigger>
+          <Button data-testid="pk-focus-after">After</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-focustext-before">Before</Button>
+          <PopupTrigger
+            triggerOnFocus
+            popup={<Text sm>Search suggestions appear here</Text>}
+            popupProps={{ 'data-testid': 'pk-focustext-popup' } as Record<string, unknown>}
+          >
+            <Input data-testid="pk-focustext-trigger" aria-label="Search" placeholder="Search..." />
+          </PopupTrigger>
+          <Button data-testid="pk-focustext-after">After</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-tip-before">Before</Button>
+          <Tooltip content="Save the file" data-testid="pk-tip-popup">
+            <Button data-testid="pk-tip-trigger">Save</Button>
+          </Tooltip>
+          <Tooltip content="Your full name" data-testid="pk-tipinput-popup">
+            <Input data-testid="pk-tipinput-trigger" aria-label="Name" />
+          </Tooltip>
+          <Button data-testid="pk-tip-after">After</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-tiplink-before">Before</Button>
+          <Tooltip
+            content={<>Shortcuts are listed in <Link href="#keys" data-testid="pk-tiplink-in1">the key guide</Link></>}
+            data-testid="pk-tiplink-popup"
+          >
+            <Button data-testid="pk-tiplink-trigger">Shortcuts</Button>
+          </Tooltip>
+          <Button data-testid="pk-tiplink-after">After</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-menu-before">Before</Button>
+          <Menu trigger={<Button data-testid="pk-menu-trigger">Actions</Button>}>
+            <MenuItem data-testid="pk-menu-in1">Rename</MenuItem>
+            <MenuItem data-testid="pk-menu-in2">Duplicate</MenuItem>
+          </Menu>
+          <Button data-testid="pk-menu-after">After</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-nest-before">Before</Button>
+          <PopupTrigger
+            popup={(
+              <Col>
+                <Button data-testid="pk-nest-in1">Sort</Button>
+                <PopupTrigger
+                  popup={(
+                    <Col>
+                      <Button data-testid="pk-nest-inner1">Newest</Button>
+                      <Button data-testid="pk-nest-inner2">Oldest</Button>
+                    </Col>
+                  )}
+                  popupProps={{ placeRight: true, 'data-testid': 'pk-nest-inner-popup' } as Record<string, unknown>}
+                >
+                  <Button data-testid="pk-nest-in2">Order</Button>
+                </PopupTrigger>
+                <Button data-testid="pk-nest-in3">Reset</Button>
+              </Col>
+            )}
+            popupProps={{ 'data-testid': 'pk-nest-popup' } as Record<string, unknown>}
+          >
+            <Button data-testid="pk-nest-trigger">View</Button>
+          </PopupTrigger>
+          <Button data-testid="pk-nest-after">After</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-scroll-before">Before</Button>
+          <PopupTrigger
+            triggerOnFocus
+            popup={<Text>{longText}</Text>}
+            popupProps={{ 'data-testid': 'pk-scroll-popup', style: { width: '16rem' } } as Record<string, unknown>}
+          >
+            <Button data-testid="pk-scroll-trigger">Notes</Button>
+          </PopupTrigger>
+          <Button data-testid="pk-scroll-after">After</Button>
+        </Row>
+
+        <Row flexWrap>
+          <Button data-testid="pk-modal-open" onClick={() => setModalOpen(true)}>Report</Button>
+        </Row>
+      </Col>
+
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Report" noAnimation data-testid="pk-modal">
+        <ModalBody>
+          <Row flexWrap>
+            <Button data-testid="pk-m-first">Refresh</Button>
+            <PopupTrigger
+              popup={(
+                <Col>
+                  <Button data-testid="pk-m-in1">Open only</Button>
+                  <Button data-testid="pk-m-in2">Mine only</Button>
+                </Col>
+              )}
+              popupProps={{ 'data-testid': 'pk-m-popup' } as Record<string, unknown>}
+            >
+              <Button data-testid="pk-m-trigger">Filters</Button>
+            </PopupTrigger>
+            <Button data-testid="pk-m-after">Apply</Button>
+            <PopupTrigger
+              popup={(
+                <Col>
+                  <Button data-testid="pk-m-last-in1">CSV</Button>
+                  <Button data-testid="pk-m-last-in2">PDF</Button>
+                </Col>
+              )}
+              popupProps={{ 'data-testid': 'pk-m-last-popup' } as Record<string, unknown>}
+            >
+              <Button data-testid="pk-m-last-trigger">Export</Button>
+            </PopupTrigger>
+          </Row>
+        </ModalBody>
+      </Modal>
+    </section>
+  );
+}

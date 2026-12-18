@@ -150,14 +150,16 @@ test.describe('Overlay rendered in place', () => {
 test.describe('Focus after a press outside', () => {
   test('closing the Tooltip open since page load does not scroll the page back to its trigger', async ({ page }) => {
     // cc-tooltip-anchor's Tooltip opens with the page (defaultOpen), far above this section. A press
-    // on something that takes no focus closes it and focus, dropped to the body, goes back to its
-    // trigger without moving the page there.
+    // on something that takes no focus closes it. Focus was never on the trigger or in the tooltip,
+    // so it stays where the press left it and the page does not move to the trigger.
     const cover = page.getByTestId('tl-cover');
     await cover.scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => window.scrollY);
     expect(before).toBeGreaterThan(1000);
     await cover.click();
-    await expect(page.getByTestId('cc-tooltip-anchor')).toBeFocused();
+    // closed: the trigger is no longer described by it
+    await expect(page.getByTestId('cc-tooltip-anchor')).not.toHaveAttribute('aria-describedby', /./);
+    await expect(page.getByTestId('cc-tooltip-anchor')).not.toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
 });

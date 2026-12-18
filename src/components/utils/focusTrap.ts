@@ -1,5 +1,6 @@
 import { useEffect, useRef, RefObject } from 'react';
-import { findOverlayOpener, hasOverlayOpener, isInClosedOverlay, setOverlayOpener } from './overlayStack';
+import { findOverlayOpener, getOpenAnchoredOverlays, hasOverlayOpener, isInClosedOverlay, setOverlayOpener } from './overlayStack';
+import { isTabOrderedByBrowser } from './topLayer';
 import { useFocusedAtOpen } from './focusedAtOpen';
 
 const FOCUSABLE_SELECTOR = [
@@ -93,13 +94,103 @@ function radioGroupOf(el: Element, candidates: HTMLElement[]): HTMLInputElement[
 // skipped by Tab. In a radio group only one radio is a stop: the checked one, or the first when
 // none is checked. Taking every radio would make an unchecked radio the dialog's last stop, one
 // Tab never lands on, and Tab from the group's real stop would leave the dialog.
-function getTabStops(container: HTMLElement): HTMLElement[] {
+export function getTabStops(container: HTMLElement): HTMLElement[] {
   const elements = getFocusableElements(container).filter((el) => tabIndexOf(el) >= 0);
   return elements.filter((el) => {
     const group = radioGroupOf(el, elements);
     if (!group) return true;
     return el === (group.find((r) => r.checked) ?? group[0]);
   });
+}
+
+// ── Popups in the Tab order ──────────────────────────────────────────────────
+// A popup's content is rendered at the end of <body> (a portal), but it belongs after the element
+// that opened it: Tab from that element goes into the popup, Tab from the popup's last control goes
+// on to the control after that element, and Shift+Tab walks the same way back. A browser that
+// supports `showPopover({ source })` does this by itself (topLayer.ts); the Tab order below is the
+// same, and serves the focus trap of a dialog (whose popups sit outside it) and the engines without
+// that option.
+
+/** Whether `a` comes after `b` in the document and is not inside it. */
+function follows(a: Element, b: Element): boolean {
+  return !b.contains(a) && !!(b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+/**
+ * The places Tab stops on in `container`, in the order Tab visits them, with the content of each
+ * open popup right after the element it was opened from (and a popup opened from inside a popup
+ * right after its own opener there). Popups opened from outside `container` are left out.
+ */
+export function getTabSequence(container: HTMLElement): HTMLElement[] {
+  const popups = getOpenAnchoredOverlays();
+  if (popups.length === 0) return getTabStops(container);
+  // the popup each popup was opened from: the innermost other popup that holds its anchor
+  const parentOf = (p: { el: HTMLElement; anchor: HTMLElement }) => {
+    let parent: HTMLElement | null = null;
+    for (const q of popups) {
+      if (q.el !== p.el && containsFlat(q.el, p.anchor) && (!parent || containsFlat(parent, q.el))) parent = q.el;
+    }
+    return parent;
+  };
+  const seen = new Set<HTMLElement>();
+  const build = (root: HTMLElement, rootIsPopup: boolean): HTMLElement[] => {
+    seen.add(root);
+    // popup content is placed by its opener, not where it sits in the document
+    const stops = getTabStops(root).filter((el) => !popups.some((p) => p.el !== root && containsFlat(p.el, el)));
+    const children = popups.filter((p) => !seen.has(p.el)
+      && (rootIsPopup ? parentOf(p) === root : parentOf(p) === null && containsFlat(root, p.anchor)));
+    if (children.length === 0) return stops;
+    const out: HTMLElement[] = [];
+    let i = 0;
+    const placed = children.map((child) => {
+      const at = stops.findIndex((el) => follows(el, child.anchor));
+      return { at: at === -1 ? stops.length : at, child };
+    });
+    for (; i <= stops.length; i++) {
+      for (const { at, child } of placed) if (at === i && !seen.has(child.el)) out.push(...build(child.el, true));
+      if (i < stops.length) out.push(stops[i]);
+    }
+    return out;
+  };
+  const isPopup = popups.some((p) => p.el === container);
+  return build(container, isPopup);
+}
+
+/**
+ * Tab and Shift+Tab with an open popup, in an engine that does not order the popup after its
+ * opener itself: when the next stop of the popup Tab order differs from the next element in the
+ * document, focus goes there instead. Runs on the window after every other handler (a dialog's
+ * trap, a menu's own Tab handling), so it only acts on a Tab nothing else has taken.
+ */
+function handlePopupTabOrder(event: KeyboardEvent): void {
+  if (event.key !== 'Tab' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!getOpenAnchoredOverlays().some(({ el }) => !isTabOrderedByBrowser(el))) return;
+  const active = deepActiveElement();
+  if (!(active instanceof HTMLElement) || active === document.body) return;
+  const step = event.shiftKey ? -1 : 1;
+  const sequence = getTabSequence(document.body);
+  const at = sequence.indexOf(active);
+  if (at === -1) return;
+  const target = sequence[at + step];
+  if (!target) return;
+  const documentOrder = getTabStops(document.body);
+  if (documentOrder[documentOrder.indexOf(active) + step] === target) return;
+  event.preventDefault();
+  target.focus();
+}
+
+let popupTabOrderUsers = 0;
+
+/** Keep the popup Tab order for engines without `showPopover({ source })` while a popup is open. */
+export function retainPopupTabOrder(): () => void {
+  if (typeof window === 'undefined') return () => {};
+  if (popupTabOrderUsers++ === 0) window.addEventListener('keydown', handlePopupTabOrder);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--popupTabOrderUsers === 0) window.removeEventListener('keydown', handlePopupTabOrder);
+  };
 }
 
 // Whether focus on `active` is focus on the stop `stop`: any radio of a group stands for the
@@ -117,7 +208,7 @@ function isAtStop(active: Element | null, stop: HTMLElement, container: HTMLElem
  * dialog where the keydown handler cannot see the Tab key (from inside an iframe).
  */
 export function focusEdgeStop(container: HTMLElement, edge: 'first' | 'last'): void {
-  const stops = getTabStops(container);
+  const stops = getTabSequence(container);
   const target = edge === 'first' ? stops[0] : stops[stops.length - 1];
   if (target) {
     target.focus();
@@ -220,9 +311,11 @@ export function createFocusTrap(
   });
 
   function handleKeyDown(event: KeyboardEvent): void {
-    if (event.key !== 'Tab') return;
+    // a Tab some other handler has already taken (and moved focus for) is not the trap's
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
 
-    const elements = getTabStops(container);
+    // a popup opened from the dialog counts as part of it, after the control that opened it
+    const elements = getTabSequence(container);
     // a dialog with no focusable content still traps Tab on itself rather than
     // leaking focus to the background
     if (elements.length === 0) {
