@@ -300,6 +300,24 @@ async function chevronPoints(page: Page, svg: Locator): Promise<number> {
   return Math.sign(tip - ends);
 }
 
+/** The characters of an element's text in the order they appear from left to right. */
+async function readLeftToRight(locator: Locator): Promise<string> {
+  return locator.evaluate((el) => {
+    const range = document.createRange();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const chars: { c: string; x: number }[] = [];
+    for (let t = walker.nextNode() as Text | null; t; t = walker.nextNode() as Text | null) {
+      for (let i = 0; i < t.data.length; i++) {
+        range.setStart(t, i);
+        range.setEnd(t, i + 1);
+        const r = range.getBoundingClientRect();
+        chars.push({ c: t.data[i], x: r.left + r.width / 2 });
+      }
+    }
+    return chars.sort((a, b) => a.x - b.x).map(c => c.c).join('');
+  });
+}
+
 /** Where the checked thumb sits in its track: -1 at the left end, +1 at the right end. */
 async function switchThumbSide(page: Page, testid: string): Promise<number> {
   const track = await page.locator(`[data-testid="${testid}"]`).boundingBox();
@@ -444,6 +462,19 @@ test.describe('RTL sweep', () => {
         await page.keyboard.press('ArrowRight');
         await expect(id('doc')).toBeHidden();
         await expect(id('trigger')).toBeFocused();
+      });
+    }
+  });
+
+  test.describe('code and keys inside right-to-left text', () => {
+    for (const [testid, text] of [
+      ['rtl-code-call', 'useTheme()'],
+      ['rtl-code-var', '--fs-unit'],
+      ['rtl-code-pkg', '@vaneui/ui'],
+      ['rtl-kbd', 'Ctrl+/'],
+    ]) {
+      test(`${text} reads as written`, async ({ page }) => {
+        expect(await readLeftToRight(page.locator(`[data-testid="${testid}"]`))).toBe(text);
       });
     }
   });

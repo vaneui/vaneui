@@ -268,6 +268,10 @@
        cell, a token counts at its whole width (`break-word`), so the column keeps it on one line, and
        a token longer than a cell the table cannot widen still breaks at the cell's edge. */
     :is(td, th) .vane-code { overflow-wrap: break-word; }
+    /* Code and keys sit apart from the sentence around them and read in the direction of their own
+       first letter: in right-to-left text the punctuation at their edges moved to the other side
+       (`useTheme()` read `()useTheme`, `Ctrl+/` read `/+Ctrl`). */
+    .vane-code, .vane-kbd { unicode-bidi: plaintext; }
 
     /* Default chip: near-body text on gray-100, scoped to secondary+outline (what codeDefaults + md's mdCode emit) so colored code keeps its appearance. */
     .vane-code[data-appearance="secondary"][data-variant="outline"] {

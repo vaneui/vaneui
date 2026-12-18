@@ -1121,6 +1121,8 @@ The components that show text (`Text`, the titles, `NavLink`, `MenuItem`, `MenuL
 <Text textLeft>Always physically left, even under dir="rtl"</Text>
 ```
 
+`Code` and `Kbd` are set apart from the sentence around them and read in the direction of their own first letter, so in right-to-left text `useTheme()`, `--fs-unit` and `Ctrl+/` keep their punctuation where it was written.
+
 ## Text Inside Boxed Components
 
 Button, IconButton, Badge, Chip, MenuItem, MenuLabel, SegmentedControlItem, Alert and Tooltip render each run of their own text in a `<span class="vane-text-run">`, and NavLink renders its label in `vane-nav-link-label`. The stylesheet trims that span to the height of the capital letters, so the text sits in the middle of the component with any font. The size of the component does not change. Browsers without `text-box` (before Chrome 133, Safari 18.2, Firefox 154) render the text where the font's line box puts it.
