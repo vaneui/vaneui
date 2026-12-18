@@ -25,6 +25,15 @@ test.use({ sections: ['CatalogueFixtures'] });
  *  is that light text on the page color (1.0 to 1.4:1), on purpose. */
 const SURFACELESS = ['text', 'title', 'sectionTitle', 'pageTitle', 'blockquote', 'list', 'listItem', 'label', 'menuLabel'];
 const KNOWN_FILLED_TEXT = SURFACELESS.map(r => `[data-cat="${r}"][data-cat-variant="filled"]`).join(', ');
+/** On a fill of its own appearance that text is where it belongs, and is checked there (it measured
+ *  4.52 to 5.25:1): only the cells of another appearance are left out. The default appearance is
+ *  checked on the primary fill. */
+const knownFilledTextOn = (mode: string) => {
+  const fill = /^fill-(\w+)$/.exec(mode)?.[1];
+  if (!fill) return KNOWN_FILLED_TEXT;
+  const own = fill === 'primary' ? ':not([data-cat-appearance="primary"], [data-cat-appearance=""])' : `:not([data-cat-appearance="${fill}"])`;
+  return SURFACELESS.map(r => `[data-cat="${r}"][data-cat-variant="filled"]${own}`).join(', ');
+};
 
 /** A Button, Badge, Chip or Kbd keeps its label on one line, so the 87-character label of the
  *  phone sweep runs past a 320px phone. Waiting on a decision: wrap the label, or end it in an
@@ -52,9 +61,11 @@ type ContrastData = { contrastRatio?: number; fgColor?: string; bgColor?: string
 const cellOf = async (page: Page, target: string) =>
   page.evaluate((sel) => document.querySelector(sel)?.closest('[data-cat]')?.getAttribute('data-testid') ?? sel, target);
 
+const APPEARANCE_NAMES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'];
+
 test.describe('text contrast', () => {
   test.describe.configure({ timeout: 180_000 });
-  const FILLS = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'].map(a => `fill-${a}`);
+  const FILLS = APPEARANCE_NAMES.map(a => `fill-${a}`);
   for (const mode of ['light', 'dark', 'raised', ...FILLS]) {
     test(`every component's text reaches 4.5:1 (${mode})`, async ({ page, testPage }) => {
       await open(page, testPage, mode);
@@ -62,7 +73,7 @@ test.describe('text contrast', () => {
         .include(`[data-testid="cat-page-${mode}"]`)
         // WCAG 1.4.3 leaves out the text of an inactive component
         .exclude('[data-cat-state="disabled"]')
-        .exclude(KNOWN_FILLED_TEXT)
+        .exclude(knownFilledTextOn(mode))
         .withRules(['color-contrast'])
         .analyze();
       const failures: string[] = [];
@@ -75,6 +86,52 @@ test.describe('text contrast', () => {
       expect(failures).toEqual([]);
       const checked = results.passes.reduce((sum, rule) => sum + rule.nodes.length, 0);
       expect(checked).toBeGreaterThan(1000);
+    });
+  }
+});
+
+// ── a surface on a fill ──────────────────────────────────────────────────────────────────────────
+// On a fill, what paints no surface of its own takes the fill's text color. A surface that paints
+// its own background inside the fill (an outline Card, an outline Alert, a Popup rendered in place)
+// starts over: what sits in it looks as it does in a Card on the page. A rule that reaches through
+// it turned a danger Text, a ghost Button and an accent NavLink in such a Card into plain ink.
+
+/** Per cell (keyed without its scope), the colors of everything it draws. */
+async function looksOf(page: Page, scope: string): Promise<Map<string, string>> {
+  const entries = await page.evaluate((scope) => Array.from(document.querySelectorAll(`[data-testid^="cat-${scope}-"]`), cell => {
+    const parts = Array.from(cell.querySelectorAll('*'), el => {
+      const cs = getComputedStyle(el);
+      const vane = Array.from(el.classList).find(n => n.startsWith('vane-')) ?? el.tagName.toLowerCase();
+      return `${vane}: color ${cs.color}, background ${cs.backgroundColor}, border ${cs.borderTopColor} ${cs.borderInlineStartColor}, fill ${cs.fill}`;
+    });
+    return [cell.getAttribute('data-testid')!.slice(`cat-${scope}-`.length), parts.join('\n')] as const;
+  }), scope);
+  return new Map(entries);
+}
+
+test.describe('an outline surface on a fill', () => {
+  test.describe.configure({ timeout: 180_000 });
+  for (const fill of APPEARANCE_NAMES) {
+    test(`every entry in an outline Card on the ${fill} fill looks as in a Card on the page`, async ({ page, testPage }) => {
+      // a skeleton pulses: compare the colors at rest
+      const still = '*, ::before, ::after { animation: none !important; }';
+      await open(page, testPage, 'card');
+      await page.addStyleTag({ content: still });
+      const reference = await looksOf(page, 'card');
+      await open(page, testPage, `nested-${fill}`);
+      await page.addStyleTag({ content: still });
+      const nested = await looksOf(page, `nested-${fill}`);
+      expect(reference.size).toBeGreaterThan(1000);
+      expect(nested.size).toBe(reference.size);
+      const differ: string[] = [];
+      for (const [key, look] of reference) {
+        const other = nested.get(key) ?? '';
+        if (other === look) continue;
+        const [a, b] = [look.split('\n'), other.split('\n')];
+        const i = a.findIndex((line, n) => line !== b[n]);
+        differ.push(`${key}: ${b[i]} (in a Card on the page: ${a[i]})`);
+      }
+      expect(differ).toEqual([]);
     });
   }
 });
@@ -189,10 +246,11 @@ for (const palette of ['light', 'dark'] as const) {
       await open(page, testPage, 'forced');
     });
 
-    test('every state looks different from the base', async ({ page }) => {
+    // one test per page: both in one ran close to the time budget on a busy 4-core machine
+    for (const scope of ['fc-light', 'fc-dark']) test(`every state looks different from the base (${scope === 'fc-light' ? 'light' : 'dark'} page)`, async ({ page }) => {
       const same: string[] = [];
       let compared = 0;
-      for (const scope of ['fc-light', 'fc-dark']) {
+      {
         const cells = (await cellsOf(page, scope)).filter(c => c.state && !QUIET_STATES.has(c.state));
         // states that show on screen (the screen sweep below reports the ones that do not)
         await page.emulateMedia({ forcedColors: 'none' });
@@ -215,7 +273,7 @@ for (const palette of ['light', 'dark'] as const) {
           if (changed < needed) same.push(`${cell.id}: ${changed} of ${Math.round(needed)} pixels`);
         }
       }
-      expect(compared).toBeGreaterThan(100);
+      expect(compared).toBeGreaterThan(50);
       expect(same).toEqual([]);
     });
 

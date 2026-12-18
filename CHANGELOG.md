@@ -35,7 +35,10 @@ rather than on a fixed calendar.
   `NavLink` or `MenuItem`) kept its appearance's text color inside a filled Card, Section or Alert, which
   measured 1.0 to 3.6:1 there (accent text on the ink fill, primary text on it, success text on
   the success fill). Before, only the neutral appearances took the fill's color. The appearance
-  still shows in what the component paints: tints, bars, marks and rings.
+  still shows in what the component paints: tints, bars, marks and rings. A surface that paints
+  its own background inside the fill (an outline Card, CardBody or Alert, a Popup or Menu rendered
+  in place) starts over, as the focus ring does: a danger `Text` or a ghost `Button` in an outline
+  Card on a filled Section keeps its own color, as in a Card on the page.
 
 ### Fixed
 

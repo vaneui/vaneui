@@ -15,6 +15,9 @@ import { RECIPES } from './recipes';
  * - `light`, `dark`, `raised`: every entry on the light page, the dark page and a dark Card
  * - `fill-<appearance>`: every entry inside a filled Card of that appearance (one page per fill, so
  *   each stays the size of the light page)
+ * - `card`, `nested-<appearance>`: every entry in an outline Card on the light page, and in an outline
+ *   Card inside a filled Card of that appearance; a surface that paints its own background on a fill
+ *   starts over, so the two look the same
  * - `forced`, `rtl`: every variant and state (one appearance: the system colors and the reading
  *   direction do not depend on it), on a light and a dark page, or in an LTR and an RTL region
  * - `print`: every entry in a light and a dark region
@@ -95,7 +98,19 @@ function Mode({ mode }: { mode: string }) {
       </Page>
     );
   }
+  const nested = /^nested-(\w+)$/.exec(mode)?.[1];
+  if (nested && (APPEARANCES as readonly string[]).includes(nested)) {
+    return (
+      <Page testid={`cat-page-${mode}`}>
+        <Card {...{ [nested]: true }} filled data-testid={`cat-fill-${nested}`}>
+          <Card><Cells scope={mode} entries={all()} /></Card>
+        </Card>
+      </Page>
+    );
+  }
   switch (mode) {
+    case 'card':
+      return <Page testid="cat-page-card"><Card><Cells scope="card" entries={all()} /></Card></Page>;
     case 'light':
       return <Page testid="cat-page-light"><Cells scope="light" entries={all()} /></Page>;
     case 'dark':

@@ -1047,7 +1047,7 @@ One appearance per component. Controls text, background, and border colors.
 <Button info>Info</Button>
 ```
 
-On a filled surface (a filled `Card`, `Section`, `Alert`), a component that paints no surface of its own (the typography, `Link`, `Label`, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled, any `ghost` component, an outline `NavLink` or `MenuItem`) takes the fill's text color whatever its appearance, so it stays readable; its appearance shows in the tints, bars and marks it paints. A component with a surface of its own (an outline `Button`, a `Badge`, a field) keeps its colors.
+On a filled surface (a filled `Card`, `Section`, `Alert`), a component that paints no surface of its own (the typography, `Link`, `Label`, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled, any `ghost` component but a `Checkbox`, `Radio` or `Switch`, an outline `NavLink` or `MenuItem`) takes the fill's text color whatever its appearance, so it stays readable; its appearance shows in the tints, bars and marks it paints. A component with a surface of its own (an outline `Button`, a `Badge`, a field) keeps its colors. A surface that paints its own background inside the fill (an outline `Card` or `Alert`, a `Popup` rendered in place) starts over: what sits in it keeps its own colors, as in a `Card` on the page.
 
 Note: `Link` renders its blue link color by default (no explicit appearance). `Chip` defaults to `secondary` (not `primary`). Typography components (`Text`, `Title`, etc.) default to `inheritAppearance` (not `primary`).
 
