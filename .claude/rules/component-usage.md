@@ -548,8 +548,8 @@ which makes the browser keep one open; `multiple` drops it. The size, appearance
 shape go on the `Accordion` (`outline` draws the border and dividers, `ghost` the dividers only,
 `filled` tints the group), and the items follow its size. Wrap the content in `Text` or other
 components: the item pads it. The height animates where the browser supports `::details-content`
-(Chrome 131, Safari 26), and opens at once elsewhere and with reduced motion. Keep buttons and
-links out of the `title`: the whole row is the toggle.
+and `interpolate-size` (Chrome 131), and opens at once elsewhere (Safari, Firefox) and with reduced
+motion. Keep buttons and links out of the `title`: the whole row is the toggle.
 
 ### Tables
 
