@@ -138,3 +138,31 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
     });
   });
 }
+
+// A popup given a width of its own (matchWidth, a width or a max-width) keeps it: the rule that
+// grows a fit-width popup to its content (up to half the screen) left its words running past a
+// 12rem popup and a matchWidth list, under a horizontal scroll bar.
+test.describe('A popup with a width of its own', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  for (const id of ['match', 'width', 'max-width']) {
+    test(`${id}: keeps that width and wraps its words inside it`, async ({ page }) => {
+      const trigger = page.getByTestId(`own-${id}-trigger`);
+      const popup = page.getByTestId(`own-${id}-popup`);
+      await trigger.click();
+      await expect(popup).toBeVisible();
+
+      const want = id === 'match' ? (await boxOf(trigger)).width : 192;
+      const p = await boxOf(popup);
+      expect(Math.abs(p.width - want)).toBeLessThanOrEqual(1);
+      // the scroll box and the text in it stay inside the popup, with nothing to scroll sideways
+      for (const part of [popup.locator('.vane-popup-scroll'), popup.locator('.vane-popup-scroll p')]) {
+        const b = await boxOf(part);
+        expect(b.left, 'starts inside the popup').toBeGreaterThanOrEqual(p.left - 0.5);
+        expect(b.right, 'ends inside the popup').toBeLessThanOrEqual(p.right + 0.5);
+      }
+      const overflow = await popup.locator('.vane-popup-scroll').evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow, 'nothing scrolls sideways').toBeLessThanOrEqual(1);
+    });
+  }
+});

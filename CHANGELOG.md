@@ -191,7 +191,8 @@ rather than on a fixed calendar.
   already kept its width and opened past the trigger's other edge. Every fit-width popup but a
   Tooltip now keeps the width of its content (up to half the screen) and opens past the other edge;
   where `calc-size()` is missing it keeps at least the size's minimum width (`--popup-min-w`, 8rem
-  at `md`), so a sliver still sends it to the other side.
+  at `md`), so a sliver still sends it to the other side. A popup given a width of its own
+  (`matchWidth`, or a width or max-width in its `style` or `className`) keeps that width.
 - A long menu in WebKit: Menu, Popup, PopupTrigger. In WebKit a Menu (or an edge-aligned popup)
   taller than the room above and below its trigger covered the trigger and ran from the top of the
   screen to the bottom without scrolling, and one beside its trigger (a submenu, `placeRightStart`)

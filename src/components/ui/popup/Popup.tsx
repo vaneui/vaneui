@@ -242,6 +242,23 @@ function buildCssAnchorStyles(
 // Map a placement's anchor-grid edge alignment to VaneUI alignSelf/justifySelf
 // boolean props. Inert on the JS-fallback path (absolute top/left positioning),
 // so they can be applied unconditionally.
+// The width props a consumer can give a popup in `style`, and the max-width utilities in its
+// `className` (a width utility replaces `w-fit` through the class merge already).
+const OWN_WIDTH_STYLES = ['width', 'maxWidth', 'inlineSize', 'maxInlineSize'] as const;
+const MAX_WIDTH_CLASS = /(?:^|\s)(?:\S+:)?!?max-w-/;
+
+/** Whether a popup has a width of its own (`matchWidth`, or a width or max-width in `style` or
+ *  `className`). The rule that grows a fit-width popup's scroll box to its content (rules.css) skips
+ *  it, or the content would run past the width the popup was given. */
+export function hasOwnPopupWidth(matchWidth: boolean, style: unknown, className: unknown): boolean {
+  if (matchWidth) return true;
+  if (style && typeof style === 'object') {
+    const s = style as Record<string, unknown>;
+    if (OWN_WIDTH_STYLES.some((key) => s[key] !== undefined && s[key] !== null && s[key] !== '')) return true;
+  }
+  return typeof className === 'string' && MAX_WIDTH_CLASS.test(className);
+}
+
 function anchorSelfProps(placement: PopupPlacement): Record<string, boolean> {
   const anchor = getAnchorStyles(placement);
   const justifyMap: Record<string, string> = {
@@ -641,7 +658,8 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // when it unmounts. Set from the render after the one that closes it, once the closing effects
     // have sent focus back to the anchor.
     const closing = state === 'exiting' && !effectiveOpen;
-    const mergedProps = { ...busy, ...(portal ? portalContextAttributes(portalContext) : undefined), ...props, ...(closing ? INERT_PROPS : undefined), style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
+    const ownWidth = hasOwnPopupWidth(matchWidth, props.style, props.className) ? { 'data-own-width': '' } : undefined;
+    const mergedProps = { ...busy, ...(portal ? portalContextAttributes(portalContext) : undefined), ...props, ...ownWidth, ...(closing ? INERT_PROPS : undefined), style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
 
     const content = (
       <ThemedComponent

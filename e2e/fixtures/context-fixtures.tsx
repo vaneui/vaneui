@@ -300,6 +300,12 @@ const EDGE_CASES: ReadonlyArray<{ id: string; place: Record<string, true>; at: R
 
 const SIDE_CASES = [{ id: 'side-down', top: '35%' }, { id: 'side-up', top: '65%' }] as const;
 
+const OWN_WIDTH_CASES: { id: string; popupProps: Record<string, unknown>; triggerStyle?: React.CSSProperties }[] = [
+  { id: 'match', popupProps: { matchWidth: true }, triggerStyle: { width: 160 } },
+  { id: 'width', popupProps: { style: { width: '12rem' } } },
+  { id: 'max-width', popupProps: { style: { maxWidth: '12rem' } } },
+];
+
 export function PopupEdgeFixtures() {
   return (
     <section data-testid="popup-edge-section">
@@ -329,6 +335,19 @@ export function PopupEdgeFixtures() {
           </Menu>
         </div>
       ))}
+      {/* popups given a width of their own (the trigger's, a width, a max-width) keep it, and their
+          words wrap inside it instead of running past it */}
+      <Row style={{ position: 'fixed', left: '30%', top: 8, zIndex: 1 }}>
+        {OWN_WIDTH_CASES.map(({ id, popupProps, triggerStyle }) => (
+          <PopupTrigger
+            key={id}
+            popupProps={{ ...popupProps, noAnimation: true, 'data-testid': `own-${id}-popup` } as Record<string, unknown>}
+            popup={<Text>Open invoices that are due this week, grouped by customer and sorted by the amount still owed.</Text>}
+          >
+            <Button data-testid={`own-${id}-trigger`} style={triggerStyle}>Filters</Button>
+          </PopupTrigger>
+        ))}
+      </Row>
       {/* a menu taller than the room above and below a trigger in the middle of the screen */}
       <div style={{ position: 'fixed', left: '50%', top: '45%', zIndex: 1 }}>
         <Menu noAnimation data-testid="edge-mid-menu" trigger={<Button data-testid="edge-mid-trigger">All actions</Button>}>

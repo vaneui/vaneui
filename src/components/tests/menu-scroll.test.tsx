@@ -301,10 +301,14 @@ describe('Menu scrolling: the stylesheet', () => {
   it('should keep a popup of its own width at the width of its content, up to half the screen', () => {
     expect(rulesCss).toContain('@supports (anchor-name: --a) and (min-width: calc-size(max-content, size))');
     expect(rulesCss).toContain(
-      '.vane-popup.w-fit:not([data-tooltip]) > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }');
+      '.vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }');
     // without calc-size(), at least the size's minimum width, so a sliver still sends it to the other side
     expect(rulesCss).toContain(
-      '.vane-popup.w-fit:not([data-tooltip]) > .vane-popup-scroll { min-width: min(var(--popup-min-w), 50vw - 1rem); }');
+      '.vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: min(var(--popup-min-w), 50vw - 1rem); }');
+    // a popup given its own width (matchWidth, a width or max-width) is never pushed past it
+    for (const rule of rulesCss.match(/[^{}]*\.vane-popup-scroll\s*\{[^}]*min-width[^}]*\}/g) ?? []) {
+      if (rule.includes('.w-fit')) expect(rule).toContain(':not([data-own-width])');
+    }
   });
 
   it('should scroll the menu vertically instead of letting items spill', () => {

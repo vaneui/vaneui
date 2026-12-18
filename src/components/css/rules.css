@@ -1021,12 +1021,14 @@
        before its words wrap or break. Past half the screen, less 1rem for the frame, it may shrink: one
        side of any trigger is that wide, so a position always fits. Where calc-size() is missing it keeps
        at least the size's minimum width (--popup-min-w, the floor a Menu has everywhere), so a sliver of
-       room beside an edge still sends it to the other side. A Tooltip shifts along its trigger instead. */
+       room beside an edge still sends it to the other side. A Tooltip shifts along its trigger instead,
+       and a popup with a width of its own (matchWidth, a width or max-width in its style or class:
+       data-own-width, Popup.tsx) keeps it, so its words wrap inside that width. */
     @supports (anchor-name: --a) {
-        .vane-popup.w-fit:not([data-tooltip]) > .vane-popup-scroll { min-width: min(var(--popup-min-w), 50vw - 1rem); }
+        .vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: min(var(--popup-min-w), 50vw - 1rem); }
     }
     @supports (anchor-name: --a) and (min-width: calc-size(max-content, size)) {
-        .vane-popup.w-fit:not([data-tooltip]) > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }
+        .vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }
     }
 
     /* Menu dropdown: tighter than generic Popup; floor lifted to 4px so no size renders below the minimum. */

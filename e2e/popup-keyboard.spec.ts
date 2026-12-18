@@ -341,6 +341,8 @@ test.describe('a link in a Menu', () => {
       await other.waitForURL(/opened-from-menu/, { waitUntil: 'commit' });
       await other.close();
       expect(page.url(), key).toBe(url);
+      // the item's click closes the menu; wait out its exit animation before opening it again
+      await expect(page.locator(T('pk-menu-link'))).toBeHidden();
     }
   });
 });
