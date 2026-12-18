@@ -96,6 +96,58 @@ link, and the component wrapped in a `Tooltip`. Add the case to `TriggerAriaFixt
 (`e2e/fixtures/trigger-fixtures.tsx`), where `trigger-aria.spec.ts` opens it and runs axe closed and
 open, and to the matrix in `src/components/tests/trigger-aria.test.tsx`.
 
+## Eight more places to look
+
+A later review found 87 bugs where none of the four fixtures looks: a user setting, a reading
+direction, a key press, a parent's context. A change that touches one of these adds its row:
+
+| Where | Fixture | Check |
+|-------|---------|-------|
+| **Forced colors** | A state, edge, focus or mark drawn with a tint, shadow, gradient or background image: `ForcedColorFixtures` (`e2e/fixtures/preference-fixtures.tsx`), kind `pair`, `edge`, `focus` (`data-fc-focus`) or `ink` | `forced-colors.spec.ts` reads pixels in the light and dark system palette, on the light and dark page |
+| **Print** | A state or text on a background: `PrintFixtures`, in the light and the dark region | `print.spec.ts`: a background prints only with `print-color-adjust: exact`; text 4.5:1 and states 3:1 against what prints under them |
+| **Right to left** | Default alignment of every text component, and every mark with a side (thumb, rail, fill, chevron, submenu): `RtlSweepFixtures` (`e2e/fixtures/rtl-fixtures.tsx`) | `rtl.spec.ts`, in an Arabic page, an LTR island in it, an RTL region of an English page, and through the consumer build (`next` project) |
+| **Keyboard** | Anything that opens, moves or traps focus: `PopupKeyboardFixtures` (`e2e/fixtures/keyboard-fixtures.tsx`) | `popup-keyboard.spec.ts` presses Tab and Shift+Tab from the control before the trigger to the control after it and back, in every engine |
+| **Rings and states on what they sit on** | `FocusRingFixtures`, `FillToggleFixtures`, `ProgressContrastFixtures` | `focus-ring-contrast.spec.ts`, `checked-toggle-contrast.spec.ts` (3:1 on every fill, in dark and on seeds); `focus-ring-clip.spec.ts` (no ring cut by a scroll box) |
+| **Context** | A portaled overlay opened from a region with its own `dir`, `data-theme` or seed: `PortalContextFixtures`; a size from a prop, a provider and a parent; copy behind a `form` or `fieldset`: `PanelWrapperFixtures` | `portal-context.spec.ts`, `context-matrix.spec.ts` |
+| **Native twins** | Each state with a native equivalent (`disabled` and `<fieldset disabled>`, `invalid` and `:user-invalid`): `NativeStateFixtures` | `native-states.spec.ts` compares the twins element by element |
+| **Real content** | A URL, a key, a long compound word, CJK, Vietnamese capitals under `truncate`, a list past 999: `ContentStressFixtures` | `phone-widths.spec.ts` "content stress" at 320 and 375px |
+
+Notes that cost a day to learn:
+
+- Forced colors: take element screenshots smaller than the viewport (a full-page capture drops
+  Chromium's emulation; the `paints forced colors` guard fails then). A selected item drawn in
+  Highlight needs `forced-color-adjust: none` with system colors only. New rules go in the FORCED
+  COLORS block at the end of `rules.css`.
+- Print: call `emulateMedia` before `goto` and turn transitions off, or a color read after the
+  switch is a step of a transition.
+- Keyboard: never call `.focus()` on the element you expect; press the keys. Where the browser and
+  the library both provide a behaviour (popover `source` and the Tab-order fallback), walk it twice,
+  once with the browser feature removed by an init script. Mix pointer and keys: hover and leave
+  with focus elsewhere (focus must not move), keyboard focus and a pointer pass-over (the popup
+  stays). Engines differ on where their own Tab goes from a popover with a `source` (Firefox
+  wraps inside it) and from an element whose menu closes during the keydown, so a Tab the library
+  depends on is moved by the library and the spec stays in `CROSS_ENGINE_SPECS`.
+- Screenshots compared before and after a change stop short of the screen's edge: WebKit's overlay
+  scrollbar fades in there after a scroll.
+- A CSS feature behind `@supports` is checked with every property its rules lean on: Safari 27
+  has the customizable select but not `overflow-clip-margin`, so a block that asked only for
+  `appearance: base-select` drew a long value under the chevron there. Skip a spec on the same
+  condition as the block it tests.
+- Colors: finish the element's animations (`el.getAnimations().forEach(a => a.finish())`) before
+  reading a color after a state change.
+- Selectors a consumer's build rewrites (`:dir()` lowered to `:lang()` by lightningcss with Next.js
+  targets) fail only after that build: add the spec to `NEXT_PIPELINE_SPECS`.
+- A floating element is checked at each edge in every engine (`CROSS_ENGINE_SPECS`): on screen,
+  trigger uncovered, no word broken, scrolls when capped. When a test passes in Chromium before and
+  after a fix, prove it in the engine that has the bug.
+- WebKit runs a popup's position options again from the first one on any style change inside it
+  (a hover color, a scroll-driven fade), so a capped popup is checked after it scrolls and after the
+  pointer crosses its items, not only when it opens.
+- The fixture page sets a serif body font and emulates the system scheme opposite to the page's
+  `data-theme`: a component that should use the UI font, or follow `data-theme`, fails there.
+- A state never moves the layout: turning on `invalid`, `disabled` or `skeleton` keeps the
+  element's box and its neighbours', for every way the element gets its width.
+
 ## Available Helpers
 
 Shared helpers are exported from `e2e/base.ts`. **Import them — do NOT redefine them locally in spec files** (local copies drift apart):

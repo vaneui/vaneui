@@ -43,6 +43,22 @@ test('renders with correct data attributes', () => {
 - Test that HTML attributes (onClick, aria-*, data-custom-*) DO pass through
 - Test ref forwarding for every component
 - Use `@testing-library/react` render, not ReactDOM directly
+- **State over time.** A component that keeps a DOM reference or mirrors a native state gets tests
+  that change things after mount: the anchor remounts, the focused item is removed, a controlled
+  prop stays the same after the browser toggled the native state, server markup hydrates. Assert
+  what the user sees after the change.
+- **Context matrix.** A value that can come from the component's prop, a ThemeProvider default, a
+  parent (Label, Field, RadioGroup, AvatarGroup, SegmentedControl, Accordion) and the built-in
+  defaults is tested from each source against the documented order.
+- **Text helpers.** A function that cuts text (initials) is tested with a combining accent, a flag,
+  a skin-tone and ZWJ emoji and decomposed Hangul.
+- **Directional keys.** A component whose arrow keys have a direction is tested inside
+  `<div dir="rtl">` too.
+- **Stylesheet tests assert the property, not the text.** A Jest test over `rules.css` checks what
+  a rule must hold for the user (no `anchor()` in a position option), so a correct rewrite does not
+  have to edit it and a pinned bug does not pass it.
+- jsdom has no layout: anything that depends on `position: fixed`, overflow or `:focus-visible`
+  goes to Playwright.
 
 ## Theme Coverage Test (REQUIRED for every component)
 

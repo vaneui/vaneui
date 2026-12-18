@@ -268,14 +268,13 @@ describe('Menu scrolling: the stylesheet', () => {
       // height, not max-height: Chrome 148 ignores a max-height from an option on an auto-height box
       expect(positionTry(name)).toMatch(/(^|[^-])height: calc\(100% - var\(--popup-gap, 0px\)\)/);
     }
-    // the edge-aligned options stretch to the room their insets leave
-    for (const name of ['--vane-popup-cap-y', '--vane-popup-cap-x']) {
-      expect(positionTry(name)).toContain('align-self: stretch');
-      // WebKit 26 does not stretch an anchored box by align-self alone
-      expect(positionTry(name)).toMatch(/(^|[^-])height: stretch;/);
-    }
-    expect(positionTry('--vane-popup-cap-y')).toContain('position-area: span-all span-right');
-    expect(positionTry('--vane-popup-cap-x')).toContain('position-area: span-all right');
+    // the edge-aligned options are as tall as the room on the roomier side, by an explicit height:
+    // WebKit does not stretch an anchored box between its insets, and kept a long menu as tall as its items
+    expect(positionTry('--vane-popup-cap-y')).toMatch(
+      /(^|[^-])height: calc\(max\(100%, 100dvh - 100% - anchor-size\(height\)\) - var\(--popup-gap, 0px\)\);/);
+    expect(positionTry('--vane-popup-cap-x')).toMatch(/(^|[^-])height: max\(100%, 100dvh - 100% \+ anchor-size\(height\)\);/);
+    expect(positionTry('--vane-popup-cap-y')).toContain('position-area: bottom span-right');
+    expect(positionTry('--vane-popup-cap-x')).toContain('position-area: right span-bottom');
   });
 
   it('should take all the room from a capped option when the other side has more', () => {
@@ -283,22 +282,33 @@ describe('Menu scrolling: the stylesheet', () => {
     expect(positionTry('--vane-popup-cap-above')).toContain('bottom: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%)');
   });
 
-  it('should stop an edge-aligned capped option at the anchor on the roomier side only', () => {
-    // under the anchor when there is more room below, over it when there is more above
+  it('should move an edge-aligned capped option to the roomier side only', () => {
+    // under the anchor when there is more room below, over it (up to the top of the screen) when there
+    // is more above
     expect(positionTry('--vane-popup-cap-y')).toContain(
-      'top: clamp(0px, calc((100% - anchor(bottom) - anchor(top)) * 1000), calc(anchor(bottom) + var(--popup-gap, 0px)))');
-    expect(positionTry('--vane-popup-cap-y')).toContain(
-      'bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), calc(anchor(top) + var(--popup-gap, 0px)))');
+      'top: clamp(calc(100% - 100dvh), calc((100% * 2 + anchor-size(height) - 100dvh) * 1000), var(--popup-gap, 0px))');
     // hanging down from the anchor's top edge, or standing on its bottom edge
-    expect(positionTry('--vane-popup-cap-x')).toContain('top: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(top))');
-    expect(positionTry('--vane-popup-cap-x')).toContain('bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(bottom))');
+    expect(positionTry('--vane-popup-cap-x')).toContain(
+      'top: clamp(calc(100% - 100dvh), calc((100% * 2 - anchor-size(height) - 100dvh) * 1000), 0px)');
+    for (const name of ['--vane-popup-cap-y', '--vane-popup-cap-x']) {
+      expect(positionTry(name)).toContain('bottom: auto');
+      // WebKit resolves anchor() in an option's insets to 0
+      expect(positionTry(name)).not.toMatch(/(^|[^-])anchor\(/);
+    }
   });
 
   // shrinking into a narrow room right of the trigger would wrap the items; the other edge has room
-  it('should keep a menu of its own width at the width of its longest item, up to half the screen', () => {
+  it('should keep a popup of its own width at the width of its content, up to half the screen', () => {
     expect(rulesCss).toContain('@supports (anchor-name: --a) and (min-width: calc-size(max-content, size))');
     expect(rulesCss).toContain(
-      '.vane-popup[data-menu-dropdown].w-fit > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }');
+      '.vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }');
+    // without calc-size(), at least the size's minimum width, so a sliver still sends it to the other side
+    expect(rulesCss).toContain(
+      '.vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: min(var(--popup-min-w), 50vw - 1rem); }');
+    // a popup given its own width (matchWidth, a width or max-width) is never pushed past it
+    for (const rule of rulesCss.match(/[^{}]*\.vane-popup-scroll\s*\{[^}]*min-width[^}]*\}/g) ?? []) {
+      if (rule.includes('.w-fit')) expect(rule).toContain(':not([data-own-width])');
+    }
   });
 
   it('should scroll the menu vertically instead of letting items spill', () => {

@@ -7,5 +7,5 @@ export const tdDefaults: Partial<TdProps> = {
   outline: true,
   borderB: true,
   padding: true,
-  textLeft: true,
+  textStart: true,
 };

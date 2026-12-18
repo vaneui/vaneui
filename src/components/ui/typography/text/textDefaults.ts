@@ -5,7 +5,7 @@ export const textDefaults: Partial<TypographyProps> = {
   md: true,
   wFit: true,
   fontSans: true,
-  textLeft: true,
+  textStart: true,
   outline: true,
   inheritAppearance: true,
   // reset the UA <p> margin (was the base-string `m-0`); consumers can opt into

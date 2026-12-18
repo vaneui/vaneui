@@ -379,7 +379,7 @@ test.describe('squircle shape', () => {
   });
 
   test('a squircle Select opens a squircle list', async ({ page }) => {
-    test.skip(!(await page.evaluate(() => CSS.supports('appearance', 'base-select'))), 'this engine draws the native picker');
+    test.skip(!(await page.evaluate(() => CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box'))), 'this engine draws the native picker');
     const select = page.getByTestId('ae-sq-select');
     const picker = await corner(select, '::picker(select)');
     expect(picker.shape).toBe(SQUIRCLE);

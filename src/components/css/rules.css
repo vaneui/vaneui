@@ -268,6 +268,10 @@
        cell, a token counts at its whole width (`break-word`), so the column keeps it on one line, and
        a token longer than a cell the table cannot widen still breaks at the cell's edge. */
     :is(td, th) .vane-code { overflow-wrap: break-word; }
+    /* Code and keys sit apart from the sentence around them and read in the direction of their own
+       first letter: in right-to-left text the punctuation at their edges moved to the other side
+       (`useTheme()` read `()useTheme`, `Ctrl+/` read `/+Ctrl`). */
+    .vane-code, .vane-kbd { unicode-bidi: plaintext; }
 
     /* Default chip: near-body text on gray-100, scoped to secondary+outline (what codeDefaults + md's mdCode emit) so colored code keeps its appearance. */
     .vane-code[data-appearance="secondary"][data-variant="outline"] {
@@ -419,7 +423,8 @@
         --switch-w: calc(var(--size) * 16 / 9);
         --switch-pad: calc(var(--size) / 9);
         --switch-thumb: calc(var(--size) - 2 * var(--switch-pad));
-        --switch-travel: calc(var(--switch-w) - var(--size));
+        /* the other way in right-to-left text (--vane-inline-sign, from the nearest dir attribute) */
+        --switch-travel: calc((var(--switch-w) - var(--size)) * var(--vane-inline-sign, 1));
         /* `rounded` radius for the track; the thumb insets from this one value so the two stay concentric. */
         --switch-br: calc(var(--size) * 0.25 * var(--br-scale));
     }
@@ -464,8 +469,6 @@
         margin-inline-start: var(--switch-pad);
         --br: max(0px, var(--switch-br) - var(--switch-pad));
     }
-    /* :dir() reads the element's own direction, so an LTR region inside an RTL page keeps the LTR travel. */
-    .vane-switch-thumb:dir(rtl) { --switch-travel: calc(var(--size) - var(--switch-w)); }
 
     /* Field: tighter than the layout gap curve, so label/control/help read as one unit (8px at sm). */
     .vane-field { --gap-unit: 2; }
@@ -586,6 +589,10 @@
     .vane-list[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 6; }
     .vane-list[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 7; }
     .vane-list[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 8; }
+    /* An ordered list whose numbers outgrow the indent (998 to 1001, xxxviii) is indented by its widest
+       number: List sets --vane-list-marker to its width in ch, and the period and space after it take
+       about 1.5ch more. Without it the numbers ran out of the list, across a Card's border. */
+    .vane-list[data-size] { --pl: max(calc(var(--py-unit) * var(--spacing)), calc((var(--vane-list-marker, -9) + 1.5) * 1ch)); }
 
     /* Text */
     /* UI line heights on a 4px grid: 12/16, 14/20, 16/24, 18/28, 20/28. */
@@ -635,6 +642,12 @@
        so the marker sits on its first line. */
     .vane-list-item-text { display: inline-block; max-inline-size: 100%; vertical-align: top; }
     .vane-list-item-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; overflow: hidden; }
+    /* Truncated and clamped text clips without scrolling where the browser can keep its marks (see
+       TRUNCATED AND CLAMPED TEXT below), so it shrinks in a flex row as a hidden box did. */
+    @supports (overflow-clip-margin: 1px) {
+        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate,
+        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
+    }
     .vane-list-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-list-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
     .vane-list-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
@@ -723,7 +736,7 @@
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--lh-base); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); }
-    @scope (.vane-alert) to (:not(:scope, .vane-col, .vane-stack, .vane-row) > :not(:scope)) {
+    @scope (.vane-alert) to (:not(:scope, .vane-col, .vane-stack, .vane-row, form, fieldset, .vane-text) > :not(:scope)) {
         :scope .vane-text[data-size="xs"] { --fs-unit: calc(var(--fs-unit-xs) + var(--alert-fs-step)); }
         :scope .vane-text[data-size="sm"] { --fs-unit: calc(var(--fs-unit-sm) + var(--alert-fs-step)); }
         :scope .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--lh-base); }
@@ -835,7 +848,9 @@
        size); one with xs, sm, lg or xl keeps it, so a `Text sm` already used for card copy does
        not shrink. They count when they sit directly in the surface or one of its parts, or inside
        Col, Stack, Row and Grid wrappers there, at any depth (a Row of an Avatar and a Col with the
-       name and role); ModalHeader wraps its title in a display:contents span. The scope ends at
+       name and role), or in a <form> or <fieldset> there, and so do a List nested in a ListItem
+       and a Text inside a Text, List or Blockquote (an inline span in a paragraph), so every level
+       of the copy is one size; ModalHeader wraps its title in a display:contents span. The scope ends at
        anything else: an element whose parent is not the surface, a part or a wrapper is a limit
        (the root itself excepted, whatever holds it), so a Title in a Section or an Alert in the
        Card keeps the page size. A Card in a Card is a scope of its own, and the nearer one wins. */
@@ -844,7 +859,7 @@
     .vane-title[data-size="md"] { --panel-fs-unit: 9;  --panel-lh: calc(26 / 18); }
     .vane-title[data-size="lg"] { --panel-fs-unit: 10; --panel-lh: calc(28 / 20); }
     .vane-title[data-size="xl"] { --panel-fs-unit: 12; --panel-lh: calc(32 / 24); }
-    @scope (.vane-card, .vane-modal) to (:not(:scope, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal-header, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer, .vane-col, .vane-stack, .vane-row, .vane-grid) > :not(:scope)) {
+    @scope (.vane-card, .vane-modal) to (:not(:scope, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal-header, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer, .vane-col, .vane-stack, .vane-row, .vane-grid, form, fieldset, .vane-text, .vane-list, .vane-list-item, .vane-blockquote) > :not(:scope)) {
         .vane-title[data-size] {
             --fs-unit: var(--panel-fs-unit); --lh: var(--panel-lh);
             --fs-unit-desktop: var(--fs-unit); --fs-unit-tablet: var(--fs-unit); --fs-unit-mobile: var(--fs-unit);
@@ -860,17 +875,21 @@
        size) match the 14px Text there. */
     :is(.vane-card, .vane-modal) { font-size: calc(var(--fs-unit-sm) * var(--fs-base)); line-height: calc(20 / 14); }
 
-    /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport. */
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: anywhere; }
+    /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport.
+       A Link or a Label outside a Text (a URL on its own in a Card, a Field's label) is text too, and so
+       is the text run of a boxed label that wraps (an Alert message, a Tooltip, a MenuItem): without
+       it a long token ran past the box, or was cut off unread in a Tooltip or a Menu. Labels that stay
+       on one line (Button, Badge, Chip) do not wrap, so the rule changes nothing there. */
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label, .vane-text-run) { overflow-wrap: anywhere; }
     /* Flex rows and auto tables shrink by min-content, so there words stay whole and the box is capped instead. */
-    :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list),
-    :where(.vane-table-cell) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list) { overflow-wrap: break-word; max-width: 100%; }
+    :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label),
+    :where(.vane-table-cell) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label) { overflow-wrap: break-word; max-width: 100%; }
     /* A word in a row keeps that minimum, but a token longer than 12ch (an email, a URL) may shrink
        to 12ch and wrap inside itself, so it no longer pushes the row past its box while the label
        beside it wraps. Text that must not wrap (truncate, nowrap or pre white-space, a clamp) keeps
        the browser's own minimum. Without calc-size() the token keeps its whole width. */
     @supports (min-width: calc-size(min-content, size)) {
-        :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list):not(.truncate, .text-nowrap, .whitespace-nowrap, .whitespace-pre, [class*="line-clamp-"]) {
+        :where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list, .vane-link, .vane-label):not(.truncate, .text-nowrap, .whitespace-nowrap, .whitespace-pre, [class*="line-clamp-"]) {
             min-width: calc-size(min-content, min(size, 12ch));
         }
     }
@@ -917,9 +936,9 @@
        outrank this layer), and a bottom-* class means a bottom-sticky element, so it gets no top. */
     .sticky:where([data-vane-type]):not([class*="bottom-"]) { top: var(--sticky-top, 0px); }
 
-    /* NavLink indicators flip to the right edge in right-to-left text. :dir() reads the link's own
-       direction, so a dir="ltr" region inside an RTL page keeps them on the left. */
-    .vane-nav-link:dir(rtl) { --indicator-dir: -1; }
+    /* NavLink indicators flip to the right edge in right-to-left text. The sign comes from the
+       nearest dir attribute, so a dir="ltr" region inside an RTL page keeps them on the left. */
+    .vane-nav-link { --indicator-dir: var(--vane-inline-sign, 1); }
 
     /* NAVLINK INDICATOR BARS. On a rounded, pill or squircle NavLink an edge shadow would bend with
        the corner into a crescent, so the mark of an active or selected item is a straight bar inside
@@ -934,9 +953,8 @@
     }
     .vane-indicator-start-bar:is([data-active], [aria-selected="true"]) {
         background-size: 3px 50%;
-        background-position: left 4px top 50%;
+        background-position: var(--vane-start-side, left) 4px top 50%;
     }
-    .vane-indicator-start-bar:is([data-active], [aria-selected="true"]):dir(rtl) { background-position: right 4px top 50%; }
     .vane-indicator-bottom-bar:is([data-active], [aria-selected="true"]) {
         background-size: calc(100% - 2 * var(--px)) 2px;
         background-position: left 50% bottom 2px;
@@ -969,9 +987,26 @@
     .vane-popup[data-size="xl"] { --br-unit: 3.5; --max-height: 28rem; --popup-min-w: 10rem; --popup-arrow-size: 10px; }
 
     /* Inner scroll viewport: clamps height & scrolls so the outer box (which hosts the arrow) stays overflow:visible.
-       tabindex=0 (set in Popup.tsx) keeps the scroll region keyboard-operable (WCAG 2.1.1). */
+       While it overflows with no control in it, it is a tab stop (tabindex=0, set in Popup.tsx), so the
+       keyboard can scroll it (WCAG 2.1.1). */
     /* gap inherits the outer box's resolved gap, so noGap (Menu) and the responsive gap classes reach the children. */
-    .vane-popup-scroll { display: flex; flex-direction: column; gap: inherit; max-height: var(--max-height); overflow: auto; min-height: 0; }
+    /* A scroll box cuts off what its content draws past it, and a focus ring reaches up to 4px outside
+       its control (an outline 2px wide, 2px off it; a field's 3px halo). On each axis the popup pads,
+       the box reaches 4px into that padding and its negative margin takes the space back, so the
+       content does not move and a control at the edge keeps its whole ring, also when scrolled to
+       (scroll-padding). An axis without padding has no room for it and keeps no inset. */
+    .vane-popup-scroll {
+        --vane-scroll-inset-x: 0px;
+        --vane-scroll-inset-y: 0px;
+        display: flex; flex-direction: column; gap: inherit; overflow: auto; min-height: 0;
+        box-sizing: border-box;
+        padding: var(--vane-scroll-inset-y) var(--vane-scroll-inset-x);
+        margin: calc(-1 * var(--vane-scroll-inset-y)) calc(-1 * var(--vane-scroll-inset-x));
+        scroll-padding-block: var(--vane-scroll-inset-y);
+        max-height: calc(var(--max-height) + 2 * var(--vane-scroll-inset-y));
+    }
+    .vane-popup.px-\(--px-desktop\) > .vane-popup-scroll { --vane-scroll-inset-x: 4px; }
+    .vane-popup.py-\(--py-desktop\) > .vane-popup-scroll { --vane-scroll-inset-y: 4px; }
     /* Menu dropdowns grow with their items until the room beside the anchor runs out, then scroll: the popup
        takes a capped @position-try option (end of this file) as tall as that room, and this box shrinks with
        it, as it does under clampHeight on the outer box.
@@ -980,13 +1015,20 @@
        The 4px inset leaves room for an item's focus outline (2px wide, 2px off the item), which a scroll
        box would otherwise cut off; the negative margin takes the same space back, so the items do not move. */
     .vane-popup[data-menu-dropdown] > .vane-popup-scroll { max-height: none; overflow-y: auto; box-sizing: border-box; padding: 4px; margin: -4px; scroll-padding-block: 4px; }
-    /* A menu of its own width (wFit, the default) keeps the width of its longest item instead of shrinking
-       into the room beside its trigger: a narrower box does not fit there, so the browser tries the other
-       edge of the trigger (a position option in Popup.tsx) before its items wrap onto two lines. Past half
-       the screen, less 1rem for the frame, it may shrink: one side of any trigger is that wide, so a
-       position always fits. Where calc-size() is missing the menu shrinks as before. */
+    /* A popup of its own width (wFit, the default: a Menu, a Popup, a PopupTrigger's popup) keeps the
+       width of its content instead of shrinking into the room beside its trigger: a narrower box does not
+       fit there, so the browser tries the other edge of the trigger (a position option in Popup.tsx)
+       before its words wrap or break. Past half the screen, less 1rem for the frame, it may shrink: one
+       side of any trigger is that wide, so a position always fits. Where calc-size() is missing it keeps
+       at least the size's minimum width (--popup-min-w, the floor a Menu has everywhere), so a sliver of
+       room beside an edge still sends it to the other side. A Tooltip shifts along its trigger instead,
+       and a popup with a width of its own (matchWidth, a width or max-width in its style or class:
+       data-own-width, Popup.tsx) keeps it, so its words wrap inside that width. */
+    @supports (anchor-name: --a) {
+        .vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: min(var(--popup-min-w), 50vw - 1rem); }
+    }
     @supports (anchor-name: --a) and (min-width: calc-size(max-content, size)) {
-        .vane-popup[data-menu-dropdown].w-fit > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }
+        .vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }
     }
 
     /* Menu dropdown: tighter than generic Popup; floor lifted to 4px so no size renders below the minimum. */
@@ -1231,10 +1273,11 @@
             box-sizing: border-box;
             min-block-size: 1lh;
         }
-        /* same size as before: the margin takes back what the padding adds */
+        /* same size as before: the margin takes back what the padding adds (room for the descenders,
+           and for the ring of a link on the last line, whichever is larger) */
         .vane-popup[data-tooltip] > .vane-popup-scroll {
-            padding-block-end: 0.25em;
-            margin-block-end: -0.25em;
+            padding-block-end: max(var(--vane-scroll-inset-y), 0.25em);
+            margin-block-end: calc(-1 * max(var(--vane-scroll-inset-y), 0.25em));
         }
     }
 
@@ -1273,6 +1316,20 @@
     .vane-progress[data-size="md"] { --size-unit: 1.5; }
     .vane-progress[data-size="lg"] { --size-unit: 2; }
     .vane-progress[data-size="xl"] { --size-unit: 3; }
+    /* The track is neutral. On a fill (--vane-fill-ink set, see the surface rules near SKELETON) the
+       track is a tint of the fill's text color and the value takes that color: a fill of the
+       Progress's own color, or one as dark or light, hid the value. Elsewhere the value is the
+       filled shade of its appearance in the light scheme and its text color in the dark one, where
+       the filled shade sat at 2.3 to 2.9:1 on the track. The ink is read on the track: the value
+       is a filled box itself, and declares its own. */
+    .vane-progress {
+        --vane-progress-ink: var(--vane-fill-ink);
+        --vane-progress-on-fill: color-mix(in oklab, var(--vane-fill-ink) 20%, transparent);
+        --vane-progress-track: var(--vane-progress-on-fill, var(--color-border-primary));
+    }
+    .vane-progress-fill[data-variant="filled"] {
+        --bg-color: var(--vane-progress-ink, color-mix(in oklab, var(--app-bg-filled), var(--app-text) var(--vane-dark-mix)));
+    }
 
     /* Avatar: a --size square (20, 24, 32, 40, 48px), clipped to its shape. Initials are 37.5% of
        the size and at least 10px, the fallback icon 60%, and the image covers the box. Its letters
@@ -1324,6 +1381,8 @@
     /* The separator is one line tall and the <li> aligns it to the top of the item, so next to an
        item that wraps it stays centred on the item's first line. */
     .vane-breadcrumb-separator { block-size: 1lh; }
+    /* the default chevron points to the next item: to the left in right-to-left text */
+    .vane-breadcrumb-chevron { scale: var(--vane-inline-sign, 1) 1; }
 
     /* Accordion: a Card split into rows. The summary and the content take the size from their own
        data-size (the item hands the Accordion's down): inset 8/12/16/20/24px vertically and a
@@ -1411,6 +1470,8 @@
     .vane-segmented-control { max-inline-size: 100%; }
     .vane-segmented-control-item { min-inline-size: 0; }
     .vane-segmented-control-item > .vane-text-run { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+    /* only across: marks stacked above a capital (Vietnamese) reach past the trimmed text box */
+    @supports (overflow-clip-margin: 1px) { .vane-segmented-control-item > .vane-text-run { overflow: clip visible; } }
 
     /* The radio covers its segment unseen, so a click, a tap and the arrow keys work as on any
        radio group. A segment that is not selected shows muted text on the track. */
@@ -1425,7 +1486,7 @@
         cursor: inherit;
     }
     .vane-segmented-control-item { color: var(--color-text-secondary); }
-    .vane-segmented-control-item:not([data-disabled="true"]):hover { color: var(--color-text-primary); }
+    .vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled)):hover { color: var(--color-text-primary); }
     /* The selected segment takes the surface and text of its appearance and variant: a raised
        white segment by default, the fill with `filled`, the active tint with `ghost`. */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:checked) {
@@ -1456,9 +1517,10 @@
     .vane-segmented-control[aria-readonly="true"] { opacity: 0.7; }
     .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--color-text-secondary); }
     .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--vane-danger-ink); }
-    /* The focus ring hugs the segment, so it stays inside the track */
+    /* The focus ring hugs the segment, so it stays inside the track, on the track's own color: it
+       keeps the segment's focus color on a fill too (FOCUS RING ON A FILL) */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:focus-visible) {
-        outline: 2px solid var(--focus-color);
+        outline: 2px solid var(--app-focus, var(--focus-color));
         outline-offset: 0;
     }
     /* A line between two segments that are not selected */
@@ -1519,7 +1581,7 @@
         }
         /* The anchor: the selected segment, enabled, with the control's look (the list names every
            way a segment can differ from its control). */
-        .vane-segmented-control:not([data-skeleton], [data-skeleton] *) > .vane-segmented-control-item:not([data-disabled="true"]):has(> .vane-segmented-control-input:checked):not(
+        .vane-segmented-control:not([data-skeleton], [data-skeleton] *) > .vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled)):has(> .vane-segmented-control-input:checked):not(
             .vane-segmented-control[data-appearance="primary"] > :not([data-appearance="primary"]),
             .vane-segmented-control[data-appearance="accent"] > :not([data-appearance="accent"]),
             .vane-segmented-control[data-appearance="secondary"] > :not([data-appearance="secondary"]),
@@ -1683,20 +1745,24 @@
     [data-appearance="warning"] { --vane-seed: var(--seed-warning); }
     [data-appearance="info"] { --vane-seed: var(--seed-info); }
 
-    /* Without relative colors the derived variables are never declared, so the tokens stay. */
+    /* Without relative colors the derived variables are never declared, so the tokens stay.
+       Each light and dark pair is mixed by --vane-dark-mix (tokens.css), which follows data-theme
+       like the tokens do. light-dark() followed the used color-scheme instead, so on a page with no
+       data-theme that declares `color-scheme: light dark`, a dark system turned the seeded colors
+       dark on the light page. */
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
             /* Text: at most L 0.5 on the light page (6:1 on white, 5:1 on the tint), at least 0.78 on
                the dark one. Focus ring a step brighter, at least 3:1 on the page in both schemes. */
-            --vane-seed-text: light-dark(oklch(from var(--vane-seed) min(l, 0.5) c h), oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h));
-            --vane-seed-focus: light-dark(oklch(from var(--vane-seed) min(l, 0.6) c h), oklch(from var(--vane-seed) max(l, 0.72) min(c, 0.19) h));
+            --vane-seed-text: color-mix(in oklab, oklch(from var(--vane-seed) min(l, 0.5) c h), oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h) var(--vane-dark-mix));
+            --vane-seed-focus: color-mix(in oklab, oklch(from var(--vane-seed) min(l, 0.6) c h), oklch(from var(--vane-seed) max(l, 0.72) min(c, 0.19) h) var(--vane-dark-mix));
             /* Tint, hover and pressed steps. In the dark scheme they climb from L 0.27, above the raised
                gray-900 surface (0.21) of a Card or a Menu, so a tint still shows on one and each step
                lightens like the dark tokens do. */
-            --vane-seed-bg: light-dark(oklch(from var(--vane-seed) 0.97 calc(c * 0.18) h), oklch(from var(--vane-seed) 0.27 calc(c * 0.45) h));
-            --vane-seed-bg-hover: light-dark(oklch(from var(--vane-seed) 0.93 calc(c * 0.3) h), oklch(from var(--vane-seed) 0.33 calc(c * 0.5) h));
-            --vane-seed-bg-active: light-dark(oklch(from var(--vane-seed) 0.89 calc(c * 0.45) h), oklch(from var(--vane-seed) 0.39 calc(c * 0.55) h));
-            --vane-seed-border: light-dark(oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h));
+            --vane-seed-bg: color-mix(in oklab, oklch(from var(--vane-seed) 0.97 calc(c * 0.18) h), oklch(from var(--vane-seed) 0.27 calc(c * 0.45) h) var(--vane-dark-mix));
+            --vane-seed-bg-hover: color-mix(in oklab, oklch(from var(--vane-seed) 0.93 calc(c * 0.3) h), oklch(from var(--vane-seed) 0.33 calc(c * 0.5) h) var(--vane-dark-mix));
+            --vane-seed-bg-active: color-mix(in oklab, oklch(from var(--vane-seed) 0.89 calc(c * 0.45) h), oklch(from var(--vane-seed) 0.39 calc(c * 0.55) h) var(--vane-dark-mix));
+            --vane-seed-border: color-mix(in oklab, oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h) var(--vane-dark-mix));
             --vane-seed-filled: var(--vane-seed);
             /* Filled hover and pressed: shades of the seed (its linear RGB scaled, so the hue holds).
                Under light text a shade only adds contrast. Under dark text (a seed of luminance 0.179
@@ -1734,10 +1800,10 @@
     .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
-            --vane-seed-danger-ink: light-dark(oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h));
+            --vane-seed-danger-ink: color-mix(in oklab, oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h) var(--vane-dark-mix));
         }
         .vane-nav-link {
-            --vane-seed-accent-mark: light-dark(oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.72) min(c, 0.19) h));
+            --vane-seed-accent-mark: color-mix(in oklab, oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.72) min(c, 0.19) h) var(--vane-dark-mix));
         }
     }
 
@@ -1862,7 +1928,7 @@
         --border-color: var(--app-border);
         --ring-color: var(--app-border);
         --divider-color: var(--app-border);
-        --focus-color: var(--app-focus);
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus));
         --accent-color: var(--app-bg);
         --checked-bg-color: var(--app-bg);
         --link-text: var(--color-text-link);
@@ -1875,7 +1941,7 @@
         --border-color: transparent;
         --ring-color: transparent;
         --divider-color: var(--color-divider-filled);
-        --focus-color: var(--app-focus);
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus));
         --accent-color: var(--app-bg-filled);
         --checked-bg-color: var(--app-bg-filled);
         /* the fill's own text color: no single link tint reads on both light and dark fills */
@@ -1889,11 +1955,23 @@
         --border-color: transparent;
         --ring-color: transparent;
         --divider-color: var(--app-border);
-        --focus-color: var(--app-focus);
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus));
         --accent-color: var(--app-bg);
         --checked-bg-color: var(--app-bg);
         --link-text: var(--color-text-link);
     }
+
+    /* FOCUS RING ON A FILL. A ring is drawn outside its control, on the surface around it, and the
+       appearance's focus color is a mid tone that a fill can match (blue-600 is the accent fill). So
+       a filled surface (Card, Section, Alert, Accordion, Row...) gives the controls inside it its
+       own text color, which is made to contrast with the fill, and the surface's own ring keeps the
+       color of the surface around it. A surface that paints its own background on the fill (an
+       outline Card) starts over; a transparent one (a Col, a Table, a ghost Card) passes it on.
+       The fill's own text color is read on the fill, so a filled surface placed directly in another
+       one rings in its own text color. */
+    [data-vane-type="layout"][data-variant="filled"] { --vane-fill-ink: var(--app-text-filled); }
+    [data-vane-type="layout"][data-variant="filled"] > * { --vane-ring-on-fill: var(--vane-fill-ink); }
+    [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) > * { --vane-ring-on-fill: initial; }
 
     /* Field help/error pin secondary/danger, which are tuned for a light page. On any filled
        surface — the Field itself or a Card/Row above it — they take that surface's text color. */
@@ -1996,7 +2074,7 @@
        The first two rules cover one wrapper for browsers without @scope. */
     .vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text:first-child { --text-color: var(--app-text); }
     .vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text + .vane-text { --text-color: var(--color-text-secondary); }
-    @scope (.vane-alert[data-variant="outline"]) to (:not(:scope, .vane-col, .vane-stack, .vane-row) > :not(:scope)) {
+    @scope (.vane-alert[data-variant="outline"]) to (:not(:scope, .vane-col, .vane-stack, .vane-row, form, fieldset) > :not(:scope)) {
         :scope :is(.vane-col, .vane-stack) > .vane-text:first-child { --text-color: var(--app-text); }
         :scope :is(.vane-col, .vane-stack) > .vane-text + .vane-text { --text-color: var(--color-text-secondary); }
     }
@@ -2062,53 +2140,58 @@
 
     /* Checkboxes need a visible unchecked border despite filled's transparent; set border+ring color (ring dormant, noRing default). */
 
+    /* TOGGLES ON A FILL. On a filled Card, Alert or Section (--vane-fill-ink set, see the surface
+       rules near SKELETON) every edge below takes the fill's text color: a box or track of the
+       fill's own color, or of one as dark or light, melted into it (an accent box on an accent
+       Card was 1.0:1, an on Switch a lone knob). Elsewhere each rule keeps its own color. */
+
     /* Unchecked: the neutral --color-border-toggle (not appearance tokens), 3:1 against the page, so
        other components keep their lighter border. */
     .vane-checkbox[data-variant] {
-        --border-color: var(--color-border-toggle);
-        --ring-color: var(--color-border-toggle);
+        --border-color: var(--vane-fill-ink, var(--color-border-toggle));
+        --ring-color: var(--vane-fill-ink, var(--color-border-toggle));
     }
 
     /* Checked/indeterminate + filled: border matches background (hidden into the fill color) */
     .vane-checkbox[data-variant="filled"]:is(:checked, :indeterminate) {
-        --border-color: transparent;
-        --ring-color: transparent;
+        --border-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-fill-ink, transparent);
     }
 
     /* Checked/indeterminate + outline or ghost: the fill stays the page-colored --checked-bg-color,
        so the border draws the box. It takes the appearance's text color, the color of the mark;
        the fill color as border left a mark floating with no box around it. */
     .vane-checkbox:is([data-variant="outline"], [data-variant="ghost"]):is(:checked, :indeterminate) {
-        --border-color: var(--app-text);
-        --ring-color: var(--app-text);
+        --border-color: var(--vane-fill-ink, var(--app-text));
+        --ring-color: var(--vane-fill-ink, var(--app-text));
     }
 
     /* Radio mirrors the checkbox border treatment: neutral unchecked border, appearance color once checked. */
     .vane-radio[data-variant] {
-        --border-color: var(--color-border-toggle);
-        --ring-color: var(--color-border-toggle);
+        --border-color: var(--vane-fill-ink, var(--color-border-toggle));
+        --ring-color: var(--vane-fill-ink, var(--color-border-toggle));
     }
 
     .vane-radio[data-variant="filled"]:checked {
-        --border-color: transparent;
-        --ring-color: transparent;
+        --border-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-fill-ink, transparent);
     }
 
     .vane-radio:is([data-variant="outline"], [data-variant="ghost"]):checked {
-        --border-color: var(--app-text);
-        --ring-color: var(--app-text);
+        --border-color: var(--vane-fill-ink, var(--app-text));
+        --ring-color: var(--vane-fill-ink, var(--app-text));
     }
 
     /* Switch track needs a visible unchecked border despite filled's transparent — same as Checkbox.
        Kept as its own block rather than widening the checkbox selectors, so checkbox behavior is untouched. */
     .vane-switch[data-variant] {
-        --border-color: var(--color-border-toggle);
-        --ring-color: var(--color-border-toggle);
+        --border-color: var(--vane-fill-ink, var(--color-border-toggle));
+        --ring-color: var(--vane-fill-ink, var(--color-border-toggle));
     }
 
     .vane-switch[data-variant="filled"]:checked {
-        --border-color: transparent;
-        --ring-color: transparent;
+        --border-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-fill-ink, transparent);
     }
 
     /* A filled Switch that is off: a gray track with no edge and a white knob with a small shadow
@@ -2119,8 +2202,8 @@
     .vane-switch[data-variant="filled"] { --vane-switch-track: var(--color-bg-toggle); }
     .vane-switch-wrapper[data-variant="filled"] { --vane-switch-knob: var(--color-bg-toggle-knob); }
     .vane-switch[data-variant="filled"]:not(:checked) {
-        --border-color: transparent;
-        --ring-color: transparent;
+        --border-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-fill-ink, transparent);
     }
     .vane-switch-wrapper[data-variant="filled"] > .vane-switch-thumb { box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 
@@ -2128,8 +2211,8 @@
        draws the track, in the appearance's text color like the thumb (as for Checkbox and Radio).
        The fill color as border left the thumb as a lone dot with no track around it. */
     .vane-switch:is([data-variant="outline"], [data-variant="ghost"]):checked {
-        --border-color: var(--app-text);
-        --ring-color: var(--app-text);
+        --border-color: var(--vane-fill-ink, var(--app-text));
+        --ring-color: var(--vane-fill-ink, var(--app-text));
     }
 
     /* A field the user has left invalid (:user-invalid: a required field emptied, a value of the
@@ -2185,6 +2268,10 @@
 
 .vane-select {
     padding-inline-end: calc(var(--px) + var(--icon-size) + var(--gap));
+    /* A long selected value must not widen the page. Safari's native select draws the value
+       clipped but still counts its full width as overflow, so a phone page scrolled sideways
+       (392px at 320). The customizable select below adds a margin to this clip. */
+    overflow: clip;
 }
 
 .vane-input[data-status="error"] {
@@ -2203,10 +2290,11 @@
    color with a 3px halo, instead of an outline 2px outside its border (a double frame on every
    click). An invalid field keeps the danger color. Only a field with `focusVisible` (the default)
    carries the vane-field-focus marker, so `noFocusVisible` turns the ring off: no layered class
-   could beat this rule. */
+   could beat this rule. The line sits on the field's own background, so it keeps the field's focus
+   color on a fill too (FOCUS RING ON A FILL). */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);
+    box-shadow: inset 0 0 0 1px var(--app-focus, var(--focus-color)), 0 0 0 3px color-mix(in oklab, var(--app-focus, var(--focus-color)) 50%, transparent);
 }
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:is([data-status="error"], :user-invalid):focus-visible {
     box-shadow: inset 0 0 0 1px var(--vane-danger-ink), 0 0 0 3px color-mix(in oklab, var(--vane-danger-ink) 50%, transparent);
@@ -2352,12 +2440,15 @@
    secondary text color.
    The same surfaces give the rows of a striped or hoverable Table their colors: on a fill its
    hover and pressed steps (a tint hardly shows on a mid or saturated fill), on any other surface
-   none, so the rows take a tint of their text color. */
+   none, so the rows take a tint of their text color.
+   And they tell a toggle or a Progress whether it sits on a fill: --vane-fill-ink is the fill's
+   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL). */
 [data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-skeleton-surface: var(--bg-color);
     --vane-skeleton-ink: var(--color-text-secondary);
     --vane-table-stripe: initial;
     --vane-table-hover: initial;
+    --vane-fill-ink: initial;
 }
 
 [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
@@ -2365,6 +2456,7 @@
     --vane-skeleton-ink: var(--text-color);
     --vane-table-stripe: var(--bg-hover-color);
     --vane-table-hover: var(--bg-active-color);
+    --vane-fill-ink: var(--text-color);
 }
 
 :is([data-skeleton], [data-skeleton] *) {
@@ -2473,8 +2565,29 @@ svg:is([data-skeleton] *) {
     color: var(--vane-placeholder-color);
 }
 
+/* NATIVE DISABLED — a <fieldset disabled> disables the controls in it without their `disabled`
+   prop (no data-disabled). They take what the prop gives them, on the same elements: the dimming,
+   the not-allowed cursor, and no pointer on a button or a toggle. A field in a box (a section,
+   the error icon, a Select) dims the box, a toggle its wrapper, a Field its label, and inside a
+   Label the Label dims (its :has() rule), so nothing is dimmed twice. */
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
+:is(.vane-input-wrapper:not(.contents), .vane-select-wrapper):has(> :is(.vane-input, .vane-select):disabled:not([data-disabled="true"])):not(.vane-label *),
+span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"])):not(.vane-label *),
+.vane-segmented-control-item:has(> .vane-segmented-control-input:disabled):not([data-disabled="true"], .vane-label *),
+.vane-field:has(:is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control-input):disabled:not([data-disabled="true"])) :is(.vane-field > .vane-label, .vane-field-control-row > .vane-label):not([data-disabled="true"]) {
+    opacity: var(--disabled-opacity);
+}
+/* the prop's cursor too: a disabled Select kept the pointer of its cursorPointer default */
+:is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control-input):disabled,
+.vane-segmented-control-item:has(> .vane-segmented-control-input:disabled) {
+    cursor: not-allowed;
+}
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"]) {
+    pointer-events: none;
+}
+
 /* Also unlayered: a dimmed wrapper's nested control would else stack a second 0.5 on top. */
-.vane-label:is([data-disabled="true"], :has(:disabled)) :is([data-disabled="true"], :disabled),
+.vane-label:is([data-disabled="true"], :has(:is(input, select, textarea, button):disabled)) :is([data-disabled="true"], :disabled),
 .vane-select-wrapper[data-disabled="true"] .vane-select[data-disabled="true"],
 .vane-input-wrapper[data-disabled="true"] .vane-input[data-disabled="true"] {
     opacity: 1;
@@ -2503,6 +2616,34 @@ svg:is([data-skeleton] *) {
     corner-bottom-right-shape: inherit;
 }
 
+/* TRUNCATED AND CLAMPED TEXT KEEPS ITS MARKS — unlayered, because `truncate` and `line-clamp-*` are
+   utilities whose `overflow: hidden` beats any layered rule. Hidden overflow clips at the box, and
+   the box is the line height: the marks a script stacks above its capitals (Vietnamese "Ẩ", "Ổ")
+   reach past it and were cut, so "Ẩn" read "Ấn". A truncated line now clips only its inline axis.
+   A clamp has to clip below its last line, so it clips at a margin a quarter of the font size wider,
+   and the clip path takes the sides and the bottom back to the box. Both lose the automatic minimum
+   width of a box that scrolls, so the components layer gives them `min-width: 0` (a utility still
+   wins). Browsers without overflow-clip-margin keep the hidden overflow. */
+@supports (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate {
+        overflow: clip visible;
+    }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    .vane-list-item-clamp {
+        overflow: clip;
+        overflow-clip-margin: 0.25em;
+        clip-path: inset(-0.25em 0 0);
+    }
+}
+
+/* The widest number of an ordered List, in ch (see the List rules in the components layer). It must
+   not inherit, or a list nested in an item would take its parent's indent. */
+@property --vane-list-marker {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: -9;
+}
+
 /* GLIDE — unlayered, so the hover and active tints of the NavLinks in a `glide` Row or Col (a
    utility and a components-layer rule) give way to the pill, which draws them (see GLIDE in the
    components layer). --vane-anchor-name carries a name the stylesheet gives an element into the
@@ -2522,13 +2663,25 @@ svg:is([data-skeleton] *) {
    layered `appearance: base-select` would lose to it no matter the specificity.
    Without this the option list is an OS surface: the options get no layout box at all, so
    padding, radius and shadow are inert and only their text/background colors land. Browsers
-   that lack base-select keep the native picker and the @supports block simply never applies. */
-@supports (appearance: base-select) {
+   that lack base-select keep the native picker and the @supports block simply never applies.
+   It also asks for overflow-clip-margin, which keeps a long value off the chevron (below): an
+   engine with the customizable select but without that property (Safari 27) drew the value under
+   the chevron, so it keeps its native picker, which clips the value at the content box itself. */
+@supports (appearance: base-select) and (overflow-clip-margin: content-box) {
     .vane-select,
     .vane-select::picker(select) { appearance: base-select; }
 
     /* the themed chevron already occupies the trailing edge */
     .vane-select::picker-icon { display: none; }
+
+    /* The value stops at the content box, before the chevron. The customizable select leaves its
+       button's overflow visible, so a selected option longer than the field ran under the chevron
+       and past the border (a long product name on a phone, or any value with wider text spacing).
+       The clip (overflow: clip on .vane-select, unlayered above) reaches a quarter of the font size
+       past the content box, inside the padding: room for accents above the line, still clear of the
+       chevron after it. Without the margin the clip falls on the padding box, under the chevron:
+       hence the second condition of this block. */
+    .vane-select { overflow-clip-margin: content-box 0.25em; }
 
     /* The list has the corners and inset of a Menu dropdown next to a Button of the field's size
        (a sm field opens a list like the default Menu: 10px corners, 6px inset), and each option
@@ -2589,10 +2742,16 @@ svg:is([data-skeleton] *) {
     }
     /* An outline field does not tint on hover (its --bg-hover-color is its own surface, above), but
        its list still marks the option under the pointer or keyboard focus with the appearance's hover
-       tint, like a Menu item: the focused option has no outline, so the tint is the only cue. */
+       tint, like a Menu item. */
     .vane-select[data-variant="outline"] option:not(:disabled):hover,
     .vane-select[data-variant="outline"] option:not(:disabled):focus {
         background-color: var(--app-bg-hover);
+    }
+    /* The option under keyboard focus also takes the focus ring, inside it: the tint alone was
+       1.09:1 on the list, and forced colors leave out tints. */
+    .vane-select option:not(:disabled):focus-visible {
+        outline: 2px solid var(--focus-color);
+        outline-offset: -2px;
     }
 
     .vane-select optgroup { padding: calc(var(--py) * 0.5) var(--px); }
@@ -2624,12 +2783,14 @@ svg:is([data-skeleton] *) {
    properties carry the --vane- prefix: a registered property takes over every plain custom
    property of the same name on the page. */
 
-/* The physical sides of the inline start and end, for a background position or a gradient, passed
-   down from the nearest dir attribute like --vane-progress-slide above. Left to right without one. */
-[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; }
-[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; }
-[dir="auto"]:dir(ltr) { --vane-start-side: left; --vane-end-side: right; }
-[dir="auto"]:dir(rtl) { --vane-start-side: right; --vane-end-side: left; }
+/* The physical sides of the inline start and end, for a background position or a gradient, and the
+   sign of the inline direction (1, or -1 in right-to-left text) for a translation or a flip, passed
+   down from the nearest dir attribute like --vane-progress-slide above. Left to right without one.
+   Rules read these instead of :dir(rtl), which a build for older browsers lowers to a :lang() list. */
+[dir="ltr"] { --vane-start-side: left; --vane-end-side: right; --vane-inline-sign: 1; }
+[dir="rtl"] { --vane-start-side: right; --vane-end-side: left; --vane-inline-sign: -1; }
+[dir="auto"]:dir(ltr) { --vane-start-side: left; --vane-end-side: right; --vane-inline-sign: 1; }
+[dir="auto"]:dir(rtl) { --vane-start-side: right; --vane-end-side: left; --vane-inline-sign: -1; }
 
 /* scrollHighlight (Mark): the highlight is a gradient in the Mark's own fill (--bg-color, from its
    appearance and variant) drawn from the inline start. Its width grows from none to full while the
@@ -2836,12 +2997,16 @@ svg:is([data-skeleton] *) {
    not max-height: Chrome 148 ignores a max-height from an option on a box of auto height.
    y and x (a popup aligned to an edge of its anchor) pick the roomier side themselves, so one option
    covers both sides: Chrome tries no more than five options, and such a popup lists three plain flips
-   first (Popup.tsx). The area spans the whole block axis; one inset stays 0 and the other stops at the
-   anchor on the roomier side (the room on one side less the other, times 1000, clamped between 0 and
-   that edge), and the box stretches to the room left between them (height: stretch as well: WebKit
-   26 does not stretch an anchored box by align-self, and kept a long menu as tall as its items). y: under or over the anchor, its
-   start edge on the anchor's (flip-inline for the end edge). x: right of the anchor (flip-inline for
-   left), hanging down from its top edge or standing on its bottom edge. */
+   first (Popup.tsx). They use no anchor() and give the box an explicit height: WebKit (seen in 26)
+   resolves anchor() in an option's insets to 0 and does not stretch an anchored box between its insets,
+   so a long menu covered its trigger. Each option keeps its own position area, where 100% is the room
+   in that area and anchor-size(height) the anchor's height, so the room on the other side is
+   100dvh - 100% - anchor-size(height) for y and 100dvh - 100% + anchor-size(height) for x. The top
+   inset stays at the area's edge when its side is the roomier one and otherwise moves the box up to
+   the top of the screen (the difference times 1000, clamped), and the height is the room on the
+   roomier side. y: under the anchor, its start edge on the anchor's (flip-inline for the end edge), or
+   over it. x: right of the anchor (flip-inline for left), hanging down from its top edge or standing
+   on its bottom edge. */
 @position-try --vane-popup-cap-below {
     height: calc(100% - var(--popup-gap, 0px));
     top: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
@@ -2851,20 +3016,172 @@ svg:is([data-skeleton] *) {
     bottom: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
 }
 @position-try --vane-popup-cap-y {
-    position-area: span-all span-right;
-    align-self: stretch;
-    height: -webkit-fill-available;
-    height: stretch;
+    position-area: bottom span-right;
     margin-top: 0;
     margin-bottom: 0;
-    top: clamp(0px, calc((100% - anchor(bottom) - anchor(top)) * 1000), calc(anchor(bottom) + var(--popup-gap, 0px)));
-    bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), calc(anchor(top) + var(--popup-gap, 0px)));
+    top: clamp(calc(100% - 100dvh), calc((100% * 2 + anchor-size(height) - 100dvh) * 1000), var(--popup-gap, 0px));
+    bottom: auto;
+    height: calc(max(100%, 100dvh - 100% - anchor-size(height)) - var(--popup-gap, 0px));
 }
 @position-try --vane-popup-cap-x {
-    position-area: span-all right;
-    align-self: stretch;
-    height: -webkit-fill-available;
-    height: stretch;
-    top: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(top));
-    bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(bottom));
+    position-area: right span-bottom;
+    margin-top: 0;
+    margin-bottom: 0;
+    top: clamp(calc(100% - 100dvh), calc((100% * 2 - anchor-size(height) - 100dvh) * 1000), 0px);
+    bottom: auto;
+    height: max(100%, 100dvh - 100% + anchor-size(height));
+}
+
+/* FORCED COLORS — unlayered, like the state rules above. In forced colors (a Windows contrast
+   theme) the browser paints every color in the user's few system colors and drops box-shadows,
+   gradients and background tints. What the library draws with them disappears: the inset ring
+   that is the only edge of a field, a Button, a Chip or a SegmentedControl, a field's focus halo,
+   the selected surface of a segment, a NavLink tab or current page, a pressed toggle button, the
+   knob of a Switch, the value of a Progress, a Badge dot, a Divider and the skeleton shapes. Here
+   each one is drawn again in system colors, which forced colors keep: an edge in ButtonBorder,
+   focus in Highlight, a selected, current or pressed item in Highlight with HighlightText, as the
+   system draws a selected list item. */
+@media (forced-colors: active) {
+    /* Edges of the controls that have only a ring or a tint (focus draws its own ring) */
+    :is(.vane-input, .vane-select, .vane-textarea, .vane-button, .vane-icon-button, .vane-chip, .vane-segmented-control):not(:focus-visible) {
+        outline: 1px solid ButtonBorder;
+        outline-offset: -1px;
+    }
+    /* A focused field draws a halo (a box-shadow) instead of an outline */
+    :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 0;
+    }
+    /* Floating surfaces drawn with a shadow and no border */
+    :is(.vane-modal, .vane-popup) {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+
+    /* Selected, current and pressed items, in Highlight with HighlightText. They opt out of forced
+       colors (forced-color-adjust: none), because the browser paints a Canvas backplate behind
+       their text otherwise, which hides HighlightText; everything set here is a system color. The
+       text inside them follows; a component with its own surface inside one is forced again and
+       keeps the page colors, and a focus ring takes the text color, as everywhere else. */
+    .vane-nav-link[data-active],
+    :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]),
+    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"],
+    .vane-menu-item[aria-checked="true"],
+    :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"],
+    .vane-segmented-control-item:has(> .vane-segmented-control-input:checked) {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        background-image: none;
+        color: HighlightText;
+        border-color: Highlight;
+        box-shadow: none;
+        outline-color: CanvasText;
+    }
+    :is(.vane-nav-link[data-active], :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]), :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"], .vane-menu-item[aria-checked="true"], :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"], .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)) * {
+        color: inherit;
+    }
+    :is(.vane-nav-link[data-active], :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]), :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"], .vane-menu-item[aria-checked="true"], :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"], .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)) :is(.vane-badge, .vane-chip, .vane-kbd, .vane-code, .vane-avatar, .vane-button, .vane-icon-button) {
+        forced-color-adjust: auto;
+    }
+    /* In a glide Row or Col the pill draws the current link's surface and the link clears its own
+       (GLIDE): there the current link paints Highlight itself again, so it beats that rule */
+    .vane-glide:not([data-skeleton], [data-skeleton] *) > .vane-nav-link:not([data-skeleton], [data-disabled="true"], [aria-disabled="true"]):is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
+        background-color: Highlight;
+    }
+    /* A selected item that is disabled */
+    :is(.vane-nav-link, .vane-menu-item, .vane-button, .vane-icon-button, .vane-chip, .vane-segmented-control-item):is(:disabled, [aria-disabled="true"], [data-disabled="true"]):is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], :has(> .vane-segmented-control-input:checked)) {
+        background-color: GrayText;
+        color: Canvas;
+        border-color: GrayText;
+    }
+    /* The current page of a Breadcrumb that is a link reads as text, like a current page that is not */
+    .vane-breadcrumb-item[href][aria-current]:not([aria-current="false"]) {
+        color: CanvasText;
+    }
+
+    /* Switch: the knob in the text color, the on track in Highlight with the knob in HighlightText */
+    .vane-switch {
+        background: Canvas;
+        border-color: ButtonText;
+    }
+    .vane-switch:checked {
+        background: Highlight;
+        border-color: Highlight;
+    }
+    .vane-switch-thumb {
+        background-color: ButtonText;
+    }
+    .vane-switch:checked ~ .vane-switch-thumb {
+        background-color: HighlightText;
+    }
+    .vane-switch:disabled {
+        border-color: GrayText;
+    }
+    .vane-switch:disabled:checked {
+        background: GrayText;
+    }
+    .vane-switch:disabled ~ .vane-switch-thumb {
+        background-color: GrayText;
+    }
+    .vane-switch:disabled:checked ~ .vane-switch-thumb {
+        background-color: Canvas;
+    }
+
+    /* Progress: an edge around the track and the value in Highlight */
+    .vane-progress {
+        background-color: Canvas;
+        outline: 1px solid CanvasText;
+        outline-offset: 0;
+    }
+    .vane-progress-fill {
+        background-color: Highlight;
+    }
+
+    /* Spinner: forced colors give the open side of the ring a color too, which closes it */
+    .vane-spinner {
+        forced-color-adjust: none;
+        border-color: CanvasText;
+        border-right-color: transparent;
+    }
+
+    /* Marks drawn as a background */
+    .vane-badge-dot::before,
+    .vane-badge-dot:empty,
+    .vane-divider {
+        background-color: CanvasText;
+    }
+
+    /* Skeleton: shapes and bars in GrayText. Forced colors paint the placeholder text in the text
+       color whatever its fill, so the letters take Canvas, the color of the backplate behind them. */
+    :is([data-skeleton], [data-skeleton] *) {
+        --vane-skeleton-fill: GrayText;
+        -webkit-text-fill-color: Canvas;
+        text-decoration-color: GrayText;
+    }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-list-item, .vane-blockquote, .vane-table-cell, .vane-table-caption, .vane-nav-link, .vane-menu-item, .vane-menu-label, .vane-breadcrumb-item):is([data-skeleton], [data-skeleton] *):empty::before {
+        background: GrayText content-box;
+        padding-block: calc((1lh - 0.7em) / 2);
+    }
+}
+
+/* PRINT — unlayered. Paper is white, and a browser prints no background unless an element asks
+   for it (the "background graphics" box is off by default). What the library draws with a
+   background would lose its meaning there: the box of a checked Checkbox or Radio and the track
+   of an on Switch (its knob too), the value of a Progress, the selected segment of a
+   SegmentedControl, a Badge dot and a Divider, and the fill of every filled component, whose white
+   text would print on white paper. Those backgrounds print as they show. A dark page prints in the
+   light scheme (PRINT in tokens.css). */
+@media print {
+    .vane-checkbox,
+    .vane-radio,
+    .vane-switch,
+    .vane-switch-thumb,
+    .vane-progress,
+    .vane-segmented-control,
+    .vane-badge-dot::before,
+    .vane-badge-dot:empty,
+    .vane-divider,
+    [data-variant="filled"] {
+        print-color-adjust: exact;
+    }
 }

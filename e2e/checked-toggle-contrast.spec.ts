@@ -1,7 +1,7 @@
 import { test, expect, getBg, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
-test.use({ sections: ['CheckedToggleFixtures'] });
+test.use({ sections: ['CheckedToggleFixtures', 'FillToggleFixtures', 'ProgressContrastFixtures'] });
 
 // A checked Checkbox, Radio or Switch has to stay readable in every variant and appearance, on a
 // light and on a dark page: the mark against its box, and the box against the page. Two bugs hid
@@ -176,4 +176,174 @@ test('the three surfaces really differ (light page, dark page, dark Card)', asyn
   const dark = await getBg(page.locator('[data-testid="checked-toggle-page-dark"]'));
   const raised = await getBg(page.locator('[data-testid="checked-toggle-page-raised"]'));
   expect(new Set([light, dark, raised]).size).toBe(3);
+});
+
+// On a fill. A filled Card (or Alert, or Section) of a color paints the same color as a checked
+// toggle of that appearance: an accent box on an accent Card was 1.0:1, an "on" Switch on it a lone
+// knob with no track, and a box of another color 1.0 to 1.2:1 on most fills. Every toggle look sits
+// in a filled Card of every appearance (fixtures/preference-fixtures.tsx), light and dark.
+
+/** For every toggle on a fill, keyed by its id (`checkbox-light-accent-filled-accent`): the box
+ *  against the filled Card it sits in (its fill or its border, whichever stands out more), the mark
+ *  against the box, and the visible marks. */
+async function measureOnFills(page: Page, prefix: string): Promise<Record<string, Measured>> {
+  return page.evaluate((prefix) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    type Rgba = [number, number, number, number];
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [
+      top[0] * top[3] + under[0] * (1 - top[3]),
+      top[1] * top[3] + under[1] * (1 - top[3]),
+      top[2] * top[3] + under[2] * (1 - top[3]),
+      1,
+    ];
+    const luminance = (color: Rgba) => {
+      const [r, g, b] = color.slice(0, 3).map((channel) => {
+        const c = channel / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (lighter + 0.05) / (darker + 0.05);
+    };
+    const measured: Record<string, { marks: number; markVsBox: number; boxVsPage: number }> = {};
+    for (const input of Array.from(document.querySelectorAll(`input[data-testid^="${prefix}"]`))) {
+      const id = input.getAttribute('data-testid')!.replace(prefix, '');
+      const card = input.closest('[data-testid^="fill-toggle-surface-"]')!;
+      const surface = toRgba(getComputedStyle(card).backgroundColor);
+      const style = getComputedStyle(input);
+      const fill = over(toRgba(style.backgroundColor), surface);
+      const border = parseFloat(style.borderTopWidth) > 0 ? over(toRgba(style.borderTopColor), surface) : surface;
+      const marks = Array.from(input.parentElement!.querySelectorAll(':scope > span'))
+        .filter((span) => getComputedStyle(span).visibility === 'visible');
+      const markStyle = marks.length > 0 ? getComputedStyle(marks[0]) : null;
+      const markColor = markStyle && marks[0].classList.contains('vane-switch-thumb') ? markStyle.backgroundColor : markStyle?.color;
+      const mark = markColor ? over(toRgba(markColor), fill) : fill;
+      measured[id] = {
+        marks: marks.length,
+        markVsBox: contrast(mark, fill),
+        boxVsPage: Math.max(contrast(fill, surface), contrast(border, surface)),
+      };
+    }
+    return measured;
+  }, prefix);
+}
+
+const FILL_SCHEMES = ['light', 'dark'] as const;
+const TOGGLE_LOOKS = [...APPEARANCES.map(a => `filled-${a}`), 'default', 'outline', 'ghost'];
+
+test.describe('toggles on a filled Card', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.waitForSelector('[data-testid="fill-toggle-surface-dark-info"]');
+  });
+
+  for (const scheme of FILL_SCHEMES) {
+    test(`a checked box or track shows against every fill, ${scheme}`, async ({ page }) => {
+      const measured = await measureOnFills(page, 'fill-toggle-');
+      const tooFaint: string[] = [];
+      for (const card of APPEARANCES) {
+        for (const look of TOGGLE_LOOKS) {
+          for (const kind of KINDS) {
+            const id = `${kind}-${scheme}-${card}-${look}`;
+            expect(measured[id], `${id} measured`).toBeDefined();
+            const { marks, markVsBox, boxVsPage } = measured[id];
+            expect(marks, `${id}: one visible mark`).toBe(1);
+            if (boxVsPage < MIN_CONTRAST) tooFaint.push(`${id} on a ${card} fill: box ${boxVsPage.toFixed(2)}`);
+            if (markVsBox < MIN_CONTRAST) tooFaint.push(`${id} on a ${card} fill: mark ${markVsBox.toFixed(2)}`);
+          }
+        }
+      }
+      expect(tooFaint).toEqual([]);
+    });
+
+    test(`an unchecked box or track shows against every fill, ${scheme}`, async ({ page }) => {
+      const measured = await measureOnFills(page, 'fill-untoggle-');
+      const tooFaint: string[] = [];
+      for (const card of APPEARANCES) {
+        for (const look of TOGGLE_LOOKS) {
+          for (const kind of UNCHECKED_KINDS) {
+            const id = `${kind}-${scheme}-${card}-${look}`;
+            expect(measured[id], `${id} measured`).toBeDefined();
+            const { boxVsPage } = measured[id];
+            if (boxVsPage < MIN_CONTRAST) tooFaint.push(`${id} on a ${card} fill: box ${boxVsPage.toFixed(2)}`);
+          }
+        }
+      }
+      expect(tooFaint).toEqual([]);
+    });
+  }
+});
+
+// Progress. The value is where the fill meets the track, so the fill has to stand out from the
+// track by 3:1, and from the surface around the bar. In the dark scheme the fill was the filled
+// shade of its appearance, 2.3 to 2.9:1 on the neutral track for every appearance but primary; on a
+// filled Card of its own color the fill was the Card's color. Checked on the light and dark page, on
+// a dark Card and on a filled Card of every appearance.
+
+test.describe('Progress on every surface', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.waitForSelector('[data-testid="progress-contrast-surface-dark-page"]');
+  });
+
+  test('the fill shows against the track and the surface in both schemes, on the page, a Card and every fill', async ({ page }) => {
+    const measured = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      type Rgba = [number, number, number, number];
+      const toRgba = (color: string): Rgba => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+        return [r, g, b, a / 255];
+      };
+      const over = (top: Rgba, under: Rgba): Rgba => [
+        top[0] * top[3] + under[0] * (1 - top[3]),
+        top[1] * top[3] + under[1] * (1 - top[3]),
+        top[2] * top[3] + under[2] * (1 - top[3]),
+        1,
+      ];
+      const luminance = (color: Rgba) => {
+        const [r, g, b] = color.slice(0, 3).map((channel) => {
+          const c = channel / 255;
+          return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a: Rgba, b: Rgba) => {
+        const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return Math.round(((lighter + 0.05) / (darker + 0.05)) * 100) / 100;
+      };
+      const out: Record<string, { fillVsTrack: number; fillVsSurface: number }> = {};
+      for (const bar of Array.from(document.querySelectorAll<HTMLElement>('.vane-progress[data-testid^="progress-contrast-"]'))) {
+        const id = bar.dataset.testid!.replace('progress-contrast-', '');
+        // the nearest surface: the page Section, the Card or the filled Card
+        const holder = bar.closest('[data-testid^="progress-contrast-surface-"]')!;
+        const surface = toRgba(getComputedStyle(holder).backgroundColor);
+        const track = over(toRgba(getComputedStyle(bar).backgroundColor), surface);
+        const fill = over(toRgba(getComputedStyle(bar.querySelector('.vane-progress-fill')!).backgroundColor), track);
+        out[id] = { fillVsTrack: contrast(fill, track), fillVsSurface: contrast(fill, surface) };
+      }
+      return out;
+    });
+    expect(Object.keys(measured).length).toBe(2 * 10 * 9);
+    // and against the surface: where the value meets the start of the bar. A Progress on a Card of
+    // its own color drew its value in the Card's color, so the empty track read as the value.
+    const tooFaint = Object.entries(measured).flatMap(([id, m]) => [
+      ...(m.fillVsTrack < MIN_CONTRAST ? [`${id}: fill on track ${m.fillVsTrack}`] : []),
+      ...(m.fillVsSurface < MIN_CONTRAST ? [`${id}: fill on its surface ${m.fillVsSurface}`] : []),
+    ]);
+    expect(tooFaint).toEqual([]);
+  });
 });

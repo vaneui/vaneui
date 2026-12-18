@@ -466,3 +466,20 @@
         --color-bg-toggle: light-dark(oklch(60% 0 0), oklch(56% 0 0)); /* neutral 60% / 56% */
     }
 }
+
+/* ============================================================================
+   PRINT: paper is white and the browser leaves out most backgrounds, so a
+   dark page prints in the light scheme, as a light page would; its light
+   text would print on white. The same selectors as the dark rule above,
+   after it. */
+@media print {
+    :root[data-theme="dark"],
+    [data-theme="dark"],
+    :host([data-theme="dark"]) {
+        color-scheme: light;
+        --shadow-alpha: 0.1;
+        --shadow-alpha-soft: 0.06;
+        --vane-dark-mix: 0%;
+        --color-bg-raised: initial;
+    }
+}

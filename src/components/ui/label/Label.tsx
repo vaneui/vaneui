@@ -2,9 +2,8 @@ import { createContext, forwardRef, useContext, useMemo } from 'react';
 import type { LabelProps } from "./LabelProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
-import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { warnSemanticTagOverride } from "../../utils/warnSemanticTag";
-import { LabelSizeContext, useLabelSizeContext, withLabelSizeDefault } from "./LabelSizeContext";
+import { LabelSizeChosenContext, LabelSizeContext, resolvePassedSize, usePassedLabelSize, withLabelSizeDefault } from "./LabelSizeContext";
 import { defaultLabelTheme } from "./defaultLabelTheme";
 import { LABEL_TEXT_CLASS, wrapTextRuns } from "../../utils/textRuns";
 
@@ -19,30 +18,30 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
     // inside a Field (or a RadioGroup option in one) the Field's size becomes the Label's size
     // default, so an option written as <Label row><Radio/> ...</Label> follows the Field; an
     // explicit size prop still wins
-    const enclosingSize = useLabelSizeContext();
+    const enclosing = usePassedLabelSize();
     const insideLabel = useContext(InsideLabelContext);
-    const fieldSize = insideLabel ? null : enclosingSize;
+    const fieldSize = insideLabel ? null : enclosing.size;
     const labelTheme = useMemo(
-      () => withLabelSizeDefault(labelThemeBase, fieldSize),
-      [labelThemeBase, fieldSize]
+      () => withLabelSizeDefault(labelThemeBase, fieldSize, enclosing.chosen),
+      [labelThemeBase, fieldSize, enclosing.chosen]
     );
     warnSemanticTagOverride('Label', props.tag, ['label']);
 
     // propagate resolved size to nested Input/Checkbox via LabelSizeContext —
     // a scalar value, so no theme fork and no memo needed (context compares
-    // the string by value)
-    const resolvedSize = pickFirstTruthyKeyByCategory(
-      props as Record<string, unknown>,
-      labelTheme.defaults as Record<string, unknown>,
-      'size'
-    ) ?? 'md';
+    // the string by value). Whether it was chosen goes with it: the Label's built-in sm gives
+    // way to a size a ThemeProvider set for the control.
+    const passed = resolvePassedSize(props, labelThemeBase, labelTheme, { size: fieldSize, chosen: enclosing.chosen });
+    const resolvedSize = passed.size ?? 'md';
 
     return (
       <ThemedComponent theme={labelTheme} ref={ref} {...props}>
         <LabelSizeContext.Provider value={resolvedSize}>
-          <InsideLabelContext.Provider value={true}>
-            {wrapTextRuns(props.children, LABEL_TEXT_CLASS, { joinInline: true })}
-          </InsideLabelContext.Provider>
+          <LabelSizeChosenContext.Provider value={passed.chosen}>
+            <InsideLabelContext.Provider value={true}>
+              {wrapTextRuns(props.children, LABEL_TEXT_CLASS, { joinInline: true })}
+            </InsideLabelContext.Provider>
+          </LabelSizeChosenContext.Provider>
         </LabelSizeContext.Provider>
       </ThemedComponent>
     );

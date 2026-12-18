@@ -4,7 +4,7 @@ import type { AccordionSummaryTheme } from "./AccordionTheme";
 import { SimpleConsumerClassMapper } from "../theme/appearance";
 import { CursorClassMapper, FocusVisibleClassMapper, TransitionClassMapper } from "../theme/layout";
 import { FontSizeClassMapper, GapClassMapper, PxClassMapper, PyClassMapper } from "../theme/size";
-import { FontWeightClassMapper } from "../theme/typography";
+import { FontFamilyClassMapper, FontWeightClassMapper } from "../theme/typography";
 import { bgConsumerClasses } from "../classes/appearanceClasses";
 import { ACCORDION_SUMMARY_CATEGORIES } from "./AccordionCategories";
 import { accordionSummaryDefaults } from "./accordionSummaryDefaults";
@@ -34,6 +34,7 @@ export const defaultAccordionSummaryTheme = new ComponentTheme<AccordionSummaryP
     },
     typography: {
       fontWeight: new FontWeightClassMapper(),
+      fontFamily: new FontFamilyClassMapper(),
     },
   },
   accordionSummaryDefaults,

@@ -22,7 +22,7 @@ export function sectionKeysOf(props: Record<string, unknown>, defaults: Record<s
 // it belongs on the wrapper: on the field a width narrowed the field inside the full-width
 // wrapper, and an overlaid chevron or section stayed at the wrapper's far edge. The rest of the
 // style stays on the field. Shared by Select (always wrapped) and Input (wrapped as a box only
-// while it has a section).
+// while it has a section or is invalid).
 const WRAPPER_STYLE_KEYS = new Set<string>([
   'width', 'minWidth', 'maxWidth', 'inlineSize', 'minInlineSize', 'maxInlineSize',
   'flex', 'flexBasis', 'flexGrow', 'flexShrink', 'alignSelf', 'justifySelf', 'order',

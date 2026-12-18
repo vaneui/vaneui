@@ -6,6 +6,7 @@ import { useMenuContext } from './MenuContext';
 import { createScopedKeydownHandler } from '../../utils/scopedKeydownHandler';
 import { wrapTextRuns } from '../../utils/textRuns';
 import { defaultMenuItemTheme } from './defaultMenuItemTheme';
+import { isRtl } from '../../utils/direction';
 
 // Roving tabindex: the item focused last is its menu's one tab stop and every other item stays at -1.
 // Focus still moves with the arrow keys; the tab stop is there so that a menu long enough to scroll
@@ -66,22 +67,36 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
           (origKeyDown as (e: React.KeyboardEvent<HTMLButtonElement>) => void)(event as React.KeyboardEvent<HTMLButtonElement>);
         }
 
-        if (event.key === 'Enter' || event.key === ' ') {
+        // Enter on a link is left to the browser: its own click carries the modifier keys, so
+        // Ctrl/Cmd+Enter opens the page in a new tab and Shift+Enter in a new window, as on any
+        // link (the click still runs onClick, which closes the menu). A click made here had none.
+        const nativeLink = event.key === 'Enter' && !disabled
+          && event.currentTarget instanceof HTMLAnchorElement && event.currentTarget.hasAttribute('href');
+        if ((event.key === 'Enter' || event.key === ' ') && !nativeLink) {
           event.preventDefault();
           if (!disabled) {
             event.currentTarget.click();
           }
         }
 
-        // ArrowLeft inside a submenu closes just that submenu and returns
-        // focus to its trigger (APG submenu pattern); a no-op in a root menu.
-        if (event.key === 'ArrowLeft' && ctx?.isSubmenu && ctx.closeSubmenu) {
+        // The arrow toward the inline start (ArrowLeft, or ArrowRight in a right-to-left page)
+        // inside a submenu closes just that submenu and returns focus to its trigger (APG
+        // submenu pattern); a no-op in a root menu.
+        if (ctx?.isSubmenu && ctx.closeSubmenu
+          && event.key === (isRtl(event.currentTarget as Element) ? 'ArrowRight' : 'ArrowLeft')) {
           event.preventDefault();
           ctx.closeSubmenu();
         }
 
-        if (event.key === 'Tab') {
-          ctx?.closeMenu();
+        // Tab closes the menu and goes on from its trigger, to the stop after it (Shift+Tab: the
+        // one before), moved here rather than left to the browser (see tabTargetFromTrigger)
+        if (event.key === 'Tab' && ctx) {
+          const target = ctx.tabTargetFromTrigger(event.shiftKey);
+          ctx.closeMenu();
+          if (target) {
+            event.preventDefault();
+            target.focus();
+          }
         }
       },
     }), [loop, rest.onKeyDown, disabled, ctx]);

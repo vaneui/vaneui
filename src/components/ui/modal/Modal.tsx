@@ -15,6 +15,7 @@ import { useTransition } from '../../utils/transition';
 import { useStackingContext } from '../../utils/stackingContext';
 import { useMergedRef } from '../../utils/mergedRef';
 import { useHydrated } from '../../utils/useHydrated';
+import { usePortalContext, portalContextAttributes } from '../../utils/portalContext';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { pushEscapeHandler, ignoreEscape } from '../../utils/escapeStack';
 import { composeEventHandlers } from '../../utils/composeEventHandlers';
@@ -114,7 +115,11 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
     // only the portal path lacks server markup, so only it waits for hydration
     const hydrated = useHydrated();
-    const effectiveOpen = open && (!portal || hydrated);
+    // rendered at the end of <body>, the dialog takes the direction, language, data-theme, seeds
+    // and corner scales of the place it is rendered in, read from a marker left there while it
+    // opens: the dialog opens in the render after that, before the browser paints
+    const { context: portalContext, marker: portalMarker, ready: portalReady } = usePortalContext(portal && open && hydrated);
+    const effectiveOpen = open && (!portal || (hydrated && portalReady));
 
     const overlayTransition = useTransition(effectiveOpen, transitionDuration, noAnimation, { onEnterComplete, onExitComplete });
     const contentTransition = useTransition(effectiveOpen, transitionDuration, noAnimation);
@@ -239,7 +244,8 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     }, [open, hasAccessibleName]);
 
     const shouldMount = overlayTransition.mounted || keepMounted;
-    if (!shouldMount) return null;
+    // while it opens, only the marker its context is read from
+    if (!shouldMount) return portalMarker;
 
     const isHidden = !overlayTransition.mounted && keepMounted;
 
@@ -293,12 +299,13 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
         data-state={isHidden ? undefined : overlayTransition.state}
         aria-hidden={isHidden || undefined}
         {...{
+          ...(portal ? portalContextAttributes(portalContext) : undefined),
           ...restOverlayProps,
           className: [isHidden ? 'hidden' : undefined, overlayClassName].filter(Boolean).join(' ') || undefined,
           onClick: composeEventHandlers(overlayOnClick, handleOverlayClick),
           onMouseDownCapture: composeEventHandlers(overlayOnMouseDownCapture, handleOverlayMouseDownCapture),
           onMouseUpCapture: composeEventHandlers(overlayOnMouseUpCapture, handleOverlayMouseUpCapture),
-          style: { ...cssVars, ...overlayStyle },
+          style: { ...cssVars, ...(portal ? portalContext?.style : undefined), ...overlayStyle },
         }}
       >
         {focusGuards && focusGuard('last')}
@@ -357,7 +364,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       if (!hydrated) {
         return null;
       }
-      return createPortal(content, document.body);
+      return <>{portalMarker}{createPortal(content, document.body)}</>;
     }
 
     return content;

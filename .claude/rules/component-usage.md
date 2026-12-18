@@ -52,6 +52,8 @@ Customize defaults globally. Components with sub-themes (Button, Card, Modal, Me
 
 Components without sub-themes (Badge, Chip, Text, Row, ...) use the flat form: `themeDefaults={{ badge: { success: true } }}`. A path that matches no theme node does nothing (a dev-mode console warning calls it out). `IconButton` has its own node (`iconButton`), so `button.main` defaults do not reach it; set both when they should match.
 
+A parent that hands its size down (Label, Field, RadioGroup, AvatarGroup, SegmentedControl, Accordion) and a provider default for the component inside it settle the size in this order, strongest first: the component's own size prop, a size chosen on the parent (its prop, or a provider default for the parent), the provider default for the component, the parent's built-in size (Label and Field are `sm`), the component's built-in size. So `themeDefaults={{ checkbox: { input: { lg: true } } }}` makes a Checkbox in a plain `<Label>` large, and `<Field xs>` still makes its control small.
+
 Add extra CSS classes per prop:
 
 ```tsx
@@ -101,9 +103,11 @@ Tokens are CSS custom properties, so the dark values inherit down the wrapper's 
 
 **Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` or `IconButton` paint `--color-bg-raised` (neutral-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, neutral-950). The primary hover and pressed colors sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. To change the dark step, set `--color-bg-raised` under your dark selector. Fields keep `--color-bg-form`, the page color.
 
-**Portal caveat:** `Modal`, `Popup`, and `Overlay` render into a portal at the end of `<body>`, so they resolve the theme of `<html>`/`<body>`, not an inner wrapper's. `<html data-theme="dark">` is the primary supported mode; subtree theming covers in-flow content.
+**Portals:** `Modal`, `Popup`, and `Overlay` render into a portal at the end of `<body>`. When they open, they take from the place they were opened from (a Popup's anchor, the spot a Modal or Overlay is rendered in) what differs from `<body>`: the direction, `lang`, `data-theme`, the seed colours, `--br-scale`, `--squircle-scale` and the font stacks (`--font-sans`, `--font-heading`, `--font-mono`), as attributes and inline custom properties on the overlay's root; the overlay's own props win. Other tokens re-declared on a wrapper (a `--color-*` under a class of your own) stay behind: declare them on a `data-theme` selector, on `:root`, or render the overlay in place (`portal={false}`).
 
 **Forcing light:** `data-theme="light"` makes a subtree light again inside a dark page or wrapper: it sets `color-scheme: light`, so the pairs resolve to their light side. On `<html>` it changes nothing, so light-page customizations stay. A color you customize for dark should be a pair too, so light subtrees inside it get your light value (see below).
+
+**Print and forced colors:** in print, `data-theme="dark"` resolves to the light scheme, and checked toggles, Progress, the selected segment, the Badge dot, Divider and filled components print their backgrounds. In forced colors (a Windows contrast theme) the library draws edges, focus and selected, current or pressed items again in system colors.
 
 **Custom themes:** consumers can re-declare any `--color-*` token under their own selectors:
 
@@ -174,7 +178,7 @@ The filled background is the seed itself. The text (at most 0.5 OKLCH lightness 
 | Form field (label + help + error) | `Field` | Owns the id, points the label at the control, links help/error with `aria-describedby`. Can render its own control via `type` or one of `textInput`/`textarea`/`select`/`checkbox`/`switch`/`radiogroup`, or wrap one passed as a child. An `error` also marks the control invalid |
 | Inline status message | `Alert` | Live region: `role="alert"`, or `role="status"` with `polite` |
 | Busy indicator | `Spinner` | `role="status"`; give it an `aria-label` |
-| Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. `scrollProgress` makes it a decorative page-scroll indicator instead. The fill takes the appearance color; restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
+| Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. `scrollProgress` makes it a decorative page-scroll indicator instead. The fill takes the appearance color (its text color in the dark scheme, and the fill's text color on a filled surface); restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
 | Hover/focus hint | `Tooltip` + trigger | Ink label that describes its trigger (no `aria-haspopup`/`aria-expanded`). Shows on hover after `openDelay` and at once on keyboard focus; a tap does not show it. Takes size, appearance and `place*` props directly: `<Tooltip lg placeBottom>` |
 | Input label | `Label` | Flex **column** (label above field) with gap, sm size, `inheritAppearance`. Use `row` for inline controls (e.g. Checkbox) |
 | Bullet/number list | `List` + `ListItem` | `<ul>` default, `<ol>` with `listDecimal` |
@@ -240,6 +244,7 @@ The filled background is the seed itself. The text (at most 0.5 OKLCH lightness 
 `Button` and `IconButton` set no `type`, so inside a `<form>` the browser treats each one as a
 submit button: a click, or Enter in a field, submits the form. Pass `type="button"` on every
 button that does not submit (Cancel, Add row, a toggle) and `type="submit"` on the one that does.
+A `<fieldset disabled>` around controls gives them the look of their `disabled` prop (dimmed, a not-allowed cursor).
 
 ```tsx
 <form onSubmit={save}>
@@ -278,7 +283,7 @@ a button or link in a section stays clickable.
 <Field type="url" label="Homepage" startSection="https://" />
 ```
 
-With a section, `className`, the width props, the flex props (`flex1`, `flexAuto`, `flexNone`,
+With a section, or while `invalid` (the error icon sits in the same wrapper), `className`, the width props, the flex props (`flex1`, `flexAuto`, `flexNone`,
 `noShrink`) and the sizing part of `style` (width, margin, flex) apply to the wrapper around the
 field, as on `Select`, so `<Input flex1 startSection={...}>` in a `Row` grows like a plain field.
 
@@ -406,7 +411,7 @@ An empty string for `error` or `description` means no message, so `error={errors
 
 A `Text`, `Col`, `Stack` or `Row` placed directly in an Alert takes the free width, so the Button after it sits at the end edge. Wrap a bare-text message in `Text` when an action follows it. `itemsCenter` centres the action on a short message; leave it out when the Alert has a leading icon and a message of several lines, so the icon stays on the first line. For a long message, put the buttons in the `Col`, under the text.
 
-Alert text is one step below body text (14px at `md`), and its radius, padding, gap and a leading icon follow the size prop. A `Text` that carries the message, on its own, in that `Col` or in `Col`, `Stack` and `Row` wrappers inside it (at any depth, such as a `Col` of title and description above a `Row` of buttons), follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). An outline Alert is a neutral strip: with a status appearance (`danger`, `success`, ...) its leading icon and its title (the first `Text` of a `Col` or `Stack` in the message) take the status color, and the `Text` after the title is secondary text. A component other than those wrappers (a `Card`, a `Button`) keeps its own text. A status Alert with neither an icon nor a `Col` (a plain message) takes the status color for its text. A `filled` Alert paints the whole strip in the status color. A plain `<svg>` icon is sized by the Alert; give it a `size-*` class to set your own.
+Alert text is one step below body text (14px at `md`), and its radius, padding, gap and a leading icon follow the size prop. A `Text` that carries the message, on its own, in that `Col` or in `Col`, `Stack` and `Row` wrappers, a `<form>` or a `<fieldset>` inside it (at any depth, such as a `Col` of title and description above a `Row` of buttons), follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). An outline Alert is a neutral strip: with a status appearance (`danger`, `success`, ...) its leading icon and its title (the first `Text` of a `Col` or `Stack` in the message) take the status color, and the `Text` after the title is secondary text. A component other than those wrappers (a `Card`, a `Button`) keeps its own text. A status Alert with neither an icon nor a `Col` (a plain message) takes the status color for its text. A `filled` Alert paints the whole strip in the status color. A plain `<svg>` icon is sized by the Alert; give it a `size-*` class to set your own.
 
 A status dot before the text, or a dot on its own:
 
@@ -545,8 +550,8 @@ which makes the browser keep one open; `multiple` drops it. The size, appearance
 shape go on the `Accordion` (`outline` draws the border and dividers, `ghost` the dividers only,
 `filled` tints the group), and the items follow its size. Wrap the content in `Text` or other
 components: the item pads it. The height animates where the browser supports `::details-content`
-(Chrome 131, Safari 26), and opens at once elsewhere and with reduced motion. Keep buttons and
-links out of the `title`: the whole row is the toggle.
+and `interpolate-size` (Chrome 131), and opens at once elsewhere (Safari, Firefox) and with reduced
+motion. Keep buttons and links out of the `title`: the whole row is the toggle.
 
 ### Tables
 
@@ -708,6 +713,10 @@ edge of a `Card`; its border, shadow and focus outline stay.
 `truncate` or `lineClamp2` to `lineClamp5` on a `ListItem` cuts its text inside the item and keeps
 its marker or icon (the text sits in a `span.vane-list-item-text`).
 
+An ordered list whose numbers outgrow the indent (`start={998}`, a long `listLowerRoman` list) is
+indented by its widest number, counted from `start`, `reversed` and the number of items, so the
+numbers stay inside the list and a Card's padding.
+
 ### Inline code in text
 
 ```tsx
@@ -841,6 +850,9 @@ A navigation menu (the links a phone header folds into a menu button) marks the 
 </Menu>
 ```
 
+A `MenuItem` with `href` is a link to the browser too: Ctrl/Cmd+Enter opens it in a new tab and
+Shift+Enter in a new window.
+
 ### Popup placement
 
 `Popup` positions itself against its anchor via one of 12 `place*` props: `placeTop`, `placeBottom`, `placeLeft`, `placeRight` plus each side's `*Start`/`*End` alignment (`placeTopStart`, `placeTopEnd`, `placeBottomStart`, `placeBottomEnd`, `placeLeftStart`, `placeLeftEnd`, `placeRightStart`, `placeRightEnd`).
@@ -865,7 +877,7 @@ const [open, setOpen] = useState(false);
 </Popup>
 ```
 
-For size-driven floating dimensions, `constrainWidth` applies a size-dependent minimum width and `clampHeight` a size-dependent maximum height (12rem at `xs` to 28rem at `xl`, 20rem at `md`). A Popup's content already scrolls past that height without it, so on a Popup `clampHeight` only takes the padding into the cap. A Menu grows with its items until the room beside its trigger runs out; `clampHeight` caps it at that height. A Menu keeps the width of its longest item, up to half the screen, and opens past the other edge of its trigger, or above it, when the room on its own side is narrower or shorter (in browsers without `calc-size()` it shrinks into the room instead).
+For size-driven floating dimensions, `constrainWidth` applies a size-dependent minimum width and `clampHeight` a size-dependent maximum height (12rem at `xs` to 28rem at `xl`, 20rem at `md`). A Popup's content already scrolls past that height without it, so on a Popup `clampHeight` only takes the padding into the cap. A Menu grows with its items until the room beside its trigger runs out; `clampHeight` caps it at that height. A Menu, and a Popup of its own width (`wFit`, the default), keeps the width of its content, up to half the screen, and opens past the other edge of its trigger, or above it, when the room on its own side is narrower or shorter (in browsers without `calc-size()` it keeps at least the size's minimum width, `--popup-min-w`, and may wrap its words). A popup given a width of its own (`matchWidth`, or a width or max-width in its `style` or `className`) keeps that width and wraps its content inside it. A Menu taller than the room on both sides of its trigger takes the roomier side and scrolls, and leaves the trigger in view.
 
 ### What the trigger of a Menu, Popup or Tooltip gets
 
@@ -889,6 +901,14 @@ reach it: put it inside an `IconButton` or `Button` instead.
 
 A `Tooltip` around a `Menu` or a `PopupTrigger` goes onto the button that opens it, so the button
 is described by the tooltip and the menu or popup opens as before.
+
+An open popup's content comes right after its trigger in the Tab order, though it is rendered at the
+end of `<body>`: Tab from the trigger goes into a hover card, a focus popup or a Tooltip with a link,
+and Tab from the last control of a popup goes on to the control after the trigger (Shift+Tab walks
+back the same way; a Menu closes on Tab, as menus do). Focus goes back to the trigger when a popup
+closes only if it was in the popup, so pointing at a trigger and away never moves focus. A popup
+shown by keyboard focus stays open while the pointer passes over its trigger. The popup's scroll box
+is a tab stop only while its content overflows and holds no control of its own.
 
 ```tsx
 <Tooltip content="More actions">
@@ -920,7 +940,7 @@ With a part as its direct child, the Card drops its own padding and the parts ca
 
 The parts of a Card or a Modal meet one inset apart: the body keeps its padding, the header drops its bottom padding and the footer its top padding, and the surface puts no gap between them. For a divider, add `borderB` to the header or `borderT` to the footer; a part with a line (or a `filled` part) keeps its padding on that side.
 
-A Card or a Modal reads at a smaller scale than the page. A `Title` in the surface, in one of its parts or inside `Col`, `Stack`, `Row` or `Grid` wrappers there (at any depth, such as a `Row` with an `Avatar` and a `Col` of name and role) is 18px by default (14/16/18/20/24px from `xs` to `xl`, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). Text placed straight in the surface, without a `Text`, is 14px as well (the surface sets it on itself), but wrap card copy in `Text` so it takes the panel line height and the size props.
+A Card or a Modal reads at a smaller scale than the page. A `Title` in the surface, in one of its parts or inside `Col`, `Stack`, `Row` or `Grid` wrappers, a `<form>` or a `<fieldset>` there (at any depth, such as a `Row` with an `Avatar` and a `Col` of name and role) is 18px by default (14/16/18/20/24px from `xs` to `xl`, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). A List nested in a `ListItem` and a `Text` inside a `Text`, `List` or `Blockquote` (an inline span) take the same size. Another element (a plain `<div>`) ends the panel scale for what is inside it. Text placed straight in the surface, without a `Text`, is 14px as well (the surface sets it on itself), but wrap card copy in `Text` so it takes the panel line height and the size props.
 
 ## Responsive Layout
 
@@ -1113,11 +1133,15 @@ Text alignment offers both modes:
 - `textStart` / `textEnd` — direction-aware: start is left in LTR, right in RTL
 - `textLeft` / `textRight` — physical: always that side, never flip
 
+The components that show text (`Text`, the titles, `NavLink`, `MenuItem`, `MenuLabel`, `Th`, `Td`, `Caption` and a `Field`'s messages) default to `textStart`.
+
 ```tsx
 <Text textStart>Aligns to the reading-direction start</Text>
 <Text textEnd>Aligns to the reading-direction end</Text>
 <Text textLeft>Always physically left, even under dir="rtl"</Text>
 ```
+
+`Code` and `Kbd` are set apart from the sentence around them and read in the direction of their own first letter, so in right-to-left text `useTheme()`, `--fs-unit` and `Ctrl+/` keep their punctuation where it was written.
 
 ## Text Inside Boxed Components
 
@@ -1130,6 +1154,7 @@ Button, IconButton, Badge, Chip, MenuItem, MenuLabel, SegmentedControlItem, Aler
 
 - In tests, find a component by its role or class (`getByRole('button', { name: 'Save changes' })`). `getByText('Save changes')` returns the span, not the button.
 - Text passed as an element (a translation component, a fragment, your own `<span>`) is not wrapped. Give your own span `className="vane-text-run"` to center it the same way.
+- In the components whose text wraps (an Alert message, a Tooltip, a MenuItem, a MenuLabel) a token longer than the line, such as a URL or a key, breaks anywhere, so it stays inside the box; so does a `Link` or a `Label` outside a `Text`. Button, IconButton, Badge and Chip keep their label on one line.
 - Label renders each run of its own text in a plain `<span class="vane-label-text">`, which is not trimmed. The run takes in the inline elements within the sentence (`Code`, `Kbd`, `Mark`, `Link`, `<strong>`, `<em>`, `<a>` and the like, not a plain `<span>` or an icon), so `<Label row><Checkbox />Use <Code>xs</Code> here</Label>` is the control and one sentence that wraps as a paragraph.
 
 ## Anti-Patterns

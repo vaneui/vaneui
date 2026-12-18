@@ -1,5 +1,5 @@
 import { useEffect, useRef, RefObject } from 'react';
-import { findOverlayOpener, hasOverlayOpener, isInClosedOverlay, setOverlayOpener } from './overlayStack';
+import { findOverlayOpener, getOpenAnchoredOverlays, hasOverlayOpener, isInClosedOverlay, setOverlayOpener } from './overlayStack';
 import { useFocusedAtOpen } from './focusedAtOpen';
 
 const FOCUSABLE_SELECTOR = [
@@ -61,11 +61,18 @@ function collectFocusable(elements: Element[], out: HTMLElement[]): void {
   }
 }
 
+// Whether an element is rendered: it has an offset parent, or it is fixed to the screen (a fixed
+// element never has one) and has a box.
+function isRendered(el: HTMLElement): boolean {
+  if (el.offsetParent !== null) return true;
+  return getComputedStyle(el).position === 'fixed' && el.getClientRects().length > 0;
+}
+
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const elements: HTMLElement[] = [];
   collectFocusable(Array.from((container.shadowRoot ?? container).children), elements);
   return elements.filter(
-    (el) => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && !isBlocked(el)
+    (el) => isRendered(el) && getComputedStyle(el).visibility !== 'hidden' && !isBlocked(el)
   );
 }
 
@@ -93,13 +100,105 @@ function radioGroupOf(el: Element, candidates: HTMLElement[]): HTMLInputElement[
 // skipped by Tab. In a radio group only one radio is a stop: the checked one, or the first when
 // none is checked. Taking every radio would make an unchecked radio the dialog's last stop, one
 // Tab never lands on, and Tab from the group's real stop would leave the dialog.
-function getTabStops(container: HTMLElement): HTMLElement[] {
+export function getTabStops(container: HTMLElement): HTMLElement[] {
   const elements = getFocusableElements(container).filter((el) => tabIndexOf(el) >= 0);
   return elements.filter((el) => {
     const group = radioGroupOf(el, elements);
     if (!group) return true;
     return el === (group.find((r) => r.checked) ?? group[0]);
   });
+}
+
+// ── Popups in the Tab order ──────────────────────────────────────────────────
+// A popup's content is rendered at the end of <body> (a portal), but it belongs after the element
+// that opened it: Tab from that element goes into the popup, Tab from the popup's last control goes
+// on to the control after that element, and Shift+Tab walks the same way back. A browser that
+// supports `showPopover({ source })` does this by itself (topLayer.ts); the Tab order below is the
+// same, and serves the focus trap of a dialog (whose popups sit outside it) and the engines without
+// that option.
+
+/** Whether `a` comes after `b` in the document and is not inside it. */
+function follows(a: Element, b: Element): boolean {
+  return !b.contains(a) && !!(b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+/**
+ * The places Tab stops on in `container`, in the order Tab visits them, with the content of each
+ * open popup right after the element it was opened from (and a popup opened from inside a popup
+ * right after its own opener there). Popups opened from outside `container` are left out.
+ */
+export function getTabSequence(container: HTMLElement): HTMLElement[] {
+  const popups = getOpenAnchoredOverlays();
+  if (popups.length === 0) return getTabStops(container);
+  // the popup each popup was opened from: the innermost other popup that holds its anchor
+  const parentOf = (p: { el: HTMLElement; anchor: HTMLElement }) => {
+    let parent: HTMLElement | null = null;
+    for (const q of popups) {
+      if (q.el !== p.el && containsFlat(q.el, p.anchor) && (!parent || containsFlat(parent, q.el))) parent = q.el;
+    }
+    return parent;
+  };
+  const seen = new Set<HTMLElement>();
+  const build = (root: HTMLElement, rootIsPopup: boolean): HTMLElement[] => {
+    seen.add(root);
+    // popup content is placed by its opener, not where it sits in the document
+    const stops = getTabStops(root).filter((el) => !popups.some((p) => p.el !== root && containsFlat(p.el, el)));
+    const children = popups.filter((p) => !seen.has(p.el)
+      && (rootIsPopup ? parentOf(p) === root : parentOf(p) === null && containsFlat(root, p.anchor)));
+    if (children.length === 0) return stops;
+    const out: HTMLElement[] = [];
+    let i = 0;
+    const placed = children.map((child) => {
+      const at = stops.findIndex((el) => follows(el, child.anchor));
+      return { at: at === -1 ? stops.length : at, child };
+    });
+    for (; i <= stops.length; i++) {
+      for (const { at, child } of placed) if (at === i && !seen.has(child.el)) out.push(...build(child.el, true));
+      if (i < stops.length) out.push(stops[i]);
+    }
+    return out;
+  };
+  const isPopup = popups.some((p) => p.el === container);
+  return build(container, isPopup);
+}
+
+/**
+ * Tab and Shift+Tab with an open popup: when the next stop of the popup Tab order differs from the
+ * next element in the document, focus goes there instead. Runs on the window after every other
+ * handler (a dialog's trap, a menu's own Tab handling), so it only acts on a Tab nothing else has
+ * taken. It runs in every engine, also where the popup was shown with its anchor as the source:
+ * Chromium then walks the same order by itself, but Firefox puts the content after the anchor and,
+ * from its last control, wraps back to its first instead of going on past the anchor.
+ */
+function handlePopupTabOrder(event: KeyboardEvent): void {
+  if (event.key !== 'Tab' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (getOpenAnchoredOverlays().length === 0) return;
+  const active = deepActiveElement();
+  if (!(active instanceof HTMLElement) || active === document.body) return;
+  const step = event.shiftKey ? -1 : 1;
+  const sequence = getTabSequence(document.body);
+  const at = sequence.indexOf(active);
+  if (at === -1) return;
+  const target = sequence[at + step];
+  if (!target) return;
+  const documentOrder = getTabStops(document.body);
+  if (documentOrder[documentOrder.indexOf(active) + step] === target) return;
+  event.preventDefault();
+  target.focus();
+}
+
+let popupTabOrderUsers = 0;
+
+/** Keep the popup Tab order while a popup is open. */
+export function retainPopupTabOrder(): () => void {
+  if (typeof window === 'undefined') return () => {};
+  if (popupTabOrderUsers++ === 0) window.addEventListener('keydown', handlePopupTabOrder);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--popupTabOrderUsers === 0) window.removeEventListener('keydown', handlePopupTabOrder);
+  };
 }
 
 // Whether focus on `active` is focus on the stop `stop`: any radio of a group stands for the
@@ -117,7 +216,7 @@ function isAtStop(active: Element | null, stop: HTMLElement, container: HTMLElem
  * dialog where the keydown handler cannot see the Tab key (from inside an iframe).
  */
 export function focusEdgeStop(container: HTMLElement, edge: 'first' | 'last'): void {
-  const stops = getTabStops(container);
+  const stops = getTabSequence(container);
   const target = edge === 'first' ? stops[0] : stops[stops.length - 1];
   if (target) {
     target.focus();
@@ -125,6 +224,35 @@ export function focusEdgeStop(container: HTMLElement, edge: 'first' | 'last'): v
     container.setAttribute('tabindex', '-1');
     container.focus();
   }
+}
+
+// The containers of the focus traps that are on, the latest last.
+const activeTraps: HTMLElement[] = [];
+
+/**
+ * The stop Tab (Shift+Tab with `backwards`) reaches from `from` once the elements `leaving` picks
+ * are gone (a menu that closes on that Tab): in the innermost dialog whose Tab order holds `from`,
+ * wrapping at its ends as its trap does, else in the page, where there is none past either end
+ * (the browser moves on to its own controls).
+ */
+export function getTabStopFrom(
+  from: HTMLElement,
+  backwards: boolean,
+  leaving?: (el: HTMLElement) => boolean,
+): HTMLElement | null {
+  const step = backwards ? -1 : 1;
+  const stopsOf = (container: HTMLElement) => {
+    const stops = getTabSequence(container);
+    return leaving ? stops.filter((el) => el === from || !leaving(el)) : stops;
+  };
+  for (let i = activeTraps.length - 1; i >= 0; i--) {
+    const stops = stopsOf(activeTraps[i]);
+    const at = stops.indexOf(from);
+    if (at !== -1) return stops[(at + step + stops.length) % stops.length];
+  }
+  const stops = stopsOf(document.body);
+  const at = stops.indexOf(from);
+  return at === -1 ? null : stops[at + step] ?? null;
 }
 
 export interface FocusTrapOptions {
@@ -209,6 +337,7 @@ export function createFocusTrap(
 ): () => void {
   const { returnFocus = true, initialFocus } = options || {};
   const returnTargets = getReturnTargets(triggerElement);
+  activeTraps.push(container);
 
   requestAnimationFrame(() => {
     // Content that placed focus itself (an autoFocus field) keeps it; an explicit initialFocus wins.
@@ -220,9 +349,11 @@ export function createFocusTrap(
   });
 
   function handleKeyDown(event: KeyboardEvent): void {
-    if (event.key !== 'Tab') return;
+    // a Tab some other handler has already taken (and moved focus for) is not the trap's
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
 
-    const elements = getTabStops(container);
+    // a popup opened from the dialog counts as part of it, after the control that opened it
+    const elements = getTabSequence(container);
     // a dialog with no focusable content still traps Tab on itself rather than
     // leaking focus to the background
     if (elements.length === 0) {
@@ -253,6 +384,8 @@ export function createFocusTrap(
 
   return () => {
     document.removeEventListener('keydown', handleKeyDown);
+    const at = activeTraps.lastIndexOf(container);
+    if (at !== -1) activeTraps.splice(at, 1);
     if (returnFocus) restoreFocus(returnTargets);
   };
 }

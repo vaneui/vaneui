@@ -108,3 +108,37 @@ export const mergeDefaults = (
 
   return finalDefaults;
 };
+type DefaultsNode = { defaults: Record<string, boolean> };
+
+/* The component themes in a theme tree (a node with `defaults`, `base` and `themes`). A component
+   theme holds no other one, so the walk stops there. */
+const collectComponentThemes = (node: unknown, found: DefaultsNode[] = []): DefaultsNode[] => {
+  if (!isObject(node)) return found;
+  if (isObject(node.defaults) && 'base' in node && 'themes' in node) {
+    found.push(node as DefaultsNode);
+    return found;
+  }
+  for (const key in node) collectComponentThemes(node[key], found);
+  return found;
+};
+
+/** Copies of every component theme's defaults, taken before a `themeOverride` callback runs. */
+export const snapshotDefaults = (tree: object): Map<object, Record<string, boolean>> =>
+  new Map(collectComponentThemes(tree).map(node => [node, { ...node.defaults }]));
+
+/**
+ * A `themeOverride` may replace a node's defaults with a spread (`{ ...defaults, lg: true }`) or edit
+ * them in place. The old key of the group (`sm`) stays true next to the new one, and the canonical
+ * key order then picked the old one, so `lg`, `ghost` or `danger` did nothing. A key the override
+ * turned on wins over the keys of its group that were on before, as in `themeDefaults`.
+ */
+export const resolveOverriddenDefaults = (tree: object, before: Map<object, Record<string, boolean>>): void => {
+  for (const node of collectComponentThemes(tree)) {
+    const old = before.get(node);
+    if (!old) continue;
+    const defaults = node.defaults;
+    const turnedOn = Object.keys(defaults).filter(key => defaults[key] === true && old[key] !== true);
+    if (turnedOn.length === 0) continue;
+    node.defaults = mergeDefaults(defaults, Object.fromEntries(turnedOn.map(key => [key, true])));
+  }
+};

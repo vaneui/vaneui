@@ -5,7 +5,7 @@ export const fieldErrorDefaults: Partial<TypographyProps> = {
   sm: true,
   danger: true,
   fontSans: true,
-  textLeft: true,
+  textStart: true,
   outline: true,
   noMargin: true,
 };

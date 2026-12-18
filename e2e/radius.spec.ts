@@ -102,7 +102,7 @@ test.describe('Icon corners', () => {
 
 test.describe('Select list', () => {
   test('a sm field opens a list with the corners and inset of the default Menu', async ({ page }) => {
-    const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select'));
+    const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box'));
     test.skip(!supported, 'this engine draws the native picker');
     const select = byId(page, 'select-default');
     const picker = (property: string) =>
@@ -116,7 +116,7 @@ test.describe('Select list', () => {
   });
 
   test('every size opens a list whose options are concentric with it', async ({ page }) => {
-    const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select'));
+    const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box'));
     test.skip(!supported, 'this engine draws the native picker');
     for (const size of SIZES) {
       const select = byId(page, `select-${size}`);

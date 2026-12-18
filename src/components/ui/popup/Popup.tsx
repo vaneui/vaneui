@@ -11,11 +11,12 @@ import { useStackingContext } from '../../utils/stackingContext';
 import { useControllableState } from '../../utils/controllableState';
 import { useMergedRef } from '../../utils/mergedRef';
 import { useHydrated } from '../../utils/useHydrated';
+import { usePortalContext, portalContextAttributes } from '../../utils/portalContext';
 import { pushEscapeHandler, ignoreEscape } from '../../utils/escapeStack';
-import { getFocusableElements, useFocusTrap } from '../../utils/focusTrap';
+import { getFocusableElements, getTabStops, retainPopupTabOrder, useFocusTrap } from '../../utils/focusTrap';
 import { registerOverlay, isInOverlayFamily, setOverlayOpener, recordOutsidePressDismissal } from '../../utils/overlayStack';
 import { addAnchorName } from '../../utils/anchorName';
-import { SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
+import { INERT_PROPS, SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
 
 type PopupPlacement =
   | 'top'
@@ -221,6 +222,40 @@ function getTryFallbacks(placement: PopupPlacement): string {
 
 // align-self / justify-self are applied as VaneUI props (see anchorSelfProps),
 // not inline styles, so only the position-area + offset + width stay here.
+type PinnedBox = { top: number; left: number; width: number; height: number };
+
+/** The box of a popup a capped @position-try option placed (its scroll box overflows while the
+ *  popup has no max-height of its own, such as `clampHeight`), or null. Not while it animates: the
+ *  open animation scales the box, and its end measures it again. */
+function cappedBox(popup: HTMLElement, scrollBox: HTMLElement | null, rect: DOMRect): PinnedBox | null {
+  if (!scrollBox || scrollBox.scrollHeight <= scrollBox.clientHeight + 1) return null;
+  const maxHeight = getComputedStyle(popup).maxHeight;
+  if (maxHeight && maxHeight !== 'none') return null;
+  if (popup.getAnimations?.().some((animation) => animation.playState === 'running')) return null;
+  return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+}
+
+/** The box a pinned popup keeps: fixed to the screen where the browser put it, with no position
+ *  options left to run. */
+function pinnedStyle(box: PinnedBox): React.CSSProperties {
+  return {
+    position: 'fixed',
+    positionArea: 'none',
+    positionTryFallbacks: 'none',
+    top: box.top,
+    left: box.left,
+    right: 'auto',
+    bottom: 'auto',
+    width: box.width,
+    height: box.height,
+    boxSizing: 'border-box',
+    marginTop: 0,
+    marginRight: 0,
+    marginBottom: 0,
+    marginLeft: 0,
+  } as React.CSSProperties;
+}
+
 function buildCssAnchorStyles(
   anchorName: string,
   placement: PopupPlacement,
@@ -241,6 +276,23 @@ function buildCssAnchorStyles(
 // Map a placement's anchor-grid edge alignment to VaneUI alignSelf/justifySelf
 // boolean props. Inert on the JS-fallback path (absolute top/left positioning),
 // so they can be applied unconditionally.
+// The width props a consumer can give a popup in `style`, and the max-width utilities in its
+// `className` (a width utility replaces `w-fit` through the class merge already).
+const OWN_WIDTH_STYLES = ['width', 'maxWidth', 'inlineSize', 'maxInlineSize'] as const;
+const MAX_WIDTH_CLASS = /(?:^|\s)(?:\S+:)?!?max-w-/;
+
+/** Whether a popup has a width of its own (`matchWidth`, or a width or max-width in `style` or
+ *  `className`). The rule that grows a fit-width popup's scroll box to its content (rules.css) skips
+ *  it, or the content would run past the width the popup was given. */
+export function hasOwnPopupWidth(matchWidth: boolean, style: unknown, className: unknown): boolean {
+  if (matchWidth) return true;
+  if (style && typeof style === 'object') {
+    const s = style as Record<string, unknown>;
+    if (OWN_WIDTH_STYLES.some((key) => s[key] !== undefined && s[key] !== null && s[key] !== '')) return true;
+  }
+  return typeof className === 'string' && MAX_WIDTH_CLASS.test(className);
+}
+
 function anchorSelfProps(placement: PopupPlacement): Record<string, boolean> {
   const anchor = getAnchorStyles(placement);
   const justifyMap: Record<string, string> = {
@@ -254,6 +306,11 @@ function anchorSelfProps(placement: PopupPlacement): Record<string, boolean> {
   if (anchor.alignSelf && alignMap[anchor.alignSelf]) out[alignMap[anchor.alignSelf]] = true;
   return out;
 }
+
+// Composite-widget popups (Menu etc.) own their own focusable items, so the scroll box must NOT be
+// a tab stop (it would break the role's required children), and a tooltip is never focusable
+// itself: it describes its trigger.
+const COMPOSITE_ROLES = ['menu', 'menubar', 'listbox', 'tree', 'treegrid', 'grid', 'tablist', 'radiogroup'];
 
 // Focus the first control of a popup's content; the scroll box is a tab stop only for scrolling.
 // With nothing focusable (or content that is still a placeholder), the popup itself takes focus.
@@ -305,6 +362,16 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const [positionStyles, setPositionStyles] = useState<React.CSSProperties>({});
     // set when the browser misplaces this popup on the CSS anchor path (shiftedByPageScroll)
     const [scriptPlacement, setScriptPlacement] = useState(false);
+    // The box a popup taller than the room beside its anchor was given by a capped @position-try
+    // option, held in place (PINNED BOX below). The ref mirrors it for the event handlers.
+    const [pinned, setPinned] = useState<PinnedBox | null>(null);
+    const pinnedRef = useRef<PinnedBox | null>(null);
+    const pin = useCallback((box: PinnedBox | null) => {
+      pinnedRef.current = box;
+      setPinned(box);
+    }, []);
+    // the inner scroll box (rendered below)
+    const scrollRef = useRef<HTMLDivElement>(null);
 
     const [open, setOpen] = useControllableState({
       value: openProp,
@@ -318,9 +385,14 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       setOpen(false);
     }, [onCloseProp, setOpen]);
 
-    // only the portal path lacks server markup, so only it waits for hydration
+    // An open popup has no server markup: a portaled one has no target there, and one in place is
+    // placed by an anchor name the client sets, so its server markup sat at the corner of its
+    // containing block over the page until hydration. Both open on the first client commit.
     const hydrated = useHydrated();
-    const effectiveOpen = open && !disabled && (!portal || hydrated);
+    const effectiveOpen = open && !disabled && hydrated;
+    // rendered at the end of <body>, the popup takes the direction, language, data-theme, seeds
+    // and corner scales of its anchor's region instead of those of <body>
+    const { context: portalContext } = usePortalContext(portal && effectiveOpen, () => anchorRef.current);
 
     const placementKey = pickFirstTruthyKeyByCategory(
       props as Record<string, unknown>,
@@ -336,6 +408,14 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // registry) so nesting is known even before the parent overlay registers.
     const resolveParentOverlay = (): HTMLElement | null =>
       (anchorRef.current?.closest('.vane-overlay, .vane-popup') as HTMLElement | null) ?? null;
+    // The anchor is what this popup was opened from. Recorded for as long as the popup element
+    // exists (not only while open), so a dialog opened from inside it (a menu item) can send
+    // focus back to the anchor after the popup has closed. Recorded before useStackingContext
+    // shows the popup, which names the anchor as its source for the Tab order (topLayer.ts).
+    useIsomorphicLayoutEffect(() => {
+      const popup = popupRef.current;
+      if (popup) setOverlayOpener(popup, () => anchorRef.current);
+    }, [mounted, keepMounted, portal, hydrated, anchorRef]);
     const zIndex = useStackingContext(effectiveOpen, 'popup', popupRef, resolveParentOverlay);
 
     // stable ref to prevent effect dependency churn
@@ -396,11 +476,27 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // gated on `mounted` (not `open`) so anchor-name survives the exit transition.
     // The anchor may serve other popups too (a Tooltip and a Menu on one button), so this popup
     // adds its own name to the anchor's list and removes only that name again.
+    // Checked after every commit, not only when `mounted` changes: the anchor element can be
+    // replaced while the popup is open (a trigger remounted by a new key, a list row rendered again
+    // after a refresh), and a name left on the old element put the popup at the viewport's corner.
+    // A replaced element also bumps `anchorGeneration`, which re-runs the effects that watch it.
+    const anchorElRef = useRef<{ el: HTMLElement; name: string; remove?: () => void } | null>(null);
+    const [anchorGeneration, setAnchorGeneration] = useState(0);
     useIsomorphicLayoutEffect(() => {
-      if (!mounted || !supportsAnchorPositioning() || !anchorRef.current) return;
-
-      return addAnchorName(anchorRef.current, `--${anchorName}`);
-    }, [mounted, anchorRef, anchorName]);
+      const el = mounted ? anchorRef.current : null;
+      const name = `--${anchorName}`;
+      const current = anchorElRef.current;
+      if (current?.el === el && current?.name === name) return;
+      current?.remove?.();
+      anchorElRef.current = el
+        ? { el, name, remove: supportsAnchorPositioning() ? addAnchorName(el, name) : undefined }
+        : null;
+      if (current && el && current.el !== el) setAnchorGeneration(generation => generation + 1);
+    });
+    useIsomorphicLayoutEffect(() => () => {
+      anchorElRef.current?.remove?.();
+      anchorElRef.current = null;
+    }, []);
 
     // without anchor positioning: place the popup, and write its style only when something moved
     const placeFallback = useCallback(() => {
@@ -431,11 +527,16 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         return;
       }
       setResolvedPlacement(measurePlacement(anchorRect, popupRect, placement));
-    }, [anchorRef, placement, offset, arrow]);
+      if (!pinnedRef.current) {
+        const box = cappedBox(popup, scrollRef.current, popupRect);
+        if (box) pin(box);
+      }
+    }, [anchorRef, placement, offset, arrow, pin]);
 
     const cssAnchoring = supportsAnchorPositioning() && !scriptPlacement;
 
     useIsomorphicLayoutEffect(() => {
+      if (pinnedRef.current) pin(null);
       if (!effectiveOpen || !anchorRef.current) return;
 
       if (cssAnchoring) {
@@ -444,7 +545,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       } else {
         placeFallback();
       }
-    }, [effectiveOpen, anchorRef, anchorName, placementKey, offset, matchWidth, arrow, placeFallback, cssAnchoring]);
+    }, [effectiveOpen, anchorRef, anchorName, placementKey, offset, matchWidth, arrow, placeFallback, cssAnchoring, pin]);
 
     // Follow the anchor after layout and on every scroll and resize. On the CSS path the browser moves
     // the popup and this reads the side it took (B1/B4), which drives the arrow and data-placement;
@@ -453,9 +554,21 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       if (!effectiveOpen) return;
 
       const css = cssAnchoring;
-      const update = css ? measureCssPlacement : placeFallback;
-      const raf = requestAnimationFrame(update);
-      window.addEventListener('scroll', update, true);
+      const place = css ? measureCssPlacement : placeFallback;
+      // A pinned popup does not follow its anchor: it goes back to the browser's placement, and is
+      // measured (and pinned again) once that has rendered (the effect after this one).
+      const update = () => {
+        if (pinnedRef.current) pin(null);
+        else place();
+      };
+      // the popup's own content scrolling moves neither it nor its anchor
+      const onScroll = (event: Event) => {
+        const popup = popupRef.current;
+        if (popup && event.target instanceof Node && popup.contains(event.target)) return;
+        update();
+      };
+      const raf = requestAnimationFrame(place);
+      window.addEventListener('scroll', onScroll, true);
       window.addEventListener('resize', update);
       const resizeObserver = !css && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => update()) : null;
       const popup = popupRef.current;
@@ -468,10 +581,34 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         cancelAnimationFrame(raf);
         resizeObserver?.disconnect();
         popup?.removeEventListener('animationend', onAnimationEnd);
-        window.removeEventListener('scroll', update, true);
+        window.removeEventListener('scroll', onScroll, true);
         window.removeEventListener('resize', update);
       };
-    }, [effectiveOpen, measureCssPlacement, placeFallback, cssAnchoring]);
+    }, [effectiveOpen, measureCssPlacement, placeFallback, cssAnchoring, pin]);
+
+    // PINNED BOX: a popup taller than the room on both sides of its anchor takes a capped
+    // @position-try option (rules.css) and scrolls inside. WebKit runs the options again from the
+    // first one on every style change inside the popup (an item's hover or focus, the scroll fade),
+    // and the first option is uncapped, so the scroll box stopped overflowing and lost its scroll
+    // position: a long menu jumped back to its top, and End focused an item out of view. Once the
+    // browser has placed it, a capped popup keeps that box with no options to run again, until the
+    // page scrolls, the window resizes or its content changes size.
+    useEffect(() => {
+      if (!effectiveOpen || !cssAnchoring || pinned) return;
+      const raf = requestAnimationFrame(measureCssPlacement);
+      return () => cancelAnimationFrame(raf);
+    }, [effectiveOpen, cssAnchoring, pinned, measureCssPlacement]);
+
+    useEffect(() => {
+      const box = scrollRef.current;
+      if (!pinned || !box || typeof ResizeObserver === 'undefined') return;
+      const contentHeight = box.scrollHeight;
+      const resizeObserver = new ResizeObserver(() => {
+        if (box.scrollHeight !== contentHeight) pin(null);
+      });
+      for (const child of Array.from(box.children)) resizeObserver.observe(child);
+      return () => resizeObserver.disconnect();
+    }, [pinned, pin]);
 
     // only the topmost floating element closes on Escape. A modal popup that does not close on
     // Escape still takes its turn, doing nothing, so Escape cannot close a dialog beneath it.
@@ -488,16 +625,14 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       if (!effectiveOpen) return;
       const popup = popupRef.current;
       if (!popup) return;
-      return registerOverlay(popup, resolveParentOverlay());
+      const unregister = registerOverlay(popup, resolveParentOverlay());
+      // its content follows the anchor in the Tab order, also where the browser cannot do it
+      const releaseTabOrder = retainPopupTabOrder();
+      return () => {
+        releaseTabOrder();
+        unregister();
+      };
     }, [effectiveOpen, anchorRef]);
-
-    // The anchor is what this popup was opened from. Recorded for as long as the popup element
-    // exists (not only while open), so a dialog opened from inside it (a menu item) can send
-    // focus back to the anchor after the popup has closed.
-    useIsomorphicLayoutEffect(() => {
-      const popup = popupRef.current;
-      if (popup) setOverlayOpener(popup, () => anchorRef.current);
-    }, [mounted, keepMounted, portal, hydrated, anchorRef]);
 
     useEffect(() => {
       if (!effectiveOpen || !closeOnClickOutside) return;
@@ -530,6 +665,40 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       };
     }, [effectiveOpen, closeOnClickOutside, anchorRef, role]);
 
+    // The scroll box of a plain-content popup is a tab stop only while it is one a keyboard needs:
+    // its content overflows and holds no control of its own to scroll it into view (the rule
+    // browsers apply to scroll boxes). Always one, it was an empty stop between the anchor and the
+    // popup's first control.
+    const scrollMayTakeFocus = !(role && (COMPOSITE_ROLES.includes(role) || role === 'tooltip'));
+    useEffect(() => {
+      const box = scrollRef.current;
+      if (!box || !effectiveOpen || !scrollMayTakeFocus) return;
+      const update = () => {
+        const overflows = box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1;
+        // written only when it changes: the observer below sees the box's own attribute too
+        const stop = overflows && getTabStops(box).length === 0;
+        if (stop && box.getAttribute('tabindex') !== '0') box.setAttribute('tabindex', '0');
+        else if (!stop && box.hasAttribute('tabindex')) box.removeAttribute('tabindex');
+      };
+      update();
+      const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+      const observeSizes = () => {
+        resizeObserver?.disconnect();
+        resizeObserver?.observe(box);
+        for (const child of Array.from(box.children)) resizeObserver?.observe(child);
+      };
+      observeSizes();
+      const mutationObserver = typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => { observeSizes(); update(); })
+        : null;
+      mutationObserver?.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'tabindex', 'hidden', 'inert'] });
+      return () => {
+        resizeObserver?.disconnect();
+        mutationObserver?.disconnect();
+        box.removeAttribute('tabindex');
+      };
+    }, [effectiveOpen, scrollMayTakeFocus]);
+
     const [isDetached, setIsDetached] = useState(false);
     useEffect(() => {
       if (!hideWhenDetached || !effectiveOpen || typeof IntersectionObserver === 'undefined') {
@@ -549,7 +718,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
 
       observer.observe(anchor);
       return () => observer.disconnect();
-    }, [hideWhenDetached, effectiveOpen, anchorRef]);
+    }, [hideWhenDetached, effectiveOpen, anchorRef, anchorGeneration]);
 
     if (!mounted && !keepMounted) return null;
 
@@ -561,20 +730,21 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const style = {
       '--z-index': zIndex,
       ...(transitionDuration !== 200 ? { '--transition-duration': `${transitionDuration}ms` } : undefined),
+      ...(portal ? portalContext?.style : undefined),
       ...props.style,
       ...positionStyles,
+      ...(pinned && cssAnchoring ? pinnedStyle(pinned) : undefined),
     } as React.CSSProperties;
     // `skeleton` makes the content a placeholder, not the popup: an inert popup could not take
     // focus, and the placeholder pulse replaced its open animation
     const busy = skeleton && (props as Record<string, unknown>)['aria-busy'] === undefined ? { 'aria-busy': true } : {};
-    const mergedProps = { ...busy, ...props, style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
-
-    // Composite-widget popups (Menu etc.) own their own focusable items, so the
-    // scroll box must NOT be a tab stop (it would break the role's required
-    // children). Plain-content popups make the scroll box keyboard-scrollable.
-    const compositeRoles = ['menu', 'menubar', 'listbox', 'tree', 'treegrid', 'grid', 'tablist', 'radiogroup'];
-    // a tooltip is never focusable itself: it describes its trigger
-    const scrollTabIndex = role && (compositeRoles.includes(role) || role === 'tooltip') ? undefined : 0;
+    // A popup that is closing (its exit animation) takes no focus or clicks: its content would
+    // otherwise still follow the anchor in the Tab order, and focus that went there would be lost
+    // when it unmounts. Set from the render after the one that closes it, once the closing effects
+    // have sent focus back to the anchor.
+    const closing = state === 'exiting' && !effectiveOpen;
+    const ownWidth = hasOwnPopupWidth(matchWidth, props.style, props.className) ? { 'data-own-width': '' } : undefined;
+    const mergedProps = { ...busy, ...(portal ? portalContextAttributes(portalContext) : undefined), ...props, ...ownWidth, ...(closing ? INERT_PROPS : undefined), style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
 
     const content = (
       <ThemedComponent
@@ -586,8 +756,8 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         aria-hidden={(isHidden || isDetached) || undefined}
         {...mergedProps}
       >
-        {/* Inner scroll box so clamping never clips the arrow (on the outer, overflow-visible box); tabindex keeps it keyboard-scrollable. */}
-        <div className="vane-popup-scroll" tabIndex={scrollTabIndex} {...(skeleton ? SKELETON_PLACEHOLDER_PROPS : undefined)}>{children}</div>
+        {/* Inner scroll box so clamping never clips the arrow (on the outer, overflow-visible box); a tab stop while it overflows with no control in it (the effect above). */}
+        <div ref={scrollRef} className="vane-popup-scroll" {...(skeleton ? SKELETON_PLACEHOLDER_PROPS : undefined)}>{children}</div>
         {arrow && (
           <div className="vane-popup-arrow" aria-hidden="true" />
         )}

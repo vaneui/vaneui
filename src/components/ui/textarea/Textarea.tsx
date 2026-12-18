@@ -4,7 +4,7 @@ import type { TextareaProps } from "./TextareaProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
-import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
+import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { defaultTextareaTheme } from "./defaultTextareaTheme";
 import { registerTriggerTag } from '../../utils/triggerAria';
 
@@ -15,10 +15,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const textareaThemeBase = theme?.textarea ?? defaultTextareaTheme;
     // inside a Label, the Label's resolved size becomes this control's size
     // default; an explicit size prop still wins at extraction
-    const labelSize = useLabelSizeContext();
+    const labelSize = usePassedLabelSize();
     const textareaTheme = useMemo(
-      () => withLabelSizeDefault(textareaThemeBase, labelSize),
-      [textareaThemeBase, labelSize]
+      () => withLabelSizeDefault(textareaThemeBase, labelSize.size, labelSize.chosen),
+      [textareaThemeBase, labelSize.size, labelSize.chosen]
     );
 
     // `field-sizing: content` ignores `rows`, so the stylesheet keeps the box at least that many

@@ -1171,6 +1171,67 @@ describe('Menu Component Tests', () => {
       expect(document.body.querySelectorAll('[role="menu"]')).toHaveLength(1);
       expect(byText('New')).toBeDefined(); // parent still open
     });
+
+    const renderRtlSubmenu = (portal: boolean) =>
+      renderMenu(
+        <div dir="rtl" lang="ar">
+          <Menu defaultOpen portal={portal} trigger={<Button>ملف</Button>}>
+            <MenuItem>جديد</MenuItem>
+            <Menu trigger={<MenuItem>فتح الأخيرة</MenuItem>}>
+              <MenuItem>مستند</MenuItem>
+            </Menu>
+          </Menu>
+        </div>
+      );
+
+    // jsdom has no layout: the trigger gets a box in the middle of the window, so the submenu fits
+    // on either side of it and keeps the side it asks for
+    const placeInMiddle = (el: HTMLElement) => {
+      el.getBoundingClientRect = () => ({
+        x: 400, y: 100, left: 400, top: 100, right: 600, bottom: 130, width: 200, height: 30, toJSON: () => ({}),
+      }) as DOMRect;
+    };
+
+    it.each([true, false])(
+      'opens toward the inline end in a right-to-left page (portal %s): ArrowLeft opens it on the left, ArrowRight closes it',
+      (portal) => {
+        renderRtlSubmenu(portal);
+        const trigger = byText('فتح الأخيرة')!;
+        placeInMiddle(trigger);
+        act(() => { trigger.focus(); });
+
+        // the arrow that points back to the start side opens nothing
+        fireEvent.keyDown(trigger, { key: 'ArrowRight' });
+        expect(byText('مستند')).toBeUndefined();
+
+        fireEvent.keyDown(trigger, { key: 'ArrowLeft' });
+        const item = byText('مستند')!;
+        expect(item).toBeDefined();
+        expect(item.closest('[role="menu"]')).toHaveAttribute('data-placement', 'left-start');
+
+        fireEvent.keyDown(item, { key: 'ArrowRight' });
+        act(() => { jest.advanceTimersByTime(300); });
+        expect(byText('مستند')).toBeUndefined();
+        expect(byText('فتح الأخيرة')).toBeDefined(); // the parent menu stays open
+      }
+    );
+
+    it('keeps ArrowRight to open and ArrowLeft to close in a left-to-right page', () => {
+      renderWithSubmenu();
+      const trigger = byText('Open Recent')!;
+      placeInMiddle(trigger);
+      act(() => { trigger.focus(); });
+
+      fireEvent.keyDown(trigger, { key: 'ArrowLeft' });
+      expect(byText('doc1')).toBeUndefined();
+
+      fireEvent.keyDown(trigger, { key: 'ArrowRight' });
+      expect(byText('doc1')!.closest('[role="menu"]')).toHaveAttribute('data-placement', 'right-start');
+
+      fireEvent.keyDown(byText('doc1')!, { key: 'ArrowLeft' });
+      act(() => { jest.advanceTimersByTime(300); });
+      expect(byText('doc1')).toBeUndefined();
+    });
   });
 });
 

@@ -16,6 +16,9 @@ import { useTriggerLabelId } from '../../utils/triggerLabel';
 import { registerTriggerSlot } from '../../utils/triggerSlot';
 import { takesExpandedState, useTriggerKind, useWarnNonButtonTrigger } from '../../utils/triggerAria';
 import { isInOverlayFamily } from '../../utils/overlayStack';
+import { getTabStopFrom } from '../../utils/focusTrap';
+import { isRtl } from '../../utils/direction';
+import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 
 export function Menu({
   children,
@@ -95,6 +98,17 @@ export function Menu({
     }
   }, [effectiveOpen, closeMenu, openMenu]);
 
+  // Tab in the menu closes the whole tree and moves focus one stop on from the root trigger. The
+  // library moves it: the browser's own Tab starts from the item while the menu is still open, and
+  // engines differ on where it goes from there (Firefox stayed on the trigger).
+  const tabTargetFromTrigger = useCallback((backwards: boolean): HTMLElement | null => {
+    if (isSubmenu && parentCtx) return parentCtx.tabTargetFromTrigger(backwards);
+    const trigger = anchorRef.current;
+    if (!trigger) return null;
+    const popup = contentRef.current;
+    return getTabStopFrom(trigger, backwards, (el) => !!popup && isInOverlayFamily(el, popup));
+  }, [isSubmenu, parentCtx]);
+
   // the open child submenu at this level, closed when the pointer moves to a sibling item
   const openSubmenuCloseRef = useRef<(() => void) | null>(null);
   const setOpenSubmenu = useCallback((close: (() => void) | null) => {
@@ -149,6 +163,61 @@ export function Menu({
     return () => cancelAnimationFrame(raf);
   }, [effectiveOpen, contentEl]);
 
+  // An item can leave the menu while it has focus (an action that removes its own row, with
+  // closeOnItemClick off). Focus then dropped to the body, where the arrow keys reach no item
+  // while the menu stays open: it moves to the item that took the removed one's place, or to the
+  // new last item. Focus that something else took (a field the action showed) stays there.
+  useEffect(() => {
+    if (!effectiveOpen || !contentEl) return;
+    const items = () => Array.from(contentEl.querySelectorAll<HTMLElement>(
+      '[data-menu-item]:not([data-disabled])'
+    )).filter((item) => !item.closest('[inert]'));
+    let focused: { item: HTMLElement; index: number } | null = null;
+    const onFocusIn = (event: FocusEvent) => {
+      const item = (event.target as HTMLElement).closest<HTMLElement>('[data-menu-item]');
+      const index = item ? items().indexOf(item) : -1;
+      focused = item && index >= 0 ? { item, index } : null;
+    };
+    // a removed element may report a focusout with no next target; that one is kept
+    const onFocusOut = (event: FocusEvent) => { if (event.relatedTarget) focused = null; };
+    const observer = new MutationObserver((records) => {
+      if (!focused) return;
+      const list = items();
+      if (focused.item.isConnected) {
+        // keep the place of the focused item current as items come and go around it
+        const index = list.indexOf(focused.item);
+        if (index >= 0) focused.index = index;
+        return;
+      }
+      const active = document.activeElement;
+      const lost = focused;
+      focused = null;
+      if ((active && active !== document.body) || !contentEl.isConnected || list.length === 0) return;
+      // the item that now stands where the removed one stood: count the items before the place
+      // the removed node left (its previous sibling, else its parent's start)
+      const record = records.find(r => Array.from(r.removedNodes).some(node => node === lost.item || node.contains(lost.item)));
+      let place = lost.index;
+      if (record?.target.isConnected) {
+        const prev = record.previousSibling?.isConnected ? record.previousSibling : null;
+        place = list.filter(item => prev
+          ? prev === item || prev.contains(item) || !!(prev.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_PRECEDING)
+          : !!(record.target.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_PRECEDING)).length;
+      }
+      list[Math.min(place, list.length - 1)].focus();
+    });
+    contentEl.addEventListener('focusin', onFocusIn);
+    contentEl.addEventListener('focusout', onFocusOut);
+    observer.observe(contentEl, { childList: true, subtree: true });
+    if (document.activeElement && contentEl.contains(document.activeElement)) {
+      onFocusIn({ target: document.activeElement } as unknown as FocusEvent);
+    }
+    return () => {
+      contentEl.removeEventListener('focusin', onFocusIn);
+      contentEl.removeEventListener('focusout', onFocusOut);
+      observer.disconnect();
+    };
+  }, [effectiveOpen, contentEl]);
+
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
       const original = (trigger as React.ReactElement<Record<string, unknown>>).props?.onClick;
@@ -168,14 +237,15 @@ export function Menu({
       }
 
       if (isSubmenu) {
-        // submenu trigger: ArrowRight opens (the open effect focuses the first
-        // item), ArrowLeft closes just this submenu. ArrowUp/Down and
-        // Enter/Space are left to the trigger MenuItem's own handler (parent
-        // navigation + click-to-open).
-        if (e.key === 'ArrowRight') {
+        // submenu trigger: the arrow toward the inline end opens (the open effect focuses the
+        // first item; ArrowRight, or ArrowLeft in a right-to-left page), the other arrow closes
+        // just this submenu. ArrowUp/Down and Enter/Space are left to the trigger MenuItem's own
+        // handler (parent navigation + click-to-open).
+        const rtl = isRtl(e.currentTarget as Element);
+        if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) {
           e.preventDefault();
           openMenu();
-        } else if (e.key === 'ArrowLeft' && effectiveOpen) {
+        } else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft') && effectiveOpen) {
           e.preventDefault();
           closeSelf();
         }
@@ -251,13 +321,21 @@ export function Menu({
     closeSubmenu: isSubmenu ? closeSelf : undefined,
     setOpenSubmenu,
     closeOpenSubmenu,
-  }), [closeMenu, closeOnItemClick, loop, isSubmenu, closeSelf, setOpenSubmenu, closeOpenSubmenu]);
+    tabTargetFromTrigger,
+  }), [closeMenu, closeOnItemClick, loop, isSubmenu, closeSelf, setOpenSubmenu, closeOpenSubmenu, tabTargetFromTrigger]);
 
-  // a submenu defaults to opening on the inline-end side (flips if no room)
+  // a submenu defaults to opening on the inline-end side (flips if no room): the right, or the
+  // left in a right-to-left page. The direction is read from the trigger when the submenu opens.
   const hasExplicitPlacement = ComponentKeys.placement.some(
     (k) => (popupProps as Record<string, unknown>)[k]
   );
-  const submenuPlacementProps = isSubmenu && !hasExplicitPlacement ? { placeRightStart: true } : {};
+  const [submenuRtl, setSubmenuRtl] = useState(false);
+  useIsomorphicLayoutEffect(() => {
+    if (isSubmenu && effectiveOpen) setSubmenuRtl(isRtl(anchorRef.current));
+  }, [isSubmenu, effectiveOpen]);
+  const submenuPlacementProps = isSubmenu && !hasExplicitPlacement
+    ? (submenuRtl ? { placeLeftStart: true } : { placeRightStart: true })
+    : {};
 
   // explicit size on Menu propagates to MenuItem / MenuLabel / Divider; no explicit size keeps each sub-component's default
   const explicitSize = ComponentKeys.size.find(

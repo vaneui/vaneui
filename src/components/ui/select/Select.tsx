@@ -4,7 +4,7 @@ import type { SelectChevronProps } from "./SelectChevronProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
-import { useLabelSizeContext, withLabelSizeDefault } from "../label/LabelSizeContext";
+import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { defaultSelectTheme } from "./defaultSelectTheme";
 import { defaultSelectChevronTheme } from "./defaultSelectChevronTheme";
@@ -22,10 +22,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const wrapperTheme = theme?.selectWrapper ?? defaultSelectWrapperTheme;
     const sectionTheme = theme?.inputSection ?? defaultInputSectionTheme;
     // inside a Label, the Label's size becomes this control's size default; an explicit prop wins
-    const labelSize = useLabelSizeContext();
+    const labelSize = usePassedLabelSize();
     const selectTheme = useMemo(
-      () => withLabelSizeDefault(selectThemeBase, labelSize),
-      [selectThemeBase, labelSize]
+      () => withLabelSizeDefault(selectThemeBase, labelSize.size, labelSize.chosen),
+      [selectThemeBase, labelSize.size, labelSize.chosen]
     );
     // chevron tracks the field's RESOLVED size (explicit prop > Label size > theme defaults)
     const fieldSize = pickFirstTruthyKeyByCategory(

@@ -160,7 +160,9 @@ describe('text field focus', () => {
   it('draws the border in the focus color with a halo instead of an outline outside the border', () => {
     const body = ruleBody(rulesCss.slice(componentsEnd), [`${field}:focus-visible`])!;
     expect(body).toContain('outline: none;');
-    expect(body).toContain('box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);');
+    // the field's own focus color (--app-focus): the line sits on the field's own background, so
+    // it does not take the text color a fill gives the rings drawn on it (--focus-color there)
+    expect(body).toContain('box-shadow: inset 0 0 0 1px var(--app-focus, var(--focus-color)), 0 0 0 3px color-mix(in oklab, var(--app-focus, var(--focus-color)) 50%, transparent);');
   });
 
   it('keeps the danger color on an invalid field, through the prop or :user-invalid', () => {
@@ -214,9 +216,9 @@ describe('the edge of an unchecked Checkbox, Radio and Switch', () => {
     }
   });
 
-  it('draws the unchecked Checkbox, Radio and Switch with it, and leaves text fields on the form border', () => {
+  it('draws the unchecked Checkbox, Radio and Switch with it (the fill\'s text color on a fill), and leaves text fields on the form border', () => {
     for (const control of ['.vane-checkbox', '.vane-radio', '.vane-switch']) {
-      expect([control, ruleBody(rulesCss, [`${control}[data-variant]`])]).toEqual([control, expect.stringMatching(/--border-color: var\(--color-border-toggle\);\s*--ring-color: var\(--color-border-toggle\);/)]);
+      expect([control, ruleBody(rulesCss, [`${control}[data-variant]`])]).toEqual([control, expect.stringMatching(/--border-color: var\(--vane-fill-ink, var\(--color-border-toggle\)\);\s*--ring-color: var\(--vane-fill-ink, var\(--color-border-toggle\)\);/)]);
     }
     expect(ruleBody(rulesCss, [':is(.vane-input, .vane-select, .vane-textarea)[data-appearance="primary"][data-variant="outline"]'])).toMatch(/--ring-color: var\(--color-border-form\);/);
   });
@@ -239,8 +241,8 @@ describe('Switch track and knob tokens', () => {
     expect(rulesCss).toContain('.vane-switch-wrapper[data-variant="filled"] { --vane-switch-knob: var(--color-bg-toggle-knob); }');
   });
 
-  it('draws the off track of a filled Switch with no edge', () => {
-    expect(ruleBody(rulesCss, ['.vane-switch[data-variant="filled"]:not(:checked)'])).toMatch(/--border-color: transparent;\s*--ring-color: transparent;/);
+  it('draws the off track of a filled Switch with no edge, except on a fill', () => {
+    expect(ruleBody(rulesCss, ['.vane-switch[data-variant="filled"]:not(:checked)'])).toMatch(/--border-color: var\(--vane-fill-ink, transparent\);\s*--ring-color: var\(--vane-fill-ink, transparent\);/);
   });
 });
 

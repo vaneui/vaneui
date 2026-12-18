@@ -8,6 +8,23 @@ import { hasPopupValue, useTriggerKind, useWarnNonButtonTrigger } from '../../ut
 import { isInOverlayFamily } from '../../utils/overlayStack';
 import { registerTriggerSlot } from '../../utils/triggerSlot';
 
+// Whether keyboard focus (:focus-visible) is on `el` or inside it. Engines without the selector say no.
+function hasKeyboardFocus(el: Element | null): boolean {
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  if (!el || !active || !el.contains(active)) return false;
+  try {
+    return active.matches(':focus-visible');
+  } catch {
+    return false;
+  }
+}
+
+// Whether focus is on `el` or inside it.
+function hasFocus(el: Element | null): boolean {
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  return !!el && !!active && el.contains(active);
+}
+
 export function PopupTrigger({
   children,
   popup,
@@ -48,6 +65,13 @@ export function PopupTrigger({
   // set only while we programmatically return focus to the trigger on close, so
   // a hover/focus trigger's onFocus doesn't immediately re-open the popup
   const suppressOpenRef = useRef(false);
+  // Whether focus is in the popup, or dropped from it to the body (a press on something that takes
+  // no focus). Focus that moved on to another element (Tab, Shift+Tab, a click on a control) clears
+  // it, and so does focus that never went in (a tooltip, a hover card the pointer only passed over,
+  // a field that opened its suggestions). Only focus that was in the popup goes back to the trigger
+  // when the popup closes: sending the rest there focused a control the user had only pointed at,
+  // and bounced Tab back to a field that opened a popup on focus.
+  const focusInPopupRef = useRef(false);
 
   const openTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -97,17 +121,28 @@ export function PopupTrigger({
   // something that takes no focus) goes back without scrolling, so the page does
   // not jump to a trigger the user has scrolled away from.
   useEffect(() => {
-    if (prevOpenRef.current && !open && anchorRef.current) {
+    if (prevOpenRef.current && !open) {
       const active = document.activeElement;
       const popup = popupRef.current;
-      const focusLost = !active || active === document.body;
-      if (focusLost || (!!popup && isInOverlayFamily(active, popup))) {
+      const focusLost = (!active || active === document.body) && focusInPopupRef.current;
+      if (anchorRef.current && (focusLost || (!!popup && !!active && isInOverlayFamily(active, popup)))) {
         if (!useClick) suppressOpenRef.current = true;
         anchorRef.current.focus(focusLost ? { preventScroll: true } : undefined);
       }
+      focusInPopupRef.current = false;
     }
     prevOpenRef.current = open;
   }, [open, useClick]);
+
+  // Focus entering the popup, and leaving it for another element (Tab, Shift+Tab, a click on a
+  // control) or for nothing (a press on the page). Leaving for nothing keeps it set: that focus is
+  // lost from the popup and goes back to the trigger when the popup closes.
+  const notePopupFocus = useCallback(() => { focusInPopupRef.current = true; }, []);
+  const notePopupBlur = useCallback((e: React.FocusEvent) => {
+    const next = e.relatedTarget as Node | null;
+    const popup = popupRef.current;
+    if (next && !(popup && isInOverlayFamily(next, popup))) focusInPopupRef.current = false;
+  }, []);
 
   const handleToggle = useCallback(() => {
     if (open) handleClose();
@@ -120,7 +155,16 @@ export function PopupTrigger({
   // the trigger's blur before focus has landed in the popup.
   const handleFocusOut = useCallback((e: React.FocusEvent) => {
     const next = e.relatedTarget as Node | null;
-    if (anchorRef.current?.contains(next) || popupRef.current?.contains(next)) return;
+    // a popup opened from inside this one (a menu, a nested popup) is part of it
+    const popup = popupRef.current;
+    if (anchorRef.current?.contains(next) || (next && popup && isInOverlayFamily(next, popup))) return;
+    handleClose();
+  }, [handleClose]);
+
+  // The pointer leaving takes away the hover, not the focus that also shows the popup: keyboard
+  // focus on the trigger, or focus in the popup, keeps it open (SC 1.4.13), and leaving focus closes it.
+  const handlePointerLeave = useCallback(() => {
+    if (hasKeyboardFocus(anchorRef.current) || hasFocus(popupRef.current)) return;
     handleClose();
   }, [handleClose]);
 
@@ -171,7 +215,7 @@ export function PopupTrigger({
       triggerHandlers.onMouseEnter = compose('onMouseEnter', () => {
         if (!(ignoresTouch && touchRef.current)) handleOpen();
       });
-      triggerHandlers.onMouseLeave = compose('onMouseLeave', () => handleClose());
+      triggerHandlers.onMouseLeave = compose('onMouseLeave', () => handlePointerLeave());
     }
     // keyboard focus opens in hover mode too; blur uses the focus-group check
     if (isHover || isFocus) {
@@ -244,7 +288,7 @@ export function PopupTrigger({
         onFocus: () => { clearTimers(); },
         onBlur: (e: React.FocusEvent) => handleFocusOut(e),
         ...(isHover
-          ? { onMouseEnter: () => { clearTimers(); }, onMouseLeave: () => handleClose() }
+          ? { onMouseEnter: () => { clearTimers(); }, onMouseLeave: () => handlePointerLeave() }
           : {}),
       }
     : {};
@@ -266,6 +310,14 @@ export function PopupTrigger({
         autoFocus={useClick && !isTooltip}
         {...popupGroupHandlers}
         {...popupProps}
+        onFocusCapture={(e: React.FocusEvent<HTMLDivElement>) => {
+          notePopupFocus();
+          popupProps?.onFocusCapture?.(e);
+        }}
+        onBlurCapture={(e: React.FocusEvent<HTMLDivElement>) => {
+          notePopupBlur(e);
+          popupProps?.onBlurCapture?.(e);
+        }}
       >
         {popup}
       </Popup>

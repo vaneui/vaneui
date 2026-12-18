@@ -10,6 +10,263 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Changed
+
+- Text starts at the reading start by default. `Text`, `Title`, `SectionTitle`, `PageTitle`,
+  `NavLink`, `MenuItem`, `MenuLabel`, `Th`, `Td`, `Caption` and a `Field`'s description and error
+  default to `textStart` instead of `textLeft`. Before, their text sat at the left edge in a
+  right-to-left page, away from where an Arabic or Hebrew line starts, and a wrapped label hugged
+  the far edge. A left-to-right page renders as before; `textLeft` still asks for the physical left.
+- `strongBorder` inside a filled surface draws its border in the fill's text color, like the focus
+  rings there, instead of its appearance's focus color, which a fill can match (the focus colors
+  measure 1.0 to 2.8:1 against the fills, so such a border was barely visible). Off a fill, and
+  inside an outline Card on a fill, it keeps the appearance's color.
+
+### Fixed
+
+- Switch, NavLink indicators, Progress and Breadcrumb follow their own direction in every build. The
+  checked `Switch` thumb and the `indicatorStart` rail and bar of a `NavLink` were keyed to
+  `:dir(rtl)`, which a Next.js build lowers to a `:lang()` list of right-to-left languages: in a
+  `dir="ltr"` island of an Arabic page the thumb left its track and the rail sat on the wrong edge,
+  and the same happened the other way in a `dir="rtl"` region of an English page or of a language
+  the list does not name. A `Progress` filled from the right in a `dir="ltr"` island of a
+  right-to-left page, and the `Breadcrumb` chevron pointed right in right-to-left text, away from
+  the current page. All four now follow the nearest `dir` attribute through a custom property
+  (`--vane-inline-sign`).
+- Portaled overlays take the direction, theme and seeds of where they open. `Modal`, `Popup`,
+  `Menu`, `Tooltip` and `Overlay` render at the end of `<body>` and inherited from it: opened from a
+  right-to-left region of a left-to-right page they laid out left to right, opened from a
+  `data-theme="dark"` subtree they were light, and a seed colour (`--seed-accent` and the others),
+  `--br-scale` or `--squircle-scale` set on a wrapper did not reach them (default blue, default
+  corners). They now take the direction, `lang`, `data-theme`, seed colours, corner scales and font
+  stacks of the place they were opened from (a Popup's anchor, the spot a Modal or Overlay is
+  rendered in) where these differ from `<body>`; the overlay's own props win. A portaled `Modal` or
+  `Overlay` opens one render later than before (still before the browser paints), so two overlays
+  asked to open in the same render stack by that order.
+- Submenus open toward the inline end in right-to-left pages. A submenu (a `Menu` inside a `Menu`)
+  opened on the right of its item in a right-to-left page, over the start side of its parent menu,
+  and the arrow keys kept their left-to-right meaning: ArrowRight opened it and ArrowLeft, the key
+  pointing into it, closed it. It now reads the direction of its trigger: in a right-to-left page it
+  opens on the left, ArrowLeft opens it and ArrowRight closes it. Left-to-right pages are unchanged,
+  and a `place*` prop on the submenu still wins.
+- Code and Kbd read as written inside right-to-left text. Inline `Code` and `Kbd` took the direction
+  of the sentence around them, so in Arabic or Hebrew text `useTheme()` read `()useTheme`,
+  `--fs-unit` read `fs-unit--` and `Ctrl+/` read `/+Ctrl`. They are now isolated from the sentence
+  and read in the direction of their own first letter (`unicode-bidi: plaintext`).
+- Avatar initials keep whole letters. `Avatar` took the first code point of each word of `name`, so
+  a letter typed with a separate accent lost the accent, a flag showed half of itself (a lone
+  regional indicator), an emoji with a skin tone or a ZWJ sequence showed only its first part, and a
+  Hangul syllable typed as its letters showed one letter. The initials now take the whole first
+  letter of each word (after NFC composition), the same on a server and in every browser.
+- Long tokens stay inside Link, Label, Alert, Tooltip and Menu text. A URL, an API key or a long
+  compound word broke inside a `Text` but ran past the box in a `Link` placed on its own, a
+  `Field`'s label, a `Label` beside its checkbox and an `Alert`'s plain message (the page scrolled
+  sideways on a phone), and was cut off unread in a `Tooltip`, a `MenuItem` and a `MenuLabel`. These
+  now break such a token anywhere, like `Text`. `Button`, `IconButton`, `Badge` and `Chip` keep
+  their one-line labels.
+- A long Select value stops before the chevron. With the customizable select (`appearance:
+  base-select`), a selected option longer than the field ran under the chevron and past the border,
+  and widened the page on a phone (387px at 320). The value is now clipped before the chevron.
+  The styled list now also needs `overflow-clip-margin`, which does the clipping: Safari 27 has the
+  customizable select but not that property, so there the value ran under the chevron, and Safari
+  keeps its native list, which stops the value before the chevron. Safari's native select also
+  counted a long value's full width as overflow, so a phone page scrolled sideways (392px at 320)
+  though the value was drawn clipped; the field now clips it in every browser.
+- Truncated and clamped text keeps the marks above its capitals. `truncate` and `lineClamp2` to
+  `lineClamp5` clipped at the line box, so the marks Vietnamese stacks above a capital were cut
+  ("Ẩn" read "Ấn") in `Text`, `Title`, `SectionTitle`, `PageTitle`, `Link`, `Blockquote`,
+  `ListItem`, the `NavLink` label and `SegmentedControl` segments. A truncated line now clips only
+  across and a clamp leaves a quarter of the font size above its first line; both still end in an
+  ellipsis and shrink in a flex row. Browsers without `overflow-clip-margin` keep the old clip.
+- Ordered lists make room for long numbers. A `List` that counted past 999 (`start={998}`, or
+  Markdown that starts there) drew its numbers outside the list, across a `Card`'s border; a long
+  `listLowerRoman` list did the same. An ordered `List` is now indented by its widest number, worked
+  out from `start`, `reversed` and the number of items. Shorter lists keep their indent.
+- Popup Tab order (`Popup`, `PopupTrigger`, `Tooltip`, `Menu`, `Modal`): an open popup is rendered
+  at the end of `<body>`, so Tab from its trigger skipped the content of a hover card, a focus popup
+  (`triggerOnFocus`) or a Tooltip with a link in it, which the keyboard could not reach at all, and
+  Tab from the last control of a click-opened popup went to the end of the page instead of the
+  control after the trigger. A popup's content now comes right after its trigger in the Tab order,
+  forward and back, nested popups and popups opened inside a `Modal` included: the popup is shown
+  with `showPopover({ source })` where the browser has it, and the library keeps the Tab key in the
+  same order in every engine (Firefox puts the content after the trigger but, from its last
+  control, went back to its first). A popup that is closing is inert during its exit animation.
+- `Menu`: Tab and Shift+Tab in an open menu close it and should move on from its trigger. The
+  browser's own Tab started from the item while the menu was still open, and Firefox left focus on
+  the trigger. The menu now moves focus itself, to the control after its trigger (Shift+Tab: the
+  one before), from a submenu too, and inside a `Modal` it wraps as the dialog's Tab does.
+- `Popup`: the scroll box of every plain-content popup was a tab stop of its own, an empty stop
+  between the trigger and the popup's first control. It is a tab stop only while its content
+  overflows and holds no control.
+- `PopupTrigger` and `Tooltip` moved focus where the user had not put it:
+  - Pointing at a Tooltip or a hover trigger and moving away focused the trigger, so a field then
+    took the next keys typed into the page. Focus now goes back to the trigger when a popup closes
+    only if it was in the popup.
+  - Tab out of a field that opens a popup on focus (`triggerOnFocus`) bounced back to the field.
+    Focus that moved on to another control now stays there.
+  - A Tooltip or hover card shown by keyboard focus closed when the pointer passed over its
+    trigger. The pointer leaving no longer closes it while the trigger has keyboard focus or focus
+    is inside it; leaving focus, Escape or a press outside still do.
+- `MenuItem` with `href`: Ctrl/Cmd+Enter and Shift+Enter opened the link in the same tab, because
+  the item replaced Enter with a click of its own that carried no modifier keys. Enter on a link
+  item is now left to the browser, which opens a new tab or window and still runs the item's
+  `onClick`. Space, Enter on a button item and Enter on a disabled link are as before.
+- `Popup` and `Tooltip`: the scroll box cut off the focus ring of a control at the edge of the
+  content: a full-width `Button` or `Input` at the top or bottom of a popup lost 4px of its ring on
+  three sides, and a link at the start or end of a Tooltip's text lost its ring. On each axis the
+  popup pads, the scroll box now leaves 4px for the ring (as Menu dropdowns already did), without
+  moving the content.
+- Focus rings on filled surfaces (`Button`, `IconButton`, `Checkbox`, `Radio`, `Switch`, `NavLink`,
+  `Chip`, `Badge` and `Card` links, `BreadcrumbItem`, inside a filled `Card`, `Section`, `Alert`,
+  `Accordion`, `Row`, `Col` or `Stack`): a control's ring is drawn on the surface around it, but it
+  took the control's own focus color, which a fill can match. On an accent filled Card the ring of
+  a Checkbox, Radio, Switch or Card link was the fill color itself (1.00:1), and on the other fills,
+  in dark and on seed colors the rings measured 1.0 to 2.8:1. Inside a filled surface the ring now
+  takes the fill's text color (4.5:1 or more); an outline Card on the fill starts over with the
+  focus color. A `SegmentedControl` segment and a field keep their focus color, as their ring sits
+  on their own background.
+- `Modal` and modal `Popup`: a control with `position: fixed` inside the dialog (a "Back to top"
+  button) was left out of the focus trap, so Tab from the control before it wrapped to the dialog's
+  first control. It is now in the dialog's Tab order.
+- State over time: Popup, PopupTrigger, Menu, Tooltip, Checkbox. A popup whose trigger element was
+  replaced while it was open (a trigger remounted by a new key, a list row rendered again after a
+  refresh) jumped to the corner of the screen, because its CSS anchor name stayed on the old
+  element; with `hideWhenDetached` it also kept watching the old element and could hide itself. The
+  name and the watch now move to the new element. A controlled `Checkbox` lost its dash after a
+  click when its owner kept `indeterminate` (a "select all" over rows that cannot all be selected)
+  or took no change: the browser clears it on every click and only `checked` was put back. The dash
+  now comes back whenever the props still ask for it; an uncontrolled Checkbox is left to the
+  browser.
+- Menu: an item removed while it has focus. An item that removed itself (an action with
+  `closeOnItemClick={false}`) dropped focus to the page, and the arrow keys reached no item while
+  the menu stayed open. Focus now moves to the item that took its place, or to the new last item;
+  focus that the action moved somewhere else stays there.
+- Server markup of open in-place popups. An open `Popup`, `PopupTrigger`, `Menu` or `Tooltip`
+  rendered in place (`portal={false}`) was in the server markup unpositioned, at the top-left corner
+  of its containing block over the page, until hydration. It now opens on the first client commit,
+  as a portaled popup always did (`keepMounted` content stays in the markup, hidden).
+- ThemeProvider sizes inside a Label, Field or group: Label, Field, RadioGroup, AvatarGroup with
+  Input, Textarea, Select, Checkbox, Radio, Switch, SegmentedControl, Avatar. A ThemeProvider
+  default for a control's size was ignored inside a `Label` or `Field`: both passed their own
+  built-in `sm` down as if it had been chosen, so `themeDefaults={{ checkbox: { input: { lg: true }
+  } }}` left a Checkbox in a Label small, and a provider-`lg` Input in a Field was 32px next to a
+  40px provider-`lg` Button. `AvatarGroup` did the same with its built-in `md`, and a `RadioGroup`
+  passed only its size prop, never its provider default, to its radios. The order is now: the
+  component's own size prop, a size chosen on the parent (a prop, or a provider default for the
+  parent), the provider default for the component, the parent's built-in size, the component's
+  built-in size. An invalid Input's error icon takes the size the Input resolved (before, a provider
+  size on the Input left the icon at the Label's size).
+- themeOverride with a spread of the defaults. The documented pattern `theme.button.main.defaults =
+  { ...theme.button.main.defaults, lg: true }` did nothing for `lg`, `xl`, `ghost`, `danger` or
+  `accent` (it worked for `filled` and `pill` by chance): the old key of the group stayed on and the
+  canonical key order picked it. A key a `themeOverride` turns on, by a spread or an edit in place,
+  now wins over the keys of its group that were on before, as in `themeDefaults`.
+- ThemeProvider dev warning. A `themeDefaults` or `extraClasses` branch that is `undefined` or
+  `null` (`button: compact ? { ... } : undefined`) warned that it "does not match any theme node".
+  It is now skipped, as `deepMerge` skips it; the flat form of a component with sub-themes still
+  warns.
+- An invalid Input with a width: Input, Field. An `Input` with `invalid` (or in a `Field` with an
+  `error`) and a width from `style`, `wFit`, a `className` width, `noShrink`, `maxWidth` or a hide
+  prop drew its error icon at the far end of a full-width box, hundreds of pixels from a 200px
+  field, and pushed a Button beside it across the row; a hidden (`mobileHide`) invalid field left
+  its icon on the page. While invalid, those props now go to the wrapper the icon sits in, as they
+  already did with a section: the field keeps its width and place, and the icon sits at its end.
+- Controls in a `<fieldset disabled>`: Button, IconButton, NavLink, Input, Textarea, Select,
+  Checkbox, Radio, Switch, SegmentedControl, Field, Label. A `<fieldset disabled>` disabled the
+  controls in it natively, but they kept full strength, a pointer cursor and, on a segmented
+  control, the hover color and the sliding surface, so a form that was off looked on. They now look
+  like their `disabled` prop: the same dimming on the same element (a sectioned or invalid Input and
+  a Select dim their wrapper, a toggle its wrapper, a Field its label, and a Label around a control
+  still dims once), the not-allowed cursor, and no pointer on buttons and toggles.
+- A Label around a Select with a placeholder option: Label. A `Label` dimmed itself and its Select,
+  with a not-allowed cursor, when the Select had a disabled placeholder option (`<option value=""
+  disabled>Choose</option>`): its rule matched any disabled element inside it. It now dims for a
+  disabled `input`, `select`, `textarea` or `button` only.
+- A disabled Select's cursor: Select. A `Select` with `disabled` kept the pointer cursor of its
+  `cursorPointer` default, unlike a disabled Input or Textarea. It now shows the not-allowed cursor.
+- Panel text behind plain wrappers and in nested text: Card, Modal, Alert with Title, Text, List,
+  Blockquote. A `<form>` or `<fieldset>` between a Card or Modal and its copy switched the copy back
+  to page sizes (a 16px Text and a 24px-scale Title next to the Card's 14px copy, and wider gaps),
+  and so did the second and third level of a nested List, a Text placed inside a Text (an inline
+  span in a paragraph, such as an inline error in Markdown) and a Text inside a Blockquote. They now
+  keep the panel's sizes. In an Alert, a Text in a `<form>` or `<fieldset>` and an inline Text in a
+  Text follow the Alert's size too.
+- Accordion title font: Accordion. The title of an `AccordionItem` took the page's body font (a
+  serif on a page that sets one) instead of the UI font every other component uses. The summary row
+  now has `fontSans` (a new `fontFamily` category on `accordion.summary`, so `themeDefaults` can
+  change it).
+- Popups opened toward a screen edge: Popup, PopupTrigger. A Popup of its own width (`wFit`, the
+  default) opened from a trigger near the right or left edge shrank into the sliver of room beside
+  the trigger's start edge (73px on a 375px phone) and broke its words mid-word, where a Menu
+  already kept its width and opened past the trigger's other edge. Every fit-width popup but a
+  Tooltip now keeps the width of its content (up to half the screen) and opens past the other edge;
+  where `calc-size()` is missing it keeps at least the size's minimum width (`--popup-min-w`, 8rem
+  at `md`), so a sliver still sends it to the other side. A popup given a width of its own
+  (`matchWidth`, or a width or max-width in its `style` or `className`) keeps that width.
+- A long menu in WebKit: Menu, Popup, PopupTrigger. In WebKit a Menu (or an edge-aligned popup)
+  taller than the room above and below its trigger covered the trigger and ran from the top of the
+  screen to the bottom without scrolling, and one beside its trigger (a submenu, `placeRightStart`)
+  ran off the bottom of the screen. The capped position options used `anchor()` in their insets and
+  relied on the box stretching between them, which WebKit does not do. They now size the box from
+  the room in their own position area, so the menu takes the roomier side, keeps its trigger in view
+  and scrolls, in WebKit as in Chrome. WebKit also runs a popup's position options again from the
+  first one whenever a style inside it changes (an item's hover color, a fade at the scroll edge),
+  and under the first option the menu was not capped, so a scrolled menu jumped back to its top as
+  the pointer crossed it, and End focused an item below the visible part. Once the browser has
+  placed a popup that scrolls, the Popup now keeps that box until the page scrolls, the window
+  resizes or the content changes size, and then lets the browser place it again.
+- Toggles and Progress on fills and in the dark scheme: `Checkbox`, `Radio`, `Switch` and
+  `Progress`. On a filled `Card`, `Alert` or `Section`, a checked toggle of the fill's own color
+  melted into it (an accent Checkbox on an accent Card was 1.0:1, and an on Switch showed only its
+  knob). Toggles of other colors sat at 1.0 to 1.2:1 on most fills, and unchecked boxes and off
+  tracks fell under 3:1 on several. On a fill, the box, ring and track edge of every toggle now
+  take the fill's text color. Outside a fill nothing changes.
+  In the dark scheme a `Progress` drew its value in the filled shade of its appearance, 2.3 to
+  2.9:1 against the track for every appearance but `primary`. It now paints the appearance's text
+  color there. On a fill, the value took the fill's own color, so the empty track read as the
+  value. There the value now takes the fill's text color over a tint of it. The track's class is
+  now `bg-(--vane-progress-track)`.
+- Seed colors under a dark system: `--seed-accent`, `--seed-success`, `--seed-danger`,
+  `--seed-warning` and `--seed-info` picked their light or dark side by the used `color-scheme`,
+  while every other color follows `data-theme`. On a page without `data-theme` that declares
+  `color-scheme: light dark`, a dark system turned the seeded colors dark on the light page. That
+  covered Buttons, Badges, tints, borders, focus rings, the invalid cue of a field and the NavLink
+  indicator. They now follow `data-theme`, like the tokens.
+- Forced colors (a Windows contrast theme): what the library drew with a tint, a box-shadow or a
+  gradient disappeared, because forced colors drop them.
+  - Selected and pressed states: the selected segment of a `SegmentedControl` and the on state of
+    a `Switch` looked the same as the off state. So did the current `NavLink` (also in a tab bar,
+    with an indicator, or in a `glide` Row or Col) and the current or selected `MenuItem`, and a
+    pressed `Button`, `IconButton` or `Chip`.
+  - Edges: `Input`, `Select`, `Textarea`, `Button`, `IconButton`, `Chip` and the
+    `SegmentedControl` track had no edge (an empty field was invisible), and neither did `Modal`
+    or `Popup` (`Tooltip` and `Menu` dropdowns too).
+  - Focus: a focused field showed no focus.
+  - Marks: a `Progress` showed neither track nor value. The `Spinner` drew a closed ring. A `Badge`
+    dot, a `Divider` and the shapes of a skeleton vanished, and the placeholder text of a skeleton
+    showed through its bar.
+  
+  These are now drawn in system colors:
+  - edges in ButtonBorder
+  - a field's focus in Highlight
+  - a selected, current or pressed item in Highlight with HighlightText, like a selected list item
+  - the Switch knob in the text color
+  - the Progress value in Highlight inside an edge
+  - marks in the text color
+  - skeleton shapes and bars in GrayText
+- `Select`: the option under keyboard focus in the open list showed only a tint, 1.09:1 against
+  the list, and none at all in forced colors. It now takes the focus ring, inside the option.
+- Print: a page or region with `data-theme="dark"` printed its light text on white paper (1.04 to
+  2.6:1). It now prints in the light scheme. What showed a state with a background printed nothing
+  (browsers leave out backgrounds by default):
+  - a checked `Checkbox`, `Radio` or `Switch` printed as an empty box or track
+  - a `Progress` printed no value
+  - the selected segment of a `SegmentedControl` looked like the others
+  - a `Badge` dot and a `Divider` vanished
+  - a filled `Button`, `Badge`, `Card` or `Alert` printed its white text on white, at 1 to 1.14:1
+
+  These now print their backgrounds (`print-color-adjust: exact`).
+
 ## 1.13.2
 
 `2026-12-17`
