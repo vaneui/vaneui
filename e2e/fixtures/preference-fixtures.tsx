@@ -233,6 +233,8 @@ function ForcedColorPage({ scheme }: { scheme: Scheme }) {
         <Cell id={`fc-${scheme}-ink-skeleton-button`}><Button skeleton filled data-fc-target>Follow</Button></Cell>
         <Cell id={`fc-${scheme}-ink-skeleton-box`}><Col wFull><Skeleton data-fc-target /></Col></Cell>
         <Cell id={`fc-${scheme}-ink-skeleton-avatar`}><Avatar skeleton name="Ada Lovelace" data-fc-target /></Cell>
+        {/* a text with nothing in it yet draws one bar */}
+        <Cell id={`fc-${scheme}-ink-skeleton-empty-text`}><Col wFull><Text skeleton data-fc-target /></Col></Cell>
         {/* the same skeleton bar over letters that rise above it and letters that hang below it */}
         <Cell id={`fc-${scheme}-skeleton-text-high`}><Text skeleton fontMono data-fc-target>HlhlHkdbl</Text></Cell>
         <Cell id={`fc-${scheme}-skeleton-text-low`}><Text skeleton fontMono data-fc-target>gpqyjgpqy</Text></Cell>

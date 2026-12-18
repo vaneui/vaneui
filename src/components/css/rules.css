@@ -2616,10 +2616,16 @@ svg:is([data-skeleton] *) {
     }
     /* An outline field does not tint on hover (its --bg-hover-color is its own surface, above), but
        its list still marks the option under the pointer or keyboard focus with the appearance's hover
-       tint, like a Menu item: the focused option has no outline, so the tint is the only cue. */
+       tint, like a Menu item. */
     .vane-select[data-variant="outline"] option:not(:disabled):hover,
     .vane-select[data-variant="outline"] option:not(:disabled):focus {
         background-color: var(--app-bg-hover);
+    }
+    /* The option under keyboard focus also takes the focus ring, inside it: the tint alone was
+       1.09:1 on the list, and forced colors leave out tints. */
+    .vane-select option:not(:disabled):focus-visible {
+        outline: 2px solid var(--focus-color);
+        outline-offset: -2px;
     }
 
     .vane-select optgroup { padding: calc(var(--py) * 0.5) var(--px); }
@@ -2895,3 +2901,136 @@ svg:is([data-skeleton] *) {
     top: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(top));
     bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(bottom));
 }
+
+/* FORCED COLORS — unlayered, like the state rules above. In forced colors (a Windows contrast
+   theme) the browser paints every color in the user's few system colors and drops box-shadows,
+   gradients and background tints. What the library draws with them disappears: the inset ring
+   that is the only edge of a field, a Button, a Chip or a SegmentedControl, a field's focus halo,
+   the selected surface of a segment, a NavLink tab or current page, a pressed toggle button, the
+   knob of a Switch, the value of a Progress, a Badge dot, a Divider and the skeleton shapes. Here
+   each one is drawn again in system colors, which forced colors keep: an edge in ButtonBorder,
+   focus in Highlight, a selected, current or pressed item in Highlight with HighlightText, as the
+   system draws a selected list item. */
+@media (forced-colors: active) {
+    /* Edges of the controls that have only a ring or a tint (focus draws its own ring) */
+    :is(.vane-input, .vane-select, .vane-textarea, .vane-button, .vane-icon-button, .vane-chip, .vane-segmented-control):not(:focus-visible) {
+        outline: 1px solid ButtonBorder;
+        outline-offset: -1px;
+    }
+    /* A focused field draws a halo (a box-shadow) instead of an outline */
+    :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 0;
+    }
+    /* Floating surfaces drawn with a shadow and no border */
+    :is(.vane-modal, .vane-popup) {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+
+    /* Selected, current and pressed items, in Highlight with HighlightText. They opt out of forced
+       colors (forced-color-adjust: none), because the browser paints a Canvas backplate behind
+       their text otherwise, which hides HighlightText; everything set here is a system color. The
+       text inside them follows; a component with its own surface inside one is forced again and
+       keeps the page colors, and a focus ring takes the text color, as everywhere else. */
+    .vane-nav-link[data-active],
+    :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]),
+    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"],
+    .vane-menu-item[aria-checked="true"],
+    :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"],
+    .vane-segmented-control-item:has(> .vane-segmented-control-input:checked) {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        background-image: none;
+        color: HighlightText;
+        border-color: Highlight;
+        box-shadow: none;
+        outline-color: CanvasText;
+    }
+    :is(.vane-nav-link[data-active], :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]), :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"], .vane-menu-item[aria-checked="true"], :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"], .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)) * {
+        color: inherit;
+    }
+    :is(.vane-nav-link[data-active], :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]), :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"], .vane-menu-item[aria-checked="true"], :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"], .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)) :is(.vane-badge, .vane-chip, .vane-kbd, .vane-code, .vane-avatar, .vane-button, .vane-icon-button) {
+        forced-color-adjust: auto;
+    }
+    /* In a glide Row or Col the pill draws the current link's surface and the link clears its own
+       (GLIDE): there the current link paints Highlight itself again, so it beats that rule */
+    .vane-glide:not([data-skeleton], [data-skeleton] *) > .vane-nav-link:not([data-skeleton], [data-disabled="true"], [aria-disabled="true"]):is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
+        background-color: Highlight;
+    }
+    /* A selected item that is disabled */
+    :is(.vane-nav-link, .vane-menu-item, .vane-button, .vane-icon-button, .vane-chip, .vane-segmented-control-item):is(:disabled, [aria-disabled="true"], [data-disabled="true"]):is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], :has(> .vane-segmented-control-input:checked)) {
+        background-color: GrayText;
+        color: Canvas;
+        border-color: GrayText;
+    }
+    /* The current page of a Breadcrumb that is a link reads as text, like a current page that is not */
+    .vane-breadcrumb-item[href][aria-current]:not([aria-current="false"]) {
+        color: CanvasText;
+    }
+
+    /* Switch: the knob in the text color, the on track in Highlight with the knob in HighlightText */
+    .vane-switch {
+        background: Canvas;
+        border-color: ButtonText;
+    }
+    .vane-switch:checked {
+        background: Highlight;
+        border-color: Highlight;
+    }
+    .vane-switch-thumb {
+        background-color: ButtonText;
+    }
+    .vane-switch:checked ~ .vane-switch-thumb {
+        background-color: HighlightText;
+    }
+    .vane-switch:disabled {
+        border-color: GrayText;
+    }
+    .vane-switch:disabled:checked {
+        background: GrayText;
+    }
+    .vane-switch:disabled ~ .vane-switch-thumb {
+        background-color: GrayText;
+    }
+    .vane-switch:disabled:checked ~ .vane-switch-thumb {
+        background-color: Canvas;
+    }
+
+    /* Progress: an edge around the track and the value in Highlight */
+    .vane-progress {
+        background-color: Canvas;
+        outline: 1px solid CanvasText;
+        outline-offset: 0;
+    }
+    .vane-progress-fill {
+        background-color: Highlight;
+    }
+
+    /* Spinner: forced colors give the open side of the ring a color too, which closes it */
+    .vane-spinner {
+        forced-color-adjust: none;
+        border-color: CanvasText;
+        border-right-color: transparent;
+    }
+
+    /* Marks drawn as a background */
+    .vane-badge-dot::before,
+    .vane-badge-dot:empty,
+    .vane-divider {
+        background-color: CanvasText;
+    }
+
+    /* Skeleton: shapes and bars in GrayText. Forced colors paint the placeholder text in the text
+       color whatever its fill, so the letters take Canvas, the color of the backplate behind them. */
+    :is([data-skeleton], [data-skeleton] *) {
+        --vane-skeleton-fill: GrayText;
+        -webkit-text-fill-color: Canvas;
+        text-decoration-color: GrayText;
+    }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-list-item, .vane-blockquote, .vane-table-cell, .vane-table-caption, .vane-nav-link, .vane-menu-item, .vane-menu-label, .vane-breadcrumb-item):is([data-skeleton], [data-skeleton] *):empty::before {
+        background: GrayText content-box;
+        padding-block: calc((1lh - 0.7em) / 2);
+    }
+}
+
