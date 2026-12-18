@@ -62,7 +62,7 @@ const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|ch
 //                       field-sizing and text-box are Chromium-first)
 // CSS-pipeline specs (resolved colors/sizes/contrast/css-noise) stay
 // Chromium-only: they validate the stylesheet build, not engine behavior.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-edges)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',

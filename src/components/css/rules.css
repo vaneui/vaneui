@@ -982,13 +982,18 @@
        The 4px inset leaves room for an item's focus outline (2px wide, 2px off the item), which a scroll
        box would otherwise cut off; the negative margin takes the same space back, so the items do not move. */
     .vane-popup[data-menu-dropdown] > .vane-popup-scroll { max-height: none; overflow-y: auto; box-sizing: border-box; padding: 4px; margin: -4px; scroll-padding-block: 4px; }
-    /* A menu of its own width (wFit, the default) keeps the width of its longest item instead of shrinking
-       into the room beside its trigger: a narrower box does not fit there, so the browser tries the other
-       edge of the trigger (a position option in Popup.tsx) before its items wrap onto two lines. Past half
-       the screen, less 1rem for the frame, it may shrink: one side of any trigger is that wide, so a
-       position always fits. Where calc-size() is missing the menu shrinks as before. */
+    /* A popup of its own width (wFit, the default: a Menu, a Popup, a PopupTrigger's popup) keeps the
+       width of its content instead of shrinking into the room beside its trigger: a narrower box does not
+       fit there, so the browser tries the other edge of the trigger (a position option in Popup.tsx)
+       before its words wrap or break. Past half the screen, less 1rem for the frame, it may shrink: one
+       side of any trigger is that wide, so a position always fits. Where calc-size() is missing it keeps
+       at least the size's minimum width (--popup-min-w, the floor a Menu has everywhere), so a sliver of
+       room beside an edge still sends it to the other side. A Tooltip shifts along its trigger instead. */
+    @supports (anchor-name: --a) {
+        .vane-popup.w-fit:not([data-tooltip]) > .vane-popup-scroll { min-width: min(var(--popup-min-w), 50vw - 1rem); }
+    }
     @supports (anchor-name: --a) and (min-width: calc-size(max-content, size)) {
-        .vane-popup[data-menu-dropdown].w-fit > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }
+        .vane-popup.w-fit:not([data-tooltip]) > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }
     }
 
     /* Menu dropdown: tighter than generic Popup; floor lifted to 4px so no size renders below the minimum. */
@@ -2859,12 +2864,16 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
    not max-height: Chrome 148 ignores a max-height from an option on a box of auto height.
    y and x (a popup aligned to an edge of its anchor) pick the roomier side themselves, so one option
    covers both sides: Chrome tries no more than five options, and such a popup lists three plain flips
-   first (Popup.tsx). The area spans the whole block axis; one inset stays 0 and the other stops at the
-   anchor on the roomier side (the room on one side less the other, times 1000, clamped between 0 and
-   that edge), and the box stretches to the room left between them (height: stretch as well: WebKit
-   26 does not stretch an anchored box by align-self, and kept a long menu as tall as its items). y: under or over the anchor, its
-   start edge on the anchor's (flip-inline for the end edge). x: right of the anchor (flip-inline for
-   left), hanging down from its top edge or standing on its bottom edge. */
+   first (Popup.tsx). They use no anchor() and give the box an explicit height: WebKit (seen in 26)
+   resolves anchor() in an option's insets to 0 and does not stretch an anchored box between its insets,
+   so a long menu covered its trigger. Each option keeps its own position area, where 100% is the room
+   in that area and anchor-size(height) the anchor's height, so the room on the other side is
+   100dvh - 100% - anchor-size(height) for y and 100dvh - 100% + anchor-size(height) for x. The top
+   inset stays at the area's edge when its side is the roomier one and otherwise moves the box up to
+   the top of the screen (the difference times 1000, clamped), and the height is the room on the
+   roomier side. y: under the anchor, its start edge on the anchor's (flip-inline for the end edge), or
+   over it. x: right of the anchor (flip-inline for left), hanging down from its top edge or standing
+   on its bottom edge. */
 @position-try --vane-popup-cap-below {
     height: calc(100% - var(--popup-gap, 0px));
     top: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);
@@ -2874,20 +2883,18 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
     bottom: clamp(0px, calc((anchor(bottom) + 100vh - 200%) * 1000), 100%);
 }
 @position-try --vane-popup-cap-y {
-    position-area: span-all span-right;
-    align-self: stretch;
-    height: -webkit-fill-available;
-    height: stretch;
+    position-area: bottom span-right;
     margin-top: 0;
     margin-bottom: 0;
-    top: clamp(0px, calc((100% - anchor(bottom) - anchor(top)) * 1000), calc(anchor(bottom) + var(--popup-gap, 0px)));
-    bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), calc(anchor(top) + var(--popup-gap, 0px)));
+    top: clamp(calc(100% - 100dvh), calc((100% * 2 + anchor-size(height) - 100dvh) * 1000), var(--popup-gap, 0px));
+    bottom: auto;
+    height: calc(max(100%, 100dvh - 100% - anchor-size(height)) - var(--popup-gap, 0px));
 }
 @position-try --vane-popup-cap-x {
-    position-area: span-all right;
-    align-self: stretch;
-    height: -webkit-fill-available;
-    height: stretch;
-    top: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(top));
-    bottom: clamp(0px, calc((100% - anchor(top) - anchor(bottom)) * 1000), anchor(bottom));
+    position-area: right span-bottom;
+    margin-top: 0;
+    margin-bottom: 0;
+    top: clamp(calc(100% - 100dvh), calc((100% * 2 - anchor-size(height) - 100dvh) * 1000), 0px);
+    bottom: auto;
+    height: max(100%, 100dvh - 100% + anchor-size(height));
 }

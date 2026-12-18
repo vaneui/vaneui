@@ -20,10 +20,14 @@ import {
   List,
   ListItem,
   Mark,
+  Menu,
+  MenuItem,
+  MenuLabel,
   Modal,
   ModalBody,
   ModalHeader,
   PageTitle,
+  PopupTrigger,
   SectionTitle,
   Table,
   Tbody,
@@ -279,6 +283,61 @@ export function SchemeFixtures() {
       <div data-scheme="page"><SchemeSet /></div>
       <div data-scheme="light" data-theme="light"><Card><SchemeSet /></Card></div>
       <div data-scheme="dark" data-theme="dark"><Card><SchemeSet /></Card></div>
+    </section>
+  );
+}
+
+/** Popups opened from a trigger at a screen edge, with their placement toward that edge: the room
+ *  beside the trigger is a sliver, so the popup has to open past the trigger's other edge. One case
+ *  at a time is open (a click opens it, the next click outside closes it). */
+const EDGE_CASES: ReadonlyArray<{ id: string; place: Record<string, true>; at: React.CSSProperties; wide?: boolean }> = [
+  { id: 'right-bottom-start', place: { placeBottomStart: true }, at: { right: 8, top: 40 } },
+  { id: 'right-top-start', place: { placeTopStart: true }, at: { right: 8, bottom: 40 } },
+  { id: 'left-bottom-end', place: { placeBottomEnd: true }, at: { left: 8, top: 40 } },
+  { id: 'left-top-end', place: { placeTopEnd: true }, at: { left: 8, bottom: 40 } },
+  { id: 'right-bottom-start-wide', place: { placeBottomStart: true }, at: { right: 8, top: 100 }, wide: true },
+];
+
+const SIDE_CASES = [{ id: 'side-down', top: '35%' }, { id: 'side-up', top: '65%' }] as const;
+
+export function PopupEdgeFixtures() {
+  return (
+    <section data-testid="popup-edge-section">
+      {EDGE_CASES.map(({ id, place, at, wide }) => (
+        <div key={id} data-edge-case={id} style={{ position: 'fixed', ...at, zIndex: 1 }}>
+          <PopupTrigger
+            popupProps={{ ...place, noAnimation: true, 'data-testid': `edge-${id}-popup` } as Record<string, unknown>}
+            popup={
+              <Col>
+                <Title>Saved filters</Title>
+                <Text>{wide
+                  ? 'Open invoices that are due this week, grouped by customer and sorted by the amount still owed.'
+                  : 'Open invoices due this week'}</Text>
+              </Col>
+            }
+          >
+            <Button data-testid={`edge-${id}-trigger`}>Filters</Button>
+          </PopupTrigger>
+        </div>
+      ))}
+      {/* menus beside a trigger on the left edge, taller than the screen: one hangs down from the
+          trigger's top edge (more room below it), the other stands on its bottom edge */}
+      {SIDE_CASES.map(({ id, top }) => (
+        <div key={id} style={{ position: 'fixed', left: 8, top, zIndex: 1 }}>
+          <Menu placeRightStart noAnimation data-testid={`edge-${id}-popup`} trigger={<Button data-testid={`edge-${id}-trigger`}>Saved</Button>}>
+            {Array.from({ length: 30 }, (_, i) => <MenuItem key={i}>Saved filter number {i + 1}</MenuItem>)}
+          </Menu>
+        </div>
+      ))}
+      {/* a menu taller than the room above and below a trigger in the middle of the screen */}
+      <div style={{ position: 'fixed', left: '50%', top: '45%', zIndex: 1 }}>
+        <Menu noAnimation data-testid="edge-mid-menu" trigger={<Button data-testid="edge-mid-trigger">All actions</Button>}>
+          <MenuLabel>Actions</MenuLabel>
+          {Array.from({ length: 15 }, (_, i) => (
+            <MenuItem key={i} data-testid={`edge-mid-item-${i}`}>Action number {i + 1}</MenuItem>
+          ))}
+        </Menu>
+      </div>
     </section>
   );
 }
