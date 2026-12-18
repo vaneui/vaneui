@@ -242,6 +242,7 @@ The filled background is the seed itself. The text (at most 0.5 OKLCH lightness 
 `Button` and `IconButton` set no `type`, so inside a `<form>` the browser treats each one as a
 submit button: a click, or Enter in a field, submits the form. Pass `type="button"` on every
 button that does not submit (Cancel, Add row, a toggle) and `type="submit"` on the one that does.
+A `<fieldset disabled>` around controls gives them the look of their `disabled` prop (dimmed, a not-allowed cursor).
 
 ```tsx
 <form onSubmit={save}>
@@ -280,7 +281,7 @@ a button or link in a section stays clickable.
 <Field type="url" label="Homepage" startSection="https://" />
 ```
 
-With a section, `className`, the width props, the flex props (`flex1`, `flexAuto`, `flexNone`,
+With a section, or while `invalid` (the error icon sits in the same wrapper), `className`, the width props, the flex props (`flex1`, `flexAuto`, `flexNone`,
 `noShrink`) and the sizing part of `style` (width, margin, flex) apply to the wrapper around the
 field, as on `Select`, so `<Input flex1 startSection={...}>` in a `Row` grows like a plain field.
 

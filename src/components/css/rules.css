@@ -1425,7 +1425,7 @@
         cursor: inherit;
     }
     .vane-segmented-control-item { color: var(--color-text-secondary); }
-    .vane-segmented-control-item:not([data-disabled="true"]):hover { color: var(--color-text-primary); }
+    .vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled)):hover { color: var(--color-text-primary); }
     /* The selected segment takes the surface and text of its appearance and variant: a raised
        white segment by default, the fill with `filled`, the active tint with `ghost`. */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:checked) {
@@ -1519,7 +1519,7 @@
         }
         /* The anchor: the selected segment, enabled, with the control's look (the list names every
            way a segment can differ from its control). */
-        .vane-segmented-control:not([data-skeleton], [data-skeleton] *) > .vane-segmented-control-item:not([data-disabled="true"]):has(> .vane-segmented-control-input:checked):not(
+        .vane-segmented-control:not([data-skeleton], [data-skeleton] *) > .vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled)):has(> .vane-segmented-control-input:checked):not(
             .vane-segmented-control[data-appearance="primary"] > :not([data-appearance="primary"]),
             .vane-segmented-control[data-appearance="accent"] > :not([data-appearance="accent"]),
             .vane-segmented-control[data-appearance="secondary"] > :not([data-appearance="secondary"]),
@@ -2473,8 +2473,29 @@ svg:is([data-skeleton] *) {
     color: var(--vane-placeholder-color);
 }
 
+/* NATIVE DISABLED — a <fieldset disabled> disables the controls in it without their `disabled`
+   prop (no data-disabled). They take what the prop gives them, on the same elements: the dimming,
+   the not-allowed cursor, and no pointer on a button or a toggle. A field in a box (a section,
+   the error icon, a Select) dims the box, a toggle its wrapper, a Field its label, and inside a
+   Label the Label dims (its :has() rule), so nothing is dimmed twice. */
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
+:is(.vane-input-wrapper:not(.contents), .vane-select-wrapper):has(> :is(.vane-input, .vane-select):disabled:not([data-disabled="true"])):not(.vane-label *),
+span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"])):not(.vane-label *),
+.vane-segmented-control-item:has(> .vane-segmented-control-input:disabled):not([data-disabled="true"], .vane-label *),
+.vane-field:has(:is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control-input):disabled:not([data-disabled="true"])) :is(.vane-field > .vane-label, .vane-field-control-row > .vane-label):not([data-disabled="true"]) {
+    opacity: var(--disabled-opacity);
+}
+/* the prop's cursor too: a disabled Select kept the pointer of its cursorPointer default */
+:is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control-input):disabled,
+.vane-segmented-control-item:has(> .vane-segmented-control-input:disabled) {
+    cursor: not-allowed;
+}
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"]) {
+    pointer-events: none;
+}
+
 /* Also unlayered: a dimmed wrapper's nested control would else stack a second 0.5 on top. */
-.vane-label:is([data-disabled="true"], :has(:disabled)) :is([data-disabled="true"], :disabled),
+.vane-label:is([data-disabled="true"], :has(:is(input, select, textarea, button):disabled)) :is([data-disabled="true"], :disabled),
 .vane-select-wrapper[data-disabled="true"] .vane-select[data-disabled="true"],
 .vane-input-wrapper[data-disabled="true"] .vane-input[data-disabled="true"] {
     opacity: 1;

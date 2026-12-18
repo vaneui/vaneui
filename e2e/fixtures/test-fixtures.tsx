@@ -83,6 +83,7 @@ import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/
 import { PhoneFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
 import { TriggerAriaFixtures } from './trigger-fixtures';
+import { NativeStateFixtures, InvalidWidthFixtures } from './context-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -4445,6 +4446,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />
+        <NativeStateFixtures />
+        <InvalidWidthFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

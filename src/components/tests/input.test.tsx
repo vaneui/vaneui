@@ -739,24 +739,43 @@ describe('Input Component Tests', () => {
       expect(wrapper).toHaveClass('relative', 'flex', 'w-full');
     });
 
-    it('sends className, style, width and hide props to the <input>, never to the wrapper', () => {
-      for (const invalid of [false, true]) {
-        const { container, unmount } = render(
-          <ThemeProvider theme={defaultTheme}>
-            <Input invalid={invalid} className="w-64 custom" style={{ width: 200 }} wFit mobileHide data-testid="field" />
-          </ThemeProvider>
-        );
-        const wrapper = container.querySelector('.vane-input-wrapper') as HTMLElement;
-        const input = container.querySelector('input') as HTMLInputElement;
-        expect(input).toHaveClass('custom', 'max-mobile:hidden');
-        expect(input).toHaveStyle({ width: '200px' });
-        expect(input).toHaveAttribute('data-testid', 'field');
-        expect(wrapper).not.toHaveClass('custom');
-        expect(wrapper).not.toHaveClass('max-mobile:hidden');
-        expect(wrapper).not.toHaveAttribute('style');
-        expect(wrapper).not.toHaveAttribute('data-testid');
-        unmount();
-      }
+    it('sends className, style, width and hide props to the <input> while valid', () => {
+      const { container } = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Input className="w-64 custom" style={{ width: 200 }} wFit mobileHide data-testid="field" />
+        </ThemeProvider>
+      );
+      const wrapper = container.querySelector('.vane-input-wrapper') as HTMLElement;
+      const input = container.querySelector('input') as HTMLInputElement;
+      expect(input).toHaveClass('custom', 'max-mobile:hidden');
+      expect(input).toHaveStyle({ width: '200px' });
+      expect(input).toHaveAttribute('data-testid', 'field');
+      expect(wrapper).not.toHaveClass('custom');
+      expect(wrapper).not.toHaveClass('max-mobile:hidden');
+      expect(wrapper).not.toHaveAttribute('style');
+      expect(wrapper).not.toHaveAttribute('data-testid');
+    });
+
+    // While invalid the wrapper is the box the error icon sits in. A width left on the <input>
+    // narrowed it inside the full-width wrapper: the icon sat at the wrapper's far end, away from
+    // the field, and a Button beside the field moved when the error appeared.
+    it('moves className, the sizing style, width and hide props to the wrapper while invalid, like a section', () => {
+      const { container } = render(
+        <ThemeProvider theme={defaultTheme}>
+          <Input invalid className="w-64 custom" style={{ width: 200, color: 'red' }} wFit mobileHide data-testid="field" />
+        </ThemeProvider>
+      );
+      const wrapper = container.querySelector('.vane-input-wrapper') as HTMLElement;
+      const input = container.querySelector('input') as HTMLInputElement;
+      expect(wrapper).toHaveClass('custom', 'w-64', 'max-mobile:hidden');
+      expect(wrapper).toHaveStyle({ width: '200px' });
+      expect(input).not.toHaveClass('custom');
+      expect(input).not.toHaveClass('max-mobile:hidden');
+      expect(input.style.width).toBe('');
+      // the rest of the style and every other attribute stay on the <input>
+      expect(input).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+      expect(input).toHaveAttribute('data-testid', 'field');
+      expect(wrapper).not.toHaveAttribute('data-testid');
     });
 
     it('forwards ref to the <input>, not the wrapper, in the error state', () => {
