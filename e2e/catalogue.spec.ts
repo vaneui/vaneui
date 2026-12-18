@@ -26,13 +26,16 @@ test.use({ sections: ['CatalogueFixtures'] });
 const SURFACELESS = ['text', 'title', 'sectionTitle', 'pageTitle', 'blockquote', 'list', 'listItem', 'label', 'menuLabel'];
 const KNOWN_FILLED_TEXT = SURFACELESS.map(r => `[data-cat="${r}"][data-cat-variant="filled"]`).join(', ');
 
-/** A Button, Badge, Chip or Kbd keeps its label on one line, so a 40-character label runs past a
- *  320px phone (by 285 to 402px). Waiting on a decision: wrap the label, or end it in an ellipsis. */
-const KNOWN_ONE_LINE_LABELS = new Set(['button', 'iconButton', 'badge', 'chip', 'kbd']);
+/** A Button, Badge, Chip or Kbd keeps its label on one line, so the 87-character label of the
+ *  phone sweep runs past a 320px phone. Waiting on a decision: wrap the label, or end it in an
+ *  ellipsis. Pinned at the most it was measured to run out (px), and the page width with them. */
+const KNOWN_ONE_LINE_LABELS: Record<string, number> = { button: 402, badge: 285, chip: 380, kbd: 351 };
+const KNOWN_PHONE_PAGE_WIDTH = 694;
 
-/** A read-only toggle (Checkbox, Radio, Switch, SegmentedControl) looks like an editable one, as a
- *  native control does: it takes the default cursor, no hover and aria-readonly, and keeps its
- *  colors at full contrast. */
+/** A read-only toggle (Checkbox, Radio, RadioGroup, Switch, SegmentedControl) keeps the colors of
+ *  an editable one, the maintainer's pick (2026-12-18) over the 70% fade, which took its edge to
+ *  2.2:1. The state is in aria-readonly, the default cursor and no hover; there is no native
+ *  read-only look to follow (a native checkbox ignores `readonly`). */
 const QUIET_ON_SCREEN = new Set(['checkbox--readOnly', 'radio--readOnly', 'radioGroup--readOnly', 'switch--readOnly', 'segmentedControl--readOnly']);
 
 /** Opens one catalogue mode (see CatalogueFixtures). */
@@ -51,7 +54,8 @@ const cellOf = async (page: Page, target: string) =>
 
 test.describe('text contrast', () => {
   test.describe.configure({ timeout: 180_000 });
-  for (const mode of ['light', 'dark', 'raised', 'fills'] as const) {
+  const FILLS = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'].map(a => `fill-${a}`);
+  for (const mode of ['light', 'dark', 'raised', ...FILLS]) {
     test(`every component's text reaches 4.5:1 (${mode})`, async ({ page, testPage }) => {
       await open(page, testPage, mode);
       const results = await new AxeBuilder({ page })
@@ -70,7 +74,7 @@ test.describe('text contrast', () => {
       }
       expect(failures).toEqual([]);
       const checked = results.passes.reduce((sum, rule) => sum + rule.nodes.length, 0);
-      expect(checked).toBeGreaterThan(mode === 'fills' ? 300 : 1000);
+      expect(checked).toBeGreaterThan(1000);
     });
   }
 });
@@ -87,9 +91,10 @@ test('every state changes how the component looks', async ({ page, testPage }) =
     && !(SURFACELESS.includes(c.recipe) && c.variant === 'filled'));
   for (const cell of cells) {
     // two renders of the same cell match to the bit, so a light tint (the gray of a read-only
-    // field, 10 steps off white) counts as a change here
+    // field, 10 steps off white) counts as a change here; it has to cover at least 50 pixels (a
+    // 7px square), so an antialiased edge or a caret is not a state
     const changed = changedPixels(await shot(page.getByTestId(cell.id)), await shot(page.getByTestId(baseOf(cell))), 6);
-    if (changed === 0) same.push(cell.id);
+    if (changed < 50) same.push(`${cell.id} (${changed}px)`);
   }
   expect(same).toEqual([]);
 });
@@ -466,15 +471,21 @@ test('every entry fits a 320px phone with long content', async ({ page, testPage
   const found: string[] = [];
   const cells = await cellsOf(page, 'phone');
   expect(cells.length).toBeGreaterThan(80);
-  for (const cell of cells.filter(c => !KNOWN_ONE_LINE_LABELS.has(c.recipe))) {
+  const known: Record<string, number> = {};
+  for (const cell of cells) {
     for (const s of await page.evaluate(findSpills, { selector: `[data-testid="${cell.id}"]`, scope: 'all' as const })) {
-      found.push(`${cell.id}: ${s.content} out of ${s.owner} by ${s.by}px`);
+      if (cell.recipe in KNOWN_ONE_LINE_LABELS) known[cell.recipe] = Math.max(known[cell.recipe] ?? 0, Math.ceil(s.by));
+      else found.push(`${cell.id}: ${s.content} out of ${s.owner} by ${s.by}px`);
     }
   }
   expect(found).toEqual([]);
-  // the known one-line labels are taken out before the page is measured
+  // the known gaps may shrink, never grow
+  const grew = Object.entries(known).filter(([recipe, by]) => by > KNOWN_ONE_LINE_LABELS[recipe] + 2).map(([recipe, by]) => `${recipe}: ${by}px`);
+  expect(grew, 'runs out by more than it was measured to').toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the page scrolls sideways more than measured').toBeLessThanOrEqual(KNOWN_PHONE_PAGE_WIDTH + 2);
+  // and without them the page does not scroll sideways at all
   await page.evaluate((recipes) => document.querySelectorAll<HTMLElement>('[data-cat]').forEach(el => {
     if (recipes.includes(el.getAttribute('data-cat')!)) el.style.display = 'none';
-  }), [...KNOWN_ONE_LINE_LABELS]);
+  }), Object.keys(KNOWN_ONE_LINE_LABELS));
   expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the page scrolls sideways').toBeLessThanOrEqual(320);
 });

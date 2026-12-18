@@ -141,6 +141,7 @@ export const RECIPES: Record<string, Recipe> = {
     components: ['Input'],
     node: 'inputWrapper',
     parts: ['inputSection'],
+    states: ['readOnly', 'invalid'],
     draw: ({ flags, label, id }) => <Input {...flags} aria-label={`${label} ${id}`} startSection={<Star />} endSection="kg" defaultValue={label} />,
   },
   textarea: { components: ['Textarea'], node: 'textarea', draw: ({ flags, label, id }) => <Textarea {...flags} aria-label={`${label} ${id}`} rows={2} defaultValue={label} /> },
@@ -172,6 +173,7 @@ export const RECIPES: Record<string, Recipe> = {
   radioGroup: {
     components: ['RadioGroup'],
     node: 'radioGroup',
+    states: ['disabled', 'readOnly', 'invalid'],
     draw: ({ flags, label, id }) => (
       <RadioGroup {...flags} aria-label={label} name={id} defaultValue="a">
         <Label row><Radio value="a" />{label}</Label>
@@ -195,7 +197,7 @@ export const RECIPES: Record<string, Recipe> = {
     components: ['Field'],
     node: 'field.main',
     parts: ['field.label', 'field.controlRow', 'field.description', 'field.error'],
-    states: ['error'],
+    states: ['error', 'disabled', 'readOnly', 'invalid'],
     draw: ({ flags, label, state }) => (
       <Field {...flags} label={label} description="We never share it." error={state === 'error' ? 'Enter an email address.' : undefined}>
         <Input defaultValue="ada@example.com" />
@@ -206,7 +208,7 @@ export const RECIPES: Record<string, Recipe> = {
     components: ['SegmentedControl', 'SegmentedControlItem'],
     node: 'segmentedControl.main',
     parts: ['segmentedControl.item'],
-    states: ['other'],
+    states: ['other', 'disabled', 'readOnly', 'invalid'],
     draw: ({ flags, label, state }) => (
       <SegmentedControl {...flags} aria-label={label} defaultValue={state === 'other' ? 'b' : 'a'}>
         <SegmentedControlItem value="a">{label}</SegmentedControlItem>

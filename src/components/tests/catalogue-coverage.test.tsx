@@ -54,6 +54,40 @@ describe('the catalogue draws the whole library', () => {
     expect(new Set(button.map(keyOf)).size).toBe(button.length);
   });
 
+  // A state the theme has no category for (SegmentedControl `readOnly`, Field `disabled`) lives in a
+  // prop alone; the theme cannot list it, so a prop that changes what a component renders must be
+  // one of the recipe's states, or no sweep ever sees it.
+  it.each(recipes.map(([name]) => name))('draws every state prop that changes %s', (name) => {
+    // Not a state: `readonly` and `disabled` passed through to an element the browser ignores them
+    // on (a `<p>`, a `<div>`, `readonly` on a `<button>`), and the `data-*` mirror every component
+    // writes for its boolean props, which no stylesheet rule reads on its own.
+    const html = (flags: Record<string, boolean>) => {
+      const { container, unmount } = render(<>{RECIPES[name].draw({ flags, state: null, label: 'Save changes', id: 'probe' })}</>);
+      container.querySelectorAll('[data-disabled], [data-readonly], [data-invalid]').forEach(el => {
+        for (const a of ['data-disabled', 'data-readonly', 'data-invalid']) el.removeAttribute(a);
+      });
+      container.querySelectorAll('[readonly], [disabled]').forEach(el => {
+        if (!el.matches('input, select, textarea, button, fieldset, optgroup, option')) el.removeAttribute('disabled');
+        if (!el.matches('input, textarea')) el.removeAttribute('readonly');
+      });
+      // ids from useId differ from one render to the next
+      const out = container.innerHTML.replace(/[:«\u00ab]r[0-9a-z]+[:»\u00bb]/g, 'ID');
+      unmount();
+      return out;
+    };
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const base = html({});
+      const drawn = new Set(entriesOf(name).map(e => e.state));
+      const missing = ['disabled', 'invalid', 'readOnly'].filter(state => html({ [state]: true }) !== base && !drawn.has(state));
+      expect(missing).toEqual([]);
+    } finally {
+      spy.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
   // a recipe that throws or warns would take every sweep's page down, so each draws cleanly here
   it.each(recipes.map(([name]) => name))('draws %s in every entry without a warning', (name) => {
     const errors: unknown[] = [];

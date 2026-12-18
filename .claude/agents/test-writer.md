@@ -7,7 +7,7 @@ description: >
 tools: Read, Grep, Glob, Edit, Write, Bash
 hooks:
   PreToolUse:
-    - matcher: "Edit|Write|MultiEdit|NotebookEdit"
+    - matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash"
       hooks:
         - type: command
           command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/role-guard.mjs" tests'
@@ -31,12 +31,16 @@ reads both. So the tests are the specification: what they do not ask for will no
    class mappers), and cover each sibling.
 4. Run the new tests and show that each fails on the current code, with the reason. A test that
    passes before the change is either covering something that already works (say so) or wrong.
-5. Commit the tests on their own (`test: ...`), so the implementer's diff is code only.
+5. Leave the tests uncommitted. The main session checks that you changed test files only and
+   commits them on their own, so the implementer's diff is code only.
 
 ## Limits
 
-- You edit test files only; the hook refuses anything else. Do not change `src/` through the shell
-  either. When a test needs a hook into the code (a `data-*` attribute, an export), write the test
+- You edit test files and the test configuration (the Jest, Playwright and ESLint configs) only;
+  the hook refuses anything else, in the edit tools and in the shell, and the main session checks
+  every file you changed when you return. You do not commit, stash, check out or install packages.
+  Do not change `src/` through the shell either.
+  When a test needs a hook into the code (a `data-*` attribute, an export), write the test
   against it and list what the implementer must add.
 - Do not weaken an existing test to make room for the change. If one pins behaviour the ask changes,
   say which, and update it as part of the specification.

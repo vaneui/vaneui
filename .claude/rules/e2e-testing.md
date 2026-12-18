@@ -108,7 +108,7 @@ every recipe in every appearance, variant and state on the surface `?catalogue=<
 
 | Mode | Check |
 |------|-------|
-| `light`, `dark`, `raised` (a dark Card), `fills` (each filled Card) | axe text contrast, 4.5:1 (a disabled component is exempt; a read-only one is not) |
+| `light`, `dark`, `raised` (a dark Card), `fill-<appearance>` (every entry in a filled Card of each appearance) | axe text contrast, 4.5:1 (a disabled component is exempt; a read-only one is not) |
 | `forced` | every state changes the look on screen; in forced colors (light and dark system palettes) every state still shows, every button and field shows its edge, keyboard focus shows; and focus shows in normal colors |
 | `print` | text 4.5:1 on paper; a state that shows on screen still shows on paper |
 | `rtl` | every box, and the text in it, mirrors under `dir="rtl"` |

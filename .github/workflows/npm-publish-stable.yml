@@ -185,8 +185,8 @@ jobs:
           fi
 
       # A stable release ships only code the read-only reviewer passed (.claude/agents/reviewer.md):
-      # .claude/reviews/<version>.md with "Verdict: pass" and the commit it read, and no source change
-      # after that commit.
+      # .claude/reviews/<version>.md with "Verdict: pass", a range that starts at the previous release
+      # tag, the commit it read, and nothing but release files changed after that commit.
       - name: Check the Review of This Version
         if: steps.check_version.outputs.should_publish == 'true'
         run: npm run check:review -- "${{ steps.check_version.outputs.version }}"

@@ -1047,6 +1047,8 @@ One appearance per component. Controls text, background, and border colors.
 <Button info>Info</Button>
 ```
 
+On a filled surface (a filled `Card`, `Section`, `Alert`), a component that paints no surface of its own (the typography, `Link`, `Label`, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled, any `ghost` component, an outline `NavLink` or `MenuItem`) takes the fill's text color whatever its appearance, so it stays readable; its appearance shows in the tints, bars and marks it paints. A component with a surface of its own (an outline `Button`, a `Badge`, a field) keeps its colors.
+
 Note: `Link` renders its blue link color by default (no explicit appearance). `Chip` defaults to `secondary` (not `primary`). Typography components (`Text`, `Title`, etc.) default to `inheritAppearance` (not `primary`).
 
 ## Variant Props
@@ -1154,7 +1156,7 @@ Button, IconButton, Badge, Chip, MenuItem, MenuLabel, SegmentedControlItem, Aler
 
 - In tests, find a component by its role or class (`getByRole('button', { name: 'Save changes' })`). `getByText('Save changes')` returns the span, not the button.
 - Text passed as an element (a translation component, a fragment, your own `<span>`) is not wrapped. Give your own span `className="vane-text-run"` to center it the same way.
-- In the components whose text wraps (an Alert message, a Tooltip, a MenuItem, a MenuLabel) a token longer than the line, such as a URL or a key, breaks anywhere, so it stays inside the box; so does a `Link` or a `Label` outside a `Text`. Button, IconButton, Badge and Chip keep their label on one line.
+- In the components whose text wraps (an Alert message, a Tooltip, a MenuItem, a MenuLabel) a token longer than the line, such as a URL or a key, breaks anywhere, so it stays inside the box; so does a `Link` or a `Label` outside a `Text`. Button, IconButton, Badge, Chip and Kbd keep their label on one line.
 - Label renders each run of its own text in a plain `<span class="vane-label-text">`, which is not trimmed. The run takes in the inline elements within the sentence (`Code`, `Kbd`, `Mark`, `Link`, `<strong>`, `<em>`, `<a>` and the like, not a plain `<span>` or an icon), so `<Label row><Checkbox />Use <Code>xs</Code> here</Label>` is the control and one sentence that wraps as a paragraph.
 
 ## Anti-Patterns

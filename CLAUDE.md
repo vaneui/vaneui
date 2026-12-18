@@ -150,14 +150,24 @@ spots with all three:
 3. **`reviewer`** reads the diff against `.claude/checklist.md` in a fresh context, runs the checks
    and returns a verdict. It is read-only. A merge to `main` waits for its `pass`; so does `prod`.
 
-`.claude/hooks/role-guard.mjs` holds each role to its files (a `PreToolUse` hook in each agent's
-frontmatter). The main session hands the work from one role to the next and does not write the code
-or the tests itself. Changes to tests, docs or tooling alone skip the implementer.
+`.claude/hooks/role-guard.mjs` holds each role to its files. As a `PreToolUse` hook in each agent's
+frontmatter it refuses an edit or a shell command that writes outside the role's files (the test
+configuration belongs to the test writer), and every role is kept from the gate itself
+(`.claude/agents`, `.claude/hooks`, the checklist, the review records, `.claude/settings*`), from
+commits and from GitHub. A hook reads commands, and a script can still write anywhere, so the main
+session also checks the files: `node .claude/hooks/role-guard.mjs snapshot` before it starts a role,
+`node .claude/hooks/role-guard.mjs verify <tests|code|review>` when the role returns, then it commits
+that role's work on its own. The main session hands the work from one role to the next and does not
+write the code or the tests itself. `node --test .claude/hooks/role-guard.test.mjs` tests the guard. Changes to tests, docs or tooling alone skip the implementer.
 
 **Before prod**, the reviewer reads everything the version ships (`<previous tag>..HEAD`) and its
 verdict is saved word for word as `.claude/reviews/<version>.md`. `npm run check:review` (a step of
-`npm-publish-stable.yml`) refuses to publish without that record, without `Verdict: pass`, or when a
-file other than the release files changed after the commit it names.
+`npm-publish-stable.yml`) refuses to publish without that record, without `Verdict: pass`, when its
+`Range:` does not start at the previous release tag, or when anything but the release files (the
+CHANGELOG, the README, the review records and the `version` fields) changed after the commit it
+names. Merges to `main` are made locally, so their gate is the main session's rule: no merge before
+the reviewer's `pass` on the branch, with the verdict in the pull request. An alpha published from
+`main` is not gated.
 
 ## Repository Hygiene
 

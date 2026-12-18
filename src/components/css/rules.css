@@ -1728,9 +1728,14 @@
     }
     /* A read-only field paints the muted gray of a disabled one (--color-bg-tertiary), with its text
        and edge at full strength, so it reads as not editable and its value keeps 4.5:1. It was
-       dimmed to 70% opacity, which took colored text to 2.8:1. A filled field keeps its fill. */
+       dimmed to 70% opacity, which took colored text to 2.8:1. A filled field turns gray too, with
+       the text of its appearance as on an outline one: keeping its fill showed no state at all. */
     :is(.vane-input, .vane-textarea, .vane-select)[data-readonly="true"]:is([data-variant="outline"], [data-variant="ghost"]) {
         --bg-color: var(--color-bg-tertiary);
+    }
+    :is(.vane-input, .vane-textarea, .vane-select)[data-readonly="true"][data-variant="filled"] {
+        --bg-color: var(--color-bg-tertiary);
+        --text-color: var(--app-text);
     }
 
     /* Appearance x variant compose: appearance sets intermediate --app-* (palette), variant maps them to final --*-color. */
@@ -1995,15 +2000,29 @@
         --link-text: var(--color-text-link);
     }
 
-    /* Muted typography and neutral ghost buttons on a fill take the nearest surface's text color,
-       and so do the parts that paint no surface of their own: a Breadcrumb trail, a Blockquote's
-       cite line, a MenuLabel, the cells of a neutral Table that is not filled itself, and an
-       outline or ghost NavLink or MenuItem (a filled one at rest too). */
-    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb):is([data-appearance="secondary"], [data-appearance="tertiary"]),
-    [data-variant="filled"] .vane-table:not([data-variant="filled"]):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]),
-    [data-variant="filled"] :is(.vane-button, .vane-icon-button):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="ghost"],
-    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]):is([data-variant="outline"], [data-variant="ghost"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])) {
+    /* On a fill, whatever paints no surface of its own takes the nearest surface's text color, in
+       every appearance. An appearance's text color is tuned for the page: on a fill of a near color
+       it fell to 1.0 to 3.6:1 (accent text on the ink fill, primary text on it, success text on the
+       success fill). The appearance still shows in what the component paints (its tints, bars,
+       marks and rings). This covers the typography, a Link, a Label, a Breadcrumb trail, a
+       Blockquote's cite line, a MenuLabel, a Table that is not filled itself, anything ghost but a
+       toggle (a checked one paints its own box, which its mark must stand out from), and an
+       outline or ghost NavLink or MenuItem (a filled one at rest too). Filled typography is the text
+       color of its own fill, so it keeps it. */
+    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label)[data-appearance]:not([data-variant="filled"]),
+    [data-variant="filled"] .vane-table[data-appearance]:not([data-variant="filled"]),
+    [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch))),
+    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item)[data-appearance]:is([data-variant="outline"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])) {
         --text-color: inherit;
+    }
+    /* A Link with an appearance paints --app-text (LinkVariantClassMapper); on a fill it takes the
+       color of the text around it, in every variant: `color: currentColor` is `inherit`. */
+    [data-variant="filled"] .vane-link[data-appearance] { --app-text: currentColor; }
+    /* A read-only ghost field paints the gray of a read-only field on the page; on a fill, where its
+       text is the fill's, it paints the fill's hover step instead, which keeps that text readable. */
+    [data-variant="filled"] :is(.vane-input, .vane-textarea, .vane-select)[data-readonly="true"][data-variant="ghost"] {
+        --bg-hover-color: inherit;
+        --bg-color: var(--bg-hover-color);
     }
     [data-variant="filled"] :is(.vane-button, .vane-icon-button)[data-variant="ghost"] {
         --bg-hover-color: color-mix(in oklab, currentColor 12%, transparent);
@@ -3073,9 +3092,11 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
         outline: 2px solid Highlight;
         outline-offset: 0;
     }
-    /* An invalid control: its danger color and ring are gone. A field draws its edge three times as
-       thick in the text color, a toggle a dashed ring around its box. */
-    :is(.vane-input, .vane-select, .vane-textarea):is([aria-invalid="true"], [data-status="error"], :user-invalid):not(:focus-visible) {
+    /* An invalid control: its danger color and ring are gone. A field and a SegmentedControl track
+       draw their edge three times as thick in the text color, a toggle a dashed ring around its box.
+       The track keeps it while a segment has focus: the segment draws its own ring. */
+    :is(.vane-input, .vane-select, .vane-textarea):is([aria-invalid="true"], [data-status="error"], :user-invalid):not(:focus-visible),
+    .vane-segmented-control[aria-invalid="true"] {
         outline: 3px solid CanvasText;
         outline-offset: -3px;
     }

@@ -23,13 +23,19 @@ rather than on a fixed calendar.
   inside an outline Card on a fill, it keeps the appearance's color.
 - Read-only controls are no longer faded. `readOnly` on `Input`, `Textarea` and `Select` dimmed
   the field to 70% opacity, which took a colored value below 4.5:1 (2.8:1 for a warning field),
-  though a read-only value is still read. A read-only outline or ghost field now paints the muted
-  gray of a disabled one, with its value and edge at full strength; a filled one keeps its fill.
-  A read-only `Checkbox`, `Radio`, `Switch` or `SegmentedControl` keeps its colors, as a native
-  read-only control does (its edge was 2.2:1 when faded). All of them still take the default
-  cursor, no hover and `aria-readonly`.
-- `MenuLabel` takes `disabled`: it dims like the disabled items it heads. The prop was accepted
-  and did nothing.
+  though a read-only value is still read. A read-only field now paints the muted gray of a
+  disabled one, with its value and edge at full strength; a filled one turns gray too, with the
+  text of its appearance (it kept its fill and looked editable). On a filled surface a read-only
+  ghost field paints the fill's hover step. A read-only `Checkbox`, `Radio`, `Switch` or
+  `SegmentedControl` keeps its colors (its edge was 2.2:1 when faded). All of them still take the
+  default cursor, no hover and `aria-readonly`.
+- Colored text on a filled surface takes the fill's text color. A component that paints no surface
+  of its own (`Text`, the titles, `Link`, `Label`, `List`, `ListItem`, `Blockquote`, `Breadcrumb`,
+  `MenuLabel`, a `Table` that is not filled, any `ghost` component but a toggle, an outline
+  `NavLink` or `MenuItem`) kept its appearance's text color inside a filled Card, Section or Alert, which
+  measured 1.0 to 3.6:1 there (accent text on the ink fill, primary text on it, success text on
+  the success fill). Before, only the neutral appearances took the fill's color. The appearance
+  still shows in what the component paints: tints, bars, marks and rings.
 
 ### Fixed
 
@@ -286,12 +292,14 @@ rather than on a fixed calendar.
   `Blockquote`. On a filled Card, Alert or Section they kept their page colors (a MenuItem 1.1:1, a
   MenuLabel 2.9:1 on a dark fill); like a NavLink, Breadcrumb or muted Text they now take the fill's
   text color, and a MenuItem takes the fill's own hover and pressed tints.
+- `MenuLabel` takes `disabled`: it dims like the disabled items it heads. The prop was accepted
+  and did nothing.
 - Accordion focus ring: `AccordionItem`. The summary row has no appearance of its own, so its focus
   ring took the browser's default color, which disappeared on a filled Accordion (1.0:1). It now
   takes the Accordion's focus color, and the fill's text color on a fill.
-- Forced colors: an invalid `Input`, `Textarea`, `Select`, `Checkbox`, `Radio` or `Switch` looked
-  like a valid one (an Input showed only its error icon). A field now draws its edge three times as
-  thick, a toggle a dashed ring. A ghost `Mark` was dark on dark with a dark system palette (the
+- Forced colors: an invalid `Input`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch` or
+  `SegmentedControl` looked like a valid one (an Input showed only its error icon). A field and a
+  SegmentedControl track now draw their edge three times as thick, a toggle a dashed ring. A ghost `Mark` was dark on dark with a dark system palette (the
   browser paints a mark's text in the system highlight's text color); every Mark now takes the
   system highlight behind it.
 

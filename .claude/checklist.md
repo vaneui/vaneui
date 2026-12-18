@@ -22,7 +22,11 @@ looked there. A line that does not apply is skipped with the reason.
   focus ring in light, dark and on a fill; Escape and the arrow keys where they apply.
 - **States.** disabled, read-only, invalid (the prop and `:user-invalid`), checked, indeterminate,
   active, current, open, loading: each looks different from the base on screen and in forced colors,
-  and the native attribute matches the prop.
+  and the native attribute matches the prop. A state set only by a prop (no theme category) is a
+  recipe state; `catalogue-coverage.test.tsx` fails until it is. Two exceptions, the maintainer's
+  choice: a read-only toggle keeps the colors of an editable one (aria-readonly and the default
+  cursor carry it), and a read-only field looks like an editable one in forced colors, as the
+  browser draws native fields.
 - **Forced colors.** In a Windows contrast theme every state, edge and focus still shows (light and
   dark system palettes).
 - **Print.** Text reaches 4.5:1 on paper; anything a background shows (a fill, a check, a value)

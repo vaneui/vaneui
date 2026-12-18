@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Col, Section } from '../../../src';
+import { Card, Section } from '../../../src';
 import { APPEARANCES, axesOf } from './model';
 import { RECIPES } from './recipes';
 
@@ -13,7 +13,8 @@ import { RECIPES } from './recipes';
  *
  * Modes (`catalogue.spec.ts`):
  * - `light`, `dark`, `raised`: every entry on the light page, the dark page and a dark Card
- * - `fills`: each recipe's base entry inside a filled Card of every appearance
+ * - `fill-<appearance>`: every entry inside a filled Card of that appearance (one page per fill, so
+ *   each stays the size of the light page)
  * - `forced`, `rtl`: every variant and state (one appearance: the system colors and the reading
  *   direction do not depend on it), on a light and a dark page, or in an LTR and an RTL region
  * - `print`: every entry in a light and a dark region
@@ -73,7 +74,6 @@ function Cells({ scope, entries, label = SHORT, wide }: { scope: string; entries
 
 const names = Object.keys(RECIPES);
 const all = (opts?: { appearances?: boolean; variants?: boolean }) => names.flatMap(n => entriesOf(n, opts));
-const bases = () => names.map(recipe => ({ recipe, appearance: null, variant: null, state: null }));
 
 /** A page of one scheme: a Section that paints the page color. */
 function Page({ dark, testid, children }: { dark?: boolean; testid: string; children: React.ReactNode }) {
@@ -85,6 +85,16 @@ function Page({ dark, testid, children }: { dark?: boolean; testid: string; chil
 }
 
 function Mode({ mode }: { mode: string }) {
+  const fill = /^fill-(\w+)$/.exec(mode)?.[1];
+  if (fill && (APPEARANCES as readonly string[]).includes(fill)) {
+    return (
+      <Page testid={`cat-page-${mode}`}>
+        <Card {...{ [fill]: true }} filled data-testid={`cat-fill-${fill}`}>
+          <Cells scope={mode} entries={all()} />
+        </Card>
+      </Page>
+    );
+  }
   switch (mode) {
     case 'light':
       return <Page testid="cat-page-light"><Cells scope="light" entries={all()} /></Page>;
@@ -92,18 +102,6 @@ function Mode({ mode }: { mode: string }) {
       return <Page dark testid="cat-page-dark"><Cells scope="dark" entries={all()} /></Page>;
     case 'raised':
       return <Page dark testid="cat-page-raised"><Card><Cells scope="raised" entries={all()} /></Card></Page>;
-    case 'fills':
-      return (
-        <Page testid="cat-page-fills">
-          <Col>
-            {APPEARANCES.map(a => (
-              <Card key={a} {...{ [a]: true }} filled data-testid={`cat-fill-${a}`}>
-                <Cells scope={`fill-${a}`} entries={bases()} />
-              </Card>
-            ))}
-          </Col>
-        </Page>
-      );
     case 'forced':
       return (
         <>
