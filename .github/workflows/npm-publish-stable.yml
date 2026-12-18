@@ -185,11 +185,23 @@ jobs:
           fi
 
       # A stable release ships only code the read-only reviewer passed (.claude/agents/reviewer.md):
-      # .claude/reviews/<version>.md with "Verdict: pass", a range that starts at the previous release
-      # tag, the commit it read, and nothing but release files changed after that commit.
+      # .claude/reviews/<version>.md with "Verdict: pass", a range from the previous release, the
+      # commit it read, and nothing but release files changed after that commit. The check runs as
+      # it was in the reviewed commit, so a release commit cannot change it.
       - name: Check the Review of This Version
         if: steps.check_version.outputs.should_publish == 'true'
-        run: npm run check:review -- "${{ steps.check_version.outputs.version }}"
+        env:
+          VERSION: ${{ steps.check_version.outputs.version }}
+        run: |
+          COMMIT=$(sed -n 's/^Commit:[[:space:]]*\([0-9a-f]\{7,40\}\)[[:space:]]*$/\1/p' ".claude/reviews/$VERSION.md" 2>/dev/null | head -n 1)
+          CHECK="$RUNNER_TEMP/check-review.ts"
+          if [ -z "$COMMIT" ] || ! git show "$COMMIT:scripts/checkReview.ts" > "$CHECK" 2>/dev/null; then
+            # no record, or a commit without the check: the branch's own check says what is missing
+            npx tsx scripts/checkReview.ts "$VERSION" || true
+            echo "::error::No reviewed copy of scripts/checkReview.ts for $VERSION."
+            exit 1
+          fi
+          npx tsx "$CHECK" "$VERSION"
 
       # Proceed only if the version is new
       - name: Build Package

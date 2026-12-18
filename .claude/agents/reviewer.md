@@ -35,8 +35,9 @@ conversation that produced it: judge the diff, not the intent. You never edit; y
    them). Write logs only under `/tmp`.
    To see a test fail without the change, copy the tree to `/tmp` (`git archive <commit> | tar -x -C
    /tmp/<dir>`, then link `node_modules`) and run it there: never stash, check out or reset in the
-   repository. The hook refuses writes outside `/tmp`, inline code and git commands that change
-   anything, and the main session checks that the review changed no file.
+   repository. The hook refuses the plain ways to write outside `/tmp` and git, `gh` and package
+   commands that change anything; whatever else you run must not write in the repository either,
+   and the main session checks that the review changed no file.
 5. Read the CHANGELOG entries against the diff: every change a consumer can notice is there, says
    what happened before, and is filed under the right heading. A change to a default, a prop name or a
    rendered element is not a patch.

@@ -9,19 +9,28 @@
 //   node .claude/hooks/role-guard.mjs code     implementer: edits anything else
 //   node .claude/hooks/role-guard.mjs review   reviewer: edits nothing
 //
-// A hook reads commands, and a command can always be written in a way it does not recognise (a
-// script that writes files). So the main session also checks the files each role changed, whatever
-// changed them, when it hands the work on:
+// The hook refuses the plain ways to write: the edit tools, redirects, cp, mv, rm, sed -i and the
+// like, git commands that change history, gh and curl calls that change GitHub, package installs and
+// --fix runs. A script can still write anywhere, so the main session also checks the files each role
+// changed when it hands the work on, with the copy of this file in HEAD (roles cannot change that):
 //
-//   node .claude/hooks/role-guard.mjs snapshot          before starting a role
-//   node .claude/hooks/role-guard.mjs verify <role>     after it returns; exit 1 lists what it may not change
+//   git show HEAD:.claude/hooks/role-guard.mjs | node --input-type=module - snapshot
+//       before a role; prints a digest
+//   git show HEAD:.claude/hooks/role-guard.mjs | node --input-type=module - verify <role> <digest>
+//       after it; exit 1 lists what the role may not change
 //
-// No role edits the guard itself: the agents, this hook, the checklist, the review records and the
-// Claude settings (GUARD), nor anything under .git. Outside the repository a role writes only to the
-// temporary directory.
-import { createHash } from 'node:crypto';
+// verify compares the work tree and the index with the snapshot (renames, deletions and symbolic
+// links included), the index flags that hide a change from `git status`, .git/config, .git/hooks and
+// .git/info, the ignored files under .claude/, and the `scripts` of package.json. It does not see
+// node_modules, files outside the repository, or a push: the roles run with the session's
+// credentials, so protect `main` and `prod` on GitHub too.
+//
+// No role edits the guard itself (GUARD: the agents, this hook, the checklist, the review records, the
+// Claude settings, the workflows and the release check), nor anything under .git. Outside the
+// repository a role writes only to the temporary directory.
+import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +48,7 @@ const CHECK_CONFIG = [
   /^jest\.config\.[cm]?[jt]s$/,
   /^playwright(\.[\w-]+)?\.config\.[cm]?[jt]s$/,
   /^eslint\.config\.[cm]?[jt]s$/,
+  /^src\/setuptests\.[cm]?[jt]sx?$/,
 ];
 
 // ---- the same in every repository ---------------------------------------------------------------
@@ -51,10 +61,17 @@ const GUARD = [
   /^\.claude\/reviews\//,
   /^\.claude\/settings(\.[\w-]+)?\.json$/,
   /^\.git(\/|$)/,
+  /^\.github\//,
+  /^scripts\/check-?review\.(mjs|ts)$/,
 ];
 
 const ROLES = ['tests', 'code', 'review'];
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const [MODE, ...REST] = process.argv.slice(2);
+// as a hook, the repository this file sits in; for snapshot and verify, the one the main session is
+// in, so it can run the copy from HEAD
+const ROOT = MODE === 'snapshot' || MODE === 'verify'
+  ? execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim()
+  : resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TEMP = [...new Set([tmpdir(), '/tmp', process.env.TMPDIR].filter(Boolean).map(p => real(resolve(p))))];
 
 /** The real path of a file that may not exist yet: the nearest existing parent, resolved. */
@@ -77,22 +94,48 @@ function real(path) {
 const ROOT_REAL = real(ROOT);
 const inside = (path, dir) => path === dir || path.startsWith(dir.endsWith(sep) ? dir : dir + sep);
 
+/** The variables a path in a command most often starts with, expanded. */
+function expand(word) {
+  const vars = { TMPDIR: process.env.TMPDIR || tmpdir(), HOME: process.env.HOME ?? '~', RUNNER_TEMP: process.env.RUNNER_TEMP ?? tmpdir() };
+  return word
+    .replace(/^~(?=\/|$)/, vars.HOME)
+    .replace(/\$\{?(TMPDIR|HOME|RUNNER_TEMP)\}?/g, (_, name) => vars[name]);
+}
+
 /**
- * Why `role` may not write `file` (resolved against `cwd`), or null when it may.
+ * Why `role` may not write `file` (resolved against `cwd`), or null when it may. A path is judged
+ * both as written and where it really leads, so a symbolic link does not change its owner.
  * @param {string} role @param {string} file @param {string} [cwd]
  */
 function refusal(role, file, cwd = ROOT) {
-  const abs = real(resolve(cwd, file.replace(/^~(?=\/|$)/, process.env.HOME ?? '~')));
-  if (!inside(abs, ROOT_REAL)) {
+  const written = resolve(cwd, expand(file));
+  const abs = real(written);
+  const paths = [];
+  if (inside(abs, ROOT_REAL)) paths.push(relative(ROOT_REAL, abs));
+  if (inside(written, ROOT)) paths.push(relative(ROOT, written));
+  if (!paths.length) {
     if (TEMP.some(dir => inside(abs, dir))) return null;
     return `${file} is outside the repository; write scratch files under ${TEMP[0]}`;
   }
-  const path = relative(ROOT_REAL, abs).split(sep).join('/');
+  for (const path of new Set(paths.map(p => p.split(sep).join('/')))) {
+    const why = classify(role, path);
+    if (why) return why;
+  }
+  return null;
+}
+
+/**
+ * Why `role` may not change `path` (relative to the repository root), or null.
+ * @param {string} role @param {string} path
+ */
+function classify(role, path) {
   const lower = path.toLowerCase();
-  if (GUARD.some(re => re.test(lower))) return `${path} belongs to the review gate, which no role edits`;
+  // a directory is judged as what it holds (`mkdir lib/__tests__`)
+  const is = list => list.some(re => re.test(lower) || re.test(`${lower}/`));
+  if (is(GUARD)) return `${path} belongs to the review gate, which no role edits`;
   if (role === 'review') return `the reviewer is read-only (${path}); report the change as a finding`;
-  const isTest = TEST_PATHS.some(re => re.test(lower));
-  const isCheck = CHECK_CONFIG.some(re => re.test(lower));
+  const isTest = is(TEST_PATHS);
+  const isCheck = is(CHECK_CONFIG);
   if (role === 'tests' && !isTest && !isCheck) {
     return `the test writer edits test files only, and ${path} is not one; list the change the code needs in your report`;
   }
@@ -249,7 +292,12 @@ function parse(command) {
 }
 
 /** Commands that run the rest of their words as a command. */
-const WRAPPERS = new Set(['sudo', 'env', 'command', 'exec', 'time', 'nice', 'nohup', 'timeout', 'stdbuf', 'xargs', 'npx']);
+const WRAPPERS = new Set([
+  'sudo', 'doas', 'env', 'command', 'exec', 'time', 'nice', 'ionice', 'nohup', 'setsid', 'timeout', 'stdbuf',
+  'unbuffer', 'chronic', 'busybox', 'xargs', 'npx', 'flock', 'script', 'parallel',
+]);
+/** Editors that write the files they open. */
+const EDITORS = /^(vi|vim|nvim|view|ex|ed|nano|pico|emacs|micro|kak|hx)$/;
 /** Programs that run code given on their command line or on stdin. */
 const INTERPRETERS = /^(node|nodejs|deno|bun|tsx|ts-node|python[\d.]*|perl|ruby|php|bash|sh|zsh|dash|fish|pwsh|powershell)$/;
 const READ_ONLY_GIT = new Set([
@@ -282,13 +330,16 @@ function positional(args, valued) {
  * @param {string} role @param {string} command @param {string} cwd
  */
 function commandRefusal(role, command, cwd) {
+  if (/role-guard|\.claude[\\/]+hooks/i.test(command)) {
+    return 'the role guard and its snapshot belong to the main session; leave them alone';
+  }
   const { list, inner } = parse(command);
   for (const body of inner) {
     const why = commandRefusal(role, body, cwd);
     if (why) return why;
   }
   let here = cwd;
-  for (const { words: all, redirects, heredoc } of list) {
+  for (const { words: all, redirects } of list) {
     for (const target of redirects) {
       if (target === '/dev/null' || target === '/dev/stdout' || target === '/dev/stderr') continue;
       const why = refusal(role, target, here);
@@ -297,15 +348,32 @@ function commandRefusal(role, command, cwd) {
     let start = 0;
     while (start < all.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(all[start])) start++;
     let words = all.slice(start);
-    while (words.length && WRAPPERS.has(words[0])) {
-      const wrapper = words.shift();
-      if (wrapper === 'xargs' && role !== 'tests' && role !== 'code') {
-        return 'the reviewer does not run commands through xargs; run each command itself';
+    while (words.length && WRAPPERS.has(words[0].split('/').pop())) {
+      const wrapper = words.shift().split('/').pop();
+      if ((wrapper === 'xargs' || wrapper === 'parallel') && role === 'review') {
+        return `the reviewer does not run commands through ${wrapper}; run each command itself`;
       }
-      // skip the wrapper's own options (`timeout 60`, `env -i`, `npx -y`)
+      // skip the wrapper's own options (`timeout 60`, `env -i`, `npx -y`); a command given as one
+      // string (`env -S`, `npx -c`, `flock -c`, `script -c`) is checked like this one
       while (words.length && (/^-/.test(words[0]) || /^\d+[smh]?$/.test(words[0]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]))) {
         const option = words.shift();
+        const text = /^(-S|--split-string|-c|--call|--command)$/.test(option) ? words.shift()
+          : /^(--split-string|--call|--command)=/.test(option) ? option.slice(option.indexOf('=') + 1)
+          : /^-S./.test(option) && wrapper === 'env' ? option.slice(2) : null;
+        if (text !== null) {
+          const why = commandRefusal(role, text ?? '', here);
+          if (why) return why;
+          words = [];
+          break;
+        }
         if (wrapper === 'xargs' && /^-[IiLnPsd]$/.test(option)) words.shift();
+        if (wrapper === 'timeout' && /^(-s|--signal|-k|--kill-after)$/.test(option)) words.shift();
+      }
+      // `flock <file> command`, `script <file>` without -c: the next word is not the command
+      if (wrapper === 'flock' && words.length) words.shift();
+      if (wrapper === 'script') {
+        if (role === 'review') return 'the reviewer does not run script; run the command itself';
+        words = [];
       }
     }
     if (!words.length) continue;
@@ -326,14 +394,23 @@ function commandRefusal(role, command, cwd) {
       continue;
     }
 
+    if (EDITORS.test(name)) return `${name} writes the files it opens; use the edit tools, which the guard can check`;
+
     if (name === 'git') {
       let i = 0;
       while (i < args.length && /^-/.test(args[i])) {
-        if (/^-[Cc]$|^--(git-dir|work-tree|namespace|exec-path)$/.test(args[i])) i++;
+        // -c and --config-env set any configuration for one command (hooks, pagers, fsmonitor)
+        if (/^(-c|--config-env|--exec-path)(=|$)/.test(args[i]) || /^-c./.test(args[i])) {
+          return 'git -c and --config-env can run any command; run git without them';
+        }
+        if (/^-C$|^--(git-dir|work-tree|namespace)$/.test(args[i])) i++;
         i++;
       }
       const sub = args[i];
       const rest = args.slice(i + 1);
+      if (rest.some(a => /^(-O|--open-files-in-pager|--ext-diff)(=|$)/.test(a) || /^-O./.test(a))) {
+        return `git ${sub} ${rest.find(a => /^(-O|--open-files-in-pager|--ext-diff)/.test(a))} runs another program; leave it out`;
+      }
       if (sub === undefined || READ_ONLY_GIT.has(sub)) {
         if ((sub === 'diff' || sub === 'log' || sub === 'show') && rest.some(a => /^--output(=|$)/.test(a))) {
           return 'git --output writes a file; send the output to the terminal';
@@ -378,7 +455,9 @@ function commandRefusal(role, command, cwd) {
     if (name === 'gh') {
       const sub = args[0];
       if (sub === 'api') {
-        const method = args.find((a, k) => /^(-X|--method)$/.test(args[k - 1] ?? '')) ?? args.find(a => /^--method=/.test(a))?.slice(9);
+        const method = args.find((a, k) => /^(-X|--method)$/.test(args[k - 1] ?? ''))
+          ?? args.find(a => /^--method=/.test(a))?.slice(9)
+          ?? args.find(a => /^-X./.test(a))?.slice(2);
         const sends = args.some(a => /^(-f|-F|--field|--raw-field|--input)(=|$)/.test(a) || /^-[fF]\S/.test(a));
         if ((method && method.toUpperCase() !== 'GET') || sends) return 'gh api with a method or fields writes to GitHub; no role does';
         continue;
@@ -388,8 +467,28 @@ function commandRefusal(role, command, cwd) {
       return `gh ${args.slice(0, 2).join(' ')} acts on GitHub; no role does`;
     }
 
+    if (name === 'curl') {
+      const method = args.find((a, k) => /^(-X|--request)$/.test(args[k - 1] ?? ''))
+        ?? args.find(a => /^--request=/.test(a))?.slice(10)
+        ?? args.find(a => /^-X./.test(a))?.slice(2);
+      const sends = args.some(a => /^(-d|--data|--data-[\w-]+|-F|--form|--form-string|-T|--upload-file|--json)(=|$)/.test(a) || /^-[dFT]./.test(a));
+      if ((method && method.toUpperCase() !== 'GET' && method.toUpperCase() !== 'HEAD') || sends) {
+        return 'curl with a method or data sends a change to a server; no role does';
+      }
+    }
+
     if (NPM_PROGRAMS.has(name)) {
       const sub = args.find(a => !/^-/.test(a));
+      if (sub === 'exec' || sub === 'x' || sub === 'dlx') {
+        const c = args.findIndex(a => /^(-c|--call)$/.test(a));
+        const eq = args.find(a => /^--call=/.test(a));
+        const text = c >= 0 ? args[c + 1] : eq?.slice(7);
+        if (text !== undefined) {
+          const why = commandRefusal(role, text, here);
+          if (why) return why;
+          continue;
+        }
+      }
       if (sub && NPM_REFUSED.has(sub)) return `${name} ${sub} changes the package, its registry or its config; no role does`;
       if (sub && NPM_PACKAGE_COMMANDS.has(sub)) {
         const packages = args.slice(args.indexOf(sub) + 1).filter(a => !/^-/.test(a));
@@ -400,7 +499,10 @@ function commandRefusal(role, command, cwd) {
     if (args.some(a => /^--(fix|fix-dry-run=false|write)$/.test(a) || /^--fix=/.test(a)) || (/^(prettier|eslint|biome)$/.test(name) && args.includes('-w'))) {
       return 'a --fix or --write run rewrites test and code files alike; change the lines it names by hand';
     }
-    if (role !== 'tests' && args.some(a => /^(--update-snapshots?|--updateSnapshot|-u)$/.test(a) || /^--update-snapshots=/.test(a))) {
+    // `-u` means "update snapshots" only to a test runner (`sort -u` and `diff -u` are fine)
+    const runner = /^(jest|playwright|vitest)$/.test(name) || (NPM_PROGRAMS.has(name) && args.some(a => /^(test|t|run|run-script|exec|x)$/.test(a)));
+    const updates = args.some(a => /^(--update-snapshots?|--updateSnapshot|--update-snapshot)(=|$)/.test(a)) || (runner && args.includes('-u'));
+    if (role !== 'tests' && updates) {
       return 'updating snapshots changes the tests; only the test writer does';
     }
 
@@ -413,12 +515,7 @@ function commandRefusal(role, command, cwd) {
         if (why) return why;
         continue;
       }
-      const inline = heredoc || args.length === 0 || args.some(a => /^(-e|-p|-c|-pe|-ne|-pi|-ni|-pie|-i|-ie|--eval|--print|-)$/.test(a) || /^--eval=/.test(a));
-      if (role === 'review' && inline) return `the reviewer does not run inline code (${name}); run the repository's scripts and checks`;
-      const script = positional(args, /^(-e|-r|--require|--import|--loader|-m|-W|-X|--eval|--input-type)$/)[0];
-      if (role === 'review' && script && !inside(real(resolve(here, script)), ROOT_REAL)) {
-        return `the reviewer runs the repository's own scripts only, not ${script}`;
-      }
+      // inline code and scripts can write anything; verify, not this hook, checks what they did
       if (/^(perl|ruby)$/.test(name) && args.some(a => /^-[a-zA-Z]*i/.test(a))) {
         for (const target of positional(args, /^(-e|-E|-I|-M)$/)) {
           const why = refusal(role, target, here);
@@ -514,39 +611,84 @@ function commandRefusal(role, command, cwd) {
 
 // ---- the main session's check -------------------------------------------------------------------
 
-const SNAPSHOT = () => join(resolve(ROOT, execFileSync('git', ['rev-parse', '--git-dir'], { cwd: ROOT, encoding: 'utf8' }).trim()), 'role-guard-snapshot.json');
+const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+const SNAPSHOT = () => join(resolve(ROOT, git('rev-parse', '--git-dir').trim()), 'role-guard-snapshot.json');
+const digestOf = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
-/** Every file that differs from HEAD (changed, staged, deleted or new), with a hash of its content. */
+/** A file's content, or where a symbolic link points, as a short hash. */
+function hash(file) {
+  let stat;
+  try {
+    stat = lstatSync(file);
+  } catch {
+    return 'deleted';
+  }
+  if (stat.isSymbolicLink()) return `link:${readlinkSync(file)}`;
+  if (!stat.isFile()) return 'other';
+  return createHash('sha1').update(readFileSync(file)).digest('hex');
+}
+
+/** Every file that differs from HEAD (changed, staged, deleted or new), by its own path. */
 function dirty() {
-  const out = execFileSync('git', ['status', '--porcelain=v1', '-z', '--untracked-files=all'], { cwd: ROOT, encoding: 'utf8' });
-  const entries = out.split('\0').filter(Boolean);
+  const entries = git('status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames').split('\0').filter(Boolean);
   /** @type {Record<string, string>} */
   const files = {};
-  for (let k = 0; k < entries.length; k++) {
-    const status = entries[k].slice(0, 2);
-    const path = entries[k].slice(3);
-    if (/R|C/.test(status)) files[entries[++k]] = hash(entries[k]);
-    files[path] = hash(path);
-  }
+  for (const entry of entries) files[entry.slice(3)] = hash(join(ROOT, entry.slice(3)));
   return files;
 }
-function hash(path) {
-  const file = join(ROOT, path);
-  return existsSync(file) ? createHash('sha1').update(readFileSync(file)).digest('hex') : 'deleted';
+
+/** What `git status` does not show but a role could change to hide or run something. */
+function hidden() {
+  /** @type {Record<string, string>} */
+  const state = {};
+  const gitDir = resolve(ROOT, git('rev-parse', '--git-dir').trim());
+  state['.git/config'] = hash(join(gitDir, 'config'));
+  for (const dir of ['hooks', 'info']) {
+    const full = join(gitDir, dir);
+    if (!existsSync(full)) continue;
+    for (const name of readdirSync(full)) {
+      if (!name.endsWith('.sample')) state[`.git/${dir}/${name}`] = hash(join(full, name));
+    }
+  }
+  // skip-worktree (S) and assume-unchanged (lower case) keep a changed file out of `git status`
+  for (const line of git('ls-files', '-v', '-z').split('\0')) {
+    if (line && !line.startsWith('H ')) state[`index flag on ${line.slice(2)}`] = line[0];
+  }
+  // ignored files under .claude, such as settings.local.json
+  for (const entry of git('status', '--porcelain=v1', '-z', '--ignored=matching', '--untracked-files=all', '--', '.claude').split('\0')) {
+    if (entry.startsWith('!! ')) state[entry.slice(3)] = hash(join(ROOT, entry.slice(3)));
+  }
+  // the scripts decide which checks `npm test` and the workflows run
+  const pkg = join(ROOT, 'package.json');
+  if (existsSync(pkg)) {
+    try {
+      state['the scripts of package.json'] = JSON.stringify(JSON.parse(readFileSync(pkg, 'utf8')).scripts ?? {});
+    } catch {
+      state['the scripts of package.json'] = 'unreadable';
+    }
+  }
+  return state;
 }
-const head = () => execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+
+const head = () => git('rev-parse', 'HEAD').trim();
 
 function snapshot() {
-  writeFileSync(SNAPSHOT(), JSON.stringify({ head: head(), files: dirty() }));
-  console.log(`role-guard: snapshot of ${ROOT} at ${head().slice(0, 9)}`);
+  const text = JSON.stringify({ nonce: randomBytes(16).toString('hex'), root: ROOT, head: head(), files: dirty(), hidden: hidden() });
+  writeFileSync(SNAPSHOT(), text);
+  console.log(`role-guard: snapshot ${digestOf(text)} of ${ROOT} at ${head().slice(0, 9)}; pass the digest to verify`);
 }
 
-function verify(role) {
-  if (!existsSync(SNAPSHOT())) {
-    console.error('role-guard: no snapshot; run `node .claude/hooks/role-guard.mjs snapshot` before starting a role');
+function verify(role, digest) {
+  const fail = message => {
+    console.error(`role-guard: ${message}`);
     process.exit(1);
-  }
-  const before = JSON.parse(readFileSync(SNAPSHOT(), 'utf8'));
+  };
+  if (!existsSync(SNAPSHOT())) fail('no snapshot; run `snapshot` before starting a role');
+  const text = readFileSync(SNAPSHOT(), 'utf8');
+  if (digestOf(text) !== digest) fail(`the snapshot is not the one with digest ${digest}: it was taken again or changed after the main session took it`);
+  const before = JSON.parse(text);
+  if (before.root !== ROOT) fail(`the snapshot is of ${before.root}, not ${ROOT}`);
+
   const problems = [];
   if (before.head !== head()) problems.push(`HEAD moved from ${before.head.slice(0, 9)} to ${head().slice(0, 9)}: a role does not commit`);
   const now = dirty();
@@ -554,13 +696,26 @@ function verify(role) {
     .filter(path => (before.files[path] ?? 'clean') !== (now[path] ?? 'clean'))
     .sort();
   for (const path of changed) {
-    const why = refusal(role, join(ROOT, path));
+    if (now[path]?.startsWith('link:') && !before.files[path]?.startsWith('link:')) {
+      problems.push(`${path} is a symbolic link now; a role does not make links`);
+      continue;
+    }
+    const why = classify(role, path);
     if (why) problems.push(`${path}: ${why}`);
   }
-  if (problems.length) {
-    console.error(`role-guard: the ${role} role changed what it may not:\n- ${problems.join('\n- ')}`);
-    process.exit(1);
+  const was = before.hidden ?? {};
+  const is = hidden();
+  for (const key of [...new Set([...Object.keys(was), ...Object.keys(is)])].sort()) {
+    if (was[key] === is[key]) continue;
+    if (key.startsWith('.git/')) problems.push(`${key} changed: a role does not touch git's hooks, config or excludes`);
+    else if (key.startsWith('index flag on ')) problems.push(`${key} changed: the flag hides a change from git status`);
+    else if (key === 'the scripts of package.json') problems.push('the scripts of package.json changed: they decide which checks run, and only the main session changes them');
+    else {
+      const why = classify(role, key);
+      if (why) problems.push(`${key} (ignored by git): ${why}`);
+    }
   }
+  if (problems.length) fail(`the ${role} role changed what it may not:\n- ${problems.join('\n- ')}`);
   console.log(`role-guard: the ${role} role changed ${changed.length} file${changed.length === 1 ? '' : 's'}, all its own${changed.length ? `: ${changed.join(', ')}` : ''}`);
 }
 
@@ -571,15 +726,16 @@ function refuse(message) {
   process.exit(2);
 }
 
-const [mode, arg] = process.argv.slice(2);
+const mode = MODE;
 if (mode === 'snapshot') {
   snapshot();
 } else if (mode === 'verify') {
-  if (!ROLES.includes(arg)) {
-    console.error(`role-guard: verify needs a role (${ROLES.join(', ')})`);
+  const [role, digest] = REST;
+  if (!ROLES.includes(role) || !digest) {
+    console.error(`role-guard: usage: verify <${ROLES.join('|')}> <the digest snapshot printed>`);
     process.exit(1);
   }
-  verify(arg);
+  verify(role, digest);
 } else {
   if (!ROLES.includes(mode)) refuse(`unknown role "${mode ?? ''}"; the hook takes ${ROLES.join(', ')}`);
   let input = '';
