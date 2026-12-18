@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import {
+  Accordion,
+  AccordionItem,
   Button,
+  Card,
+  CardBody,
   Col,
   Input,
   Link,
@@ -8,6 +12,8 @@ import {
   MenuItem,
   Modal,
   ModalBody,
+  ModalFooter,
+  ModalHeader,
   PopupTrigger,
   Row,
   Text,
@@ -203,6 +209,102 @@ export function PopupKeyboardFixtures() {
             </PopupTrigger>
           </Row>
         </ModalBody>
+      </Modal>
+    </section>
+  );
+}
+
+const RING_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+
+/**
+ * Focus rings in the library's own scroll boxes (focus-ring-clip.spec.ts): a scroll box clips what
+ * its content draws outside it, and a control's focus ring is drawn 2 to 4px outside the control.
+ * Each box holds full-width controls at its edges. Closed at load; the spec opens each one.
+ */
+export function FocusRingClipFixtures() {
+  const [modalOpen, setModalOpen] = useState(false);
+  return (
+    <section data-testid="focus-ring-clip-section">
+      <Col>
+        <Row flexWrap>
+          {RING_SIZES.map((size) => (
+            <PopupTrigger
+              key={size}
+              popup={(
+                <Col>
+                  <Button wFull>Profile</Button>
+                  <Input aria-label="Display name" placeholder="Display name" />
+                  <Button wFull>Sign out</Button>
+                </Col>
+              )}
+              popupProps={{ [size]: true, 'data-testid': `rc-popup-${size}` } as Record<string, unknown>}
+            >
+              <Button data-testid={`rc-trigger-${size}`}>Popup {size}</Button>
+            </PopupTrigger>
+          ))}
+        </Row>
+
+        <Row flexWrap>
+          {/* more than fits: the box scrolls, and each control scrolled into view keeps its ring */}
+          <PopupTrigger
+            popup={(
+              <Col>
+                {Array.from({ length: 14 }, (_, i) => <Button key={i} wFull>Project {i + 1}</Button>)}
+              </Col>
+            )}
+            popupProps={{ xs: true, 'data-testid': 'rc-popup-scroll' } as Record<string, unknown>}
+          >
+            <Button data-testid="rc-trigger-scroll">Projects</Button>
+          </PopupTrigger>
+          {/* links at the start and the end of a tooltip's text */}
+          <Tooltip
+            content={<><Link href="#rc-a">Guides</Link> and shortcuts are in <Link href="#rc-b">the key guide</Link></>}
+            data-testid="rc-popup-tooltip"
+          >
+            <Button data-testid="rc-trigger-tooltip">Help</Button>
+          </Tooltip>
+          {RING_SIZES.filter((size) => size === 'xs' || size === 'lg').map((size) => (
+            <Menu key={size} {...{ [size]: true }} trigger={<Button data-testid={`rc-trigger-menu-${size}`}>Menu {size}</Button>}>
+              <MenuItem>Rename</MenuItem>
+              <MenuItem>Duplicate</MenuItem>
+              <MenuItem href="#rc-menu">Open</MenuItem>
+            </Menu>
+          ))}
+          <Button data-testid="rc-trigger-modal" onClick={() => setModalOpen(true)}>Dialog</Button>
+        </Row>
+
+        <Row flexWrap itemsStart>
+          <Card data-testid="rc-card" style={{ height: '10rem', width: '16rem' }}>
+            <CardBody>
+              <Button wFull>Edit</Button>
+              <Text>{longText.slice(0, 160)}</Text>
+              <Button wFull>Delete</Button>
+            </CardBody>
+          </Card>
+          <Accordion data-testid="rc-accordion" style={{ width: '16rem' }}>
+            <AccordionItem title="Billing" defaultOpen>
+              <Button wFull>Change plan</Button>
+              <Input aria-label="Coupon" placeholder="Coupon" />
+            </AccordionItem>
+            <AccordionItem title="Team">
+              <Text>Five seats.</Text>
+            </AccordionItem>
+          </Accordion>
+        </Row>
+      </Col>
+
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} noAnimation data-testid="rc-modal" aria-label="Settings">
+        <ModalHeader>
+          <Text>Settings</Text>
+        </ModalHeader>
+        <ModalBody>
+          <Button wFull>Export data</Button>
+          <Text>{longText}</Text>
+          <Button wFull>Delete account</Button>
+        </ModalBody>
+        <ModalFooter>
+          <Button wFull onClick={() => setModalOpen(false)}>Close</Button>
+        </ModalFooter>
       </Modal>
     </section>
   );

@@ -969,9 +969,26 @@
     .vane-popup[data-size="xl"] { --br-unit: 3.5; --max-height: 28rem; --popup-min-w: 10rem; --popup-arrow-size: 10px; }
 
     /* Inner scroll viewport: clamps height & scrolls so the outer box (which hosts the arrow) stays overflow:visible.
-       tabindex=0 (set in Popup.tsx) keeps the scroll region keyboard-operable (WCAG 2.1.1). */
+       While it overflows with no control in it, it is a tab stop (tabindex=0, set in Popup.tsx), so the
+       keyboard can scroll it (WCAG 2.1.1). */
     /* gap inherits the outer box's resolved gap, so noGap (Menu) and the responsive gap classes reach the children. */
-    .vane-popup-scroll { display: flex; flex-direction: column; gap: inherit; max-height: var(--max-height); overflow: auto; min-height: 0; }
+    /* A scroll box cuts off what its content draws past it, and a focus ring reaches up to 4px outside
+       its control (an outline 2px wide, 2px off it; a field's 3px halo). On each axis the popup pads,
+       the box reaches 4px into that padding and its negative margin takes the space back, so the
+       content does not move and a control at the edge keeps its whole ring, also when scrolled to
+       (scroll-padding). An axis without padding has no room for it and keeps no inset. */
+    .vane-popup-scroll {
+        --vane-scroll-inset-x: 0px;
+        --vane-scroll-inset-y: 0px;
+        display: flex; flex-direction: column; gap: inherit; overflow: auto; min-height: 0;
+        box-sizing: border-box;
+        padding: var(--vane-scroll-inset-y) var(--vane-scroll-inset-x);
+        margin: calc(-1 * var(--vane-scroll-inset-y)) calc(-1 * var(--vane-scroll-inset-x));
+        scroll-padding-block: var(--vane-scroll-inset-y);
+        max-height: calc(var(--max-height) + 2 * var(--vane-scroll-inset-y));
+    }
+    .vane-popup.px-\(--px-desktop\) > .vane-popup-scroll { --vane-scroll-inset-x: 4px; }
+    .vane-popup.py-\(--py-desktop\) > .vane-popup-scroll { --vane-scroll-inset-y: 4px; }
     /* Menu dropdowns grow with their items until the room beside the anchor runs out, then scroll: the popup
        takes a capped @position-try option (end of this file) as tall as that room, and this box shrinks with
        it, as it does under clampHeight on the outer box.
@@ -1231,10 +1248,11 @@
             box-sizing: border-box;
             min-block-size: 1lh;
         }
-        /* same size as before: the margin takes back what the padding adds */
+        /* same size as before: the margin takes back what the padding adds (room for the descenders,
+           and for the ring of a link on the last line, whichever is larger) */
         .vane-popup[data-tooltip] > .vane-popup-scroll {
-            padding-block-end: 0.25em;
-            margin-block-end: -0.25em;
+            padding-block-end: max(var(--vane-scroll-inset-y), 0.25em);
+            margin-block-end: calc(-1 * max(var(--vane-scroll-inset-y), 0.25em));
         }
     }
 
