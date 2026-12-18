@@ -4,10 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
 
 const HOOK = fileURLToPath(new URL('./role-guard.mjs', import.meta.url));
 const ROOT = resolve(dirname(HOOK), '..', '..');
@@ -212,10 +213,44 @@ test('the test writer and the implementer leave history, GitHub, dependencies an
   refuses('code', 'Bash', sh('npm test -- -u'));
 });
 
+test('a folder as a whole, and paths and commands named when the command runs', () => {
+  // a folder removed, filled or replaced counts every file in it
+  refuses('code', 'Bash', sh('rm -rf .claude'));
+  refuses('code', 'Bash', sh('rm -rf .'));
+  refuses('code', 'Bash', sh(`cp -r ${join(TMP, 'x', 'hooks')} .claude/`));
+  refuses('code', 'Bash', sh(`tar -xf ${join(TMP, 'x.tar')}`));
+  refuses('code', 'Bash', sh(`rsync -a ${join(TMP, 'x')}/ ./`));
+  refuses('code', 'Bash', sh('find .claude -type f -exec rm {} +'));
+  refuses('code', 'Bash', sh('ls .claude/agents | xargs rm'));
+  refuses('code', 'Bash', sh('mktemp -d .claude/agents/x.XXXX'));
+  // a command after a shell keyword, in a loop or in a subshell
+  refuses('code', 'Bash', sh('if true; then rm -rf .claude; fi'));
+  refuses('code', 'Bash', sh('for f in .claude/*; do rm "$f"; done'));
+  refuses('code', 'Bash', sh('(cd /tmp); rm -rf .claude/agents'));
+  refuses('code', 'Bash', sh('cd /tmp | true; rm -rf .claude/agents'));
+  refuses('code', 'Bash', sh(`cd ${join(TMP, 'not-made-yet')}; rm -rf .claude/agents`));
+  // a path or a command built when the command runs
+  refuses('code', 'Bash', sh('f=.claude/checklist.md; echo x > "$f"'));
+  refuses('code', 'Bash', sh('echo x > "$(echo .claude)/checklist.md"'));
+  refuses('code', 'Bash', sh('cd "$(echo .claude)" && rm -rf agents'));
+  refuses('code', 'Bash', sh('$(echo gh) pr merge 12'));
+  refuses('code', 'Bash', sh('g=gh; $g pr merge 12'));
+  refuses('code', 'Bash', sh('out=$(mktemp -d) && echo x > "$out/../x"'));
+  // scratch directories stay usable
+  allows('code', 'Bash', sh('out=$(mktemp -d) && npm test > "$out/log" 2>&1'));
+  allows('tests', 'Bash', sh('cd "$(mktemp -d)" && echo x > notes.txt'));
+  allows('code', 'Bash', sh('rm -rf "$TMPDIR/role-guard-x"'));
+  allows('code', 'Bash', sh('cd scripts && cd - && echo x > README.md'));
+  allows('code', 'Bash', sh('ls src | xargs -n1 echo'));
+});
+
 test('verify lists what a role changed outside its files, however it changed them', () => {
-  const repo = mkdtempSync(join(TMP, 'role-guard-'));
+  // a folder of its own, so the checkouts next to the repository are only the test's
+  const parent = mkdtempSync(join(TMP, 'role-guard-'));
+  const repo = join(parent, 'repo');
+  mkdirSync(repo);
   // the main session runs a copy taken from HEAD, from inside the repository
-  const guardCopy = join(repo, '..', `${repo.split(/[\\/]/).pop()}-guard.mjs`);
+  const guardCopy = join(parent, 'guard.mjs');
   try {
     const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
     const commit = message => git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', message);
@@ -223,7 +258,7 @@ test('verify lists what a role changed outside its files, however it changed the
     mkdirSync(join(repo, '.claude/hooks'), { recursive: true });
     mkdirSync(join(repo, 'lib'));
     copyFileSync(HOOK, join(repo, '.claude/hooks/role-guard.mjs'));
-    writeFileSync(join(repo, '.gitignore'), '.claude/settings.local.json\n');
+    writeFileSync(join(repo, '.gitignore'), '.claude/settings.local.json\nnode_modules/\n*.tsbuildinfo\n');
     writeFileSync(join(repo, 'package.json'), JSON.stringify({ name: 'x', scripts: { test: 'jest' } }));
     writeFileSync(join(repo, 'README.md'), 'readme\n');
     writeFileSync(join(repo, 'lib/widget.ts'), 'code\n');
@@ -380,10 +415,58 @@ test('verify lists what a role changed outside its files, however it changed the
       assert.match(passes('review', digest), /rewritten by a build[^\n]*public\/llms-full\.txt/);
     }
 
+    // a merge left in progress makes the main session's next commit a merge
+    clean();
+    digest = take();
+    writeFileSync(join(repo, '.git/MERGE_HEAD'), git('rev-parse', 'HEAD'));
+    fails('code', digest, /\.git\/MERGE_HEAD/);
+    rmSync(join(repo, '.git/MERGE_HEAD'));
+
+    // a node_modules folder below the root, which Node resolves first, is walked
+    clean();
+    digest = take();
+    mkdirSync(join(repo, 'lib/node_modules/dep'), { recursive: true });
+    writeFileSync(join(repo, 'lib/node_modules/dep/index.js'), 'module.exports = 1;\n');
+    fails('code', digest, /lib\/node_modules\/dep\/index\.js is ignored by git/);
+    fails('tests', digest, /lib\/node_modules\/dep\/index\.js/);
+
+    // an object file rewritten, so `git show` returns other content for the same id
+    clean();
+    digest = take();
+    const id = git('rev-parse', 'HEAD:lib/widget.test.ts').trim();
+    const objectFile = join(repo, '.git/objects', id.slice(0, 2), id.slice(2));
+    const original = readFileSync(objectFile);
+    const forged = 'weakened\n';
+    chmodSync(objectFile, 0o644);
+    writeFileSync(objectFile, deflateSync(Buffer.from(`blob ${forged.length}\0${forged}`)));
+    assert.equal(git('show', 'HEAD:lib/widget.test.ts'), forged, 'the forged object is what git show returns');
+    fails('code', digest, /git fsck/);
+    assert.equal(guard('snapshot').status, 1, 'snapshot refuses a forged object store');
+    writeFileSync(objectFile, original);
+
+    // the caches the checks read are emptied at every snapshot
+    clean();
+    writeFileSync(join(repo, 'tsconfig.tsbuildinfo'), '{"left":"by a role"}');
+    digest = take();
+    assert.equal(existsSync(join(repo, 'tsconfig.tsbuildinfo')), false);
+
+    // files outside the repository that git, npm and the shell read
+    clean();
+    const home = join(parent, 'home');
+    mkdirSync(home);
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, '.config') };
+    for (const key of ['GIT_CONFIG_GLOBAL', 'NPM_CONFIG_USERCONFIG', 'npm_config_userconfig']) delete env[key];
+    const guardAt = (...args) => spawnSync(process.execPath, [guardCopy, ...args], { cwd: repo, encoding: 'utf8', env });
+    digest = /snapshot ([0-9a-f]{16})/.exec(guardAt('snapshot').stdout)[1];
+    writeFileSync(join(home, '.gitconfig'), '[core]\n\thooksPath = /tmp/elsewhere\n');
+    writeFileSync(join(home, '.npmrc'), 'node-options=--require=/tmp/elsewhere.js\n');
+    const outsideRun = guardAt('verify', 'code', digest);
+    assert.equal(outsideRun.status, 1, outsideRun.stdout);
+    assert.match(outsideRun.stderr, /\.gitconfig changed[\s\S]*\.npmrc changed|\.npmrc changed[\s\S]*\.gitconfig changed/);
+
     assert.equal(guard('verify', 'nobody', digest).status, 1);
     assert.equal(guard('verify', 'code').status, 1);
   } finally {
-    rmSync(guardCopy, { force: true });
-    rmSync(repo, { recursive: true, force: true });
+    rmSync(parent, { recursive: true, force: true });
   }
 });

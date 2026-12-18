@@ -22,9 +22,10 @@ jobs:
   # commit it read, and nothing but release files changed after that commit. This job runs before
   # anything of the release commit does (no install, test or build), with Node and git alone and
   # no write permission. It runs scripts/checkReview.ts only when that file is the same here
-  # as in the reviewed commit, so a release commit cannot change the check it is checked by. npm is
-  # asked on the command line for the public registry: a project .npmrc cannot redirect the
-  # question whether this version is already out.
+  # as in the reviewed commit, so a release commit cannot change the check it is checked by.
+  # npm is asked from an empty folder, with the public registry named on the command line for the
+  # package's scope too: a project .npmrc (a scoped `@vaneui:registry` beats `--registry`) cannot
+  # redirect the question whether this version is already out.
   review:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -49,7 +50,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           PACKAGE_NAME=$(node -p "require('./package.json').name")
-          if [ "$(npm view --registry=https://registry.npmjs.org/ "$PACKAGE_NAME@$VERSION" version 2>/dev/null || true)" = "$VERSION" ]; then
+          if [ "$(cd "$(mktemp -d)" && npm view --registry=https://registry.npmjs.org/ --@vaneui:registry=https://registry.npmjs.org/ "$PACKAGE_NAME@$VERSION" version 2>/dev/null || true)" = "$VERSION" ]; then
             echo "Version $VERSION is already published: nothing to review."
             exit 0
           fi

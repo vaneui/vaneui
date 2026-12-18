@@ -152,41 +152,55 @@ spots with all three:
 
 `.claude/hooks/role-guard.mjs` holds each role to its files. As a `PreToolUse` hook in each agent's
 frontmatter it refuses the plain ways to write outside the role's files (the edit tools, redirects,
-`cp`, `mv`, `rm`, `sed -i`, editors), git commands that change history, `gh` and `curl` calls that
+`cp`, `mv`, `rm`, `sed -i`, `tar`, `rsync`, editors; a folder as a whole only when every file in it
+is the role's; a path or a command named only when the command runs), git commands that change history, `gh` and `curl` calls that
 change GitHub (also through `npx`, `npm exec`, `find -exec` and the other wrappers), package installs
 and `--fix` runs. The test configuration belongs to the test writer, and no role edits the gate itself
 (`.claude/agents`, `.claude/hooks`, the checklist, the review records, `.claude/settings*`,
 `.github/`, the release check, `.npmrc`, `.gitattributes`). Start a role at the repository root: its
 hook runs `node .claude/hooks/role-guard.mjs` from there and refuses every call when it cannot run.
 
-A script can still write anywhere, so the main session checks each role's work with a copy of the
-guard taken from `HEAD`, which no role can change, and commits that role's work on its own right after:
+A script can still write anywhere, so the main session checks each role's work with one copy of the
+guard, taken from `HEAD` before the first role, which no role can change, and commits that role's
+work on its own right after:
 
 ```bash
+git fsck --no-dangling --no-progress  # must print nothing: a rewritten object changes what git show returns
 guard="$(mktemp -d)/role-guard.mjs"
-git --no-replace-objects show HEAD:.claude/hooks/role-guard.mjs > "$guard" && sha256sum "$guard"
-node "$guard" snapshot                # before a role, with nothing uncommitted; prints a digest
-node "$guard" verify code <digest>    # after it (tests, code or review), once sha256sum "$guard" prints the same sum
+git --no-replace-objects show HEAD:.claude/hooks/role-guard.mjs > "$guard"
+[ "$(git hash-object "$guard")" = "$(git rev-parse HEAD:.claude/hooks/role-guard.mjs)" ] && sha256sum "$guard"
+node "$guard" snapshot                # before each role, with nothing uncommitted; prints a digest
+node "$guard" verify code <digest>    # after it (tests, code or review)
 ```
 
-`verify` walks the work tree itself and hashes every file, tracked, untracked and ignored alike, so
-neither git's stat cache, an index flag nor a `.gitignore` hides a change from it, and it lists a new
-file that git ignores. It also compares the index, every ref (replace refs too), `.git/config`,
-`.git/hooks`, `.git/info` and the `scripts` of `package.json`. It leaves out `node_modules`, `.git`
-and what the checks write (`GENERATED` in the guard); a file the build rewrites (`BUILD_OUTPUTS`) is
-listed, to keep only when the change is meant. `snapshot` refuses a tree with uncommitted changes, so
-a write that lands after a role's `verify` stops the next step. It does not see `node_modules`, files
-outside the repository, git's object store, a process a role left running or a push. The roles run
-with the session's credentials, so this is a guard against a role straying from its job, not a
-sandbox. The main session hands the work from one role to the next and does not write the code or the
-tests itself. `node --test .claude/hooks/role-guard.test.mjs`
-tests the guard. Changes to tests, docs or tooling alone skip the implementer.
+The copy sits in the temporary directory, where roles may write, so `sha256sum "$guard"` must print
+the first sum again before every `snapshot` and `verify`. `snapshot` refuses a tree with uncommitted
+changes or an object store that fails `git fsck`, and empties the caches the checks read
+(`*.tsbuildinfo`, `.eslintcache`, `.cache` and Jest's cache in the temporary directory), so the next role and the reviewer run the checks without
+anything a role left there.
+
+`verify` walks the work tree itself and hashes every file, tracked, untracked and ignored alike, a
+`node_modules` below the root too, so neither git's stat cache, an index flag nor a `.gitignore`
+hides a change from it, and it lists a new file that git ignores. It also compares the index, every
+ref (replace refs too), everything under `.git` but objects, refs and logs (config, hooks, info, a
+merge or rebase left in progress), the `scripts` of `package.json`, `git fsck`, and the files outside
+the repository that git, npm, the shell and Claude Code read (git's and npm's global settings, shell
+startup files, Claude settings and `CLAUDE.md` files above the repository, the programs on `PATH`).
+It leaves out the root `node_modules`, `.git`, what the checks write (`GENERATED` in the guard) and
+the caches. It lists apart, for the main session to read: a file the build rewrites
+(`BUILD_OUTPUTS`, kept only when the change is meant), the files that steer the checks and the roles
+(`CLAUDE.md`, `package.json`, `package-lock.json`, `.claude/rules/`) and a change in the git status
+of the checkouts next to this one. It does not see the root `node_modules`, other files outside the
+repository, a process a role left running or a push. The roles run with the session's credentials,
+so this is a guard against a role straying from its job, not a sandbox. The main session hands the
+work from one role to the next and does not write the code or the tests itself.
+`node --test .claude/hooks/role-guard.test.mjs` tests the guard. Changes to tests, docs or tooling alone skip the implementer.
 
 **Before prod**, the reviewer reads everything the version ships (`<previous tag>..HEAD`) and its
 verdict is saved word for word as `.claude/reviews/<version>.md`. `npm run check:review` (a step of
 `npm-publish-stable.yml`) refuses to publish without that record, without `Verdict: pass`, when its
-`Range:` does not start at the previous release (the highest stable version below this one on npm,
-and its tag), or when anything but the release files (the CHANGELOG, the README, the review records
+`Range:` does not run from the previous release (the highest stable version below this one on npm,
+and its tag) to the reviewed commit, or when anything but the release files (the CHANGELOG, the README, the review records
 and the `version` fields) changed after the commit it names. The record holds exactly one `Commit:`
 line with the full 40-character id, one `Verdict:` line and one `Range:` line. The workflow runs the
 check in a job of its own before anything of the release commit runs (no install, test or build),

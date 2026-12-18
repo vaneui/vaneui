@@ -10,27 +10,36 @@
 //   node .claude/hooks/role-guard.mjs review   reviewer: edits nothing
 //
 // The hook refuses the plain ways to write: the edit tools, redirects, cp, mv, rm, sed -i and the
-// like, git commands that change history, gh and curl calls that change GitHub (also through npx,
-// npm exec, pnpm dlx, bunx, find -exec and the other wrappers), package installs and --fix runs. A
-// script can still write anywhere, so the main session also checks what each role changed when it
-// hands the work on, with a copy of this file taken from HEAD before the role starts:
+// like (a folder as a whole only when every file in it is the role's), git commands that change
+// history, gh and curl calls that change GitHub (also through npx, npm exec, pnpm dlx, bunx, find
+// -exec and the other wrappers), a command or a path built when the command runs, package installs
+// and --fix runs. A script can still write anywhere, so the main session also checks what each role
+// changed, with a copy of this file taken from HEAD once, before the first role:
 //
+//   git fsck --no-dangling --no-progress          must report nothing
 //   guard="$(mktemp -d)/role-guard.mjs"
-//   git --no-replace-objects show HEAD:.claude/hooks/role-guard.mjs > "$guard" && sha256sum "$guard"
-//   node "$guard" snapshot                  before a role, with nothing uncommitted; prints a digest
-//   node "$guard" verify <role> <digest>    after it, once `sha256sum "$guard"` prints the same sum;
-//                                           exit 1 lists what the role may not change
+//   git --no-replace-objects show HEAD:.claude/hooks/role-guard.mjs > "$guard"
+//   [ "$(git hash-object "$guard")" = "$(git rev-parse HEAD:.claude/hooks/role-guard.mjs)" ] && sha256sum "$guard"
+//   node "$guard" snapshot                  before each role, with nothing uncommitted; prints a digest
+//   node "$guard" verify <role> <digest>    after it; exit 1 lists what the role may not change
+//
+// The copy sits in the temporary directory, where roles may write, so `sha256sum "$guard"` must print
+// the same sum before every snapshot and verify.
 //
 // verify walks the work tree itself and hashes every file, tracked, untracked and ignored alike, so
 // neither git's stat cache, an index flag nor a .gitignore hides a change from it. It leaves out
-// node_modules, .git and what the checks write (GENERATED below). It also compares the index, every
-// ref (replace refs included), .git/config, .git/hooks, .git/info, the object store's alternates and
-// the `scripts` of package.json, and it reports a new file git ignores. snapshot refuses a tree with
-// uncommitted changes, so a write that lands after a role's verify stops the next step.
+// node_modules at the root, .git, what the checks write (GENERATED below) and the caches the checks
+// read (CACHES), which every snapshot empties. It also compares the index, every ref (replace refs
+// included), everything under .git but objects, refs and logs (config, hooks, info, a merge or rebase
+// left in progress), the `scripts` of package.json, git fsck of the object store, and the files
+// outside the repository that git, npm, the shell and Claude Code read (OUTSIDE). It reports a new
+// file git ignores, lists apart the files that steer the checks (STEERING) and the git status of the
+// checkouts next to this one. snapshot refuses a tree with uncommitted changes, so a write that lands
+// after a role's verify stops the next step.
 //
-// It does not see node_modules, files outside the repository, the content of git's object store or
-// a push: the roles run with the session's credentials, so protect `main` and `prod` on GitHub too.
-// It is a guard against a role straying from its job, not a sandbox.
+// It does not see node_modules at the root, other files outside the repository, a process a role left
+// running or a push: the roles run with the session's credentials, so protect `main` and `prod` on
+// GitHub too. It is a guard against a role straying from its job, not a sandbox.
 //
 // No role edits the guard itself (GUARD: the agents, this hook, the checklist, the review records, the
 // Claude settings, the workflows, the release check and the npm and git settings), nor anything under
@@ -38,8 +47,8 @@
 // build into a sibling checkout (`npm install --no-save ../<this repo>`) for a browser check.
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -55,6 +64,8 @@ const TEST_PATHS = [
 /** Configuration of the checks, and the rules the tests are written from: the test writer may
  *  change them, the implementer may not. */
 const CHECK_CONFIG = [
+  // how strict the type check is
+  /^tsconfig(\.[\w-]+)?\.json$/,
   /^jest\.config\.[cm]?[jt]s$/,
   /^playwright(\.[\w-]+)?\.config\.[cm]?[jt]s$/,
   /^eslint\.config\.[cm]?[jt]s$/,
@@ -73,6 +84,8 @@ const GENERATED = [
 ];
 /** Tracked files a check rewrites: verify lists a change to them apart, to keep or restore. */
 const BUILD_OUTPUTS = [];
+/** Cache folders the checks read, emptied by every snapshot (with CACHES). */
+const CACHE_DIRS = [];
 
 // ---- the same in every repository ---------------------------------------------------------------
 
@@ -93,15 +106,29 @@ const GUARD = [
   /^bunfig\.toml$/,
   /^\.gitattributes$/,
 ];
-/** Left out of verify's walk everywhere: dependencies, git itself, worktrees, caches and reports. */
+/** Left out of verify's walk everywhere: the dependencies at the root, git itself, worktrees and
+ *  reports. A node_modules folder anywhere else is walked: Node resolves it before the root one. */
 const GENERATED_ALWAYS = [
-  /(^|\/)node_modules$/,
+  /^node_modules$/,
   /^\.git$/,
   /^\.claude\/worktrees$/,
-  /^(coverage|test-results|playwright-report|blob-report|\.cache|\.nyc_output)$/,
+  /^(coverage|test-results|playwright-report|blob-report|\.nyc_output)$/,
   /(^|\/)[^/]+\.log$/,
-  /(^|\/)\.eslintcache$/,
+];
+/** Caches the checks read (type-check, lint, the build): left out of the walk and emptied by every
+ *  snapshot, with Jest's cache in the temporary directory, so the next role and the reviewer run
+ *  the checks without anything a role left there. */
+const CACHES = [
   /(^|\/)[^/]+\.tsbuildinfo$/,
+  /(^|\/)\.eslintcache$/,
+  /^\.cache$/,
+];
+/** Files a role may change that steer the checks, the roles or the release: verify lists them apart,
+ *  for the main session to read. */
+const STEERING = [
+  /(^|\/)claude(\.local)?\.md$/,
+  /^package(-lock)?\.json$/,
+  /^\.claude\/rules\//,
 ];
 
 const ROLES = ['tests', 'code', 'review'];
@@ -133,12 +160,20 @@ function real(path) {
 const ROOT_REAL = real(ROOT);
 const inside = (path, dir) => path === dir || path.startsWith(dir.endsWith(sep) ? dir : dir + sep);
 
-/** The variables a path in a command most often starts with, expanded. */
-function expand(word) {
-  const vars = { TMPDIR: process.env.TMPDIR || tmpdir(), HOME: process.env.HOME ?? '~', RUNNER_TEMP: process.env.RUNNER_TEMP ?? tmpdir() };
+/** Stands for a value the hook cannot know before the command runs. */
+const UNKNOWN = '\u0000unknown';
+/** Stands for `$(mktemp)` (and a variable set from it): a new scratch directory. */
+const TEMP_MARK = '\u0000temp';
+/** The variables of a word, expanded: from assignments earlier in the same command (`vars`), else
+ *  from the environment. What stays unknown (`$(…)`, a variable set elsewhere) is marked UNKNOWN. */
+function expand(word, vars = {}) {
+  const env = { TMPDIR: process.env.TMPDIR || tmpdir(), RUNNER_TEMP: process.env.RUNNER_TEMP || tmpdir(), ...process.env, ...vars };
+  const value = name => (Object.prototype.hasOwnProperty.call(env, name) && typeof env[name] === 'string' ? env[name] : UNKNOWN);
   return word
-    .replace(/^~(?=\/|$)/, vars.HOME)
-    .replace(/\$\{?(TMPDIR|HOME|RUNNER_TEMP)\}?/g, (_, name) => vars[name]);
+    .replace(/\$\(mktemp\)/g, TEMP_MARK + UNKNOWN)
+    .replace(/^~(?=\/|$)/, process.env.HOME ?? homedir())
+    .replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g, (_, braced, bare) => value(braced ?? bare))
+    .replace(/\$\(…\)|`…`|\$[{(]|\$[0-9#?@*!$-]/g, UNKNOWN);
 }
 
 /**
@@ -146,8 +181,15 @@ function expand(word) {
  * both as written and where it really leads, so a symbolic link does not change its owner.
  * @param {string} role @param {string} file @param {string} [cwd]
  */
-function refusal(role, file, cwd = ROOT) {
-  const written = resolve(cwd, expand(file));
+function refusal(role, file, cwd = ROOT, vars = {}) {
+  const expanded = expand(file, vars);
+  if (expanded.includes(UNKNOWN)) {
+    // `$(mktemp -d)` and the like, assigned earlier in the command, are scratch directories
+    if (!expanded.startsWith(TEMP_MARK)) return `${file} is a path built when the command runs, which the guard cannot check; write the path out`;
+    if (/(^|\/)\.\.(\/|$)/.test(expanded)) return `${file} climbs out of its scratch directory; write the path out`;
+    return null;
+  }
+  const written = resolve(cwd, expanded);
   const abs = real(written);
   const paths = [];
   if (inside(abs, ROOT_REAL)) paths.push(relative(ROOT_REAL, abs));
@@ -184,6 +226,45 @@ function classify(role, path) {
   return null;
 }
 
+/** Left out of the walks: what GENERATED_ALWAYS, GENERATED and CACHES name. */
+const skipped = path => GENERATED_ALWAYS.some(re => re.test(path)) || GENERATED.some(re => re.test(path)) || CACHES.some(re => re.test(path));
+
+/**
+ * Why `role` may not remove, replace or fill the directory `dir` as a whole (`rm -rf src`, `cp -r x
+ * .claude/`, `tar -x`), or null: every file in it must be the role's. A path that is not an
+ * existing directory in the repository is judged by `refusal` alone.
+ * @param {string} role @param {string} dir @param {string} cwd @param {Record<string, string>} vars
+ */
+function dirRefusal(role, dir, cwd, vars) {
+  const why = refusal(role, dir, cwd, vars);
+  if (why) return why;
+  const expanded = expand(dir, vars);
+  if (expanded.includes(UNKNOWN)) return null;
+  const abs = real(resolve(cwd, expanded));
+  if (!inside(abs, ROOT_REAL)) return null;
+  let stat;
+  try {
+    stat = lstatSync(abs);
+  } catch {
+    return null;
+  }
+  if (!stat.isDirectory()) return null;
+  const start = relative(ROOT_REAL, abs).split(sep).join('/');
+  let seen = 0;
+  /** @returns {string | null} */
+  const visit = (full, rel) => {
+    for (const entry of readdirSync(full, { withFileTypes: true })) {
+      const path = rel ? `${rel}/${entry.name}` : entry.name;
+      if (skipped(path)) continue;
+      if (++seen > 50000) return `${dir} holds too many files to check; name the files`;
+      const inner = entry.isDirectory() ? visit(join(full, entry.name), path) : classify(role, path);
+      if (inner) return entry.isDirectory() ? inner : `${dir} holds ${path}: ${inner}`;
+    }
+    return null;
+  };
+  return visit(abs, start);
+}
+
 /** Whether a word names a package or a folder on disk rather than one on the registry. */
 const isLocalPath = word => /^(\.{1,2}([\\/]|$)|[\\/]|~[\\/]|file:|[A-Za-z]:[\\/])/.test(word);
 
@@ -194,8 +275,9 @@ const isLocalPath = word => /^(\.{1,2}([\\/]|$)|[\\/]|~[\\/]|file:|[A-Za-z]:[\\/
  * targets of its output redirects. Command substitutions and here-documents are returned too.
  */
 function parse(command) {
-  /** @type {{ words: string[], redirects: string[], heredoc: boolean }[]} */
+  /** @type {{ words?: string[], redirects?: string[], heredoc?: boolean, before?: string, after?: string, mark?: string }[]} */
   const list = [];
+  let lastOp = ';';
   const inner = [];
   let words = [];
   let redirects = [];
@@ -209,13 +291,18 @@ function parse(command) {
     word = null;
     redirectNext = false;
   };
-  const end = () => {
+  // `op` is the operator after the command (`;`, `&&`, `||`, `|`, `&`): a `cd` in a pipeline or in
+  // the background changes the directory of a subshell only
+  const end = (op = ';') => {
     flush();
-    if (words.length || redirects.length) list.push({ words, redirects, heredoc });
+    if (words.length || redirects.length) list.push({ words, redirects, heredoc, before: lastOp, after: op });
+    lastOp = op;
     words = [];
     redirects = [];
     heredoc = false;
   };
+  /** `$(mktemp)` when the substitution only makes a scratch directory, else `$(…)`. */
+  const placeholder = body => (SCRATCH_MKTEMP.test(body) ? '$(mktemp)' : '$(…)');
   /** The text of `$(...)` from index i (at the `(`), and the index after it. */
   const substitution = i => {
     let depth = 0;
@@ -242,7 +329,7 @@ function parse(command) {
         else if (command[j] === '$' && command[j + 1] === '(') {
           const [body, stop] = substitution(j + 1);
           inner.push(body);
-          text += '$(…)';
+          text += placeholder(body);
           j = stop;
         } else if (command[j] === '`') {
           const close = command.indexOf('`', j + 1);
@@ -257,7 +344,7 @@ function parse(command) {
     } else if (c === '$' && command[i + 1] === '(') {
       const [body, stop] = substitution(i + 1);
       inner.push(body);
-      word = (word ?? '') + '$(…)';
+      word = (word ?? '') + placeholder(body);
       i = stop;
     } else if (c === '`') {
       const close = command.indexOf('`', i + 1);
@@ -279,8 +366,14 @@ function parse(command) {
         i += command[i + 2] === '>' ? 2 : 1;
         continue;
       }
-      end();
-      if ((c === '|' || c === '&') && command[i + 1] === c) i++;
+      let op = c === '\n' ? ';' : c;
+      if ((c === '|' || c === '&') && command[i + 1] === c) {
+        op = c + c;
+        i++;
+      } else if (c === '|' && command[i + 1] === '&') i++;
+      end(op);
+      // a subshell: what `cd` and assignments change inside it is gone after it
+      if (c === '(' || c === ')') list.push({ mark: c });
     } else if (c === '>') {
       // `2>&1`, `>&2`: a descriptor, not a file
       const digits = word !== null && /^\d+$/.test(word) ? word : null;
@@ -333,6 +426,12 @@ function parse(command) {
   return { list, inner };
 }
 
+/** `mktemp` that makes a scratch file or directory in the temporary directory: no template, or a
+ *  template without a slash under -t or --tmpdir. */
+const SCRATCH_MKTEMP = /^\s*mktemp((\s+(-d|-q|-u|--directory|--quiet|--dry-run))*\s*|((\s+(-d|-q|-u|--directory|--quiet|--dry-run))*\s+(-t|--tmpdir)(\s+(-d|-q|-u|--directory|--quiet|--dry-run))*\s+['"]?[\w.-]*X{3,}[\w.-]*['"]?\s*))$/;
+/** Shell words that come before a command (`if`, `then`, `do`, `!`, `{`). */
+const KEYWORDS = new Set(['if', 'then', 'else', 'elif', 'fi', 'do', 'done', 'while', 'until', '!', '{', '}', 'esac']);
+
 /** Commands that run the rest of their words as a command. */
 const WRAPPERS = new Set([
   'sudo', 'doas', 'env', 'command', 'exec', 'time', 'nice', 'ionice', 'nohup', 'setsid', 'timeout', 'stdbuf',
@@ -352,6 +451,8 @@ const WRAPPER_VALUES = {
   nice: /^(-n|--adjustment)$/,
   ionice: /^(-c|-n|-p|-t)$/,
 };
+/** Programs that change the files named on their command line. */
+const FILE_WRITERS = /^(rm|rmdir|unlink|shred|truncate|touch|mv|cp|ln|install|rsync|sed|perl|ruby|chmod|chown|tee|dd|tar|unzip|patch)$/;
 /** Editors that write the files they open. */
 const EDITORS = /^(vi|vim|nvim|view|ex|ed|nano|pico|emacs|micro|kak|hx)$/;
 /** Programs that run code given on their command line or on stdin. */
@@ -387,34 +488,74 @@ function positional(args, valued) {
  * Why `role` may not run `command`, or null.
  * @param {string} role @param {string} command @param {string} cwd
  */
-function commandRefusal(role, command, cwd) {
+function commandRefusal(role, command, cwd, vars = {}) {
   const { list, inner } = parse(command);
   for (const body of inner) {
-    const why = commandRefusal(role, body, cwd);
+    const why = commandRefusal(role, body, cwd, vars);
     if (why) return why;
   }
-  const state = { here: cwd };
-  for (const { words, redirects } of list) {
-    const why = simpleRefusal(role, words, redirects, state);
+  const state = { here: cwd, prev: cwd, stack: /** @type {string[]} */ ([]), vars: { ...vars } };
+  /** @type {{ here: string, vars: Record<string, string> }[]} */
+  const subshells = [];
+  for (const entry of list) {
+    if (entry.mark === '(') {
+      subshells.push({ here: state.here, vars: { ...state.vars } });
+      continue;
+    }
+    if (entry.mark === ')') {
+      const outer = subshells.pop();
+      if (outer) Object.assign(state, outer);
+      continue;
+    }
+    const why = simpleRefusal(role, entry.words ?? [], entry.redirects ?? [], state, entry);
     if (why) return why;
   }
   return null;
 }
 
+/** Records `NAME=value` words (alone, or after export, local, declare, readonly) in `state.vars`. */
+function assign(words, state) {
+  for (const word of words) {
+    const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s.exec(word);
+    if (!m) continue;
+    state.vars[m[1]] = expand(m[2], state.vars);
+  }
+}
+
 /**
  * Why `role` may not run one simple command, or null. `state.here` is the directory it runs in,
  * which `cd` changes for the commands after it.
- * @param {string} role @param {string[]} all @param {string[]} redirects @param {{ here: string }} state
+ * @param {string} role @param {string[]} all @param {string[]} redirects
+ * @param {{ here: string, prev: string, stack: string[], vars: Record<string, string> }} state
+ * @param {{ before?: string, after?: string }} [place] the operators around the command
  */
-function simpleRefusal(role, all, redirects, state) {
+function simpleRefusal(role, all, redirects, state, place = {}) {
   for (const target of redirects) {
     if (target === '/dev/null' || target === '/dev/stdout' || target === '/dev/stderr') continue;
-    const why = refusal(role, target, state.here);
+    const why = refusal(role, target, state.here, state.vars);
     if (why) return `this command writes to ${target}: ${why}`;
   }
   let start = 0;
+  while (start < all.length && KEYWORDS.has(all[start])) start++;
+  // `for f in …`, `select f in …`: the loop variable is known only when it runs
+  if (/^(for|select)$/.test(all[start] ?? '')) {
+    if (all[start + 1]) state.vars[all[start + 1]] = UNKNOWN;
+    return null;
+  }
+  if (start) all = all.slice(start);
+  start = 0;
   while (start < all.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(all[start])) start++;
+  if (start === all.length) {
+    assign(all, state);
+    return null;
+  }
   let words = all.slice(start);
+  // xargs adds arguments read from its input: what they name is known only when it runs
+  let fromInput = false;
+  if (/^(export|local|declare|readonly|typeset)$/.test(words[0])) {
+    assign(words.slice(1), state);
+    return null;
+  }
   for (;;) {
     const first = words[0]?.split('/').pop();
     // `npm exec`, `npm x`, `pnpm dlx`, `yarn exec`, `bun x`: a package runner, like npx
@@ -426,6 +567,7 @@ function simpleRefusal(role, all, redirects, state) {
     if ((wrapper === 'xargs' || wrapper === 'parallel') && role === 'review') {
       return `the reviewer does not run commands through ${wrapper}; run each command itself`;
     }
+    if (wrapper === 'xargs' || wrapper === 'parallel') fromInput = true;
     // skip the wrapper's own options (`timeout 60`, `env -i`, `npx -y`); a command given as one
     // string (`env -S`, `npx -c`, `flock -c`, `script -c`) is checked like this one
     while (words.length && (/^-/.test(words[0]) || /^\d+[smh]?$/.test(words[0]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]))) {
@@ -435,7 +577,7 @@ function simpleRefusal(role, all, redirects, state) {
         : /^(--split-string|--call|--command)=/.test(option) ? option.slice(option.indexOf('=') + 1)
         : /^-S./.test(option) && wrapper === 'env' ? option.slice(2) : null;
       if (text !== null) {
-        const why = commandRefusal(role, text ?? '', state.here);
+        const why = commandRefusal(role, text ?? '', state.here, state.vars);
         if (why) return why;
         return null;
       }
@@ -443,7 +585,7 @@ function simpleRefusal(role, all, redirects, state) {
         const value = words.shift();
         // `strace -o file` writes the file
         if ((wrapper === 'strace' || wrapper === 'ltrace') && option === '-o' && value) {
-          const why = refusal(role, value, state.here);
+          const why = refusal(role, value, state.here, state.vars);
           if (why) return `${wrapper} -o writes ${value}: ${why}`;
         }
       }
@@ -455,17 +597,53 @@ function simpleRefusal(role, all, redirects, state) {
       return null;
     }
     // watch runs its words through `sh -c`, joined: check them as a command line
-    if (wrapper === 'watch') return commandRefusal(role, words.join(' '), state.here);
+    if (wrapper === 'watch') return commandRefusal(role, words.join(' '), state.here, state.vars);
   }
   if (!words.length) return null;
-  const [program, ...args] = words;
+  if (fromInput) {
+    const replace = words.findIndex(w => /^(-I|-i|--replace)$/.test(w));
+    words = replace >= 0 ? words.map(w => (w.includes('{}') ? '$(…)' : w)) : [...words, '$(…)'];
+  }
+  const [written, ...args] = words;
+  const program = expand(written, state.vars);
+  // `$(echo gh) pr merge`, `$tool push`: a command the guard cannot read before it runs
+  if (program.includes(UNKNOWN)) return `the command ${written} is named when it runs, which the guard cannot check; write the command out`;
   const name = program.split('/').pop();
 
-  if (name === 'cd' || name === 'pushd') {
-    state.here = resolve(state.here, expand(args[0] ?? process.env.HOME ?? ROOT));
+  if (name === 'cd' || name === 'pushd' || name === 'popd') {
+    // in a pipeline or in the background, cd changes the directory of a subshell only
+    if (place.before === '|' || place.after === '|' || place.after === '&') return null;
+    if (name === 'popd') {
+      state.here = state.stack.pop() ?? state.here;
+      return null;
+    }
+    const operand = args.find(a => a === '-' || !/^-/.test(a));
+    if (operand === '-') {
+      [state.here, state.prev] = [state.prev, state.here];
+      return null;
+    }
+    const to = expand(operand ?? process.env.HOME ?? homedir(), state.vars);
+    let next;
+    if (to.startsWith(TEMP_MARK)) {
+      if (/(^|\/)\.\.(\/|$)/.test(to)) return `cd ${operand} climbs out of its scratch directory; write the path out`;
+      next = join(TEMP[0], '.scratch');
+    } else if (to.includes(UNKNOWN)) {
+      return `cd ${operand}: a directory named when the command runs, which the guard cannot follow; write the path out`;
+    } else {
+      next = resolve(state.here, to);
+      // if cd fails, the commands after it run where the shell was
+      if (!existsSync(next) && place.after !== '&&') return `cd ${operand}: the directory does not exist yet; make it first, or join the commands after cd with &&`;
+    }
+    if (name === 'pushd') state.stack.push(state.here);
+    state.prev = state.here;
+    state.here = next;
     return null;
   }
-  if (name === 'eval') return commandRefusal(role, args.join(' '), state.here);
+  if (name === 'read' || name === 'mapfile' || name === 'readarray') {
+    for (const a of positional(args, /^-[pdntuNC]$/)) state.vars[a] = UNKNOWN;
+    return null;
+  }
+  if (name === 'eval') return commandRefusal(role, args.join(' '), state.here, state.vars);
   if (name === 'source' || name === '.') {
     if (role === 'review') return `the reviewer does not run ${name}: run the command itself`;
     return null;
@@ -516,12 +694,12 @@ function simpleRefusal(role, all, redirects, state) {
     if (sub === 'archive') {
       const output = rest.find(a => /^(-o|--output)(=|$)/.test(a));
       const file = output?.includes('=') ? output.split('=')[1] : output ? rest[rest.indexOf(output) + 1] : null;
-      const why = file ? refusal(role, file, state.here) : null;
+      const why = file ? refusal(role, file, state.here, state.vars) : null;
       return why ? `git archive writes ${file}: ${why}` : null;
     }
     if (sub === 'clone') {
       const dest = names[1];
-      const why = dest ? refusal(role, dest, state.here) : 'git clone without a directory writes into the current one';
+      const why = dest ? refusal(role, dest, state.here, state.vars) : 'git clone without a directory writes into the current one';
       return why ? `git clone: ${why}` : null;
     }
     return `git ${sub} changes the repository or its history; the main session commits and merges. Read with git status, diff, log and show`;
@@ -582,11 +760,11 @@ function simpleRefusal(role, all, redirects, state) {
     const shell = /^(bash|sh|zsh|dash|fish)$/.test(name);
     // a shell's -c text is a command line: check it like this one
     const c = shell ? args.findIndex(a => /^-[a-z]*c[a-z]*$/.test(a)) : -1;
-    if (c >= 0 && args[c + 1] !== undefined) return commandRefusal(role, args[c + 1], state.here);
+    if (c >= 0 && args[c + 1] !== undefined) return commandRefusal(role, args[c + 1], state.here, state.vars);
     // inline code and scripts can write anything; verify, not this hook, checks what they did
     if (/^(perl|ruby)$/.test(name) && args.some(a => /^-[a-zA-Z]*i/.test(a))) {
       for (const target of positional(args, /^(-e|-E|-I|-M)$/)) {
-        const why = refusal(role, target, state.here);
+        const why = refusal(role, target, state.here, state.vars);
         if (why) return `${name} -i writes ${target}: ${why}`;
       }
     }
@@ -605,16 +783,24 @@ function simpleRefusal(role, all, redirects, state) {
         if (role === 'review') return `find ${action} writes; the reviewer lists and reads only`;
         const targets = action === '-delete' ? (roots.length ? roots : ['.']) : [args[k + 1]];
         for (const target of targets) {
-          const why = refusal(role, target ?? '.', state.here);
+          const why = action === '-delete' ? dirRefusal(role, target ?? '.', state.here, state.vars) : refusal(role, target ?? '.', state.here, state.vars);
           if (why) return `find ${action} under ${target}: ${why}`;
         }
       }
       // -exec and its kin run the words up to `;` or `+` as a command, once per file found
       if (/^-(exec|execdir|ok|okdir)$/.test(action)) {
         const end = args.findIndex((a, n) => n > k && (a === ';' || a === '+'));
-        const exec = args.slice(k + 1, end < 0 ? args.length : end).map(a => a.replace('{}', roots[0] ?? '.'));
-        const why = simpleRefusal(role, exec, [], { here: state.here });
+        const raw = args.slice(k + 1, end < 0 ? args.length : end);
+        const exec = raw.map(a => a.replace('{}', roots[0] ?? '.'));
+        const why = simpleRefusal(role, exec, [], { ...state, stack: [...state.stack], vars: { ...state.vars } });
         if (why) return `find ${action}: ${why}`;
+        // a command that writes the files it is given writes every file found
+        if (raw.some(a => a.includes('{}')) && FILE_WRITERS.test(expand(raw[0] ?? '', state.vars).split('/').pop() ?? '')) {
+          for (const root of roots.length ? roots : ['.']) {
+            const whole = dirRefusal(role, root, state.here, state.vars);
+            if (whole) return `find ${action} ${raw[0]} under ${root}: ${whole}`;
+          }
+        }
         if (end > k) k = end;
       }
     }
@@ -622,54 +808,104 @@ function simpleRefusal(role, all, redirects, state) {
   }
 
   /** @type {string[]} */
-  let targets = [];
+  const targets = [];
+  /** Directories the command removes, replaces or fills as a whole: every file in them counts. */
+  const wholes = [];
   const operands = args.filter(a => !/^-/.test(a));
+  const flag = re => args.some(a => re.test(a));
+  /**
+   * `cp`, `mv`, `rsync` and the like: what lands where. A source copied into an existing directory
+   * lands under its own name there (`rsync src/ dest` copies the contents), and a directory copied
+   * or moved brings every file in it.
+   */
+  const copies = (sources, dest, recursive, contentsOnSlash) => {
+    const into = sources.length > 1 || /\/$/.test(dest) || isDir(dest, state);
+    for (const source of sources) {
+      const bare = source.replace(/\/+$/, '');
+      const landing = !into ? dest : contentsOnSlash && /\/$/.test(source) ? dest : join(dest, bare.split('/').pop() ?? bare);
+      targets.push(landing);
+      if (!recursive) continue;
+      wholes.push(landing);
+      const from = expand(source, state.vars);
+      if (from.includes(UNKNOWN) || !isDir(source, state)) continue;
+      for (const file of filesUnder(resolve(state.here, from))) targets.push(join(landing, file));
+    }
+  };
   switch (name) {
-    case 'rm': case 'rmdir': case 'touch': case 'mkdir': case 'truncate': case 'chmod': case 'chown': case 'shred': case 'unlink':
-      targets = name === 'chmod' || name === 'chown' ? operands.slice(1) : operands;
+    case 'rm':
+      (flag(/^(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)$/) ? wholes : targets).push(...operands);
+      break;
+    case 'rmdir': case 'touch': case 'mkdir': case 'truncate': case 'shred': case 'unlink':
+      targets.push(...operands);
+      break;
+    case 'chmod': case 'chown':
+      (flag(/^(-[a-zA-Z]*R[a-zA-Z]*|--recursive)$/) ? wholes : targets).push(...operands.slice(1));
       break;
     case 'cp': case 'ln': case 'install': case 'rsync': case 'scp': {
       const t = args.findIndex(a => a === '-t' || a === '--target-directory');
       const tEq = args.find(a => a.startsWith('--target-directory='));
-      targets = t >= 0 ? [args[t + 1]] : tEq ? [tEq.split('=')[1]] : operands.slice(-1);
+      const dest = t >= 0 ? args[t + 1] : tEq ? tEq.split('=')[1] : operands[operands.length - 1];
+      const sources = operands.filter(a => a !== dest);
+      const recursive = name === 'rsync' || flag(/^(-[a-zA-Z]*[rRa][a-zA-Z]*|--recursive|--archive)$/);
+      if (dest) copies(t >= 0 || tEq ? sources : operands.slice(0, -1), t >= 0 || tEq ? `${dest}/` : dest, recursive, name === 'rsync');
       break;
     }
-    case 'mv':
-      targets = operands;
+    case 'mv': {
+      const t = args.findIndex(a => a === '-t' || a === '--target-directory');
+      const dest = t >= 0 ? args[t + 1] : operands[operands.length - 1];
+      const sources = t >= 0 ? operands.filter(a => a !== dest) : operands.slice(0, -1);
+      // a file moved away is removed where it was
+      wholes.push(...sources);
+      if (dest) copies(sources, t >= 0 ? `${dest}/` : dest, true, false);
       break;
+    }
     case 'tee':
-      targets = operands;
+      targets.push(...operands);
       break;
     case 'sed':
       if (args.some(a => /^(-[a-zA-Z]*i|--in-place)/.test(a))) {
         const scripted = args.some(a => /^(-e|-f|--expression|--file)(=|$)/.test(a));
         const files = positional(args, /^(-e|-f|--expression|--file|-l|--line-length)$/).slice(scripted ? 0 : 1);
-        targets = files.length ? files : ['.'];
+        targets.push(...(files.length ? files : ['.']));
       }
       break;
     case 'dd':
-      targets = args.filter(a => a.startsWith('of=')).map(a => a.slice(3));
+      targets.push(...args.filter(a => a.startsWith('of=')).map(a => a.slice(3)));
       break;
     case 'curl': {
       const o = args.findIndex(a => /^(-o|--output)$/.test(a));
-      if (o >= 0) targets = [args[o + 1]];
+      if (o >= 0) targets.push(args[o + 1]);
       if (args.some(a => /^(-O|--remote-name|-J)$/.test(a))) targets.push('./download');
       break;
     }
     case 'wget': {
       const o = args.findIndex(a => /^(-O|--output-document)$/.test(a));
-      targets = o >= 0 ? [args[o + 1]] : ['./download'];
+      targets.push(o >= 0 ? args[o + 1] : './download');
       break;
     }
-    case 'tar':
-      if (args.some(a => /^-?[a-zA-Z]*x/.test(a) || a === '--extract')) {
-        const c = args.findIndex(a => a === '-C' || a === '--directory');
-        targets = [c >= 0 ? args[c + 1] : '.'];
-      }
+    case 'tar': {
+      const c = args.findIndex(a => a === '-C' || a === '--directory');
+      const cEq = args.find(a => a.startsWith('--directory='));
+      const where = c >= 0 ? args[c + 1] : cEq ? cEq.slice(12) : '.';
+      // an archive can hold any path: extracting it fills its directory as a whole
+      if (args.some(a => /^-?[a-zA-Z]*x/.test(a) || a === '--extract' || a === '--get')) wholes.push(where);
+      const f = args.findIndex(a => /^-[a-zA-Z]*f$/.test(a) || a === '--file');
+      if (args.some(a => /^-?[a-zA-Z]*[cr]/.test(a) || a === '--create' || a === '--append') && f >= 0 && args[f + 1] !== '-') targets.push(args[f + 1]);
       break;
+    }
     case 'unzip': {
       const d = args.indexOf('-d');
-      targets = [d >= 0 ? args[d + 1] : '.'];
+      wholes.push(d >= 0 ? args[d + 1] : '.');
+      break;
+    }
+    case 'mktemp': {
+      // a template without -t, --tmpdir or -p makes the file where the template says
+      const p = args.findIndex(a => a === '-p');
+      const inTemp = args.some(a => a === '-t' || a === '--tmpdir');
+      for (const template of positional(args, /^-p$/)) {
+        if (p >= 0) targets.push(join(args[p + 1] ?? '.', template));
+        else if (!inTemp) targets.push(template);
+      }
       break;
     }
     case 'patch':
@@ -682,10 +918,49 @@ function simpleRefusal(role, all, redirects, state) {
   }
   for (const target of targets) {
     if (!target || target === '/dev/null') continue;
-    const why = refusal(role, target, state.here);
+    const why = refusal(role, target, state.here, state.vars);
     if (why) return `${name} writes ${target}: ${why}`;
   }
+  for (const dir of wholes) {
+    if (!dir) continue;
+    const why = dirRefusal(role, dir, state.here, state.vars);
+    if (why) return `${name} changes ${dir} as a whole: ${why}`;
+  }
   return null;
+}
+
+/** Whether a word of a command names an existing directory (following links). */
+function isDir(word, state) {
+  const path = expand(word, state.vars);
+  if (path.includes(UNKNOWN)) return false;
+  try {
+    return statSync(resolve(state.here, path)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** The files under a directory, relative to it: at most `cap`, without node_modules and .git. */
+function filesUnder(dir, cap = 5000) {
+  /** @type {string[]} */
+  const out = [];
+  const visit = (full, rel) => {
+    let entries;
+    try {
+      entries = readdirSync(full, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (out.length >= cap) return;
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      const path = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) visit(join(full, entry.name), path);
+      else out.push(path);
+    }
+  };
+  visit(dir, '');
+  return out;
 }
 
 // ---- the main session's check -------------------------------------------------------------------
@@ -711,16 +986,15 @@ function hash(file) {
 /**
  * Every file of the work tree, tracked, untracked and ignored alike, by its own content: read from
  * the disk, so neither git's stat cache, an index flag nor a .gitignore hides a change. Left out:
- * node_modules, .git and what the checks write (GENERATED).
+ * node_modules at the root, .git, what the checks write (GENERATED) and the caches (CACHES).
  */
 function walk() {
   /** @type {Record<string, string>} */
   const files = {};
-  const skip = path => GENERATED_ALWAYS.some(re => re.test(path)) || GENERATED.some(re => re.test(path));
   const visit = (dir, rel) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = rel ? `${rel}/${entry.name}` : entry.name;
-      if (skip(path)) continue;
+      if (skipped(path)) continue;
       const full = join(dir, entry.name);
       // a link to a directory is a link, not a directory to walk
       if (entry.isDirectory()) visit(full, path);
@@ -731,20 +1005,48 @@ function walk() {
   return files;
 }
 
+/** Under .git, what the checks leave alone: objects and refs (fsck and for-each-ref read them), logs,
+ *  the index (compared entry by entry) and what git rewrites on its own. Everything else counts:
+ *  config, hooks, info, and an operation left in progress (MERGE_HEAD makes the next commit a merge). */
+const GIT_SKIP = /^(objects|refs|logs|lfs)(\/|$)|^(index|FETCH_HEAD|COMMIT_EDITMSG|packed-refs|role-guard-snapshot\.json|gc\.log|gc\.pid)$|\.lock$/;
+
+/** A directory's files and links, by content, as one hash (at most `cap` entries). */
+function hashTree(dir, cap = 2000) {
+  const lines = [];
+  const visit = (full, rel) => {
+    let entries;
+    try {
+      entries = readdirSync(full, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      if (lines.length >= cap) return;
+      const path = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) visit(join(full, entry.name), path);
+      else lines.push(`${path} ${hash(join(full, entry.name))}`);
+    }
+  };
+  if (!existsSync(dir)) return 'none';
+  visit(dir, '');
+  return digestOf(lines.join('\n'));
+}
+
 /** What else a role could change to hide a change or run something: git's own state. */
 function hidden() {
   /** @type {Record<string, string>} */
   const state = {};
   const gitDir = GIT_DIR();
-  state['.git/config'] = hash(join(gitDir, 'config'));
-  for (const dir of ['hooks', 'info']) {
-    const full = join(gitDir, dir);
-    if (!existsSync(full)) continue;
-    for (const name of readdirSync(full)) {
-      if (!name.endsWith('.sample')) state[`.git/${dir}/${name}`] = hash(join(full, name));
+  const visit = (dir, rel) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = rel ? `${rel}/${entry.name}` : entry.name;
+      if (GIT_SKIP.test(path)) continue;
+      if (entry.isDirectory()) visit(join(dir, entry.name), path);
+      else state[`.git/${path}`] = hash(join(dir, entry.name));
     }
-  }
-  for (const file of ['objects/info/alternates', 'shallow', 'commondir']) {
+  };
+  visit(gitDir, '');
+  for (const file of ['objects/info/alternates', 'objects/info/http-alternates']) {
     if (existsSync(join(gitDir, file))) state[`.git/${file}`] = hash(join(gitDir, file));
   }
   // the index, what the main session commits from: each entry, with the flags (skip-worktree,
@@ -775,6 +1077,112 @@ function hidden() {
   return state;
 }
 
+/**
+ * Files outside the repository that decide what the main session's next command runs: git's, npm's
+ * and the shell's settings, Claude Code's settings and the CLAUDE.md files above the repository,
+ * and the programs on PATH. No role changes them.
+ */
+function outside() {
+  /** @type {Record<string, string>} */
+  const state = {};
+  const home = process.env.HOME || homedir();
+  const xdg = process.env.XDG_CONFIG_HOME || join(home, '.config');
+  const prefix = process.env.NPM_CONFIG_PREFIX || process.env.npm_config_prefix || dirname(dirname(process.execPath));
+  const files = [
+    join(home, '.gitconfig'), join(xdg, 'git/config'), join(xdg, 'git/attributes'), join(xdg, 'git/ignore'), '/etc/gitconfig',
+    process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM,
+    process.env.NPM_CONFIG_USERCONFIG || process.env.npm_config_userconfig || join(home, '.npmrc'),
+    process.env.NPM_CONFIG_GLOBALCONFIG || process.env.npm_config_globalconfig || join(prefix, 'etc/npmrc'),
+    join(prefix, 'lib/node_modules/npm/npmrc'), '/etc/npmrc',
+    join(home, '.yarnrc'), join(home, '.yarnrc.yml'), join(xdg, 'pnpm/rc'), join(home, '.bunfig.toml'),
+    join(home, '.bashrc'), join(home, '.bash_profile'), join(home, '.bash_login'), join(home, '.profile'),
+    join(home, '.zshrc'), join(home, '.zshenv'), join(home, '.zprofile'),
+    '/etc/profile', '/etc/bash.bashrc', '/etc/environment', process.env.BASH_ENV, process.env.ENV,
+    join(home, '.claude/settings.json'), join(home, '.claude/settings.local.json'), join(home, '.claude/CLAUDE.md'),
+    '/etc/claude-code/managed-settings.json',
+  ];
+  const dirs = [join(home, '.claude/agents'), join(home, '.claude/commands'), '/etc/profile.d'];
+  // files that git's global and system settings include
+  const listed = spawnSync('git', ['config', '--list', '--show-origin', '--show-scope'], { cwd: ROOT, encoding: 'utf8' });
+  for (const line of (listed.stdout ?? '').split('\n')) {
+    const m = /^(global|system)\tfile:(.+?)\t/.exec(line);
+    if (m) files.push(m[2]);
+  }
+  // CLAUDE.md files and Claude settings in every folder above the repository, and a node_modules
+  // there, which Node searches for a package the repository does not have
+  for (let dir = dirname(ROOT); ; dir = dirname(dir)) {
+    files.push(join(dir, 'CLAUDE.md'), join(dir, 'CLAUDE.local.md'), join(dir, '.claude/CLAUDE.md'),
+      join(dir, '.claude/settings.json'), join(dir, '.claude/settings.local.json'));
+    dirs.push(join(dir, '.claude/agents'));
+    const modules = join(dir, 'node_modules');
+    if (existsSync(modules)) state[`outside: ${modules}`] = digestOf(readdirSync(modules).sort().join('\n'));
+    if (dirname(dir) === dir) break;
+  }
+  for (const file of new Set(files.filter(Boolean).map(f => resolve(f)))) state[`outside: ${file}`] = hash(file);
+  for (const dir of new Set(dirs)) state[`outside: ${dir}/`] = hashTree(dir);
+  // a program put on PATH ahead of git, node or npm runs in their place. Claude Code's own folders
+  // under ~/.claude are rewritten on every command it runs, so they are left out
+  for (const dir of new Set((process.env.PATH ?? '').split(':').filter(Boolean).map(d => resolve(d)))) {
+    if (inside(dir, ROOT) || inside(dir, join(home, '.claude'))) continue;
+    let names;
+    try {
+      names = readdirSync(dir).sort();
+    } catch {
+      continue;
+    }
+    const lines = names.map(name => {
+      try {
+        const st = lstatSync(join(dir, name));
+        return `${name} ${st.size} ${st.mtimeMs} ${st.mode}`;
+      } catch {
+        return name;
+      }
+    });
+    state[`outside: ${dir}/ (PATH)`] = digestOf(lines.join('\n'));
+  }
+  return state;
+}
+
+/** The git status of each checkout next to this one (`../web`): a role may install a local build
+ *  there for a browser check, which changes only its ignored node_modules. */
+function siblings() {
+  /** @type {Record<string, string>} */
+  const state = {};
+  const parent = dirname(ROOT);
+  for (const name of readdirSync(parent).sort()) {
+    const dir = join(parent, name);
+    if (dir === ROOT || !existsSync(join(dir, '.git'))) continue;
+    const status = spawnSync('git', ['status', '--porcelain=v1', '--untracked-files=all'], { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const at = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' });
+    state[`../${name}`] = `${(at.stdout ?? '').trim()}\n${status.stdout ?? ''}`;
+  }
+  return state;
+}
+
+/** What git fsck finds wrong in the object store, or ''. A role can rewrite an object file (a loose
+ *  object or a pack) so that `git show` returns other content for the same id. */
+function fsck() {
+  const run = spawnSync('git', ['fsck', '--no-progress', '--no-dangling'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (run.status === 0) return '';
+  return `${run.stderr ?? ''}${run.stdout ?? ''}`.trim().split('\n').slice(0, 3).join('; ') || `git fsck exited ${run.status}`;
+}
+
+/** Empties the caches the checks read (CACHES, CACHE_DIRS and Jest's), so what a role left there
+ *  does not reach the next role or the reviewer. */
+function clearCaches() {
+  const remove = path => rmSync(path, { recursive: true, force: true });
+  const visit = (dir, rel) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = rel ? `${rel}/${entry.name}` : entry.name;
+      if (CACHES.some(re => re.test(path))) remove(join(dir, entry.name));
+      else if (entry.isDirectory() && !skipped(path)) visit(join(dir, entry.name), path);
+    }
+  };
+  visit(ROOT, '');
+  for (const dir of CACHE_DIRS) remove(join(ROOT, dir));
+  remove(join(tmpdir(), `jest_${typeof process.getuid === 'function' ? process.getuid().toString(36) : 'rs'}`));
+}
+
 const head = () => git('rev-parse', 'HEAD').trim();
 
 /** Of `paths`, the ones git ignores: a change there is never committed, though a check may read it. */
@@ -791,7 +1199,15 @@ function snapshot() {
     console.error(`role-guard: ${uncommitted.length} uncommitted change${uncommitted.length === 1 ? '' : 's'} (${uncommitted.slice(0, 5).map(e => e.slice(3)).join(', ')}${uncommitted.length > 5 ? ', …' : ''}): commit the last role's work, or set it aside, before the next role starts`);
     process.exit(1);
   }
-  const text = JSON.stringify({ nonce: randomBytes(16).toString('hex'), root: ROOT, head: head(), files: walk(), hidden: hidden() });
+  const broken = fsck();
+  if (broken) {
+    console.error(`role-guard: git fsck finds the object store changed (${broken}); do not start a role here`);
+    process.exit(1);
+  }
+  clearCaches();
+  const text = JSON.stringify({
+    nonce: randomBytes(16).toString('hex'), root: ROOT, head: head(), files: walk(), hidden: hidden(), outside: outside(), siblings: siblings(),
+  });
   writeFileSync(SNAPSHOT(), text);
   console.log(`role-guard: snapshot ${digestOf(text)} of ${ROOT} at ${head().slice(0, 9)}; pass the digest to verify`);
 }
@@ -826,16 +1242,30 @@ function verify(role, digest) {
     if (why) problems.push(`${path}: ${why}`);
     else if (hiddenFromGit.has(path)) problems.push(`${path} is ignored by git: it would not be committed, but a check here reads it`);
   }
-  const was = before.hidden ?? {};
-  const is = hidden();
+  const broken = fsck();
+  if (broken) problems.push(`git fsck finds an object whose content does not match its id (${broken}): a role does not touch the object store`);
+  const was = { ...before.hidden, ...before.outside };
+  const is = { ...hidden(), ...outside() };
   for (const key of [...new Set([...Object.keys(was), ...Object.keys(is)])].sort()) {
     if (was[key] === is[key]) continue;
-    if (key.startsWith('.git/')) problems.push(`${key} changed: a role does not touch git's hooks, config, excludes or object store`);
+    if (key.startsWith('.git/')) problems.push(`${key} changed: a role does not touch git's hooks, config or excludes, or leave a merge, rebase or cherry-pick in progress`);
     else if (key.startsWith('index: ')) problems.push(`the index entry of ${key.slice(7)} changed: a role does not stage, and an index flag hides a change from git status`);
     else if (key.startsWith('ref: ')) problems.push(`${key.slice(5)} changed (${was[key] ?? 'none'} → ${is[key] ?? 'none'}): a role does not move branches, tags or replace refs`);
     else if (key === 'the scripts of package.json') problems.push('the scripts of package.json changed: they decide which checks run, and only the main session changes them');
+    else if (key.startsWith('outside: ')) problems.push(`${key.slice(9)} changed: git, npm, the shell or Claude Code read it, and no role changes it`);
   }
-  const note = rebuilt.length ? `\nrewritten by a build, keep only if the change is meant to: ${rebuilt.join(', ')}` : '';
+  const notes = [];
+  if (rebuilt.length) {
+    notes.push(role === 'code'
+      ? `rewritten by a build, keep only if the change is meant to: ${rebuilt.join(', ')}`
+      : `rewritten by a build, restore from HEAD before committing (this role does not change them): ${rebuilt.join(', ')}`);
+  }
+  const steering = own.filter(path => STEERING.some(re => re.test(path.toLowerCase())));
+  if (steering.length) notes.push(`read these by hand, they steer the checks, the roles or the release: ${steering.join(', ')}`);
+  const siblingsNow = siblings();
+  const movedSiblings = Object.keys({ ...before.siblings, ...siblingsNow }).filter(name => (before.siblings ?? {})[name] !== siblingsNow[name]);
+  if (movedSiblings.length) notes.push(`the git status of ${movedSiblings.join(', ')} changed: restore what this role should not have changed there`);
+  const note = notes.map(line => `\n${line}`).join('');
   if (problems.length) fail(`the ${role} role changed what it may not:\n- ${problems.join('\n- ')}${note}`);
   console.log(`role-guard: the ${role} role changed ${own.length} file${own.length === 1 ? '' : 's'}, all its own${own.length ? `: ${own.join(', ')}` : ''}${note}`);
 }
