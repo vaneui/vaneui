@@ -160,7 +160,9 @@ describe('text field focus', () => {
   it('draws the border in the focus color with a halo instead of an outline outside the border', () => {
     const body = ruleBody(rulesCss.slice(componentsEnd), [`${field}:focus-visible`])!;
     expect(body).toContain('outline: none;');
-    expect(body).toContain('box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);');
+    // the field's own focus color (--app-focus): the line sits on the field's own background, so
+    // it does not take the text color a fill gives the rings drawn on it (--focus-color there)
+    expect(body).toContain('box-shadow: inset 0 0 0 1px var(--app-focus, var(--focus-color)), 0 0 0 3px color-mix(in oklab, var(--app-focus, var(--focus-color)) 50%, transparent);');
   });
 
   it('keeps the danger color on an invalid field, through the prop or :user-invalid', () => {
