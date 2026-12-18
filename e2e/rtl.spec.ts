@@ -420,4 +420,31 @@ test.describe('RTL sweep', () => {
       });
     }
   });
+
+  test.describe('a submenu opens toward the inline end', () => {
+    for (const variant of ['portal', 'inplace'] as const) {
+      test(`${variant}: ArrowLeft opens it on the left of its item, ArrowRight closes it`, async ({ page }) => {
+        const id = (name: string) => page.locator(`[data-testid="rtl-sm-${variant}-${name}"]`);
+        await id('root').focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(id('first')).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(id('trigger')).toBeFocused();
+
+        // the arrow that points back to the start side opens nothing
+        await page.keyboard.press('ArrowRight');
+        await expect(id('doc')).toBeHidden();
+
+        await page.keyboard.press('ArrowLeft');
+        await expect(id('doc')).toBeFocused();
+        const item = await id('trigger').boundingBox();
+        const sub = await id('doc').boundingBox();
+        expect(sub!.x + sub!.width, 'the submenu opens over the start side').toBeLessThanOrEqual(item!.x + 4);
+
+        await page.keyboard.press('ArrowRight');
+        await expect(id('doc')).toBeHidden();
+        await expect(id('trigger')).toBeFocused();
+      });
+    }
+  });
 });
