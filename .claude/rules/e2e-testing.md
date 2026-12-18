@@ -140,6 +140,9 @@ Notes that cost a day to learn:
 - A floating element is checked at each edge in every engine (`CROSS_ENGINE_SPECS`): on screen,
   trigger uncovered, no word broken, scrolls when capped. When a test passes in Chromium before and
   after a fix, prove it in the engine that has the bug.
+- WebKit runs a popup's position options again from the first one on any style change inside it
+  (a hover color, a scroll-driven fade), so a capped popup is checked after it scrolls and after the
+  pointer crosses its items, not only when it opens.
 - The fixture page sets a serif body font and emulates the system scheme opposite to the page's
   `data-theme`: a component that should use the UI font, or follow `data-theme`, fails there.
 - A state never moves the layout: turning on `invalid`, `disabled` or `skeleton` keeps the

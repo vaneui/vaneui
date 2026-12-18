@@ -222,6 +222,40 @@ function getTryFallbacks(placement: PopupPlacement): string {
 
 // align-self / justify-self are applied as VaneUI props (see anchorSelfProps),
 // not inline styles, so only the position-area + offset + width stay here.
+type PinnedBox = { top: number; left: number; width: number; height: number };
+
+/** The box of a popup a capped @position-try option placed (its scroll box overflows while the
+ *  popup has no max-height of its own, such as `clampHeight`), or null. Not while it animates: the
+ *  open animation scales the box, and its end measures it again. */
+function cappedBox(popup: HTMLElement, scrollBox: HTMLElement | null, rect: DOMRect): PinnedBox | null {
+  if (!scrollBox || scrollBox.scrollHeight <= scrollBox.clientHeight + 1) return null;
+  const maxHeight = getComputedStyle(popup).maxHeight;
+  if (maxHeight && maxHeight !== 'none') return null;
+  if (popup.getAnimations?.().some((animation) => animation.playState === 'running')) return null;
+  return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+}
+
+/** The box a pinned popup keeps: fixed to the screen where the browser put it, with no position
+ *  options left to run. */
+function pinnedStyle(box: PinnedBox): React.CSSProperties {
+  return {
+    position: 'fixed',
+    positionArea: 'none',
+    positionTryFallbacks: 'none',
+    top: box.top,
+    left: box.left,
+    right: 'auto',
+    bottom: 'auto',
+    width: box.width,
+    height: box.height,
+    boxSizing: 'border-box',
+    marginTop: 0,
+    marginRight: 0,
+    marginBottom: 0,
+    marginLeft: 0,
+  } as React.CSSProperties;
+}
+
 function buildCssAnchorStyles(
   anchorName: string,
   placement: PopupPlacement,
@@ -328,6 +362,16 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const [positionStyles, setPositionStyles] = useState<React.CSSProperties>({});
     // set when the browser misplaces this popup on the CSS anchor path (shiftedByPageScroll)
     const [scriptPlacement, setScriptPlacement] = useState(false);
+    // The box a popup taller than the room beside its anchor was given by a capped @position-try
+    // option, held in place (PINNED BOX below). The ref mirrors it for the event handlers.
+    const [pinned, setPinned] = useState<PinnedBox | null>(null);
+    const pinnedRef = useRef<PinnedBox | null>(null);
+    const pin = useCallback((box: PinnedBox | null) => {
+      pinnedRef.current = box;
+      setPinned(box);
+    }, []);
+    // the inner scroll box (rendered below)
+    const scrollRef = useRef<HTMLDivElement>(null);
 
     const [open, setOpen] = useControllableState({
       value: openProp,
@@ -483,11 +527,16 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         return;
       }
       setResolvedPlacement(measurePlacement(anchorRect, popupRect, placement));
-    }, [anchorRef, placement, offset, arrow]);
+      if (!pinnedRef.current) {
+        const box = cappedBox(popup, scrollRef.current, popupRect);
+        if (box) pin(box);
+      }
+    }, [anchorRef, placement, offset, arrow, pin]);
 
     const cssAnchoring = supportsAnchorPositioning() && !scriptPlacement;
 
     useIsomorphicLayoutEffect(() => {
+      if (pinnedRef.current) pin(null);
       if (!effectiveOpen || !anchorRef.current) return;
 
       if (cssAnchoring) {
@@ -496,7 +545,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       } else {
         placeFallback();
       }
-    }, [effectiveOpen, anchorRef, anchorName, placementKey, offset, matchWidth, arrow, placeFallback, cssAnchoring]);
+    }, [effectiveOpen, anchorRef, anchorName, placementKey, offset, matchWidth, arrow, placeFallback, cssAnchoring, pin]);
 
     // Follow the anchor after layout and on every scroll and resize. On the CSS path the browser moves
     // the popup and this reads the side it took (B1/B4), which drives the arrow and data-placement;
@@ -505,9 +554,21 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       if (!effectiveOpen) return;
 
       const css = cssAnchoring;
-      const update = css ? measureCssPlacement : placeFallback;
-      const raf = requestAnimationFrame(update);
-      window.addEventListener('scroll', update, true);
+      const place = css ? measureCssPlacement : placeFallback;
+      // A pinned popup does not follow its anchor: it goes back to the browser's placement, and is
+      // measured (and pinned again) once that has rendered (the effect after this one).
+      const update = () => {
+        if (pinnedRef.current) pin(null);
+        else place();
+      };
+      // the popup's own content scrolling moves neither it nor its anchor
+      const onScroll = (event: Event) => {
+        const popup = popupRef.current;
+        if (popup && event.target instanceof Node && popup.contains(event.target)) return;
+        update();
+      };
+      const raf = requestAnimationFrame(place);
+      window.addEventListener('scroll', onScroll, true);
       window.addEventListener('resize', update);
       const resizeObserver = !css && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => update()) : null;
       const popup = popupRef.current;
@@ -520,10 +581,34 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         cancelAnimationFrame(raf);
         resizeObserver?.disconnect();
         popup?.removeEventListener('animationend', onAnimationEnd);
-        window.removeEventListener('scroll', update, true);
+        window.removeEventListener('scroll', onScroll, true);
         window.removeEventListener('resize', update);
       };
-    }, [effectiveOpen, measureCssPlacement, placeFallback, cssAnchoring]);
+    }, [effectiveOpen, measureCssPlacement, placeFallback, cssAnchoring, pin]);
+
+    // PINNED BOX: a popup taller than the room on both sides of its anchor takes a capped
+    // @position-try option (rules.css) and scrolls inside. WebKit runs the options again from the
+    // first one on every style change inside the popup (an item's hover or focus, the scroll fade),
+    // and the first option is uncapped, so the scroll box stopped overflowing and lost its scroll
+    // position: a long menu jumped back to its top, and End focused an item out of view. Once the
+    // browser has placed it, a capped popup keeps that box with no options to run again, until the
+    // page scrolls, the window resizes or its content changes size.
+    useEffect(() => {
+      if (!effectiveOpen || !cssAnchoring || pinned) return;
+      const raf = requestAnimationFrame(measureCssPlacement);
+      return () => cancelAnimationFrame(raf);
+    }, [effectiveOpen, cssAnchoring, pinned, measureCssPlacement]);
+
+    useEffect(() => {
+      const box = scrollRef.current;
+      if (!pinned || !box || typeof ResizeObserver === 'undefined') return;
+      const contentHeight = box.scrollHeight;
+      const resizeObserver = new ResizeObserver(() => {
+        if (box.scrollHeight !== contentHeight) pin(null);
+      });
+      for (const child of Array.from(box.children)) resizeObserver.observe(child);
+      return () => resizeObserver.disconnect();
+    }, [pinned, pin]);
 
     // only the topmost floating element closes on Escape. A modal popup that does not close on
     // Escape still takes its turn, doing nothing, so Escape cannot close a dialog beneath it.
@@ -584,7 +669,6 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // its content overflows and holds no control of its own to scroll it into view (the rule
     // browsers apply to scroll boxes). Always one, it was an empty stop between the anchor and the
     // popup's first control.
-    const scrollRef = useRef<HTMLDivElement>(null);
     const scrollMayTakeFocus = !(role && (COMPOSITE_ROLES.includes(role) || role === 'tooltip'));
     useEffect(() => {
       const box = scrollRef.current;
@@ -649,6 +733,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       ...(portal ? portalContext?.style : undefined),
       ...props.style,
       ...positionStyles,
+      ...(pinned && cssAnchoring ? pinnedStyle(pinned) : undefined),
     } as React.CSSProperties;
     // `skeleton` makes the content a placeholder, not the popup: an inert popup could not take
     // focus, and the placeholder pulse replaced its open animation

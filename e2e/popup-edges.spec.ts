@@ -136,6 +136,37 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
         return r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5;
       })).toBe(true);
     });
+
+    // WebKit runs a popup's position-try options again from the first one on any style change
+    // inside it (an item's hover color), and under that option the scroll box did not overflow, so
+    // a scrolled menu jumped back to its top as the pointer crossed its items.
+    for (const [id, testId] of [['mid', 'edge-mid-menu'], ['side-down', 'edge-side-down-popup']] as const) {
+      test(`${id}: a scrolled menu keeps its scroll position while the pointer moves over its items`, async ({ page }) => {
+        await page.getByTestId(`edge-${id}-trigger`).click();
+        const menu = page.getByTestId(testId);
+        await expect(menu).toBeVisible();
+        const scroll = menu.locator('.vane-popup-scroll');
+        await scroll.evaluate((el) => { el.scrollTop = 60; });
+        const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        await frames();
+        const start = await scroll.evaluate((el) => el.scrollTop);
+        expect(start).toBeGreaterThan(0);
+
+        const items = menu.getByRole('menuitem');
+        // items well inside the scroll box, so focusing one on hover has nothing to scroll into view
+        const inView: number[] = await items.evaluateAll((els) => els.flatMap((el, i) => {
+          const box = el.closest('.vane-popup-scroll')!.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          return r.top >= box.top + 8 && r.bottom <= box.bottom - 8 ? [i] : [];
+        }));
+        expect(inView.length).toBeGreaterThan(2);
+        for (const i of inView.slice(0, 3)) {
+          await items.nth(i).hover();
+          await frames();
+          expect(await scroll.evaluate((el) => el.scrollTop), `after hovering item ${i + 1}`).toBe(start);
+        }
+      });
+    }
   });
 }
 

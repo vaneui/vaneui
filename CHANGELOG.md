@@ -209,7 +209,12 @@ rather than on a fixed calendar.
   ran off the bottom of the screen. The capped position options used `anchor()` in their insets and
   relied on the box stretching between them, which WebKit does not do. They now size the box from
   the room in their own position area, so the menu takes the roomier side, keeps its trigger in view
-  and scrolls, in WebKit as in Chrome.
+  and scrolls, in WebKit as in Chrome. WebKit also runs a popup's position options again from the
+  first one whenever a style inside it changes (an item's hover color, a fade at the scroll edge),
+  and under the first option the menu was not capped, so a scrolled menu jumped back to its top as
+  the pointer crossed it, and End focused an item below the visible part. Once the browser has
+  placed a popup that scrolls, the Popup now keeps that box until the page scrolls, the window
+  resizes or the content changes size, and then lets the browser place it again.
 - Toggles and Progress on fills and in the dark scheme: `Checkbox`, `Radio`, `Switch` and
   `Progress`. On a filled `Card`, `Alert` or `Section`, a checked toggle of the fill's own color
   melted into it (an accent Checkbox on an accent Card was 1.0:1, and an on Switch showed only its
