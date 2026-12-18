@@ -62,11 +62,18 @@ function collectFocusable(elements: Element[], out: HTMLElement[]): void {
   }
 }
 
+// Whether an element is rendered: it has an offset parent, or it is fixed to the screen (a fixed
+// element never has one) and has a box.
+function isRendered(el: HTMLElement): boolean {
+  if (el.offsetParent !== null) return true;
+  return getComputedStyle(el).position === 'fixed' && el.getClientRects().length > 0;
+}
+
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const elements: HTMLElement[] = [];
   collectFocusable(Array.from((container.shadowRoot ?? container).children), elements);
   return elements.filter(
-    (el) => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && !isBlocked(el)
+    (el) => isRendered(el) && getComputedStyle(el).visibility !== 'hidden' && !isBlocked(el)
   );
 }
 

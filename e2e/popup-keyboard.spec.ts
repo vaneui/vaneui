@@ -235,6 +235,18 @@ for (const mode of ['browser', 'script'] as const) {
   });
 }
 
+// A control fixed to the screen has no offset parent, which hid it from the focus order the library
+// keeps: a dialog's trap wrapped past it.
+test('a fixed-position control in a dialog stays in its Tab order', async ({ page, testPage }) => {
+  await page.goto(testPage);
+  await page.waitForSelector(T('pk-fixed-open'));
+  await page.locator(T('pk-fixed-open')).click();
+  await expect(page.locator(T('pk-fixed-modal'))).toBeVisible();
+  await page.locator(T('pk-f-second')).focus();
+  expect(await walk(page, tab(2))).toEqual(['pk-f-fixed', 'pk-f-first']);
+  expect(await walk(page, shiftTab(1))).toEqual(['pk-f-fixed']);
+});
+
 // The pointer and the keyboard on the same trigger: what one does must not undo or fake the other.
 test.describe('pointer and keyboard on hover popups', () => {
   test.beforeEach(async ({ page, testPage }) => {

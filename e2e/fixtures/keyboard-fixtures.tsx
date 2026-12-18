@@ -29,6 +29,7 @@ const longText = 'Archived conversations keep their replies, files and labels. '
  */
 export function PopupKeyboardFixtures() {
   const [modalOpen, setModalOpen] = useState(false);
+  const [fixedOpen, setFixedOpen] = useState(false);
   return (
     <section data-testid="popup-keyboard-section">
       <Col>
@@ -177,6 +178,7 @@ export function PopupKeyboardFixtures() {
 
         <Row flexWrap>
           <Button data-testid="pk-modal-open" onClick={() => setModalOpen(true)}>Report</Button>
+          <Button data-testid="pk-fixed-open" onClick={() => setFixedOpen(true)}>Article</Button>
         </Row>
       </Col>
 
@@ -208,6 +210,15 @@ export function PopupKeyboardFixtures() {
               <Button data-testid="pk-m-last-trigger">Export</Button>
             </PopupTrigger>
           </Row>
+        </ModalBody>
+      </Modal>
+
+      {/* a dialog whose last control is fixed to the corner of the screen */}
+      <Modal open={fixedOpen} onClose={() => setFixedOpen(false)} noAnimation aria-label="Article" data-testid="pk-fixed-modal">
+        <ModalBody>
+          <Button data-testid="pk-f-first">Share</Button>
+          <Button data-testid="pk-f-second">Save</Button>
+          <Button data-testid="pk-f-fixed" style={{ position: 'fixed', insetBlockEnd: '1rem', insetInlineEnd: '1rem' }}>Back to top</Button>
         </ModalBody>
       </Modal>
     </section>
