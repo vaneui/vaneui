@@ -15,8 +15,8 @@ export const defaultProgressTheme = new ComponentTheme<ProgressProps, ProgressTh
       margin: new MarginClassMapper(),
     },
     appearance: {
-      // a neutral track whatever the appearance; the fill carries the color
-      background: new SimpleConsumerClassMapper({ base: 'bg-(--color-border-primary)', alwaysOutput: true }, 'bg'),
+      // a neutral track whatever the appearance (a tint of the fill's text on a fill, rules.css); the fill carries the color
+      background: new SimpleConsumerClassMapper({ base: 'bg-(--vane-progress-track)', alwaysOutput: true }, 'bg'),
     },
     layout: {
       ...defaultLayoutClassMappers,

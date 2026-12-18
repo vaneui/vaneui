@@ -44,7 +44,7 @@ describe('Progress Component Tests', () => {
       const bar = getBar(container);
       expect(bar).toHaveAttribute('data-size', 'md');
       expect(bar).toHaveAttribute('data-appearance', 'primary');
-      expect(bar).toHaveClass('h-(--size)', 'bg-(--color-border-primary)', 'overflow-hidden', 'rounded-full', 'w-full', 'm-0');
+      expect(bar).toHaveClass('h-(--size)', 'bg-(--vane-progress-track)', 'overflow-hidden', 'rounded-full', 'w-full', 'm-0');
     });
 
     it('should style the fill with its default props: filled, full size, transition', () => {
