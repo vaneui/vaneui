@@ -153,23 +153,33 @@ spots with all three:
 `.claude/hooks/role-guard.mjs` holds each role to its files. As a `PreToolUse` hook in each agent's
 frontmatter it refuses the plain ways to write outside the role's files (the edit tools, redirects,
 `cp`, `mv`, `rm`, `sed -i`, editors), git commands that change history, `gh` and `curl` calls that
-change GitHub, package installs and `--fix` runs. The test configuration belongs to the test writer,
-and no role edits the gate itself (`.claude/agents`, `.claude/hooks`, the checklist, the review
-records, `.claude/settings*`, `.github/`, the release check). A script can still write anywhere, so
-the main session checks each role's files with the copy of the guard in `HEAD`, which no role can
-change, and then commits that role's work on its own:
+change GitHub (also through `npx`, `npm exec`, `find -exec` and the other wrappers), package installs
+and `--fix` runs. The test configuration belongs to the test writer, and no role edits the gate itself
+(`.claude/agents`, `.claude/hooks`, the checklist, the review records, `.claude/settings*`,
+`.github/`, the release check, `.npmrc`, `.gitattributes`). Start a role at the repository root: its
+hook runs `node .claude/hooks/role-guard.mjs` from there and refuses every call when it cannot run.
+
+A script can still write anywhere, so the main session checks each role's work with a copy of the
+guard taken from `HEAD`, which no role can change, and commits that role's work on its own right after:
 
 ```bash
-git show HEAD:.claude/hooks/role-guard.mjs | node --input-type=module - snapshot              # before; prints a digest
-git show HEAD:.claude/hooks/role-guard.mjs | node --input-type=module - verify code <digest>  # after: tests, code or review
+guard="$(mktemp -d)/role-guard.mjs"
+git --no-replace-objects show HEAD:.claude/hooks/role-guard.mjs > "$guard" && sha256sum "$guard"
+node "$guard" snapshot                # before a role, with nothing uncommitted; prints a digest
+node "$guard" verify code <digest>    # after it (tests, code or review), once sha256sum "$guard" prints the same sum
 ```
 
-`verify` sees the work tree and the index (renames, deletions and links included), the index flags
-that hide a change from `git status`, `.git/config`, `.git/hooks`, `.git/info`, the ignored files
-under `.claude/` and the `scripts` of `package.json`. It does not see `node_modules`, files outside
-the repository or a push. The roles run with the session's credentials, so this is a guard against a
-role straying from its job, not a sandbox. The main session hands the work from one role to the next
-and does not write the code or the tests itself. `node --test .claude/hooks/role-guard.test.mjs`
+`verify` walks the work tree itself and hashes every file, tracked, untracked and ignored alike, so
+neither git's stat cache, an index flag nor a `.gitignore` hides a change from it, and it lists a new
+file that git ignores. It also compares the index, every ref (replace refs too), `.git/config`,
+`.git/hooks`, `.git/info` and the `scripts` of `package.json`. It leaves out `node_modules`, `.git`
+and what the checks write (`GENERATED` in the guard); a file the build rewrites (`BUILD_OUTPUTS`) is
+listed, to keep only when the change is meant. `snapshot` refuses a tree with uncommitted changes, so
+a write that lands after a role's `verify` stops the next step. It does not see `node_modules`, files
+outside the repository, git's object store, a process a role left running or a push. The roles run
+with the session's credentials, so this is a guard against a role straying from its job, not a
+sandbox. The main session hands the work from one role to the next and does not write the code or the
+tests itself. `node --test .claude/hooks/role-guard.test.mjs`
 tests the guard. Changes to tests, docs or tooling alone skip the implementer.
 
 **Before prod**, the reviewer reads everything the version ships (`<previous tag>..HEAD`) and its
@@ -177,10 +187,14 @@ verdict is saved word for word as `.claude/reviews/<version>.md`. `npm run check
 `npm-publish-stable.yml`) refuses to publish without that record, without `Verdict: pass`, when its
 `Range:` does not start at the previous release (the highest stable version below this one on npm,
 and its tag), or when anything but the release files (the CHANGELOG, the README, the review records
-and the `version` fields) changed after the commit it names. The workflow runs the check as it was in
-the reviewed commit. A release commit that rewrites the workflow itself still runs its own workflow:
-a branch ruleset on `prod` on GitHub is what stops that. Merges to `main` are made locally, so their gate is the main session's rule: no merge before
-the reviewer's `pass` on the branch, with the verdict in the pull request. An alpha published from
+and the `version` fields) changed after the commit it names. The record holds exactly one `Commit:`
+line with the full 40-character id, one `Verdict:` line and one `Range:` line. The workflow runs the
+check in a job of its own before anything of the release commit runs (no install, test or build),
+with Node and git alone, and only when the check is the same file in the reviewed commit; publishing
+waits for that job. A release commit that rewrites the workflow itself still runs its own workflow:
+a branch ruleset on `prod` on GitHub is what stops that. Merges to `main` are made locally, so their
+gate is the main session's rule: no merge before the reviewer's `pass` on the branch, with the
+verdict in the pull request. An alpha published from
 `main` is not gated.
 
 ## Repository Hygiene

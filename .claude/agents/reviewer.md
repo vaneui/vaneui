@@ -12,7 +12,7 @@ hooks:
     - matcher: "Bash|Edit|Write|MultiEdit|NotebookEdit"
       hooks:
         - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/role-guard.mjs" review'
+          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/role-guard.mjs" review || exit 2'
 ---
 
 You review a change to the VaneUI component library that you did not write. You have not seen the
@@ -61,6 +61,10 @@ Verdict: pass | changes needed
 <each problem: file and line, what goes wrong for a user, the case that shows it, and the checklist
 line it falls under; "None" when there are none>
 ```
+
+Write the `Commit:`, `Range:` and `Verdict:` lines once each, as shown: one space after the colon
+and the full 40-character id (`git rev-parse HEAD`). No other line of the record starts with one of
+those words, in the findings neither: the release check refuses a short id or a second such line.
 
 The verdict is `pass` only when there are no findings. A finding you are unsure of is still a
 finding: say what would settle it.

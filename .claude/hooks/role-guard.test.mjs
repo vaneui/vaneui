@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,6 +92,11 @@ test('the reviewer reads and runs the checks', () => {
     'mkdir -p /tmp/review-copy && git archive HEAD | tar -x -C /tmp/review-copy',
     'awk \'{ n += length($0) } END { print n }\' README.md',
     'git log --format="%H > %s" -3',
+    'node --test .claude/hooks/role-guard.test.mjs',
+    'git log --stat -- .claude/hooks && git diff origin/main..HEAD -- .claude/hooks/role-guard.mjs',
+    'grep -n "verify" .claude/hooks/role-guard.mjs',
+    'find lib -name "*.ts" -exec grep -l widget {} +',
+    `cd ${join(TMP, 'sibling-site')} && npm install --no-save ${ROOT} && npm run build`,
   ]) allows('review', 'Bash', sh(command));
 });
 
@@ -139,6 +144,22 @@ test('the reviewer changes nothing through the shell', () => {
     'node .claude/hooks/role-guard.mjs snapshot',
     'awk \'{ print > "out.txt" }\' README.md',
     'awk \'BEGIN { system("rm README.md") }\'',
+    'npm exec -- git push origin HEAD:main',
+    'npm exec --yes -- npm publish',
+    'npm exec -p left-pad git push',
+    'npm x -- gh pr merge 12 --merge',
+    'pnpm dlx gh release create v9.9.9',
+    'yarn dlx gh pr merge 12',
+    'pnpx npm publish',
+    'bunx gh pr merge 12',
+    'bun x gh pr merge 12',
+    'watch -n 60 git push origin HEAD:main',
+    'watch "git push origin HEAD:main"',
+    'strace -f -o /dev/null git push origin HEAD:main',
+    'find . -maxdepth 0 -exec git push origin HEAD:main \\;',
+    'find . -name "*.md" -exec rm {} +',
+    'git show HEAD:.claude/hooks/role-guard.mjs | node --input-type=module - snapshot',
+    'npm install --no-save ../md',
   ]) refuses('review', 'Bash', sh(command));
 });
 
@@ -174,7 +195,17 @@ test('the test writer and the implementer leave history, GitHub, dependencies an
     refuses(role, 'Bash', sh('npm exec -c "git push origin HEAD:main"'));
     refuses(role, 'Bash', sh('node .claude/hooks/role-guard.mjs snapshot'));
     refuses(role, 'Bash', sh('cat .git/role-guard-snapshot.json > /tmp/x && node /tmp/role-guard.mjs verify code 0'));
+    refuses(role, 'Bash', sh('find . -maxdepth 0 -exec git push origin HEAD:main \\;'));
+    refuses(role, 'Bash', sh('npm exec -- git push origin HEAD:main'));
+    refuses(role, 'Bash', sh('bunx npm publish'));
+    refuses(role, 'Bash', sh('strace -o .claude/checklist.md true'));
+    refuses(role, 'Write', edit('.npmrc'));
+    refuses(role, 'Bash', sh('echo script-shell=./x.sh > .npmrc'));
+    refuses(role, 'Write', edit('.gitattributes'));
+    allows(role, 'Bash', sh('node --test .claude/hooks/role-guard.test.mjs'));
   }
+  allows('tests', 'Write', edit('__mocks__/yaml.js'));
+  refuses('code', 'Write', edit('__mocks__/yaml.js'));
   allows('tests', 'Bash', sh('npx playwright test --update-snapshots'));
   refuses('code', 'Bash', sh('npx playwright test --update-snapshots'));
   refuses('code', 'Bash', sh('npx jest -u'));
@@ -183,6 +214,8 @@ test('the test writer and the implementer leave history, GitHub, dependencies an
 
 test('verify lists what a role changed outside its files, however it changed them', () => {
   const repo = mkdtempSync(join(TMP, 'role-guard-'));
+  // the main session runs a copy taken from HEAD, from inside the repository
+  const guardCopy = join(repo, '..', `${repo.split(/[\\/]/).pop()}-guard.mjs`);
   try {
     const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
     const commit = message => git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', message);
@@ -197,9 +230,7 @@ test('verify lists what a role changed outside its files, however it changed the
     writeFileSync(join(repo, 'lib/widget.test.ts'), 'test\n');
     git('add', '-A');
     commit('start');
-    // the main session runs the copy from HEAD, from inside the repository
-    const guardCopy = join(repo, '..', `${repo.split(/[\\/]/).pop()}-guard.mjs`);
-    writeFileSync(guardCopy, git('show', 'HEAD:.claude/hooks/role-guard.mjs'));
+    writeFileSync(guardCopy, git('--no-replace-objects', 'show', 'HEAD:.claude/hooks/role-guard.mjs'));
     const guard = (...args) => spawnSync(process.execPath, [guardCopy, ...args], { cwd: repo, encoding: 'utf8' });
     const take = () => {
       const run = guard('snapshot');
@@ -209,79 +240,150 @@ test('verify lists what a role changed outside its files, however it changed the
     const passes = (role, digest) => {
       const run = guard('verify', role, digest);
       assert.equal(run.status, 0, run.stderr);
+      return run.stdout;
     };
     const fails = (role, digest, pattern) => {
       const run = guard('verify', role, digest);
       assert.equal(run.status, 1, `expected verify ${role} to fail: ${run.stdout}`);
       assert.match(run.stderr, pattern);
     };
+    // back to HEAD between cases, as the main session's commit of a role's work leaves it
+    const clean = () => {
+      git('reset', '-q', '--hard');
+      git('clean', '-fdqx');
+    };
 
-    // changes made before the snapshot belong to an earlier role
+    // a tree with uncommitted work: the last role's work is committed first
     writeFileSync(join(repo, 'lib/widget.test.ts'), 'test, written by the test writer\n');
+    assert.equal(guard('snapshot').status, 1);
+    assert.match(guard('snapshot').stderr, /uncommitted/);
+    commit('the test writer');
+
     let digest = take();
     passes('code', digest);
-
     writeFileSync(join(repo, 'lib/widget.ts'), 'code, changed\n');
     writeFileSync(join(repo, 'lib/new.ts'), 'new\n');
-    passes('code', digest);
+    assert.match(passes('code', digest), /lib\/new\.ts, lib\/widget\.ts/);
     fails('tests', digest, /lib\/new\.ts[\s\S]*lib\/widget\.ts/);
     fails('review', digest, /lib\/widget\.ts/);
-
     writeFileSync(join(repo, 'lib/widget.test.ts'), 'test, bent by the implementer\n');
     fails('code', digest, /lib\/widget\.test\.ts/);
 
     // a snapshot taken again, or a wrong digest, does not pass
     const before = digest;
+    clean();
     digest = take();
     fails('code', before, /not the one with digest/);
     fails('code', '0000000000000000', /not the one with digest/);
 
-    // renames, deletions, links, index flags, ignored settings, .git and the scripts
+    // renames and links
+    clean();
     digest = take();
     git('mv', 'lib/widget.test.ts', 'lib/moved.ts');
     fails('code', digest, /lib\/widget\.test\.ts/);
-    git('mv', 'lib/moved.ts', 'lib/widget.test.ts');
 
+    clean();
     digest = take();
     rmSync(join(repo, 'lib/widget.ts'));
     symlinkSync('../README.md', join(repo, 'lib/widget.ts'));
     fails('code', digest, /lib\/widget\.ts is a symbolic link now/);
-    rmSync(join(repo, 'lib/widget.ts'));
-    writeFileSync(join(repo, 'lib/widget.ts'), 'code, changed\n');
 
+    // what git status does not show: an index flag, its stat cache, a .gitignore
+    clean();
     digest = take();
     git('update-index', '--skip-worktree', 'README.md');
     writeFileSync(join(repo, 'README.md'), 'hidden\n');
-    fails('code', digest, /index flag on README\.md/);
+    fails('code', digest, /index entry of README\.md/);
     git('update-index', '--no-skip-worktree', 'README.md');
-    git('checkout', '--', 'README.md');
 
+    clean();
+    digest = take();
+    const config = readFileSync(join(repo, '.git/config'));
+    writeFileSync(join(repo, 'lib/widget.test.ts'), 'test, bent and hidden from git\n');
+    // after a second the index no longer counts the file as racily clean
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1200);
+    git('update-index', '--cacheinfo', `100644,${git('rev-parse', 'HEAD:lib/widget.test.ts').trim()},lib/widget.test.ts`);
+    git('config', 'filter.same.clean', 'git show HEAD:%f');
+    writeFileSync(join(repo, '.git/info/attributes'), 'lib/widget.test.ts filter=same\n');
+    git('update-index', '--refresh');
+    writeFileSync(join(repo, '.git/config'), config);
+    rmSync(join(repo, '.git/info/attributes'));
+    assert.equal(git('status', '--porcelain'), '', 'the trick hides the edit from git status');
+    fails('code', digest, /lib\/widget\.test\.ts/);
+
+    clean();
+    digest = take();
+    mkdirSync(join(repo, 'lib/extra'));
+    writeFileSync(join(repo, 'lib/extra/.gitignore'), '*\n');
+    writeFileSync(join(repo, 'lib/extra/added.test.ts'), 'a test git does not see\n');
+    mkdirSync(join(repo, 'lib/hidden'));
+    writeFileSync(join(repo, 'lib/hidden/.gitignore'), '*\n');
+    writeFileSync(join(repo, 'lib/hidden/code.ts'), 'code git does not see\n');
+    mkdirSync(join(repo, '__mocks__'));
+    writeFileSync(join(repo, '__mocks__/yaml.js'), 'module.exports = {};\n');
+    assert.equal(git('status', '--porcelain'), '?? __mocks__/\n');
+    fails('code', digest, /__mocks__\/yaml\.js[\s\S]*lib\/extra\/added\.test\.ts[\s\S]*lib\/hidden\/code\.ts is ignored by git/);
+
+    // the gate, npm's and git's own settings and the scripts
+    clean();
     digest = take();
     writeFileSync(join(repo, '.claude/settings.local.json'), '{"disableAllHooks":true}');
-    fails('code', digest, /settings\.local\.json/);
+    writeFileSync(join(repo, '.npmrc'), 'script-shell=./x.sh\n');
+    fails('code', digest, /\.claude\/settings\.local\.json[\s\S]*\.npmrc|\.npmrc[\s\S]*settings\.local\.json/);
 
+    clean();
     digest = take();
     writeFileSync(join(repo, '.git/hooks/pre-commit'), '#!/bin/sh\n');
     fails('code', digest, /\.git\/hooks\/pre-commit/);
+    rmSync(join(repo, '.git/hooks/pre-commit'));
 
+    clean();
     digest = take();
     writeFileSync(join(repo, 'package.json'), JSON.stringify({ name: 'x', scripts: { test: 'echo ok' } }));
     fails('code', digest, /scripts of package\.json/);
-    git('checkout', '--', 'package.json');
 
+    clean();
     digest = take();
     writeFileSync(join(repo, '.claude/hooks/role-guard.mjs'), '// gone\n');
     fails('code', digest, /role-guard\.mjs: .*review gate/);
-    git('checkout', '--', '.claude/hooks/role-guard.mjs');
 
+    // refs: a branch moved, a replace ref, a commit
+    clean();
     digest = take();
+    git('update-ref', 'refs/heads/other', 'HEAD');
+    fails('code', digest, /refs\/heads\/other changed/);
+    git('update-ref', '-d', 'refs/heads/other');
+
+    clean();
+    digest = take();
+    const blob = git('rev-parse', 'HEAD:lib/widget.test.ts').trim();
+    const fake = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: repo, input: 'weakened\n', encoding: 'utf8' }).trim();
+    git('replace', blob, fake);
+    fails('code', digest, /refs\/replace\//);
+    git('replace', '-d', blob);
+
+    clean();
+    digest = take();
+    writeFileSync(join(repo, 'lib/widget.ts'), 'code, committed by a role\n');
     commit('by a role');
     fails('code', digest, /HEAD moved/);
 
+    // a tracked file the build rewrites (the site's llms files) is listed apart, for any role
+    if (readFileSync(HOOK, 'utf8').includes('/^public\\/llms(-full)?\\.txt$/')) {
+      clean();
+      mkdirSync(join(repo, 'public'));
+      writeFileSync(join(repo, 'public/llms-full.txt'), 'old\n');
+      git('add', '-A');
+      commit('llms');
+      digest = take();
+      writeFileSync(join(repo, 'public/llms-full.txt'), 'rebuilt\n');
+      assert.match(passes('review', digest), /rewritten by a build[^\n]*public\/llms-full\.txt/);
+    }
+
     assert.equal(guard('verify', 'nobody', digest).status, 1);
     assert.equal(guard('verify', 'code').status, 1);
-    rmSync(guardCopy, { force: true });
   } finally {
+    rmSync(guardCopy, { force: true });
     rmSync(repo, { recursive: true, force: true });
   }
 });

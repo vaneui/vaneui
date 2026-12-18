@@ -17,7 +17,9 @@
  * The roles' hook (.claude/hooks/role-guard.mjs) keeps the test writer and the implementer out of
  * `.claude/reviews/`; the main session saves the reviewer's verdict there word for word.
  *
- * npm-publish-stable.yml runs this file as it was in the reviewed commit, so a release commit cannot
+ * npm-publish-stable.yml runs this file in a job of its own, before anything of the release commit
+ * runs (no install, test or build), with Node alone. That job first checks that the record names one
+ * commit of this branch and that this file is the same there and here, so a release commit cannot
  * weaken the check it is checked by. A release commit that rewrites the workflow itself still runs
  * its own workflow: only a branch ruleset on `prod` on GitHub stops that.
  */
@@ -43,6 +45,15 @@ const parse = (v: string): Semver | null => {
 };
 const compare = (a: Semver, b: Semver) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 
+/** The commit a ref names, or null when it names none. */
+const commitOf = (ref: string) => {
+  try {
+    return git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`);
+  } catch {
+    return null;
+  }
+};
+
 /** package.json or package-lock.json without the fields a release bumps. */
 function withoutVersion(text: string): string {
   const json = JSON.parse(text);
@@ -57,19 +68,29 @@ if (!current) fail(`"${version}" is not a release version (x.y.z).`);
 const file = `.claude/reviews/${version}.md`;
 if (!existsSync(file)) fail(`No review of ${version}: run the reviewer agent over the release and save its record as ${file}.`);
 
-const record = readFileSync(file, 'utf8');
-const verdict = record.match(/^Verdict:\s*(.+)$/m)?.[1].trim();
-const commit = record.match(/^Commit:\s*([0-9a-f]{7,40})\s*$/m)?.[1];
-const range = record.match(/^Range:\s*(\S+?)\.\.\.?(\S+)/m);
+const lines = readFileSync(file, 'utf8').split(/\r?\n/);
+/**
+ * The value of the one line that starts with `key:`, in the exact form `key: value`. The workflow
+ * reads `Commit:` the same way, so the two never pick different lines.
+ */
+function field(key: string, form: RegExp): string | null {
+  const found = lines.filter(line => line.startsWith(`${key}:`));
+  if (found.length > 1) fail(`${file} has ${found.length} "${key}:" lines; it needs exactly one.`);
+  return found.length ? (form.exec(found[0])?.[1] ?? null) : null;
+}
+const verdict = field('Verdict', /^Verdict: (\S.*)$/)?.trim();
+const commit = field('Commit', /^Commit: ([0-9a-f]{40})$/);
+const range = /^(\S+?)\.\.\.?(\S+)$/.exec(field('Range', /^Range: (\S+)/) ?? '');
 if (verdict !== 'pass') fail(`${file} says "Verdict: ${verdict ?? '(none)'}". A release needs "Verdict: pass".`);
-if (!commit) fail(`${file} names no reviewed commit ("Commit: <sha>").`);
+if (!commit) fail(`${file} names no reviewed commit ("Commit: <the full 40-character id>").`);
 if (!range) fail(`${file} names no reviewed range ("Range: v<previous version>..HEAD").`);
+if (commitOf(commit) !== commit) fail(`${file} names ${commit}, which is not a commit.`);
 
 // the review starts where the last release ended: the highest stable version below this one on npm
 const name: string = JSON.parse(git('show', 'HEAD:package.json')).name;
 let published: string[];
 try {
-  published = JSON.parse(execFileSync('npm', ['view', name, 'versions', '--json'], { encoding: 'utf8' }));
+  published = JSON.parse(execFileSync('npm', ['view', '--registry=https://registry.npmjs.org/', name, 'versions', '--json'], { encoding: 'utf8' }));
 } catch (error) {
   fail(`Could not read the published versions of ${name} from npm: ${(error as Error).message.split('\n')[0]}`);
 }
@@ -79,13 +100,6 @@ const below = (Array.isArray(published) ? published : [published])
   .sort((a, b) => compare(b.semver, a.semver))[0];
 if (!below) fail(`No stable release of ${name} below ${version} on npm: the first release is published by hand.`);
 const previous = { tag: `v${below.v}` };
-const commitOf = (ref: string) => {
-  try {
-    return git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`);
-  } catch {
-    return null;
-  }
-};
 if (!commitOf(previous.tag)) fail(`The tag ${previous.tag} of the previous release is missing: fetch the tags (fetch-depth: 0) before the check.`);
 try {
   git('merge-base', '--is-ancestor', previous.tag, 'HEAD');

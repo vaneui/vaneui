@@ -9,7 +9,7 @@ hooks:
     - matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash"
       hooks:
         - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/role-guard.mjs" code'
+          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/role-guard.mjs" code || exit 2'
 ---
 
 You write the code for a change to the VaneUI component library. The tests already exist: the
@@ -29,6 +29,8 @@ to make them pass with code that follows `CLAUDE.md` and `.claude/rules/`.
 
 ## Limits
 
+- Start nothing that runs on after you return (`&`, `nohup`, a watch loop): the main session
+  checks the tree once you are done, and a later write counts against the next role.
 - You never edit a test, a fixture or a snapshot (`src/**/tests`, `*.test.*`, `e2e/`); the hook
   refuses it in the edit tools and in the shell, and the main session checks every file you changed
   when you return. The same holds for the test configuration (the Jest, Playwright and ESLint

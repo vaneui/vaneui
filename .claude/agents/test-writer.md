@@ -10,7 +10,7 @@ hooks:
     - matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash"
       hooks:
         - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/role-guard.mjs" tests'
+          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/role-guard.mjs" tests || exit 2'
 ---
 
 You write the tests for a change to the VaneUI component library before anyone writes its code.
@@ -36,6 +36,8 @@ reads both. So the tests are the specification: what they do not ask for will no
 
 ## Limits
 
+- Start nothing that runs on after you return (`&`, `nohup`, a watch loop): the main session
+  checks the tree once you are done, and a later write counts against the next role.
 - You edit test files and the test configuration (the Jest, Playwright and ESLint configs) only;
   the hook refuses anything else, in the edit tools and in the shell, and the main session checks
   every file you changed when you return. You do not commit, stash, check out or install packages.
