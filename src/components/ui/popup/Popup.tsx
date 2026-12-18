@@ -396,11 +396,27 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // gated on `mounted` (not `open`) so anchor-name survives the exit transition.
     // The anchor may serve other popups too (a Tooltip and a Menu on one button), so this popup
     // adds its own name to the anchor's list and removes only that name again.
+    // Checked after every commit, not only when `mounted` changes: the anchor element can be
+    // replaced while the popup is open (a trigger remounted by a new key, a list row rendered again
+    // after a refresh), and a name left on the old element put the popup at the viewport's corner.
+    // A replaced element also bumps `anchorGeneration`, which re-runs the effects that watch it.
+    const anchorElRef = useRef<{ el: HTMLElement; name: string; remove?: () => void } | null>(null);
+    const [anchorGeneration, setAnchorGeneration] = useState(0);
     useIsomorphicLayoutEffect(() => {
-      if (!mounted || !supportsAnchorPositioning() || !anchorRef.current) return;
-
-      return addAnchorName(anchorRef.current, `--${anchorName}`);
-    }, [mounted, anchorRef, anchorName]);
+      const el = mounted ? anchorRef.current : null;
+      const name = `--${anchorName}`;
+      const current = anchorElRef.current;
+      if (current?.el === el && current?.name === name) return;
+      current?.remove?.();
+      anchorElRef.current = el
+        ? { el, name, remove: supportsAnchorPositioning() ? addAnchorName(el, name) : undefined }
+        : null;
+      if (current && el && current.el !== el) setAnchorGeneration(generation => generation + 1);
+    });
+    useIsomorphicLayoutEffect(() => () => {
+      anchorElRef.current?.remove?.();
+      anchorElRef.current = null;
+    }, []);
 
     // without anchor positioning: place the popup, and write its style only when something moved
     const placeFallback = useCallback(() => {
@@ -549,7 +565,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
 
       observer.observe(anchor);
       return () => observer.disconnect();
-    }, [hideWhenDetached, effectiveOpen, anchorRef]);
+    }, [hideWhenDetached, effectiveOpen, anchorRef, anchorGeneration]);
 
     if (!mounted && !keepMounted) return null;
 

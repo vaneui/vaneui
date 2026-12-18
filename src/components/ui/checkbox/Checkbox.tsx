@@ -48,11 +48,17 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       ...remainingProps
     } = props;
 
+    // A click clears `indeterminate` in the browser, and React only puts `checked` back. A controlled
+    // checkbox shows its props: the dash comes back when the owner keeps the mixed state (a "select
+    // all" over rows that cannot all be selected) or takes no change; the effect below clears it
+    // when the owner does. An uncontrolled checkbox is left to the browser.
+    const controlled = checked !== undefined;
     // native readOnly is inert on checkbox inputs — cancel activation so aria-readonly stays truthful
     const handleClick = useCallback((event: MouseEvent<HTMLInputElement>) => {
       if (readOnly) event.preventDefault();
+      if (controlled && indeterminate) event.currentTarget.indeterminate = true;
       onClick?.(event);
-    }, [readOnly, onClick]);
+    }, [readOnly, onClick, controlled, indeterminate]);
 
     // indeterminate can only be set via JS, not as an HTML attribute
     useEffect(() => {
