@@ -113,6 +113,14 @@ describe('Avatar', () => {
       ['élodie durand', 'ÉD'],
       ['𝒜lice Bob', '𝒜B'],
       ['   ', ''],
+      // whole letters as a reader sees them: an accent typed as a separate mark, a flag, an emoji
+      // with a skin tone joined to another, a Hangul syllable typed as its letters
+      ['e\u0301lodie durand', '\u00c9D'],
+      ['Zoe\u0308 e\u0301mile', 'Z\u00c9'],
+      ['\u{1F1EB}\u{1F1F7} Team', '\u{1F1EB}\u{1F1F7}T'],
+      ['\u{1F469}\u{1F3FD}\u200D\u{1F4BB} Dev', '\u{1F469}\u{1F3FD}\u200D\u{1F4BB}D'],
+      ['\u2764\uFE0F Club', '\u2764\uFE0FC'],
+      ['\u1112\u1161\u11AB \u1100\u1161\u11BC', '\uD55C\uAC15'],
     ])('%j -> %j', (name, expected) => {
       expect(getInitials(name)).toBe(expected);
     });
