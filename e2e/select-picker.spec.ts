@@ -7,7 +7,7 @@ test.use({ sections: ['SelectPlacementFixtures', 'SelectInModalFixtures', 'form-
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
-  const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select'));
+  const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box'));
   test.skip(!supported, 'engine keeps the OS-drawn picker; the @supports block never applies');
 });
 

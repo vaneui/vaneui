@@ -129,6 +129,10 @@ Notes that cost a day to learn:
   depends on is moved by the library and the spec stays in `CROSS_ENGINE_SPECS`.
 - Screenshots compared before and after a change stop short of the screen's edge: WebKit's overlay
   scrollbar fades in there after a scroll.
+- A CSS feature behind `@supports` is checked with every property its rules lean on: Safari 27
+  has the customizable select but not `overflow-clip-margin`, so a block that asked only for
+  `appearance: base-select` drew a long value under the chevron there. Skip a spec on the same
+  condition as the block it tests.
 - Colors: finish the element's animations (`el.getAnimations().forEach(a => a.finish())`) before
   reading a color after a state change.
 - Selectors a consumer's build rewrites (`:dir()` lowered to `:lang()` by lightningcss with Next.js

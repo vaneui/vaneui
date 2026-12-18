@@ -67,6 +67,9 @@ rather than on a fixed calendar.
 - A long Select value stops before the chevron. With the customizable select (`appearance:
   base-select`), a selected option longer than the field ran under the chevron and past the border,
   and widened the page on a phone (387px at 320). The value is now clipped before the chevron.
+  The styled list now also needs `overflow-clip-margin`, which does the clipping: Safari 27 has the
+  customizable select but not that property, so there the value ran under the chevron, and Safari
+  keeps its native list, which stops the value before the chevron.
 - Truncated and clamped text keeps the marks above its capitals. `truncate` and `lineClamp2` to
   `lineClamp5` clipped at the line box, so the marks Vietnamese stacks above a capital were cut
   ("Ẩn" read "Ấn") in `Text`, `Title`, `SectionTitle`, `PageTitle`, `Link`, `Blockquote`,

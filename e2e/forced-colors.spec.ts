@@ -351,7 +351,7 @@ for (const forcedColors of ['none', 'active'] as const) {
     await page.goto(testPage);
     const select = page.getByTestId('fc-light-select-list');
     await select.waitFor();
-    test.skip(!(await page.evaluate(() => CSS.supports('appearance', 'base-select'))), 'needs a customizable select');
+    test.skip(!(await page.evaluate(() => CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box'))), 'needs a customizable select');
     await select.focus();
     await page.keyboard.press('Enter');
     const options = select.locator('option');

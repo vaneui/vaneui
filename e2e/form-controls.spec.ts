@@ -179,7 +179,7 @@ test.describe('Select', () => {
   // The OS-drawn picker gives its options NO layout box, so padding/radius/shadow are inert
   // there and only text/background color land. base-select makes the list real DOM.
   test('the dropdown list is real, themed DOM on engines that support base-select', async ({ page }) => {
-    const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select'));
+    const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box'));
     test.skip(!supported, 'engine keeps the OS-drawn picker; the @supports block never applies');
 
     const select = page.locator('[data-testid="select-default"]');
@@ -197,7 +197,7 @@ test.describe('Select', () => {
 
   // base-select swaps in a built-in ::picker-icon, which would sit on top of the themed chevron
   test('hides the built-in picker icon so only the themed chevron shows', async ({ page }) => {
-    const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select'));
+    const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box'));
     test.skip(!supported, 'no built-in picker icon on this engine');
 
     const display = await page.locator('[data-testid="select-default"]').evaluate(
