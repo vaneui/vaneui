@@ -442,4 +442,87 @@ test.describe('a --focus-color set on a control', () => {
       expect(wrong, `want every focus part in ${CUSTOM_FOCUS_COLOR}`).toEqual([]);
     });
   }
+
+  // On an invalid field (the `invalid` prop, or :user-invalid) the focus is its halo: the line
+  // stays the danger color, the cue that the field is invalid (focus on an invalid field, above).
+  // A --focus-color set on the field sets the color of that halo alone. Every Input, Textarea and
+  // Select invalid both ways, in each variant, on the page and on the filled accent Card, light and
+  // dark; the color set through `style`, and through a className where the className reaches the
+  // field (a Textarea, and an Input that is only :user-invalid). The focused field's look is read
+  // as the tests above read it: its inset box-shadow layers are the line, its outer layers with a
+  // spread the halo. The danger color is read where the field is, from an element that carries the
+  // danger cue's token.
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`sets the halo of a focused invalid field, whose line stays the danger color (${scheme})`, async ({ page, testPage }) => {
+      await page.goto(testPage);
+      await page.waitForSelector(`[data-testid="custom-focus-${scheme}"]`);
+      await page.addStyleTag({ content: NO_TRANSITIONS });
+      await page.evaluate(installRingKit);
+      // a submit attempt turns the required, empty fields :user-invalid
+      await page.evaluate((root) => {
+        document.querySelectorAll<HTMLFormElement>(`[data-testid="custom-focus-${root}"] form[data-user-invalid-form]`).forEach((form) => form.requestSubmit());
+        (document.activeElement as HTMLElement | null)?.blur();
+      }, scheme);
+      // a key press first, so that focus from script shows the ring (:focus-visible) as Tab would
+      await page.keyboard.press('Shift');
+
+      const fields = await page.evaluate(({ root, custom }) => {
+        const kit = (window as unknown as { ringKit: Kit }).ringKit;
+        const want = kit.toRgba(custom);
+        const near = (c: Rgba, to: Rgba) => [0, 1, 2].every((i) => Math.abs(c[i] - to[i]) <= 4);
+        const shown = (c: Rgba) => `${kit.css(c)}${c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : ''}`;
+        const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="custom-focus-${root}"] [data-custom-focus-invalid]`));
+        // the danger color where each field is: what an element marked invalid next to it resolves
+        // the danger cue's token to
+        const danger = els.map((el) => {
+          const probe = document.createElement('span');
+          probe.setAttribute('data-status', 'error');
+          probe.style.color = 'var(--vane-danger-ink)';
+          el.parentElement!.append(probe);
+          const color = kit.toRgba(getComputedStyle(probe).color);
+          probe.remove();
+          return color;
+        });
+        const rest = els.map((el) => kit.lookOf(el));
+        const out: { id: string; ok: boolean; parts: string }[] = [];
+        els.forEach((el, i) => {
+          const id = el.dataset.customFocusInvalid!;
+          const note = (text: string) => out.push({ id, ok: false, parts: text });
+          const invalid = id.includes('/user/') ? el.matches(':user-invalid') : el.getAttribute('aria-invalid') === 'true';
+          if (!invalid) return note(id.includes('/user/') ? 'not :user-invalid after a submit attempt' : 'no aria-invalid');
+          el.focus();
+          if (document.activeElement !== el || !el.matches(':focus-visible')) return note('no keyboard focus');
+          for (const animation of el.getAnimations()) animation.finish();
+          const look = kit.lookOf(el);
+          const lines = look.layers.filter((layer) => layer.inset && layer.color[3] > 0);
+          const halos = look.layers.filter((layer) => !layer.inset && layer.spread > 0 && layer.color[3] > 0);
+          // an outline focus adds is a focus part too, so it takes the set color like the halo
+          const before = rest[i].outline;
+          const outline = look.outline && look.outline.color[3] > 0
+            && !(before && near(before.color, look.outline.color) && Math.abs(before.color[3] - look.outline.color[3]) < 0.01)
+            ? look.outline : null;
+          const lineOk = lines.length > 0 && lines.every((line) => near(line.color, danger[i]) && Math.abs(line.color[3] - danger[i][3]) < 0.02);
+          const haloOk = halos.length > 0 && halos.every((halo) => near(halo.color, want));
+          const outlineOk = !outline || near(outline.color, want);
+          out.push({
+            id,
+            ok: lineOk && haloOk && outlineOk,
+            parts: [
+              `line ${lines.map((line) => shown(line.color)).join(' + ') || 'none'} (danger ${shown(danger[i])})`,
+              `halo ${halos.map((halo) => shown(halo.color)).join(' + ') || 'none'}`,
+              ...(outline ? [`outline ${shown(outline.color)}`] : []),
+            ].join(', '),
+          });
+        });
+        (document.activeElement as HTMLElement | null)?.blur();
+        return out;
+      }, { root: scheme, custom: CUSTOM_FOCUS_COLOR });
+
+      // two surfaces, three variants; invalid by the prop: an Input, a Textarea and a Select with
+      // `style` and a Textarea with a className; :user-invalid: those and an Input with a className
+      expect(fields.length).toBe(2 * 3 * (4 + 5));
+      const wrong = fields.filter((f) => !f.ok).map((f) => `${f.id}: ${f.parts}`);
+      expect(wrong, `want the halo in ${CUSTOM_FOCUS_COLOR} and the line in the danger color`).toEqual([]);
+    });
+  }
 });

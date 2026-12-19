@@ -315,8 +315,50 @@ function CustomFocusControls({ at }: { at: string }) {
 }
 
 /**
+ * Invalid text fields with `--focus-color` set on the field itself (the same violet), in each
+ * variant, each marked `data-custom-focus-invalid="<surface>/<how>/<control>-<set>-<variant>"`:
+ * invalid by the `invalid` prop (`prop`), and by `:user-invalid` (`user`: required and empty, in a
+ * form the spec submits); the color set through `style`, and through a className (`class`) where
+ * the className reaches the field. An invalid Input (by the prop: it renders its error icon in a
+ * wrapper) and a Select give their className to the wrapper around the field, so those are here
+ * with `style` only; a Textarea, and an Input that is only :user-invalid, take both.
+ */
+function CustomFocusInvalidFields({ at }: { at: string }) {
+  const style = { '--focus-color': '#7c3aed' } as React.CSSProperties;
+  const cases = (how: 'prop' | 'user') => FIELD_VARIANTS.map((variant) => {
+    const look = { [variant]: true };
+    const mark = (control: string, set: string) => ({ 'data-custom-focus-invalid': `${at}/${how}/${control}-${set}-${variant}` });
+    return how === 'prop' ? (
+      <Row key={variant} flexWrap>
+        <Input invalid aria-label="Name" defaultValue="Ada" wFit style={style} {...look} {...mark('input', 'style')} />
+        <Textarea invalid aria-label="Note" defaultValue="Hello" rows={1} wFit style={style} {...look} {...mark('textarea', 'style')} />
+        <Textarea invalid aria-label="Note" defaultValue="Hello" rows={1} wFit className="[--focus-color:#7c3aed]" {...look} {...mark('textarea', 'class')} />
+        <Select invalid aria-label="Plan" style={style} {...look} {...mark('select', 'style')}><option>Free</option><option>Team</option></Select>
+      </Row>
+    ) : (
+      <Row key={variant} flexWrap>
+        <Input required aria-label="Name" placeholder="Name" wFit style={style} {...look} {...mark('input', 'style')} />
+        <Input required aria-label="Name" placeholder="Name" wFit className="[--focus-color:#7c3aed]" {...look} {...mark('input', 'class')} />
+        <Textarea required aria-label="Note" placeholder="Note" rows={1} wFit style={style} {...look} {...mark('textarea', 'style')} />
+        <Textarea required aria-label="Note" placeholder="Note" rows={1} wFit className="[--focus-color:#7c3aed]" {...look} {...mark('textarea', 'class')} />
+        <Select required placeholder="Plan" aria-label="Plan" style={style} {...look} {...mark('select', 'style')}><option>Free</option><option>Team</option></Select>
+      </Row>
+    );
+  });
+  return (
+    <Col>
+      <Row flexWrap>{cases('prop')}</Row>
+      <form data-user-invalid-form="" onSubmit={(event) => event.preventDefault()}>
+        <Row flexWrap>{cases('user')}</Row>
+      </form>
+    </Col>
+  );
+}
+
+/**
  * A `--focus-color` set on a control (focus-ring-contrast.spec.ts): on the page and on a filled
- * accent Card, in the light and the dark scheme.
+ * accent Card, in the light and the dark scheme. Valid controls (CustomFocusControls), and invalid
+ * text fields (CustomFocusInvalidFields).
  */
 export function CustomFocusColorFixtures() {
   return (
@@ -326,7 +368,11 @@ export function CustomFocusColorFixtures() {
           <Section primary sm>
             <Col>
               <CustomFocusControls at={`${scheme}-page`} />
-              <Card filled accent><CustomFocusControls at={`${scheme}-filled-accent`} /></Card>
+              <CustomFocusInvalidFields at={`${scheme}-page`} />
+              <Card filled accent>
+                <CustomFocusControls at={`${scheme}-filled-accent`} />
+                <CustomFocusInvalidFields at={`${scheme}-filled-accent`} />
+              </Card>
             </Col>
           </Section>
         </div>
