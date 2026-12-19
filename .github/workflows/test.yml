@@ -92,6 +92,8 @@ jobs:
         # The catalogue (e2e/catalogue.spec.ts) is 87 long tests that sweep every component on
         # every surface, about 100 worker-minutes. Sharded with the rest by test count, all of
         # it landed in the first shard, which ran past the timeout; it has four shards of its own.
+        # Both suites pick tests by the same pattern (--grep and --grep-invert), so together they
+        # run every test once.
         suite: [specs, catalogue]
         shard: [1, 2, 3, 4]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
@@ -124,7 +126,7 @@ jobs:
       - name: Run E2E Tests (${{ matrix.suite }}, shard ${{ matrix.shard }} of 4)
         run: |
           if [ "$SUITE" = catalogue ]; then
-            npx playwright test e2e/catalogue.spec.ts --shard="$SHARD/4"
+            npx playwright test --grep 'catalogue\.spec\.ts' --shard="$SHARD/4"
           else
             npx playwright test --grep-invert 'catalogue\.spec\.ts' --shard="$SHARD/4"
           fi
