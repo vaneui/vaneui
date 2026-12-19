@@ -179,17 +179,29 @@ function RingSurfaces({ scheme }: { scheme: string }) {
   return <Col>{scheme === 'raised' ? React.Children.map(surfaces.props.children, (surface) => <Card>{surface}</Card>) : surfaces}</Col>;
 }
 
+/** Whether the page's `?sections=` names this fixture section (see `sections` in e2e/base.ts). */
+const namedInUrl = (section: string) =>
+  (new URLSearchParams(window.location.search).get('sections') ?? '').split(',').includes(section);
+
 /**
  * Focus rings against the surface they are drawn on (focus-ring-contrast.spec.ts): every control
  * that draws a ring, on the page, on a Card, inside a filled Card of every appearance (also one
  * wrapper deeper, and in an outline Card on the fill), on two seed colours, a filled Section,
  * Alert and Accordion; on the light page, the dark page and a dark Card. The text fields and the
  * SegmentedControl are there in every variant and appearance (FieldRings).
+ *
+ * About 23,000 elements, half the whole harness, so the section draws them only when a spec names
+ * it in `?sections=`, as InvalidFieldFocusFixtures does: the whole harness, which the phone-width
+ * pass (phone-widths.spec.ts) and the page-wide axe scan (accessibility.spec.ts) read, does not pay
+ * for them. With them it took about 12s to render in Chromium, and Firefox did not load it in 90s.
+ * The rest of the harness draws every control here but the clickable Chip (a span with
+ * `role="button"`, which chip.test.tsx checks).
  */
 export function FocusRingFixtures() {
+  const named = namedInUrl('FocusRingFixtures');
   return (
     <section data-testid="focus-ring-section">
-      {SCHEMES.map((scheme) => (
+      {named && SCHEMES.map((scheme) => (
         <div key={scheme} data-testid={`ring-${scheme}`} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
           <Section primary sm><RingSurfaces scheme={scheme} /></Section>
         </div>
@@ -266,7 +278,7 @@ function InvalidFieldRings({ at }: { at: string }) {
  * pay for them.
  */
 export function InvalidFieldFocusFixtures() {
-  const named = (new URLSearchParams(window.location.search).get('sections') ?? '').split(',').includes('InvalidFieldFocusFixtures');
+  const named = namedInUrl('InvalidFieldFocusFixtures');
   return (
     <section data-testid="invalid-focus-section">
       {named && SCHEMES.map((scheme) => (
