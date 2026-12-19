@@ -116,6 +116,39 @@ const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).
   pressed: { '*': pin.pressed.floor },
 }));
 
+/** A filled Table's Caption takes the fill's text color but sits outside the table's box, on
+ *  the page or the Card around it. axe reads the table's fill under it and passes it. Waiting on a
+ *  decision: paint the caption with the table, or give it the text color of the surface it sits
+ *  on. Pinned per mode and appearance (`_`: the default) at the lowest reading, measured
+ *  2026-12-19; a cell not listed reads 4.5:1 or more. Where a pin is 1.0 the caption is drawn in
+ *  the color of the surface under it (a white caption on the white page, a dark one on the dark
+ *  Card), the lowest a ratio can be, so that cell cannot get worse; the other pins can. */
+const KNOWN_CAPTION: Record<string, Record<string, number>> = {
+  light: { _: 1.04, primary: 1.04, secondary: 1.04, tertiary: 1.04, accent: 1.0, danger: 1.0, info: 1.12, success: 1.14, warning: 1.11 },
+  dark: { _: 1.1, primary: 1.1 },
+  raised: { _: 1.0, primary: 1.0 },
+  'fill-danger': { info: 4.25, success: 4.2, warning: 4.28 },
+  'fill-tertiary': { info: 4.23, success: 4.17, warning: 4.26 },
+  'fill-warning': { info: 4.49, success: 4.43 },
+  'refill-danger': { info: 4.25, success: 4.2, warning: 4.28 },
+  'refill-tertiary': { info: 4.23, success: 4.17, warning: 4.26 },
+  'refill-warning': { info: 4.49, success: 4.43 },
+  'fill-dark-primary': { accent: 1.26, danger: 1.26, info: 1.12, secondary: 1.21, success: 1.11, tertiary: 1.21, warning: 1.13 },
+  'fill-dark-accent': { _: 3.42, primary: 3.42 },
+  'fill-dark-secondary': { _: 2.85, primary: 2.85 },
+  'fill-dark-tertiary': { _: 3.78, primary: 3.78, info: 4.23, success: 4.17, warning: 4.26 },
+  'fill-dark-success': { _: 3.34, primary: 3.34 },
+  'fill-dark-danger': { _: 2.79, primary: 2.79 },
+  'fill-dark-warning': { _: 3.56, primary: 3.56, info: 4.49, success: 4.43 },
+  'fill-dark-info': { _: 3.4, primary: 3.4 },
+};
+const KNOWN_CAPTION_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_CAPTION).map(([mode, rest]) => ({
+  modes: new RegExp(`^${mode}$`),
+  items: /^table--filled$/,
+  part: 'vane-table-caption',
+  rest,
+}));
+
 const KNOWN_PAINTED_GAPS: KnownPaintedGap[] = [
   { modes: LIGHT_MODES, items: /^(accordion|linkedCard)--(_|outline)$/, hover: LIGHT_TERTIARY, pressed: LIGHT_TERTIARY },
   { modes: LIGHT_MODES, items: /^button--(_|outline)$/, hover: BUTTON_LIGHT_HOVER, pressed: BUTTON_LIGHT_PRESSED },
@@ -127,11 +160,7 @@ const KNOWN_PAINTED_GAPS: KnownPaintedGap[] = [
   { modes: /^(dark|raised)$/, items: /^(accordion|input|textarea|select|linkedBadge|linkedChip|linkedCard)--ghost$|^(navLink|menuItem)--(_|outline|ghost)$/, hover: DARK_TINTS, pressed: DARK_TINTS },
   { modes: /^(dark|raised)$/, items: /^button--ghost$/, hover: DARK_TINTS, pressed: BUTTON_DARK_PRESSED },
   ...KNOWN_DEEP_FILL_GAPS,
-  /** A filled Table's Caption takes the fill's text color but sits outside the table's box, on
-   *  the page or the Card around it (1.0 to 4.49:1). axe reads the table's fill under it and
-   *  passes it. Waiting on a decision: paint the caption with the table, or give it the text color
-   *  of the surface it sits on. */
-  { modes: /./, items: /^table--filled$/, part: 'vane-table-caption', rest: { '*': 1.0 } },
+  ...KNOWN_CAPTION_GAPS,
 ];
 
 /** The pinned ratio for a reading, if a known gap covers it. */

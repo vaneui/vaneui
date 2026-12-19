@@ -77,6 +77,17 @@ const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: str
   ['input-invalid', d => <Input disabled={d} invalid aria-label="Email" defaultValue="ada@" />],
   ['select', d => <Select disabled={d} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
   ['textarea', d => <Textarea disabled={d} aria-label="Bio" defaultValue="Hello" />],
+  // a ghost or filled field tints under the pointer while it is on, and keeps its surface while it
+  // is off; on a fill a ghost field takes the fill's own hover step (FILL STEPS) while it is on
+  ['input-ghost', d => <Input ghost disabled={d} aria-label="Name" defaultValue="Ada" />],
+  ['input-filled', d => <Input filled disabled={d} aria-label="Name" defaultValue="Ada" />],
+  ['select-ghost', d => <Select ghost disabled={d} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
+  ['select-filled', d => <Select filled disabled={d} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
+  ['textarea-ghost', d => <Textarea ghost disabled={d} aria-label="Bio" defaultValue="Hello" />],
+  ['textarea-filled', d => <Textarea filled disabled={d} aria-label="Bio" defaultValue="Hello" />],
+  ['input-ghost-on-fill', d => <Card filled accent><Input ghost disabled={d} aria-label="Name" defaultValue="Ada" /></Card>],
+  ['select-ghost-on-fill', d => <Card filled accent><Select ghost disabled={d} aria-label="Plan"><option>Free</option><option>Team</option></Select></Card>],
+  ['textarea-ghost-on-fill', d => <Card filled accent><Textarea ghost disabled={d} aria-label="Bio" defaultValue="Hello" /></Card>],
   ['checkbox', d => <Checkbox disabled={d} aria-label="Agree" defaultChecked />],
   ['radio', (d, name) => <Radio disabled={d} aria-label="Daily" name={name} value="daily" defaultChecked />],
   ['switch', d => <Switch disabled={d} aria-label="Wi-Fi" defaultChecked />],
@@ -104,6 +115,21 @@ const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: str
   ['field-switch', d => <Field disabled={d} switch label="Notifications" />],
 ];
 
+/** A read-only ghost or filled field, which keeps its surface under the pointer like a disabled
+ *  one. `r` is the readOnly prop. */
+const READ_ONLY_HOVER_CASES: ReadonlyArray<readonly [string, (r: boolean) => React.ReactNode]> = [
+  ['input-ghost', r => <Input ghost readOnly={r} aria-label="Name" defaultValue="Ada" />],
+  ['input-filled', r => <Input filled readOnly={r} aria-label="Name" defaultValue="Ada" />],
+  // Select's props type has no readOnly (a <select> has none); the component honours it
+  ['select-ghost', r => <Select ghost {...({ readOnly: r } as object)} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
+  ['select-filled', r => <Select filled {...({ readOnly: r } as object)} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
+  ['textarea-ghost', r => <Textarea ghost readOnly={r} aria-label="Bio" defaultValue="Hello" />],
+  ['textarea-filled', r => <Textarea filled readOnly={r} aria-label="Bio" defaultValue="Hello" />],
+  ['input-ghost-on-fill', r => <Card filled accent><Input ghost readOnly={r} aria-label="Name" defaultValue="Ada" /></Card>],
+  ['select-ghost-on-fill', r => <Card filled accent><Select ghost {...({ readOnly: r } as object)} aria-label="Plan"><option>Free</option><option>Team</option></Select></Card>],
+  ['textarea-ghost-on-fill', r => <Card filled accent><Textarea ghost readOnly={r} aria-label="Bio" defaultValue="Hello" /></Card>],
+];
+
 /** Every control three times: disabled by its prop, by a <fieldset disabled> around it, and by
  *  both. The spec compares the last two with the first, element by element. */
 export function NativeStateFixtures() {
@@ -126,6 +152,12 @@ export function NativeStateFixtures() {
           <Select defaultValue=""><option value="" disabled>Choose a plan</option><option>Free</option></Select>
         </Field>
       </div>
+      {READ_ONLY_HOVER_CASES.map(([id, render]) => (
+        <div key={id} data-ro-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+          <div data-ro="readonly">{render(true)}</div>
+          <div data-ro="editable">{render(false)}</div>
+        </div>
+      ))}
     </section>
   );
 }
