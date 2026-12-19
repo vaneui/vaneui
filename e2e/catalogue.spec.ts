@@ -593,17 +593,17 @@ test.describe('an outline surface on a fill', () => {
 // computed styles instead, and only when the page shows that its font draws the two weights the
 // same (`weightOnlyState`); it is recorded in an annotation and a notice in the log.
 //
-// Only a step from a regular weight to a bold one is let off: the lighter weight 500 or less, the
-// heavier 600 or more. CSS font matching draws a weight of 500 or less with a regular face and one
-// of 600 or more with a bold face in any font that has both, so every common UI font with a bold
-// face draws such a step apart, while a font with a regular face only, like CI's, does not. A
-// step on one side of that line (400 to 500, 600 to 700) draws one face wherever the font has no
-// face of its own for the heavier weight: 400 and 500 both draw the regular face in Arial,
-// Liberation Sans, DejaVu Sans and Segoe UI on Windows 10, none of which has a 500 face. A reader
-// may never see such a step, so it is never let off: it fails wherever the page's font draws its
-// two weights alike (CI's WenQuanYi Zen Hei, Liberation Sans) and passes, by its pixels, where the
-// font has a face for each weight (Inter, on a machine that has it installed). A local pass under
-// Inter does not mean CI passes: run the check with CI's fonts (`.claude/rules/e2e-testing.md`).
+// Only a step across the line between 500 and 600 is let off (the lighter weight 500 or less, the
+// heavier 600 or more), and only when the page draws the text alike at both weights, pixel for
+// pixel. In a font with faces on both sides of that line, a weight of 500 or less draws a face of
+// 500 or less and one of 600 or more a face of 600 or more (in Inter or Segoe UI, 600 draws the
+// semibold face), so such a step draws with two faces. A font with a regular face only draws it
+// with one face, and shows it only where the browser makes up a bold face, which Chromium does for
+// a weight more than 200 above the face's own: in CI's WenQuanYi Zen Hei (a 500 face) 600 and 700
+// draw like 400 and 800 does not; in a 400 face (IPAGothic, Unifont, also in CI's image) 600 draws
+// like 400 and 700 draws apart. A step on one side of the line (400 to 500, 600 to 700) is never
+// let off. The check compares the pixels of the fonts it runs with: to see what CI sees, run it
+// with CI's fonts (`.claude/rules/e2e-testing.md`).
 
 /** A text of a state cell whose weight is all that changed: the two weights and the font family it
  *  asks for (`weightOnlyState` adds the fonts the page drew it in). */
@@ -646,7 +646,8 @@ async function weightOnlyState(page: Page, cellId: string, baseId: string): Prom
       }
     });
     if (differ.size !== 1 || !differ.has('font-weight') || !reweighted.length) return null;
-    // a regular weight against a bold one, which any font with both faces draws apart (see above)
+    // a step across the line between 500 and 600, which a font with faces on both sides of it
+    // draws with two faces (see above)
     const regularToBold = ({ from, to }: { from: string; to: string }) => {
       const [lighter, heavier] = [parseFloat(from), parseFloat(to)].sort((x, y) => x - y);
       return lighter <= 500 && heavier >= 600;

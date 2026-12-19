@@ -140,17 +140,17 @@ every recipe in every appearance, variant and state on the surface `?catalogue=<
   shown by its weight alone (a ghost NavLink that is active, a ghost MenuItem that is the current page)
   changes no pixel in CI, so "every state changes how the component looks" checks it by its
   computed weight there: it passes only when `font-weight` is the one computed style that differs
-  from its base, the step runs from a regular weight to a bold one (the lighter weight 500 or less,
-  the heavier 600 or more) and the page draws its text the same at both weights, and it is recorded
-  in an annotation and a `::notice` line. CSS font matching draws those two weights with the
-  regular and the bold face of any font that has both, so every common UI font with a bold face
-  draws such a step apart, while a font with a regular face only, like CI's, does not. A step on
-  one side of that line (400 to 500, 600 to 700) draws one face wherever the font has no face of
-  its own for the heavier weight (400 and 500 both draw the regular face in Arial, Liberation Sans,
-  DejaVu Sans and Segoe UI on Windows 10), and it is never let off: it fails wherever the page's
-  font draws its two weights alike (CI's WenQuanYi Zen Hei, Liberation Sans) and passes, by its
-  pixels, where the font has a face for each weight (Inter, on a machine that has it installed). A
-  local pass under Inter does not mean CI passes: run the check with CI's fonts (below).
+  from its base, the step crosses the line between 500 and 600 (the lighter weight 500 or less, the
+  heavier 600 or more) and the page draws its text alike at both weights, pixel for pixel, and it
+  is recorded in an annotation and a `::notice` line. In a font with faces on both sides of that
+  line, a weight of 500 or less draws a face of 500 or less and one of 600 or more a face of 600 or
+  more (in Inter or Segoe UI, 600 draws the semibold face), so such a step draws with two faces. A
+  font with a regular face only draws it with one face, and shows it only where the browser makes
+  up a bold face, which Chromium does for a weight more than 200 above the face's own: in CI's
+  WenQuanYi Zen Hei (a 500 face) 600 and 700 draw like 400 and 800 does not; in a 400 face
+  (IPAGothic, Unifont, also in CI's image) 600 draws like 400 and 700 draws apart. A step on one
+  side of the line (400 to 500, 600 to 700) is never let off. The check compares the pixels of the
+  fonts it runs with: to see what CI sees, run it with CI's fonts (below).
 - To see CI's fonts locally, save this as `fonts.conf` in a folder of your own and point
   `FONTCONFIG_FILE` at it; `fc-match 'system\-ui'` then gives WenQuanYi Zen Hei (without the
   backslash fontconfig reads `-ui` as a size). It needs the `<include>` of the system rules: with
