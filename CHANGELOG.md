@@ -89,7 +89,10 @@ rather than on a fixed calendar.
   ring of every warning control there. An outline field or segment, on the page or on a fill,
   keeps its colors, and in forced colors a focused field still draws its ring in Highlight. A
   `--focus-color` set on the field or segment itself (through `style` or a `[--focus-color:...]`
-  class) still draws its line, halo and ring in that color, as in 1.13.2.
+  class) still draws the line and halo of a valid field and the ring of a segment in that color,
+  as in 1.13.2. On an invalid field it now sets the color of the halo alone, at full strength,
+  and the line stays the danger color; 1.13.2 drew a focused invalid field in the danger color
+  whatever `--focus-color` was set to.
 - Ghost controls on a fill, and disabled fields, under the pointer: `Button`, `IconButton`,
   `SegmentedControl`, `Input`, `Textarea`, `Select`. On a filled Card, Section or Alert a ghost
   `Button` or `IconButton` mixed 12% of its text color into the fill under the pointer and 20%
