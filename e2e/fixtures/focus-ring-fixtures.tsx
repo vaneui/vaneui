@@ -197,3 +197,140 @@ export function FocusRingFixtures() {
     </section>
   );
 }
+
+/**
+ * The surfaces of the focus sweep that hold its text fields: the page, a Card, a filled Card of
+ * every appearance, two seed colours and a filled Section. On a dark Card (`raised`) each surface
+ * sits in a Card of its own, as in RingSurfaces.
+ */
+function FieldSurfaces({ scheme, children }: { scheme: string; children: (at: string) => React.ReactNode }) {
+  const surfaces: [string, (content: React.ReactNode) => React.ReactNode][] = [
+    ['page', (content) => content],
+    ['card', (content) => <Card>{content}</Card>],
+    ...APPEARANCES.map((appearance): [string, (content: React.ReactNode) => React.ReactNode] => [
+      `filled-${appearance}`, (content) => <Card filled {...{ [appearance]: true }}>{content}</Card>,
+    ]),
+    ['seed-violet', (content) => <Card filled accent style={{ '--seed-accent': '#7c3aed' } as React.CSSProperties}>{content}</Card>],
+    ['seed-lime', (content) => <Card filled success style={{ '--seed-success': '#a3e635' } as React.CSSProperties}>{content}</Card>],
+    ['section-danger', (content) => <Section filled danger>{content}</Section>],
+  ];
+  return (
+    <Col>
+      {surfaces.map(([id, wrap]) => {
+        const surface = wrap(children(`${scheme}-${id}`));
+        return <React.Fragment key={id}>{scheme === 'raised' ? <Card>{surface}</Card> : surface}</React.Fragment>;
+      })}
+    </Col>
+  );
+}
+
+/**
+ * Every text field invalid, in each variant and appearance, each marked
+ * `data-invalid-ring="<surface>/<how>/<control>-<variant>-<appearance>"`: by the `invalid` prop
+ * (`prop`), and by `:user-invalid` (`user`: required and empty, in a form the spec submits).
+ */
+function InvalidFieldRings({ at }: { at: string }) {
+  const cases = (how: 'prop' | 'user') => FIELD_VARIANTS.flatMap((variant) => FIELD_APPEARANCES.map((appearance) => {
+    const look = { [variant]: true, ...(appearance === 'default' ? {} : { [appearance]: true }) };
+    const mark = (control: string) => ({ 'data-invalid-ring': `${at}/${how}/${control}-${variant}-${appearance}` });
+    return how === 'prop' ? (
+      <Row key={`${variant}-${appearance}`} flexWrap>
+        <Input invalid aria-label="Name" defaultValue="Ada" wFit {...look} {...mark('input')} />
+        <Textarea invalid aria-label="Note" defaultValue="Hello" rows={1} wFit {...look} {...mark('textarea')} />
+        <Select invalid aria-label="Plan" {...look} {...mark('select')}><option>Free</option><option>Team</option></Select>
+      </Row>
+    ) : (
+      <Row key={`${variant}-${appearance}`} flexWrap>
+        <Input required aria-label="Name" placeholder="Name" wFit {...look} {...mark('input')} />
+        <Textarea required aria-label="Note" placeholder="Note" rows={1} wFit {...look} {...mark('textarea')} />
+        <Select required placeholder="Plan" aria-label="Plan" {...look} {...mark('select')}><option>Free</option><option>Team</option></Select>
+      </Row>
+    );
+  }));
+  return (
+    <Col>
+      <Row flexWrap>{cases('prop')}</Row>
+      <form data-user-invalid-form="" onSubmit={(event) => event.preventDefault()}>
+        <Row flexWrap>{cases('user')}</Row>
+      </form>
+    </Col>
+  );
+}
+
+/**
+ * Focus on an invalid field against the surface it is drawn on (focus-ring-contrast.spec.ts):
+ * every text field, invalid by the prop and by :user-invalid, in each variant and appearance, on
+ * each surface of the focus sweep, on the light page, the dark page and a dark Card. About 6,300
+ * fields, so the section draws them only when a spec names it in `?sections=` (as the catalogue
+ * draws only with `?catalogue=`): the whole harness, which the page-wide axe scan reads, does not
+ * pay for them.
+ */
+export function InvalidFieldFocusFixtures() {
+  const named = (new URLSearchParams(window.location.search).get('sections') ?? '').split(',').includes('InvalidFieldFocusFixtures');
+  return (
+    <section data-testid="invalid-focus-section">
+      {named && SCHEMES.map((scheme) => (
+        <div key={scheme} data-testid={`invalid-focus-${scheme}`} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
+          <Section primary sm>
+            <FieldSurfaces scheme={scheme}>{(at) => <InvalidFieldRings at={at} />}</FieldSurfaces>
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/**
+ * Text fields and a segment with `--focus-color` set on the element itself (the violet the docs
+ * show, #7c3aed), through `style` and through a className, in each variant, each marked `data-custom-focus="<surface>/<control>-<how>-<variant>"`.
+ * A Select's className goes to the wrapper around it, so the Select is here with `style` only.
+ */
+function CustomFocusControls({ at }: { at: string }) {
+  const style = { '--focus-color': '#7c3aed' } as React.CSSProperties;
+  return (
+    <Row flexWrap>
+      {FIELD_VARIANTS.map((variant) => {
+        const look = { [variant]: true };
+        const mark = (control: string, how: string) => ({ 'data-custom-focus': `${at}/${control}-${how}-${variant}` });
+        return (
+          <Row key={variant} flexWrap>
+            <Input aria-label="Name" placeholder="Name" wFit style={style} {...look} {...mark('input', 'style')} />
+            <Input aria-label="Name" placeholder="Name" wFit className="[--focus-color:#7c3aed]" {...look} {...mark('input', 'class')} />
+            <Textarea aria-label="Note" placeholder="Note" rows={1} wFit style={style} {...look} {...mark('textarea', 'style')} />
+            <Textarea aria-label="Note" placeholder="Note" rows={1} wFit className="[--focus-color:#7c3aed]" {...look} {...mark('textarea', 'class')} />
+            <Select aria-label="Plan" style={style} {...look} {...mark('select', 'style')}><option>Free</option><option>Team</option></Select>
+            <SegmentedControl aria-label="View" defaultValue="list" {...look}>
+              <SegmentedControlItem value="list" style={style} {...mark('segment', 'style')}>List</SegmentedControlItem>
+              <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+            </SegmentedControl>
+            <SegmentedControl aria-label="View" defaultValue="list" {...look}>
+              <SegmentedControlItem value="list" className="[--focus-color:#7c3aed]" {...mark('segment', 'class')}>List</SegmentedControlItem>
+              <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+            </SegmentedControl>
+          </Row>
+        );
+      })}
+    </Row>
+  );
+}
+
+/**
+ * A `--focus-color` set on a control (focus-ring-contrast.spec.ts): on the page and on a filled
+ * accent Card, in the light and the dark scheme.
+ */
+export function CustomFocusColorFixtures() {
+  return (
+    <section data-testid="custom-focus-section">
+      {(['light', 'dark'] as const).map((scheme) => (
+        <div key={scheme} data-testid={`custom-focus-${scheme}`} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
+          <Section primary sm>
+            <Col>
+              <CustomFocusControls at={`${scheme}-page`} />
+              <Card filled accent><CustomFocusControls at={`${scheme}-filled-accent`} /></Card>
+            </Col>
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}

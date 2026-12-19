@@ -116,14 +116,15 @@ const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: str
 ];
 
 /** A read-only ghost or filled field, which keeps its surface under the pointer like a disabled
- *  one. `r` is the readOnly prop. */
+ *  one. `r` is the readOnly prop. The ghost fields on the page are accent: the hover step of a
+ *  primary ghost field is the gray of a read-only one, so there a hover step showed nothing. */
 const READ_ONLY_HOVER_CASES: ReadonlyArray<readonly [string, (r: boolean) => React.ReactNode]> = [
-  ['input-ghost', r => <Input ghost readOnly={r} aria-label="Name" defaultValue="Ada" />],
+  ['input-ghost', r => <Input ghost accent readOnly={r} aria-label="Name" defaultValue="Ada" />],
   ['input-filled', r => <Input filled readOnly={r} aria-label="Name" defaultValue="Ada" />],
   // Select's props type has no readOnly (a <select> has none); the component honours it
-  ['select-ghost', r => <Select ghost {...({ readOnly: r } as object)} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
+  ['select-ghost', r => <Select ghost accent {...({ readOnly: r } as object)} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
   ['select-filled', r => <Select filled {...({ readOnly: r } as object)} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
-  ['textarea-ghost', r => <Textarea ghost readOnly={r} aria-label="Bio" defaultValue="Hello" />],
+  ['textarea-ghost', r => <Textarea ghost accent readOnly={r} aria-label="Bio" defaultValue="Hello" />],
   ['textarea-filled', r => <Textarea filled readOnly={r} aria-label="Bio" defaultValue="Hello" />],
   ['input-ghost-on-fill', r => <Card filled accent><Input ghost readOnly={r} aria-label="Name" defaultValue="Ada" /></Card>],
   ['select-ghost-on-fill', r => <Card filled accent><Select ghost {...({ readOnly: r } as object)} aria-label="Plan"><option>Free</option><option>Team</option></Select></Card>],

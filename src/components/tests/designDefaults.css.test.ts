@@ -160,15 +160,18 @@ describe('text field focus', () => {
   it('draws the border in the focus color with a halo instead of an outline outside the border', () => {
     const body = ruleBody(rulesCss.slice(componentsEnd), [`${field}:focus-visible`])!;
     expect(body).toContain('outline: none;');
-    // the field's own focus color (--app-focus): the line sits on the field's own background, so
-    // it does not take the text color a fill gives the rings drawn on it (--focus-color there)
-    expect(body).toContain('box-shadow: inset 0 0 0 1px var(--app-focus, var(--focus-color)), 0 0 0 3px color-mix(in oklab, var(--app-focus, var(--focus-color)) 50%, transparent);');
+    // a 1px line inside the field's edge and a 3px halo around it. Their colors are checked in a
+    // browser, where they resolve: at 3:1 on every surface and variant, and in the --focus-color a
+    // user sets on the field (e2e/focus-ring-contrast.spec.ts)
+    expect(body).toMatch(/box-shadow:\s*inset 0 0 0 1px [^;]+,\s*0 0 0 3px [^;]+;/);
   });
 
   it('keeps the danger color on an invalid field, through the prop or :user-invalid', () => {
     const body = ruleBody(rulesCss.slice(componentsEnd), [`${field}:is([data-status="error"], :user-invalid):focus-visible`])!;
     expect(body).toContain('var(--vane-danger-ink)');
-    expect(body).not.toContain('--focus-color');
+    // what focus adds to an invalid field may take another color: the danger color is a mid tone a
+    // fill matches (on the danger fill, 1.1:1), and a focused invalid field has to show focus at 3:1
+    // on every surface (e2e/focus-ring-contrast.spec.ts, "focus on an invalid field")
   });
 
   it('applies only to a field that carries the focusVisible marker, so noFocusVisible turns it off', () => {

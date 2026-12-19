@@ -86,7 +86,7 @@ import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
 import { TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
-import { FocusRingFixtures } from './focus-ring-fixtures';
+import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures } from './focus-ring-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures } from './context-fixtures';
 
@@ -4460,6 +4460,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <PopupKeyboardFixtures />
         <FocusRingClipFixtures />
         <FocusRingFixtures />
+        <InvalidFieldFocusFixtures />
+        <CustomFocusColorFixtures />
         <RtlSweepFixtures />
         <PortalContextFixtures />
         <NativeStateFixtures />
