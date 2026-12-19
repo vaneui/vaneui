@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Accordion,
   AccordionItem,
@@ -26,6 +26,7 @@ import {
   ModalHeader,
   NavLink,
   PageTitle,
+  Popup,
   PopupTrigger,
   Progress,
   SectionTitle,
@@ -212,7 +213,39 @@ export function PortalContextFixtures() {
       </div>
       {/* a Modal open from the start, with no opener: it still takes the region it is rendered in */}
       <PortalContextOpenModal />
+      {/* one click opens a Modal and a tip beside its opener */}
+      <PortalContextOpenedTogether />
     </section>
+  );
+}
+
+function PortalContextOpenedTogether() {
+  const anchorRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [steps, setSteps] = useState(0);
+  return (
+    <div dir="rtl" lang="ar" data-theme="dark" style={{ '--seed-accent': '#7c3aed', '--br-scale': '0' } as React.CSSProperties} data-testid="pc-pair-region">
+      <Col>
+        <Button accent filled data-testid="pc-pair-region-button">زر</Button>
+        <Button ref={anchorRef} data-testid="pc-pair-open" onClick={() => setOpen(true)}>جولة</Button>
+        <Modal
+          open={open}
+          onClose={() => setOpen(false)}
+          noAnimation
+          aria-label="ترحيب"
+          data-testid="pc-pair-modal"
+          overlayProps={{ 'data-testid': 'pc-pair-overlay' } as Record<string, unknown>}
+        >
+          <ModalBody>
+            <Button accent filled data-testid="pc-pair-modal-button">زر</Button>
+          </ModalBody>
+        </Modal>
+        <Popup anchorRef={anchorRef} open={open} onClose={() => setOpen(false)} placeBottom noAnimation aria-label="تلميح" data-testid="pc-pair-tip">
+          <Button data-testid="pc-pair-next" onClick={() => setSteps(n => n + 1)}>التالي</Button>
+        </Popup>
+        <Text data-testid="pc-pair-steps">{steps}</Text>
+      </Col>
+    </div>
   );
 }
 

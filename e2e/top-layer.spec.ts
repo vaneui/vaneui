@@ -147,6 +147,77 @@ test.describe('Overlay rendered in place', () => {
   });
 });
 
+// One update opens an Overlay or Modal and a Popup (or Menu) rendered after it in the markup, as a
+// scrim behind a dropdown sheet or a dialog with a tip beside its opener. They stack in markup
+// order: the Popup is above the Overlay or Modal, its controls take the click, and it stays open.
+test.describe('Overlays opened in one update', () => {
+  /** The z-index the browser resolved for an element (the stacking context sets it in `--z-index`). */
+  const zIndex = async (locator: Locator) => Number(await getStyle(locator, 'z-index'));
+
+  /** A real click at the centre of `target`, wherever the page puts the pointer: no wait for it to be uncovered. */
+  async function clickAt(page: Page, target: Locator): Promise<void> {
+    const box = (await target.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
+  test('a Popup opened with a scrim rendered before it sits above it and its button takes the click', async ({ page }) => {
+    const opener = page.getByTestId('tl-sheet-open');
+    await opener.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await opener.click();
+    const scrim = page.getByTestId('tl-sheet-scrim');
+    const sheet = page.getByTestId('tl-sheet');
+    const pick = page.getByTestId('tl-sheet-pick');
+    await expect(scrim).toBeVisible();
+    await expect(pick).toBeVisible();
+    expect(await isPopoverOpen(scrim)).toBe(true);
+    expect(await isPopoverOpen(sheet)).toBe(true);
+    // soft: the click below shows what a user meets when these fail
+    expect.soft(await zIndex(sheet)).toBeGreaterThan(await zIndex(scrim));
+    // the pointer over the sheet's button reaches the button, not the scrim
+    expect.soft(await hitAt(page, pick)).toBe('tl-sheet-pick');
+    await clickAt(page, pick);
+    await expect(page.getByTestId('tl-sheet-picks')).toHaveText('1');
+    // the press was inside the sheet: it did not close as if clicked outside
+    await expect(sheet).toBeVisible();
+    await expect(scrim).toBeVisible();
+  });
+
+  test('a Popup opened with a Modal rendered before it sits above the dialog and its button takes the click', async ({ page }) => {
+    const opener = page.getByTestId('tl-tour-open');
+    await opener.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await opener.click();
+    const modal = page.getByTestId('tl-tour-modal');
+    const tip = page.getByTestId('tl-tour-tip');
+    const next = page.getByTestId('tl-tour-next');
+    await expect(page.getByRole('dialog', { name: 'Welcome back' })).toBeVisible();
+    await expect(next).toBeVisible();
+    expect(await isPopoverOpen(modal)).toBe(true);
+    expect(await isPopoverOpen(tip)).toBe(true);
+    expect.soft(await zIndex(tip)).toBeGreaterThan(await zIndex(modal));
+    expect.soft(await hitAt(page, next)).toBe('tl-tour-next');
+    await clickAt(page, next);
+    await expect(page.getByTestId('tl-tour-steps')).toHaveText('1');
+    await expect(tip).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Welcome back' })).toBeVisible();
+  });
+
+  test('a Menu opened with a scrim rendered before it sits above it and its item takes the click', async ({ page }) => {
+    const trigger = page.getByTestId('tl-sort-open');
+    await trigger.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await trigger.click();
+    const scrim = page.getByTestId('tl-sort-scrim');
+    const item = page.getByTestId('tl-sort-newest');
+    await expect(scrim).toBeVisible();
+    await expect(item).toBeVisible();
+    const menu = page.getByTestId('tl-sort-menu');
+    expect(await isPopoverOpen(menu)).toBe(true);
+    expect.soft(await zIndex(menu)).toBeGreaterThan(await zIndex(scrim));
+    expect.soft(await hitAt(page, item)).toBe('tl-sort-newest');
+    await clickAt(page, item);
+    await expect(page.getByTestId('tl-sort-picks')).toHaveText('1');
+  });
+});
+
 test.describe('Focus after a press outside', () => {
   test('closing the Tooltip open since page load does not scroll the page back to its trigger', async ({ page }) => {
     // cc-tooltip-anchor's Tooltip opens with the page (defaultOpen), far above this section. A press

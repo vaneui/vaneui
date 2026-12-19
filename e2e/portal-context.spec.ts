@@ -109,6 +109,44 @@ test('a Modal mounted open with no opener takes the region it is rendered in', a
   expect(rgb[1]).toBeGreaterThan(rgb[2]);
 });
 
+test('a Modal opened with a Popup in one click takes the region from its first style, under the Popup', async ({ page }) => {
+  // every transition that starts on the dialog's accent Button: one would mean the dialog was styled
+  // with the values of <body> first and took the region's afterwards
+  await page.evaluate(() => {
+    const runs: string[] = [];
+    (window as unknown as { pcPairRuns: string[] }).pcPairRuns = runs;
+    document.addEventListener('transitionrun', (event) => {
+      const target = event.target as Element;
+      if (target.getAttribute('data-testid') === 'pc-pair-modal-button') runs.push(event.propertyName);
+    }, true);
+  });
+  const opener = page.locator('[data-testid="pc-pair-open"]');
+  await opener.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await opener.click();
+  const dialog = page.locator('[data-testid="pc-pair-modal"]');
+  const tip = page.locator('[data-testid="pc-pair-tip"]');
+  await expect(dialog).toBeVisible();
+  await expect(tip).toBeVisible();
+
+  // the dialog and its backdrop take the region they are rendered in
+  expect(await regionOf(dialog)).toEqual(EXPECTED);
+  expect(await getStyle(page.locator('[data-testid="pc-pair-overlay"]'), 'direction')).toBe('rtl');
+  const modalButton = page.locator('[data-testid="pc-pair-modal-button"]');
+  expect(await getBg(modalButton)).toBe(await getBg(page.locator('[data-testid="pc-pair-region-button"]')));
+  const runs = await page.evaluate(() => (window as unknown as { pcPairRuns: string[] }).pcPairRuns);
+  expect(runs.filter((property) => property === 'background-color' || property === 'color')).toEqual([]);
+
+  // the tip, rendered after the dialog, sits above it and its button takes the click
+  const next = page.locator('[data-testid="pc-pair-next"]');
+  const box = (await next.boundingBox())!;
+  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid]')?.getAttribute('data-testid') ?? null,
+    { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  expect.soft(hit).toBe('pc-pair-next');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator('[data-testid="pc-pair-steps"]')).toHaveText('1');
+  await expect(dialog).toBeVisible();
+});
+
 test('content opened in place keeps the region as before (no attributes copied)', async ({ page }) => {
   // the region's own button: the reference every overlay above is compared with
   const button = page.locator('[data-testid="pc-region-button"]');
