@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,8 @@ import { deflateSync } from 'node:zlib';
 const HOOK = fileURLToPath(new URL('./role-guard.mjs', import.meta.url));
 const ROOT = resolve(dirname(HOOK), '..', '..');
 const TMP = tmpdir();
+/** A checkout inside the temporary directory: paths next to it count as scratch there. */
+const IN_TMP = realpathSync(ROOT).startsWith(realpathSync(TMP));
 
 /** Runs the hook as Claude Code does and returns its exit code and message. */
 function call(role, tool, input, cwd = ROOT) {
@@ -68,7 +70,7 @@ test('no role edits the review gate or anything outside the repository but the t
     refuses(role, 'Write', edit('.claude/reviews/9.9.9.md'));
     refuses(role, 'Write', edit('.claude/settings.local.json'));
     refuses(role, 'Write', edit('.git/hooks/pre-commit'));
-    refuses(role, 'Write', edit(join(ROOT, '..', 'elsewhere.txt')));
+    if (!IN_TMP) refuses(role, 'Write', edit(join(ROOT, '..', 'elsewhere.txt')));
     allows(role, 'Write', edit(join(TMP, 'scratch.txt')));
   }
 });
@@ -174,7 +176,7 @@ test('the test writer and the implementer keep to their files in the shell too',
   refuses('code', 'Bash', sh('perl -pi -e "s/a/b/" lib/widget.test.ts'));
   refuses('code', 'Bash', sh('mv lib/widget.test.ts /tmp/'));
   refuses('code', 'Bash', sh('echo x > .claude/checklist.md'));
-  refuses('tests', 'Bash', sh('echo x > ../elsewhere.txt'));
+  if (!IN_TMP) refuses('tests', 'Bash', sh('echo x > ../elsewhere.txt'));
   allows('code', 'Bash', sh('npm test 2>&1 | tee /tmp/log'));
   allows('code', 'Bash', sh('git diff -u lib | sort -u'));
   refuses('code', 'Bash', sh('ln -s /tmp/x lib/widget.test.ts'));
@@ -192,7 +194,7 @@ test('the test writer and the implementer leave history, GitHub, dependencies an
     refuses(role, 'Bash', sh('npx eslint . --fix'));
     refuses(role, 'Bash', sh('npm ci && npm test'));
     allows(role, 'Bash', sh(`git clone -q --no-local . ${join(TMP, 'copy')}`));
-    refuses(role, 'Bash', sh('git clone -q --no-local . ../copy'));
+    if (!IN_TMP) refuses(role, 'Bash', sh('git clone -q --no-local . ../copy'));
     refuses(role, 'Bash', sh('npm exec -c "git push origin HEAD:main"'));
     refuses(role, 'Bash', sh('node .claude/hooks/role-guard.mjs snapshot'));
     refuses(role, 'Bash', sh('cat .git/role-guard-snapshot.json > /tmp/x && node /tmp/role-guard.mjs verify code 0'));
@@ -276,13 +278,30 @@ test('more commands that write files', () => {
     "awk -i inplace '{ print }' README.md",
     'gawk --include=inplace 1 README.md',
     'yq -i ".a = 1" .mcp.json',
+    'sort -ro .claude/checklist.md README.md',
+    `xxd -r ${join(TMP, 'x.hex')} .claude/checklist.md`,
+    `openssl enc -in ${join(TMP, 'x')} -out .claude/checklist.md`,
+    'zip -r .claude/x.zip lib',
+    'npx tsc --outDir .claude',
+    // xargs adds the files it reads, and a glob names the files it matches now
+    'grep -rl a . | xargs sed -i s/a/b/',
+    'grep -rl a . | xargs -e sed -i -e s/a/b/',
+    'ls | xargs -I F sed -i s/a/b/ F',
+    'sed -i s/a/b/ .claude/hooks/*.mjs',
+    'sed -i s/a/b/ .claude/**/*.mjs',
+    'rm -rf .claude/*',
+    'rm -rf .c*',
   ]) refuses('code', 'Bash', sh(command));
+  refuses('code', 'Bash', sh('node --test --test-update-snapshots'));
+  allows('tests', 'Bash', sh('node --test --test-update-snapshots'));
   for (const command of [
     'sort -u README.md | uniq -c',
     'gzip -c README.md > /tmp/readme.gz',
     'gzip -dc /tmp/readme.gz | head',
     'sort -o /tmp/sorted README.md',
     `tar -tf ${join(TMP, 'x.tar')}`,
+    `rm -f ${join(TMP, 'role-guard-none')}*`,
+    'ls .claude/* && cat .claude/hooks/*.mjs | wc -l',
   ]) allows('code', 'Bash', sh(command));
 });
 
@@ -496,6 +515,16 @@ test('verify lists what a role changed outside its files, however it changed the
       digest = take();
       writeFileSync(join(repo, 'public/llms-full.txt'), 'rebuilt\n');
       assert.match(passes('review', digest), /rewritten by a build[^\n]*public\/llms-full\.txt/);
+    }
+
+    // a checkout whose build fetches the full history is unshallowed before the first role
+    if (readFileSync(HOOK, 'utf8').includes('const FULL_HISTORY = true;')) {
+      clean();
+      writeFileSync(join(repo, '.git/shallow'), git('rev-parse', 'HEAD'));
+      const shallow = guard('snapshot');
+      assert.equal(shallow.status, 1);
+      assert.match(shallow.stderr, /shallow/);
+      rmSync(join(repo, '.git/shallow'));
     }
 
     // a merge left in progress makes the main session's next commit a merge

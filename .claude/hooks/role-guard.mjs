@@ -94,6 +94,9 @@ const BUILD_OUTPUTS = [];
 /** Cache folders the checks read, emptied by every snapshot (with CACHES). */
 const CACHE_DIRS = [];
 
+/** Whether the build fetches the full git history: snapshot then refuses a shallow checkout. */
+const FULL_HISTORY = false;
+
 // ---- the same in every repository ---------------------------------------------------------------
 
 /** What no role edits: the gate, and the files that decide how npm and git run the checks. */
@@ -215,6 +218,64 @@ function expand(word, vars = {}) {
  */
 function refusal(role, file, cwd = ROOT, vars = {}) {
   const expanded = expand(file, vars);
+  // the shell expands a glob before the command runs: each file it names now is judged
+  if (!expanded.includes(UNKNOWN) && GLOB.test(expanded)) {
+    for (const match of globMatches(expanded, cwd)) {
+      const why = plainRefusal(role, match, cwd, {});
+      if (why) return `${file} names ${match}: ${why}`;
+    }
+  }
+  return plainRefusal(role, file, cwd, vars);
+}
+
+/** Glob characters, as the shell reads them in a word. */
+const GLOB = /[*?[]/;
+/**
+ * The paths an unquoted glob (`src/*.ts`) names on disk now, as absolute paths (at most 2000). `**`
+ * counts as any depth, as with `globstar`; a glob that matches nothing stays as written.
+ * @param {string} pattern @param {string} cwd
+ */
+function globMatches(pattern, cwd) {
+  const parts = resolve(cwd, pattern).split(sep);
+  const first = parts.findIndex(part => GLOB.test(part));
+  const base = parts.slice(0, first).join(sep) || sep;
+  const segments = parts.slice(first);
+  const source = segments.map(seg => (seg === '**' ? '(?:.*)' : seg
+    .replace(/[.+^${}()|\\]/g, '\\$&')
+    .replace(/\[!/g, '[^')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\?/g, '[^/]'))).join('/').replace(/\(\?:\.\*\)\//g, '(?:.*/)?');
+  let re;
+  try {
+    re = new RegExp(`^${source}$`);
+  } catch {
+    return [];
+  }
+  const deep = segments.includes('**');
+  /** @type {string[]} */
+  const out = [];
+  let seen = 0;
+  const visit = (full, rel, depth) => {
+    let entries;
+    try {
+      entries = readdirSync(full, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (out.length >= 2000 || ++seen > 50000) return;
+      const path = rel ? `${rel}/${entry.name}` : entry.name;
+      if (re.test(path)) out.push(join(full, entry.name));
+      if (entry.isDirectory() && (deep || depth + 1 < segments.length)) visit(join(full, entry.name), path, depth + 1);
+    }
+  };
+  visit(base, '', 0);
+  return out;
+}
+
+/** `refusal` for a path that is not a glob. */
+function plainRefusal(role, file, cwd = ROOT, vars = {}) {
+  const expanded = expand(file, vars);
   if (expanded.includes(UNKNOWN)) {
     // `$(mktemp -d)` and the like, assigned earlier in the command, are scratch directories
     if (!expanded.startsWith(TEMP_MARK)) return `${file} is a path built when the command runs, which the guard cannot check; write the path out`;
@@ -279,6 +340,13 @@ function dirRefusal(role, dir, cwd, vars) {
   if (why) return why;
   const expanded = expand(dir, vars);
   if (expanded.includes(UNKNOWN)) return null;
+  if (GLOB.test(expanded)) {
+    for (const match of globMatches(expanded, cwd)) {
+      const inner = dirRefusal(role, match, cwd, {});
+      if (inner) return `${dir} names ${match}: ${inner}`;
+    }
+    return null;
+  }
   const abs = real(resolve(cwd, expanded));
   if (!inside(abs, ROOT_REAL)) return null;
   let stat;
@@ -479,7 +547,8 @@ const WRAPPERS = new Set([
 ]);
 /** The options of a wrapper that take the next word as their value (`timeout -s KILL`, `npx -p pkg`). */
 const WRAPPER_VALUES = {
-  xargs: /^-[IiLnPsdEa]$|^--(arg-file|delimiter|max-args|max-procs|max-lines|replace)$/,
+  // (-i takes its replace string attached, if at all: `-i`, `-i{}`)
+  xargs: /^-[ILnPsdEa]$|^--(arg-file|delimiter|max-args|max-procs|max-lines)$/,
   timeout: /^(-s|--signal|-k|--kill-after)$/,
   npx: /^(-p|--package)$/,
   pnpx: /^(-p|--package)$/,
@@ -601,6 +670,8 @@ function simpleRefusal(role, all, redirects, state, place = {}) {
   let words = all.slice(start);
   // xargs adds arguments read from its input: what they name is known only when it runs
   let fromInput = false;
+  /** The string xargs -I, -i or --replace puts each input line in place of, if any. */
+  let replaceWith = /** @type {string | null} */ (null);
   if (/^(export|local|declare|readonly|typeset)$/.test(words[0])) {
     assign(words.slice(1), state);
     return null;
@@ -630,8 +701,13 @@ function simpleRefusal(role, all, redirects, state, place = {}) {
         if (why) return why;
         return null;
       }
+      if (wrapper === 'xargs') {
+        const attached = /^-i(.*)$|^-I(.+)$|^--replace(?:=(.*))?$/.exec(option);
+        if (attached) replaceWith = attached[1] || attached[2] || attached[3] || '{}';
+      }
       if (WRAPPER_VALUES[wrapper]?.test(option)) {
         const value = words.shift();
+        if (wrapper === 'xargs' && option === '-I' && value) replaceWith = value;
         // `strace -o file` writes the file
         if ((wrapper === 'strace' || wrapper === 'ltrace') && option === '-o' && value) {
           const why = refusal(role, value, state.here, state.vars);
@@ -650,8 +726,11 @@ function simpleRefusal(role, all, redirects, state, place = {}) {
   }
   if (!words.length) return null;
   if (fromInput) {
-    const replace = words.findIndex(w => /^(-I|-i|--replace)$/.test(w));
-    words = replace >= 0 ? words.map(w => (w.includes('{}') ? '$(…)' : w)) : [...words, '$(…)'];
+    // with -I the input goes in place of its string; otherwise it is added at the end (parallel puts
+    // it in place of {} when the command has one: both count)
+    words = replaceWith
+      ? words.map(w => (w.includes(replaceWith) ? '$(…)' : w))
+      : [...words.map(w => (w.includes('{}') ? '$(…)' : w)), '$(…)'];
   }
   const [written, ...args] = words;
   const program = expand(written, state.vars);
@@ -804,7 +883,7 @@ function simpleRefusal(role, all, redirects, state, place = {}) {
   }
   // `-u` means "update snapshots" only to a test runner (`sort -u` and `diff -u` are fine)
   const runner = /^(jest|playwright|vitest)$/.test(name) || (NPM_PROGRAMS.has(name) && args.some(a => /^(test|t|run|run-script)$/.test(a)));
-  const updates = args.some(a => /^(--update-snapshots?|--updateSnapshot|--update-snapshot)(=|$)/.test(a)) || (runner && args.includes('-u'));
+  const updates = args.some(a => /^(--update-snapshots?|--updateSnapshot|--update-snapshot|--test-update-snapshots)(=|$)/.test(a)) || (runner && args.includes('-u'));
   if (role !== 'tests' && updates) {
     return 'updating snapshots changes the tests; only the test writer does';
   }
@@ -982,15 +1061,41 @@ function simpleRefusal(role, all, redirects, state, place = {}) {
     }
     case 'patch':
       return 'patch changes the files its input names; edit them with the edit tools';
-    case 'sort': {
-      const o = args.findIndex(a => a === '-o' || a === '--output');
-      if (o >= 0) targets.push(args[o + 1]);
-      for (const a of args) {
-        if (/^--output=/.test(a)) targets.push(a.slice(9));
-        else if (/^-[a-zA-Z]*o./.test(a) && !/^--/.test(a)) targets.push(a.slice(a.indexOf('o') + 1));
-      }
+    case 'sort':
+      // -o FILE, --output=FILE, and -o inside a group of short options (`-ro FILE`, `-roFILE`)
+      args.forEach((a, k) => {
+        const m = /^-([a-zA-Z]*?)o(.*)$/.exec(a);
+        if (a === '--output') targets.push(args[k + 1]);
+        else if (/^--output=/.test(a)) targets.push(a.slice(9));
+        else if (m && !/^--/.test(a)) targets.push(m[2] || args[k + 1]);
+      });
+      break;
+    case 'xxd': {
+      // `xxd [-r] IN OUT` writes OUT
+      const out = positional(args, /^(-c|-g|-l|-s|-o|-n|-cols|-groupsize|-len|-seek|-name)$/)[1];
+      if (out && out !== '-') targets.push(out);
       break;
     }
+    case 'openssl':
+      args.forEach((a, k) => {
+        if (/^-(out|keyout|signature)$/.test(a)) targets.push(args[k + 1]);
+      });
+      break;
+    case 'zip': {
+      // the archive, and with -m the files it moves into it, which are removed where they were
+      const files = positional(args, /^(-b|-n|-t|-tt|-x|-i|-P|-Z|-O|--out)$/);
+      if (files[0]) targets.push(/\.[^./]+$/.test(files[0]) ? files[0] : `${files[0]}.zip`);
+      const o = args.findIndex(a => a === '-O' || a === '--out');
+      if (o >= 0) targets.push(args[o + 1]);
+      if (args.some(a => /^-[a-zA-Z]*m/.test(a) || a === '--move')) wholes.push(...files.slice(1));
+      break;
+    }
+    case 'tsc':
+      args.forEach((a, k) => {
+        if (/^--?(outDir|declarationDir)$/i.test(a)) wholes.push(args[k + 1]);
+        else if (/^--?(outFile|out|tsBuildInfoFile)$/i.test(a)) targets.push(args[k + 1]);
+      });
+      break;
     case 'uniq': {
       // `uniq IN OUT` writes OUT
       const out = positional(args, /^(-f|-s|-w|--skip-fields|--skip-chars|--check-chars)$/)[1];
@@ -1406,9 +1511,20 @@ function outside(includes) {
     join(HOME, '.zshrc'), join(HOME, '.zshenv'), join(HOME, '.zprofile'),
     '/etc/profile', '/etc/bash.bashrc', '/etc/environment', process.env.BASH_ENV, process.env.ENV,
     join(HOME, '.claude/settings.json'), join(HOME, '.claude/settings.local.json'), join(HOME, '.claude/CLAUDE.md'),
-    join(HOME, '.claude.json'), '/etc/claude-code/managed-settings.json', '/etc/claude-code/managed-mcp.json',
+    '/etc/claude-code/managed-settings.json', '/etc/claude-code/managed-mcp.json',
   ];
-  const claudeDirs = ['agents', 'commands', 'skills', 'output-styles'];
+  // Claude Code rewrites ~/.claude.json all the time (counters, history): only the MCP servers and
+  // tool permissions in it are compared
+  const claudeJson = join(HOME, '.claude.json');
+  try {
+    const json = JSON.parse(readFileSync(claudeJson, 'utf8'));
+    const keep = o => ({ mcpServers: o?.mcpServers, enabledMcpjsonServers: o?.enabledMcpjsonServers, disabledMcpjsonServers: o?.disabledMcpjsonServers, allowedTools: o?.allowedTools });
+    const projects = Object.fromEntries(Object.entries(json.projects ?? {}).map(([key, value]) => [key, keep(value)]));
+    state[`outside: ${claudeJson} (MCP servers and tools)`] = digestOf(JSON.stringify({ ...keep(json), projects }));
+  } catch {
+    state[`outside: ${claudeJson} (MCP servers and tools)`] = hash(claudeJson);
+  }
+  const claudeDirs = ['agents', 'commands', 'skills', 'output-styles', 'hooks'];
   const dirs = [...claudeDirs.map(d => join(HOME, '.claude', d)), '/etc/profile.d'];
   // CLAUDE.md files, Claude settings, agents, skills and commands in every folder above the
   // repository, and a node_modules there, which Node searches for a package the repository lacks
@@ -1537,6 +1653,12 @@ function snapshot() {
     process.exit(1);
   }
   GIT_BIN = findGit();
+  // this repository's build fetches the full history (`git fetch --unshallow`), which would change
+  // .git under a role: fetch it before the first role instead
+  if (FULL_HISTORY && existsSync(join(DIRS.common, 'shallow'))) {
+    console.error('role-guard: this checkout is shallow and its build fetches the rest of the history, which verify would report; run `git fetch --unshallow` first');
+    process.exit(1);
+  }
   // what an earlier role left is committed first, so a late write of its shows up as a change
   const uncommitted = git('status', '--porcelain=v1', '-z', '--untracked-files=all').split('\0').filter(Boolean);
   if (uncommitted.length) {
@@ -1629,7 +1751,15 @@ function verify(role, digest) {
   }
   const other = loaded.filter(p => !TEST_LIKE.test(p));
   if (other.length) {
-    notes.push(`new or changed in folders the checks write, and loadable by a check (a build rewrites most; read any you do not expect): ${other.slice(0, 10).join(', ')}${other.length > 10 ? `, and ${other.length - 10} more` : ''}`);
+    // a build rewrites thousands: the whole list goes to a file, new ones first
+    const fresh = other.filter(p => before.loadable?.[p] === undefined);
+    const list = [...fresh.map(p => `new      ${p}`), ...other.filter(p => !fresh.includes(p)).map(p => `changed  ${p}`)];
+    let where = '';
+    if (list.length > 10) {
+      where = join(tmpdir(), `role-guard-loadable-${digest}-${role}.txt`);
+      writeFileSync(where, `${list.join('\n')}\n`);
+    }
+    notes.push(`${fresh.length} new and ${other.length - fresh.length} changed files in folders the checks write that a check can load (a build rewrites most; read any you do not expect)${where ? `, all listed in ${where}` : `: ${list.join(', ')}`}`);
   }
   const steering = own.filter(path => STEERING.some(re => re.test(path.toLowerCase())));
   if (steering.length) notes.push(`read these by hand, they steer the checks, the roles or the release: ${steering.join(', ')}`);

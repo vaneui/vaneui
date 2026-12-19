@@ -153,7 +153,8 @@ spots with all three:
 `.claude/hooks/role-guard.mjs` holds each role to its files. As a `PreToolUse` hook in each agent's
 frontmatter it refuses the plain ways to write outside the role's files (the edit tools, redirects,
 `cp`, `mv`, `rm`, `sed -i`, `tar`, `rsync`, editors; a folder as a whole only when every file in it
-is the role's; a path or a command named only when the command runs), git commands that change history, `gh` and `curl` calls that
+is the role's; a glob by the files it matches now; a path or a command named only when the command
+runs, and the files `xargs` adds), git commands that change history, `gh` and `curl` calls that
 change GitHub (also through `npx`, `npm exec`, `find -exec` and the other wrappers), package installs
 (`npm ci` and a bare `npm install` too), more writing commands (`sort -o`, `sponge`, compressors,
 archivers, `awk -i inplace`) and `--fix` runs. The test configuration belongs to the test writer, and no role edits the gate itself
@@ -185,7 +186,7 @@ anything a role left there.
 snapshot found on `PATH`, and everything under `.git` but objects, refs and logs: config, hooks,
 info, a merge or rebase left in progress), the files outside the repository that git, npm, the shell
 and Claude Code read (git's and npm's global settings and the files they include, shell startup
-files, Claude settings, agents, skills, commands and `CLAUDE.md` files in the home folder and above
+files, Claude settings, agents, skills, commands, hooks and `CLAUDE.md` files in the home folder and above
 the repository, the programs on `PATH`), the work tree and the root `node_modules`. Only when none of
 those changed does it run git, by that program's absolute path with fsmonitor and hooks off, for the
 index, every ref (replace refs too), `git fsck` and the git status of the checkouts next to this one.

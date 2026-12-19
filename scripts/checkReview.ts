@@ -114,7 +114,10 @@ try {
 } catch (error) {
   fail(`Could not read the commit ${name}@${below.v} was published from: ${(error as Error).message.split('\n')[0]}`);
 }
-if (gitHead && commitOf(previous.tag) !== gitHead) {
+if (!/^[0-9a-f]{40}$/.test(gitHead)) {
+  fail(`npm names no commit that ${name}@${below.v} was published from, so the tag ${previous.tag} where the review starts cannot be checked against it. Check the tag by hand and publish this release by hand.`);
+}
+if (commitOf(previous.tag) !== gitHead) {
   fail(`The tag ${previous.tag} points at ${commitOf(previous.tag)}, but npm says ${name}@${below.v} was published from ${gitHead}: put the tag back on that commit.`);
 }
 try {
