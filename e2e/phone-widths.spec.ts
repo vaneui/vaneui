@@ -27,7 +27,9 @@ const isAllowed = (s: { owner: string; content: string }) =>
   ALLOWED.some(a => s.owner.includes(a.match) || s.content.includes(a.match));
 
 test.describe('every fixture at phone widths', () => {
-  // the whole harness: every component the e2e suite renders, in every variant
+  // the whole harness: every fixture section but the ones drawn only when a spec names them
+  // (FocusRingFixtures, InvalidFieldFocusFixtures, FillToggleFixtures) and the catalogue, whose
+  // own `phone` sweep runs every component at 320px (see "Fixture sections" in e2e-testing.md)
   for (const width of PHONES) {
     test(`no component's own text or parts run out of it at ${width}px`, async ({ page, testPage }) => {
       test.slow();

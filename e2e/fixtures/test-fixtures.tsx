@@ -2884,13 +2884,6 @@ function FixtureColumn({ only, children }: { only?: ReadonlySet<string>; childre
   return <div style={style}>{content}</div>;
 }
 
-/** The sections named in the page's `?sections=` query (written by the `sections` option in
- *  e2e/base.ts), or undefined for the whole harness. */
-export function sectionsFromUrl(): ReadonlySet<string> | undefined {
-  const param = new URLSearchParams(window.location.search).get('sections');
-  return param === null ? undefined : new Set(param.split(',').filter(Boolean));
-}
-
 export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
   return (
     <ThemeProvider>
@@ -3011,6 +3004,9 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Chip md data-testid="chip-icon-md"><StarIcon /> Chip</Chip>
           <Chip lg data-testid="chip-icon-lg"><StarIcon /> Chip</Chip>
           <Chip xl data-testid="chip-icon-xl"><StarIcon /> Chip</Chip>
+          {/* A clickable Chip is a span with button semantics. The focus sweep draws one only on
+              demand, so this one is what the page-wide axe scan reads. */}
+          <Chip onClick={() => {}} data-testid="chip-clickable">Filter</Chip>
 
           {/* Button icons at same sizes for cross-component comparison */}
           <Button xs data-testid="button-icon-xs"><StarIcon /> Button</Button>

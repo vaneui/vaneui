@@ -65,11 +65,25 @@ test.beforeEach(async ({ page, testPage }) => {
   instead; a failed test that uses `sections` carries an annotation that lists them.
 - The page puts an empty block one viewport tall before, between and after the sections, so
   scroll checks and off-screen elements behave as they do on the whole harness.
-- Leave `sections` out only for a spec that checks the whole page (`accessibility.spec.ts` scans
-  every fixture). Keep a heavy fixture in a section of its own, so specs that do not read it do
-  not pay for it.
+- Leave `sections` out only for a spec that checks the whole page: the phone-width pass in
+  `phone-widths.spec.ts` and the page-wide axe scan in `accessibility.spec.ts`. The whole page is
+  every section but the ones drawn on demand (below) and the catalogue, which draws only with
+  `?catalogue=`.
+- Keep a heavy fixture in a section of its own, so specs that do not read it do not pay for it.
+- A large section that only its own spec reads (over about 5,000 elements: `FocusRingFixtures`,
+  `InvalidFieldFocusFixtures`, `FillToggleFixtures`) draws its content only when `?sections=` names
+  it. Wrap the content in `namedInUrl('<the section's name>')` from `e2e/fixtures/sections.ts` and
+  keep the `<section data-testid>` around it on every page; its spec names it in `sections` as
+  usual. The whole page then holds only the empty section and stays small (at 45,000 elements
+  Firefox in CI did not load it within the phone-width pass's 90s), but the phone-width pass and
+  the axe scan no longer see that content.
+  A control kind, state or ARIA pattern that appears only there gets one plain copy in a small
+  section of the whole page: the clickable Chip of the focus sweep is in `icon-sizing-badge-chip`.
+  Count a section's elements in the browser with
+  `document.querySelectorAll('[data-testid="<section>"] *').length` on `/test.html`.
 - `testPage` adds `?sections=` to the project's page (`/test.html`, or `/test-tailwind.html` for
-  the Tailwind pipeline project); open `/test.html` without it in a browser to see everything.
+  the Tailwind pipeline project). Open `/test.html` without it in a browser to see the whole page,
+  and with `?sections=FillToggleFixtures` to see a section drawn on demand.
 
 ## Done means four fixtures
 
@@ -79,7 +93,7 @@ changes layout or color is done when all four have a fixture and a check:
 
 | Where | Fixture | Check |
 |-------|---------|-------|
-| **Phone** | Its everyday use, with content as long as real data gets (a long name, a token, a label of several words), in `PhoneFixtures` (`e2e/fixtures/phone-fixtures.tsx`). Follow the docs: where they say how a pattern fits a phone (`minW0` with `truncate`, `flexWrap`, `mobileStack`), do that. | `phone-widths.spec.ts` checks that nothing runs out of its box and the page does not scroll sideways at 320 and 375px. It also checks every fixture on the page for text or parts that run out of their own component. |
+| **Phone** | Its everyday use, with content as long as real data gets (a long name, a token, a label of several words), in `PhoneFixtures` (`e2e/fixtures/phone-fixtures.tsx`). Follow the docs: where they say how a pattern fits a phone (`minW0` with `truncate`, `flexWrap`, `mobileStack`), do that. | `phone-widths.spec.ts` checks that nothing runs out of its box and the page does not scroll sideways at 320 and 375px. It also checks every fixture on the whole page (not the sections drawn on demand) for text or parts that run out of their own component. |
 | **Dark** | Every appearance and variant that shows text in `Swatches` (`e2e/fixtures/contrast-fixtures.tsx`); a component that holds other components on a fill goes in `OnFill`. | `contrast-sweep.spec.ts` runs the axe contrast rule at 4.5:1 on the light page, the dark page, a dark Card and inside filled Cards, and checks field edges. |
 | **Nested** | The same assertion with the component one wrapper deeper: in a `Col`, `Row` or a Card part, inside the parent whose styles it should take (an `Alert`, a `Card`, a `Field`, a `Label`). | In the component's own spec, next to the direct case. |
 | **Edge** | For anything that floats or follows the pointer (Popup, Menu, Tooltip, a chart tooltip): its trigger at each screen edge and corner, and on a phone. | In the component's own spec: the floating box stays inside the viewport. |

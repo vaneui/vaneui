@@ -26,6 +26,7 @@ import {
   Text,
   Textarea,
 } from '../../src';
+import { namedInUrl } from './sections';
 
 const APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 const SCHEMES = ['light', 'dark', 'raised'] as const;
@@ -179,10 +180,6 @@ function RingSurfaces({ scheme }: { scheme: string }) {
   return <Col>{scheme === 'raised' ? React.Children.map(surfaces.props.children, (surface) => <Card>{surface}</Card>) : surfaces}</Col>;
 }
 
-/** Whether the page's `?sections=` names this fixture section (see `sections` in e2e/base.ts). */
-const namedInUrl = (section: string) =>
-  (new URLSearchParams(window.location.search).get('sections') ?? '').split(',').includes(section);
-
 /**
  * Focus rings against the surface they are drawn on (focus-ring-contrast.spec.ts): every control
  * that draws a ring, on the page, on a Card, inside a filled Card of every appearance (also one
@@ -194,8 +191,8 @@ const namedInUrl = (section: string) =>
  * it in `?sections=`, as InvalidFieldFocusFixtures does: the whole harness, which the phone-width
  * pass (phone-widths.spec.ts) and the page-wide axe scan (accessibility.spec.ts) read, does not pay
  * for them. With them it took about 12s to render in Chromium, and Firefox did not load it in 90s.
- * The rest of the harness draws every control here but the clickable Chip (a span with
- * `role="button"`, which chip.test.tsx checks).
+ * The rest of the harness draws every control here; the clickable Chip (a span with
+ * `role="button"`) is in `icon-sizing-badge-chip`.
  */
 export function FocusRingFixtures() {
   const named = namedInUrl('FocusRingFixtures');
