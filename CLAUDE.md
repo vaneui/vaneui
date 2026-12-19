@@ -155,9 +155,10 @@ frontmatter it refuses the plain ways to write outside the role's files (the edi
 `cp`, `mv`, `rm`, `sed -i`, `tar`, `rsync`, editors; a folder as a whole only when every file in it
 is the role's; a path or a command named only when the command runs), git commands that change history, `gh` and `curl` calls that
 change GitHub (also through `npx`, `npm exec`, `find -exec` and the other wrappers), package installs
-and `--fix` runs. The test configuration belongs to the test writer, and no role edits the gate itself
-(`.claude/agents`, `.claude/hooks`, the checklist, the review records, `.claude/settings*`,
-`.github/`, the release check, `.npmrc`, `.gitattributes`). Start a role at the repository root: its
+(`npm ci` and a bare `npm install` too), more writing commands (`sort -o`, `sponge`, compressors,
+archivers, `awk -i inplace`) and `--fix` runs. The test configuration belongs to the test writer, and no role edits the gate itself
+(everything under `.claude` but the rules, `.mcp.json`, `.github/`, the release check, `.npmrc`,
+any `.gitattributes`), nor `node_modules`. Start a role at the repository root: its
 hook runs `node .claude/hooks/role-guard.mjs` from there and refuses every call when it cannot run.
 
 A script can still write anywhere, so the main session checks each role's work with one copy of the
@@ -176,22 +177,29 @@ node "$guard" verify code <digest>    # after it (tests, code or review)
 The copy sits in the temporary directory, where roles may write, so `sha256sum "$guard"` must print
 the first sum again before every `snapshot` and `verify`. `snapshot` refuses a tree with uncommitted
 changes or an object store that fails `git fsck`, and empties the caches the checks read
-(`*.tsbuildinfo`, `.eslintcache`, `.cache` and Jest's cache in the temporary directory), so the next role and the reviewer run the checks without
+(`*.tsbuildinfo`, `.eslintcache`, `.cache`, the caches in `node_modules`, and Jest's and tsx's caches
+in the temporary directory), so the next role and the reviewer run the checks without
 anything a role left there.
 
-`verify` walks the work tree itself and hashes every file, tracked, untracked and ignored alike, a
-`node_modules` below the root too, so neither git's stat cache, an index flag nor a `.gitignore`
-hides a change from it, and it lists a new file that git ignores. It also compares the index, every
-ref (replace refs too), everything under `.git` but objects, refs and logs (config, hooks, info, a
-merge or rebase left in progress), the `scripts` of `package.json`, `git fsck`, and the files outside
-the repository that git, npm, the shell and Claude Code read (git's and npm's global settings, shell
-startup files, Claude settings and `CLAUDE.md` files above the repository, the programs on `PATH`).
-It leaves out the root `node_modules`, `.git`, what the checks write (`GENERATED` in the guard) and
-the caches. It lists apart, for the main session to read: a file the build rewrites
+`verify` first compares, without running any program, what git runs or reads (the git program the
+snapshot found on `PATH`, and everything under `.git` but objects, refs and logs: config, hooks,
+info, a merge or rebase left in progress), the files outside the repository that git, npm, the shell
+and Claude Code read (git's and npm's global settings and the files they include, shell startup
+files, Claude settings, agents, skills, commands and `CLAUDE.md` files in the home folder and above
+the repository, the programs on `PATH`), the work tree and the root `node_modules`. Only when none of
+those changed does it run git, by that program's absolute path with fsmonitor and hooks off, for the
+index, every ref (replace refs too), `git fsck` and the git status of the checkouts next to this one.
+It hashes every file of the work tree, tracked, untracked and ignored alike, a `node_modules` below
+the root too, so neither git's stat cache, an index flag nor a `.gitignore` hides a change from it,
+and it lists a new file that git ignores. It compares the root `node_modules` package by package
+from the size, change time and mode of each file, and the `scripts` of `package.json`. It leaves out
+`.git`, log files and the caches. In what the checks write (`GENERATED` in the guard, the coverage and
+test reports) it hashes only the files a check loads from anywhere: a test or a mock there fails, and
+the rest are listed. It lists apart, for the main session to read: a file the build rewrites
 (`BUILD_OUTPUTS`, kept only when the change is meant), the files that steer the checks and the roles
 (`CLAUDE.md`, `package.json`, `package-lock.json`, `.claude/rules/`) and a change in the git status
-of the checkouts next to this one. It does not see the root `node_modules`, other files outside the
-repository, a process a role left running or a push. The roles run with the session's credentials,
+of the checkouts next to this one. It does not see other files outside the repository, a process a
+role left running or a push. The roles run with the session's credentials,
 so this is a guard against a role straying from its job, not a sandbox. The main session hands the
 work from one role to the next and does not write the code or the tests itself.
 `node --test .claude/hooks/role-guard.test.mjs` tests the guard. Changes to tests, docs or tooling alone skip the implementer.

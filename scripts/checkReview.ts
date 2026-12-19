@@ -8,7 +8,8 @@
  * - says `Verdict: pass`;
  * - names in `Range:` a range from the previous release to the reviewed commit (`v1.13.2..HEAD`), so the review
  *   covered the whole release and not one branch of it. The previous release is the highest stable
- *   version below this one on npm, and its tag, so a stray tag cannot move the start;
+ *   version below this one on npm, and its tag, which must point at the commit npm says that
+ *   version was published from (its `gitHead`), so a stray or moved tag cannot move the start;
  * - names in `Commit:` a commit of this branch after which nothing but release files changed: the
  *   CHANGELOG, the README, the review records, and the `version` field of package.json and
  *   package-lock.json (any other change there, such as a dependency, a script or `exports`, changes
@@ -105,6 +106,17 @@ const below = (Array.isArray(published) ? published : [published])
 if (!below) fail(`No stable release of ${name} below ${version} on npm: the first release is published by hand.`);
 const previous = { tag: `v${below.v}` };
 if (!commitOf(previous.tag)) fail(`The tag ${previous.tag} of the previous release is missing: fetch the tags (fetch-depth: 0) before the check.`);
+// a tag can be moved; npm keeps the commit each version was published from (`gitHead`), so the
+// previous release starts where npm says it was built, not where its tag points now
+let gitHead = '';
+try {
+  gitHead = execFileSync('npm', ['view', ...PUBLIC_REGISTRY, `${name}@${below.v}`, 'gitHead'], { encoding: 'utf8', cwd: tmpdir() }).trim();
+} catch (error) {
+  fail(`Could not read the commit ${name}@${below.v} was published from: ${(error as Error).message.split('\n')[0]}`);
+}
+if (gitHead && commitOf(previous.tag) !== gitHead) {
+  fail(`The tag ${previous.tag} points at ${commitOf(previous.tag)}, but npm says ${name}@${below.v} was published from ${gitHead}: put the tag back on that commit.`);
+}
 try {
   git('merge-base', '--is-ancestor', previous.tag, 'HEAD');
 } catch {

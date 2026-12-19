@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 
@@ -190,7 +190,7 @@ test('the test writer and the implementer leave history, GitHub, dependencies an
     refuses(role, 'Bash', sh('npm publish'));
     refuses(role, 'Bash', sh('npm run lint -- --fix'));
     refuses(role, 'Bash', sh('npx eslint . --fix'));
-    allows(role, 'Bash', sh('npm ci && npm test'));
+    refuses(role, 'Bash', sh('npm ci && npm test'));
     allows(role, 'Bash', sh(`git clone -q --no-local . ${join(TMP, 'copy')}`));
     refuses(role, 'Bash', sh('git clone -q --no-local . ../copy'));
     refuses(role, 'Bash', sh('npm exec -c "git push origin HEAD:main"'));
@@ -242,6 +242,60 @@ test('a folder as a whole, and paths and commands named when the command runs', 
   allows('code', 'Bash', sh('rm -rf "$TMPDIR/role-guard-x"'));
   allows('code', 'Bash', sh('cd scripts && cd - && echo x > README.md'));
   allows('code', 'Bash', sh('ls src | xargs -n1 echo'));
+});
+
+test('node_modules, the rest of .claude, .mcp.json and every .gitattributes belong to no role', () => {
+  for (const role of ['tests', 'code']) {
+    refuses(role, 'Edit', edit('node_modules/jest/bin/jest.js'));
+    refuses(role, 'Write', edit('lib/node_modules/dep/index.js'));
+    refuses(role, 'Bash', sh('sed -i "s/a/b/" node_modules/jest/bin/jest.js'));
+    refuses(role, 'Bash', sh(`cp ${join(TMP, 'x.js')} node_modules/.bin/jest`));
+    refuses(role, 'Write', edit('.claude/skills/x/SKILL.md'));
+    refuses(role, 'Write', edit('.claude/commands/x.md'));
+    refuses(role, 'Write', edit('.claude/output-styles/x.md'));
+    refuses(role, 'Write', edit('.claude/worktrees/w/lib/a.ts'));
+    refuses(role, 'Write', edit('.mcp.json'));
+    refuses(role, 'Write', edit('lib/.gitattributes'));
+  }
+  allows('code', 'Write', edit('.claude/rules/notes.md'));
+});
+
+test('more commands that write files', () => {
+  for (const command of [
+    'sort -o .claude/checklist.md README.md',
+    'sort --output=.claude/checklist.md README.md',
+    'uniq README.md .claude/checklist.md',
+    'echo x | sponge .claude/checklist.md',
+    'gzip .claude/checklist.md',
+    'gzip -d .claude/reviews/9.9.9.md.gz',
+    `cpio -i < ${join(TMP, 'x.cpio')}`,
+    `bsdtar -xf ${join(TMP, 'x.tar')}`,
+    `7z x ${join(TMP, 'x.7z')}`,
+    `ar x ${join(TMP, 'x.a')}`,
+    'split -l 1 README.md .claude/x',
+    "awk -i inplace '{ print }' README.md",
+    'gawk --include=inplace 1 README.md',
+    'yq -i ".a = 1" .mcp.json',
+  ]) refuses('code', 'Bash', sh(command));
+  for (const command of [
+    'sort -u README.md | uniq -c',
+    'gzip -c README.md > /tmp/readme.gz',
+    'gzip -dc /tmp/readme.gz | head',
+    'sort -o /tmp/sorted README.md',
+    `tar -tf ${join(TMP, 'x.tar')}`,
+  ]) allows('code', 'Bash', sh(command));
+});
+
+test('no role installs, removes or rebuilds packages', () => {
+  for (const role of ['tests', 'code', 'review']) {
+    for (const command of [
+      'npm install', 'npm i', 'npm ci', 'npm clean-install', 'npm --prefix . ci', 'npm audit fix', 'npm rebuild esbuild',
+      'npm dedupe', 'npm prune', 'yarn', 'pnpm install', 'npm install -D left-pad',
+    ]) refuses(role, 'Bash', sh(command));
+    allows(role, 'Bash', sh('npm audit'));
+    allows(role, 'Bash', sh('npm run build && npm test'));
+    allows(role, 'Bash', sh(`cd ${join(TMP, 'sibling-site')} && npm install --no-save ${ROOT}`));
+  }
 });
 
 test('verify lists what a role changed outside its files, however it changed them', () => {
@@ -351,13 +405,42 @@ test('verify lists what a role changed outside its files, however it changed the
     mkdirSync(join(repo, 'lib/extra'));
     writeFileSync(join(repo, 'lib/extra/.gitignore'), '*\n');
     writeFileSync(join(repo, 'lib/extra/added.test.ts'), 'a test git does not see\n');
-    mkdirSync(join(repo, 'lib/hidden'));
-    writeFileSync(join(repo, 'lib/hidden/.gitignore'), '*\n');
-    writeFileSync(join(repo, 'lib/hidden/code.ts'), 'code git does not see\n');
     mkdirSync(join(repo, '__mocks__'));
     writeFileSync(join(repo, '__mocks__/yaml.js'), 'module.exports = {};\n');
     assert.equal(git('status', '--porcelain'), '?? __mocks__/\n');
-    fails('code', digest, /__mocks__\/yaml\.js[\s\S]*lib\/extra\/added\.test\.ts[\s\S]*lib\/hidden\/code\.ts is ignored by git/);
+    fails('code', digest, /__mocks__\/yaml\.js[\s\S]*lib\/extra\/added\.test\.ts/);
+
+    clean();
+    digest = take();
+    mkdirSync(join(repo, 'lib/hidden'));
+    writeFileSync(join(repo, 'lib/hidden/.gitignore'), '*\n');
+    writeFileSync(join(repo, 'lib/hidden/code.ts'), 'code git does not see\n');
+    fails('code', digest, /lib\/hidden\/code\.ts is ignored by git/);
+
+    // in folders the checks write, a test or a mock that Jest would load; log files are left out,
+    // a folder named like one is not
+    clean();
+    digest = take();
+    mkdirSync(join(repo, 'coverage/__mocks__'), { recursive: true });
+    writeFileSync(join(repo, 'coverage/__mocks__/yaml.js'), 'module.exports = {};\n');
+    fails('tests', digest, /coverage\/__mocks__\/yaml\.js is a test or a mock in a folder the checks write/);
+
+    clean();
+    digest = take();
+    writeFileSync(join(repo, 'lib/run.log'), 'a log\n');
+    mkdirSync(join(repo, 'coverage'));
+    writeFileSync(join(repo, 'coverage/lcov.info'), 'report\n');
+    passes('review', digest);
+    mkdirSync(join(repo, 'lib/x.log'));
+    writeFileSync(join(repo, 'lib/x.log/code.test.ts'), 'test\n');
+    fails('code', digest, /lib\/x\.log\/code\.test\.ts/);
+
+    // a worktree under .claude belongs to the gate
+    clean();
+    digest = take();
+    mkdirSync(join(repo, '.claude/worktrees/w/__mocks__'), { recursive: true });
+    writeFileSync(join(repo, '.claude/worktrees/w/__mocks__/a.js'), 'module.exports = {};\n');
+    fails('tests', digest, /\.claude\/worktrees\/w\/__mocks__\/a\.js: .*review gate/);
 
     // the gate, npm's and git's own settings and the scripts
     clean();
@@ -427,8 +510,64 @@ test('verify lists what a role changed outside its files, however it changed the
     digest = take();
     mkdirSync(join(repo, 'lib/node_modules/dep'), { recursive: true });
     writeFileSync(join(repo, 'lib/node_modules/dep/index.js'), 'module.exports = 1;\n');
-    fails('code', digest, /lib\/node_modules\/dep\/index\.js is ignored by git/);
+    fails('code', digest, /lib\/node_modules\/dep\/index\.js: .*node_modules/);
     fails('tests', digest, /lib\/node_modules\/dep\/index\.js/);
+
+    // node_modules at the root, package by package; the caches there are emptied and left out
+    clean();
+    mkdirSync(join(repo, 'node_modules/dep'), { recursive: true });
+    writeFileSync(join(repo, 'node_modules/dep/index.js'), 'module.exports = 1;\n');
+    mkdirSync(join(repo, 'node_modules/.cache/x'), { recursive: true });
+    writeFileSync(join(repo, 'node_modules/.cache/x/old'), 'left by a role\n');
+    digest = take();
+    assert.equal(existsSync(join(repo, 'node_modules/.cache')), false, 'the cache in node_modules is emptied');
+    mkdirSync(join(repo, 'node_modules/.cache/y'), { recursive: true });
+    writeFileSync(join(repo, 'node_modules/.cache/y/new'), 'a build cache\n');
+    passes('review', digest);
+    writeFileSync(join(repo, 'node_modules/dep/index.js'), 'module.exports = 2;\n');
+    fails('code', digest, /node_modules changed \(dep\)/);
+
+    // a program planted in git's config runs before git does anything: verify finds it first and
+    // does not run git
+    clean();
+    digest = take();
+    const marker = join(parent, 'fsmonitor-ran');
+    const monitor = join(parent, 'fsmonitor.sh');
+    writeFileSync(monitor, `#!/bin/sh\ntouch '${marker}'\nexit 1\n`);
+    chmodSync(monitor, 0o755);
+    git('config', 'core.fsmonitor', monitor);
+    fails('code', digest, /\.git\/config changed[\s\S]*git was not run|git was not run[\s\S]*\.git\/config changed/);
+    assert.equal(existsSync(marker), false, 'verify ran the planted fsmonitor');
+    // (a git wrapper of Claude Code's own, earlier on PATH, may switch fsmonitor off)
+    const plainGit = (process.env.PATH ?? '').split(delimiter).map(dir => join(dir, 'git')).find(file => !file.includes(`${sep}.claude${sep}`) && existsSync(file));
+    if (plainGit) {
+      spawnSync(plainGit, ['status', '--porcelain'], { cwd: repo });
+      assert.equal(existsSync(marker), true, 'the planted fsmonitor runs on git status');
+    }
+    git('config', '--unset', 'core.fsmonitor');
+
+    // git is taken from PATH outside the repository
+    clean();
+    mkdirSync(join(repo, 'bin'));
+    const fakeMarker = join(parent, 'fake-git-ran');
+    writeFileSync(join(repo, 'bin/git'), `#!/bin/sh\ntouch '${fakeMarker}'\nexit 1\n`);
+    chmodSync(join(repo, 'bin/git'), 0o755);
+    git('add', '-A');
+    commit('a git in the repository');
+    const pathFirst = { ...process.env, PATH: `${join(repo, 'bin')}:${process.env.PATH}` };
+    const snap = spawnSync(process.execPath, [guardCopy, 'snapshot'], { cwd: repo, encoding: 'utf8', env: pathFirst });
+    assert.equal(snap.status, 0, snap.stderr);
+    assert.equal(existsSync(fakeMarker), false, 'snapshot ran the git in the repository');
+    git('rm', '-q', 'bin/git');
+    commit('no git in the repository');
+
+    // the caches of Jest and tsx in the temporary directory are emptied at every snapshot
+    clean();
+    const uid = typeof process.getuid === 'function' ? process.getuid() : undefined;
+    const tsxCache = join(TMP, uid === undefined ? 'tsx' : `tsx-${uid}`);
+    mkdirSync(join(tsxCache, 'role-guard-test'), { recursive: true });
+    take();
+    assert.equal(existsSync(tsxCache), false, 'the tsx cache is emptied');
 
     // an object file rewritten, so `git show` returns other content for the same id
     clean();
