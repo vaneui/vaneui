@@ -1753,7 +1753,8 @@
     /* A read-only field paints the muted gray of a disabled one (--color-bg-tertiary), with its text
        and edge at full strength, so it reads as not editable and its value keeps 4.5:1. It was
        dimmed to 70% opacity, which took colored text to 2.8:1. A filled field turns gray too, with
-       the text of its appearance as on an outline one: keeping its fill showed no state at all. */
+       the text and the line of an outline one (the line is with the text field lines, below):
+       keeping its fill showed no state at all. */
     :is(.vane-input, .vane-textarea, .vane-select)[data-readonly="true"]:is([data-variant="outline"], [data-variant="ghost"]) {
         --bg-color: var(--color-bg-tertiary);
     }
@@ -2284,6 +2285,22 @@
     }
     :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
         --ring-color: var(--app-focus);
+    }
+    /* A read-only field draws the line of an outline field whatever its variant, and on a fill (a
+       filled Field, Card, Section or Alert around it: --vane-fill-ink is set) it draws that line in
+       the fill's text color, like the edges of a Checkbox, Radio or Switch there. Its gray surface
+       is what shows it read-only, and the gray alone does not show where the field is: on the dark
+       mid-tone fills (accent, secondary, success, danger, info) it measured 2.36 to 2.88:1 and the
+       neutral line 1.22 to 1.5:1 against the fill, and a filled read-only field, which turns the
+       same gray and drew no line, was 1.09:1 on the light page and 1.31:1 on the dark one. The
+       fill's text color reads on the fill and stands apart from the gray; on a fill with dark text
+       the gray shows the field by itself. An invalid field keeps its danger line (the `invalid`
+       utilities). */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-readonly="true"]:is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]):is([data-variant="outline"], [data-variant="filled"]) {
+        --ring-color: var(--vane-fill-ink, var(--color-border-form));
+    }
+    :is(.vane-input, .vane-select, .vane-textarea)[data-readonly="true"]:is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]):is([data-variant="outline"], [data-variant="filled"]) {
+        --ring-color: var(--vane-fill-ink, var(--app-focus));
     }
 
     /* Placeholder on an outline or ghost field: the secondary text color, lighter than a value and

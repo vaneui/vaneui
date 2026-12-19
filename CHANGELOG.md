@@ -25,7 +25,8 @@ rather than on a fixed calendar.
   the field to 70% opacity, which took a colored value below 4.5:1 (2.8:1 for a warning field),
   though a read-only value is still read. A read-only field now paints the muted gray of a
   disabled one, with its value and edge at full strength; a filled one turns gray too, with the
-  text of its appearance (it kept its fill and looked editable). On a filled surface a read-only
+  text and the line of an outline one (it kept its fill and looked editable; the gray without a
+  line was 1.09:1 on the light page and 1.31:1 on the dark one). On a filled surface a read-only
   ghost field paints the fill's hover step. A read-only `Checkbox`, `Radio`, `Switch` or
   `SegmentedControl` keeps its colors (its edge was 2.2:1 when faded). All of them still take the
   default cursor. A read-only field now also keeps its surface under the pointer: a ghost or filled
@@ -72,9 +73,13 @@ rather than on a fixed calendar.
   `info` field draws its line in its appearance's focus color (its 300 border was 1.32 to 1.92:1).
   An invalid field keeps its danger line. The short line between two unselected segments of a
   `SegmentedControl`, which read the same token, keeps its lighter shade in a token of its own,
-  `--color-divider-segment`. Under `prefers-contrast: more` both are as strong as before. One
-  case is still short of 3:1: an outline field inside a filled `Field`, whose light field and
-  fill no single line color separates from both.
+  `--color-divider-segment`. Under `prefers-contrast: more` both are as strong as before. Inside
+  a filled `Field` no line color reaches 3:1 against both the field and the fill; there the
+  field shows by its own background, 3.08:1 or more against the fill. A read-only field's gray
+  did not on the dark fills (2.36 to 2.88:1 on the accent, secondary, success, danger and info
+  fills, its line 1.22 to 1.5:1), so on a fill (a filled `Field`, Card, Section or Alert) a
+  read-only field draws its line in the fill's text color instead of `--color-border-form` or
+  its appearance's focus color, as the edges of a `Checkbox`, `Radio` or `Switch` do there.
 - A disabled control looks and acts one way, whether its `disabled` prop or a `<fieldset
   disabled>` turns it off. Its text is dimmed once, to `--disabled-opacity`, in the color it has
   while on: a disabled `Select` also turned its text gray under the dimming (the gray of a
