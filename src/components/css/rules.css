@@ -1526,15 +1526,13 @@
     /* The focus ring hugs the segment, so it stays inside the track, on the track's own color (the
        neutral --segmented-track, never a fill): there it keeps the segment's focus color, on a fill
        too. A ghost control has no track, so its ring sits on the surface around the control and
-       takes the color of a ring drawn there (--focus-color): the fill's text color on a fill (FOCUS
-       RING ON A FILL). In the segment's own focus color it matched the fill (1.0:1 on the accent
-       fill, 1.0 to 3.0:1 on the fills of the dark scheme). */
+       takes the color of a ring drawn there: the fill's text color on a fill (FOCUS RING ON A FILL).
+       In the segment's own focus color it matched the fill (1.0:1 on the accent fill, 1.0 to 3.0:1
+       on the fills of the dark scheme). Each segment declares its color as --focus-color (THE FOCUS
+       COLOR OF A FIELD OR SEGMENT), so a --focus-color set on the segment draws the ring. */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:focus-visible) {
-        outline: 2px solid var(--app-focus, var(--focus-color));
+        outline: 2px solid var(--focus-color);
         outline-offset: 0;
-    }
-    .vane-segmented-control[data-variant="ghost"] > .vane-segmented-control-item:has(> .vane-segmented-control-input:focus-visible) {
-        outline-color: var(--focus-color);
     }
     /* A line between two segments that are not selected */
     .vane-segmented-control-item + .vane-segmented-control-item::before {
@@ -2007,10 +2005,32 @@
        The fill's own text color is read on the fill, so a filled surface placed directly in another
        one rings in its own text color. The line and halo of a ghost field and the ring of a ghost
        SegmentedControl's segment have no surface of their own under them either, so they take this
-       color too (--focus-color); the halo of a filled field as well. */
+       color too (--focus-color); the halo of a filled field and of an invalid field as well. */
     [data-vane-type="layout"][data-variant="filled"] { --vane-fill-ink: var(--app-text-filled); }
     [data-vane-type="layout"][data-variant="filled"] > * { --vane-ring-on-fill: var(--vane-fill-ink); }
     [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) > * { --vane-ring-on-fill: initial; }
+
+    /* THE FOCUS COLOR OF A FIELD OR SEGMENT. FIELD FOCUS and the segment ring draw in --focus-color,
+       and each control declares here the color that reads where its focus is drawn: an outline
+       field draws its line on its own background and a segment of an outline or filled
+       SegmentedControl its ring on the control's neutral track, so they take the appearance's focus
+       color on a fill too; a ghost field or segment, which paints nothing under its focus, keeps the
+       color of a ring around a control (the variant rules, FOCUS RING ON A FILL above), and so does
+       an invalid field, whose line stays the danger color and whose halo is drawn on the surface
+       around it. A valid filled field draws two colors, its line in its own text color on its fill
+       and its halo in the ring color around it, so it leaves --focus-color unset (`initial`) and
+       FIELD FOCUS falls back to each. These rules come after the variant rules and below the
+       utilities layer, so a --focus-color set on the field or segment itself (`style`, or a
+       `[--focus-color:...]` class) wins over them, as in 1.13.2. */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"]:not(:is([data-status="error"], :user-invalid)) {
+        --focus-color: var(--app-focus, var(--color-focus-primary));
+    }
+    .vane-segmented-control:not([data-variant="ghost"]) > .vane-segmented-control-item {
+        --focus-color: var(--app-focus, var(--color-focus-primary));
+    }
+    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not(:is([data-status="error"], :user-invalid)) {
+        --focus-color: initial;
+    }
 
     /* Field help/error pin secondary/danger, which are tuned for a light page. On any filled
        surface — the Field itself or a Card/Row above it — they take that surface's text color. */
@@ -2060,8 +2080,8 @@
        drawn on the control takes the color that reads on what it is drawn on: an outline field's
        line and a segment's ring on the control's track keep the appearance's focus color, a filled
        field's line is its own text color, and a ghost field's line and a ghost SegmentedControl's
-       ring, which sit on the fill, are the fill's text color like any ring around a control (FIELD
-       FOCUS below, the segment ring above).
+       ring, which sit on the fill, are the fill's text color like any ring around a control, as is
+       the halo of a focused invalid field (FIELD FOCUS below, the segment ring above).
        A surface that paints its own background inside the fill (an outline Card, CardBody or Alert,
        a Popup or Menu rendered in place) starts over, as the focus ring does: what sits in it keeps
        its own colors, as on the page. Each rule here and below carries that stop as
@@ -2405,29 +2425,36 @@
 
 /* FIELD FOCUS — unlayered, like the rule above. A focused text field draws its border in the focus
    color with a 3px halo, instead of an outline 2px outside its border (a double frame on every
-   click). An invalid field keeps the danger color. Only a field with `focusVisible` (the default)
-   carries the vane-field-focus marker, so `noFocusVisible` turns the ring off: no layered class
-   could beat this rule. On an outline field the line sits on the field's own background, so it
-   keeps the field's focus color on a fill too. */
+   click). Only a field with `focusVisible` (the default) carries the vane-field-focus marker, so
+   `noFocusVisible` turns the ring off: no layered class could beat this rule. The color is
+   --focus-color, which each field declares where its focus reads (THE FOCUS COLOR OF A FIELD OR
+   SEGMENT, in the components layer) and a --focus-color set on the field overrides: an outline
+   field's line sits on its own background, so it keeps the appearance's focus color on a fill too;
+   a ghost field paints no background, so its line and halo take the color of a ring drawn around a
+   control, the fill's text color on a fill (in the field's own focus color they matched the fill,
+   1.0:1 on the accent fill). */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 1px var(--app-focus, var(--focus-color)), 0 0 0 3px color-mix(in oklab, var(--app-focus, var(--focus-color)) 50%, transparent);
-}
-/* A ghost field paints no background, so its line and halo sit on the surface around it: they take
-   the color of a ring drawn there (--focus-color), the fill's text color on a fill (FOCUS RING ON A
-   FILL). In the field's own focus color they matched the fill (1.0:1 on the accent fill). */
-:is(.vane-input, .vane-select, .vane-textarea).vane-field-focus[data-variant="ghost"]:focus-visible {
     box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);
 }
 /* A filled field draws its line on its own fill, in its own text color, which is made to read on
    that fill (on a read-only field, the gray surface and its text). The focus color is a mid tone a
    fill can match: the line measured 1.0:1 on an accent field, and its half-strength halo 1.8 to
-   2.6:1 on the page. The halo sits on the surface around the field, as a ring drawn there. */
+   2.6:1 on the page. The halo sits on the surface around the field, as a ring drawn there. A valid
+   filled field leaves --focus-color unset, so these are its fallbacks; one set on the field draws
+   both. */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus[data-variant="filled"]:focus-visible {
-    box-shadow: inset 0 0 0 1px var(--text-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);
+    box-shadow: inset 0 0 0 1px var(--focus-color, var(--text-color)), 0 0 0 3px color-mix(in oklab, var(--focus-color, var(--vane-ring-on-fill, var(--app-focus))) 50%, transparent);
 }
+/* An invalid field keeps its danger line when focused, so the line does not show the focus; the
+   halo does, drawn on the surface around the field in the color of a ring drawn there
+   (--focus-color: the appearance's focus color on the page, the fill's text color on a fill) at
+   full strength: 3.6:1 or more in the light scheme, 4.5:1 or more in the dark. In the danger color
+   at half strength it was the only change, 2.8:1 on the light page, about 2.45:1 on dark surfaces
+   and 1.1 to 2.6:1 on the fills, and on the light danger fill an invalid field looked the same
+   focused as at rest. */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:is([data-status="error"], :user-invalid):focus-visible {
-    box-shadow: inset 0 0 0 1px var(--vane-danger-ink), 0 0 0 3px color-mix(in oklab, var(--vane-danger-ink) 50%, transparent);
+    box-shadow: inset 0 0 0 1px var(--vane-danger-ink), 0 0 0 3px var(--focus-color);
 }
 
 /* SECTIONS — unlayered for the same reason. The field reserves the measured width of each
@@ -2886,11 +2913,12 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
     }
     /* The option under keyboard focus also takes the focus ring, inside it: the tint alone was
        1.09:1 on the list, and forced colors leave out tints. The ring sits on the option, in the
-       list, never on a fill around the field, so an outline or ghost field's list takes the field's
-       own focus color: the color of a ring around the field (--focus-color) is the fill's text
-       color on a fill, white on the white list of a field on the ink fill (1.0 to 2.3:1 on the
-       fills). A filled field's list is its own fill, so there the ring is the fill's text color:
-       the focus color measured 1.3 to 4.1:1 on the fill's hover step. */
+       list, never on a fill around the field, so an outline or ghost field's list takes the
+       appearance's focus color: the color of a ring around the field (the --focus-color of a ghost
+       or invalid field) is the fill's text color on a fill, white on the white list of a field on
+       the ink fill (1.0 to 2.3:1 on the fills). A filled field's list is its own fill, so there the
+       ring is the fill's text color: the focus color measured 1.3 to 4.1:1 on the fill's hover
+       step. */
     .vane-select option:not(:disabled):focus-visible {
         outline: 2px solid var(--app-focus, var(--focus-color));
         outline-offset: -2px;
