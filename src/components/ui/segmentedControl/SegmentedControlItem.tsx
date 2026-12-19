@@ -41,7 +41,7 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
     const disabled = ownDisabled ?? group?.disabled;
     // the segment shows the disabled state; the radio carries the native attribute
     themeProps.disabled = disabled;
-    // a read-only Field around the control keeps the selection (rules.css dims the control)
+    // a read-only Field around the control keeps the selection (rules.css drops its hover)
     const readOnly = !!group?.readOnly;
     // the segment's default pointer would outrank the disabled or read-only cursor
     if (!pickFirstTruthyKeyByCategory(themeProps, {}, 'cursor')) {

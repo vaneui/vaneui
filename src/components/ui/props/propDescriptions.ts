@@ -25,10 +25,10 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "readOnly": {
     "name": "Read Only",
-    "description": "Read-only state for form components.\nMutes the field and sets a default cursor; the value stays selectable and submittable.",
+    "description": "Read-only state for form components.\nA field paints the muted gray of a disabled one with its text at full strength, and every control takes a default cursor; nothing is dimmed, and the value stays selectable and submittable.",
     "props": {
       "readOnly": {
-        "description": "Render the field read-only — mutes it (lighter than disabled) and sets a default cursor; the value stays selectable and submittable"
+        "description": "Render the field read-only: a field paints the muted gray of a disabled one, the cursor is the default one, and the value stays at full strength, selectable and submittable"
       }
     }
   },

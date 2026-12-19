@@ -21,12 +21,46 @@ import {
   Section,
   SegmentedControl,
   SegmentedControlItem,
+  Select,
   Switch,
   Text,
+  Textarea,
 } from '../../src';
+import { namedInUrl } from './sections';
 
 const APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 const SCHEMES = ['light', 'dark', 'raised'] as const;
+const FIELD_APPEARANCES = ['default', ...APPEARANCES] as const;
+const FIELD_VARIANTS = ['outline', 'ghost', 'filled'] as const;
+
+/**
+ * Every text field and SegmentedControl in each variant and appearance, each marked
+ * `data-ring="<surface>/<control>-<variant>-<appearance>"`. A field draws its focus line on its
+ * own background, and a segment its ring on the control's track: a ghost one paints neither, so
+ * the line is seen on the surface around it (on a filled Card, the fill), and a filled one paints
+ * its own appearance's fill under it.
+ */
+function FieldRings({ at }: { at: string }) {
+  return (
+    <Row flexWrap>
+      {FIELD_VARIANTS.flatMap((variant) => FIELD_APPEARANCES.map((appearance) => {
+        const look = { [variant]: true, ...(appearance === 'default' ? {} : { [appearance]: true }) };
+        const ring = (control: string) => ({ 'data-ring': `${at}/${control}-${variant}-${appearance}` });
+        return (
+          <Row key={`${variant}-${appearance}`} flexWrap>
+            <Input aria-label="Name" placeholder="Name" wFit {...look} {...ring('input')} />
+            <Textarea aria-label="Note" placeholder="Note" rows={1} wFit {...look} {...ring('textarea')} />
+            <Select aria-label="Plan" {...look} {...ring('select')}><option>Free</option><option>Team</option></Select>
+            <SegmentedControl aria-label="View" defaultValue="list" {...look}>
+              <SegmentedControlItem value="list" {...ring('segment')}>List</SegmentedControlItem>
+              <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+            </SegmentedControl>
+          </Row>
+        );
+      }))}
+    </Row>
+  );
+}
 
 /** Every control that draws a focus ring, each marked `data-ring="<surface>/<control>"`. */
 function RingControls({ at }: { at: string }) {
@@ -55,6 +89,7 @@ function RingControls({ at }: { at: string }) {
       </SegmentedControl>
       <Input aria-label="Name" placeholder="Name" {...ring('input')} />
       <Card href="#ring" sm {...ring('card-link')}><Text>Plan</Text></Card>
+      <FieldRings at={at} />
     </Row>
   );
 }
@@ -67,7 +102,21 @@ function FilledSurface({ at, children }: { at: string; children: (content: React
         <Col>
           <RingControls at={at} />
           <Col><Row><Button {...{ 'data-ring': `${at}/nested-button` }}>Nested</Button><Link href="#ring" {...{ 'data-ring': `${at}/nested-link` }}>Nested</Link></Row></Col>
-          <Card><Button {...{ 'data-ring': `${at}/card-in-fill-button` }}>On a card</Button></Card>
+          <Col><Row>
+            <Input ghost aria-label="Nested" placeholder="Nested" wFit {...{ 'data-ring': `${at}/nested-input-ghost` }} />
+            <SegmentedControl ghost aria-label="Nested view" defaultValue="list">
+              <SegmentedControlItem value="list" {...{ 'data-ring': `${at}/nested-segment-ghost` }}>List</SegmentedControlItem>
+              <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+            </SegmentedControl>
+          </Row></Col>
+          <Card>
+            <Button {...{ 'data-ring': `${at}/card-in-fill-button` }}>On a card</Button>
+            <Input ghost aria-label="On a card" placeholder="On a card" wFit {...{ 'data-ring': `${at}/card-in-fill-input-ghost` }} />
+            <SegmentedControl ghost aria-label="On a card" defaultValue="list">
+              <SegmentedControlItem value="list" {...{ 'data-ring': `${at}/card-in-fill-segment-ghost` }}>List</SegmentedControlItem>
+              <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+            </SegmentedControl>
+          </Card>
         </Col>,
       )}
     </>
@@ -75,8 +124,8 @@ function FilledSurface({ at, children }: { at: string; children: (content: React
 }
 
 function RingSurfaces({ scheme }: { scheme: string }) {
-  return (
-    <Col>
+  const surfaces = (
+    <>
       <RingControls at={`${scheme}-page`} />
       <Card><RingControls at={`${scheme}-card`} /></Card>
       {APPEARANCES.map((appearance) => (
@@ -124,24 +173,217 @@ function RingSurfaces({ scheme }: { scheme: string }) {
           <Text>Five seats.</Text>
         </AccordionItem>
       </Accordion>
-    </Col>
+    </>
   );
+  // On a dark Card: each surface in a Card of its own. One Card around all of them made every
+  // focus change in it cost about 150ms (its whole subtree laid out again), 270s a sweep.
+  return <Col>{scheme === 'raised' ? React.Children.map(surfaces.props.children, (surface) => <Card>{surface}</Card>) : surfaces}</Col>;
 }
 
 /**
  * Focus rings against the surface they are drawn on (focus-ring-contrast.spec.ts): every control
  * that draws a ring, on the page, on a Card, inside a filled Card of every appearance (also one
  * wrapper deeper, and in an outline Card on the fill), on two seed colours, a filled Section,
- * Alert and Accordion; on the light page, the dark page and a dark Card.
+ * Alert and Accordion; on the light page, the dark page and a dark Card. The text fields and the
+ * SegmentedControl are there in every variant and appearance (FieldRings).
+ *
+ * About 23,000 elements, half the whole harness, so the section draws them only when a spec names
+ * it in `?sections=`, as InvalidFieldFocusFixtures does: the whole harness, which the phone-width
+ * pass (phone-widths.spec.ts) and the page-wide axe scan (accessibility.spec.ts) read, does not pay
+ * for them. With them it took about 12s to render in Chromium, and Firefox did not load it in 90s.
+ * The rest of the harness draws every control here; the clickable Chip (a span with
+ * `role="button"`) is in `icon-sizing-badge-chip`.
  */
 export function FocusRingFixtures() {
+  const named = namedInUrl('FocusRingFixtures');
   return (
     <section data-testid="focus-ring-section">
-      {SCHEMES.map((scheme) => (
+      {named && SCHEMES.map((scheme) => (
         <div key={scheme} data-testid={`ring-${scheme}`} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
-          {scheme === 'raised'
-            ? <Section primary sm><Card><RingSurfaces scheme={scheme} /></Card></Section>
-            : <Section primary sm><RingSurfaces scheme={scheme} /></Section>}
+          <Section primary sm><RingSurfaces scheme={scheme} /></Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/**
+ * The surfaces of the focus sweep that hold its text fields: the page, a Card, a filled Card of
+ * every appearance, two seed colours and a filled Section. On a dark Card (`raised`) each surface
+ * sits in a Card of its own, as in RingSurfaces.
+ */
+function FieldSurfaces({ scheme, children }: { scheme: string; children: (at: string) => React.ReactNode }) {
+  const surfaces: [string, (content: React.ReactNode) => React.ReactNode][] = [
+    ['page', (content) => content],
+    ['card', (content) => <Card>{content}</Card>],
+    ...APPEARANCES.map((appearance): [string, (content: React.ReactNode) => React.ReactNode] => [
+      `filled-${appearance}`, (content) => <Card filled {...{ [appearance]: true }}>{content}</Card>,
+    ]),
+    ['seed-violet', (content) => <Card filled accent style={{ '--seed-accent': '#7c3aed' } as React.CSSProperties}>{content}</Card>],
+    ['seed-lime', (content) => <Card filled success style={{ '--seed-success': '#a3e635' } as React.CSSProperties}>{content}</Card>],
+    ['section-danger', (content) => <Section filled danger>{content}</Section>],
+  ];
+  return (
+    <Col>
+      {surfaces.map(([id, wrap]) => {
+        const surface = wrap(children(`${scheme}-${id}`));
+        return <React.Fragment key={id}>{scheme === 'raised' ? <Card>{surface}</Card> : surface}</React.Fragment>;
+      })}
+    </Col>
+  );
+}
+
+/**
+ * Every text field invalid, in each variant and appearance, each marked
+ * `data-invalid-ring="<surface>/<how>/<control>-<variant>-<appearance>"`: by the `invalid` prop
+ * (`prop`), and by `:user-invalid` (`user`: required and empty, in a form the spec submits).
+ */
+function InvalidFieldRings({ at }: { at: string }) {
+  const cases = (how: 'prop' | 'user') => FIELD_VARIANTS.flatMap((variant) => FIELD_APPEARANCES.map((appearance) => {
+    const look = { [variant]: true, ...(appearance === 'default' ? {} : { [appearance]: true }) };
+    const mark = (control: string) => ({ 'data-invalid-ring': `${at}/${how}/${control}-${variant}-${appearance}` });
+    return how === 'prop' ? (
+      <Row key={`${variant}-${appearance}`} flexWrap>
+        <Input invalid aria-label="Name" defaultValue="Ada" wFit {...look} {...mark('input')} />
+        <Textarea invalid aria-label="Note" defaultValue="Hello" rows={1} wFit {...look} {...mark('textarea')} />
+        <Select invalid aria-label="Plan" {...look} {...mark('select')}><option>Free</option><option>Team</option></Select>
+      </Row>
+    ) : (
+      <Row key={`${variant}-${appearance}`} flexWrap>
+        <Input required aria-label="Name" placeholder="Name" wFit {...look} {...mark('input')} />
+        <Textarea required aria-label="Note" placeholder="Note" rows={1} wFit {...look} {...mark('textarea')} />
+        <Select required placeholder="Plan" aria-label="Plan" {...look} {...mark('select')}><option>Free</option><option>Team</option></Select>
+      </Row>
+    );
+  }));
+  return (
+    <Col>
+      <Row flexWrap>{cases('prop')}</Row>
+      <form data-user-invalid-form="" onSubmit={(event) => event.preventDefault()}>
+        <Row flexWrap>{cases('user')}</Row>
+      </form>
+    </Col>
+  );
+}
+
+/**
+ * Focus on an invalid field against the surface it is drawn on (focus-ring-contrast.spec.ts):
+ * every text field, invalid by the prop and by :user-invalid, in each variant and appearance, on
+ * each surface of the focus sweep, on the light page, the dark page and a dark Card. About 6,300
+ * fields, so the section draws them only when a spec names it in `?sections=` (as the catalogue
+ * draws only with `?catalogue=`): the whole harness, which the page-wide axe scan reads, does not
+ * pay for them.
+ */
+export function InvalidFieldFocusFixtures() {
+  const named = namedInUrl('InvalidFieldFocusFixtures');
+  return (
+    <section data-testid="invalid-focus-section">
+      {named && SCHEMES.map((scheme) => (
+        <div key={scheme} data-testid={`invalid-focus-${scheme}`} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
+          <Section primary sm>
+            <FieldSurfaces scheme={scheme}>{(at) => <InvalidFieldRings at={at} />}</FieldSurfaces>
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/**
+ * Text fields and a segment with `--focus-color` set on the element itself (the violet the docs
+ * show, #7c3aed), through `style` and through a className, in each variant, each marked `data-custom-focus="<surface>/<control>-<how>-<variant>"`.
+ * A Select's className goes to the wrapper around it, so the Select is here with `style` only.
+ */
+function CustomFocusControls({ at }: { at: string }) {
+  const style = { '--focus-color': '#7c3aed' } as React.CSSProperties;
+  return (
+    <Row flexWrap>
+      {FIELD_VARIANTS.map((variant) => {
+        const look = { [variant]: true };
+        const mark = (control: string, how: string) => ({ 'data-custom-focus': `${at}/${control}-${how}-${variant}` });
+        return (
+          <Row key={variant} flexWrap>
+            <Input aria-label="Name" placeholder="Name" wFit style={style} {...look} {...mark('input', 'style')} />
+            <Input aria-label="Name" placeholder="Name" wFit className="[--focus-color:#7c3aed]" {...look} {...mark('input', 'class')} />
+            <Textarea aria-label="Note" placeholder="Note" rows={1} wFit style={style} {...look} {...mark('textarea', 'style')} />
+            <Textarea aria-label="Note" placeholder="Note" rows={1} wFit className="[--focus-color:#7c3aed]" {...look} {...mark('textarea', 'class')} />
+            <Select aria-label="Plan" style={style} {...look} {...mark('select', 'style')}><option>Free</option><option>Team</option></Select>
+            <SegmentedControl aria-label="View" defaultValue="list" {...look}>
+              <SegmentedControlItem value="list" style={style} {...mark('segment', 'style')}>List</SegmentedControlItem>
+              <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+            </SegmentedControl>
+            <SegmentedControl aria-label="View" defaultValue="list" {...look}>
+              <SegmentedControlItem value="list" className="[--focus-color:#7c3aed]" {...mark('segment', 'class')}>List</SegmentedControlItem>
+              <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+            </SegmentedControl>
+          </Row>
+        );
+      })}
+    </Row>
+  );
+}
+
+/**
+ * Invalid text fields with `--focus-color` set on the field itself (the same violet), in each
+ * variant, each marked `data-custom-focus-invalid="<surface>/<how>/<control>-<set>-<variant>"`:
+ * invalid by the `invalid` prop (`prop`), and by `:user-invalid` (`user`: required and empty, in a
+ * form the spec submits); the color set through `style`, and through a className (`class`) where
+ * the className reaches the field. An invalid Input (by the prop: it renders its error icon in a
+ * wrapper) and a Select give their className to the wrapper around the field, so those are here
+ * with `style` only; a Textarea, and an Input that is only :user-invalid, take both.
+ */
+function CustomFocusInvalidFields({ at }: { at: string }) {
+  const style = { '--focus-color': '#7c3aed' } as React.CSSProperties;
+  const cases = (how: 'prop' | 'user') => FIELD_VARIANTS.map((variant) => {
+    const look = { [variant]: true };
+    const mark = (control: string, set: string) => ({ 'data-custom-focus-invalid': `${at}/${how}/${control}-${set}-${variant}` });
+    return how === 'prop' ? (
+      <Row key={variant} flexWrap>
+        <Input invalid aria-label="Name" defaultValue="Ada" wFit style={style} {...look} {...mark('input', 'style')} />
+        <Textarea invalid aria-label="Note" defaultValue="Hello" rows={1} wFit style={style} {...look} {...mark('textarea', 'style')} />
+        <Textarea invalid aria-label="Note" defaultValue="Hello" rows={1} wFit className="[--focus-color:#7c3aed]" {...look} {...mark('textarea', 'class')} />
+        <Select invalid aria-label="Plan" style={style} {...look} {...mark('select', 'style')}><option>Free</option><option>Team</option></Select>
+      </Row>
+    ) : (
+      <Row key={variant} flexWrap>
+        <Input required aria-label="Name" placeholder="Name" wFit style={style} {...look} {...mark('input', 'style')} />
+        <Input required aria-label="Name" placeholder="Name" wFit className="[--focus-color:#7c3aed]" {...look} {...mark('input', 'class')} />
+        <Textarea required aria-label="Note" placeholder="Note" rows={1} wFit style={style} {...look} {...mark('textarea', 'style')} />
+        <Textarea required aria-label="Note" placeholder="Note" rows={1} wFit className="[--focus-color:#7c3aed]" {...look} {...mark('textarea', 'class')} />
+        <Select required placeholder="Plan" aria-label="Plan" style={style} {...look} {...mark('select', 'style')}><option>Free</option><option>Team</option></Select>
+      </Row>
+    );
+  });
+  return (
+    <Col>
+      <Row flexWrap>{cases('prop')}</Row>
+      <form data-user-invalid-form="" onSubmit={(event) => event.preventDefault()}>
+        <Row flexWrap>{cases('user')}</Row>
+      </form>
+    </Col>
+  );
+}
+
+/**
+ * A `--focus-color` set on a control (focus-ring-contrast.spec.ts): on the page and on a filled
+ * accent Card, in the light and the dark scheme. Valid controls (CustomFocusControls), and invalid
+ * text fields (CustomFocusInvalidFields).
+ */
+export function CustomFocusColorFixtures() {
+  return (
+    <section data-testid="custom-focus-section">
+      {(['light', 'dark'] as const).map((scheme) => (
+        <div key={scheme} data-testid={`custom-focus-${scheme}`} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
+          <Section primary sm>
+            <Col>
+              <CustomFocusControls at={`${scheme}-page`} />
+              <CustomFocusInvalidFields at={`${scheme}-page`} />
+              <Card filled accent>
+                <CustomFocusControls at={`${scheme}-filled-accent`} />
+                <CustomFocusInvalidFields at={`${scheme}-filled-accent`} />
+              </Card>
+            </Col>
+          </Section>
         </div>
       ))}
     </section>

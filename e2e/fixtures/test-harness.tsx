@@ -1,5 +1,6 @@
 import ReactDOM from 'react-dom/client';
-import { TestHarness, sectionsFromUrl } from './test-fixtures';
+import { TestHarness } from './test-fixtures';
+import { sectionsFromUrl } from './sections';
 
 // Import VaneUI pre-built CSS
 import '../../dist/ui.css';

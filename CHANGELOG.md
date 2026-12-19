@@ -21,9 +21,90 @@ rather than on a fixed calendar.
   rings there, instead of its appearance's focus color, which a fill can match (the focus colors
   measure 1.0 to 2.8:1 against the fills, so such a border was barely visible). Off a fill, and
   inside an outline Card on a fill, it keeps the appearance's color.
+- Read-only controls are no longer faded. `readOnly` on `Input`, `Textarea` and `Select` dimmed
+  the field to 70% opacity, which took a colored value below 4.5:1 (2.8:1 for a warning field),
+  though a read-only value is still read. A read-only field now paints the muted gray of a
+  disabled one, with its value and edge at full strength; a filled one turns gray too, with the
+  text of its appearance (it kept its fill and looked editable). On a filled surface a read-only
+  ghost field paints the fill's hover step. A read-only `Checkbox`, `Radio`, `Switch` or
+  `SegmentedControl` keeps its colors (its edge was 2.2:1 when faded). All of them still take the
+  default cursor. A read-only field now also keeps its surface under the pointer: a ghost or filled
+  one took its hover step there, like an editable field.
+- Colored text on a filled surface takes the fill's text color. A component that paints no surface
+  of its own (`Text`, the titles, `Link`, `Label`, `List`, `ListItem`, `Blockquote`, `Breadcrumb`,
+  `MenuLabel`, a `Table` that is not filled, any `ghost` component but a toggle, an outline
+  `NavLink` or `MenuItem`) kept its appearance's text color inside a filled Card, Section or Alert,
+  which measured 1.0 to 3.6:1 there (accent text on the ink fill, primary text on it, success text
+  on the success fill; a ghost `Input` on the ink fill was 1.10:1). Before, only the neutral
+  appearances took the fill's color. With the fill's text, a ghost component (`Button`,
+  `IconButton`, `Badge`, `Chip`, `Card`, a field, `Accordion`, `SegmentedControl`) also paints the
+  fill's own hover and pressed steps under the pointer, while pressed and when selected, as a
+  `NavLink` and a `MenuItem` do there: the colors a filled `Button` of the fill's appearance
+  paints, which keep the fill's text at 4.5:1 (its own steps are made for its own text on the
+  page). The list of a ghost `Select` still marks the option under the pointer with its
+  appearance's tint, on the list's own surface.
+
+  So on a fill the appearance of a ghost component no longer shows in its text or under the
+  pointer: `<Button ghost danger>Delete</Button>` looks like `<Button ghost>Cancel</Button>` at
+  rest, hovered and pressed, and focused too, as every focus ring drawn around a control there is
+  the fill's text color. A destructive or colored action on a fill needs a surface of its own: an
+  outline or filled `Button` keeps its colors, and so do the other outline and filled components
+  (`IconButton`, `Badge`, `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, fields, `SegmentedControl`), a
+  filled `NavLink` or `MenuItem` while it is current, selected or open, and the box or track of a
+  checked toggle.
+
+  A surface that paints its own background inside the fill (an outline Card, CardBody or Alert, a
+  Popup or Menu rendered in place) starts over, as the focus ring does: a danger `Text` or a ghost
+  `Button` in an outline Card on a filled Section keeps its own color, as in a Card on the page, and
+  a fill inside that Card hands its text color on again. This holds two levels deep (a fill, an
+  outline Card, a fill, an outline Card). A third fill inside those does not hand its text color
+  on: the text and the ghost components in it keep their own appearance's colors, which can fall
+  under 4.5:1 (an accent `Text` on the danger fill is 1.43:1). Do not nest fills more than two deep
+  inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to
+  one that reads on it.
 
 ### Fixed
 
+- Keyboard focus of ghost, filled and invalid fields, and of segments: `Input`, `Textarea`,
+  `Select`, `SegmentedControl`. A focused field draws a line along its edge and a halo around it,
+  and a focused segment a ring on the control's track, in the appearance's focus color, a mid tone
+  that a fill can match. A ghost field or a ghost `SegmentedControl` on a filled Card, Section or
+  Alert drew it on the fill, under 3:1 on most fills in both schemes (1.0:1 on the accent fill). A
+  filled field drew its line on its own fill (1.0:1 on an accent field), with only its
+  half-strength halo to show the focus: 1.8 to 2.6:1 on the light page in every appearance but
+  `primary`, 2.5 to 2.6:1 on the dark page in `primary`, `accent`, `secondary`, `tertiary` and
+  `danger` (3.2 to 3.5:1 in `success`, `warning` and `info`), down to 1.0:1 on a fill. The ring of
+  a warning segment had 2.9:1 on the gray track of an outline or filled control. An invalid field
+  (the `invalid` prop, a `Field`'s `error` or `:user-invalid`) kept its danger line when focused
+  and showed the focus only by a danger halo at half strength: 2.8:1 on the light page, 2.4 to
+  2.5:1 on the dark page and a dark Card, 1.1 to 2.6:1 on the fills, and on the light danger fill
+  it looked the same focused as at rest. Now the line and halo of a ghost field and the ring of a
+  ghost segment take the color of any ring drawn around a control (the fill's text color on a
+  fill), a filled field draws its line in its own text color, which reads on its fill, and its
+  halo like a ring around it, and an invalid field keeps its danger line and draws its halo at
+  full strength in the color of a ring around it (the appearance's focus color on the page, the
+  fill's text color on a fill): 3.6:1 or more in the light scheme, 4.5:1 or more in the dark. The
+  warning focus color (`--color-focus-warning`) is amber-700 in the light scheme instead of
+  amber-600: 4.6:1 on the track and 5.1:1 on white (3.2:1 before), which also darkens the focus
+  ring of every warning control there. An outline field or segment, on the page or on a fill,
+  keeps its colors, and in forced colors a focused field still draws its ring in Highlight. A
+  `--focus-color` set on the field or segment itself (through `style` or a `[--focus-color:...]`
+  class) still draws the line and halo of a valid field and the ring of a segment in that color,
+  as in 1.13.2. On an invalid field it now sets the color of the halo alone, at full strength,
+  and the line stays the danger color; 1.13.2 drew a focused invalid field in the danger color
+  whatever `--focus-color` was set to.
+- Ghost controls on a fill, and disabled fields, under the pointer: `Button`, `IconButton`,
+  `SegmentedControl`, `Input`, `Textarea`, `Select`. On a filled Card, Section or Alert a ghost
+  `Button` or `IconButton` mixed 12% of its text color into the fill under the pointer and 20%
+  while pressed, which held the text of a neutral one, the fill's text color, at 3.3 to 3.8:1. It
+  now paints the fill's own hover and pressed steps, as a `NavLink` already did there: the colors a
+  filled `Button` of the fill's appearance paints, which keep the fill's text at 4.5:1. A ghost
+  `SegmentedControl` on a fill showed its labels in the gray text colors of the page, which are
+  not made to be read on a fill; its labels now take the fill's text color, selected or not and
+  under the pointer, and its selected segment paints the fill's pressed step, with anchor
+  positioning and without. A disabled ghost or filled `Input`, `Textarea` or `Select` took its
+  hover step under the pointer like an editable field, because the variant rules came after the
+  rule that keeps its surface; it now keeps its surface.
 - Switch, NavLink indicators, Progress and Breadcrumb follow their own direction in every build. The
   checked `Switch` thumb and the `indicatorStart` rail and bar of a `NavLink` were keyed to
   `:dir(rtl)`, which a Next.js build lowers to a `:lang()` list of right-to-left languages: in a
@@ -255,7 +336,12 @@ rather than on a fixed calendar.
   - marks in the text color
   - skeleton shapes and bars in GrayText
 - `Select`: the option under keyboard focus in the open list showed only a tint, 1.09:1 against
-  the list, and none at all in forced colors. It now takes the focus ring, inside the option.
+  the list, and none at all in forced colors. It now takes the focus ring, inside the option, in the
+  field's focus color; the list of a filled field is the field's own fill, and there the ring is
+  the fill's text color. Either reaches 3:1 or more against the option, also for a field on a
+  filled surface: 3.2:1 for a `success` or `info` field in the light scheme, 3.5:1 for a `danger`
+  one in the dark, 3.05:1 for a `success` field under a lime `--seed-success` (#a3e635), and 3.9:1
+  or more for every other field.
 - Print: a page or region with `data-theme="dark"` printed its light text on white paper (1.04 to
   2.6:1). It now prints in the light scheme. What showed a state with a background printed nothing
   (browsers leave out backgrounds by default):
@@ -265,7 +351,31 @@ rather than on a fixed calendar.
   - a `Badge` dot and a `Divider` vanished
   - a filled `Button`, `Badge`, `Card` or `Alert` printed its white text on white, at 1 to 1.14:1
 
-  These now print their backgrounds (`print-color-adjust: exact`).
+  These now print their backgrounds (`print-color-adjust: exact`). `Input`, `Textarea`, `Select`,
+  `Button`, `IconButton` and `Chip` take it too: their edge is an inset ring (a box-shadow), not a
+  border. Chromium prints a box-shadow even when it leaves out backgrounds (checked in Chrome 158),
+  so there these edges printed before too; the declaration keeps them in a browser that leaves
+  box-shadows out with the backgrounds.
+- Filled items that paint no surface at rest: `NavLink`, `MenuItem`. A `filled` NavLink or
+  MenuItem that was not the current, selected or open one painted nothing but took the fill's text
+  color, so its label was white on a light page (1.0:1) until hovered. It now takes the text of an
+  outline item at rest, paints its fill's hover step with the fill's text under the pointer and
+  while pressed (5.8 to 8.4:1), and fills when current, selected or open.
+- Text that paints no surface on a fill: `MenuItem`, `MenuLabel`, the `cite` line of a
+  `Blockquote`. On a filled Card, Alert or Section they kept their page colors (a MenuItem 1.1:1; a
+  MenuLabel 3.27:1 on the ink fill, 1.0 to 1.4:1 on the colored fills and 1.8 to 2.5:1 on the
+  fills of the dark scheme); like a NavLink, Breadcrumb or muted Text they now take the fill's text
+  color, and a MenuItem takes the fill's own hover and pressed tints.
+- `MenuLabel` takes `disabled`: it dims like the disabled items it heads. The prop was accepted
+  and did nothing.
+- Accordion focus ring: `AccordionItem`. The summary row has no appearance of its own, so its focus
+  ring took the browser's default color, which disappeared on a filled Accordion (1.0:1). It now
+  takes the Accordion's focus color, and the fill's text color on a fill.
+- Forced colors: an invalid `Input`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch` or
+  `SegmentedControl` looked like a valid one (an Input showed only its error icon). A field and a
+  SegmentedControl track now draw their edge three times as thick, a toggle a dashed ring. A ghost `Mark` was dark on dark with a dark system palette (the
+  browser paints a mark's text in the system highlight's text color); every Mark now takes the
+  system highlight behind it.
 
 ## 1.13.2
 

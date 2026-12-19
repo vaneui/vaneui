@@ -121,14 +121,16 @@
     --color-divider-filled: oklch(1 0 0 / 15%);
 
     /* Focus Ring Colors (used for focus-visible outline on all variants). The neutral appearances
-       take the accent blue, so focus reads as state on ink controls. */
+       take the accent blue, so focus reads as state on ink controls. Warning takes amber-700: an
+       amber-600 ring had 3.2:1 on white and 2.9:1 on the gray of a SegmentedControl track or a
+       read-only field (4.6:1 now); the other colors keep 3.3:1 or more on that gray. */
     --color-focus-primary: var(--color-blue-600);
     --color-focus-secondary: var(--color-blue-600);
     --color-focus-tertiary: var(--color-blue-600);
     --color-focus-accent: var(--color-blue-600);
     --color-focus-success: var(--color-emerald-600);
     --color-focus-danger: var(--color-red-600);
-    --color-focus-warning: var(--color-amber-600);
+    --color-focus-warning: var(--color-amber-700);
     --color-focus-info: var(--color-cyan-600);
 
     /* Font family for headings (defaults to sans, independently customizable) */
@@ -423,7 +425,7 @@
     --color-focus-accent: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
     --color-focus-success: light-dark(oklch(59.6% 0.145 163.225), oklch(76.5% 0.177 163.223)); /* emerald-600 / emerald-400 */
     --color-focus-danger: light-dark(oklch(57.7% 0.245 27.325), oklch(70.4% 0.191 22.216)); /* red-600 / red-400 */
-    --color-focus-warning: light-dark(oklch(66.6% 0.179 58.318), oklch(82.8% 0.189 84.429)); /* amber-600 / amber-400 */
+    --color-focus-warning: light-dark(oklch(55.5% 0.163 48.998), oklch(82.8% 0.189 84.429)); /* amber-700 / amber-400 */
     --color-focus-info: light-dark(oklch(60.9% 0.126 221.723), oklch(78.9% 0.154 211.53)); /* cyan-600 / cyan-400 */
 
     /* Overlay — deeper scrim; a dark modal over a dark page needs a

@@ -3,6 +3,7 @@ import { PxClassMapper, PyClassMapper, GapClassMapper, FontSizeClassMapper, Line
 import { BorderClassMapper, RingClassMapper, FocusVisibleClassMapper, RadiusClassMapper, WrapClassMapper, DirectionClassMapper, CursorClassMapper, TransitionClassMapper, WhitespaceClassMapper, WordBreakClassMapper, FlexClassMapper, ShrinkClassMapper } from "../theme/layout";
 import type { MenuLabelProps } from "./MenuLabelProps";
 import type { MenuLabelTheme } from "./MenuLabelTheme";
+import { DisabledOpacityClassMapper } from "../theme/appearance";
 import { MENU_LABEL_CATEGORIES } from "./MenuLabelCategories";
 import { menuLabelDefaults } from "./menuLabelDefaults";
 
@@ -39,6 +40,8 @@ export const defaultMenuLabelTheme = new ComponentTheme<MenuLabelProps, MenuLabe
       wordBreak: new WordBreakClassMapper(),
       flex: new FlexClassMapper(),
       shrink: new ShrinkClassMapper(),
+      // A label of a group of disabled items dims with them; it takes no pointer events anyway
+      disabled: new DisabledOpacityClassMapper(),
     },
     typography: defaultTypographyClassMappers,
   },

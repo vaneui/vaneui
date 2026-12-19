@@ -1,10 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './base';
 
-// Automated accessibility gate: axe scans the full fixture page (which
-// renders essentially every component and variant), so coverage scales
-// automatically as components are added to the harness — no per-component
-// test-writing burden. Fails on serious/critical violations.
+// Automated accessibility gate: axe scans the whole fixture page, so a fixture added to a section
+// that draws in full is scanned with no test of its own. Fails on serious/critical violations.
+// Not on that page: the sections drawn only when a spec names them in `?sections=`
+// (FocusRingFixtures, InvalidFieldFocusFixtures, FillToggleFixtures, large sweeps that only their
+// own spec reads) and the catalogue (drawn only with `?catalogue=`, where axe checks contrast
+// alone). A control kind that appears only there needs a plain copy on the whole page, such as the
+// clickable Chip below (see "Fixture sections" in .claude/rules/e2e-testing.md).
 //
 // The color-contrast rule is excluded here: this page holds fixtures that are low on purpose
 // (bare dark subtrees with no surface, placeholder probes, disabled labels). Contrast is gated by
@@ -36,6 +39,8 @@ test.describe('axe accessibility scan', () => {
     test.slow();
     await page.goto(testPage);
     await page.waitForSelector('[data-testid="variant-inherit"]');
+    // a clickable Chip is a span acting as a button; the focus sweep draws one only on demand
+    await expect(page.getByTestId('chip-clickable')).toHaveRole('button');
 
     const results = await new AxeBuilder({ page })
       .disableRules(['color-contrast'])

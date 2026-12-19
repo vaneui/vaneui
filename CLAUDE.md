@@ -84,6 +84,9 @@ When a task matches an agent's trigger below, you **MUST** delegate to that agen
 | Debugging component rendering, prop, or styling issues | `debugger` | Traces 3-layer prop system end-to-end |
 | Debugging theme/CSS variable issues specifically | `theme-debugger` | Specializes in CSS variable chain and theme inheritance |
 | Reviewing code quality, patterns, security | `code-reviewer` | Cross-layer review with VaneUI conventions |
+| Writing the tests for a change to `src/`, before its code | `test-writer` | Spec-first tests from the ask and `.claude/checklist.md`; edits tests only |
+| Writing the code that makes those tests pass | `implementer` | Cannot edit tests |
+| Gate before a merge to `main` and before `prod` | `reviewer` | Read-only, fresh context; its verdict is the review record |
 
 **Exception:** Do not delegate tasks completable in 1-2 tool calls (reading a file, checking a type, small inline edit).
 
@@ -102,7 +105,8 @@ When a task matches an agent's trigger below, you **MUST** delegate to that agen
 Releases run off branch pushes, so the branch you push decides what ships:
 
 - `git push origin main` — runs the full CI gate, and publishes a **pre-release (alpha)** while the version in `package.json` is not on npm yet. After a stable release, pushes to `main` publish nothing until the version is bumped: npmjs.com shows the README only while the newest publish is the `latest` one, so an alpha published after a stable release would leave the package page without its README.
-- `git push origin main:prod` — publishes the **stable** release, tags it, and cuts the GitHub release.
+- `git push origin main:prod` — publishes the **stable** release, tags it, and cuts the GitHub release. It needs the reviewer's
+  record of that version, `.claude/reviews/<version>.md` (see "Three Roles" below).
 
 **Only a patch bump may be released without asking.** In `X.Y.Z`, that is `Z` — the third
 number. Bumping `Y` (minor) or `X` (major) requires explicit approval from the maintainer
@@ -132,6 +136,89 @@ surface (13), a component that ignores the `Field` or `Label` around it (6). Bef
 3. **Fix or test each one**: fix the siblings in the same change, or add a fixture that shows they
    are fine. Each one gets a test that fails without its fix.
 4. **Say so in the CHANGELOG**: one entry for the family, naming every component it touched.
+
+## Three Roles: Tests, Code, Review
+
+A change to `src/` is written by three agents, each in a fresh context with only the tools its job
+needs, because one agent that writes the code, its tests and its checklist shares its own blind
+spots with all three:
+
+1. **`test-writer`** writes the tests first, from the ask and `.claude/checklist.md`, and shows that
+   each fails on the current code. It edits test files only (`src/**/tests`, `*.test.*`, `e2e/`).
+2. **`implementer`** makes those tests pass. It cannot edit a test, a fixture or a snapshot; a test
+   it thinks is wrong goes back to the test writer.
+3. **`reviewer`** reads the diff against `.claude/checklist.md` in a fresh context, runs the checks
+   and returns a verdict. It is read-only. A merge to `main` waits for its `pass`; so does `prod`.
+
+`.claude/hooks/role-guard.mjs` holds each role to its files. As a `PreToolUse` hook in each agent's
+frontmatter it refuses the plain ways to write outside the role's files (the edit tools, redirects,
+`cp`, `mv`, `rm`, `sed -i`, `tar`, `rsync`, editors; a folder as a whole only when every file in it
+is the role's; a glob by the files it matches now; a path or a command named only when the command
+runs, and the files `xargs` adds), git commands that change history, `gh` and `curl` calls that
+change GitHub (also through `npx`, `npm exec`, `find -exec` and the other wrappers), package installs
+(`npm ci` and a bare `npm install` too), more writing commands (`sort -o`, `sponge`, compressors,
+archivers, `awk -i inplace`) and `--fix` runs. The test configuration belongs to the test writer, and no role edits the gate itself
+(everything under `.claude` but the rules, `.mcp.json`, `.github/`, the release check, `.npmrc`,
+any `.gitattributes`), nor `node_modules`. Start a role at the repository root: its
+hook runs `node .claude/hooks/role-guard.mjs` from there and refuses every call when it cannot run.
+
+A script can still write anywhere, so the main session checks each role's work with one copy of the
+guard, taken from `HEAD` before the first role, which no role can change, and commits that role's
+work on its own right after:
+
+```bash
+git fsck --no-dangling --no-progress  # must print nothing: a rewritten object changes what git show returns
+guard="$(mktemp -d)/role-guard.mjs"
+git --no-replace-objects show HEAD:.claude/hooks/role-guard.mjs > "$guard"
+[ "$(git hash-object "$guard")" = "$(git rev-parse HEAD:.claude/hooks/role-guard.mjs)" ] && sha256sum "$guard"
+node "$guard" snapshot                # before each role, with nothing uncommitted; prints a digest
+node "$guard" verify code <digest>    # after it (tests, code or review)
+```
+
+The copy sits in the temporary directory, where roles may write, so `sha256sum "$guard"` must print
+the first sum again before every `snapshot` and `verify`. `snapshot` refuses a tree with uncommitted
+changes or an object store that fails `git fsck`, and empties the caches the checks read
+(`*.tsbuildinfo`, `.eslintcache`, `.cache`, the caches in `node_modules`, and Jest's and tsx's caches
+in the temporary directory), so the next role and the reviewer run the checks without
+anything a role left there.
+
+`verify` first compares, without running any program, what git runs or reads (the git program the
+snapshot found on `PATH`, and everything under `.git` but objects, refs and logs: config, hooks,
+info, a merge or rebase left in progress), the files outside the repository that git, npm, the shell
+and Claude Code read (git's and npm's global settings and the files they include, shell startup
+files, Claude settings, agents, skills, commands, hooks and `CLAUDE.md` files in the home folder and above
+the repository, the programs on `PATH`), the work tree and the root `node_modules`. Only when none of
+those changed does it run git, by that program's absolute path with fsmonitor and hooks off, for the
+index, every ref (replace refs too), `git fsck` and the git status of the checkouts next to this one.
+It hashes every file of the work tree, tracked, untracked and ignored alike, a `node_modules` below
+the root too, so neither git's stat cache, an index flag nor a `.gitignore` hides a change from it,
+and it lists a new file that git ignores. It compares the root `node_modules` package by package
+from the size, change time and mode of each file, and the `scripts` of `package.json`. It leaves out
+`.git`, log files and the caches. In what the checks write (`GENERATED` in the guard, the coverage and
+test reports) it hashes only the files a check loads from anywhere: a test or a mock there fails, and
+the rest are listed. It lists apart, for the main session to read: a file the build rewrites
+(`BUILD_OUTPUTS`, kept only when the change is meant), the files that steer the checks and the roles
+(`CLAUDE.md`, `package.json`, `package-lock.json`, `.claude/rules/`) and a change in the git status
+of the checkouts next to this one. It does not see other files outside the repository, a process a
+role left running or a push. The roles run with the session's credentials,
+so this is a guard against a role straying from its job, not a sandbox. The main session hands the
+work from one role to the next and does not write the code or the tests itself.
+`node --test .claude/hooks/role-guard.test.mjs` tests the guard. Changes to tests, docs or tooling alone skip the implementer.
+
+**Before prod**, the reviewer reads everything the version ships (`<previous tag>..HEAD`) and its
+verdict is saved word for word as `.claude/reviews/<version>.md`. `npm run check:review` (a step of
+`npm-publish-stable.yml`) refuses to publish without that record, without `Verdict: pass`, when its
+`Range:` does not run from the previous release (the highest stable version below this one on npm,
+and its tag) to the reviewed commit, or when anything but the release files (the CHANGELOG, the README, the review records
+and the `version` fields) changed after the commit it names. The record holds exactly one `Commit:`
+line with the full 40-character id, one `Verdict:` line and one `Range:` line. The workflow runs the
+check in a job of its own before anything of the release commit runs (no install, test or build),
+with Node and git alone, and only when the check is the same file in the reviewed commit; publishing
+waits for that job. A release commit that rewrites the workflow itself still runs its own workflow:
+a branch ruleset on `prod` on GitHub is what stops that. Merges to `main` are made locally, so their
+gate is the main session's rule: no merge before the reviewer's `pass` on the branch, with the
+verdict in the pull request. An alpha published from
+`main` is not gated.
 
 ## Repository Hygiene
 
@@ -261,7 +348,7 @@ src/
 
 **Component pattern**: `forwardRef` + `useTheme()` + `ThemedComponent` wrapper. All components support `className` (merged via `twMerge`), `ref` and the `tag` prop, except `PopupTrigger`, which renders only its child, and `ModalCloseButton`, which has no `tag`. `href` renders an `<a>` on these components only: `Button`, `IconButton`, `NavLink`, `MenuItem`, `Badge`, `Chip`, `Code`, `Card`, `Row`, `Col`, `Stack`, `Text`, `Title`, `SectionTitle`, `PageTitle` and `BreadcrumbItem`, and `Link` is always an `<a>`. The others keep their own element: most reject `href` in TypeScript, and `ListItem` and `Blockquote` accept it but render `<li href>` and `<blockquote href>`, which are not links.
 
-**Theming**: unit variables set per `data-size`/`data-vane-type` in `rules.css` (`.vane-button[data-size="md"] { --fs-unit: ... }`) -> computed in `rules.css` (`calc(var(--fs-unit) * var(--fs-base))`) -> consumed by utility classes (`text-(length:--fs)`). Colors driven by `data-appearance` + `data-variant` attributes. Every radius formula (`--br` in `rules.css`, the Select list, the Card media corners) is multiplied by `--br-scale` from `tokens.css` (1 by default); keep it in any new one. Surfaces (layout type) run 8 to 16px from `xs` to `xl`. Inside a Card or Modal (the surface, its parts, or Col/Stack/Row/Grid wrappers, a `<form>` or `<fieldset>` there, at any depth, and a List nested in a ListItem or a Text inside a Text, List or Blockquote; an `@scope` rule) a `Title` runs 14 to 24px (18px at `md`, no responsive step) and an unsized `Text`, `List` or `Blockquote` is 14px; those panel rules sit next to the PageTitle rules in `rules.css`. Seed colours (`--seed-accent`, `--seed-success`, `--seed-danger`, `--seed-warning`, `--seed-info`) feed the `--app-*` palette of their appearance through `--vane-seed-*` variables declared on the `[data-appearance]` element in `rules.css` (relative OKLCH colours, `contrast-color()` with a luminance fallback), each as `var(--vane-seed-x, var(--color-...))`, so an unseeded page keeps its tokens. Classes that read a danger or accent token directly use `--vane-danger-ink` and `--vane-accent-mark` instead, so the seed reaches them; a new direct reader must too. A focus ring is drawn on the surface around its control, so `--focus-color` is `var(--vane-ring-on-fill, var(--app-focus))`: a filled layout surface hands the controls inside it its text color (`--vane-ring-on-fill`, FOCUS RING ON A FILL in `rules.css`) and a painted outline surface resets it; a ring drawn on the control's own background (a field's line, a segment) uses `--app-focus`. Input, Textarea, Select, Checkbox, Radio and Switch also take the `invalid` look from `:user-invalid` (a components-layer rule after the checkbox, radio and switch colours); only the prop, or a Field's `error`, sets `aria-invalid` and the error icon.
+**Theming**: unit variables set per `data-size`/`data-vane-type` in `rules.css` (`.vane-button[data-size="md"] { --fs-unit: ... }`) -> computed in `rules.css` (`calc(var(--fs-unit) * var(--fs-base))`) -> consumed by utility classes (`text-(length:--fs)`). Colors driven by `data-appearance` + `data-variant` attributes. Every radius formula (`--br` in `rules.css`, the Select list, the Card media corners) is multiplied by `--br-scale` from `tokens.css` (1 by default); keep it in any new one. Surfaces (layout type) run 8 to 16px from `xs` to `xl`. Inside a Card or Modal (the surface, its parts, or Col/Stack/Row/Grid wrappers, a `<form>` or `<fieldset>` there, at any depth, and a List nested in a ListItem or a Text inside a Text, List or Blockquote; an `@scope` rule) a `Title` runs 14 to 24px (18px at `md`, no responsive step) and an unsized `Text`, `List` or `Blockquote` is 14px; those panel rules sit next to the PageTitle rules in `rules.css`. Seed colours (`--seed-accent`, `--seed-success`, `--seed-danger`, `--seed-warning`, `--seed-info`) feed the `--app-*` palette of their appearance through `--vane-seed-*` variables declared on the `[data-appearance]` element in `rules.css` (relative OKLCH colours, `contrast-color()` with a luminance fallback), each as `var(--vane-seed-x, var(--color-...))`, so an unseeded page keeps its tokens. Classes that read a danger or accent token directly use `--vane-danger-ink` and `--vane-accent-mark` instead, so the seed reaches them; a new direct reader must too. A focus ring is drawn on the surface around its control, so `--focus-color` is `var(--vane-ring-on-fill, var(--app-focus))`: a filled layout surface hands the controls inside it its text color (`--vane-ring-on-fill`, FOCUS RING ON A FILL in `rules.css`) and a painted outline surface resets it. Fields and segments draw their focus (FIELD FOCUS and the segment ring in `rules.css`) in `--focus-color` as well, and declare it where it reads, in the components layer after the variant rules (THE FOCUS COLOR OF A FIELD OR SEGMENT), so a `--focus-color` set on the element itself (`style`, a utility class) wins over it: an outline field (its line on its own background, its halo outside the field on the surface around it, where a fill of a near color can hide it) and a segment of an outline or filled SegmentedControl (its ring on the track) declare `--app-focus`; a ghost field or segment, which has no surface of its own under its focus, and an invalid field (danger line kept, halo at full strength on the surface around it) keep the ring color; a valid filled field sets `--focus-color: initial`, and FIELD FOCUS falls back to its own `--text-color` for the line on its fill and to the ring color for the halo. On a fill, whatever paints no surface of its own (the typography, `Link`, `Label`, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled, an outline `NavLink` or `MenuItem`) and every ghost component but a toggle take the fill's text color, and the ghost ones and those NavLinks and MenuItems its hover and pressed steps too (FILL STEPS in `rules.css`), so their appearance does not show there; what paints a surface of its own keeps it. A painted outline surface on a fill starts over, a stop written out for two levels of nesting: in a third fill the content keeps its own colors (`KNOWN_DEEP_FILL` in `e2e/catalogue.spec.ts`). Input, Textarea, Select, Checkbox, Radio and Switch also take the `invalid` look from `:user-invalid` (a components-layer rule after the checkbox, radio and switch colours); only the prop, or a Field's `error`, sets `aria-invalid` and the error icon.
 
 **Top layer**: an open Modal, Overlay or Popup is shown with `showPopover()` as a manual popover (`utils/topLayer.ts`, driven from `stackingContext.ts` so the top-layer order follows the z-index order; the attribute is set in script, never rendered, so server markup stays visible). An Overlay rendered in place (`portal={false}`) that is not `fixed` (an `absolute` scrim over a card) stays out of the top layer, which would place it against the viewport, and keeps its z-index (`Overlay.tsx`, the `inTopLayer` argument of `useStackingContext`). Marked (`data-vane-overlay`) and registered (`useOverlayRegistration`) overlays of other libraries are lifted above while one is open. The `[data-vane-top-layer][popover]` reset in the base layer of `rules.css` undoes the browser's popover box. Focus trap, inert background, Escape and outside clicks stay in script. A Popup names its anchor as the popover's `source` (`showPopover({ source })`), which puts its content after the anchor in the Tab order; where that option is missing, a keydown listener in `utils/focusTrap.ts` moves Tab along the same order (`getTabSequence`, also walked by the focus trap). A portaled overlay takes the direction, `lang`, `data-theme`, seed colours, corner scales and font stacks of the place it was opened from, where they differ from `<body>` (`utils/portalContext.ts`: a Popup reads its anchor in the render that opens it; a Modal or Overlay renders an empty `<template>` in place for one commit and opens in the render after, before paint).
 

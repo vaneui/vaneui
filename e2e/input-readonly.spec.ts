@@ -1,10 +1,11 @@
-import { test, expect, getStyle } from './base';
+import { test, expect, getStyle, getColor, getBg, getContrastRatio } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['label-size-section', 'dark-mode-section'] });
 
-// S5: a read-only input is muted (opacity) so it reads as non-editable, and
-// exposes aria-readonly; an editable input is not muted.
+// S5: a read-only input reads as not editable and exposes aria-readonly. It paints the muted
+// gray of a disabled field instead of fading: a 70% opacity took colored values below 4.5:1, and a
+// read-only value is still read.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -12,11 +13,13 @@ test.beforeEach(async ({ page, testPage }) => {
 });
 
 test.describe('Read-only input (S5)', () => {
-  test('is visually muted while the editable input is not', async ({ page }) => {
-    const ro = parseFloat(await getStyle(page.locator('[data-testid="ro-input"]'), 'opacity'));
-    const rw = parseFloat(await getStyle(page.locator('[data-testid="rw-input"]'), 'opacity'));
-    expect(ro).toBeLessThan(1);
-    expect(rw).toBe(1);
+  test('looks different from the editable input without fading its value', async ({ page }) => {
+    const ro = page.locator('[data-testid="ro-input"]');
+    const rw = page.locator('[data-testid="rw-input"]');
+    expect(await getBg(ro)).not.toBe(await getBg(rw));
+    expect(parseFloat(await getStyle(ro, 'opacity'))).toBe(1);
+    expect(await getColor(ro)).toBe(await getColor(rw));
+    expect(await getContrastRatio(ro, ro)).toBeGreaterThanOrEqual(4.5);
   });
 
   test('exposes aria-readonly', async ({ page }) => {
