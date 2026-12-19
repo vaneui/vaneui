@@ -1047,7 +1047,14 @@ One appearance per component. Controls text, background, and border colors.
 <Button info>Info</Button>
 ```
 
-On a filled surface (a filled `Card`, `Section`, `Alert`), a component that paints no surface of its own (the typography, `Link`, `Label`, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled, any `ghost` component but a `Checkbox`, `Radio` or `Switch`, an outline `NavLink` or `MenuItem`) takes the fill's text color whatever its appearance, so it stays readable; its appearance shows in the tints, bars and marks it paints. A component with a surface of its own (an outline `Button`, a `Badge`, a field) keeps its colors. A surface that paints its own background inside the fill (an outline `Card` or `Alert`, a `Popup` rendered in place) starts over: what sits in it keeps its own colors, as in a `Card` on the page.
+On a filled surface (a filled `Card`, `Section`, `Alert`) the fill decides the colors of whatever paints no surface of its own, so that they read on it. A component's appearance shows where the component paints a surface of its own:
+
+- **Keeps its colors:** an outline or filled `Button`, `IconButton`, `Badge` (and its dot), `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, `SegmentedControl`, `Accordion` or field; a filled `NavLink` or `MenuItem` while it is current, selected or open; filled typography; the box or track of a checked `Checkbox`, `Radio` or `Switch`; the open list of a `Select`.
+- **Takes the fill's text color:** what paints no surface of its own, whatever its appearance: the typography, `Link`, `Label`, a `Field`'s messages, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled.
+- **Takes the fill's text, hover and pressed colors:** any `ghost` component but a `Checkbox`, `Radio` or `Switch` (`Button`, `IconButton`, `Badge`, `Chip`, `Card`, `Mark`, a field, `Accordion`, `SegmentedControl`), and an outline `NavLink` or `MenuItem` (a filled one too while it is not current, selected or open). Under the pointer, pressed, selected or current it paints the fill's own steps, the colors a filled `Button` of the fill's appearance paints, so its text stays readable and its appearance does not show: `<Button ghost danger>Delete</Button>` and `<Button ghost>Cancel</Button>` look the same there, at rest, hovered, pressed and focused. A ghost `Accordion` keeps its dividers in its appearance's border color. For a destructive or colored action on a fill, use a component with a surface of its own: an outline or filled `Button` keeps its colors.
+- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder` and the edges of a `Checkbox`, `Radio` or `Switch` are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. The focus line of a field and the focus ring of a segment are drawn on the control itself and keep its appearance's focus color. A `NavLink` indicator does not follow the fill: its mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance, as everywhere else, and the rail of a `sharp` `indicatorStart` item is its divider color.
+
+A surface that paints its own background inside the fill (an outline `Card` or `Alert`, a `Popup` rendered in place) starts over: what sits in it keeps its own colors, as in a `Card` on the page, and a fill inside it hands its text color on again. That holds two levels deep (a fill, an outline `Card`, a fill, an outline `Card`). A third fill inside those does not hand its text color on: the text and the ghost components in it keep their own appearance's colors, which can fall under 4.5:1 (an accent `Text` on the danger fill is 1.43:1), while focus rings, toggle edges and `Progress` still follow it. Do not nest fills more than two deep inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to one that reads on it.
 
 Note: `Link` renders its blue link color by default (no explicit appearance). `Chip` defaults to `secondary` (not `primary`). Typography components (`Text`, `Title`, etc.) default to `inheritAppearance` (not `primary`).
 
@@ -1061,7 +1068,7 @@ Controls whether colors are applied as background fill or as border/text only.
 <Button ghost>Ghost</Button>
 ```
 
-`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover — for low-emphasis actions.
+`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover, for low-emphasis actions. On a filled surface a ghost component (but a `Checkbox`, `Radio` or `Switch`) takes the fill's text, hover and pressed colors instead, so there its appearance does not show (see Appearance Props).
 
 `outline` is the default for most components. Exceptions: `Checkbox`, `Radio`, `Switch` and `Tooltip` default to `filled`, and `Link` has no variant default (it renders as a link).
 

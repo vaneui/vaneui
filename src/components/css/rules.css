@@ -2036,17 +2036,29 @@
     /* On a fill, whatever paints no surface of its own takes the nearest surface's text color, in
        every appearance. An appearance's text color is tuned for the page: on a fill of a near color
        it fell to 1.0 to 3.6:1 (accent text on the ink fill, primary text on it, success text on the
-       success fill). The appearance still shows in what the component paints (its tints, bars,
-       marks and rings). This covers the typography, a Link, a Label, a Breadcrumb trail, a
+       success fill). This covers the typography, a Link, a Label, a Breadcrumb trail, a
        Blockquote's cite line, a MenuLabel, a Table that is not filled itself, anything ghost but a
        toggle (a checked one paints its own box, which its mark must stand out from), and an
        outline or ghost NavLink or MenuItem (a filled one at rest too). Filled typography is the text
        color of its own fill, so it keeps it.
+       Their appearance does not show on the fill: the ghost components and those NavLinks and
+       MenuItems also paint the fill's own hover and pressed steps (FILL STEPS, below), and every
+       focus ring around a control is the fill's text color (FOCUS RING ON A FILL), so a ghost
+       danger Button looks like a ghost primary one. What paints a surface of its own keeps its
+       appearance: an outline or filled Button, Badge, Chip or field, a current filled NavLink or
+       MenuItem, the box or track of a checked toggle. A field's focus line, a segment's focus ring
+       (drawn on the control), a ghost Accordion's dividers and the NavLink indicator bars (always
+       the accent mark color) keep their colors too.
        A surface that paints its own background inside the fill (an outline Card, CardBody or Alert,
        a Popup or Menu rendered in place) starts over, as the focus ring does: what sits in it keeps
        its own colors, as on the page. Each rule here and below carries that stop as
        `:not(:where(...))`, which adds no specificity; it holds for a fill inside that surface and an
-       outline surface inside that one again (two levels). */
+       outline surface inside that one again (two levels). A third fill below those (fill, outline
+       surface, fill, outline surface, fill) falls under the second clause of the stop, so what
+       sits in it keeps its own colors, which can fall under 4.5:1 there: a known limit, pinned as
+       KNOWN_DEEP_FILL in e2e/catalogue.spec.ts and documented in component-usage.md. Focus rings,
+       toggle edges and Progress read --vane-ring-on-fill and --vane-fill-ink, which follow the
+       fill at any depth. */
     [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label)[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] .vane-table[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch))):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),

@@ -28,40 +28,57 @@ rather than on a fixed calendar.
   text of its appearance (it kept its fill and looked editable). On a filled surface a read-only
   ghost field paints the fill's hover step. A read-only `Checkbox`, `Radio`, `Switch` or
   `SegmentedControl` keeps its colors (its edge was 2.2:1 when faded). All of them still take the
-  default cursor and do not change under the pointer. A read-only field, `Checkbox`, `Switch`,
+  default cursor. A read-only field now also keeps its surface under the pointer: a ghost or filled
+  one took its hover step there, like an editable field. A read-only field, `Checkbox`, `Switch`,
   `RadioGroup` and `SegmentedControl` carry `aria-readonly`; a `Radio` does not, as the radio role
   does not allow it (its `RadioGroup` does).
 - Colored text on a filled surface takes the fill's text color. A component that paints no surface
   of its own (`Text`, the titles, `Link`, `Label`, `List`, `ListItem`, `Blockquote`, `Breadcrumb`,
   `MenuLabel`, a `Table` that is not filled, any `ghost` component but a toggle, an outline
-  `NavLink` or `MenuItem`) kept its appearance's text color inside a filled Card, Section or Alert, which
-  measured 1.0 to 3.6:1 there (accent text on the ink fill, primary text on it, success text on
-  the success fill). Before, only the neutral appearances took the fill's color. The appearance
-  still shows in what the component paints: tints, bars, marks and rings. A surface that paints
-  its own background inside the fill (an outline Card, CardBody or Alert, a Popup or Menu rendered
-  in place) starts over, as the focus ring does: a danger `Text` or a ghost `Button` in an outline
-  Card on a filled Section keeps its own color, as in a Card on the page.
+  `NavLink` or `MenuItem`) kept its appearance's text color inside a filled Card, Section or Alert,
+  which measured 1.0 to 3.6:1 there (accent text on the ink fill, primary text on it, success text
+  on the success fill; a ghost `Input` on the ink fill was 1.10:1). Before, only the neutral
+  appearances took the fill's color. With the fill's text, a ghost component (`Button`,
+  `IconButton`, `Badge`, `Chip`, `Card`, a field, `Accordion`, `SegmentedControl`) also paints the
+  fill's own hover and pressed steps under the pointer, while pressed and when selected, as a
+  `NavLink` and a `MenuItem` do there: the colors a filled `Button` of the fill's appearance
+  paints, which keep the fill's text at 4.5:1 (its own steps are made for its own text on the
+  page). The list of a ghost `Select` still marks the option under the pointer with its
+  appearance's tint, on the list's own surface.
+
+  So on a fill the appearance of a ghost component no longer shows in its text or under the
+  pointer: `<Button ghost danger>Delete</Button>` looks like `<Button ghost>Cancel</Button>` at
+  rest, hovered and pressed, and focused too, as every focus ring drawn around a control there is
+  the fill's text color. A destructive or colored action on a fill needs a surface of its own: an
+  outline or filled `Button` keeps its colors, and so do the other outline and filled components
+  (`IconButton`, `Badge`, `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, fields, `SegmentedControl`), a
+  filled `NavLink` or `MenuItem` while it is current, selected or open, and the box or track of a
+  checked toggle.
+
+  A surface that paints its own background inside the fill (an outline Card, CardBody or Alert, a
+  Popup or Menu rendered in place) starts over, as the focus ring does: a danger `Text` or a ghost
+  `Button` in an outline Card on a filled Section keeps its own color, as in a Card on the page, and
+  a fill inside that Card hands its text color on again. This holds two levels deep (a fill, an
+  outline Card, a fill, an outline Card). A third fill inside those does not hand its text color
+  on: the text and the ghost components in it keep their own appearance's colors, which can fall
+  under 4.5:1 (an accent `Text` on the danger fill is 1.43:1). Do not nest fills more than two deep
+  inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to
+  one that reads on it.
 
 ### Fixed
 
-- Text on what a control paints under the pointer, while pressed and when selected, on a fill and
-  in a read-only field: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Accordion`,
-  `SegmentedControl`, a linked `Card`, `Chip` or `Badge`. On a filled Card, Section or Alert, a
-  `ghost` component takes the fill's text color, but it still painted the hover and pressed tints
-  of its own appearance, which are made for its own text on the page: a ghost `Input`, `Textarea`,
-  `Select` or `Accordion` row fell to 1.0 to 2.0:1 under the pointer, and a ghost `Button` or
-  `IconButton`, which mixed 12% and 20% of its text into the fill, to 3.1 to 4.4:1 on the mid-tone
-  fills. Like a `NavLink` or `MenuItem` there, every ghost component but a toggle now paints the
-  fill's own hover and pressed steps, the colors a filled `Button` of that appearance paints, which
-  keep the fill's text at 4.5:1. A ghost `SegmentedControl` on a fill showed its labels in the
-  gray text colors of the page (1.0 to 4.4:1, the selected one 1.6:1 on its own tint); its labels
-  now take the fill's text color and its selected segment the fill's pressed step, with anchor
-  positioning and without. The list of a ghost `Select` still marks the option under the pointer
-  with its appearance's tint, on the list's own surface. A read-only or disabled `Input`,
-  `Textarea` or `Select` changed color under the pointer: the rule that keeps its surface came
-  before the variant rules, which declare the hover step again and won, so a filled read-only field
-  painted its fill's hover step under its gray read-only text (1.0 to 4.1:1). It now keeps its
-  surface.
+- Ghost controls on a fill, and disabled fields, under the pointer: `Button`, `IconButton`,
+  `SegmentedControl`, `Input`, `Textarea`, `Select`. On a filled Card, Section or Alert a ghost
+  `Button` or `IconButton` mixed 12% of its text color into the fill under the pointer and 20%
+  while pressed, which held the text of a neutral one, the fill's text color, at 3.3 to 3.8:1. It
+  now paints the fill's own hover and pressed steps, as a `NavLink` already did there: the colors a
+  filled `Button` of the fill's appearance paints, which keep the fill's text at 4.5:1. A ghost
+  `SegmentedControl` on a fill showed its labels in the gray text colors of the page, which are
+  not made to be read on a fill; its labels now take the fill's text color, selected or not and
+  under the pointer, and its selected segment paints the fill's pressed step, with anchor
+  positioning and without. A disabled ghost or filled `Input`, `Textarea` or `Select` took its
+  hover step under the pointer like an editable field, because the variant rules came after the
+  rule that keeps its surface; it now keeps its surface.
 - Switch, NavLink indicators, Progress and Breadcrumb follow their own direction in every build. The
   checked `Switch` thumb and the `indicatorStart` rail and bar of a `NavLink` were keyed to
   `:dir(rtl)`, which a Next.js build lowers to a `:lang()` list of right-to-left languages: in a
