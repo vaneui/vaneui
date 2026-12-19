@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.14.0
+
+`2026-12-19`
+
 ### Changed
 
 - Text starts at the reading start by default. `Text`, `Title`, `SectionTitle`, `PageTitle`,
