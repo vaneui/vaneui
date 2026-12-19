@@ -1,5 +1,5 @@
-import { inflateSync } from 'node:zlib';
 import { test, expect, type Locator, type Page } from './base';
+import { boxIn, changedPixels, decodePng, distance, edgeInk, inkShare, pixel, shot } from './pixels';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ForcedColorFixtures'], viewport: { width: 1280, height: 900 } });
@@ -21,114 +21,12 @@ test.use({ sections: ['ForcedColorFixtures'], viewport: { width: 1280, height: 9
 const PALETTES = ['light', 'dark'] as const;
 const SCHEMES = ['light', 'dark'] as const;
 
-type Image = { width: number; height: number; data: Uint8Array };
-
-/** Decodes an 8-bit RGB or RGBA PNG (what Playwright writes) into RGBA pixels. */
-function decodePng(png: Buffer): Image {
-  let pos = 8;
-  let width = 0, height = 0, colorType = 0;
-  const idat: Buffer[] = [];
-  while (pos < png.length) {
-    const length = png.readUInt32BE(pos);
-    const type = png.toString('ascii', pos + 4, pos + 8);
-    const chunk = png.subarray(pos + 8, pos + 8 + length);
-    if (type === 'IHDR') { width = chunk.readUInt32BE(0); height = chunk.readUInt32BE(4); colorType = chunk[9]; }
-    if (type === 'IDAT') idat.push(chunk);
-    pos += 12 + length;
-  }
-  const bpp = colorType === 6 ? 4 : 3;
-  const raw = inflateSync(Buffer.concat(idat));
-  const stride = width * bpp;
-  const out = new Uint8Array(width * height * 4);
-  let prev = new Uint8Array(stride);
-  for (let y = 0, i = 0; y < height; y++) {
-    const filter = raw[i++];
-    const line = new Uint8Array(raw.subarray(i, i + stride));
-    i += stride;
-    for (let x = 0; x < stride; x++) {
-      const a = x >= bpp ? line[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
-      if (filter === 1) line[x] = (line[x] + a) & 255;
-      else if (filter === 2) line[x] = (line[x] + b) & 255;
-      else if (filter === 3) line[x] = (line[x] + ((a + b) >> 1)) & 255;
-      else if (filter === 4) {
-        const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
-        line[x] = (line[x] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
-      }
-    }
-    for (let x = 0; x < width; x++) {
-      out.set([line[x * bpp], line[x * bpp + 1], line[x * bpp + 2], 255], (y * width + x) * 4);
-    }
-    prev = line;
-  }
-  return { width, height, data: out };
-}
-
-const pixel = (img: Image, x: number, y: number) => {
-  const i = (Math.min(img.height - 1, Math.max(0, y)) * img.width + Math.min(img.width - 1, Math.max(0, x))) * 4;
-  return [img.data[i], img.data[i + 1], img.data[i + 2]];
-};
-const distance = (a: number[], b: number[]) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
-
-async function shot(locator: Locator): Promise<Image> {
-  return decodePng(await locator.screenshot({ animations: 'disabled' }));
-}
-
-/** Pixels that differ between two images of the same size; Infinity when the sizes differ (the
- *  state changed the layout, which shows). */
-function changedPixels(a: Image, b: Image): number {
-  if (a.width !== b.width || a.height !== b.height) return Infinity;
-  let changed = 0;
-  for (let i = 0; i < a.data.length; i += 4) {
-    if (Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) > 32) changed++;
-  }
-  return changed;
-}
-
-type Box = { x: number; y: number; width: number; height: number };
-
-/** The box of `target` inside `cell`, in the cell screenshot's pixels: every pixel the target
- *  touches, so a 1px edge at a fractional position is inside it. */
-async function boxIn(cell: Locator, target: Locator): Promise<Box> {
-  const [c, t] = [await cell.boundingBox(), await target.boundingBox()];
-  const x = Math.floor(t!.x - c!.x), y = Math.floor(t!.y - c!.y);
-  return { x, y, width: Math.ceil(t!.x + t!.width - c!.x) - x, height: Math.ceil(t!.y + t!.height - c!.y) - y };
-}
-
 /** The element a cell measures: the one marked data-fc-target, else the cell's first element. */
 async function targetOf(cell: Locator): Promise<Locator> {
   const marked = cell.locator('[data-fc-target]');
   return (await marked.count()) ? marked.first() : cell.locator(':scope > *').first();
 }
 
-/** Share of pixels in `box` that are ink (differ from the page color `paper`). */
-function inkShare(img: Image, box: Box, paper: number[]): number {
-  let ink = 0, all = 0;
-  for (let y = box.y; y < box.y + box.height; y++) {
-    for (let x = box.x; x < box.x + box.width; x++) {
-      all++;
-      if (distance(pixel(img, x, y), paper) > 64) ink++;
-    }
-  }
-  return all ? ink / all : 0;
-}
-
-/** For each side of `box`, the share of the middle half of that side with ink on one of the pixel
- *  lines at the edge: the three just inside it and two outside (an outline drawn at offset 0), since
- *  a screenshot starts on a whole pixel and the box may not (corners are left out: they follow the
- *  radius). */
-function edgeInk(img: Image, box: Box, paper: number[]): Record<'top' | 'right' | 'bottom' | 'left', number> {
-  const side = (points: Array<[number, number][]>) =>
-    points.filter(line => line.some(([x, y]) => distance(pixel(img, x, y), paper) > 64)).length / points.length;
-  const xs = Array.from({ length: Math.max(1, Math.round(box.width / 2)) }, (_, i) => box.x + Math.round(box.width / 4) + i);
-  const ys = Array.from({ length: Math.max(1, Math.round(box.height / 2)) }, (_, i) => box.y + Math.round(box.height / 4) + i);
-  const r = box.x + box.width - 1, b = box.y + box.height - 1;
-  return {
-    top: side(xs.map(x => [-2, -1, 0, 1, 2].map(d => [x, box.y + d] as [number, number]))),
-    bottom: side(xs.map(x => [-2, -1, 0, 1, 2].map(d => [x, b - d] as [number, number]))),
-    left: side(ys.map(y => [-2, -1, 0, 1, 2].map(d => [box.x + d, y] as [number, number]))),
-    right: side(ys.map(y => [-2, -1, 0, 1, 2].map(d => [r - d, y] as [number, number]))),
-  };
-}
 
 /** The names of the fixtures of one kind (`pair`, `edge`, `focus`, `ink`) on one page. */
 async function names(page: Page, scheme: string, kind: string): Promise<string[]> {

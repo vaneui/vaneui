@@ -65,11 +65,25 @@ test.beforeEach(async ({ page, testPage }) => {
   instead; a failed test that uses `sections` carries an annotation that lists them.
 - The page puts an empty block one viewport tall before, between and after the sections, so
   scroll checks and off-screen elements behave as they do on the whole harness.
-- Leave `sections` out only for a spec that checks the whole page (`accessibility.spec.ts` scans
-  every fixture). Keep a heavy fixture in a section of its own, so specs that do not read it do
-  not pay for it.
+- Leave `sections` out only for a spec that checks the whole page: the phone-width pass in
+  `phone-widths.spec.ts` and the page-wide axe scan in `accessibility.spec.ts`. The whole page is
+  every section but the ones drawn on demand (below) and the catalogue, which draws only with
+  `?catalogue=`.
+- Keep a heavy fixture in a section of its own, so specs that do not read it do not pay for it.
+- A large section that only its own spec reads (over about 5,000 elements: `FocusRingFixtures`,
+  `InvalidFieldFocusFixtures`, `FillToggleFixtures`) draws its content only when `?sections=` names
+  it. Wrap the content in `namedInUrl('<the section's name>')` from `e2e/fixtures/sections.ts` and
+  keep the `<section data-testid>` around it on every page; its spec names it in `sections` as
+  usual. The whole page then holds only the empty section and stays small (at 45,000 elements
+  Firefox in CI did not load it within the phone-width pass's 90s), but the phone-width pass and
+  the axe scan no longer see that content.
+  A control kind, state or ARIA pattern that appears only there gets one plain copy in a small
+  section of the whole page: the clickable Chip of the focus sweep is in `icon-sizing-badge-chip`.
+  Count a section's elements in the browser with
+  `document.querySelectorAll('[data-testid="<section>"] *').length` on `/test.html`.
 - `testPage` adds `?sections=` to the project's page (`/test.html`, or `/test-tailwind.html` for
-  the Tailwind pipeline project); open `/test.html` without it in a browser to see everything.
+  the Tailwind pipeline project). Open `/test.html` without it in a browser to see the whole page,
+  and with `?sections=FillToggleFixtures` to see a section drawn on demand.
 
 ## Done means four fixtures
 
@@ -79,7 +93,7 @@ changes layout or color is done when all four have a fixture and a check:
 
 | Where | Fixture | Check |
 |-------|---------|-------|
-| **Phone** | Its everyday use, with content as long as real data gets (a long name, a token, a label of several words), in `PhoneFixtures` (`e2e/fixtures/phone-fixtures.tsx`). Follow the docs: where they say how a pattern fits a phone (`minW0` with `truncate`, `flexWrap`, `mobileStack`), do that. | `phone-widths.spec.ts` checks that nothing runs out of its box and the page does not scroll sideways at 320 and 375px. It also checks every fixture on the page for text or parts that run out of their own component. |
+| **Phone** | Its everyday use, with content as long as real data gets (a long name, a token, a label of several words), in `PhoneFixtures` (`e2e/fixtures/phone-fixtures.tsx`). Follow the docs: where they say how a pattern fits a phone (`minW0` with `truncate`, `flexWrap`, `mobileStack`), do that. | `phone-widths.spec.ts` checks that nothing runs out of its box and the page does not scroll sideways at 320 and 375px. It also checks every fixture on the whole page (not the sections drawn on demand) for text or parts that run out of their own component. |
 | **Dark** | Every appearance and variant that shows text in `Swatches` (`e2e/fixtures/contrast-fixtures.tsx`); a component that holds other components on a fill goes in `OnFill`. | `contrast-sweep.spec.ts` runs the axe contrast rule at 4.5:1 on the light page, the dark page, a dark Card and inside filled Cards, and checks field edges. |
 | **Nested** | The same assertion with the component one wrapper deeper: in a `Col`, `Row` or a Card part, inside the parent whose styles it should take (an `Alert`, a `Card`, a `Field`, a `Label`). | In the component's own spec, next to the direct case. |
 | **Edge** | For anything that floats or follows the pointer (Popup, Menu, Tooltip, a chart tooltip): its trigger at each screen edge and corner, and on a phone. | In the component's own spec: the floating box stays inside the viewport. |
@@ -95,6 +109,72 @@ not only a `Button`: a text field, a `role="combobox"` field, a `Badge`, an `Ava
 link, and the component wrapped in a `Tooltip`. Add the case to `TriggerAriaFixtures`
 (`e2e/fixtures/trigger-fixtures.tsx`), where `trigger-aria.spec.ts` opens it and runs axe closed and
 open, and to the matrix in `src/components/tests/trigger-aria.test.tsx`.
+
+## The catalogue: every component through every sweep
+
+The fixtures above were written by hand, one component at a time, so a component nobody listed was
+never checked. `e2e/fixtures/catalogue/` is generated from the theme instead: `model.ts` reads every
+theme node in `defaultTheme` and the appearances, variants and states its categories accept, and
+`recipes.tsx` holds one recipe per component (how to draw it with a short or long label, its parts,
+and the states the theme does not list: checked, active, open, loading). `CatalogueFixtures` draws
+every recipe in every appearance, variant and state on the surface `?catalogue=<mode>` asks for, and
+`e2e/catalogue.spec.ts` runs the same checks on all of it:
+
+| Mode | Check |
+|------|-------|
+| `light`, `dark`, `raised` (a dark Card), `fill-<appearance>` (every entry in a filled Card of each appearance) | axe text contrast, 4.5:1 (a disabled component is exempt; a read-only one is not) |
+| `forced` | every state changes the look on screen; in forced colors (light and dark system palettes) every state still shows, every button and field shows its edge, keyboard focus shows; and focus shows in normal colors |
+| `print` | text 4.5:1 on paper; a state that shows on screen still shows on paper |
+| `rtl` | every box, and the text in it, mirrors under `dir="rtl"` |
+| `phone` | long content at 320px: nothing runs out of its box, no sideways scroll |
+
+- A new component, part or state gets a recipe (or an `EXEMPT` entry with the reason):
+  `src/components/tests/catalogue-coverage.test.tsx` fails until every exported component and every
+  theme node is drawn or exempt, and every recipe draws without a console warning.
+- A new appearance, variant or theme state needs nothing: the model picks it up from the theme.
+- A gap that stays open goes in `KNOWN` in `catalogue.spec.ts` with its reason and measured value,
+  never as a lower threshold.
+- CI's browser image (`mcr.microsoft.com/playwright:<version>-noble`) has neither DejaVu nor Inter,
+  so it draws the harness text in a font with a regular face only, and a semibold or bold weight
+  draws like the regular one there (with the image's font folders, 400 to 700 drew alike). A state
+  shown by its weight alone (a ghost NavLink that is active, a ghost MenuItem that is the current page)
+  changes no pixel in CI, so "every state changes how the component looks" checks it by its
+  computed weight there: it passes only when `font-weight` is the one computed style that differs
+  from its base, the step crosses the line between 500 and 600 (the lighter weight 500 or less, the
+  heavier 600 or more) and the page draws its text alike at both weights, pixel for pixel, and it
+  is recorded in an annotation and a `::notice` line. In a font with faces on both sides of that
+  line, a weight of 500 or less draws a face of 500 or less and one of 600 or more a face of 600 or
+  more (in Inter or Segoe UI, 600 draws the semibold face), so such a step draws with two faces. A
+  font with a regular face only draws it with one face, and shows it only where the browser makes
+  up a bold face, which Chromium does for a weight more than 200 above the face's own: in CI's
+  WenQuanYi Zen Hei (a 500 face) 600 and 700 draw like 400 and 800 does not; in a 400 face
+  (IPAGothic, Unifont, also in CI's image) 600 draws like 400 and 700 draws apart. A step on one
+  side of the line (400 to 500, 600 to 700) is never let off. The check compares the pixels of the
+  fonts it runs with: to see what CI sees, run it with CI's fonts (below).
+- To see CI's fonts locally, save this as `fonts.conf` in a folder of your own and point
+  `FONTCONFIG_FILE` at it; `fc-match 'system\-ui'` then gives WenQuanYi Zen Hei (without the
+  backslash fontconfig reads `-ui` as a size). It needs the `<include>` of the system rules: with
+  the `<dir>` lines alone, `system-ui` resolves to FreeSerif.
+
+  ```xml
+  <?xml version="1.0"?>
+  <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+  <fontconfig>
+    <dir>/usr/share/fonts/truetype/liberation</dir>
+    <dir>/usr/share/fonts/truetype/noto</dir>
+    <dir>/usr/share/fonts/opentype/ipafont-gothic</dir>
+    <dir>/usr/share/fonts/truetype/wqy</dir>
+    <dir>/usr/share/fonts/opentype/tlwg</dir>
+    <dir>/usr/share/fonts/truetype/freefont</dir>
+    <dir>/usr/share/fonts/opentype/unifont</dir>
+    <cachedir prefix="xdg">fontconfig</cachedir>
+    <include ignore_missing="yes">/etc/fonts/conf.d</include>
+  </fontconfig>
+  ```
+
+  For example `FONTCONFIG_FILE=<that folder>/fonts.conf npx playwright test e2e/catalogue.spec.ts -g "every state changes how the component looks" --project=prebuilt`.
+- The spec is long (about 25 minutes in Chromium with four workers, and four shards of its own in
+  CI); run one sweep with `-g`, for example `-g "print"`.
 
 ## Eight more places to look
 

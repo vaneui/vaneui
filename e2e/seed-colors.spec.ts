@@ -11,6 +11,7 @@ const APPEARANCES = ['primary', 'secondary', 'tertiary', 'accent', 'success', 'd
 const SEEDED = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 
 /** The computed colours of every swatch, as the stylesheet resolved them before seeds existed. */
+// The light warning focus entries follow the amber-700 token, changed on purpose for 3:1 on gray surfaces.
 const UNSEEDED = JSON.parse(readFileSync(new URL('./seed-colors.unseeded.json', import.meta.url), 'utf8'));
 
 // Every DOM change on the fixture page costs a full style pass, so each helper reads in one go:

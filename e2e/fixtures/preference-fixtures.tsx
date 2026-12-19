@@ -46,6 +46,7 @@ import {
   Tooltip,
   Tr,
 } from '../../src';
+import { namedInUrl } from './sections';
 
 /* User preferences that replace or drop the page's colors: forced colors (a Windows contrast
    theme), print, and the non-text contrast of state fills on the surfaces they sit on. Each
@@ -378,11 +379,17 @@ function FillToggles({ scheme, card }: { scheme: Scheme; card: string }) {
 /**
  * Checked toggles on a fill: `checked-toggle-contrast.spec.ts` checks that a checked box or track
  * (and an unchecked one) shows against the filled Card it sits in, light and dark.
+ *
+ * About 7,000 elements, a third of the whole harness, and only that spec reads them, so the section
+ * draws them only when a spec names it in `?sections=` (`namedInUrl`, as FocusRingFixtures does).
+ * The whole harness still holds every toggle kind here, checked and unchecked, in every variant and
+ * appearance (CheckedToggleFixtures), for the phone-width pass and the page-wide axe scan.
  */
 export function FillToggleFixtures() {
+  const named = namedInUrl('FillToggleFixtures');
   return (
     <section data-testid="fill-toggle-section">
-      {SCHEMES.map(scheme => (
+      {named && SCHEMES.map(scheme => (
         <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
           <Section primary sm>
             <Row flexWrap itemsStart>

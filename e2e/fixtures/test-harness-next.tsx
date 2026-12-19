@@ -1,5 +1,6 @@
 import ReactDOM from 'react-dom/client';
-import { TestHarness, sectionsFromUrl } from './test-fixtures';
+import { TestHarness } from './test-fixtures';
+import { sectionsFromUrl } from './sections';
 
 // The Tailwind-consumer CSS as a Next.js build lowers it for its default browser targets
 // (scripts/nextConsumerCss.ts, run before tests). Loaded as text and added to the page as it is,

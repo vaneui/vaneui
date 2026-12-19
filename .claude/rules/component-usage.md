@@ -308,6 +308,15 @@ Mark a field's validation state with the `invalid` validity prop — it layers a
 
 Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.
 
+A focused field draws a line along its edge and a 3px halo around it. An outline field draws both in its appearance's focus color; a ghost field in the color of a ring around a control (the fill's text color on a filled surface); a filled field its line in its own text color and its halo in that ring color. A focused invalid field keeps its danger line and shows the focus by its halo, drawn at full strength in the ring color. `--focus-color` set on the field itself sets the color of its line and halo (of the halo alone on an invalid field), and on a `SegmentedControlItem` the color of its focus ring:
+
+```tsx
+<Input aria-label="Name" style={{ '--focus-color': '#7c3aed' } as React.CSSProperties} />
+<Input aria-label="Name" className="[--focus-color:#7c3aed]" />
+```
+
+A `className` goes to the wrapper of a `Select`, and of an `Input` with a section or while invalid, where it does not reach the field: give those the `style` form. In forced colors a focused field draws a Highlight outline instead.
+
 `Field` can also render the control itself — name a `type` or a control boolean and drop the child:
 
 ```tsx
@@ -1047,6 +1056,15 @@ One appearance per component. Controls text, background, and border colors.
 <Button info>Info</Button>
 ```
 
+On a filled surface (a filled `Card`, `Section`, `Alert`) the fill decides the colors of whatever paints no surface of its own, so that they read on it. A component's appearance shows where the component paints a surface of its own:
+
+- **Keeps its colors:** an outline or filled `Button`, `IconButton`, `Badge` (and its dot), `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, `SegmentedControl`, `Accordion` or field; a filled `NavLink` or `MenuItem` while it is current, selected or open; filled typography; the box or track of a checked `Checkbox`, `Radio` or `Switch`; the open list of a `Select`.
+- **Takes the fill's text color:** what paints no surface of its own, whatever its appearance: the typography, `Link`, `Label`, a `Field`'s messages, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled.
+- **Takes the fill's text, hover and pressed colors:** any `ghost` component but a `Checkbox`, `Radio` or `Switch` (`Button`, `IconButton`, `Badge`, `Chip`, `Card`, `Mark`, a field, `Accordion`, `SegmentedControl`), and an outline `NavLink` or `MenuItem` (a filled one too while it is not current, selected or open). Under the pointer, pressed, selected or current it paints the fill's own steps, the colors a filled `Button` of the fill's appearance paints, so its text stays readable and its appearance does not show: `<Button ghost danger>Delete</Button>` and `<Button ghost>Cancel</Button>` look the same there, at rest, hovered, pressed and focused. A ghost `Accordion` keeps its dividers in its appearance's border color. For a destructive or colored action on a fill, use a component with a surface of its own: an outline or filled `Button` keeps its colors.
+- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder` and the edges of a `Checkbox`, `Radio` or `Switch` are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. A focus line or ring drawn on the control takes the color that reads on what it is drawn on: an outline field's line (on the field) and a segment's ring (on the track of an outline or filled `SegmentedControl`) keep the appearance's focus color; a filled field's line is its own text color, on its own fill; a ghost field's line and the ring of a ghost `SegmentedControl` sit on the fill and take the fill's text color, as does the halo around a ghost, filled or invalid field (a focused invalid field keeps its danger line, and its halo is at full strength). A `--focus-color` set on a field or segment itself still wins. A `NavLink` indicator does not follow the fill: its mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance, as everywhere else, and the rail of a `sharp` `indicatorStart` item is its divider color.
+
+A surface that paints its own background inside the fill (an outline `Card` or `Alert`, a `Popup` rendered in place) starts over: what sits in it keeps its own colors, as in a `Card` on the page, and a fill inside it hands its text color on again. That holds two levels deep (a fill, an outline `Card`, a fill, an outline `Card`). A third fill inside those does not hand its text color on: the text and the ghost components in it keep their own appearance's colors, which can fall under 4.5:1 (an accent `Text` on the danger fill is 1.43:1), while focus rings, toggle edges and `Progress` still follow it. Do not nest fills more than two deep inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to one that reads on it.
+
 Note: `Link` renders its blue link color by default (no explicit appearance). `Chip` defaults to `secondary` (not `primary`). Typography components (`Text`, `Title`, etc.) default to `inheritAppearance` (not `primary`).
 
 ## Variant Props
@@ -1059,7 +1077,7 @@ Controls whether colors are applied as background fill or as border/text only.
 <Button ghost>Ghost</Button>
 ```
 
-`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover — for low-emphasis actions.
+`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover, for low-emphasis actions. On a filled surface a ghost component (but a `Checkbox`, `Radio` or `Switch`) takes the fill's text, hover and pressed colors instead, so there its appearance does not show (see Appearance Props).
 
 `outline` is the default for most components. Exceptions: `Checkbox`, `Radio`, `Switch` and `Tooltip` default to `filled`, and `Link` has no variant default (it renders as a link).
 
@@ -1154,7 +1172,7 @@ Button, IconButton, Badge, Chip, MenuItem, MenuLabel, SegmentedControlItem, Aler
 
 - In tests, find a component by its role or class (`getByRole('button', { name: 'Save changes' })`). `getByText('Save changes')` returns the span, not the button.
 - Text passed as an element (a translation component, a fragment, your own `<span>`) is not wrapped. Give your own span `className="vane-text-run"` to center it the same way.
-- In the components whose text wraps (an Alert message, a Tooltip, a MenuItem, a MenuLabel) a token longer than the line, such as a URL or a key, breaks anywhere, so it stays inside the box; so does a `Link` or a `Label` outside a `Text`. Button, IconButton, Badge and Chip keep their label on one line.
+- In the components whose text wraps (an Alert message, a Tooltip, a MenuItem, a MenuLabel) a token longer than the line, such as a URL or a key, breaks anywhere, so it stays inside the box; so does a `Link` or a `Label` outside a `Text`. Button, IconButton, Badge, Chip and Kbd keep their label on one line.
 - Label renders each run of its own text in a plain `<span class="vane-label-text">`, which is not trimmed. The run takes in the inline elements within the sentence (`Code`, `Kbd`, `Mark`, `Link`, `<strong>`, `<em>`, `<a>` and the like, not a plain `<span>` or an icon), so `<Label row><Checkbox />Use <Code>xs</Code> here</Label>` is the control and one sentence that wraps as a paragraph.
 
 ## Anti-Patterns

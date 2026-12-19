@@ -74,7 +74,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       filled, outline, ghost,
       pill, sharp, rounded, squircle,
       disabled: disabled ?? group?.disabled,
-      // read-only dims the wrapper like a read-only text field
+      // read-only gives the wrapper the default cursor (ReadOnlyClassMapper)
       readOnly: resolvedReadOnly,
     };
 

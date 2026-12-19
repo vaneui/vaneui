@@ -82,10 +82,11 @@ import { useThemedFieldControlProps } from '../../src/components/ui/field/FieldC
 import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/ui/label/LabelSizeContext';
 import { PhoneFixtures, ContentStressFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
+import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
 import { TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
-import { FocusRingFixtures } from './focus-ring-fixtures';
+import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures } from './focus-ring-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures } from './context-fixtures';
 
@@ -2883,13 +2884,6 @@ function FixtureColumn({ only, children }: { only?: ReadonlySet<string>; childre
   return <div style={style}>{content}</div>;
 }
 
-/** The sections named in the page's `?sections=` query (written by the `sections` option in
- *  e2e/base.ts), or undefined for the whole harness. */
-export function sectionsFromUrl(): ReadonlySet<string> | undefined {
-  const param = new URLSearchParams(window.location.search).get('sections');
-  return param === null ? undefined : new Set(param.split(',').filter(Boolean));
-}
-
 export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
   return (
     <ThemeProvider>
@@ -3010,6 +3004,9 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Chip md data-testid="chip-icon-md"><StarIcon /> Chip</Chip>
           <Chip lg data-testid="chip-icon-lg"><StarIcon /> Chip</Chip>
           <Chip xl data-testid="chip-icon-xl"><StarIcon /> Chip</Chip>
+          {/* A clickable Chip is a span with button semantics. The focus sweep draws one only on
+              demand, so this one is what the page-wide axe scan reads. */}
+          <Chip onClick={() => {}} data-testid="chip-clickable">Filter</Chip>
 
           {/* Button icons at same sizes for cross-component comparison */}
           <Button xs data-testid="button-icon-xs"><StarIcon /> Button</Button>
@@ -4073,7 +4070,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Input sm data-testid="std-sm-input" aria-label="small input" />
           <Checkbox lg data-testid="std-lg-checkbox" aria-label="large checkbox" />
           <Checkbox sm data-testid="std-sm-checkbox" aria-label="small checkbox" />
-          {/* read-only vs editable (S5: muted look) */}
+          {/* read-only vs editable (S5: gray field, full-strength text) */}
           <Input readOnly value="read only" aria-label="readonly input" data-testid="ro-input" />
           <Input value="editable" onChange={() => {}} aria-label="editable input" data-testid="rw-input" />
           {/* error vs normal (A5: non-color alert-icon cue) */}
@@ -4448,6 +4445,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <PhoneFixtures />
         <ContentStressFixtures />
         <ContrastFixtures />
+        <CatalogueFixtures />
         <ForcedColorFixtures />
         <PrintFixtures />
         <FillToggleFixtures />
@@ -4458,6 +4456,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <PopupKeyboardFixtures />
         <FocusRingClipFixtures />
         <FocusRingFixtures />
+        <InvalidFieldFocusFixtures />
+        <CustomFocusColorFixtures />
         <RtlSweepFixtures />
         <PortalContextFixtures />
         <NativeStateFixtures />

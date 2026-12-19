@@ -17,6 +17,70 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A stable release ships only code the read-only reviewer passed (.claude/agents/reviewer.md):
+  # .claude/reviews/<version>.md with "Verdict: pass", a range from the previous release, the
+  # commit it read, and nothing but release files changed after that commit. This job runs before
+  # anything of the release commit does (no install, test or build), with Node and git alone and
+  # no write permission. It runs scripts/checkReview.ts only when that file is the same here
+  # as in the reviewed commit, so a release commit cannot change the check it is checked by.
+  # npm is asked from an empty folder, with the public registry named on the command line for the
+  # package's scope too: a project .npmrc (a scoped `@vaneui:registry` beats `--registry`) cannot
+  # redirect the question whether this version is already out.
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      GIT_NO_REPLACE_OBJECTS: '1'
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          # the check compares the reviewed commit and the previous release's tag with this one
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Check the Review of This Version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          PACKAGE_NAME=$(node -p "require('./package.json').name")
+          if [ "$(cd "$(mktemp -d)" && npm view --registry=https://registry.npmjs.org/ --@vaneui:registry=https://registry.npmjs.org/ "$PACKAGE_NAME@$VERSION" version 2>/dev/null || true)" = "$VERSION" ]; then
+            echo "Version $VERSION is already published: nothing to review."
+            exit 0
+          fi
+          RECORD=".claude/reviews/$VERSION.md"
+          CHECK=scripts/checkReview.ts
+          if [ ! -f "$RECORD" ]; then
+            echo "::error::No review of $VERSION: run the reviewer agent over the release and save its record as $RECORD."
+            exit 1
+          fi
+          # read Commit: as the check does: lines split at \n or \r\n, exactly one Commit: line
+          LINES=$(sed 's/\r$//' "$RECORD" | grep -c '^Commit:' || true)
+          COMMIT=$(sed 's/\r$//' "$RECORD" | sed -n 's/^Commit: \([0-9a-f]\{40\}\)$/\1/p')
+          if [ "$LINES" != 1 ] || [ -z "$COMMIT" ]; then
+            echo "::error::$RECORD needs exactly one line \"Commit: <the full 40-character id>\"."
+            exit 1
+          fi
+          if [ "$(git cat-file -t "$COMMIT" 2>/dev/null)" != commit ]; then
+            echo "::error::$RECORD names $COMMIT, which is not a commit."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$COMMIT" HEAD; then
+            echo "::error::$RECORD reviewed $COMMIT, which is not part of this branch."
+            exit 1
+          fi
+          if ! git diff --quiet "$COMMIT" HEAD -- "$CHECK"; then
+            echo "::error::$CHECK changed after the review of $COMMIT. Review the change and update $RECORD."
+            exit 1
+          fi
+          node "$CHECK" "$VERSION"
+
   # The pre-release workflow (npm-publish.yml) runs the same unit, browser and package checks on
   # every push to main. When it passed on this exact commit, they are not run a second time:
   # a release pushes the same commit to main and prod, and the browser suite is most of the
@@ -59,7 +123,7 @@ jobs:
   # every run at an Ubuntu mirror speed that swung between 49s and 17min, and dominated
   # this workflow's wall clock. Publishing stays on a plain runner: the image has no `gh`
   # CLI, and the release step needs it.
-  # The suite is split into four shards that run side by side, each on its own runner: one
+  # The suite is split into shards that run side by side, each on its own runner: one
   # runner took 33 to 57 minutes for the whole suite in Dec 2026, with its four cores busy
   # throughout. A matrix job with `needs:` waits for every shard. The playwright value is a
   # single entry so the image tag and the version guard cannot drift.
@@ -73,6 +137,12 @@ jobs:
       fail-fast: false
       matrix:
         playwright: ['1.60.0']
+        # The catalogue (e2e/catalogue.spec.ts) is 87 long tests that sweep every component on
+        # every surface, about 100 worker-minutes. Sharded with the rest by test count, all of
+        # it landed in the first shard, which ran past the timeout; it has four shards of its own.
+        # Both suites pick tests by the same pattern (--grep and --grep-invert), so together they
+        # run every test once.
+        suite: [specs, catalogue]
         shard: [1, 2, 3, 4]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
     steps:
@@ -100,9 +170,16 @@ jobs:
 
       # No package build here: the e2e web server (`npm run e2e:serve`) builds the stylesheets
       # and the fixture pages from src itself.
-      - name: Run E2E Tests (shard ${{ matrix.shard }} of 4)
-        run: npx playwright test --shard=${{ matrix.shard }}/4
+      - name: Run E2E Tests (${{ matrix.suite }}, shard ${{ matrix.shard }} of 4)
+        run: |
+          if [ "$SUITE" = catalogue ]; then
+            npx playwright test --grep 'catalogue\.spec\.ts' --shard="$SHARD/4"
+          else
+            npx playwright test --grep-invert 'catalogue\.spec\.ts' --shard="$SHARD/4"
+          fi
         env:
+          SUITE: ${{ matrix.suite }}
+          SHARD: ${{ matrix.shard }}
           CI: true
           # Actions sets HOME=/github/home, owned by the image's pwuser while the job runs
           # as root. Chromium and WebKit do not care; Firefox refuses to launch.
@@ -133,11 +210,12 @@ jobs:
           CI: true
 
   build-and-publish:
-    needs: [tested-on-main, e2e, unit]
+    needs: [review, tested-on-main, e2e, unit]
     # e2e and unit are skipped when the checks passed on main for this commit; otherwise both
-    # must pass. `!cancelled()` lets the job run after a skipped dependency.
+    # must pass. `!cancelled()` lets the job run after a skipped dependency. The review always
+    # has to pass.
     if: >-
-      !cancelled() && needs.tested-on-main.result == 'success' &&
+      !cancelled() && needs.review.result == 'success' && needs.tested-on-main.result == 'success' &&
       (needs.tested-on-main.outputs.passed == 'true' ||
        (needs.e2e.result == 'success' && needs.unit.result == 'success'))
     runs-on: ubuntu-latest

@@ -71,7 +71,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
             theme={mainTheme}
             role="radiogroup"
             aria-disabled={disabled || undefined}
-            // radiogroup supports these states in ARIA 1.2; rules.css dims a read-only control and
+            // radiogroup supports these states in ARIA 1.2; rules.css stops a read-only control reacting to the pointer and
             // rings an invalid one
             aria-readonly={readOnly}
             aria-required={required || undefined}
