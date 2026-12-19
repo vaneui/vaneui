@@ -79,6 +79,10 @@ export const RECIPES: Record<string, Recipe> = {
   },
   badge: { components: ['Badge'], node: 'badge', draw: ({ flags, label }) => <Badge {...flags}>{label}</Badge> },
   chip: { components: ['Chip'], node: 'chip', draw: ({ flags, label }) => <Chip {...flags}><Star />{label}</Chip> },
+  // with href a Badge or Chip is a link, which paints its own tints under the pointer and while
+  // pressed; the painted-text sweep in catalogue.spec reads them with each link hovered and pressed
+  linkedBadge: { components: ['Badge'], node: 'badge', draw: ({ flags, label, id }) => <Badge {...flags} href={`#${id}`}>{label}</Badge> },
+  linkedChip: { components: ['Chip'], node: 'chip', draw: ({ flags, label, id }) => <Chip {...flags} href={`#${id}`}><Star />{label}</Chip> },
   code: { components: ['Code'], node: 'code', draw: ({ flags, label }) => <Code {...flags}>{label}</Code> },
   kbd: { components: ['Kbd'], node: 'kbd', draw: ({ flags, label }) => <Kbd {...flags}>{label}</Kbd> },
   mark: { components: ['Mark'], node: 'mark', draw: ({ flags, label }) => <Text>The <Mark {...flags}>{label}</Mark> part</Text> },
@@ -270,6 +274,12 @@ export const RECIPES: Record<string, Recipe> = {
     node: 'card.main',
     draw: ({ flags, label }) => <Card {...flags}><Title>{label}</Title><Text>Text on the card.</Text></Card>,
   },
+  // a Card with href is a link: its tints under the pointer and while pressed, as for linkedBadge
+  linkedCard: {
+    components: ['Card'],
+    node: 'card.main',
+    draw: ({ flags, label, id }) => <Card {...flags} href={`#${id}`}><Title>{label}</Title><Text>Text on the card.</Text></Card>,
+  },
   cardParts: {
     components: ['CardHeader', 'CardBody', 'CardFooter'],
     node: 'card.header',
@@ -358,4 +368,27 @@ export const EXEMPT: Record<string, string> = {
   Menu: 'floating: menu.spec, popup-edges.spec and forced-colors.spec; its items are drawn by the menuItem and menuLabel recipes',
   'menu.popup': 'floating (Menu)',
   'menu.divider': 'drawn by a Menu only (Divider in its popup)',
+};
+
+/**
+ * Theme nodes that render a link when given `href` but that no recipe draws with one, each with the
+ * reason. A component that turns into a link can paint tints of its own under the pointer and while
+ * pressed as a link (a linked Badge, Chip or Card), which the painted-text sweep in catalogue.spec
+ * reads only on a recipe that draws it with `href`. catalogue-coverage.test.ts fails for a node that
+ * becomes a link and is in neither.
+ */
+export const LINK_EXEMPT: Record<string, string> = {
+  'button.main': 'paints the same tints as a link as the <button> the button recipe draws, which the sweep hovers and presses',
+  iconButton: 'paints the same tints as a link as the <button> the iconButton recipe draws',
+  code: 'paints nothing of its own under the pointer as a link: its text is read at rest',
+  row: 'a layout box: paints nothing of its own under the pointer as a link',
+  col: 'a layout box: paints nothing of its own under the pointer as a link',
+  stack: 'a layout box: paints nothing of its own under the pointer as a link',
+  text: 'typography: paints nothing under the pointer as a link (Link is the text link, drawn by the link recipe)',
+  title: 'typography: paints nothing under the pointer as a link',
+  sectionTitle: 'typography: paints nothing under the pointer as a link',
+  pageTitle: 'typography: paints nothing under the pointer as a link',
+  'field.controlRow': 'a part of Field, never given href by Field',
+  'field.description': 'a part of Field, never given href by Field',
+  'field.error': 'a part of Field, never given href by Field',
 };

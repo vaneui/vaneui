@@ -19,6 +19,11 @@ import { RECIPES } from './recipes';
  * - `card`, `nested-<appearance>`: every entry in an outline Card on the light page, and in an outline
  *   Card inside a filled Card of that appearance; a surface that paints its own background on a fill
  *   starts over, so the two look the same
+ * - `refill-<appearance>`, `deep-<appearance>`: every entry in a filled Card of that appearance inside
+ *   an outline Card on a fill (fill > outline Card > fill), and one level deeper (fill > outline Card >
+ *   fill > outline Card > fill). The fill inside the surface that started over hands its text color on
+ *   again, so what sits in it is read as on a fill of that appearance. The outer fills are of another
+ *   appearance (`outerFillOf`), so what took an outer fill's colors would show.
  * - `forced`, `rtl`: every variant and state (one appearance: the system colors and the reading
  *   direction do not depend on it), on a light and a dark page, or in an LTR and an RTL region
  * - `print`: every entry in a light and a dark region
@@ -88,7 +93,28 @@ function Page({ dark, testid, children }: { dark?: boolean; testid: string; chil
   );
 }
 
+/** The appearance of the outer fills of the `refill-` and `deep-` modes: the ink fill, or the
+ *  accent fill around an ink one. */
+const outerFillOf = (appearance: string) => (appearance === 'primary' ? 'accent' : 'primary');
+
 function Mode({ mode }: { mode: string }) {
+  const refill = /^(refill|deep)-(\w+)$/.exec(mode);
+  if (refill && (APPEARANCES as readonly string[]).includes(refill[2])) {
+    const [, depth, appearance] = refill;
+    const outer = { [outerFillOf(appearance)]: true, filled: true };
+    const inner = (
+      <Card {...{ [appearance]: true }} filled data-testid={`cat-fill-${appearance}`}>
+        <Cells scope={mode} entries={all()} />
+      </Card>
+    );
+    return (
+      <Page testid={`cat-page-${mode}`}>
+        <Card {...outer}>
+          <Card>{depth === 'deep' ? <Card {...outer}><Card>{inner}</Card></Card> : inner}</Card>
+        </Card>
+      </Page>
+    );
+  }
   const darkFill = /^fill-dark-(\w+)$/.exec(mode)?.[1];
   if (darkFill && (APPEARANCES as readonly string[]).includes(darkFill)) {
     return (

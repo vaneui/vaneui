@@ -29,8 +29,11 @@ const KNOWN_FILLED_TEXT = SURFACELESS.map(r => `[data-cat="${r}"][data-cat-varia
 /** On a fill of its own appearance that text is where it belongs, and is checked there (it measured
  *  4.52 to 5.25:1): only the cells of another appearance are left out. The default appearance is
  *  checked on the primary fill. */
+/** The fill a mode's cells sit in: `fill-<a>`, `fill-dark-<a>`, and the innermost fill of the
+ *  `refill-<a>` and `deep-<a>` modes. */
+const fillOf = (mode: string) => /^(?:fill-(?:dark-)?|refill-|deep-)(\w+)$/.exec(mode)?.[1];
 const knownFilledTextOn = (mode: string) => {
-  const fill = /^fill-(?:dark-)?(\w+)$/.exec(mode)?.[1];
+  const fill = fillOf(mode);
   if (!fill) return KNOWN_FILLED_TEXT;
   const own = fill === 'primary' ? ':not([data-cat-appearance="primary"], [data-cat-appearance=""])' : `:not([data-cat-appearance="${fill}"])`;
   return SURFACELESS.map(r => `[data-cat="${r}"][data-cat-variant="filled"]${own}`).join(', ');
@@ -38,8 +41,9 @@ const knownFilledTextOn = (mode: string) => {
 
 /** A Button, Badge, Chip or Kbd keeps its label on one line, so the 87-character label of the
  *  phone sweep runs past a 320px phone. Waiting on a decision: wrap the label, or end it in an
- *  ellipsis. Pinned at the most it was measured to run out (px), and the page width with them. */
-const KNOWN_ONE_LINE_LABELS: Record<string, number> = { button: 402, badge: 285, chip: 380, kbd: 351 };
+ *  ellipsis. Pinned at the most it was measured to run out (px), and the page width with them. A
+ *  linked Badge or Chip runs out as far as the plain one. */
+const KNOWN_ONE_LINE_LABELS: Record<string, number> = { button: 402, badge: 285, chip: 380, kbd: 351, linkedBadge: 285, linkedChip: 380 };
 const KNOWN_PHONE_PAGE_WIDTH = 694;
 
 /** A read-only toggle (Checkbox, Radio, RadioGroup, Switch, SegmentedControl) keeps the colors of
@@ -60,7 +64,7 @@ type KnownPaintedGap = {
   hover?: Record<string, number>;
   pressed?: Record<string, number>;
 };
-const LIGHT_MODES = /^(light|fill-(?!dark-)\w+)$/;
+const LIGHT_MODES = /^(light|fill-(?!dark-)\w+|refill-\w+|deep-\w+)$/;
 const DARK_MODES = /^(dark|raised|fill-dark-\w+)$/;
 /** An item paints its appearance's tint under the pointer and while pressed, under its
  *  appearance's text. In the light scheme the tertiary tint (neutral-200, then neutral-300 for a
@@ -68,21 +72,61 @@ const DARK_MODES = /^(dark|raised|fill-dark-\w+)$/;
  *  the accent, danger and tertiary tints, and a Button's pressed status and tertiary tints. Waiting
  *  on a decision about the tint steps. An outline item keeps its own surface on a fill, so its
  *  tints are the page's there too. Ghost items on a fill are not here: they take the fill's text,
- *  and what they paint must carry it. */
+ *  and what they paint must carry it.
+ *  A linked Badge, Chip or Card (href) paints the same tints under the pointer, and keeps its hover
+ *  tint while pressed: a status Badge or Chip the status tints of an outline Button (4.0 to 4.42:1),
+ *  a tertiary one or a Card the tertiary tint (4.0:1), the dark tints in the dark scheme. Both rules
+ *  are in 1.13.2 (the link's hover tint, the status tint of an outline Badge and Chip); the
+ *  catalogue drew no linked one until 2026-12-19. */
 const LIGHT_TERTIARY = { tertiary: 4.0 };
 const BUTTON_LIGHT_HOVER = { tertiary: 4.0, success: 4.19, danger: 4.42, warning: 4.04, info: 4.25 };
 const BUTTON_LIGHT_PRESSED = { ...BUTTON_LIGHT_HOVER, tertiary: 3.4 };
 const DARK_TINTS = { accent: 3.93, danger: 3.47, tertiary: 3.91 };
 const BUTTON_DARK_PRESSED = { tertiary: 3.21, success: 3.93, info: 3.99, warning: 4.12 };
+/** Three levels deep (fill > outline Card > fill > outline Card > fill) what sits in the innermost
+ *  fill keeps the colors it has in an outline Card on the page. The stop that lets an outline surface
+ *  on a fill start over, and a fill inside it hand its text color on again, is written out level by
+ *  level in each rule of rules.css (`:not(:where(...))`) for two levels: its second clause (a fill,
+ *  an outline surface, a fill, an outline surface, then anything) reaches into the third fill too.
+ *  There the typography, a Link, a Label, a field's messages, a Breadcrumb, a Table, an outline
+ *  NavLink or MenuItem and every ghost component but a toggle keep their own text on the fill (1.0
+ *  to 4.18:1 at rest: an accent Text on the danger fill 1.43:1, a ghost Button 4.15:1) and their own
+ *  tints under the pointer and pressed (1.1 to 4.42:1). Two levels (fill > outline Card > fill)
+ *  hold. Measured 2026-12-19 on every light fill. Waiting on a decision: a stop that holds at any
+ *  depth, or two levels as the documented limit. Pinned per fill and state at the lowest reading,
+ *  and at the number of readings under 4.5:1 that a known gap covers in the mode (`count`, the gaps
+ *  above included): the gap may shrink, never grow. */
+const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
+type DeepPin = { floor: number; count: number };
+const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin; hover: DeepPin; pressed: DeepPin }> = {
+  primary: { rest: { floor: 1.02, count: 1159 }, hover: { floor: 1.1, count: 110 }, pressed: { floor: 1.1, count: 114 } },
+  accent: { rest: { floor: 1.01, count: 1158 }, hover: { floor: 3.77, count: 110 }, pressed: { floor: 3.4, count: 114 } },
+  secondary: { rest: { floor: 1.02, count: 1158 }, hover: { floor: 2.53, count: 110 }, pressed: { floor: 2.53, count: 114 } },
+  tertiary: { rest: { floor: 1.02, count: 1161 }, hover: { floor: 4.0, count: 110 }, pressed: { floor: 3.4, count: 114 } },
+  success: { rest: { floor: 1.0, count: 1158 }, hover: { floor: 3.69, count: 110 }, pressed: { floor: 3.4, count: 114 } },
+  danger: { rest: { floor: 1.02, count: 1161 }, hover: { floor: 4.0, count: 110 }, pressed: { floor: 3.4, count: 114 } },
+  warning: { rest: { floor: 1.0, count: 1160 }, hover: { floor: 3.94, count: 110 }, pressed: { floor: 3.4, count: 114 } },
+  info: { rest: { floor: 1.0, count: 1158 }, hover: { floor: 3.75, count: 110 }, pressed: { floor: 3.4, count: 114 } },
+};
+const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
+  modes: new RegExp(`^deep-${fill}$`),
+  items: DEEP_FILL_ITEMS,
+  rest: { '*': pin.rest.floor },
+  hover: { '*': pin.hover.floor },
+  pressed: { '*': pin.pressed.floor },
+}));
+
 const KNOWN_PAINTED_GAPS: KnownPaintedGap[] = [
-  { modes: LIGHT_MODES, items: /^accordion--(_|outline)$/, hover: LIGHT_TERTIARY, pressed: LIGHT_TERTIARY },
+  { modes: LIGHT_MODES, items: /^(accordion|linkedCard)--(_|outline)$/, hover: LIGHT_TERTIARY, pressed: LIGHT_TERTIARY },
   { modes: LIGHT_MODES, items: /^button--(_|outline)$/, hover: BUTTON_LIGHT_HOVER, pressed: BUTTON_LIGHT_PRESSED },
-  { modes: /^light$/, items: /^(accordion|input|textarea|select)--ghost$|^(navLink|menuItem)--(_|outline|ghost)$/, hover: LIGHT_TERTIARY, pressed: LIGHT_TERTIARY },
+  { modes: LIGHT_MODES, items: /^(linkedBadge|linkedChip)--(_|outline)$/, hover: BUTTON_LIGHT_HOVER, pressed: BUTTON_LIGHT_HOVER },
+  { modes: /^light$/, items: /^(accordion|input|textarea|select|linkedBadge|linkedChip|linkedCard)--ghost$|^(navLink|menuItem)--(_|outline|ghost)$/, hover: LIGHT_TERTIARY, pressed: LIGHT_TERTIARY },
   { modes: /^light$/, items: /^button--ghost$/, hover: LIGHT_TERTIARY, pressed: BUTTON_LIGHT_PRESSED },
-  { modes: DARK_MODES, items: /^accordion--(_|outline)$/, hover: DARK_TINTS, pressed: DARK_TINTS },
+  { modes: DARK_MODES, items: /^(accordion|linkedBadge|linkedChip|linkedCard)--(_|outline)$/, hover: DARK_TINTS, pressed: DARK_TINTS },
   { modes: DARK_MODES, items: /^button--(_|outline)$/, hover: DARK_TINTS, pressed: BUTTON_DARK_PRESSED },
-  { modes: /^(dark|raised)$/, items: /^(accordion|input|textarea|select)--ghost$|^(navLink|menuItem)--(_|outline|ghost)$/, hover: DARK_TINTS, pressed: DARK_TINTS },
+  { modes: /^(dark|raised)$/, items: /^(accordion|input|textarea|select|linkedBadge|linkedChip|linkedCard)--ghost$|^(navLink|menuItem)--(_|outline|ghost)$/, hover: DARK_TINTS, pressed: DARK_TINTS },
   { modes: /^(dark|raised)$/, items: /^button--ghost$/, hover: DARK_TINTS, pressed: BUTTON_DARK_PRESSED },
+  ...KNOWN_DEEP_FILL_GAPS,
   /** A filled Table's Caption takes the fill's text color but sits outside the table's box, on
    *  the page or the Card around it (1.0 to 4.49:1). axe reads the table's fill under it and
    *  passes it. Waiting on a decision: paint the caption with the table, or give it the text color
@@ -176,7 +220,8 @@ async function compactCells(page: Page, mode: string) {
     *, ::before, ::after { animation: none !important; }
   ` });
   const outside = await page.evaluate((mode) => {
-    const surface = document.querySelector(`[data-testid^="cat-fill-"]:not([data-cat]), [data-testid="cat-page-${mode}"] > .vane-card`)
+    // the innermost one, where the surfaces nest (the refill and deep modes)
+    const surface = Array.from(document.querySelectorAll(`[data-testid^="cat-fill-"]:not([data-cat]), [data-testid="cat-page-${mode}"] > .vane-card`)).pop()
       ?? document.querySelector(`[data-testid="cat-page-${mode}"]`)!;
     const s = surface.getBoundingClientRect();
     return Array.from(document.querySelectorAll('[data-cat]')).filter(cell => {
@@ -352,7 +397,7 @@ async function shotOfPage(page: Page) {
  *  keeps in. */
 function paintedSkip(mode: string) {
   const known = knownFilledTextOn(mode);
-  return /^fill-(dark-)?primary$/.test(mode) ? `${known}, [data-cat="menuLabel"][data-cat-appearance=""][data-cat-variant="filled"]` : known;
+  return fillOf(mode) === 'primary' ? `${known}, [data-cat="menuLabel"][data-cat-appearance=""][data-cat-variant="filled"]` : known;
 }
 
 async function readTints(page: Page, mode: string, { only, states = ['rest', 'hover', 'pressed'] }: { only?: string; states?: string[] } = {}) {
@@ -361,6 +406,8 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
   await page.addStyleTag({ content: '[data-cat-only] { display: none !important; }' });
   const low: string[] = [];
   const counted: Record<string, number> = {};
+  /** readings under 4.5:1 that a known gap covers, per state */
+  const known: Record<string, number> = { rest: 0, hover: 0, pressed: 0 };
   const atRest = new Map<string, number>();
   const note = (state: 'rest' | 'hover' | 'pressed', reads: PaintedRead[]) => {
     counted[state] = (counted[state] ?? 0) + reads.length;
@@ -371,7 +418,7 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
       else if (atRest.get(key) === r.ratio) continue;
       if (r.ratio >= 4.5) continue;
       const pinned = knownPaintedGap(mode, r.cell, r.part, state);
-      if (pinned !== undefined && r.ratio >= pinned) continue;
+      if (pinned !== undefined && r.ratio >= pinned) { known[state]++; continue; }
       const line = `${r.cell} (${state}) ${r.part}: "${r.text}" ${r.ratio}:1 on rgb(${r.under.join(', ')})${pinned === undefined ? '' : `, known at ${pinned}:1`}`;
       if (!low.includes(line)) low.push(line);
     }
@@ -393,7 +440,7 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
     }
     await cdp.detach();
   }
-  return { low, counted };
+  return { low, counted, known };
 }
 
 test.describe('text on what is painted under it', () => {
@@ -423,6 +470,38 @@ test.describe('text on what is painted under it', () => {
       expect(counted.pressed).toBeGreaterThan(2000);
       expect(low).toEqual([]);
     });
+  }
+
+  // A surface that paints its own background on a fill (an outline Card) starts over, and a fill
+  // inside it hands its own text color on again: what sits in that fill reads as on any fill. The
+  // stop is written into each rule level by level, so it is measured at two levels (fill > outline
+  // Card > fill) and three (fill > outline Card > fill > outline Card > fill), with every entry in
+  // the innermost fill, at rest, under the pointer and pressed. The outer fills are of another
+  // appearance (CatalogueFixtures), so colors taken from them would show.
+  for (const depth of ['refill', 'deep'] as const) {
+    for (const fill of APPEARANCE_NAMES) {
+      const mode = `${depth}-${fill}`;
+      const where = depth === 'refill' ? 'fill > outline Card > fill' : 'fill > outline Card > fill > outline Card > fill';
+      test(`every entry's text reaches 4.5:1 on what is painted under it in a ${fill} fill nested as ${where}, at rest, under the pointer and pressed (${mode})`, async ({ page, testPage }) => {
+        await open(page, testPage, mode);
+        await compactCells(page, mode);
+        const { low, counted, known } = await readTints(page, mode);
+        expect(counted.rest).toBeGreaterThan(4000);
+        expect(counted.hover).toBeGreaterThan(2000);
+        expect(counted.pressed).toBeGreaterThan(2000);
+        expect(low).toEqual([]);
+        // the third level is a known gap (KNOWN_DEEP_FILL): it may cover fewer texts, never more
+        const pin = KNOWN_DEEP_FILL[fill];
+        if (depth === 'deep' && pin) {
+          expect({ rest: known.rest, hover: known.hover, pressed: known.pressed }, 'texts under 4.5:1 that a known gap covers, more than measured')
+            .toEqual({
+              rest: Math.min(known.rest, pin.rest.count),
+              hover: Math.min(known.hover, pin.hover.count),
+              pressed: Math.min(known.pressed, pin.pressed.count),
+            });
+        }
+      });
+    }
   }
 });
 

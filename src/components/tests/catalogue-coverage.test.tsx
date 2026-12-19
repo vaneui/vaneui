@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import * as library from '../../index';
 import { themeNodes, axesOf } from '../../../e2e/fixtures/catalogue/model';
-import { RECIPES, EXEMPT } from '../../../e2e/fixtures/catalogue/recipes';
+import { RECIPES, EXEMPT, LINK_EXEMPT } from '../../../e2e/fixtures/catalogue/recipes';
 import { entriesOf, keyOf } from '../../../e2e/fixtures/catalogue/CatalogueFixtures';
 
 // The e2e catalogue (e2e/fixtures/catalogue) draws every component in every appearance, variant and
@@ -86,6 +86,46 @@ describe('the catalogue draws the whole library', () => {
       spy.mockRestore();
       warn.mockRestore();
     }
+  });
+
+  // A component that turns into a link with `href` can paint its own tints under the pointer as a
+  // link: a linked Badge, Chip or Card tints itself on hover. The sweeps only see what a recipe
+  // draws, so a recipe that draws it without `href` never hovers that link (the catalogue drew no
+  // linked Badge, Chip or Card while their tints on a fill were being fixed). Each such node is
+  // drawn as a link by some recipe, or LINK_EXEMPT says why not.
+  it('draws as a link every component that turns into one with href, or says why not', () => {
+    type Linkable = { getTag(props: Record<string, unknown>): unknown; base: string; defaults: object };
+    const isTheme = (value: unknown): value is Linkable =>
+      typeof value === 'object' && value !== null && 'getTag' in value && 'base' in value && 'defaults' in value;
+    const linkable: { path: string; vane: string }[] = [];
+    const walk = (value: object, path: string) => {
+      for (const [key, child] of Object.entries(value)) {
+        const at = path ? `${path}.${key}` : key;
+        if (isTheme(child)) {
+          const vane = child.base.split(/\s+/).find(c => c.startsWith('vane-'));
+          if (vane && child.getTag({ href: '#x' }) === 'a' && child.getTag({}) !== 'a') linkable.push({ path: at, vane });
+        } else if (typeof child === 'object' && child !== null) walk(child, at);
+      }
+    };
+    walk(library.defaultTheme, '');
+    // the badge, chip, card, navLink, menu item and breadcrumb item at least
+    expect(linkable.length).toBeGreaterThan(5);
+    const drawnAsLinks = new Set<string>();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      for (const [, recipe] of recipes) {
+        const { container, unmount } = render(<>{recipe.draw({ flags: {}, state: null, label: 'Save changes', id: 'probe' })}</>);
+        container.querySelectorAll('a[href]').forEach(a => a.classList.forEach(c => drawnAsLinks.add(c)));
+        unmount();
+      }
+    } finally {
+      warn.mockRestore();
+    }
+    const missing = linkable.filter(n => !drawnAsLinks.has(n.vane) && !(n.path in LINK_EXEMPT)).map(n => n.path);
+    expect(missing).toEqual([]);
+    // and the list names nothing that has a recipe or does not become a link
+    const stale = Object.keys(LINK_EXEMPT).filter(path => !linkable.some(n => n.path === path && !drawnAsLinks.has(n.vane)));
+    expect(stale).toEqual([]);
   });
 
   // a recipe that throws or warns would take every sweep's page down, so each draws cleanly here
