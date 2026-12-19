@@ -59,7 +59,7 @@ async function hover(page: Page, twin: Locator) {
 }
 
 const CASES = [
-  'button', 'button-filled', 'button-ghost', 'icon-button', 'nav-link',
+  'button', 'button-filled', 'button-ghost', 'icon-button', 'nav-link', 'menu-item',
   'input', 'input-section', 'input-invalid', 'select', 'textarea',
   'input-ghost', 'input-filled', 'select-ghost', 'select-filled', 'textarea-ghost', 'textarea-filled',
   'input-ghost-on-fill', 'select-ghost-on-fill', 'textarea-ghost-on-fill',
@@ -121,6 +121,231 @@ test.describe('A <fieldset disabled> disables a control the way its disabled pro
         const field = (looks: Look[]) => looks.find(l => /:(input|select|textarea)\b/.test(l.path))!.bg;
         expect(field(await looksOf(enabled)), 'the enabled twin tints under the pointer').not.toBe(field(atRest));
       }
+    });
+  }
+});
+
+// ── One disabled look and feel ──
+// The maintainer's decision of 2026-12-19: a control turned off by its prop or by a <fieldset
+// disabled> looks and acts the same. Its text is dimmed once, to --disabled-opacity (50%, never 25%
+// where a disabled parent dims it again), in the color it has while on; the pointer over it, and
+// over the Label or Field label around it, shows not-allowed; and a click runs no handler, toggles
+// nothing and goes nowhere. In 1.13.2 a disabled Button, IconButton, NavLink or MenuItem let the
+// pointer through to the page (pointer-events: none), which showed its arrow; a Checkbox, Radio or
+// Switch without a Label showed the arrow of its wrapper; a Field label kept the hand; and a
+// disabled Select also turned its text gray under the dimming.
+
+const DISABLED_STRENGTH = 0.5;
+
+/** What to point at in a twin: its control (the last one, so the segment or radio that is not
+ *  selected) and the label text that names it. A disabled link has no cursor of its own to show:
+ *  it may keep the arrow, never the hand. */
+type Target = { control: string; label?: string; link?: true };
+const LABEL_TEXT = '.vane-label-text';
+const FIELD_LABEL = '.vane-field label.vane-label';
+
+const FIELDSET_TARGETS: Record<string, Target> = {
+  'button': { control: 'button' },
+  'button-filled': { control: 'button' },
+  'button-ghost': { control: 'button' },
+  'icon-button': { control: 'button' },
+  'nav-link': { control: '.vane-nav-link' },
+  'menu-item': { control: '.vane-menu-item' },
+  ...Object.fromEntries(['input', 'input-section', 'input-invalid', 'input-ghost', 'input-filled', 'input-ghost-on-fill']
+    .map(id => [id, { control: 'input' }])),
+  ...Object.fromEntries(['select', 'select-ghost', 'select-filled', 'select-ghost-on-fill']
+    .map(id => [id, { control: 'select' }])),
+  ...Object.fromEntries(['textarea', 'textarea-ghost', 'textarea-filled', 'textarea-ghost-on-fill']
+    .map(id => [id, { control: 'textarea' }])),
+  'checkbox': { control: '.vane-checkbox' },
+  'radio': { control: '.vane-radio' },
+  'switch': { control: '.vane-switch' },
+  'label-input': { control: 'input', label: LABEL_TEXT },
+  'label-section': { control: 'input', label: LABEL_TEXT },
+  'label-select': { control: 'select', label: LABEL_TEXT },
+  'label-checkbox': { control: '.vane-checkbox', label: LABEL_TEXT },
+  'label-switch': { control: '.vane-switch', label: LABEL_TEXT },
+  'segmented': { control: '.vane-segmented-control-item' },
+  'radio-group': { control: '.vane-radio', label: LABEL_TEXT },
+  'field-input': { control: 'input', label: FIELD_LABEL },
+  'field-select': { control: 'select', label: FIELD_LABEL },
+  'field-textarea': { control: 'textarea', label: FIELD_LABEL },
+  'field-checkbox': { control: '.vane-checkbox', label: FIELD_LABEL },
+  'field-switch': { control: '.vane-switch', label: FIELD_LABEL },
+};
+
+/** The states only a prop sets (`data-dp-case`), and a disabled control inside a disabled parent. */
+const PROP_TARGETS: Record<string, Target> = {
+  'segment': { control: '.vane-segmented-control-item' },
+  'segment-in-disabled-control': { control: '.vane-segmented-control-item' },
+  'accordion-item': { control: '.vane-accordion-summary' },
+  'label-disabled-input': { control: 'input', label: LABEL_TEXT },
+  'field-disabled-input': { control: 'input', label: FIELD_LABEL },
+  'radio-group-disabled-radio': { control: '.vane-radio', label: LABEL_TEXT },
+  'button-link': { control: '.vane-button', link: true },
+  'icon-button-link': { control: '.vane-icon-button', link: true },
+  'nav-link-link': { control: '.vane-nav-link', link: true },
+  'menu-item-link': { control: '.vane-menu-item', link: true },
+};
+
+/** The parts of a target that show it is off: the field itself, every run of text in the control
+ *  and in its label. Its strength is the product of its own and every ancestor's opacity. A
+ *  toggle's color is that of its mark, not of text, so it is not read. */
+type Carrier = { what: string; strength: number; color: string | null };
+
+async function carriersOf(twin: Locator, target: Target): Promise<Carrier[]> {
+  return twin.evaluate((root, { control, label }) => {
+    for (const animation of root.getAnimations({ subtree: true })) {
+      try { animation.finish(); } catch { /* an endless animation has no end to jump to */ }
+    }
+    const strength = (el: Element) => {
+      let opacity = 1;
+      for (let node: Element | null = el; node; node = node.parentElement) opacity *= parseFloat(getComputedStyle(node).opacity);
+      return Math.round(opacity * 100) / 100;
+    };
+    const last = (selector: string) => Array.from(root.querySelectorAll(selector)).pop() ?? null;
+    const out: { what: string; strength: number; color: string | null }[] = [];
+    const texts = (el: Element, part: string) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent!.trim();
+        const parent = node.parentElement!;
+        if (text && !parent.closest('option')) out.push({ what: `${part} "${text}"`, strength: strength(parent), color: getComputedStyle(parent).color });
+      }
+    };
+    const box = last(control);
+    if (!box) throw new Error(`no ${control} in the twin`);
+    if (box.matches('input[type="checkbox"], input[type="radio"]')) out.push({ what: 'the toggle', strength: strength(box), color: null });
+    else if (box.matches('input, select, textarea')) out.push({ what: `the <${box.tagName.toLowerCase()}>`, strength: strength(box), color: getComputedStyle(box).color });
+    texts(box, 'the control\'s text');
+    if (label) {
+      const text = last(label);
+      if (!text) throw new Error(`no ${label} in the twin`);
+      texts(text, 'the label');
+    }
+    return out;
+  }, target);
+}
+
+type Point = { x: number; y: number };
+
+/** Where a person points at the control and at its label: the middle of the control's box, and of
+ *  the label's first line of text. */
+async function pointsOf(page: Page, twin: Locator, target: Target): Promise<{ control: Point; label?: Point }> {
+  await twin.locator(target.control).last().scrollIntoViewIfNeeded();
+  const points = await twin.evaluate((root, { control, label }) => {
+    const last = (selector: string) => Array.from(root.querySelectorAll(selector)).pop()!;
+    const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    if (!label) return { control: middle(last(control).getBoundingClientRect()) };
+    const range = document.createRange();
+    range.selectNodeContents(last(label));
+    return { control: middle(last(control).getBoundingClientRect()), label: middle(range.getClientRects()[0]) };
+  }, target);
+  const view = page.viewportSize()!;
+  for (const p of [points.control, points.label].filter((p): p is Point => !!p)) {
+    expect(p.x >= 0 && p.x < view.width && p.y >= 0 && p.y < view.height, 'the point under the pointer is on screen').toBe(true);
+  }
+  return points;
+}
+
+/** The cursor the page shows with the pointer at `point`: that of the element the pointer hits
+ *  there (an element that lets the pointer through shows what is under it). A computed `auto`
+ *  shows the hand over a link with an href. */
+async function pointerAt(page: Page, point: Point) {
+  await page.mouse.move(point.x, point.y);
+  return page.evaluate(({ x, y }) => {
+    const hit = document.elementFromPoint(x, y);
+    if (!hit) return { cursor: 'none', inLink: false, hit: 'nothing' };
+    const vane = Array.from(hit.classList).find(c => c.startsWith('vane-'));
+    return { cursor: getComputedStyle(hit).cursor, inLink: !!hit.closest('a[href]'), hit: `${hit.tagName.toLowerCase()}${vane ? '.' + vane : ''}` };
+  }, point);
+}
+
+/** What a click can change: the twin's own click handler ran (`data-clicked`, set by the fixture),
+ *  a box or radio was checked, a row opened, the page went to a link's target. And whether focus
+ *  moved into the twin, which shows a click reached the enabled twin's field. */
+async function stateOf(twin: Locator) {
+  return twin.evaluate((root) => ({
+    clicked: root.hasAttribute('data-clicked'),
+    checked: Array.from(root.querySelectorAll('input')).map(i => i.checked).join(),
+    open: Array.from(root.querySelectorAll('details')).map(d => d.open).join(),
+    hash: location.hash,
+    focused: root.contains(document.activeElement),
+  }));
+}
+
+async function clickAt(page: Page, point: Point) {
+  await page.mouse.click(point.x, point.y);
+  await page.keyboard.press('Escape'); // a <select> opens its list
+  await page.evaluate(() => history.replaceState(null, '', location.pathname + location.search));
+}
+
+/** Checks one disabled twin against the enabled one and lists what is wrong. */
+async function disabledFailures(page: Page, twin: Locator, enabled: Locator, target: Target, name: string, checkHover: boolean) {
+  const failures: string[] = [];
+  await page.mouse.move(0, 0);
+  const on = new Map((await carriersOf(enabled, target)).map(c => [c.what, c]));
+  for (const carrier of await carriersOf(twin, target)) {
+    if (Math.abs(carrier.strength - DISABLED_STRENGTH) > 0.01) failures.push(`${name}: ${carrier.what} at strength ${carrier.strength}`);
+    const color = on.get(carrier.what)?.color;
+    if (carrier.color !== null && color && carrier.color !== color) failures.push(`${name}: ${carrier.what} turns ${carrier.color} (on: ${color})`);
+  }
+
+  const points = await pointsOf(page, twin, target);
+  const atRest = checkHover ? await looksOf(twin) : [];
+  for (const [part, point] of [['the control', points.control], ['the label', points.label]] as const) {
+    if (!point) continue;
+    const { cursor, inLink, hit } = await pointerAt(page, point);
+    const shows = cursor === 'auto' && inLink ? 'pointer' : cursor;
+    if (target.link ? shows === 'pointer' : shows !== 'not-allowed') failures.push(`${name}: ${part} shows cursor ${shows} (hit ${hit})`);
+    if (checkHover && part === 'the control') {
+      const under = await looksOf(twin);
+      const changed = under.filter((look, i) => JSON.stringify(look) !== JSON.stringify(atRest[i])).map(l => l.path);
+      if (changed.length) failures.push(`${name}: under the pointer ${changed.join(', ')} change`);
+    }
+    const before = await stateOf(twin);
+    await clickAt(page, point);
+    const after = await stateOf(twin);
+    for (const key of ['clicked', 'checked', 'open', 'hash'] as const) {
+      if (before[key] !== after[key]) failures.push(`${name}: a click on ${part} changes ${key} (${before[key]} to ${after[key]})`);
+    }
+  }
+  return failures;
+}
+
+/** The enabled twin takes the same click: the pointer does reach a control at that point. */
+async function expectEnabledReacts(page: Page, enabled: Locator, target: Target) {
+  const { control } = await pointsOf(page, enabled, target);
+  const before = await stateOf(enabled);
+  await page.mouse.move(control.x, control.y);
+  await page.mouse.click(control.x, control.y);
+  const after = await stateOf(enabled);
+  await page.keyboard.press('Escape');
+  expect(after, 'a click on the enabled twin does something').not.toEqual(before);
+}
+
+test.describe('A disabled control is dimmed once, shows not-allowed and takes no click', () => {
+  for (const [id, target] of Object.entries(FIELDSET_TARGETS)) {
+    test(`${id}: by its prop, by a <fieldset disabled> and by both`, async ({ page }) => {
+      const row = page.locator(`[data-ns-case="${id}"]`);
+      const enabled = row.locator('[data-ns="enabled"]');
+      const failures: string[] = [];
+      for (const name of ['prop', 'native', 'both'] as const) {
+        // the existing test above compares the looks under the pointer
+        failures.push(...await disabledFailures(page, row.locator(`[data-ns="${name}"]`), enabled, target, name, false));
+      }
+      expect.soft(failures).toEqual([]);
+      await expectEnabledReacts(page, enabled, target);
+    });
+  }
+
+  for (const [id, target] of Object.entries(PROP_TARGETS)) {
+    test(`${id}: by its prop`, async ({ page }) => {
+      const row = page.locator(`[data-dp-case="${id}"]`);
+      const enabled = row.locator('[data-dp="enabled"]');
+      const failures = await disabledFailures(page, row.locator('[data-dp="prop"]'), enabled, target, 'prop', true);
+      expect.soft(failures).toEqual([]);
+      await expectEnabledReacts(page, enabled, target);
     });
   }
 });

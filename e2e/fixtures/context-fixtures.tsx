@@ -65,13 +65,18 @@ const PlusIcon = () => (
 // A fieldset that draws nothing of its own, so the twins differ only in the disabled state.
 const BARE_FIELDSET: React.CSSProperties = { border: 0, margin: 0, padding: 0, minWidth: 0 };
 
+/** Marks the twin around a control whose own click handler ran (`data-clicked`): a disabled one
+ *  must run none. */
+const clicked = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.closest('[data-ns], [data-dp]')?.setAttribute('data-clicked', '');
+
 /** Each control once with every way of disabling it. `d` is the disabled prop. */
 const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
-  ['button', d => <Button disabled={d}>Save</Button>],
-  ['button-filled', d => <Button filled disabled={d}>Save</Button>],
-  ['button-ghost', d => <Button ghost disabled={d}>Save</Button>],
-  ['icon-button', d => <IconButton disabled={d} aria-label="Add"><PlusIcon /></IconButton>],
-  ['nav-link', d => <NavLink disabled={d}>Settings</NavLink>],
+  ['button', d => <Button disabled={d} onClick={clicked}>Save</Button>],
+  ['button-filled', d => <Button filled disabled={d} onClick={clicked}>Save</Button>],
+  ['button-ghost', d => <Button ghost disabled={d} onClick={clicked}>Save</Button>],
+  ['icon-button', d => <IconButton disabled={d} aria-label="Add" onClick={clicked}><PlusIcon /></IconButton>],
+  ['nav-link', d => <NavLink disabled={d} onClick={clicked}>Settings</NavLink>],
+  ['menu-item', d => <Col role="menu" aria-label="Actions" noGap><MenuItem disabled={d} onClick={clicked}>Rename</MenuItem></Col>],
   ['input', d => <Input disabled={d} aria-label="Name" defaultValue="Ada" />],
   ['input-section', d => <Input disabled={d} aria-label="Price" startSection="$" endSection="USD" defaultValue="12" />],
   ['input-invalid', d => <Input disabled={d} invalid aria-label="Email" defaultValue="ada@" />],
@@ -115,6 +120,37 @@ const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: str
   ['field-switch', d => <Field disabled={d} switch label="Notifications" />],
 ];
 
+/** Disabled states that only a prop sets (a <fieldset disabled> does not reach a segment of its own,
+ *  an Accordion row or a link), and a disabled control in a disabled parent, which must be dimmed
+ *  once. `d` is the disabled prop; the links lead to `#ns-navigated`. */
+const DISABLED_PROP_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
+  ['segment', d => (
+    <SegmentedControl aria-label="View" defaultValue="list">
+      <SegmentedControlItem value="list">List</SegmentedControlItem>
+      <SegmentedControlItem value="board" disabled={d}>Board</SegmentedControlItem>
+    </SegmentedControl>
+  )],
+  ['segment-in-disabled-control', d => (
+    <SegmentedControl disabled={d} aria-label="View" defaultValue="list">
+      <SegmentedControlItem value="list">List</SegmentedControlItem>
+      <SegmentedControlItem value="board" disabled={d}>Board</SegmentedControlItem>
+    </SegmentedControl>
+  )],
+  ['accordion-item', d => <Accordion><AccordionItem title="Billing" disabled={d}><Text>Plans and invoices</Text></AccordionItem></Accordion>],
+  ['label-disabled-input', d => <Label disabled={d}>Name<Input disabled={d} defaultValue="Ada" /></Label>],
+  ['field-disabled-input', d => <Field disabled={d} label="Email"><Input disabled={d} defaultValue="ada@example.com" /></Field>],
+  ['radio-group-disabled-radio', (d, name) => (
+    <RadioGroup disabled={d} aria-label="Plan" name={name} defaultValue="free">
+      <Label row><Radio value="free" />Free</Label>
+      <Label row><Radio value="team" disabled={d} />Team</Label>
+    </RadioGroup>
+  )],
+  ['button-link', d => <Button href="#ns-navigated" disabled={d} onClick={clicked}>Docs</Button>],
+  ['icon-button-link', d => <IconButton href="#ns-navigated" disabled={d} aria-label="Docs" onClick={clicked}><PlusIcon /></IconButton>],
+  ['nav-link-link', d => <NavLink href="#ns-navigated" disabled={d} onClick={clicked}>Docs</NavLink>],
+  ['menu-item-link', d => <Col role="menu" aria-label="Pages" noGap><MenuItem href="#ns-navigated" disabled={d} onClick={clicked}>Docs</MenuItem></Col>],
+];
+
 /** A read-only ghost or filled field, which keeps its surface under the pointer like a disabled
  *  one. `r` is the readOnly prop. The ghost fields on the page are accent: the hover step of a
  *  primary ghost field is the gray of a read-only one, so there a hover step showed nothing. */
@@ -132,7 +168,8 @@ const READ_ONLY_HOVER_CASES: ReadonlyArray<readonly [string, (r: boolean) => Rea
 ];
 
 /** Every control three times: disabled by its prop, by a <fieldset disabled> around it, and by
- *  both. The spec compares the last two with the first, element by element. */
+ *  both. The spec compares the last two with the first, element by element. Then the states only
+ *  a prop sets, disabled and enabled (`data-dp`). */
 export function NativeStateFixtures() {
   return (
     <section data-testid="native-state-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -153,6 +190,12 @@ export function NativeStateFixtures() {
           <Select defaultValue=""><option value="" disabled>Choose a plan</option><option>Free</option></Select>
         </Field>
       </div>
+      {DISABLED_PROP_CASES.map(([id, render]) => (
+        <div key={id} data-dp-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div data-dp="prop">{render(true, `dp-${id}-prop`)}</div>
+          <div data-dp="enabled">{render(false, `dp-${id}-enabled`)}</div>
+        </div>
+      ))}
       {READ_ONLY_HOVER_CASES.map(([id, render]) => (
         <div key={id} data-ro-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
           <div data-ro="readonly">{render(true)}</div>

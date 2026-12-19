@@ -83,7 +83,9 @@ for (const scheme of SCHEMES) {
       const section = document.querySelector(`[data-testid="ring-${root}"]`)!;
       const targets: [string, HTMLElement][] = [
         ...Array.from(section.querySelectorAll<HTMLElement>('[data-ring]')).map((el) => [el.dataset.ring!, el] as [string, HTMLElement]),
-        ...Array.from(section.querySelectorAll<HTMLElement>('.vane-accordion-summary')).map((el, i) => [`${root}-accordion-accent/summary-${i + 1}`, el] as [string, HTMLElement]),
+        // the rows of the filled accent Accordion (the rows of the others are marked on their items)
+        ...Array.from(section.querySelectorAll<HTMLElement>('.vane-accordion-summary')).filter((el) => !el.closest('[data-ring]'))
+          .map((el, i) => [`${root}-accordion-accent/summary-${i + 1}`, el] as [string, HTMLElement]),
       ];
       const out: { id: string; ratio: number; ring: string; surface: string; note?: string }[] = [];
       for (const [id, marked] of targets) {
@@ -141,6 +143,73 @@ for (const scheme of SCHEMES) {
     expect(rings.filter((r) => /\/(input|textarea|select|segment)-(outline|ghost|filled)-\w+$/.test(r.id)).length).toBe(13 * 4 * 3 * 9);
     const faint = rings.filter((r) => r.ratio < MIN_RING_CONTRAST - 0.005).map((r) => `${r.id}: ${r.note ?? `${r.ratio}:1 ${r.ring} on ${r.surface}`}`);
     expect(faint).toEqual([]);
+  });
+}
+
+// ── The Accordion row ────────────────────────────────────────────────────────────────────────────
+// Reached with Tab, an Accordion row (its summary) draws the ring every control draws: a 2px solid
+// line in the color the Button in its open item draws, at 3:1 against the row it is drawn in. The
+// row has no appearance of its own, so a ring color keyed on an appearance never reached it (1.13.2
+// drew the browser's default outline there), and a ring taken from the fill around the Accordion
+// was drawn on the outline Accordion's own surface, which a fill does not reach (the fill's text
+// color on white). It is the one focusable part with no appearance whose theme maps `focusVisible`
+// through the appearance; the Breadcrumb item, the other part without one, is in the sweep above.
+// The Accordion clips its rows to its corners, so the ring sits inside the row; focus-ring-clip.spec.ts
+// checks that none of it is cut off. Every Accordion of the sweep: an outline and a ghost one on each
+// of the 13 surfaces, and the filled accent one.
+
+for (const scheme of SCHEMES) {
+  test(`an Accordion row reached with Tab draws the ring the Button in its item draws, at 3:1 (${scheme})`, async ({ page, testPage }) => {
+    test.setTimeout(120_000);
+    await page.goto(testPage);
+    await page.waitForSelector(`[data-testid="ring-${scheme}"]`);
+    await page.addStyleTag({ content: NO_TRANSITIONS });
+    await page.evaluate(installRingKit);
+    const count = await page.evaluate((root) => {
+      const rows = Array.from(document.querySelectorAll(`[data-testid="ring-${root}"] .vane-accordion-summary`))
+        .filter((row) => row.parentElement!.querySelector('.vane-button'));
+      rows.forEach((row, i) => row.setAttribute('data-tab-row', String(i)));
+      return rows.length;
+    }, scheme);
+    expect(count).toBe(13 * 2 + 1);
+
+    const off: string[] = [];
+    for (let i = 0; i < count; i++) {
+      // Tab from a button placed just before the Accordion, then on into the item's Button
+      const id = await page.evaluate((i) => {
+        const row = document.querySelector(`[data-tab-row="${i}"]`)!;
+        const before = document.createElement('button');
+        before.textContent = 'Before';
+        before.setAttribute('data-tab-before', '');
+        row.closest('.vane-accordion')!.before(before);
+        before.focus();
+        return row.parentElement!.getAttribute('data-ring') ?? `accordion-accent/summary-${i}`;
+      }, i);
+      const ringAt = () => page.evaluate(() => {
+        const kit = (window as unknown as { ringKit: Kit }).ringKit;
+        const el = document.activeElement as HTMLElement;
+        const style = getComputedStyle(el);
+        const ring = kit.toRgba(style.outlineColor);
+        const inside = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth) <= 0;
+        const surface = inside ? kit.surfaceOf(el) : kit.surfaceOf(el.parentElement);
+        return {
+          row: el.hasAttribute('data-tab-row'), button: el.matches('.vane-button'), visible: el.matches(':focus-visible'),
+          style: style.outlineStyle, width: style.outlineWidth, color: kit.css(ring),
+          ratio: Math.round(kit.contrast(kit.over(ring, surface), surface) * 100) / 100,
+        };
+      });
+      await page.keyboard.press('Tab');
+      const row = await ringAt();
+      await page.keyboard.press('Tab');
+      const button = await ringAt();
+      await page.evaluate(() => document.querySelector('[data-tab-before]')?.remove());
+      if (!row.row || !row.visible) { off.push(`${id}: Tab did not reach the row`); continue; }
+      if (!button.button) { off.push(`${id}: Tab from the row did not reach the Button in its item`); continue; }
+      if (row.style !== 'solid' || row.width !== '2px' || row.color !== button.color || row.ratio < MIN_RING_CONTRAST) {
+        off.push(`${id}: the row draws ${row.width} ${row.style} ${row.color} at ${row.ratio}:1, its Button ${button.width} ${button.style} ${button.color}`);
+      }
+    }
+    expect(off).toEqual([]);
   });
 }
 

@@ -89,6 +89,18 @@ function RingControls({ at }: { at: string }) {
       </SegmentedControl>
       <Input aria-label="Name" placeholder="Name" {...ring('input')} />
       <Card href="#ring" sm {...ring('card-link')}><Text>Plan</Text></Card>
+      {/* an outline and a ghost Accordion, each item open on a Button: the row draws the ring the
+          Button draws (`<surface>/accordion-summary`, marked on the item, whose first stop is its row) */}
+      <Accordion>
+        <AccordionItem title="Plan" defaultOpen {...ring('accordion-summary')}>
+          <Button {...ring('accordion-button')}>Change</Button>
+        </AccordionItem>
+      </Accordion>
+      <Accordion ghost>
+        <AccordionItem title="Seats" defaultOpen {...ring('accordion-ghost-summary')}>
+          <Button {...ring('accordion-ghost-button')}>Add</Button>
+        </AccordionItem>
+      </Accordion>
       <FieldRings at={at} />
     </Row>
   );
