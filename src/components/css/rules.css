@@ -1281,7 +1281,10 @@
         }
     }
 
-    /* DISABLED STATE — neutralizes hover/active color changes; opacity/cursor come from DisabledClassMapper. */
+    /* DISABLED STATE — neutralizes hover/active color changes; opacity/cursor come from DisabledClassMapper.
+       The variant rules below declare the hover and pressed steps again, so this holds only for a
+       component with no variant; a disabled one does not react to the pointer (pointer-events:
+       none), and a disabled field, which does, is held in STATES AFTER THE VARIANT. */
     [data-disabled="true"] {
         --bg-hover-color: var(--bg-color);
         --bg-active-color: var(--bg-color);
@@ -1485,8 +1488,9 @@
         appearance: none;
         cursor: inherit;
     }
-    .vane-segmented-control-item { color: var(--color-text-secondary); }
-    .vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled)):hover { color: var(--color-text-primary); }
+    /* On a fill a ghost control sets --vane-segment-ink, the fill's text color (FILL STEPS) */
+    .vane-segmented-control-item { color: var(--vane-segment-ink, var(--color-text-secondary)); }
+    .vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled)):hover { color: var(--vane-segment-ink, var(--color-text-primary)); }
     /* The selected segment takes the surface and text of its appearance and variant: a raised
        white segment by default, the fill with `filled`, the active tint with `ghost`. */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:checked) {
@@ -1512,9 +1516,12 @@
     .vane-segmented-control-item:not([data-variant="filled"]):has(> .vane-segmented-control-input:checked) {
         color: color-mix(in oklab, var(--text-color), var(--color-text-primary) 30%);
     }
+    .vane-segmented-control-item[data-variant="ghost"]:has(> .vane-segmented-control-input:checked) {
+        color: var(--vane-segment-ink, color-mix(in oklab, var(--text-color), var(--color-text-primary) 30%));
+    }
     /* In a read-only Field a segment does not react to the pointer (the control is not dimmed: its
        labels keep 4.5:1); with the Field's error the track takes the danger ring of a field. */
-    .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--color-text-secondary); }
+    .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--vane-segment-ink, var(--color-text-secondary)); }
     .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--vane-danger-ink); }
     /* The focus ring hugs the segment, so it stays inside the track, on the track's own color: it
        keeps the segment's focus color on a fill too (FOCUS RING ON A FILL) */
@@ -1720,11 +1727,11 @@
     .vane-skeleton[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
     .vane-skeleton[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
 
-    /* read-only: only the bits with no class equivalent — the cursor is in ReadOnlyClassMapper */
+    /* read-only: only the bits with no class equivalent — the cursor is in ReadOnlyClassMapper. A
+       read-only field keeps its surface under the pointer: that rule follows the variant rules
+       (STATES AFTER THE VARIANT, below), which declare the hover step too. */
     [data-readonly="true"] {
         caret-color: transparent;
-        --bg-hover-color: var(--bg-color);
-        --bg-active-color: var(--bg-color);
     }
     /* A read-only field paints the muted gray of a disabled one (--color-bg-tertiary), with its text
        and edge at full strength, so it reads as not editable and its value keeps 4.5:1. It was
@@ -1971,6 +1978,19 @@
         --link-text: var(--color-text-link);
     }
 
+    /* STATES AFTER THE VARIANT. A disabled or read-only field keeps its surface under the pointer
+       (a field keeps pointer events: the not-allowed cursor shows, and a read-only value can be
+       selected). The state rules above (DISABLED STATE, read-only) come before the variant rules,
+       which declare the hover step again and won: a filled read-only field painted the fill's
+       hover step under the gray read-only text (1.0 to 4.1:1), and a ghost or filled disabled field
+       tinted under the pointer. Only the fields: on a segment or an active NavLink the pressed step
+       is also the selected tint, which a disabled item keeps. On a fill a read-only ghost field
+       keeps the fill's hover step at rest and under the pointer (FILL STEPS, below). */
+    :is(.vane-input, .vane-textarea, .vane-select):is([data-disabled="true"], :disabled, [data-readonly="true"]) {
+        --bg-hover-color: var(--bg-color);
+        --bg-active-color: var(--bg-color);
+    }
+
     /* FOCUS RING ON A FILL. A ring is drawn outside its control, on the surface around it, and the
        appearance's focus color is a mid tone that a fill can match (blue-600 is the accent fill). So
        a filled surface (Card, Section, Alert, Accordion, Row...) gives the controls inside it its
@@ -1990,14 +2010,27 @@
     }
 
     /* A filled NavLink or MenuItem fills only the item that is current, selected or open (its
-       submenu). At rest and under the pointer it is an outline item: it paints no surface there, so
-       the fill's text color (white on a light page) did not show. */
+       submenu). At rest it paints no surface, so it takes the text of an outline item: the fill's
+       text color (white on a light page) did not show there. Under the pointer and while pressed
+       it paints the fill's hover step (the filled variant's), and takes the fill's text with it:
+       an outline item's tints held its text at 3.5 to 4.0:1 in some appearances. */
     .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]),
     .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]) {
         --text-color: var(--app-text);
-        --bg-hover-color: var(--app-bg-hover);
-        --bg-active-color: var(--app-bg-active);
         --link-text: var(--color-text-link);
+    }
+    .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]):hover,
+    .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]):hover {
+        --text-color: var(--app-text-filled);
+        --link-text: var(--app-text-filled);
+    }
+    /* In a glide Row or Col the pill paints that hover step under the link with keyboard focus
+       too (GLIDE). :where() keeps the weight of the rule above, so on a fill the fill's text wins. */
+    @supports (anchor-name: --a) {
+        :where(.vane-glide:not([data-skeleton], [data-skeleton] *):not(:has(> .vane-nav-link:hover))) > .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [data-disabled="true"]):focus-visible {
+            --text-color: var(--app-text-filled);
+            --link-text: var(--app-text-filled);
+        }
     }
 
     /* On a fill, whatever paints no surface of its own takes the nearest surface's text color, in
@@ -2023,21 +2056,35 @@
     /* A Link with an appearance paints --app-text (LinkVariantClassMapper); on a fill it takes the
        color of the text around it, in every variant: `color: currentColor` is `inherit`. */
     [data-variant="filled"] .vane-link[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) { --app-text: currentColor; }
+    /* FILL STEPS. What takes the fill's text color (above) also takes the fill's own hover and
+       pressed steps, inherited from the fill, for what it paints under the pointer, while pressed
+       and when selected: the colors a filled Button of the fill's appearance paints, which keep the
+       fill's text at 4.5:1 in every appearance and both schemes. The steps of the item's own
+       appearance are tuned for its own text on the page: under the fill's text a ghost Input,
+       Textarea, Select or Accordion row fell to 1.0 to 2.0:1, and the selected segment of a ghost
+       SegmentedControl to 1.6:1. A ghost Button or IconButton mixed 12% and 20% of its text into
+       the fill, which held 3.1 to 4.4:1 on the mid-tone fills. A ghost NavLink or MenuItem took
+       these steps already; an outline one, and a filled one that is not current, take them too.
+       A disabled field keeps its surface (STATES AFTER THE VARIANT). */
+    [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch)), :is(.vane-input, .vane-textarea, .vane-select):is([data-disabled="true"], :disabled)):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
+    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item):is([data-variant="outline"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+        --bg-hover-color: inherit;
+        --bg-active-color: inherit;
+    }
     /* A read-only ghost field paints the gray of a read-only field on the page; on a fill, where its
-       text is the fill's, it paints the fill's hover step instead, which keeps that text readable. */
+       text is the fill's, it paints the fill's hover step instead, at rest and under the pointer,
+       which keeps that text readable. */
     [data-variant="filled"] :is(.vane-input, .vane-textarea, .vane-select)[data-readonly="true"][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
         --bg-hover-color: inherit;
         --bg-color: var(--bg-hover-color);
     }
-    [data-variant="filled"] :is(.vane-button, .vane-icon-button)[data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
-        --bg-hover-color: color-mix(in oklab, currentColor 12%, transparent);
-        --bg-active-color: color-mix(in oklab, currentColor 20%, transparent);
-    }
-    /* A NavLink's or MenuItem's hover and active tints come from the fill's own palette (its hover
-       and pressed steps), which keep the fill's text readable; an active one keeps its tint on hover. */
-    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item):is([data-variant="outline"], [data-variant="ghost"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
-        --bg-hover-color: inherit;
-        --bg-active-color: inherit;
+    /* A ghost SegmentedControl has no track: on a fill its labels sit on the fill, and take the
+       fill's text color, selected or not, under the pointer too (the labels read
+       --vane-segment-ink). Its selected segment paints the fill's pressed step (FILL STEPS). The
+       secondary and primary text colors of the page measured 1.0 to 4.4:1 there. A segment with
+       a surface of its own (outline or filled) keeps its own text when selected. */
+    [data-variant="filled"] .vane-segmented-control[data-appearance][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+        --vane-segment-ink: var(--text-color);
     }
     [data-variant="filled"] :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
         --bg-hover-color: var(--bg-active-color);
@@ -2790,6 +2837,13 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
        tint, like a Menu item. */
     .vane-select[data-variant="outline"] option:not(:disabled):hover,
     .vane-select[data-variant="outline"] option:not(:disabled):focus {
+        background-color: var(--app-bg-hover);
+    }
+    /* A ghost field's list is the raised surface with the body text (above), so it takes the same
+       tint: on a fill the field's own --bg-hover-color is the fill's step (FILL STEPS), which is dark
+       on the ink fill, under the list's dark text. */
+    .vane-select[data-variant="ghost"] option:not(:disabled):hover,
+    .vane-select[data-variant="ghost"] option:not(:disabled):focus {
         background-color: var(--app-bg-hover);
     }
     /* The option under keyboard focus also takes the focus ring, inside it: the tint alone was

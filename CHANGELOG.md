@@ -28,7 +28,9 @@ rather than on a fixed calendar.
   text of its appearance (it kept its fill and looked editable). On a filled surface a read-only
   ghost field paints the fill's hover step. A read-only `Checkbox`, `Radio`, `Switch` or
   `SegmentedControl` keeps its colors (its edge was 2.2:1 when faded). All of them still take the
-  default cursor, no hover and `aria-readonly`.
+  default cursor and do not change under the pointer. A read-only field, `Checkbox`, `Switch`,
+  `RadioGroup` and `SegmentedControl` carry `aria-readonly`; a `Radio` does not, as the radio role
+  does not allow it (its `RadioGroup` does).
 - Colored text on a filled surface takes the fill's text color. A component that paints no surface
   of its own (`Text`, the titles, `Link`, `Label`, `List`, `ListItem`, `Blockquote`, `Breadcrumb`,
   `MenuLabel`, a `Table` that is not filled, any `ghost` component but a toggle, an outline
@@ -42,6 +44,24 @@ rather than on a fixed calendar.
 
 ### Fixed
 
+- Text on what a control paints under the pointer, while pressed and when selected, on a fill and
+  in a read-only field: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Accordion`,
+  `SegmentedControl`, a linked `Card`, `Chip` or `Badge`. On a filled Card, Section or Alert, a
+  `ghost` component takes the fill's text color, but it still painted the hover and pressed tints
+  of its own appearance, which are made for its own text on the page: a ghost `Input`, `Textarea`,
+  `Select` or `Accordion` row fell to 1.0 to 2.0:1 under the pointer, and a ghost `Button` or
+  `IconButton`, which mixed 12% and 20% of its text into the fill, to 3.1 to 4.4:1 on the mid-tone
+  fills. Like a `NavLink` or `MenuItem` there, every ghost component but a toggle now paints the
+  fill's own hover and pressed steps, the colors a filled `Button` of that appearance paints, which
+  keep the fill's text at 4.5:1. A ghost `SegmentedControl` on a fill showed its labels in the
+  gray text colors of the page (1.0 to 4.4:1, the selected one 1.6:1 on its own tint); its labels
+  now take the fill's text color and its selected segment the fill's pressed step, with anchor
+  positioning and without. The list of a ghost `Select` still marks the option under the pointer
+  with its appearance's tint, on the list's own surface. A read-only or disabled `Input`,
+  `Textarea` or `Select` changed color under the pointer: the rule that keeps its surface came
+  before the variant rules, which declare the hover step again and won, so a filled read-only field
+  painted its fill's hover step under its gray read-only text (1.0 to 4.1:1). It now keeps its
+  surface.
 - Switch, NavLink indicators, Progress and Breadcrumb follow their own direction in every build. The
   checked `Switch` thumb and the `indicatorStart` rail and bar of a `NavLink` were keyed to
   `:dir(rtl)`, which a Next.js build lowers to a `:lang()` list of right-to-left languages: in a
@@ -289,8 +309,9 @@ rather than on a fixed calendar.
   invalid field looked like a valid one.
 - Filled items that paint no surface at rest: `NavLink`, `MenuItem`. A `filled` NavLink or
   MenuItem that was not the current, selected or open one painted nothing but took the fill's text
-  color, so its label was white on a light page (1.0:1) until hovered. It is now an outline item at
-  rest and under the pointer, and fills when current, selected or open.
+  color, so its label was white on a light page (1.0:1) until hovered. It now takes the text of an
+  outline item at rest, paints its fill's hover step with the fill's text under the pointer and
+  while pressed (5.8 to 8.4:1), and fills when current, selected or open.
 - Text that paints no surface on a fill: `MenuItem`, `MenuLabel`, the `cite` line of a
   `Blockquote`. On a filled Card, Alert or Section they kept their page colors (a MenuItem 1.1:1, a
   MenuLabel 2.9:1 on a dark fill); like a NavLink, Breadcrumb or muted Text they now take the fill's
