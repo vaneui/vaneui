@@ -29,9 +29,7 @@ rather than on a fixed calendar.
   ghost field paints the fill's hover step. A read-only `Checkbox`, `Radio`, `Switch` or
   `SegmentedControl` keeps its colors (its edge was 2.2:1 when faded). All of them still take the
   default cursor. A read-only field now also keeps its surface under the pointer: a ghost or filled
-  one took its hover step there, like an editable field. A read-only field, `Checkbox`, `Switch`,
-  `RadioGroup` and `SegmentedControl` carry `aria-readonly`; a `Radio` does not, as the radio role
-  does not allow it (its `RadioGroup` does).
+  one took its hover step there, like an editable field.
 - Colored text on a filled surface takes the fill's text color. A component that paints no surface
   of its own (`Text`, the titles, `Link`, `Label`, `List`, `ListItem`, `Blockquote`, `Breadcrumb`,
   `MenuLabel`, a `Table` that is not filled, any `ghost` component but a toggle, an outline
@@ -67,6 +65,22 @@ rather than on a fixed calendar.
 
 ### Fixed
 
+- Keyboard focus of ghost and filled fields, and of segments: `Input`, `Textarea`, `Select`,
+  `SegmentedControl`. A focused field draws a line along its edge and a halo around it, and a
+  focused segment a ring on the control's track, in the appearance's focus color, a mid tone that
+  a fill can match. A ghost field or a ghost `SegmentedControl` on a filled Card, Section or Alert
+  drew it on the fill, under 3:1 on most fills in both schemes (1.0:1 on the accent fill). A
+  filled field drew its line on its own fill (1.0:1 on an accent field), with only its
+  half-strength halo to show the focus: 1.8 to 2.6:1 on the light page in every appearance but
+  `primary`, 2.4 to 2.6:1 on the dark page in all of them, down to 1.0:1 on a fill. The ring of a
+  warning segment had 2.9:1 on the gray track of an outline or filled control. Now the line and
+  halo of a ghost field and the ring of a ghost segment take the color of any ring drawn around a
+  control (the fill's text color on a fill), a filled field draws its line in its own text color,
+  which reads on its fill, and its halo like a ring around it, and the warning focus color
+  (`--color-focus-warning`) is amber-700 in the light scheme instead of amber-600: 4.6:1 on the
+  track and 5.1:1 on white (3.2:1 before), which also darkens the focus ring of every warning
+  control there. An outline field or segment, on the page or on a fill, keeps its colors, and in
+  forced colors a focused field still draws its ring in Highlight.
 - Ghost controls on a fill, and disabled fields, under the pointer: `Button`, `IconButton`,
   `SegmentedControl`, `Input`, `Textarea`, `Select`. On a filled Card, Section or Alert a ghost
   `Button` or `IconButton` mixed 12% of its text color into the fill under the pointer and 20%
@@ -310,7 +324,10 @@ rather than on a fixed calendar.
   - marks in the text color
   - skeleton shapes and bars in GrayText
 - `Select`: the option under keyboard focus in the open list showed only a tint, 1.09:1 against
-  the list, and none at all in forced colors. It now takes the focus ring, inside the option.
+  the list, and none at all in forced colors. It now takes the focus ring, inside the option, in the
+  field's focus color; the list of a filled field is the field's own fill, and there the ring is
+  the fill's text color. Either reaches 3.9:1 or more against the option, also for a field on a
+  filled surface.
 - Print: a page or region with `data-theme="dark"` printed its light text on white paper (1.04 to
   2.6:1). It now prints in the light scheme. What showed a state with a background printed nothing
   (browsers leave out backgrounds by default):
@@ -320,19 +337,21 @@ rather than on a fixed calendar.
   - a `Badge` dot and a `Divider` vanished
   - a filled `Button`, `Badge`, `Card` or `Alert` printed its white text on white, at 1 to 1.14:1
 
-  These now print their backgrounds (`print-color-adjust: exact`). So do the edges of `Input`,
-  `Textarea`, `Select`, `Button`, `IconButton` and `Chip`, an inset ring that browsers which drop
-  backgrounds on paper drop with them: a printed form showed its values with no boxes, and an
-  invalid field looked like a valid one.
+  These now print their backgrounds (`print-color-adjust: exact`). `Input`, `Textarea`, `Select`,
+  `Button`, `IconButton` and `Chip` take it too: their edge is an inset ring (a box-shadow), not a
+  border. Chromium prints a box-shadow even when it leaves out backgrounds (checked in Chrome 158),
+  so there these edges printed before too; the declaration keeps them in a browser that leaves
+  box-shadows out with the backgrounds.
 - Filled items that paint no surface at rest: `NavLink`, `MenuItem`. A `filled` NavLink or
   MenuItem that was not the current, selected or open one painted nothing but took the fill's text
   color, so its label was white on a light page (1.0:1) until hovered. It now takes the text of an
   outline item at rest, paints its fill's hover step with the fill's text under the pointer and
   while pressed (5.8 to 8.4:1), and fills when current, selected or open.
 - Text that paints no surface on a fill: `MenuItem`, `MenuLabel`, the `cite` line of a
-  `Blockquote`. On a filled Card, Alert or Section they kept their page colors (a MenuItem 1.1:1, a
-  MenuLabel 2.9:1 on a dark fill); like a NavLink, Breadcrumb or muted Text they now take the fill's
-  text color, and a MenuItem takes the fill's own hover and pressed tints.
+  `Blockquote`. On a filled Card, Alert or Section they kept their page colors (a MenuItem 1.1:1; a
+  MenuLabel 3.27:1 on the ink fill, 1.0 to 1.4:1 on the colored fills and 1.8 to 2.5:1 on the
+  fills of the dark scheme); like a NavLink, Breadcrumb or muted Text they now take the fill's text
+  color, and a MenuItem takes the fill's own hover and pressed tints.
 - `MenuLabel` takes `disabled`: it dims like the disabled items it heads. The prop was accepted
   and did nothing.
 - Accordion focus ring: `AccordionItem`. The summary row has no appearance of its own, so its focus
