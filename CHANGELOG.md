@@ -126,8 +126,11 @@ rather than on a fixed calendar.
   corners). They now take the direction, `lang`, `data-theme`, seed colours, corner scales and font
   stacks of the place they were opened from (a Popup's anchor, the spot a Modal or Overlay is
   rendered in) where these differ from `<body>`; the overlay's own props win. A portaled `Modal` or
-  `Overlay` opens one render later than before (still before the browser paints), so two overlays
-  asked to open in the same render stack by that order.
+  `Overlay` opens one render later than before (still before the browser paints) but takes
+  its place in the stacking order in the render that asks it to open: overlays opened in one update (one
+  click, or the first render after hydration) stack in markup order as in 1.13.2, so a `Popup`,
+  `Menu` or `Tooltip` opened with a `Modal` or `Overlay` rendered before it sits above it, takes the
+  clicks on its controls and closes first on Escape.
 - Submenus open toward the inline end in right-to-left pages. A submenu (a `Menu` inside a `Menu`)
   opened on the right of its item in a right-to-left page, over the start side of its parent menu,
   and the arrow keys kept their left-to-right meaning: ArrowRight opened it and ArrowLeft, the key
