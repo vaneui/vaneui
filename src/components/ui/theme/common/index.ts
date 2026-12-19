@@ -17,6 +17,7 @@ export {
   bgAppearance,
   bgHoverAppearance,
   bgHoverOnlyAppearance,
+  bgHoverActiveOnlyAppearance,
   bgActiveAppearance,
   textAppearance,
   borderAppearance,

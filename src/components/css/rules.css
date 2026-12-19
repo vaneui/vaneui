@@ -248,8 +248,9 @@
     /* A remove button inside a Chip adds no vertical padding, so the chip keeps its own height. */
     .vane-chip > .vane-icon-button[data-size] { --py-unit: 0; }
 
-    /* Linked surfaces (href) get the same hover tint as buttons. */
+    /* Linked surfaces (href) get the same hover and pressed tints as buttons. */
     :is(a.vane-card, a.vane-chip, a.vane-badge)[href]:hover { --bg-color: var(--bg-hover-color); }
+    :is(a.vane-card, a.vane-chip, a.vane-badge)[href]:active { --bg-color: var(--bg-active-color); }
 
     /* Code: --spacing set to em so geometry scales with parent font-size; --fs-base re-declared to pick up the em --spacing. */
     /* Vertical padding 0.625x the old curve (chip ~84% of a 1.6 line box); --aspect-ratio raised to hold horizontal padding ~0.375em. */
@@ -1283,8 +1284,8 @@
 
     /* DISABLED STATE — neutralizes hover/active color changes; opacity/cursor come from DisabledClassMapper.
        The variant rules below declare the hover and pressed steps again, so this holds only for a
-       component with no variant; a disabled one does not react to the pointer (pointer-events:
-       none), and a disabled field, which does, is held in STATES AFTER THE VARIANT. */
+       component with no variant. A disabled field is held in STATES AFTER THE VARIANT, and a
+       disabled button, NavLink or MenuItem, which keeps the pointer too, in NATIVE DISABLED. */
     [data-disabled="true"] {
         --bg-hover-color: var(--bg-color);
         --bg-active-color: var(--bg-color);
@@ -1417,8 +1418,8 @@
     /* The dividers: a line between neighbouring items, in the Accordion's divider color (its
        border tint, or the scrim on a fill). */
     .vane-accordion-item + .vane-accordion-item { border-top: var(--bw) solid var(--divider-color); }
-    /* A disabled summary keeps the not-allowed cursor of its item, and the hover tint goes. */
-    .vane-accordion-item[data-disabled="true"] > .vane-accordion-summary { cursor: not-allowed; --bg-hover-color: transparent; }
+    /* A disabled summary takes no hover or pressed tint (its not-allowed cursor is in NATIVE DISABLED). */
+    .vane-accordion-item[data-disabled="true"] > .vane-accordion-summary { --bg-hover-color: transparent; --bg-active-color: transparent; }
     /* Opening animates the height, where the engine can (::details-content, and `interpolate-size` for
        auto): elsewhere the item opens at once. No animation with reduced motion. */
     @media (prefers-reduced-motion: no-preference) {
@@ -1541,7 +1542,7 @@
         inset-block: 25%;
         inset-inline-start: -0.5px;
         inline-size: 1px;
-        background-color: var(--color-border-form);
+        background-color: var(--color-divider-segment);
         pointer-events: none;
     }
     .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)::before,
@@ -1653,13 +1654,20 @@
             isolation: isolate;
             anchor-scope: --vane-glide, --vane-glide-pill;
         }
-        /* The target: the hovered link, else the focused one, else the current or selected one.
+        /* The target: the hovered link, else the focused one, else the current or selected one
+           (a disabled link under the pointer is no target, below).
            --vane-anchor-name keeps the name while a popup (a Tooltip) adds its own inline. */
         .vane-glide > .vane-nav-link:hover,
-        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible,
-        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]) {
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible,
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]) {
             --vane-anchor-name: --vane-glide;
             anchor-name: --vane-glide;
+        }
+        /* a disabled link under the pointer takes no pill: the pill stays where it was (the pointer
+           reaches the link, to show the not-allowed cursor) */
+        .vane-glide > .vane-nav-link:is([data-disabled="true"], :disabled):not([aria-current="page"], [aria-selected="true"]):hover {
+            --vane-anchor-name: initial;
+            anchor-name: none;
         }
         .vane-glide:not([data-skeleton], [data-skeleton] *)::before {
             content: "";
@@ -1691,11 +1699,15 @@
            link's is its pressed tint) or selected, the pressed tint of a current outline or filled
            link; a current ghost link has none */
         .vane-glide > .vane-nav-link:hover::before,
-        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
-        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[aria-selected="true"]::before {
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[aria-selected="true"]::before {
             background-color: var(--bg-hover-color);
         }
-        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[data-active]:is([data-variant="outline"], [data-variant="filled"])::before {
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[data-active]:is([data-variant="outline"], [data-variant="filled"])::before {
+            background-color: var(--bg-active-color);
+        }
+        /* the pressed tint while the hovered link is pressed */
+        .vane-glide > .vane-nav-link:not([data-disabled="true"]):hover:active::before {
             background-color: var(--bg-active-color);
         }
         @media (prefers-reduced-motion: no-preference) {
@@ -1707,7 +1719,7 @@
                 transition-timing-function: var(--transition-timing);
                 transition-behavior: allow-discrete;
             }
-            .vane-glide:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible, > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]))::before {
+            .vane-glide:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible, > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]))::before {
                 transition-duration: var(--transition-duration);
                 transition-behavior: normal;
             }
@@ -1716,8 +1728,8 @@
                 transition: background-color var(--transition-duration) var(--transition-timing);
             }
             .vane-glide > .vane-nav-link:hover::before,
-            .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
-            .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"])::before {
+            .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+            .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"])::before {
                 transition: none;
             }
         }
@@ -2031,6 +2043,14 @@
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not(:is([data-status="error"], :user-invalid)) {
         --focus-color: initial;
     }
+    /* An Accordion row has no appearance of its own and inherited the --focus-color its Accordion
+       resolved: on an outline Accordion placed in a fill that was the fill's text color, drawn on
+       the Accordion's own surface (1.0 to 1.17:1), while the Button in the item rang in its focus
+       color. The row declares it again where the ring is drawn, as the variant rules do: the fill's
+       text color where the fill reaches the row, else the Accordion's focus color. */
+    .vane-accordion-summary {
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus, var(--color-focus-primary)));
+    }
 
     /* Field help/error pin secondary/danger, which are tuned for a light page. On any filled
        surface — the Field itself or a Card/Row above it — they take that surface's text color. */
@@ -2047,16 +2067,27 @@
     .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]) {
         --text-color: var(--app-text);
         --link-text: var(--color-text-link);
+        /* Pressed, it paints a step further from the surface than its hover step. The fill's own
+           pressed step runs on from its rest color, which the item does not paint, and can run back
+           towards the surface: in the dark scheme every fill's steps darken towards the dark page,
+           and in the light scheme the steps of primary's ink fill lighten towards the white page.
+           Those take the fill's rest color, one step past the hover; the others keep the fill's
+           pressed step. */
+        --bg-active-color: color-mix(in oklab, var(--app-bg-active-filled), var(--app-bg-filled) var(--vane-dark-mix));
     }
-    .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]):hover,
-    .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]):hover {
+    .vane-nav-link[data-variant="filled"][data-appearance="primary"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]),
+    .vane-menu-item[data-variant="filled"][data-appearance="primary"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]) {
+        --bg-active-color: var(--app-bg-filled);
+    }
+    .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [data-disabled="true"], :disabled):hover,
+    .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"], [data-disabled="true"], :disabled):hover {
         --text-color: var(--app-text-filled);
         --link-text: var(--app-text-filled);
     }
     /* In a glide Row or Col the pill paints that hover step under the link with keyboard focus
        too (GLIDE). :where() keeps the weight of the rule above, so on a fill the fill's text wins. */
     @supports (anchor-name: --a) {
-        :where(.vane-glide:not([data-skeleton], [data-skeleton] *):not(:has(> .vane-nav-link:hover))) > .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [data-disabled="true"]):focus-visible {
+        :where(.vane-glide:not([data-skeleton], [data-skeleton] *):not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover))) > .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [data-disabled="true"]):focus-visible {
             --text-color: var(--app-text-filled);
             --link-text: var(--app-text-filled);
         }
@@ -2183,12 +2214,15 @@
     /* A status outline Button, IconButton, Badge or Chip is a tint and its text, with no ring: a red
        ring around red text on a red tint was three signals for one meaning. The tint is one step
        stronger in the light scheme (the hover step), so the control still shows on a tinted Card or
-       Alert of its color; the dark scheme keeps its tint, where the next step drops the text under 4.5:1. */
+       Alert of its color; the dark scheme keeps its tint, where the next step drops the text under 4.5:1.
+       The pressed step moves on too: in the light scheme the pressed tint darkened 6% toward the text,
+       a step beyond the hover one (pressed equaled hover before). */
     :is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
         --ring-color: transparent;
         --border-color: transparent;
         --bg-color: color-mix(in oklab, var(--app-bg), var(--app-bg-hover) calc(100% - var(--vane-dark-mix)));
         --bg-hover-color: color-mix(in oklab, var(--app-bg-hover), var(--app-bg-active) calc(100% - var(--vane-dark-mix)));
+        --bg-active-color: color-mix(in oklab, var(--app-bg-active), var(--app-text) calc((100% - var(--vane-dark-mix)) * 0.06));
     }
     /* An outline Alert is a plain bordered strip on the raised surface. A status Alert keeps that strip
        and colors its leading icon and its title (the first Text of the message block); the Text after
@@ -2235,10 +2269,21 @@
         --bg-color: var(--app-bg-active);
     }
 
-    /* Text fields take the form-control border, a step darker than a Card's; colored appearances keep
-       their own. (An unchecked Checkbox, Radio or Switch takes the stronger --color-border-toggle.) */
+    /* Text fields take the form-control line, 3:1 against the page, a Card, the tint of a Field
+       around them and their own background (WCAG 1.4.11); a Card's border is a light divider. The
+       secondary and tertiary fields take it too (their neutral-200 border was 1.16 to 1.26:1), and a
+       status field draws its line in its appearance's focus color, which reaches 3:1 on its own tint
+       and on the page in both schemes (its 300 border was 1.32 to 1.92:1). An invalid field keeps its
+       danger line (the `invalid` utilities and :user-invalid). (An unchecked Checkbox, Radio or
+       Switch takes --color-border-toggle.) */
     :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="primary"][data-variant="outline"] {
         --ring-color: var(--color-border-form);
+    }
+    :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="outline"] {
+        --ring-color: var(--color-border-form);
+    }
+    :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
+        --ring-color: var(--app-focus);
     }
 
     /* Placeholder on an outline or ghost field: the secondary text color, lighter than a value and
@@ -2265,9 +2310,9 @@
         --vane-placeholder-color: color-mix(in oklab, var(--text-color) 85%, var(--bg-color));
     }
     :is(.vane-input, .vane-textarea)[data-variant="filled"]::placeholder { color: var(--vane-placeholder-color); }
-    /* An outline field does not tint on hover (its border and the focus ring say enough), and a
-       disabled one sits on the muted gray. */
-    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"] { --bg-hover-color: var(--bg-color); }
+    /* An outline field does not tint on hover or when pressed (its border and the focus ring say
+       enough), and a disabled one sits on the muted gray. */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"] { --bg-hover-color: var(--bg-color); --bg-active-color: var(--bg-color); }
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"]:disabled { --bg-color: var(--color-bg-tertiary); }
 
 
@@ -2710,37 +2755,62 @@ svg:is([data-skeleton] *) {
 }
 
 /* Also unlayered: a selected disabled option is a placeholder, so it is muted like an Input placeholder. */
-.vane-select:has(option:checked:disabled) {
+.vane-select:has(option:checked:is([disabled], optgroup[disabled] > *)) {
     color: color-mix(in oklab, var(--text-color) 50%, transparent);
 }
 
-.vane-select:is([data-variant="outline"], [data-variant="ghost"]):has(option:checked:disabled) {
+.vane-select:is([data-variant="outline"], [data-variant="ghost"]):has(option:checked:is([disabled], optgroup[disabled] > *)) {
     color: var(--color-text-secondary);
 }
 
-.vane-select[data-variant="filled"]:has(option:checked:disabled) {
+.vane-select[data-variant="filled"]:has(option:checked:is([disabled], optgroup[disabled] > *)) {
     color: var(--vane-placeholder-color);
 }
 
 /* NATIVE DISABLED — a <fieldset disabled> disables the controls in it without their `disabled`
    prop (no data-disabled). They take what the prop gives them, on the same elements: the dimming,
-   the not-allowed cursor, and no pointer on a button or a toggle. A field in a box (a section,
-   the error icon, a Select) dims the box, a toggle its wrapper, a Field its label, and inside a
-   Label the Label dims (its :has() rule), so nothing is dimmed twice. */
-:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
+   the not-allowed cursor, and no pointer on a toggle's input (its wrapper shows the cursor). A
+   field in a box (a section, the error icon, a Select) dims the box, a toggle its wrapper, a Field
+   its label, and inside a Label the Label dims (its :has() rule), so nothing is dimmed twice. */
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
 :is(.vane-input-wrapper:not(.contents), .vane-select-wrapper):has(> :is(.vane-input, .vane-select):disabled:not([data-disabled="true"])):not(.vane-label *),
 span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"])):not(.vane-label *),
 .vane-segmented-control-item:has(> .vane-segmented-control-input:disabled):not([data-disabled="true"], .vane-label *),
 .vane-field:has(:is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control-input):disabled:not([data-disabled="true"])) :is(.vane-field > .vane-label, .vane-field-control-row > .vane-label):not([data-disabled="true"]) {
     opacity: var(--disabled-opacity);
 }
-/* the prop's cursor too: a disabled Select kept the pointer of its cursorPointer default */
+/* the prop's cursor too, by either way of disabling. Unlayered, because the cursorPointer default
+   of a Button, a link, a Select, an Accordion summary or a Field's label is a utility, which kept
+   the hand on a disabled one; a toggle's wrapper is what the pointer meets (its input takes none) */
 :is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control-input):disabled,
-.vane-segmented-control-item:has(> .vane-segmented-control-input:disabled) {
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item):is(:disabled, [data-disabled="true"]),
+.vane-accordion-item[data-disabled="true"] > .vane-accordion-summary,
+.vane-segmented-control-item:has(> .vane-segmented-control-input:disabled),
+span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled),
+.vane-field:has(:is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-switch):disabled, :is([role="radiogroup"], .vane-segmented-control)[aria-disabled="true"]) :is(.vane-field > .vane-label, .vane-field-control-row > .vane-label),
+fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) > .vane-label {
     cursor: not-allowed;
 }
-:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"]) {
+:is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"]) {
     pointer-events: none;
+}
+/* A disabled button, NavLink or MenuItem keeps the pointer (it shows not-allowed) and takes no
+   hover or pressed step. Unlayered, as the variant rules and the steps on a fill declare the steps
+   again in the components layer. One that is current, selected or open keeps the tint that shows
+   it, at rest and under the pointer. */
+:is(.vane-button, .vane-icon-button):is([data-disabled="true"], :disabled):not([aria-expanded="true"]) {
+    --bg-hover-color: var(--bg-color);
+    --bg-active-color: var(--bg-color);
+}
+:is(.vane-button, .vane-icon-button):is([data-disabled="true"], :disabled)[aria-expanded="true"] {
+    --bg-active-color: var(--bg-hover-color);
+}
+:is(.vane-nav-link, .vane-menu-item):is([data-disabled="true"], :disabled):not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]) {
+    --bg-hover-color: transparent;
+    --bg-active-color: transparent;
+}
+:is(.vane-nav-link, .vane-menu-item):is([data-disabled="true"], :disabled):is([aria-selected="true"], [aria-expanded="true"]):not([data-active], [aria-current]:not([aria-current="false"])) {
+    --bg-active-color: var(--bg-hover-color);
 }
 
 /* Also unlayered: a dimmed wrapper's nested control would else stack a second 0.5 on top. */

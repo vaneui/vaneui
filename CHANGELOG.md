@@ -63,8 +63,64 @@ rather than on a fixed calendar.
   inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to
   one that reads on it.
 
+- The line of an outline `Input`, `Textarea` and `Select` reaches 3:1 against the page, a Card,
+  the tint of a Field around it and the field's own background, a read-only field's gray too, in
+  both schemes. `--color-border-form` moves from neutral 89% to 63% in the light scheme and from
+  32% to 58% in the dark one; before, the line measured 1.27 to 1.38:1 and the field showed mostly
+  by its label and placeholder. A `secondary` or `tertiary` field takes that line too (its
+  neutral-200 border was 1.16 to 1.26:1), and an `accent`, `success`, `danger`, `warning` or
+  `info` field draws its line in its appearance's focus color (its 300 border was 1.32 to 1.92:1).
+  An invalid field keeps its danger line. The short line between two unselected segments of a
+  `SegmentedControl`, which read the same token, keeps its lighter shade in a token of its own,
+  `--color-divider-segment`. Under `prefers-contrast: more` both are as strong as before. One
+  case is still short of 3:1: an outline field inside a filled `Field`, whose light field and
+  fill no single line color separates from both.
+- A disabled control looks and acts one way, whether its `disabled` prop or a `<fieldset
+  disabled>` turns it off. Its text is dimmed once, to `--disabled-opacity`, in the color it has
+  while on: a disabled `Select` also turned its text gray under the dimming (the gray of a
+  placeholder, which now marks only a selected disabled option). The pointer over a disabled
+  `Button`, `IconButton`, `NavLink`, `MenuItem`, field, `Checkbox`, `Radio`, `Switch`, segment or
+  Accordion row, and over the `Label` or `Field` label around it, shows `not-allowed`. Before, a
+  disabled `Button`, `IconButton`, `NavLink`, `MenuItem` or Accordion item let the pointer through
+  to the page (`pointer-events: none`), which showed the arrow of whatever sat under it; a toggle
+  showed the arrow of its wrapper; a `Field` label kept the hand; and a `MenuItem` in a `<fieldset
+  disabled>` stayed at full strength with the hand. A click still does nothing, and nothing tints
+  under the pointer or when pressed: a disabled link renders without its `href`, now on a
+  `MenuItem` too, as on a `Button`, `IconButton` or `NavLink`, and a disabled `Button`,
+  `IconButton` or `NavLink` rendered with a `tag` that cannot be disabled natively drops its
+  `onClick`. In a `glide` Row or Col a disabled link under the pointer leaves the pill where it was.
+
 ### Fixed
 
+- Text under the pointer and when pressed keeps 4.5:1 on the step painted under it, in every
+  appearance and variant, on the light and dark page, a dark Card and the filled Cards: `Button`,
+  `IconButton`, a linked `Badge`, `Chip` or `Card`, `NavLink`, `MenuItem`, the Accordion row and
+  ghost fields. Before, tertiary text was 4.0:1 on its hover step and 3.4:1 pressed in the light
+  scheme, status text 4.04 to 4.42:1 on its 200 tint, and in the dark scheme accent text 3.93:1 and
+  danger text 3.47:1 on their hover step, tertiary text 3.91 and 3.21:1, status text 3.93 to
+  4.12:1 pressed. The light text colors move a little darker at the same hue and chroma:
+  `--color-text-secondary` 52% to 51%, `--color-text-tertiary` 54% to 51.5%, and accent, success,
+  danger, warning and info from their 700 step to 47.8%, 46.2%, 46.2%, 50.6% and 47.7%
+  lightness. The dark tertiary text moves from 65% to 69%. The light tertiary hover and pressed
+  steps move to 95% and 92.8% (from neutral-200 and neutral-300), and the dark ones to 29.5% and
+  32% (from 32% and 37.1%); the dark accent and danger hover steps move below their 900 step
+  (32% and 30% lightness).
+- Pressing an item paints a step of its own, beyond its hover step and in the same direction, at
+  least 1.06:1 from it. A `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge` and the
+  Accordion row kept their hover tint while pressed, and a ghost or filled field had no pressed
+  step; a status outline `Button`, `IconButton`, `Badge` or `Chip` in the light scheme pressed on
+  its hover tint (it now darkens that tint 6% toward its text); in the dark scheme the accent and
+  danger pressed steps went back past the hover step toward their rest tint (`--color-bg-active-*`
+  now step on from hover: accent 34%, success 39.5%, danger 32%, warning 44.5%, info 41.5%,
+  tertiary 32% lightness). A filled `NavLink` or `MenuItem` that is not current paints the fill's
+  hover step under the pointer; pressed it went back toward the page on the fill's pressed step in
+  the dark scheme, and on primary's ink fill in the light one, and now paints the fill's rest color
+  there. An outline field still takes no tint under the pointer or when pressed,
+  and in a `glide` Row or Col the pill paints the pressed step under a pressed link.
+- The Accordion row draws the library's 2px focus ring in the color of the `Button` in its item,
+  at 3:1, in light, dark and on a fill. Its ring color class was emitted only with an appearance,
+  which the row never has, and in an outline Accordion inside a filled surface the ring took the
+  fill's text color, drawn on the Accordion's own surface (1.0 to 1.17:1).
 - Keyboard focus of ghost, filled and invalid fields, and of segments: `Input`, `Textarea`,
   `Select`, `SegmentedControl`. A focused field draws a line along its edge and a halo around it,
   and a focused segment a ring on the control's track, in the appearance's focus color, a mid tone

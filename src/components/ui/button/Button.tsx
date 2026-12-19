@@ -19,6 +19,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const isDisabled = rest.disabled || loading;
     const resolvedProps = resolveDisabledLink(rest, !!isDisabled);
+    // the pointer reaches a disabled one, to show the not-allowed cursor: one rendered with a tag
+    // that cannot be disabled natively runs no click either (a link's click is cancelled above)
+    const clickProps = isDisabled && !rest.href ? { onClick: undefined } : undefined;
     // text gets a span of its own, so the stylesheet can center it by the capital height
     const label = wrapTextRuns(resolvedProps.children);
 
@@ -38,7 +41,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       : undefined;
 
     return (
-      <ThemedComponent ref={ref} theme={buttonTheme} {...resolvedProps} {...loadingProps}>
+      <ThemedComponent ref={ref} theme={buttonTheme} {...resolvedProps} {...clickProps} {...loadingProps}>
         {label}
         {loading && (
           <ThemedComponent theme={spinnerTheme} aria-hidden="true">

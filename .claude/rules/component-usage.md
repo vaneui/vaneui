@@ -244,7 +244,7 @@ The filled background is the seed itself. The text (at most 0.5 OKLCH lightness 
 `Button` and `IconButton` set no `type`, so inside a `<form>` the browser treats each one as a
 submit button: a click, or Enter in a field, submits the form. Pass `type="button"` on every
 button that does not submit (Cancel, Add row, a toggle) and `type="submit"` on the one that does.
-A `<fieldset disabled>` around controls gives them the look of their `disabled` prop (dimmed, a not-allowed cursor).
+A `<fieldset disabled>` around controls gives them the look of their `disabled` prop: dimmed once, in the color they have while on, with a not-allowed cursor over the control and over the `Label` or `Field` label around it. A click does nothing and nothing tints under the pointer; a disabled link (`href` with `disabled`) renders without its `href`.
 
 ```tsx
 <form onSubmit={save}>
@@ -308,7 +308,7 @@ Mark a field's validation state with the `invalid` validity prop — it layers a
 
 Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.
 
-A focused field draws a line along its edge and a 3px halo around it. An outline field draws both in its appearance's focus color; a ghost field in the color of a ring around a control (the fill's text color on a filled surface); a filled field its line in its own text color and its halo in that ring color. A focused invalid field keeps its danger line and shows the focus by its halo, drawn at full strength in the ring color. `--focus-color` set on the field itself sets the color of its line and halo (of the halo alone on an invalid field), and on a `SegmentedControlItem` the color of its focus ring:
+An outline field's line reaches 3:1 against the page, a Card and the field's own background: the neutral appearances draw it in `--color-border-form`, the status ones (`accent`, `success`, `danger`, `warning`, `info`) in their focus color. A focused field draws a line along its edge and a 3px halo around it. An outline field draws both in its appearance's focus color; a ghost field in the color of a ring around a control (the fill's text color on a filled surface); a filled field its line in its own text color and its halo in that ring color. A focused invalid field keeps its danger line and shows the focus by its halo, drawn at full strength in the ring color. `--focus-color` set on the field itself sets the color of its line and halo (of the halo alone on an invalid field), and on a `SegmentedControlItem` the color of its focus ring:
 
 ```tsx
 <Input aria-label="Name" style={{ '--focus-color': '#7c3aed' } as React.CSSProperties} />
@@ -1077,7 +1077,7 @@ Controls whether colors are applied as background fill or as border/text only.
 <Button ghost>Ghost</Button>
 ```
 
-`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover, for low-emphasis actions. On a filled surface a ghost component (but a `Checkbox`, `Radio` or `Switch`) takes the fill's text, hover and pressed colors instead, so there its appearance does not show (see Appearance Props).
+`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover and a further step when pressed, for low-emphasis actions. Every component that tints under the pointer (a Button, a `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge`, the Accordion row, a ghost or filled field) paints a pressed step beyond its hover step, and its text keeps 4.5:1 on both. On a filled surface a ghost component (but a `Checkbox`, `Radio` or `Switch`) takes the fill's text, hover and pressed colors instead, so there its appearance does not show (see Appearance Props).
 
 `outline` is the default for most components. Exceptions: `Checkbox`, `Radio`, `Switch` and `Tooltip` default to `filled`, and `Link` has no variant default (it renders as a link).
 

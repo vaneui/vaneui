@@ -138,6 +138,9 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
       tabIndex: -1,
       'data-menu-item': '',
       'aria-disabled': disabled || undefined,
+      // a disabled link renders without its href, as a Button or NavLink does: the pointer reaches
+      // it (it shows the not-allowed cursor), and no click, middle click or Enter can follow it
+      ...(disabled && rest.href ? { href: undefined, tag: 'a' as const } : {}),
       onClick: handleClick,
       onFocus: handleFocus,
       onKeyDown: handleKeyDown,

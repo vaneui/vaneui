@@ -1,4 +1,4 @@
-import { ComponentTheme, interactiveClassMappers, bgHoverAppearance } from "../theme/common";
+import { ComponentTheme, interactiveClassMappers, bgActiveAppearance } from "../theme/common";
 import type { TextareaProps } from "./TextareaProps";
 import { StatusClassMapper, DisabledVisualClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
 import { ResizeClassMapper, AutosizeClassMapper, FieldFocusVisibleClassMapper, AlignSelfClassMapper } from "../theme/layout";
@@ -18,7 +18,7 @@ export const defaultTextareaTheme = new ComponentTheme<TextareaProps, TextareaTh
     ...interactiveClassMappers,
     appearance: {
       ...interactiveClassMappers.appearance,
-      background: bgHoverAppearance,
+      background: bgActiveAppearance,
       status: new StatusClassMapper(),
       disabled: new DisabledVisualClassMapper(),
       readOnly: new ReadOnlyClassMapper(),
