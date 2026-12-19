@@ -10,8 +10,10 @@ test.use({ sections: ['ColorAndFieldFixtures'] });
 const APPEARANCES = ['primary', 'secondary', 'tertiary', 'accent', 'success', 'danger', 'warning', 'info'] as const;
 const SEEDED = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 
-/** The computed colours of every swatch, as the stylesheet resolved them before seeds existed. */
-// The light warning focus entries follow the amber-700 token, changed on purpose for 3:1 on gray surfaces.
+/** The computed colours of every swatch without a seed: the appearance tokens as the stylesheet
+ *  resolves them. Read again from collectPalette when a token changes on purpose: the light warning
+ *  focus at amber-700 (3:1 on gray surfaces), and on 2026-12-19 the text, hover and pressed steps
+ *  that keep text at 4.5:1 (light status outline pressed: the hover tint mixed 6% toward the text). */
 const UNSEEDED = JSON.parse(readFileSync(new URL('./seed-colors.unseeded.json', import.meta.url), 'utf8'));
 
 // Every DOM change on the fixture page costs a full style pass, so each helper reads in one go:

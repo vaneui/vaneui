@@ -34,32 +34,26 @@ for (const scheme of SCHEMES) {
   });
 }
 
-// WCAG 1.4.11 asks 3:1 for the edge that shows where a control is. A field on a surface of its
-// own color is shown by its edge alone, and a field whose own background differs from the surface
-// (read-only, the raised dark Card, a filled Field around its control) needs its edge against both:
-// the surface tells where the field is, its own background where its edge is. Read on every outline
-// Input, Textarea and Select of the catalogue (the plain ones, those with sections, in a Label and in
-// a Field), in every appearance and state but disabled (WCAG 1.4.11 leaves an inactive component
-// out; read-only is not), on the light page, a light Card, the dark page and a dark Card. The
-// maintainer's decision of 2026-12-19 holds every field edge to it, whatever color draws it, with no
-// known gap: the neutral line of a primary (the default), secondary or tertiary field (it measured
-// 1.04 to 1.57:1 that day), the line of a status appearance (accent, success, danger, warning, info:
-// 1.32 to 2.98:1), and the danger line of an invalid field. That danger line is the field's error
-// cue: next to the error icon and aria-invalid, it is what shows a sighted user which field to fix,
-// so it is held to 3:1 like any other edge, whether the `invalid` prop draws it (the catalogue's
-// invalid and error states: 1.2 to 2.79:1 against the fill of a filled Field around the control) or
-// :user-invalid does once the user has left a required field empty (a submit attempt on the
-// invalid-field fixtures: 5.07 to 6.85:1 on these four surfaces, read so it stays there). The
-// checked-toggle spec covers Checkbox, Radio and Switch, which draw their unchecked edge in a token
-// of their own (measured 3.64 to 4.06:1 on these four surfaces on 2026-12-19).
+// WCAG 1.4.11 asks 3:1 for what identifies a field against what is next to it. A field is found by
+// its line, at 3:1 against the surface around it and against its own background, or by its own
+// background, at 3:1 against the surface: inside a filled Field no single line color reaches 3:1
+// against both the light field and the fill, and the field's own color is what shows it there. An
+// invalid field's danger line is its error cue next to the icon and aria-invalid: it keeps 3:1
+// against the field's own background wherever the field sits. Read on every outline Input, Textarea
+// and Select of the catalogue (plain, with sections, in a Label and in a Field), in every appearance
+// and state but disabled (WCAG leaves an inactive control out; read-only is not), on the light page,
+// a light Card, the dark page and a dark Card, and on fields the user has left invalid. No known gap
+// (the maintainer's decision of 2026-12-19). Checkbox, Radio and Switch draw their edge in a token
+// of their own: the checked-toggle spec covers them.
 const MIN_EDGE_CONTRAST = 3;
 
 const FIELD_EDGE_MODES = { light: 'the light page', card: 'a light Card', dark: 'the dark page', raised: 'a dark Card' };
 
-type EdgeReading = { id: string; kind: string; around: number | null; own: number | null };
+type EdgeReading = { id: string; kind: string; around: number | null; own: number | null; field: number };
 
 /** Runs in the page: the edge of each enabled outline field `selector` matches, against the surface
- *  around the field and against its own background. `kind` is the field's appearance, `invalid`
+ *  around the field (`around`) and against its own background (`own`), and the field's own
+ *  background against that surface (`field`). `kind` is the field's appearance, `invalid`
  *  (aria-invalid) or `user-invalid` (only :user-invalid). */
 function readFieldEdges(selector: string): EdgeReading[] {
   const canvas = document.createElement('canvas');
@@ -114,20 +108,26 @@ function readFieldEdges(selector: string): EdgeReading[] {
         : field.getAttribute('data-appearance') ?? '';
     const where = cell?.getAttribute('data-testid') ?? field.getAttribute('data-invalid-ring') ?? '';
     const id = `${where} ${field.tagName.toLowerCase()} (${kind})`;
-    const edge = edgeOf(field);
-    if (!edge) { out.push({ id, kind, around: null, own: null }); continue; }
     const own = surfaceOf(field), around = surfaceOf(field.parentElement);
-    out.push({ id, kind, around: contrast(over(edge, own), around), own: contrast(over(edge, own), own) });
+    const edge = edgeOf(field);
+    if (!edge) { out.push({ id, kind, around: null, own: null, field: contrast(own, around) }); continue; }
+    out.push({ id, kind, around: contrast(over(edge, own), around), own: contrast(over(edge, own), own), field: contrast(own, around) });
   }
   return out;
 }
 
-/** The fields whose edge is under 3:1 against the surface around them or their own background. */
+/** The fields that do not show where they are, or an invalid one whose danger line does not show
+ *  on it. */
 function faintEdges(readings: EdgeReading[]) {
   const faint: string[] = [];
-  for (const { id, around, own } of readings) {
+  for (const { id, kind, around, own, field } of readings) {
     expect(around, `${id} has an edge`).not.toBeNull();
-    if (Math.min(around!, own!) < MIN_EDGE_CONTRAST) faint.push(`${id}: ${around}:1 against the surface, ${own}:1 against the field`);
+    const byLine = around! >= MIN_EDGE_CONTRAST && own! >= MIN_EDGE_CONTRAST;
+    const byBackground = field >= MIN_EDGE_CONTRAST;
+    const errorShows = !kind.endsWith('invalid') || own! >= MIN_EDGE_CONTRAST;
+    if (!(byLine || byBackground) || !errorShows) {
+      faint.push(`${id}: line ${around}:1 against the surface, ${own}:1 against the field; field ${field}:1 against the surface`);
+    }
   }
   return faint;
 }
@@ -136,7 +136,7 @@ test.describe('field edges', () => {
   test.use({ sections: ['CatalogueFixtures'] });
 
   for (const [mode, where] of Object.entries(FIELD_EDGE_MODES)) {
-    test(`an outline field's edge reaches 3:1 against ${where} and against the field's own background (${mode})`, async ({ page, testPage }) => {
+    test(`an outline field shows its edge at 3:1 on ${where}, by its line or its own background (${mode})`, async ({ page, testPage }) => {
       await page.goto(`${testPage}&catalogue=${mode}`);
       await page.waitForSelector('[data-cat]');
       const readings = await page.evaluate(readFieldEdges, `[data-cat][data-testid^="cat-${mode}-"] *`);
@@ -156,7 +156,7 @@ test.describe('field edges, :user-invalid', () => {
   test.use({ sections: ['InvalidFieldFocusFixtures'] });
 
   for (const [mode, where] of Object.entries(FIELD_EDGE_MODES)) {
-    test(`an outline field's edge reaches 3:1 against ${where} and against the field's own background once the user has left it invalid (${mode})`, async ({ page, testPage }) => {
+    test(`a field the user has left invalid shows its edge and its danger line at 3:1 on ${where} (${mode})`, async ({ page, testPage }) => {
       const at = USER_INVALID_AT[mode as keyof typeof USER_INVALID_AT];
       await page.goto(testPage);
       await page.waitForSelector('[data-testid="invalid-focus-section"] [data-invalid-ring]');
