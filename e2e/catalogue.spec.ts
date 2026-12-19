@@ -592,6 +592,15 @@ test.describe('an outline surface on a fill', () => {
 // image's font folders here, 400 to 700 drew alike and 800 did not). Such a cell is checked by its
 // computed styles instead, and only when the page shows that its font draws the two weights the
 // same (`weightOnlyState`); it is recorded in an annotation and a notice in the log.
+//
+// Only a step from a regular weight to a bold one is let off: the lighter weight 500 or less, the
+// heavier 600 or more. CSS font matching draws a weight of 500 or less with a regular face and one
+// of 600 or more with a bold face in any font that has both, so such a step shows in every common
+// UI font and only the harness's font hides it. A step on one side of that line (400 to 500, 600 to
+// 700) draws one face wherever the font has no face of its own for the heavier weight: 400 and 500
+// both draw the regular face in Arial, Liberation Sans, DejaVu Sans and Segoe UI on Windows 10, none
+// of which has a 500 face. A reader may never see such a step, so it fails like a cell that changes
+// nothing, whatever font the page has.
 
 /** A text of a state cell whose weight is all that changed: the two weights and the font family it
  *  asks for (`weightOnlyState` adds the fonts the page drew it in). */
@@ -600,10 +609,11 @@ type WeightOnly = { text: string; from: string; to: string; family: string };
 /** Whether a state cell's only change is one its font cannot draw: in the computed styles of every
  *  element of the cell and of their ::before, ::after, ::marker and ::placeholder, the one property
  *  that differs from the base is `font-weight` (custom properties are left out: they paint nothing
- *  themselves), a shown text changed weight, and every shown text that did draws the same at both
- *  weights in its own font, rendered in the page (canvas pixels and advance width). Null otherwise:
- *  a cell whose styles equal its base's, or differ in anything else, or whose font draws the two
- *  weights apart, is not let off. */
+ *  themselves), a shown text changed weight, every shown text that did went from a weight of 500 or
+ *  less to one of 600 or more (or back), and each of them draws the same at both weights in its own
+ *  font, rendered in the page (canvas pixels and advance width). Null otherwise: a cell whose styles
+ *  equal its base's, or differ in anything else, or whose step stays on one side of the line
+ *  between 500 and 600, or whose font draws the two weights apart, is not let off. */
 async function weightOnlyState(page: Page, cellId: string, baseId: string): Promise<{ texts: WeightOnly[]; drawn: string[] } | null> {
   const texts = await page.evaluate(async ({ cellId, baseId }) => {
     const cell = document.querySelector(`[data-testid="${cellId}"]`);
@@ -633,6 +643,12 @@ async function weightOnlyState(page: Page, cellId: string, baseId: string): Prom
       }
     });
     if (differ.size !== 1 || !differ.has('font-weight') || !reweighted.length) return null;
+    // a regular weight against a bold one, which any font with both faces draws apart (see above)
+    const regularToBold = ({ from, to }: { from: string; to: string }) => {
+      const [lighter, heavier] = [parseFloat(from), parseFloat(to)].sort((x, y) => x - y);
+      return lighter <= 500 && heavier >= 600;
+    };
+    if (!reweighted.every(regularToBold)) return null;
     await document.fonts.ready;
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
