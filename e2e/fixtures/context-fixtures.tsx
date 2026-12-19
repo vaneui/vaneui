@@ -49,6 +49,7 @@ import {
   Select,
   Switch,
   Textarea,
+  Tooltip,
 } from '../../src';
 
 /* Fixtures for the states a page sets from outside a component: a <fieldset disabled> that
@@ -67,7 +68,7 @@ const BARE_FIELDSET: React.CSSProperties = { border: 0, margin: 0, padding: 0, m
 
 /** Marks the twin around a control whose own click handler ran (`data-clicked`): a disabled one
  *  must run none. */
-const clicked = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.closest('[data-ns], [data-dp]')?.setAttribute('data-clicked', '');
+const clicked = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.closest('[data-ns], [data-dp], [data-pp]')?.setAttribute('data-clicked', '');
 
 /** Each control once with every way of disabling it. `d` is the disabled prop. */
 const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
@@ -200,6 +201,72 @@ export function NativeStateFixtures() {
         <div key={id} data-ro-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
           <div data-ro="readonly">{render(true)}</div>
           <div data-ro="editable">{render(false)}</div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** A disabled or loading Button, IconButton, NavLink or MenuItem (`data-pp-case`), each next to its
+ *  enabled twin (`data-pp="enabled"`): it takes no click and paints no step under the pointer or
+ *  pressed. The links lead to `#ns-navigated`. */
+const POINTER_OFF_CASES: ReadonlyArray<readonly [string, (off: boolean) => React.ReactNode]> = [
+  ['button-loading', off => <Button loading={off} onClick={clicked}>Save</Button>],
+  ['button-loading-filled', off => <Button filled loading={off} onClick={clicked}>Save</Button>],
+  ['button-loading-ghost', off => <Button ghost loading={off} onClick={clicked}>Save</Button>],
+  ['icon-button-loading', off => <IconButton loading={off} aria-label="Add" onClick={clicked}><PlusIcon /></IconButton>],
+  ['button-loading-link', off => <Button href="#ns-navigated" loading={off} onClick={clicked}>Docs</Button>],
+  ['button-disabled', off => <Button disabled={off} onClick={clicked}>Save</Button>],
+  ['button-disabled-filled', off => <Button filled disabled={off} onClick={clicked}>Save</Button>],
+  ['icon-button-disabled', off => <IconButton disabled={off} aria-label="Add" onClick={clicked}><PlusIcon /></IconButton>],
+  ['nav-link-disabled', off => <NavLink disabled={off} onClick={clicked}>Settings</NavLink>],
+  ['nav-link-disabled-link', off => <NavLink href="#ns-navigated" disabled={off} onClick={clicked}>Docs</NavLink>],
+  ['menu-item-disabled', off => <Col role="menu" aria-label="Actions" noGap><MenuItem disabled={off} onClick={clicked}>Rename</MenuItem></Col>],
+  ['menu-item-disabled-link', off => <Col role="menu" aria-label="Pages" noGap><MenuItem href="#ns-navigated" disabled={off} onClick={clicked}>Docs</MenuItem></Col>],
+];
+
+/** A disabled or loading control with a cursor prop of its own (`data-pc-case`, the cursor it asks
+ *  for in `data-pc-cursor`): the prop wins over the not-allowed cursor of the off state. */
+const POINTER_CURSOR_CASES: ReadonlyArray<readonly [string, string, React.ReactNode]> = [
+  ['button-disabled-wait', 'wait', <Button disabled cursorWait>Save</Button>],
+  ['button-loading-wait', 'wait', <Button loading cursorWait>Save</Button>],
+  ['button-disabled-default', 'default', <Button disabled cursorDefault>Save</Button>],
+  ['button-disabled-link-wait', 'wait', <Button href="#ns-navigated" disabled cursorWait>Docs</Button>],
+  ['icon-button-disabled-wait', 'wait', <IconButton disabled cursorWait aria-label="Add"><PlusIcon /></IconButton>],
+  ['icon-button-loading-default', 'default', <IconButton loading cursorDefault aria-label="Add"><PlusIcon /></IconButton>],
+  ['nav-link-disabled-wait', 'wait', <NavLink disabled cursorWait>Settings</NavLink>],
+  ['menu-item-disabled-wait', 'wait', <Col role="menu" aria-label="Actions" noGap><MenuItem disabled cursorWait>Rename</MenuItem></Col>],
+];
+
+/** A Tooltip around a disabled or loading control (`data-pt-case`), which says why the action is
+ *  off, and around its enabled twin (`data-pt="enabled"`). */
+const POINTER_TOOLTIP_CASES: ReadonlyArray<readonly [string, (off: boolean, id: string) => React.ReactNode]> = [
+  ['button-disabled', (off, id) => <Tooltip content="Connect a printer first" data-testid={id}><Button disabled={off}>Print</Button></Tooltip>],
+  ['button-loading', (off, id) => <Tooltip content="Saving your changes" data-testid={id}><Button loading={off}>Save</Button></Tooltip>],
+  ['icon-button-disabled', (off, id) => <Tooltip content="Connect a printer first" data-testid={id}><IconButton disabled={off} aria-label="Print"><PlusIcon /></IconButton></Tooltip>],
+  ['nav-link-disabled', (off, id) => <Tooltip content="Ask an admin for access" data-testid={id}><NavLink disabled={off} wFit>Billing</NavLink></Tooltip>],
+];
+
+/** Disabled and loading controls and the pointer: no click and no tint, the not-allowed cursor
+ *  unless a cursor prop asks for another, and a Tooltip around them that still opens on hover. */
+export function DisabledPointerFixtures() {
+  return (
+    <section data-testid="disabled-pointer-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {POINTER_OFF_CASES.map(([id, render]) => (
+        <div key={id} data-pp-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+          <div data-pp="off">{render(true)}</div>
+          <div data-pp="enabled">{render(false)}</div>
+        </div>
+      ))}
+      {POINTER_CURSOR_CASES.map(([id, cursor, node]) => (
+        <div key={id} data-pc-case={id} data-pc-cursor={cursor} style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+          {node}
+        </div>
+      ))}
+      {POINTER_TOOLTIP_CASES.map(([id, render]) => (
+        <div key={id} data-pt-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start', paddingTop: 48 }}>
+          <div data-pt="off">{render(true, `pt-${id}-off`)}</div>
+          <div data-pt="enabled">{render(false, `pt-${id}-enabled`)}</div>
         </div>
       ))}
     </section>

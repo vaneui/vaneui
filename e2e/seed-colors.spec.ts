@@ -1,4 +1,5 @@
 import { readFileSync } from 'fs';
+import type { CDPSession } from '@playwright/test';
 import { test, expect, getBg, getColor, getStyle, type Locator, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
@@ -278,8 +279,11 @@ test.describe('a seed on a subtree', () => {
   });
 });
 
+/** Seeds that test the derivation at its edges: saturated, pale, dark, mid-gray, a named colour,
+ *  one written in oklch. */
+const SEEDS = ['#7c3aed', '#facc15', 'teal', '#3b82f6', '#ef4444', '#10b981', '#757575', '#777777', 'oklch(0.62 0.2 30)', '#0f172a', '#f8fafc', 'hotpink'];
+
 test.describe('filled text on a seed', () => {
-  const SEEDS = ['#7c3aed', '#facc15', 'teal', '#3b82f6', '#ef4444', '#10b981', '#757575', '#777777', 'oklch(0.62 0.2 30)', '#0f172a', '#f8fafc', 'hotpink'];
 
   test('keeps 4.5:1 at rest, on hover and pressed, for every appearance', async ({ page }) => {
     const probe = byId(page, 'seed-probe');
@@ -374,4 +378,166 @@ test.describe('a seed on a page that also allows the dark scheme', () => {
     expect(paletteDiff(await collectPalette(page, 'seed-light'), light)).toEqual([]);
     expect(await getStyle(byId(page, 'seed-sub-light-invalid'), 'border-top-color')).toBe(lightCue);
   });
+});
+
+
+// ── seeded controls under the pointer and pressed ────────────────────────────────────────────────
+// A seed derives the tints a control paints under the pointer and while pressed, and its text has
+// to read on each (4.5:1, its icon 3:1), with the press a step beyond the hover (at least 1.06:1
+// past it, further from rest in the same direction). The filled text above is checked at rest on
+// tokens; here every control that tints (Button, IconButton, a linked Chip and Badge, NavLink and
+// MenuItem at rest, current and selected, the Accordion row, ghost and filled fields) is read in each
+// seeded appearance and variant, on the light page, a light Card, the dark page and a dark Card
+// (SeedStepFixtures), with `:hover` and then `:hover` with `:active` forced on the control and the
+// parts around it, as a real pointer sets them. What is read is what is painted: the text's colour
+// over the backgrounds under it, composited. Measured before the fix (2026-12-19): `#7c3aed` and
+// `hotpink` outline Buttons and linked Chips pressed at 4.31:1 in every status appearance, `teal`
+// outline Buttons 3.86:1 pressed, ghost Buttons and NavLinks pressed 4.15 to 4.35:1. No known gap:
+// the docs promise this for every appearance.
+
+/** The least step between the hover and the pressed paint (as in catalogue.spec). */
+const MIN_PRESS_STEP = 1.06;
+const STEP_SURFACES = { light: 'the light page', card: 'a light Card', dark: 'the dark page', raised: 'a dark Card' } as const;
+
+type StepText = { text: string; ink: number[]; under: number[]; icon: boolean };
+type StepRead = { cell: string; paint: number[]; texts: StepText[] };
+
+/** Runs in the page: per cell of a surface, the paint under its control (its background over those
+ *  around it) and each text in the control (an icon-only control: its icon) with its colour, drawn
+ *  at the opacity it has, and the paint under it. */
+function readSteps(surface: string): StepRead[] {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const toRgba = (color: string) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = '#000';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  const over = (top: number[], under: number[]) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const paintAt = (el: Element) => {
+    const layers: number[][] = [];
+    for (let at: Element | null = el; at; at = at.parentElement) {
+      const bg = toRgba(getComputedStyle(at).backgroundColor);
+      if (bg[3] > 0) layers.push(bg);
+      if (bg[3] >= 1) break;
+    }
+    return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1]).slice(0, 3).map(Math.round);
+  };
+  const inkAt = (el: Element) => {
+    const ink = toRgba(getComputedStyle(el).color);
+    for (let at: Element | null = el; at; at = at.parentElement) ink[3] *= parseFloat(getComputedStyle(at).opacity);
+    const under = paintAt(el);
+    return { ink: over(ink, under).slice(0, 3).map(Math.round), under };
+  };
+  const out: StepRead[] = [];
+  for (const cell of Array.from(document.querySelectorAll(`[data-step-surface="${surface}"]`))) {
+    const control = cell.querySelector('a[href], button, input:not([type=hidden]), select, textarea, summary');
+    if (!control) continue;
+    const texts: StepText[] = [];
+    if (control.matches('input, textarea, select')) {
+      const field = control as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+      const value = field instanceof HTMLSelectElement ? field.selectedOptions[0]?.textContent ?? '' : field.value;
+      texts.push({ text: value.slice(0, 24), ...inkAt(field), icon: false });
+    } else {
+      const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const el = t.parentElement;
+        if (!t.textContent?.trim() || !el || el.closest('svg, .vane-sr-only, .sr-only, [aria-hidden="true"]')) continue;
+        texts.push({ text: t.textContent.trim().slice(0, 24), ...inkAt(el), icon: false });
+      }
+      const svg = control.querySelector('svg');
+      if (!texts.length && svg) texts.push({ text: 'icon', ...inkAt(svg), icon: true });
+    }
+    out.push({ cell: cell.getAttribute('data-step-cell')!, paint: paintAt(control), texts });
+  }
+  return out;
+}
+
+const stepLuminance = ([r, g, b]: number[]) => {
+  const lin = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const stepRatio = (a: number[], b: number[]) => {
+  const [hi, lo] = [stepLuminance(a), stepLuminance(b)].sort((x, y) => y - x);
+  return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+};
+const rgbOf = (c: number[]) => `rgb(${c.join(', ')})`;
+
+async function forceOn(cdp: CDPSession, nodeIds: number[], classes: string[]) {
+  await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: classes })));
+}
+
+test.describe('seeded controls under the pointer and pressed', () => {
+  test.use({ sections: ['ColorAndFieldFixtures', 'SeedStepFixtures'] });
+  test.describe.configure({ timeout: 180_000 });
+
+  for (const [surface, where] of Object.entries(STEP_SURFACES)) {
+    test(`text reaches 4.5:1 at rest, hovered and pressed, and the press is a step beyond the hover, for every seed (${surface}: ${where})`, async ({ page }) => {
+      await page.waitForSelector(`[data-step-surface="${surface}"]`);
+      await page.addStyleTag({ content: '*, ::before, ::after { animation: none !important; }' });
+      // the control and every part around it in its cell, as a real pointer over the control sets them
+      await page.evaluate((surface) => {
+        for (const cell of Array.from(document.querySelectorAll(`[data-step-surface="${surface}"]`))) {
+          const control = cell.querySelector('a[href], button, input:not([type=hidden]), select, textarea, summary');
+          for (let el: Element | null = control; el && el !== cell.parentElement; el = el.parentElement) el.setAttribute('data-step-point', '');
+        }
+      }, surface);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-step-point]' });
+
+      const STATES = { rest: [], hover: ['hover'], pressed: ['hover', 'active'] } as const;
+      const reads: Record<string, Record<string, StepRead[]>> = {};
+      for (const [state, classes] of Object.entries(STATES)) {
+        await forceOn(cdp, nodeIds, [...classes]);
+        for (const seed of SEEDS) {
+          await page.evaluate((seed) => {
+            const section = document.querySelector('[data-testid="seed-step-section"]') as HTMLElement;
+            for (const a of ['accent', 'success', 'danger', 'warning', 'info']) section.style.setProperty(`--seed-${a}`, seed);
+          }, seed);
+          (reads[seed] ??= {})[state] = await page.evaluate(readSteps, surface);
+        }
+      }
+      await forceOn(cdp, nodeIds, []);
+      await cdp.detach();
+
+      const low: string[] = [];
+      let cells = 0, stepped = 0;
+      for (const seed of SEEDS) {
+        const { rest, hover, pressed } = reads[seed];
+        cells += rest.length;
+        rest.forEach((at, i) => {
+          const states = { rest: at, hover: hover[i], pressed: pressed[i] };
+          const atRest = new Map(at.texts.map(t => [t.text, stepRatio(t.ink, t.under)]));
+          for (const [state, read] of Object.entries(states)) {
+            for (const t of read.texts) {
+              const ratio = stepRatio(t.ink, t.under);
+              // a text the pointer does not change is reported once, at rest
+              if (state !== 'rest' && atRest.get(t.text) === ratio) continue;
+              if (ratio < (t.icon ? 3 : 4.5)) low.push(`${seed} ${at.cell} (${state}) "${t.text}": ${ratio}:1, ${rgbOf(t.ink)} on ${rgbOf(t.under)}`);
+            }
+          }
+          const [r, h, p] = [at.paint, hover[i].paint, pressed[i].paint];
+          if (rgbOf(r) === rgbOf(h)) return;
+          stepped++;
+          const towards = Math.sign(stepLuminance(h) - stepLuminance(r));
+          const sameWay = Math.sign(stepLuminance(p) - stepLuminance(h)) === towards;
+          const step = stepRatio(h, p);
+          if (sameWay && step >= MIN_PRESS_STEP) return;
+          const what = rgbOf(p) === rgbOf(h) ? 'the hover paint' : rgbOf(p) === rgbOf(r) ? 'the rest paint' : sameWay ? `${step}:1 past the hover` : 'a step back towards rest';
+          low.push(`${seed} ${at.cell} (press): rest ${rgbOf(r)}, hover ${rgbOf(h)}, pressed ${rgbOf(p)} (${what})`);
+        });
+      }
+      // every control of every seed: 5 appearances x (3 variants x 10 kinds + 2 variants x 3 fields)
+      expect(cells).toBe(SEEDS.length * 180);
+      expect(stepped, 'controls that paint a hover step').toBeGreaterThan(SEEDS.length * 100);
+      expect(low).toEqual([]);
+    });
+  }
 });

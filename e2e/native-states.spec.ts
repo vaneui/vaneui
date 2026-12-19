@@ -352,6 +352,9 @@ test.describe('A disabled control is dimmed once, shows not-allowed and takes no
 
 // A read-only field keeps its surface under the pointer too (its value can still be selected, so
 // it takes the pointer): a ghost or filled one took its hover step there, like an editable field.
+// And while pressed: a ghost one on a fill held the fill's hover step at rest and under the pointer
+// and took the fill's pressed step when pressed (2026-12-19). A press focuses the field, which draws
+// its focus ring, so pressed compares the field's surface and text.
 const READ_ONLY_HOVER_CASES = [
   'input-ghost', 'input-filled', 'select-ghost', 'select-filled', 'textarea-ghost', 'textarea-filled',
   'input-ghost-on-fill', 'select-ghost-on-fill', 'textarea-ghost-on-fill',
@@ -359,7 +362,7 @@ const READ_ONLY_HOVER_CASES = [
 
 test.describe('A read-only field keeps its surface under the pointer', () => {
   for (const id of READ_ONLY_HOVER_CASES) {
-    test(`${id}: looks the same at rest and under the pointer`, async ({ page }) => {
+    test(`${id}: looks the same at rest, under the pointer and pressed`, async ({ page }) => {
       const row = page.locator(`[data-ro-case="${id}"]`);
       const readOnly = row.locator('[data-ro="readonly"]');
       const editable = row.locator('[data-ro="editable"]');
@@ -367,6 +370,12 @@ test.describe('A read-only field keeps its surface under the pointer', () => {
       const atRest = await looksOf(readOnly);
       await hover(page, readOnly);
       expect(await looksOf(readOnly), 'the read-only field under the pointer').toEqual(atRest);
+      const surface = (looks: Look[]) => looks.filter(l => /:(input|select|textarea)\b/.test(l.path)).map(l => ({ bg: l.bg, color: l.color }));
+      await page.mouse.down();
+      const pressed = await looksOf(readOnly);
+      await page.mouse.up();
+      await page.keyboard.press('Escape'); // a <select> opens its list
+      expect(surface(pressed), 'the read-only field pressed').toEqual(surface(atRest));
 
       // the editable twin takes its hover step: the pointer does reach the field
       await page.mouse.move(0, 0);
@@ -386,6 +395,111 @@ test('a disabled placeholder option leaves the Label and the Field around its Se
     const cursor = await page.getByTestId(id).evaluate(root =>
       getComputedStyle(root.matches('label') ? root : root.querySelector('label')!).cursor);
     expect(cursor, id).not.toBe('not-allowed');
+  }
+});
+
+// ── a disabled or loading control and the pointer ────────────────────────────────────────────────
+// A disabled or loading Button, IconButton, NavLink or MenuItem keeps the pointer (its pointer events
+// reach it) so that a Tooltip around it can say why the action is off, and so it shows the
+// not-allowed cursor. It still takes no click (its onClick does not run, a link goes nowhere) and
+// paints no step under the pointer or while pressed. A cursor prop of its own (`cursorWait` while a
+// save runs, `cursorDefault`) wins over not-allowed: in 1.13.2 a loading Button let the pointer
+// through, and since the unlayered not-allowed rule (2026-12-19) `<Button loading cursorWait>`
+// showed not-allowed. DisabledPointerFixtures.
+
+/** The control of a twin: the Button, IconButton, NavLink or MenuItem in it. */
+const POINTED = '.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item';
+
+/** Moves the pointer to the middle of the twin's control, on screen; returns that point. */
+async function pointTo(page: Page, twin: Locator): Promise<Point> {
+  const control = twin.locator(POINTED).first();
+  await control.scrollIntoViewIfNeeded();
+  const box = await control.boundingBox();
+  if (!box) throw new Error('control has no box');
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const view = page.viewportSize()!;
+  expect(point.x >= 0 && point.x < view.width && point.y >= 0 && point.y < view.height, 'the point under the pointer is on screen').toBe(true);
+  return point;
+}
+
+const POINTER_OFF_CASES = [
+  'button-loading', 'button-loading-filled', 'button-loading-ghost', 'icon-button-loading', 'button-loading-link',
+  'button-disabled', 'button-disabled-filled', 'icon-button-disabled',
+  'nav-link-disabled', 'nav-link-disabled-link', 'menu-item-disabled', 'menu-item-disabled-link',
+];
+
+const POINTER_CURSOR_CASES = [
+  'button-disabled-wait', 'button-loading-wait', 'button-disabled-default', 'button-disabled-link-wait',
+  'icon-button-disabled-wait', 'icon-button-loading-default', 'nav-link-disabled-wait', 'menu-item-disabled-wait',
+];
+
+const POINTER_TOOLTIP_CASES = ['button-disabled', 'button-loading', 'icon-button-disabled', 'nav-link-disabled'];
+
+test.describe('A disabled or loading Button, IconButton, NavLink or MenuItem and the pointer', () => {
+  test.use({ sections: ['NativeStateFixtures', 'InvalidWidthFixtures', 'DisabledPointerFixtures'] });
+
+  for (const id of POINTER_OFF_CASES) {
+    test(`${id}: shows not-allowed, takes no click and paints nothing under the pointer or pressed`, async ({ page }) => {
+      const row = page.locator(`[data-pp-case="${id}"]`);
+      const off = row.locator('[data-pp="off"]');
+      const enabled = row.locator('[data-pp="enabled"]');
+      const failures: string[] = [];
+
+      await page.mouse.move(0, 0);
+      const atRest = await looksOf(off);
+      const point = await pointTo(page, off);
+      const { cursor, hit } = await pointerAt(page, point);
+      if (cursor !== 'not-allowed') failures.push(`shows cursor ${cursor} (hit ${hit})`);
+      const changed = (looks: Look[]) => looks.filter((look, i) => JSON.stringify(look) !== JSON.stringify(atRest[i])).map(l => l.path);
+      const under = changed(await looksOf(off));
+      if (under.length) failures.push(`under the pointer ${under.join(', ')} change`);
+      const before = await stateOf(off);
+      await page.mouse.down();
+      const pressed = changed(await looksOf(off));
+      if (pressed.length) failures.push(`pressed ${pressed.join(', ')} change`);
+      await page.mouse.up();
+      const after = await stateOf(off);
+      await page.evaluate(() => history.replaceState(null, '', location.pathname + location.search));
+      for (const key of ['clicked', 'hash'] as const) {
+        if (before[key] !== after[key]) failures.push(`a click changes ${key} (${before[key]} to ${after[key]})`);
+      }
+      expect.soft(failures).toEqual([]);
+
+      // the enabled twin tints under the pointer and takes the click: the pointer reaches it
+      await page.mouse.move(0, 0);
+      const enabledAtRest = await looksOf(enabled);
+      const enabledPoint = await pointTo(page, enabled);
+      await page.mouse.move(enabledPoint.x, enabledPoint.y);
+      expect(await looksOf(enabled), 'the enabled twin tints under the pointer').not.toEqual(enabledAtRest);
+      const enabledBefore = await stateOf(enabled);
+      await page.mouse.click(enabledPoint.x, enabledPoint.y);
+      const enabledAfter = await stateOf(enabled);
+      expect(enabledAfter.clicked || enabledAfter.hash !== enabledBefore.hash, 'a click on the enabled twin runs its handler or follows its link').toBe(true);
+      await page.evaluate(() => history.replaceState(null, '', location.pathname + location.search));
+    });
+  }
+
+  for (const id of POINTER_CURSOR_CASES) {
+    test(`${id}: a cursor prop of its own wins over not-allowed`, async ({ page }) => {
+      const row = page.locator(`[data-pc-case="${id}"]`);
+      const wanted = await row.getAttribute('data-pc-cursor');
+      const { cursor, hit } = await pointerAt(page, await pointTo(page, row));
+      expect(cursor, `the cursor over it (hit ${hit})`).toBe(wanted);
+    });
+  }
+
+  for (const id of POINTER_TOOLTIP_CASES) {
+    test(`${id}: a Tooltip around it opens on hover`, async ({ page }) => {
+      const row = page.locator(`[data-pt-case="${id}"]`);
+      for (const twin of ['enabled', 'off'] as const) {
+        await page.mouse.move(0, 0);
+        const tip = page.getByTestId(`pt-${id}-${twin}`);
+        await expect(tip, `the ${twin} twin's tooltip before the pointer comes`).toBeHidden();
+        const point = await pointTo(page, row.locator(`[data-pt="${twin}"]`));
+        await page.mouse.move(point.x, point.y);
+        await expect(tip, `the ${twin} twin's tooltip under the pointer`).toBeVisible({ timeout: 3000 });
+      }
+    });
   }
 });
 

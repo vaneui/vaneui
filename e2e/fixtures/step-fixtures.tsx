@@ -1,0 +1,136 @@
+import React, { useState } from 'react';
+import {
+  Accordion,
+  AccordionItem,
+  Badge,
+  Button,
+  Card,
+  Chip,
+  Col,
+  IconButton,
+  Input,
+  MenuItem,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalHeader,
+  NavLink,
+  Section,
+  Select,
+  Text,
+  Textarea,
+  Title,
+} from '../../src';
+import { namedInUrl } from './sections';
+
+/* Fixtures for the steps a control paints under the pointer and while pressed, where the catalogue
+   does not reach: the seeded palettes (a --seed-* colour derives the tints of its appearance) and the
+   close button of an open Modal. */
+
+const Star = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+  </svg>
+);
+
+/** The appearances a seed colours. */
+const SEEDED = ['accent', 'success', 'danger', 'warning', 'info'] as const;
+const VARIANTS = ['outline', 'ghost', 'filled'] as const;
+
+/** The surfaces the seeded controls sit on: the light page, a light Card, the dark page, a dark Card. */
+export const SEED_STEP_SURFACES = ['light', 'card', 'dark', 'raised'] as const;
+
+type Kind = readonly [string, (flags: Record<string, boolean>, id: string) => React.ReactNode];
+
+/** Every control that paints a step under the pointer, by kind. A NavLink at rest, current and
+ *  selected; a MenuItem at rest and current. */
+const KINDS: readonly Kind[] = [
+  ['button', f => <Button {...f}>Save changes</Button>],
+  ['iconButton', (f, id) => <IconButton {...f} aria-label={`Add ${id}`}><Star /></IconButton>],
+  ['chip', (f, id) => <Chip {...f} href={`#${id}`}>Filter by owner</Chip>],
+  ['badge', (f, id) => <Badge {...f} href={`#${id}`}>Changelog</Badge>],
+  ['navLink', (f, id) => <NavLink {...f} href={`#${id}`} wFit>Settings</NavLink>],
+  ['navLink-current', (f, id) => <NavLink {...f} href={`#${id}`} active wFit>Settings</NavLink>],
+  ['navLink-selected', (f, id) => <NavLink {...f} href={`#${id}`} aria-selected="true" wFit>Settings</NavLink>],
+  ['menuItem', (f, id) => <Col role="menu" aria-label={id} noGap><MenuItem {...f} href={`#${id}`}>Rename</MenuItem></Col>],
+  ['menuItem-current', (f, id) => <Col role="menu" aria-label={id} noGap><MenuItem {...f} href={`#${id}`} aria-current="page">Rename</MenuItem></Col>],
+  ['accordion', f => <Accordion {...f}><AccordionItem title="Shipping and returns"><Text>Ships in two days.</Text></AccordionItem></Accordion>],
+];
+
+/** The fields, which tint under the pointer when ghost or filled. */
+const FIELD_KINDS: readonly Kind[] = [
+  ['input', (f, id) => <Input {...f} aria-label={id} defaultValue="Ada Lovelace" />],
+  ['select', (f, id) => <Select {...f} aria-label={id} defaultValue="a"><option value="a">Team plan</option><option value="b">Free</option></Select>],
+  ['textarea', (f, id) => <Textarea {...f} aria-label={id} rows={2} defaultValue="Ships in two days" />],
+];
+
+function SeedStepCells({ surface }: { surface: string }) {
+  const cells: React.ReactNode[] = [];
+  for (const appearance of SEEDED) {
+    for (const variant of VARIANTS) {
+      const kinds = variant === 'outline' ? KINDS : [...KINDS, ...FIELD_KINDS];
+      for (const [kind, draw] of kinds) {
+        const id = `step-${surface}-${appearance}-${variant}-${kind}`;
+        cells.push(
+          <div
+            key={id}
+            data-step-cell={id}
+            data-step-surface={surface}
+            style={{ width: 230, padding: 4, boxSizing: 'border-box', display: 'flex', alignItems: 'flex-start' }}
+          >
+            {draw({ [appearance]: true, [variant]: true }, id)}
+          </div>,
+        );
+      }
+    }
+  }
+  return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 230px)', gap: 4 }}>{cells}</div>;
+}
+
+/**
+ * Every control that paints a hover and a pressed step (Button, IconButton, a linked Chip and
+ * Badge, NavLink and MenuItem at rest, current and selected, the Accordion row, ghost and filled
+ * fields), in each appearance a seed colours and each variant, on the light page, a light Card,
+ * the dark page and a dark Card. Unseeded until the spec sets the `--seed-*` colours on the
+ * section, one seed at a time. Large, so drawn only when `?sections=` names it.
+ */
+export function SeedStepFixtures() {
+  if (!namedInUrl('SeedStepFixtures')) return <section data-testid="seed-step-section" />;
+  return (
+    <section data-testid="seed-step-section">
+      <Section primary sm data-testid="step-page-light"><SeedStepCells surface="light" /></Section>
+      <Section primary sm><Card data-testid="step-page-card"><SeedStepCells surface="card" /></Card></Section>
+      <div data-theme="dark">
+        <Section primary sm data-testid="step-page-dark"><SeedStepCells surface="dark" /></Section>
+      </div>
+      <div data-theme="dark">
+        <Section primary sm><Card data-testid="step-page-raised"><SeedStepCells surface="raised" /></Card></Section>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * An open Modal with its close button, in the light and the dark scheme. Closed until the spec
+ * presses a button, so nothing makes the page inert at load.
+ */
+export function ModalCloseFixtures() {
+  const [open, setOpen] = useState<'light' | 'dark' | null>(null);
+  const modal = (scheme: 'light' | 'dark') => (
+    <Modal open={open === scheme} onClose={() => setOpen(null)} noAnimation data-testid={`modal-close-${scheme}-modal`}>
+      <ModalHeader>
+        <Title>Delete the project?</Title>
+        <ModalCloseButton data-testid={`modal-close-${scheme}`} />
+      </ModalHeader>
+      <ModalBody><Text>The files stay in the archive for thirty days.</Text></ModalBody>
+    </Modal>
+  );
+  return (
+    <section data-testid="modal-close-section">
+      <button type="button" data-testid="modal-close-open-light" onClick={() => setOpen('light')}>open the light modal</button>
+      <button type="button" data-testid="modal-close-open-dark" onClick={() => setOpen('dark')}>open the dark modal</button>
+      {modal('light')}
+      <div data-theme="dark">{modal('dark')}</div>
+    </section>
+  );
+}

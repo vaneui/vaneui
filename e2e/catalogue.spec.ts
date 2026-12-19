@@ -75,19 +75,24 @@ type KnownPaintedGap = {
  *  tints under the pointer and pressed (1.1 to 4.42:1). Two levels (fill > outline Card > fill)
  *  hold. Measured 2026-12-19 on every light fill. Waiting on a decision: a stop that holds at any
  *  depth, or two levels as the documented limit. Pinned per fill and state at the lowest reading,
- *  and at the number of readings under 4.5:1 that a known gap covers in the mode (`count`, measured
- *  while the tint-step gaps were pinned too, so a ceiling): the gap may shrink, never grow. */
+ *  and at the number of readings under 4.5:1 that a known gap covers in the mode (`count`): the gap
+ *  may shrink, never grow. Re-measured 2026-12-19 on the code of fix set A (e52c8b48): 1158 to 1161
+ *  readings at rest in each fill (lowest 1.05:1 on the success fill, 1.07:1 on the others), 51
+ *  under the pointer and 51 pressed (lowest 1.1:1 on the ink fill, 2.53:1 on the secondary one,
+ *  3.69 to 4.18:1 on the others; pressed as low as hover). A later fix may move them: a pin is a
+ *  ceiling on the count and a floor on the ratio, so a reading that improves keeps it valid, and a
+ *  re-pin reads the new values from the `measured` annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin; hover: DeepPin; pressed: DeepPin }> = {
-  primary: { rest: { floor: 1.02, count: 1159 }, hover: { floor: 1.1, count: 110 }, pressed: { floor: 1.1, count: 114 } },
-  accent: { rest: { floor: 1.01, count: 1158 }, hover: { floor: 3.77, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  secondary: { rest: { floor: 1.02, count: 1158 }, hover: { floor: 2.53, count: 110 }, pressed: { floor: 2.53, count: 114 } },
-  tertiary: { rest: { floor: 1.02, count: 1161 }, hover: { floor: 4.0, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  success: { rest: { floor: 1.0, count: 1158 }, hover: { floor: 3.69, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  danger: { rest: { floor: 1.02, count: 1161 }, hover: { floor: 4.0, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  warning: { rest: { floor: 1.0, count: 1160 }, hover: { floor: 3.94, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  info: { rest: { floor: 1.0, count: 1158 }, hover: { floor: 3.75, count: 110 }, pressed: { floor: 3.4, count: 114 } },
+  primary: { rest: { floor: 1.07, count: 1159 }, hover: { floor: 1.1, count: 51 }, pressed: { floor: 1.1, count: 51 } },
+  accent: { rest: { floor: 1.07, count: 1158 }, hover: { floor: 3.77, count: 51 }, pressed: { floor: 3.77, count: 51 } },
+  secondary: { rest: { floor: 1.07, count: 1158 }, hover: { floor: 2.53, count: 51 }, pressed: { floor: 2.53, count: 51 } },
+  tertiary: { rest: { floor: 1.07, count: 1161 }, hover: { floor: 4.18, count: 51 }, pressed: { floor: 4.18, count: 51 } },
+  success: { rest: { floor: 1.05, count: 1158 }, hover: { floor: 3.69, count: 51 }, pressed: { floor: 3.69, count: 51 } },
+  danger: { rest: { floor: 1.07, count: 1161 }, hover: { floor: 4.15, count: 51 }, pressed: { floor: 4.15, count: 51 } },
+  warning: { rest: { floor: 1.07, count: 1160 }, hover: { floor: 3.94, count: 51 }, pressed: { floor: 3.94, count: 51 } },
+  info: { rest: { floor: 1.07, count: 1158 }, hover: { floor: 3.75, count: 51 }, pressed: { floor: 3.75, count: 51 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),
@@ -410,8 +415,9 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
   await page.addStyleTag({ content: '[data-cat-only] { display: none !important; }' });
   const low: string[] = [];
   const counted: Record<string, number> = {};
-  /** readings under 4.5:1 that a known gap covers, per state */
+  /** readings under 4.5:1 that a known gap covers, per state, and the lowest of them */
   const known: Record<string, number> = { rest: 0, hover: 0, pressed: 0 };
+  const knownFloor: Record<string, number> = {};
   const atRest = new Map<string, number>();
   const note = (state: 'rest' | 'hover' | 'pressed', reads: PaintedRead[]) => {
     counted[state] = (counted[state] ?? 0) + reads.length;
@@ -422,7 +428,11 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
       else if (atRest.get(key) === r.ratio) continue;
       if (r.ratio >= 4.5) continue;
       const pinned = knownPaintedGap(mode, r.cell, r.part, state);
-      if (pinned !== undefined && r.ratio >= pinned) { known[state]++; continue; }
+      if (pinned !== undefined && r.ratio >= pinned) {
+        known[state]++;
+        knownFloor[state] = Math.min(knownFloor[state] ?? Infinity, r.ratio);
+        continue;
+      }
       const line = `${r.cell} (${state}) ${r.part}: "${r.text}" ${r.ratio}:1 on rgb(${r.under.join(', ')})${pinned === undefined ? '' : `, known at ${pinned}:1`}`;
       if (!low.includes(line)) low.push(line);
     }
@@ -444,7 +454,7 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
     }
     await cdp.detach();
   }
-  return { low, counted, known };
+  return { low, counted, known, knownFloor };
 }
 
 test.describe('text on what is painted under it', () => {
@@ -489,7 +499,9 @@ test.describe('text on what is painted under it', () => {
       test(`every entry's text reaches 4.5:1 on what is painted under it in a ${fill} fill nested as ${where}, at rest, under the pointer and pressed (${mode})`, async ({ page, testPage }) => {
         await open(page, testPage, mode);
         await compactCells(page, mode);
-        const { low, counted, known } = await readTints(page, mode);
+        const { low, counted, known, knownFloor } = await readTints(page, mode);
+        // what was measured, for re-pinning KNOWN_DEEP_FILL
+        if (depth === 'deep') test.info().annotations.push({ type: 'measured', description: JSON.stringify({ fill, known, floor: knownFloor }) });
         expect(counted.rest).toBeGreaterThan(4000);
         expect(counted.hover).toBeGreaterThan(2000);
         expect(counted.pressed).toBeGreaterThan(2000);
@@ -517,8 +529,10 @@ test.describe('text on what is painted under it', () => {
 // reader nothing on the press. Read on what is painted, as the text above: the most common pixel of
 // the control's box inside its edge, at rest, with `:hover` forced and with `:hover` and `:active`,
 // on the control and every part around it in its cell. A Table row tints under the pointer but is
-// not pressed (a click on it does nothing), and no pointer reaches a disabled or loading control, so
-// they are left out. A control whose paint the pointer does not change is not read either. The
+// not pressed (a click on it does nothing), and a disabled or loading control takes the pointer (to
+// show not-allowed and a Tooltip) but paints no tint under it or pressed (native-states.spec checks
+// that), so they are left out. A control whose paint the pointer does not change is not read either
+// (a read-only field: its own describe below checks it keeps its paint pressed too). The
 // fields are in: a ghost or filled field paints a hover tint, so its press is a step beyond it too.
 
 /** The least step between the hover and the pressed paint (luminance contrast): just under the
@@ -605,6 +619,104 @@ test.describe('a pressed step beyond the hover', () => {
       const { low, stepped } = await readPressSteps(page, mode);
       expect(stepped, 'controls that paint a hover step').toBeGreaterThan(300);
       expect(low).toEqual([]);
+    });
+  }
+});
+
+// ── a read-only field under the pointer and pressed ──────────────────────────────────────────────
+// A read-only field keeps its look under the pointer and while pressed: its value can be selected,
+// so it takes the pointer, but it takes no input, and a step under the pointer would say it does.
+// The pressed-step sweep above leaves out a control whose paint the pointer does not change, so a
+// read-only field that kept its rest paint under the pointer and took a step when pressed slipped
+// through: a ghost one on a fill held the fill's hover step at rest and under the pointer and took
+// the fill's pressed step (`<Card accent filled><Input ghost readOnly /></Card>`: oklch(0.488 0.243
+// 264.4) at rest and hovered, oklch(0.424 0.199 265.6) pressed, measured 2026-12-19). Read on every
+// read-only Input, Select and Textarea of the catalogue (plain, with sections and in a Field), in
+// every appearance and variant, on the page, a dark Card and every fill in both schemes, with
+// `:hover` and then `:hover` and `:active` forced on the field and the parts around it in its cell:
+// the paint under the field (its background over those around it), its text color and its line.
+
+type FieldLook = { cell: string; field: string; paint: number[]; color: string; border: string; shadow: string };
+
+/** Runs in the page: what each read-only text field of a scope shows. */
+function readOnlyLooks(scope: string): FieldLook[] {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const toRgba = (color: string) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = '#000';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  const over = (top: number[], under: number[]) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const paintAt = (el: Element) => {
+    const layers: number[][] = [];
+    for (let at: Element | null = el; at; at = at.parentElement) {
+      const bg = toRgba(getComputedStyle(at).backgroundColor);
+      if (bg[3] > 0) layers.push(bg);
+      if (bg[3] >= 1) break;
+    }
+    return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1]).slice(0, 3).map(Math.round);
+  };
+  const out: FieldLook[] = [];
+  for (const cell of Array.from(document.querySelectorAll(`[data-cat][data-testid^="cat-${scope}-"]`))) {
+    for (const field of Array.from(cell.querySelectorAll('input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea'))) {
+      if (!field.matches('[readonly], [data-readonly="true"]') || field.matches(':disabled')) continue;
+      const s = getComputedStyle(field);
+      out.push({
+        cell: cell.getAttribute('data-testid')!,
+        field: `${field.tagName.toLowerCase()} ${field.getAttribute('data-variant') ?? ''}`,
+        paint: paintAt(field),
+        color: s.color,
+        border: s.borderTopColor,
+        shadow: s.boxShadow,
+      });
+    }
+  }
+  return out;
+}
+
+test.describe('a read-only field under the pointer and pressed', () => {
+  test.describe.configure({ timeout: 180_000 });
+
+  for (const mode of PAINTED_MODES) {
+    test(`every read-only field paints the same at rest, under the pointer and pressed (${mode})`, async ({ page, testPage }) => {
+      await open(page, testPage, mode);
+      await page.addStyleTag({ content: '*, ::before, ::after { animation: none !important; }' });
+      await page.evaluate((mode) => {
+        for (const cell of Array.from(document.querySelectorAll(`[data-cat][data-testid^="cat-${mode}-"]`))) {
+          for (const field of Array.from(cell.querySelectorAll('input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea'))) {
+            if (!field.matches('[readonly], [data-readonly="true"]')) continue;
+            for (let el: Element | null = field; el && el !== cell.parentElement; el = el.parentElement) el.setAttribute('data-cat-point', '');
+          }
+        }
+      }, mode);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-cat-point]' });
+      const rest = await page.evaluate(readOnlyLooks, mode);
+      await force(cdp, nodeIds, ['hover']);
+      const hover = await page.evaluate(readOnlyLooks, mode);
+      await force(cdp, nodeIds, ['hover', 'active']);
+      const pressed = await page.evaluate(readOnlyLooks, mode);
+      await release(page, cdp, nodeIds);
+      await cdp.detach();
+
+      // every read-only field of the field recipes, in every appearance and variant
+      expect(rest.length).toBeGreaterThan(100);
+      const show = (l: FieldLook) => `paint rgb(${l.paint.join(', ')}), text ${l.color}, line ${l.border} / ${l.shadow}`;
+      const changed: string[] = [];
+      rest.forEach((at, i) => {
+        for (const [state, look] of [['hover', hover[i]], ['pressed', pressed[i]]] as const) {
+          if (show(look) !== show(at)) changed.push(`${at.cell} ${at.field} (${state}): ${show(look)}; at rest ${show(at)}`);
+        }
+      });
+      expect(changed).toEqual([]);
     });
   }
 });

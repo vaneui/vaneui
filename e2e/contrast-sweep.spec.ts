@@ -39,22 +39,38 @@ for (const scheme of SCHEMES) {
 // background, at 3:1 against the surface: inside a filled Field no single line color reaches 3:1
 // against both the light field and the fill, and the field's own color is what shows it there. An
 // invalid field's danger line is its error cue next to the icon and aria-invalid: it keeps 3:1
-// against the field's own background wherever the field sits. Read on every outline Input, Textarea
-// and Select of the catalogue (plain, with sections, in a Label and in a Field), in every appearance
-// and state but disabled (WCAG leaves an inactive control out; read-only is not), on the light page,
-// a light Card, the dark page and a dark Card, and on fields the user has left invalid. No known gap
-// (the maintainer's decision of 2026-12-19). Checkbox, Radio and Switch draw their edge in a token
-// of their own: the checked-toggle spec covers them.
+// against the field's own background wherever the field sits. Read on every outline and filled
+// Input, Textarea and Select of the catalogue (plain, with sections, in a Label and in a Field), in
+// every appearance and state but disabled (WCAG leaves an inactive control out; read-only is not),
+// on the light page, a light Card, the dark page, a dark Card and in a filled Card of every
+// appearance in both schemes, and on fields the user has left invalid. A filled field that draws no
+// line is found by its background alone. No known gap (the maintainer's decision of 2026-12-19).
+// A ghost field paints no surface and no line by design (inline editing), so it is left out: the
+// docs say a form uses outline or filled fields. Checkbox, Radio and Switch draw their edge in a
+// token of their own: the checked-toggle spec covers them. Measured before the fix (2026-12-19): in
+// a dark secondary fill an `Input secondary` showed its line at 1.47:1 and its background at 2.85:1;
+// a filled field on a fill of its own appearance is 1:1; a filled invalid field's danger line
+// against its own fill 1.07 to 2.45:1 on the light page.
 const MIN_EDGE_CONTRAST = 3;
 
-const FIELD_EDGE_MODES = { light: 'the light page', card: 'a light Card', dark: 'the dark page', raised: 'a dark Card' };
+const FILL_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
+const anA = (word: string) => `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
 
-type EdgeReading = { id: string; kind: string; around: number | null; own: number | null; field: number };
+/** The catalogue modes the sweep reads, and where they put the fields. */
+const SURFACE_MODES = { light: 'the light page', card: 'a light Card', dark: 'the dark page', raised: 'a dark Card' };
+const FIELD_EDGE_MODES: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(SURFACE_MODES).map(([mode, where]) => [mode, `on ${where}`])),
+  ...Object.fromEntries(FILL_APPEARANCES.map(a => [`fill-${a}`, `in ${anA(a)} filled Card`])),
+  ...Object.fromEntries(FILL_APPEARANCES.map(a => [`fill-dark-${a}`, `in ${anA(a)} filled Card on the dark page`])),
+};
 
-/** Runs in the page: the edge of each enabled outline field `selector` matches, against the surface
- *  around the field (`around`) and against its own background (`own`), and the field's own
- *  background against that surface (`field`). `kind` is the field's appearance, `invalid`
- *  (aria-invalid) or `user-invalid` (only :user-invalid). */
+type EdgeReading = { id: string; kind: string; variant: string; readOnly: boolean; around: number | null; own: number | null; field: number };
+
+/** Runs in the page: the edge of each enabled outline or filled field `selector` matches, against
+ *  the surface around the field (`around`) and against its own background (`own`), and the field's
+ *  own background against that surface (`field`); `around` and `own` are null for a field that
+ *  draws no line. `kind` is the field's appearance, `invalid` (aria-invalid) or `user-invalid`
+ *  (only :user-invalid). */
 function readFieldEdges(selector: string): EdgeReading[] {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;
@@ -99,19 +115,21 @@ function readFieldEdges(selector: string): EdgeReading[] {
     return layers.map(l => toRgba(l.match(/[a-z]+\([^)]*\)/)?.[0] ?? 'transparent')).find(c => c[3] > 0) ?? null;
   };
   const out: EdgeReading[] = [];
-  const fields = document.querySelectorAll(`:is(${selector}):is(input.vane-input, textarea.vane-textarea, select.vane-select)[data-variant="outline"]`);
+  const fields = document.querySelectorAll(`:is(${selector}):is(input.vane-input, textarea.vane-textarea, select.vane-select):is([data-variant="outline"], [data-variant="filled"])`);
   for (const field of Array.from(fields)) {
     const cell = field.closest('[data-cat]');
     if (cell?.getAttribute('data-cat-state') === 'disabled' || field.matches(':disabled')) continue;
     const kind = field.getAttribute('aria-invalid') === 'true' ? 'invalid'
       : field.matches(':user-invalid') ? 'user-invalid'
         : field.getAttribute('data-appearance') ?? '';
+    const variant = field.getAttribute('data-variant') ?? '';
+    const readOnly = field.matches('[readonly], [data-readonly="true"]');
     const where = cell?.getAttribute('data-testid') ?? field.getAttribute('data-invalid-ring') ?? '';
-    const id = `${where} ${field.tagName.toLowerCase()} (${kind})`;
+    const id = `${where} ${field.tagName.toLowerCase()} (${variant}, ${kind}${readOnly ? ', read-only' : ''})`;
     const own = surfaceOf(field), around = surfaceOf(field.parentElement);
     const edge = edgeOf(field);
-    if (!edge) { out.push({ id, kind, around: null, own: null, field: contrast(own, around) }); continue; }
-    out.push({ id, kind, around: contrast(over(edge, own), around), own: contrast(over(edge, own), own), field: contrast(own, around) });
+    if (!edge) { out.push({ id, kind, variant, readOnly, around: null, own: null, field: contrast(own, around) }); continue; }
+    out.push({ id, kind, variant, readOnly, around: contrast(over(edge, own), around), own: contrast(over(edge, own), own), field: contrast(own, around) });
   }
   return out;
 }
@@ -121,12 +139,13 @@ function readFieldEdges(selector: string): EdgeReading[] {
 function faintEdges(readings: EdgeReading[]) {
   const faint: string[] = [];
   for (const { id, kind, around, own, field } of readings) {
-    expect(around, `${id} has an edge`).not.toBeNull();
-    const byLine = around! >= MIN_EDGE_CONTRAST && own! >= MIN_EDGE_CONTRAST;
+    const byLine = around !== null && own !== null && around >= MIN_EDGE_CONTRAST && own >= MIN_EDGE_CONTRAST;
     const byBackground = field >= MIN_EDGE_CONTRAST;
-    const errorShows = !kind.endsWith('invalid') || own! >= MIN_EDGE_CONTRAST;
+    // an invalid field shows its error by a danger line; one with no line shows no error
+    const errorShows = !kind.endsWith('invalid') || (own !== null && own >= MIN_EDGE_CONTRAST);
     if (!(byLine || byBackground) || !errorShows) {
-      faint.push(`${id}: line ${around}:1 against the surface, ${own}:1 against the field; field ${field}:1 against the surface`);
+      const line = around === null ? 'no line' : `line ${around}:1 against the surface, ${own}:1 against the field`;
+      faint.push(`${id}: ${line}; field ${field}:1 against the surface`);
     }
   }
   return faint;
@@ -136,14 +155,19 @@ test.describe('field edges', () => {
   test.use({ sections: ['CatalogueFixtures'] });
 
   for (const [mode, where] of Object.entries(FIELD_EDGE_MODES)) {
-    test(`an outline field shows its edge at 3:1 on ${where}, by its line or its own background (${mode})`, async ({ page, testPage }) => {
+    test(`an outline or filled field shows its edge at 3:1 ${where}, by its line or its own background (${mode})`, async ({ page, testPage }) => {
       await page.goto(`${testPage}&catalogue=${mode}`);
       await page.waitForSelector('[data-cat]');
       const readings = await page.evaluate(readFieldEdges, `[data-cat][data-testid^="cat-${mode}-"] *`);
 
-      // every outline field of every field recipe, appearance and enabled state, the invalid ones too
-      expect(readings.length).toBeGreaterThan(150);
-      expect(readings.filter(r => r.kind === 'invalid').length).toBeGreaterThan(0);
+      // every outline and filled field of every field recipe, appearance and enabled state: the
+      // invalid and the read-only ones too, in both variants
+      for (const [variant, least] of [['outline', 150], ['filled', 60]] as const) {
+        const of = readings.filter(r => r.variant === variant);
+        expect(of.length, `${variant} fields`).toBeGreaterThan(least);
+        expect(of.filter(r => r.kind === 'invalid').length, `invalid ${variant} fields`).toBeGreaterThan(0);
+        expect(of.filter(r => r.readOnly).length, `read-only ${variant} fields`).toBeGreaterThan(0);
+      }
       expect(faintEdges(readings)).toEqual([]);
     });
   }
@@ -155,7 +179,7 @@ const USER_INVALID_AT = { light: 'light-page', card: 'light-card', dark: 'dark-p
 test.describe('field edges, :user-invalid', () => {
   test.use({ sections: ['InvalidFieldFocusFixtures'] });
 
-  for (const [mode, where] of Object.entries(FIELD_EDGE_MODES)) {
+  for (const [mode, where] of Object.entries(SURFACE_MODES)) {
     test(`a field the user has left invalid shows its edge and its danger line at 3:1 on ${where} (${mode})`, async ({ page, testPage }) => {
       const at = USER_INVALID_AT[mode as keyof typeof USER_INVALID_AT];
       await page.goto(testPage);
@@ -169,8 +193,10 @@ test.describe('field edges, :user-invalid', () => {
       });
       const readings = await page.evaluate(readFieldEdges, `[data-invalid-ring^="${at}/user/"]`);
 
-      // an Input, a Textarea and a Select in each appearance, each one :user-invalid alone
-      expect(readings.length).toBeGreaterThanOrEqual(27);
+      // an Input, a Textarea and a Select in each appearance, outline and filled, each one
+      // :user-invalid alone
+      expect(readings.filter(r => r.variant === 'outline').length).toBeGreaterThanOrEqual(27);
+      expect(readings.filter(r => r.variant === 'filled').length).toBeGreaterThanOrEqual(27);
       expect(readings.filter(r => r.kind !== 'user-invalid')).toEqual([]);
       expect(faintEdges(readings)).toEqual([]);
     });

@@ -88,7 +88,8 @@ import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContras
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures } from './focus-ring-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
-import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures } from './context-fixtures';
+import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
+import { SeedStepFixtures, ModalCloseFixtures } from './step-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -4412,6 +4413,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <CheckedToggleFixtures />
         <PlaceholderContrastFixtures />
         <TintContrastFixtures />
+        <ModalCloseFixtures />
         <PlainFieldFixtures />
 
         <LayoutAdditionsFixtures />
@@ -4429,6 +4431,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <TextareaAutosizeFixtures />
 
         <ColorAndFieldFixtures />
+        <SeedStepFixtures />
 
         <RadiusFixtures />
 
@@ -4461,6 +4464,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <RtlSweepFixtures />
         <PortalContextFixtures />
         <NativeStateFixtures />
+        <DisabledPointerFixtures />
         <InvalidWidthFixtures />
         <PanelWrapperFixtures />
         <PageFontFixtures />
