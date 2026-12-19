@@ -134,6 +134,18 @@ every recipe in every appearance, variant and state on the surface `?catalogue=<
 - A new appearance, variant or theme state needs nothing: the model picks it up from the theme.
 - A gap that stays open goes in `KNOWN` in `catalogue.spec.ts` with its reason and measured value,
   never as a lower threshold.
+- CI's browser image (`mcr.microsoft.com/playwright:<version>-noble`) has neither DejaVu nor Inter,
+  so it draws the harness text in a font with a regular face only, and a weight change of 600 or
+  less does not show there (with the image's font folders, 400 to 700 drew alike). A state shown by
+  its weight alone (a ghost NavLink that is active, a ghost MenuItem that is the current page)
+  changes no pixel in CI, so "every state changes how the component looks" checks it by its
+  computed weight there: it passes only when `font-weight` is the one computed style that differs
+  from its base and the page draws its text the same at both weights, and it is recorded in an
+  annotation and a `::notice` line. A cell whose styles equal its base still fails. To see CI's
+  fonts locally, point `FONTCONFIG_FILE` at a fontconfig file that lists only the image's font
+  folders (`/usr/share/fonts/truetype/{liberation,noto,wqy,freefont}`,
+  `/usr/share/fonts/opentype/{ipafont-gothic,tlwg,unifont}`): `fc-match system-ui` then gives
+  WenQuanYi Zen Hei.
 - The spec is long (about 10 minutes in Chromium with two workers); run one sweep with `-g`, for
   example `-g "print"`.
 
