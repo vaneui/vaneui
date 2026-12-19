@@ -595,12 +595,15 @@ test.describe('an outline surface on a fill', () => {
 //
 // Only a step from a regular weight to a bold one is let off: the lighter weight 500 or less, the
 // heavier 600 or more. CSS font matching draws a weight of 500 or less with a regular face and one
-// of 600 or more with a bold face in any font that has both, so such a step shows in every common
-// UI font and only the harness's font hides it. A step on one side of that line (400 to 500, 600 to
-// 700) draws one face wherever the font has no face of its own for the heavier weight: 400 and 500
-// both draw the regular face in Arial, Liberation Sans, DejaVu Sans and Segoe UI on Windows 10, none
-// of which has a 500 face. A reader may never see such a step, so it fails like a cell that changes
-// nothing, whatever font the page has.
+// of 600 or more with a bold face in any font that has both, so every common UI font with a bold
+// face draws such a step apart, while a font with a regular face only, like CI's, does not. A
+// step on one side of that line (400 to 500, 600 to 700) draws one face wherever the font has no
+// face of its own for the heavier weight: 400 and 500 both draw the regular face in Arial,
+// Liberation Sans, DejaVu Sans and Segoe UI on Windows 10, none of which has a 500 face. A reader
+// may never see such a step, so it is never let off: it fails wherever the page's font draws its
+// two weights alike (CI's WenQuanYi Zen Hei, Liberation Sans) and passes, by its pixels, where the
+// font has a face for each weight (Inter, on a machine that has it installed). A local pass under
+// Inter does not mean CI passes: run the check with CI's fonts (`.claude/rules/e2e-testing.md`).
 
 /** A text of a state cell whose weight is all that changed: the two weights and the font family it
  *  asks for (`weightOnlyState` adds the fonts the page drew it in). */

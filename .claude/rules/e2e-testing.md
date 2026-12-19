@@ -143,11 +143,14 @@ every recipe in every appearance, variant and state on the surface `?catalogue=<
   from its base, the step runs from a regular weight to a bold one (the lighter weight 500 or less,
   the heavier 600 or more) and the page draws its text the same at both weights, and it is recorded
   in an annotation and a `::notice` line. CSS font matching draws those two weights with the
-  regular and the bold face of any font that has both, so only the harness's font hides such a
-  step. A step on one side of that line (400 to 500, 600 to 700) draws one face wherever the font
-  has no face of its own for the heavier weight (400 and 500 both draw the regular face in Arial,
-  Liberation Sans, DejaVu Sans and Segoe UI on Windows 10), so it still fails, in any font, like a
-  cell whose styles equal its base.
+  regular and the bold face of any font that has both, so every common UI font with a bold face
+  draws such a step apart, while a font with a regular face only, like CI's, does not. A step on
+  one side of that line (400 to 500, 600 to 700) draws one face wherever the font has no face of
+  its own for the heavier weight (400 and 500 both draw the regular face in Arial, Liberation Sans,
+  DejaVu Sans and Segoe UI on Windows 10), and it is never let off: it fails wherever the page's
+  font draws its two weights alike (CI's WenQuanYi Zen Hei, Liberation Sans) and passes, by its
+  pixels, where the font has a face for each weight (Inter, on a machine that has it installed). A
+  local pass under Inter does not mean CI passes: run the check with CI's fonts (below).
 - To see CI's fonts locally, save this as `fonts.conf` in a folder of your own and point
   `FONTCONFIG_FILE` at it; `fc-match 'system\-ui'` then gives WenQuanYi Zen Hei (without the
   backslash fontconfig reads `-ui` as a size). It needs the `<include>` of the system rules: with
