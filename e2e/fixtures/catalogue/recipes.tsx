@@ -314,6 +314,21 @@ export const RECIPES: Record<string, Recipe> = {
       </Table>
     ),
   },
+  // the tints its rows paint: every other row at rest (striped), the row under the pointer
+  // (hoverable), which the painted-text sweep in catalogue.spec reads with each row hovered in turn
+  stripedTable: {
+    components: ['Table', 'Tbody', 'Tr', 'Td'],
+    node: 'table.main',
+    parts: ['table.tbody', 'table.tr', 'table.td'],
+    draw: ({ flags, label }) => (
+      <Table {...flags} striped hoverable>
+        <Tbody>
+          <Tr><Td>{label}</Td><Td>$120</Td></Tr>
+          <Tr><Td>Northwind</Td><Td>$80</Td></Tr>
+        </Tbody>
+      </Table>
+    ),
+  },
 };
 
 /**

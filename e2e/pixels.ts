@@ -40,8 +40,13 @@ export function decodePng(png: Buffer): Image {
         line[x] = (line[x] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
       }
     }
-    for (let x = 0; x < width; x++) {
-      out.set([line[x * bpp], line[x * bpp + 1], line[x * bpp + 2], 255], (y * width + x) * 4);
+    // written byte by byte: an array per pixel made decoding a page-tall screenshot take seconds
+    for (let x = 0, o = y * width * 4; x < width; x++, o += 4) {
+      const s = x * bpp;
+      out[o] = line[s];
+      out[o + 1] = line[s + 1];
+      out[o + 2] = line[s + 2];
+      out[o + 3] = 255;
     }
     prev = line;
   }

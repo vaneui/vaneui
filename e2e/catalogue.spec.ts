@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { CDPSession } from '@playwright/test';
 import { test, expect, type Locator, type Page } from './base';
-import { boxIn, changedPixels, edgeInk, inkShare, pixel, shot } from './pixels';
+import { boxIn, changedPixels, decodePng, edgeInk, inkShare, pixel, shot, type Box } from './pixels';
 import { findSpills } from './spills';
 
 // The fixture sections this spec reads (see `sections` in ./base).
@@ -29,7 +30,7 @@ const KNOWN_FILLED_TEXT = SURFACELESS.map(r => `[data-cat="${r}"][data-cat-varia
  *  4.52 to 5.25:1): only the cells of another appearance are left out. The default appearance is
  *  checked on the primary fill. */
 const knownFilledTextOn = (mode: string) => {
-  const fill = /^fill-(\w+)$/.exec(mode)?.[1];
+  const fill = /^fill-(?:dark-)?(\w+)$/.exec(mode)?.[1];
   if (!fill) return KNOWN_FILLED_TEXT;
   const own = fill === 'primary' ? ':not([data-cat-appearance="primary"], [data-cat-appearance=""])' : `:not([data-cat-appearance="${fill}"])`;
   return SURFACELESS.map(r => `[data-cat="${r}"][data-cat-variant="filled"]${own}`).join(', ');
@@ -46,6 +47,59 @@ const KNOWN_PHONE_PAGE_WIDTH = 694;
  *  2.2:1. The state is in aria-readonly, the default cursor and no hover; there is no native
  *  read-only look to follow (a native checkbox ignores `readonly`). */
 const QUIET_ON_SCREEN = new Set(['checkbox--readOnly', 'radio--readOnly', 'radioGroup--readOnly', 'switch--readOnly', 'segmentedControl--readOnly']);
+
+/** Gaps older than the painted-text sweep below, which found them (the released stylesheet
+ *  measures the same). `items` matches `<recipe>--<variant>`, `part` the component the text sits in, and each state
+ *  gives the ratio measured per appearance (`*`: any). A reading at or above it is not reported;
+ *  one below it is: the gaps may shrink, never grow. */
+type KnownPaintedGap = {
+  modes: RegExp;
+  items: RegExp;
+  part?: string;
+  rest?: Record<string, number>;
+  hover?: Record<string, number>;
+  pressed?: Record<string, number>;
+};
+const LIGHT_MODES = /^(light|fill-(?!dark-)\w+)$/;
+const DARK_MODES = /^(dark|raised|fill-dark-\w+)$/;
+/** An item paints its appearance's tint under the pointer and while pressed, under its
+ *  appearance's text. In the light scheme the tertiary tint (neutral-200, then neutral-300 for a
+ *  pressed Button) and a Button's status tints sit under 4.5:1 with their text; in the dark scheme
+ *  the accent, danger and tertiary tints, and a Button's pressed status and tertiary tints. Waiting
+ *  on a decision about the tint steps. An outline item keeps its own surface on a fill, so its
+ *  tints are the page's there too. Ghost items on a fill are not here: they take the fill's text,
+ *  and what they paint must carry it. */
+const LIGHT_TERTIARY = { tertiary: 4.0 };
+const BUTTON_LIGHT_HOVER = { tertiary: 4.0, success: 4.19, danger: 4.42, warning: 4.04, info: 4.25 };
+const BUTTON_LIGHT_PRESSED = { ...BUTTON_LIGHT_HOVER, tertiary: 3.4 };
+const DARK_TINTS = { accent: 3.93, danger: 3.47, tertiary: 3.91 };
+const BUTTON_DARK_PRESSED = { tertiary: 3.21, success: 3.93, info: 3.99, warning: 4.12 };
+const KNOWN_PAINTED_GAPS: KnownPaintedGap[] = [
+  { modes: LIGHT_MODES, items: /^accordion--(_|outline)$/, hover: LIGHT_TERTIARY, pressed: LIGHT_TERTIARY },
+  { modes: LIGHT_MODES, items: /^button--(_|outline)$/, hover: BUTTON_LIGHT_HOVER, pressed: BUTTON_LIGHT_PRESSED },
+  { modes: /^light$/, items: /^(accordion|input|textarea|select)--ghost$|^(navLink|menuItem)--(_|outline|ghost)$/, hover: LIGHT_TERTIARY, pressed: LIGHT_TERTIARY },
+  { modes: /^light$/, items: /^button--ghost$/, hover: LIGHT_TERTIARY, pressed: BUTTON_LIGHT_PRESSED },
+  { modes: DARK_MODES, items: /^accordion--(_|outline)$/, hover: DARK_TINTS, pressed: DARK_TINTS },
+  { modes: DARK_MODES, items: /^button--(_|outline)$/, hover: DARK_TINTS, pressed: BUTTON_DARK_PRESSED },
+  { modes: /^(dark|raised)$/, items: /^(accordion|input|textarea|select)--ghost$|^(navLink|menuItem)--(_|outline|ghost)$/, hover: DARK_TINTS, pressed: DARK_TINTS },
+  { modes: /^(dark|raised)$/, items: /^button--ghost$/, hover: DARK_TINTS, pressed: BUTTON_DARK_PRESSED },
+  /** A filled Table's Caption takes the fill's text color but sits outside the table's box, on
+   *  the page or the Card around it (1.0 to 4.49:1). axe reads the table's fill under it and
+   *  passes it. Waiting on a decision: paint the caption with the table, or give it the text color
+   *  of the surface it sits on. */
+  { modes: /./, items: /^table--filled$/, part: 'vane-table-caption', rest: { '*': 1.0 } },
+];
+
+/** The pinned ratio for a reading, if a known gap covers it. */
+function knownPaintedGap(mode: string, cell: string, part: string, state: 'rest' | 'hover' | 'pressed') {
+  const [recipe, appearance, variant] = cell.slice(`cat-${mode}-`.length).split('--');
+  for (const gap of KNOWN_PAINTED_GAPS) {
+    if (!gap.modes.test(mode) || !gap.items.test(`${recipe}--${variant}`) || (gap.part && gap.part !== part)) continue;
+    const at = gap[state]?.[appearance] ?? gap[state]?.['*'];
+    if (at !== undefined) return at;
+  }
+  return undefined;
+}
 
 /** Opens one catalogue mode (see CatalogueFixtures). */
 async function open(page: Page, testPage: string, mode: string) {
@@ -86,6 +140,288 @@ test.describe('text contrast', () => {
       expect(failures).toEqual([]);
       const checked = results.passes.reduce((sum, rule) => sum + rule.nodes.length, 0);
       expect(checked).toBeGreaterThan(1000);
+    });
+  }
+});
+
+// ── text on what is painted under it: at rest, under the pointer, pressed ──────────────────────────
+// axe reads the color under a text from the computed styles. Where the surface is a pseudo-element
+// (the selected segment of a SegmentedControl, drawn by the control's ::before at its anchor) it
+// cannot tell, and returns the text as `incomplete`, which the sweep above does not count: a ghost
+// SegmentedControl on a fill showed its selected label at 1.6 to 2.2:1 unnoticed. And axe sees the
+// page at rest, so the tints a component paints under the pointer and while pressed were never
+// measured (a ghost field or Accordion row on the ink fill fell to 1.04:1 on hover).
+// Here every text of every entry is measured against the color the browser paints under it: the
+// most common pixel of its line box (or of a field's content box) in a screenshot. The pointer and
+// the press are forced on one control of each cell at a time (`:hover`, then `:hover` with
+// `:active`, through the DevTools protocol), on the control and every part around it in its cell,
+// as a real pointer over the control sets them.
+
+/** What a reader points at and presses: controls, links, an Accordion row, a body row of a Table. */
+const POINTABLE = 'a[href], button, input:not([type=hidden]), select, textarea, summary, tbody > tr';
+
+const PAINTED_MODES = ['light', 'dark', 'raised', ...APPEARANCE_NAMES.map(a => `fill-${a}`), ...APPEARANCE_NAMES.map(a => `fill-dark-${a}`)];
+
+/** A text of a cell: its color (with the opacity it is drawn at), its boxes on the page and the
+ *  component it sits in (its first `vane-` class). */
+type PaintedText = { cell: string; part: string; text: string; ink: number[]; boxes: Box[] };
+
+/** Lays the cells out four to a row (the catalogue's single column made pages 200,000px tall to
+ *  screenshot) and lets a pass leave out the cells it does not read. Colors do not depend on where
+ *  a cell sits; the sweep checks every cell still sits on the surface of its mode. */
+async function compactCells(page: Page, mode: string) {
+  await page.addStyleTag({ content: `
+    [data-testid="cat-page-${mode}"] div:has(> [data-cat]) { width: 976px; }
+    [data-cat-skip] { display: none !important; }
+    *, ::before, ::after { animation: none !important; }
+  ` });
+  const outside = await page.evaluate((mode) => {
+    const surface = document.querySelector(`[data-testid^="cat-fill-"]:not([data-cat]), [data-testid="cat-page-${mode}"] > .vane-card`)
+      ?? document.querySelector(`[data-testid="cat-page-${mode}"]`)!;
+    const s = surface.getBoundingClientRect();
+    return Array.from(document.querySelectorAll('[data-cat]')).filter(cell => {
+      const r = cell.getBoundingClientRect();
+      return r.left < s.left || r.right > s.right || r.top < s.top || r.bottom > s.bottom;
+    }).length;
+  }, mode);
+  expect(outside, 'cells laid out past the surface of the mode').toBe(0);
+}
+
+/** Every text of the shown cells of a scope, but the cells `skip` names and disabled ones (WCAG
+ *  1.4.3 leaves out the text of an inactive component). */
+async function textsIn(page: Page, scope: string, skip: string): Promise<PaintedText[]> {
+  return page.evaluate(({ scope, skip }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const toRgba = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const opacities = new Map<Element, number>();
+    const opacityOf = (el: Element | null): number => {
+      if (!el) return 1;
+      if (!opacities.has(el)) opacities.set(el, parseFloat(getComputedStyle(el).opacity) * opacityOf(el.parentElement));
+      return opacities.get(el)!;
+    };
+    type Edges = { left: number; top: number; right: number; bottom: number };
+    /** The part of a box its clipping parts in the cell leave visible. */
+    const visible = (el: Element, cell: Element, r: Edges): Edges => {
+      let { left, top, right, bottom } = r;
+      for (let n: Element | null = el; n && n !== cell.parentElement; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const b = n.getBoundingClientRect();
+        left = Math.max(left, b.left); right = Math.min(right, b.right); top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom);
+      }
+      return { left, top, right, bottom };
+    };
+    const out: { cell: string; part: string; text: string; ink: number[]; boxes: { x: number; y: number; width: number; height: number }[] }[] = [];
+    const partOf = (el: Element) => Array.from(el.closest('[data-vane-type]')?.classList ?? []).find(c => c.startsWith('vane-')) ?? el.tagName.toLowerCase();
+    const range = document.createRange();
+    const cells = Array.from(document.querySelectorAll(`[data-testid^="cat-${scope}-"]`))
+      .filter(c => c.getAttribute('data-cat-state') !== 'disabled' && !c.matches(skip) && c.getClientRects().length > 0);
+    for (const cell of cells) {
+      const found: { el: Element; text: string; rects: Edges[] }[] = [];
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const el = t.parentElement;
+        if (!t.textContent?.trim() || !el) continue;
+        // a field's value is read below; hidden and decorative text is not read
+        if (el.closest('svg, select, textarea, option, .vane-sr-only, .sr-only, [aria-hidden="true"]')) continue;
+        if (getComputedStyle(el).visibility === 'hidden') continue;
+        range.selectNodeContents(t);
+        const rects = Array.from(range.getClientRects()).filter(r => r.width > 0 && r.height > 0);
+        if (rects.length) found.push({ el, text: t.textContent.trim().slice(0, 24), rects });
+      }
+      // the value of a field, in its content box
+      for (const el of Array.from(cell.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input:not([type=hidden], [type=checkbox], [type=radio]), textarea, select'))) {
+        const cs = getComputedStyle(el);
+        const value = el instanceof HTMLSelectElement ? el.selectedOptions[0]?.textContent ?? '' : el.value;
+        if (!value.trim() || cs.visibility === 'hidden' || el.getClientRects().length === 0) continue;
+        const b = el.getBoundingClientRect();
+        const px = (p: string) => parseFloat(cs.getPropertyValue(p));
+        found.push({ el, text: value.trim().slice(0, 24), rects: [{
+          left: b.left + px('border-left-width') + px('padding-left'), right: b.right - px('border-right-width') - px('padding-right'),
+          top: b.top + px('border-top-width') + px('padding-top'), bottom: b.bottom - px('border-bottom-width') - px('padding-bottom'),
+        }] });
+      }
+      for (const { el, text, rects } of found) {
+        const ink = toRgba(getComputedStyle(el).color);
+        // text made transparent on purpose (a loading Button keeps its label's width)
+        if (ink[3] === 0) continue;
+        ink[3] *= opacityOf(el);
+        const boxes = rects.map(r => visible(el, cell, r)).map(r => {
+          const x = Math.ceil(r.left + scrollX), y = Math.ceil(r.top + scrollY);
+          return { x, y, width: Math.floor(r.right + scrollX) - x, height: Math.floor(r.bottom + scrollY) - y };
+        }).filter(b => b.width >= 2 && b.height >= 2);
+        if (boxes.length) out.push({ cell: cell.getAttribute('data-testid')!, part: partOf(el), text, ink, boxes });
+      }
+    }
+    return out;
+  }, { scope, skip });
+}
+
+const linear = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const luminanceOf = ([r, g, b]: number[]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+const contrastOf = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminanceOf(a), luminanceOf(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+type PaintedRead = PaintedText & { under: number[]; ratio: number };
+
+/** Each text against the color painted under it: screenshots of the page one viewport at a time,
+ *  and the most common pixel of the text's boxes (the glyphs cover a minority of a line box). */
+async function readPainted(page: Page, texts: PaintedText[]): Promise<PaintedRead[]> {
+  const read: PaintedRead[] = [];
+  const left = new Set(texts.map((_, i) => i));
+  const view = page.viewportSize()!.height;
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let top = 0; top < height && left.size; top += view - 200) {
+    const here = [...left].filter(i => texts[i].boxes.every(b => b.y >= top && b.y + b.height <= top + view));
+    if (!here.length) continue;
+    const scrolled = await page.evaluate((y) => { window.scrollTo(0, y); return window.scrollY; }, top);
+    const img = await shotOfPage(page);
+    for (const i of here) {
+      const t = texts[i];
+      if (t.boxes.some(b => b.y < scrolled || b.y + b.height > scrolled + img.height)) continue;
+      const counts = new Map<number, number>();
+      for (const b of t.boxes) {
+        for (let y = b.y - scrolled; y < b.y - scrolled + b.height; y++) {
+          for (let x = b.x; x < b.x + b.width; x++) {
+            const o = (y * img.width + x) * 4;
+            const key = (img.data[o] << 16) | (img.data[o + 1] << 8) | img.data[o + 2];
+            counts.set(key, (counts.get(key) ?? 0) + 1);
+          }
+        }
+      }
+      let mode = 0, most = -1;
+      for (const [key, n] of counts) if (n > most) { mode = key; most = n; }
+      const under = [mode >> 16, (mode >> 8) & 255, mode & 255];
+      const ink = [0, 1, 2].map(c => t.ink[c] * t.ink[3] + under[c] * (1 - t.ink[3]));
+      read.push({ ...t, under, ratio: Math.round(contrastOf(ink, under) * 100) / 100 });
+      left.delete(i);
+    }
+  }
+  expect(left.size, 'texts the screenshots did not reach').toBe(0);
+  return read;
+}
+
+/** Forces pseudo-classes on the n-th control of every cell of a scope and the parts around it in
+ *  its cell, and leaves out the cells with no n-th control. Returns the forced nodes, for `release`. */
+async function pointAt(page: Page, cdp: CDPSession, scope: string, n: number, classes: string[]): Promise<number[]> {
+  await page.evaluate(({ scope, n, pointable }) => {
+    for (const cell of Array.from(document.querySelectorAll(`[data-testid^="cat-${scope}-"]`))) {
+      const control = cell.querySelectorAll(pointable)[n];
+      if (!control) { cell.setAttribute('data-cat-skip', ''); continue; }
+      for (let el: Element | null = control; el && el !== cell.parentElement; el = el.parentElement) el.setAttribute('data-cat-point', '');
+    }
+  }, { scope, n, pointable: POINTABLE });
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-cat-point]' });
+  await force(cdp, nodeIds, classes);
+  return nodeIds;
+}
+
+async function force(cdp: CDPSession, nodeIds: number[], classes: string[]) {
+  await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: classes })));
+}
+
+async function release(page: Page, cdp: CDPSession, nodeIds: number[]) {
+  await force(cdp, nodeIds, []);
+  await page.evaluate(() => {
+    document.querySelectorAll('[data-cat-point]').forEach(el => el.removeAttribute('data-cat-point'));
+    document.querySelectorAll('[data-cat-skip]').forEach(el => el.removeAttribute('data-cat-skip'));
+  });
+}
+
+/** A screenshot of the viewport, decoded. */
+async function shotOfPage(page: Page) {
+  return decodePng(await page.screenshot({ animations: 'disabled' }));
+}
+
+/** Reads a mode at rest, then with the pointer on (and pressing) the first, second... control of
+ *  every cell. Returns each text below 4.5:1, with the state it was read in. */
+/** The cells the painted-text sweep leaves out: those `knownFilledTextOn` names, and on a primary
+ *  fill a MenuLabel's default cell too. Its own appearance is secondary, so its filled text is
+ *  that of another appearance there, which `knownFilledTextOn` (reading the default as primary)
+ *  keeps in. */
+function paintedSkip(mode: string) {
+  const known = knownFilledTextOn(mode);
+  return /^fill-(dark-)?primary$/.test(mode) ? `${known}, [data-cat="menuLabel"][data-cat-appearance=""][data-cat-variant="filled"]` : known;
+}
+
+async function readTints(page: Page, mode: string, { only, states = ['rest', 'hover', 'pressed'] }: { only?: string; states?: string[] } = {}) {
+  const skip = [paintedSkip(mode), ...(only ? [`:not(${only})`] : [])].join(', ');
+  if (only) await page.evaluate((only) => document.querySelectorAll(`[data-cat]:not(${only})`).forEach(el => el.setAttribute('data-cat-only', '')), only);
+  await page.addStyleTag({ content: '[data-cat-only] { display: none !important; }' });
+  const low: string[] = [];
+  const counted: Record<string, number> = {};
+  const atRest = new Map<string, number>();
+  const note = (state: 'rest' | 'hover' | 'pressed', reads: PaintedRead[]) => {
+    counted[state] = (counted[state] ?? 0) + reads.length;
+    for (const r of reads) {
+      const key = `${r.cell} "${r.text}"`;
+      if (state === 'rest') atRest.set(key, r.ratio);
+      // a text the pointer does not change is reported once, at rest
+      else if (atRest.get(key) === r.ratio) continue;
+      if (r.ratio >= 4.5) continue;
+      const pinned = knownPaintedGap(mode, r.cell, r.part, state);
+      if (pinned !== undefined && r.ratio >= pinned) continue;
+      const line = `${r.cell} (${state}) ${r.part}: "${r.text}" ${r.ratio}:1 on rgb(${r.under.join(', ')})${pinned === undefined ? '' : `, known at ${pinned}:1`}`;
+      if (!low.includes(line)) low.push(line);
+    }
+  };
+  if (states.includes('rest')) note('rest', await readPainted(page, await textsIn(page, mode, skip)));
+  if (states.includes('hover') || states.includes('pressed')) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    for (let n = 0; ; n++) {
+      const nodes = await pointAt(page, cdp, mode, n, ['hover']);
+      if (!nodes.length) { await release(page, cdp, nodes); break; }
+      if (states.includes('hover')) note('hover', await readPainted(page, await textsIn(page, mode, skip)));
+      if (states.includes('pressed')) {
+        await force(cdp, nodes, ['hover', 'active']);
+        note('pressed', await readPainted(page, await textsIn(page, mode, skip)));
+      }
+      await release(page, cdp, nodes);
+    }
+    await cdp.detach();
+  }
+  return { low, counted };
+}
+
+test.describe('text on what is painted under it', () => {
+  test.describe.configure({ timeout: 300_000 });
+  test.use({ viewport: { width: 1280, height: 4000 } });
+
+  // the selected segment of a SegmentedControl is drawn by the control's ::before (anchor
+  // positioning), which axe cannot see: each label against the surface painted under it
+  for (const mode of PAINTED_MODES) {
+    test(`every SegmentedControl label reaches 4.5:1 on the surface painted under it (${mode})`, async ({ page, testPage }) => {
+      await open(page, testPage, mode);
+      await compactCells(page, mode);
+      const { low, counted } = await readTints(page, mode, { only: '[data-cat="segmentedControl"]', states: ['rest'] });
+      // every segment label of every enabled entry: 9 appearances x 4 variants x 4 states x 2 labels
+      expect(counted.rest).toBeGreaterThanOrEqual(288);
+      expect(low).toEqual([]);
+    });
+  }
+
+  for (const mode of PAINTED_MODES) {
+    test(`every entry's text reaches 4.5:1 on what is painted under it, at rest, under the pointer and pressed (${mode})`, async ({ page, testPage }) => {
+      await open(page, testPage, mode);
+      await compactCells(page, mode);
+      const { low, counted } = await readTints(page, mode);
+      expect(counted.rest).toBeGreaterThan(4000);
+      expect(counted.hover).toBeGreaterThan(2000);
+      expect(counted.pressed).toBeGreaterThan(2000);
+      expect(low).toEqual([]);
     });
   }
 });

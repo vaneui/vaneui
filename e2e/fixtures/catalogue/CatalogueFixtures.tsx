@@ -14,7 +14,8 @@ import { RECIPES } from './recipes';
  * Modes (`catalogue.spec.ts`):
  * - `light`, `dark`, `raised`: every entry on the light page, the dark page and a dark Card
  * - `fill-<appearance>`: every entry inside a filled Card of that appearance (one page per fill, so
- *   each stays the size of the light page)
+ *   each stays the size of the light page); `fill-dark-<appearance>` the same on the dark page,
+ *   where every fill has its dark-scheme colors
  * - `card`, `nested-<appearance>`: every entry in an outline Card on the light page, and in an outline
  *   Card inside a filled Card of that appearance; a surface that paints its own background on a fill
  *   starts over, so the two look the same
@@ -88,6 +89,16 @@ function Page({ dark, testid, children }: { dark?: boolean; testid: string; chil
 }
 
 function Mode({ mode }: { mode: string }) {
+  const darkFill = /^fill-dark-(\w+)$/.exec(mode)?.[1];
+  if (darkFill && (APPEARANCES as readonly string[]).includes(darkFill)) {
+    return (
+      <Page dark testid={`cat-page-${mode}`}>
+        <Card {...{ [darkFill]: true }} filled data-testid={`cat-fill-dark-${darkFill}`}>
+          <Cells scope={mode} entries={all()} />
+        </Card>
+      </Page>
+    );
+  }
   const fill = /^fill-(\w+)$/.exec(mode)?.[1];
   if (fill && (APPEARANCES as readonly string[]).includes(fill)) {
     return (
