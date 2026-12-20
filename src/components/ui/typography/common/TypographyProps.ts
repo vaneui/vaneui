@@ -31,7 +31,8 @@ import type {
   FlexProps,
   ShrinkProps,
   InheritSizeProps,
-  InheritColorProps
+  InheritColorProps,
+  TextRoleProps
 } from '../../props';
 
 /**
@@ -84,3 +85,9 @@ export type TypographyProps = BaseProps &
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;
 };
+
+/**
+ * Text props: the typography props and the text roles (`lead`, `label`, `caption`, `metric`).
+ * The roles are Text's alone; the headings, Link, Blockquote and the lists take none.
+ */
+export type TextProps = TypographyProps & TextRoleProps;

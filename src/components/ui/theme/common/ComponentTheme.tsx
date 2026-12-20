@@ -2,6 +2,7 @@ import React from "react";
 import { BaseClassMapper } from "./BaseClassMapper";
 import { ComponentCategoryKey } from "../../props";
 import { ComponentKeys } from "../../props";
+import { TEXT_ROLES } from "../../props/textRoles";
 import { HideClassMapper } from "../layout/hideClassMapper";
 import { SkeletonClassMapper } from "../layout/skeletonClassMapper";
 import { ItemsClassMapper } from "../layout/itemsClassMapper";
@@ -53,6 +54,12 @@ const hasTrueKey = (values: Record<string, unknown>, category: ComponentCategory
 
 // the padding keys that switch padding on (everything in the category but the noPadding reset)
 const PADDING_ON_KEYS = ComponentKeys.padding.filter(k => k !== 'noPadding');
+
+// Role categories: each key stands for keys of other categories (`caption` = `xs secondary`).
+// resolveExtractedKeys puts them in after the props and before the defaults.
+const ROLE_CATEGORIES: Partial<Record<ComponentCategoryKey, Readonly<Record<string, readonly string[]>>>> = {
+  textRole: TEXT_ROLES,
+};
 
 export type VaneComponentType = 'ui' | 'layout';
 
@@ -133,6 +140,8 @@ interface ResolutionState {
   responsiveClasses?: ReadonlySet<string>;
   /** index into `categories` of every boolean key the theme reads */
   keyCategory: ReadonlyMap<string, number>;
+  /** index into `categories` of every role category (ROLE_CATEGORIES) the theme reads */
+  roleCategories: readonly number[];
   /** the `defaults` object `fallbackKeys` was resolved from */
   fallbackDefaults?: object;
   /** per category: the key it resolves to when no prop names a key of it */
@@ -223,8 +232,13 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       this.categories.forEach((category, index) => {
         for (const key of ComponentKeys[category]) keyCategory.set(key, index);
       });
+      const roleCategories: number[] = [];
+      this.categories.forEach((category, index) => {
+        if (ROLE_CATEGORIES[category] !== undefined) roleCategories.push(index);
+      });
       state = {
         omitKeys: new Set<string>(keyCategory.keys()),
+        roleCategories,
         baseClasses: this.base ? this.base.split(/\s+/).filter(Boolean) : [],
         walkCache: new Map(),
         keyCategory,
@@ -301,6 +315,22 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
         ? this.resolveCategory(componentProps, defaults, ownDefaults, category)
         : fallbackKeys[index];
       if (key !== undefined) {
+        extractedKeys[category] = key;
+      }
+    }
+
+    // a role (`caption`) stands for keys of other categories (`xs secondary`): each one replaces
+    // what the defaults resolved, unless a prop names a key of its category (`<Text caption sm>`)
+    // or turns that key off
+    for (const roleIndex of state.roleCategories) {
+      const roles = ROLE_CATEGORIES[categories[roleIndex]];
+      const role = extractedKeys[categories[roleIndex]];
+      if (roles === undefined || role === undefined || !Object.prototype.hasOwnProperty.call(roles, role)) continue;
+      for (const key of roles[role]) {
+        const keyIndex = state.keyCategory.get(key);
+        if (keyIndex === undefined || componentProps[key] === false) continue;
+        const category = categories[keyIndex];
+        if (touched !== undefined && touched[keyIndex] && ComponentKeys[category].some(k => componentProps[k] === true)) continue;
         extractedKeys[category] = key;
       }
     }

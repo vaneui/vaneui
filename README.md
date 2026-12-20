@@ -109,7 +109,7 @@ Every component is exported from `@vaneui/ui`. Each name links to its docs page.
 
 Props shared by many components, such as layout and typography props, are on [Common Props](https://vaneui.com/docs/reference/common-props).
 
-Per-component entry points such as `@vaneui/ui/button` and `@vaneui/ui/card` are also available for bundlers that do not fully tree-shake barrel exports.
+Per-component entry points such as `@vaneui/ui/button` and `@vaneui/ui/card` are also available for bundlers that do not fully tree-shake barrel exports. `@vaneui/ui/tokens.json` holds the design tokens (colors in both schemes, shadows, motion, breakpoints) in the Design Tokens (DTCG) format, for design tools and token pipelines.
 
 ## Theming
 
@@ -149,10 +149,10 @@ Providers can be nested: `mergeStrategy="merge"` (the default) inherits from the
 
 ## Dark mode
 
-Set `data-theme="dark"` on the `<html>` element. The shipped CSS re-declares the color tokens under that attribute, so components need no code changes. The same attribute on a wrapper element darkens only that subtree. See [Dark mode](https://vaneui.com/docs/customization/dark-mode).
+Set `data-theme="system"` on the `<html>` element to follow the operating system, or `data-theme="dark"` (or `"light"`) to choose. The shipped CSS re-declares the color tokens under that attribute, so components need no code changes. The same attribute on a wrapper element changes only that subtree. See [Dark mode](https://vaneui.com/docs/customization/dark-mode).
 
 ```html
-<html data-theme="dark">
+<html data-theme="system">
 ```
 
 ## Use with AI assistants

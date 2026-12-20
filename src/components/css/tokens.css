@@ -139,6 +139,36 @@
     --color-focus-warning: var(--color-amber-700);
     --color-focus-info: var(--color-cyan-600);
 
+    /* Role colors: the colors the components paint, named for what they are, for a page's own
+       elements (`bg-surface-raised`, `text-ink-secondary`, `border-line`). No component reads them, so
+       changing one restyles nothing. Each is declared again on the root and on every data-theme
+       element (ROLE TOKENS below, same strings), so it resolves in the scheme around it. */
+    --color-surface: var(--color-bg-primary); /* the page, a primary Section */
+    --color-surface-raised: var(--color-bg-raised, var(--color-bg-primary)); /* a primary Card */
+    --color-surface-overlay: var(--color-bg-raised, var(--color-bg-primary)); /* a Popup, a Menu dropdown, a Modal */
+    --color-ink: var(--color-text-primary);
+    --color-ink-secondary: var(--color-text-secondary);
+    --color-ink-tertiary: var(--color-text-tertiary);
+    --color-ink-placeholder: var(--color-text-secondary); /* a field's placeholder */
+    --color-line: var(--color-border-primary); /* a Divider */
+    --color-line-strong: var(--color-border-toggle); /* the 3:1 edge of a Checkbox, Radio or Switch */
+    /* a checked Checkbox's box and its mark; under --seed-accent, the seed and its contrast color */
+    --color-selected: var(--vane-seed-selected, var(--color-bg-filled-accent));
+    --color-on-selected: var(--vane-seed-on-selected, var(--color-text-filled-accent));
+
+    /* Chart palette: the categorical series of @vaneui/charts, light side; the scheme pairs below
+       give both sides, and the first series follows the accent seed (SEEDS below). Plain colors
+       only: when Tailwind 4.1 drops an unread theme variable whose value holds color-mix() over a
+       var(), it removes the last declaration of the block in its place. */
+    --color-chart-1: #155dfc;
+    --color-chart-2: #ff6900;
+    --color-chart-3: #00bba7;
+    --color-chart-4: #fe9a00;
+    --color-chart-5: #f6339a;
+    --color-chart-6: #00a63e;
+    --color-chart-7: #7f22fe;
+    --color-chart-8: #e7000b;
+
     /* Font family for headings (defaults to sans, independently customizable) */
     --font-heading: var(--font-sans);
 
@@ -176,11 +206,15 @@
     --z-popup: 300;
     /* --z-toast: 400; (reserved for future Toast/Notification component) */
 
-    /* Transition timing */
+    /* Motion: durations and curves for transitions and animations, the components' and a page's
+       own. Declared on the root again below, so every build has them, read or not. */
     --transition-duration-fast: 100ms;
     --transition-duration: 200ms;
     --transition-duration-regular: 250ms;
-    --transition-timing: cubic-bezier(0.215, 0.61, 0.355, 1);
+    --transition-duration-slow: 300ms; /* a larger move: a panel, a sheet */
+    --transition-timing: cubic-bezier(0.215, 0.61, 0.355, 1); /* ease-out, what the components use */
+    --transition-timing-enter: var(--transition-timing); /* something coming in: ease-out */
+    --transition-timing-exit: cubic-bezier(0.4, 0, 1, 1); /* something leaving: ease-in */
 
     /* Overlay variables */
     --overlay-bg: oklch(0 0 0 / 50%); /* Semi-transparent black */
@@ -223,6 +257,12 @@
     --shadow-layout-lg:  0 10px 20px -5px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 2px 6px -2px rgb(var(--shadow-color) / var(--shadow-alpha-soft));
     --shadow-layout-xl:  0 16px 32px -6px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 3px 8px -2px rgb(var(--shadow-color) / var(--shadow-alpha-soft));
 
+    /* Elevation: the shadow a <Card shadow>, a Popup or Menu dropdown and a Modal paint at their
+       default size, for a page's own raised elements (`shadow-raised`). No component reads them. */
+    --shadow-raised: var(--shadow-layout-md);
+    --shadow-overlay: var(--shadow-layout-md);
+    --shadow-dialog: var(--shadow-layout-md);
+
     /* Max height (used by Popup and other components) */
     --max-height: 20rem; /* 320px default max height */
 
@@ -249,7 +289,9 @@
 
    Usage: set data-theme="dark" on <html> (primary mode) or on any in-flow
    wrapper element to theme a subtree; data-theme="light" makes a subtree
-   light again. Without data-theme, the @theme values above apply.
+   light again; data-theme="system" follows the operating system (dark
+   while it prefers dark, light otherwise). Without data-theme, the @theme
+   values above apply.
 
    These are plain rules, NOT @theme blocks: Tailwind v4 cannot nest @theme
    under a selector, and a plain rule is valid both as Tailwind input and as
@@ -272,6 +314,10 @@
      overrides there survive a light toggle.
    - :host(...) keeps shadow-DOM parity, since the light tokens also emit
      on :host.
+   - [data-theme="system"] joins every rule that both schemes share (the
+     color pairs, the shadows composed again on a subtree, more contrast,
+     print) and takes the dark or the light values below by
+     prefers-color-scheme.
 
    Every value is a SELF-CONTAINED literal (Tailwind palette steps named per
    line), never a var() reference a usage-based emission could drop. Tokens
@@ -306,12 +352,38 @@
     --color-bg-raised: initial;
 }
 
+/* data-theme="system" follows the operating system: `color-scheme: light dark` picks the side of
+   every light-dark() pair (and the native controls) by prefers-color-scheme, and the rest of the
+   scheme (shadow alphas, --vane-dark-mix, the raised step) follows the same media query. A bundler
+   that compiles light-dark() for older browsers keys it to the same query. */
+:root[data-theme="system"],
+[data-theme="system"],
+:host([data-theme="system"]) {
+    color-scheme: light dark;
+    --shadow-alpha: 0.1;
+    --shadow-alpha-soft: 0.06;
+    --vane-dark-mix: 0%;
+    --color-bg-raised: initial;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="system"],
+    [data-theme="system"],
+    :host([data-theme="system"]) {
+        --shadow-alpha: 0.4;
+        --shadow-alpha-soft: 0.25;
+        --vane-dark-mix: 100%;
+        --color-bg-raised: oklch(20.5% 0 0); /* neutral-900 */
+    }
+}
+
 /* The shadow tokens are composed from the alphas, and a custom property is resolved where it is
    declared. <html> and a :host declare both, so a dark root gets the dark shadows; a data-theme
    subtree must compose them again from its own alphas, or it keeps the shadows of the page around
    it. Same strings as in @theme; --shadow-color stays in use there, so no build drops it. */
 [data-theme="dark"]:not(:root),
-[data-theme="light"]:not(:root) {
+[data-theme="light"]:not(:root),
+[data-theme="system"]:not(:root) {
     --shadow-ui-xs:  0 1px 2px 0 rgb(var(--shadow-color) / var(--shadow-alpha));
     --shadow-ui-sm:  0 1px 3px 0 rgb(var(--shadow-color) / var(--shadow-alpha));
     --shadow-ui-md:  0 2px 4px -1px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 1px 2px 0 rgb(var(--shadow-color) / var(--shadow-alpha-soft));
@@ -322,13 +394,19 @@
     --shadow-layout-md:  0 6px 12px -3px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 2px 4px -1px rgb(var(--shadow-color) / var(--shadow-alpha-soft));
     --shadow-layout-lg:  0 10px 20px -5px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 2px 6px -2px rgb(var(--shadow-color) / var(--shadow-alpha-soft));
     --shadow-layout-xl:  0 16px 32px -6px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 3px 8px -2px rgb(var(--shadow-color) / var(--shadow-alpha-soft));
+    --shadow-raised: var(--shadow-layout-md);
+    --shadow-overlay: var(--shadow-layout-md);
+    --shadow-dialog: var(--shadow-layout-md);
 }
 
 :root[data-theme="dark"],
 [data-theme="dark"],
 :host([data-theme="dark"]),
 [data-theme="light"]:not(:root),
-:host([data-theme="light"]) {
+:host([data-theme="light"]),
+:root[data-theme="system"],
+[data-theme="system"],
+:host([data-theme="system"]) {
     /* Text Colors */
     --color-text-primary: light-dark(oklch(14.5% 0 0), oklch(98.5% 0 0)); /* neutral-950 / neutral-50 */
     --color-text-secondary: light-dark(oklch(51% 0 0), oklch(70.8% 0 0)); /* neutral 51% / neutral-400 */
@@ -438,9 +516,101 @@
     --color-focus-warning: light-dark(oklch(55.5% 0.163 48.998), oklch(82.8% 0.189 84.429)); /* amber-700 / amber-400 */
     --color-focus-info: light-dark(oklch(60.9% 0.126 221.723), oklch(78.9% 0.154 211.53)); /* cyan-600 / cyan-400 */
 
+    /* Chart palette (@vaneui/charts); the first series follows --seed-accent (SEEDS below) */
+    --color-chart-1: light-dark(#155dfc, #2b7fff); /* blue-600 / blue-500 */
+    --color-chart-2: light-dark(#ff6900, #f54900); /* orange-500 / orange-600 */
+    --color-chart-3: light-dark(#00bba7, #009689); /* teal-500 / teal-600 */
+    --color-chart-4: light-dark(#fe9a00, #e17100); /* amber-500 / amber-600 */
+    --color-chart-5: light-dark(#f6339a, #f6339a); /* pink-500 / pink-500 */
+    --color-chart-6: light-dark(#00a63e, #00a63e); /* green-600 / green-600 */
+    --color-chart-7: light-dark(#7f22fe, #8e51ff); /* violet-600 / violet-500 */
+    --color-chart-8: light-dark(#e7000b, #fb2c36); /* red-600 / red-500 */
+
     /* Overlay — deeper scrim; a dark modal over a dark page needs a
        stronger veil. */
     --overlay-bg: light-dark(oklch(0 0 0 / 50%), oklch(0 0 0 / 70%));
+}
+
+/* ============================================================================
+   ROLE TOKENS: the role colors, the chart palette, the elevation shadows and
+   the motion tokens (@theme above) are for a page's own elements; no
+   component reads them. A Tailwind build declares a theme variable only
+   where a class or a rule of its own reads it, so they are declared again
+   here, with the same strings as in @theme. A custom property resolves its
+   var() where it is declared, so the role colors are declared on every
+   data-theme element as well: there each resolves to the scheme, the
+   more-contrast values and the seed of that element. */
+:root,
+:host,
+[data-theme] {
+    --color-surface: var(--color-bg-primary);
+    --color-surface-raised: var(--color-bg-raised, var(--color-bg-primary));
+    --color-surface-overlay: var(--color-bg-raised, var(--color-bg-primary));
+    --color-ink: var(--color-text-primary);
+    --color-ink-secondary: var(--color-text-secondary);
+    --color-ink-tertiary: var(--color-text-tertiary);
+    --color-ink-placeholder: var(--color-text-secondary);
+    --color-line: var(--color-border-primary);
+    --color-line-strong: var(--color-border-toggle);
+    --color-selected: var(--vane-seed-selected, var(--color-bg-filled-accent));
+    --color-on-selected: var(--vane-seed-on-selected, var(--color-text-filled-accent));
+}
+
+/* On the root only: a data-theme element takes the chart palette from the scheme pairs and
+   composes the elevation shadows again with the other shadows (both above). The motion tokens
+   must match @theme: scripts/generateDesignTokens.ts fails the build when they differ. */
+:root,
+:host {
+    --color-chart-1: #155dfc;
+    --color-chart-2: #ff6900;
+    --color-chart-3: #00bba7;
+    --color-chart-4: #fe9a00;
+    --color-chart-5: #f6339a;
+    --color-chart-6: #00a63e;
+    --color-chart-7: #7f22fe;
+    --color-chart-8: #e7000b;
+    --shadow-raised: var(--shadow-layout-md);
+    --shadow-overlay: var(--shadow-layout-md);
+    --shadow-dialog: var(--shadow-layout-md);
+    --transition-duration-fast: 100ms;
+    --transition-duration: 200ms;
+    --transition-duration-regular: 250ms;
+    --transition-duration-slow: 300ms;
+    --transition-timing: cubic-bezier(0.215, 0.61, 0.355, 1);
+    --transition-timing-enter: var(--transition-timing);
+    --transition-timing-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* SEEDS: --seed-accent set on the root or a data-theme element. The selected colors are what a
+   checked accent Checkbox paints under it (the seed, and the color that reads on it, as rules.css
+   derives them), and the first chart series is the seed's hue and chroma at a lightness that reads
+   on the page, in the light or dark scheme of the element (--vane-dark-mix). Without a seed the
+   variables are invalid and the tokens keep their fallbacks; without relative colors this block
+   does not apply and the first series is the palette pair. The selectors match the scheme pairs'
+   own specificity, so --color-chart-1 here wins over its pair. */
+@supports (color: oklch(from red calc(l * 0.5) c h)) {
+    :root,
+    :host,
+    :root[data-theme],
+    :host([data-theme]),
+    [data-theme]:not(:root) {
+        --vane-seed-selected: var(--seed-accent);
+        --vane-seed-on-selected: color(from var(--seed-accent) srgb-linear
+            clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+            clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+            clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1));
+        --vane-seed-chart-1: color-mix(in oklab, oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.62) c h) var(--vane-dark-mix));
+        --color-chart-1: var(--vane-seed-chart-1, color-mix(in oklab, #155dfc, #2b7fff var(--vane-dark-mix)));
+    }
+    @supports (color: contrast-color(red)) {
+        :root,
+        :host,
+        :root[data-theme],
+        :host([data-theme]),
+        [data-theme]:not(:root) {
+            --vane-seed-on-selected: contrast-color(var(--seed-accent));
+        }
+    }
 }
 
 /* ============================================================================
@@ -468,7 +638,10 @@
     [data-theme="dark"],
     :host([data-theme="dark"]),
     [data-theme="light"]:not(:root),
-    :host([data-theme="light"]) {
+    :host([data-theme="light"]),
+    :root[data-theme="system"],
+    [data-theme="system"],
+    :host([data-theme="system"]) {
         --color-text-secondary: light-dark(oklch(40% 0 0), oklch(82% 0 0)); /* neutral 40% / 82% */
         --color-text-tertiary: light-dark(oklch(45% 0 0), oklch(76% 0 0)); /* neutral 45% / 76% */
         --color-border-primary: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
@@ -484,12 +657,15 @@
 /* ============================================================================
    PRINT: paper is white and the browser leaves out most backgrounds, so a
    dark page prints in the light scheme, as a light page would; its light
-   text would print on white. The same selectors as the dark rule above,
-   after it. */
+   text would print on white. The same selectors as the dark and the system
+   rules above, after them, so a system region prints light too. */
 @media print {
     :root[data-theme="dark"],
     [data-theme="dark"],
-    :host([data-theme="dark"]) {
+    :host([data-theme="dark"]),
+    :root[data-theme="system"],
+    [data-theme="system"],
+    :host([data-theme="system"]) {
         color-scheme: light;
         --shadow-alpha: 0.1;
         --shadow-alpha-soft: 0.06;

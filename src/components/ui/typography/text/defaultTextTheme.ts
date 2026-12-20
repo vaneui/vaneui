@@ -1,17 +1,17 @@
 import { ComponentTheme } from "../../theme/common/ComponentTheme";
-import type { TypographyProps, TextTheme } from "../common";
-import { TYPOGRAPHY_CATEGORIES } from "../common";
+import type { TextProps, TextTheme } from "../common";
+import { TEXT_CATEGORIES } from "../common";
 import { typographyClassMappers } from "../../theme/common/typographyClassMappers";
 import { textDefaults } from "./textDefaults";
 
 /** Text specific theme */
-export const defaultTextTheme = new ComponentTheme<TypographyProps, TextTheme>(
+export const defaultTextTheme = new ComponentTheme<TextProps, TextTheme>(
   "p",
   "vane-text p-0",
   typographyClassMappers,
   textDefaults,
-  TYPOGRAPHY_CATEGORIES,
-  (props: TypographyProps) => props.href ? "a" : "p",
+  TEXT_CATEGORIES,
+  (props: TextProps) => props.href ? "a" : "p",
   'ui'
 );
 

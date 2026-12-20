@@ -75,9 +75,17 @@ Nested providers inherit from parent (`mergeStrategy="merge"`, default) or reset
 
 ## Dark Mode
 
-`data-theme="dark"` is the official dark-mode extension point. The shipped CSS declares each scheme color as a `light-dark(light, dark)` pair on every `data-theme` element, and `data-theme` sets `color-scheme`, which picks the side; no component code changes. Pages without `data-theme` keep the `@theme` values.
+`data-theme` is the official dark-mode extension point: `"system"`, `"dark"` or `"light"`. The shipped CSS declares each scheme color as a `light-dark(light, dark)` pair on every `data-theme` element, and `data-theme` sets `color-scheme`, which picks the side; no component code changes. Pages without `data-theme` keep the `@theme` values.
 
-**Primary mode — `<html data-theme="dark">`:**
+**Follow the system — `<html data-theme="system">`:**
+
+```html
+<html data-theme="system">
+```
+
+The page is dark while the operating system prefers dark (`prefers-color-scheme: dark`) and light otherwise, and it switches when the system does, with no script and no flash on load. It sets `color-scheme: light dark`, and the shadows, the seed colours, the raised surfaces, more contrast and print follow the same scheme as the colors. On a wrapper it makes that subtree follow the system, also inside a dark or light page; a `data-theme="dark"` or `"light"` island inside it keeps its own scheme, and a Modal, Popup or Overlay opened from it opens in the system scheme. A bundler that compiles `light-dark()` for older browsers keys it to the same media query. Use `"dark"` and `"light"` below for a toggle that overrides the system.
+
+**Dark — `<html data-theme="dark">`:**
 
 ```html
 <html data-theme="dark">
@@ -107,7 +115,7 @@ Tokens are CSS custom properties, so the dark values inherit down the wrapper's 
 
 **Forcing light:** `data-theme="light"` makes a subtree light again inside a dark page or wrapper: it sets `color-scheme: light`, so the pairs resolve to their light side. On `<html>` it changes nothing, so light-page customizations stay. A color you customize for dark should be a pair too, so light subtrees inside it get your light value (see below).
 
-**Print and forced colors:** in print, `data-theme="dark"` resolves to the light scheme, and checked toggles, Progress, the selected segment, the Badge dot, Divider and filled components print their backgrounds. In forced colors (a Windows contrast theme) the library draws edges, focus and selected, current or pressed items again in system colors.
+**Print and forced colors:** in print, `data-theme="dark"` and `"system"` resolve to the light scheme, and checked toggles, Progress, the selected segment, the Badge dot, Divider and filled components print their backgrounds. In forced colors (a Windows contrast theme) the library draws edges, focus and selected, current or pressed items again in system colors.
 
 **Custom themes:** consumers can re-declare any `--color-*` token under their own selectors:
 
@@ -141,6 +149,34 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 ```
 
 The filled background is the seed itself. The text (at most 0.5 OKLCH lightness and luminance 0.101 in light, at least 0.78 and luminance 0.45 in dark), the tints with their hover and pressed steps, the border and the focus ring keep the seed's hue, and the dark tints sit above a Card's raised surface. Whatever the seed, the text keeps 4.5:1 at rest, under the pointer and pressed, on the page and on a Card in both schemes, and the pressed step goes on from the hover step in the same direction: a filled seed under dark text that is close to its limit (luminance 0.179 to 0.23, such as `#ef4444`) and a near-black seed (below 0.03, such as `#0f172a`) lighten on hover and press instead of darkening. Filled text is white or black by `contrast-color()` (Chrome 147, Firefox 146, Safari 26), or a luminance check that picks the same where it is missing, and the filled hover and pressed shades keep it at 4.5:1. The invalid cue of a field follows `--seed-danger`, the NavLink indicator `--seed-accent`. A seed wins over the appearance's `--color-*` tokens; without a seed, or without relative colour syntax, the tokens apply. `primary`, `secondary` and `tertiary` are the neutral grays and take no seed: change their `--color-*` tokens instead.
+
+## Design Tokens
+
+### Role tokens
+
+For your own elements, read the colors the components paint by what they are, not by appearance. No component reads them, so setting one restyles nothing of VaneUI's: change the `--color-*` token it names instead. Each resolves in the scheme around it (a dark subtree, a `"system"` region) and under more contrast.
+
+| Token | What it is |
+|-------|-----------|
+| `--color-surface` | the page, a primary `Section` |
+| `--color-surface-raised`, `--color-surface-overlay` | a primary `Card`; a `Popup`, Menu dropdown or `Modal` (one step lighter than the page in the dark scheme) |
+| `--color-ink`, `--color-ink-secondary`, `--color-ink-tertiary` | primary, secondary and tertiary text |
+| `--color-ink-placeholder` | a field's placeholder |
+| `--color-line`, `--color-line-strong` | a `Divider`; the 3:1 edge of an unchecked `Checkbox`, `Radio` or `Switch` |
+| `--color-selected`, `--color-on-selected` | a checked accent `Checkbox` and its mark; both follow `--seed-accent` |
+| `--color-chart-1` to `--color-chart-8` | the series colors of `@vaneui/charts`, light and dark; the first follows `--seed-accent` |
+
+In a Tailwind v4 build they are utilities too: `bg-surface-raised`, `text-ink-secondary`, `border-line`, `bg-chart-3`.
+
+```tsx
+<aside className="bg-surface-raised text-ink-secondary border border-line">...</aside>
+```
+
+**Elevation:** `--shadow-raised`, `--shadow-overlay` and `--shadow-dialog` are the shadows of a `<Card shadow>`, of a `Popup` or Menu dropdown and of a `Modal`, with the scheme's alphas (`shadow-raised` and the others in a Tailwind build).
+
+**Motion:** `--transition-duration-fast` (100ms), `--transition-duration` (200ms, what the components use) and `--transition-duration-slow` (300ms, a panel or a sheet); `--transition-timing` is the components' ease-out, `--transition-timing-enter` the same for something coming in and `--transition-timing-exit` an ease-in for something leaving.
+
+**`@vaneui/ui/tokens.json`:** the same tokens in the Design Tokens (DTCG) format, for design tools and token pipelines: `light.color.*` and `dark.color.*`, `light.shadow.*` and `dark.shadow.*`, `transition.*` and `breakpoint.*`. The role tokens are aliases (`{dark.color.bg-raised}`) of the colors they name.
 
 ## Component Selection Guide
 
@@ -594,6 +630,27 @@ reaches every cell and the text inside them.
   </Tbody>
 </Table>
 ```
+
+### Text roles
+
+`Text` takes a role for the four common uses of body text, in place of the props each stands for:
+
+| Role | Same as | For |
+|------|---------|-----|
+| `lead` | `lg secondary` | the paragraph that opens a page or section |
+| `label` | `sm fontMedium` | the name above a value, a small heading in a panel |
+| `caption` | `xs secondary` | a timestamp, a note under a figure |
+| `metric` | `xl fontSemibold tabularNums` | a KPI figure |
+
+```tsx
+<Card>
+  <Text label>Monthly revenue</Text>
+  <Text metric>$48,210.00</Text>
+  <Text caption>Updated 3 minutes ago</Text>
+</Card>
+```
+
+A prop of the same kind next to a role wins: `<Text caption danger>` is `xs danger`, `<Text metric fontBold>` bold. A role reads like its props everywhere, also inside a Card. Set one for every `Text` below a provider with `themeDefaults={{ text: { caption: true } }}`, and add classes per role with `extraClasses={{ text: { lead: '...' } }}`. Pass one role per `Text`: with two, the first of `lead`, `label`, `caption`, `metric` wins and a development warning names both.
 
 ### Numbers, narrow boxes and dividers
 

@@ -101,7 +101,7 @@ import type { ColProps } from "./ui/col";
 import type { ContainerProps } from "./ui/container";
 import type { DividerProps } from "./ui/divider";
 import type { GridProps } from "./ui/grid";
-import type { ListProps, TypographyProps } from "./ui/typography";
+import type { ListProps, TypographyProps, TextProps } from "./ui/typography";
 import type { RowProps } from "./ui/row/RowProps";
 import type { SectionProps } from "./ui/section";
 import type { StackProps } from "./ui/stack";
@@ -173,7 +173,7 @@ export interface ThemeProps {
   pageTitle: ComponentTheme<TypographyProps, TypographyTheme>;
   sectionTitle: ComponentTheme<TypographyProps, TypographyTheme>;
   title: ComponentTheme<TypographyProps, TypographyTheme>;
-  text: ComponentTheme<TypographyProps, TypographyTheme>;
+  text: ComponentTheme<TextProps, TypographyTheme>;
   blockquote: ComponentTheme<TypographyProps, TypographyTheme>;
   blockquoteCite: ComponentTheme<TypographyProps, TypographyTheme>;
   link: ComponentTheme<TypographyProps, LinkTheme>;

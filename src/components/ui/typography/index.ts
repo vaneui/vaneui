@@ -1,6 +1,6 @@
 // Common types and categories
-export type { TypographyProps, TypographyTheme, TextTheme } from './common';
-export { TYPOGRAPHY_CATEGORIES, LIST_CATEGORIES, BLOCKQUOTE_CATEGORIES } from './common';
+export type { TypographyProps, TextProps, TypographyTheme, TextTheme } from './common';
+export { TYPOGRAPHY_CATEGORIES, TEXT_CATEGORIES, LIST_CATEGORIES, BLOCKQUOTE_CATEGORIES } from './common';
 
 // Text component
 export { Text, textDefaults, defaultTextTheme, textTheme } from './text';

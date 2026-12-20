@@ -10,6 +10,50 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Added
+
+- Role tokens, for a page's own elements to match the components: `--color-surface` (the page),
+  `--color-surface-raised` (a primary `Card`), `--color-surface-overlay` (a `Popup`, Menu dropdown
+  or `Modal`), `--color-ink`, `--color-ink-secondary`, `--color-ink-tertiary`,
+  `--color-ink-placeholder`, `--color-line` (a `Divider`), `--color-line-strong` (the edge of an
+  unchecked `Checkbox`, `Radio` or `Switch`), `--color-selected` and `--color-on-selected` (a
+  checked accent `Checkbox` and its mark), and `--color-chart-1` to `--color-chart-8`, the series
+  colors of `@vaneui/charts`. They are declared on the root and on every `data-theme` element, so
+  each resolves in the scheme around it and under `prefers-contrast: more`; the selected colors and
+  the first chart series follow `--seed-accent`. Both stylesheets declare them, and a Tailwind v4
+  build has them as utilities (`bg-surface-raised`, `text-ink-secondary`, `border-line`,
+  `bg-chart-3`). No component reads them: the components keep their own tokens, so setting a role
+  token restyles nothing of VaneUI's.
+- Text roles: `<Text lead>` (the props `lg secondary`), `label` (`sm fontMedium`), `caption` (`xs
+  secondary`) and `metric` (`xl fontSemibold tabularNums`) name the common uses of body text. A role
+  renders exactly like the props it stands for, on the page and in a Card. A prop of the same kind
+  next to it wins with no warning (`<Text caption danger>` is `xs danger`); two roles keep the first
+  of `lead`, `label`, `caption`, `metric` and log a development warning. A ThemeProvider sets one
+  for every `Text` (`themeDefaults={{ text: { caption: true } }}`) and adds classes per role
+  (`extraClasses={{ text: { lead: '...' } }}`). `TextProps` is now the type of `Text`'s own props,
+  the typography props and the roles; it was another name for `TypographyProps`.
+- Motion tokens: `--transition-duration-slow` (300ms, for a panel or a sheet),
+  `--transition-timing-enter` (the components' ease-out) and `--transition-timing-exit` (an ease-in,
+  `cubic-bezier(0.4, 0, 1, 1)`), next to `--transition-duration-fast` (100ms),
+  `--transition-duration` (200ms) and `--transition-timing`. Both stylesheets now declare all of
+  them: `vars.css` declared only `--transition-duration` and `--transition-timing`, and a token no
+  rule read was dropped by the build. No component's timing changes.
+- Elevation tokens: `--shadow-raised`, `--shadow-overlay` and `--shadow-dialog`, the shadows of a
+  `<Card shadow>`, of a `Popup` or Menu dropdown and of a `Modal`, with the alphas of the scheme
+  around them (a dark subtree composes them again), and `shadow-raised` and the others as utilities
+  in a Tailwind v4 build.
+- `data-theme="system"`: the page or subtree follows the operating system, dark while it prefers
+  dark (`prefers-color-scheme: dark`) and light otherwise, with `color-scheme: light dark`. The
+  colors, shadows, seed colours, raised surfaces, more contrast and print follow it; a `"dark"` or
+  `"light"` island inside keeps its own scheme, a system region inside a dark page follows the
+  system, and a Modal, Popup or Overlay opened from it opens in the system scheme. Builds that
+  compile `light-dark()` for older browsers key it to the same media query.
+- `@vaneui/ui/tokens.json`: the design tokens in the Design Tokens (DTCG) format, for design tools
+  and token pipelines. `light.color.*` and `dark.color.*` hold every color token with the value the
+  stylesheet gives it in that scheme (the role tokens as aliases of the colors they name),
+  `light.shadow.*` and `dark.shadow.*` the shadows, `transition.*` the durations and curves, and
+  `breakpoint.*` the `mobile`, `tablet` and `desktop` widths. The build writes it from `tokens.css`.
+
 ### Changed
 
 - The line of an outline `Input`, `Textarea` and `Select` reaches 3:1 against the page, a Card,

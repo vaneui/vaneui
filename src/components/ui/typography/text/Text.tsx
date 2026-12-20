@@ -1,10 +1,10 @@
 import { forwardRef } from 'react';
-import type { TypographyProps } from "../common";
+import type { TextProps } from "../common";
 import { useTheme } from "../../../themeContext";
 import { ThemedComponent } from "../../../themedComponent";
 import { defaultTextTheme } from "./defaultTextTheme";
 
-export const Text = forwardRef<HTMLParagraphElement, TypographyProps>(
+export const Text = forwardRef<HTMLParagraphElement, TextProps>(
   function Text(props, ref) {
     const theme = useTheme();
     return <ThemedComponent ref={ref} theme={theme?.text ?? defaultTextTheme} {...props} />

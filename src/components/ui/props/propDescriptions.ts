@@ -1202,6 +1202,24 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "textRole": {
+    "name": "Text Role",
+    "description": "Text roles (Text only): one prop for a use of body text, standing for the props a page would\nwrite out for it. A prop of the same category set next to a role wins over the role\n(`<Text caption danger>` is `xs danger`).",
+    "props": {
+      "lead": {
+        "description": "Intro paragraph under a heading: large secondary text (lg secondary)"
+      },
+      "label": {
+        "description": "Short name above or beside a value: small medium-weight text (sm fontMedium)"
+      },
+      "caption": {
+        "description": "Fine print, a timestamp or a note under an image: extra-small secondary text (xs secondary)"
+      },
+      "metric": {
+        "description": "A KPI figure: extra-large semibold text with tabular digits (xl fontSemibold tabularNums)"
+      }
+    }
+  },
   "textTransform": {
     "name": "Text Transform",
     "description": "Text transform props for controlling text case",
