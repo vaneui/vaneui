@@ -5,6 +5,7 @@ import { ThemedComponent } from '../../themedComponent';
 import { useMenuContext } from './MenuContext';
 import { createScopedKeydownHandler } from '../../utils/scopedKeydownHandler';
 import { wrapTextRuns } from '../../utils/textRuns';
+import { cancelIfDisabled } from '../../utils/disabledLink';
 import { defaultMenuItemTheme } from './defaultMenuItemTheme';
 import { isRtl } from '../../utils/direction';
 
@@ -44,7 +45,8 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
 
     const handleClick = useCallback(
       (e: React.MouseEvent<HTMLElement>) => {
-        if (disabled) return;
+        // off by its prop, or by a <fieldset disabled> around a menu rendered in place
+        if (cancelIfDisabled(e, disabled)) return;
         const origClick = rest.onClick;
         if (typeof origClick === 'function') {
           (origClick as (e: React.MouseEvent<HTMLButtonElement>) => void)(e as React.MouseEvent<HTMLButtonElement>);

@@ -4,7 +4,7 @@ import type { ChipProps } from "./ChipProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { composeEventHandlers } from "../../utils/composeEventHandlers";
-import { resolveDisabledControl } from "../../utils/disabledLink";
+import { useDisabledControl } from "../../utils/disabledLink";
 import { wrapTextRuns } from "../../utils/textRuns";
 import { defaultChipTheme } from "./defaultChipTheme";
 
@@ -44,7 +44,8 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
     // cursor, a Tooltip around it), so one of any other tag (the clickable span, a div, a component
     // passed as `tag`) drops its onClick. `interactive` and `isSpanButton` above read the original
     // props, so the placeholder keeps its focus ring and a disabled clickable span keeps its role.
-    const resolvedProps = resolveDisabledControl({ ...props }, !!props.disabled);
+    // A <fieldset disabled> around a chip rendered as a <button> holds back its onClick too.
+    const resolvedProps = useDisabledControl({ ...props }, !!props.disabled);
 
     return (
       <ThemedComponent theme={theme?.chip ?? defaultChipTheme} ref={ref} {...focusInjection} {...resolvedProps} {...spanButtonProps}>

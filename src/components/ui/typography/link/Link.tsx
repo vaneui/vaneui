@@ -2,7 +2,7 @@ import { forwardRef, type ReactNode } from 'react';
 import type { LinkProps } from "./LinkProps";
 import { useTheme } from "../../../themeContext";
 import { ThemedComponent } from "../../../themedComponent";
-import { resolveDisabledLink } from "../../../utils/disabledLink";
+import { resolveDisabledControl } from "../../../utils/disabledLink";
 import { pickFirstTruthyKeyByCategory } from "../../../utils/componentUtils";
 import { defaultLinkTheme } from "./defaultLinkTheme";
 
@@ -21,8 +21,9 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
     };
 
     // disabled <a>: drop href + block activation while staying focusable
-    // (aria-disabled pattern); a no-op when not disabled
-    const resolvedProps = resolveDisabledLink(derivedProps, !!rest.disabled);
+    // (aria-disabled pattern); one with no href (an action that reads as a link) drops its
+    // onClick, since an <a> cannot be disabled natively; a no-op when not disabled
+    const resolvedProps = resolveDisabledControl(derivedProps, !!rest.disabled);
 
     // a link opening a new tab needs a programmatically-available advisory
     // (SC 3.2.2). Append a visually-hidden note so AT announces it with no

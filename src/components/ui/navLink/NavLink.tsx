@@ -2,7 +2,7 @@ import { forwardRef, Children, isValidElement } from 'react';
 import type { NavLinkProps } from './NavLinkProps';
 import { useTheme } from '../../themeContext';
 import { ThemedComponent } from '../../themedComponent';
-import { resolveDisabledControl } from '../../utils/disabledLink';
+import { useDisabledControl } from '../../utils/disabledLink';
 import { defaultNavLinkTheme } from './defaultNavLinkTheme';
 import { defaultNavLinkLabelTheme } from './defaultNavLinkLabelTheme';
 
@@ -11,8 +11,9 @@ export const NavLink = forwardRef<HTMLElement, NavLinkProps>(
     const { active, children, ...rest } = props;
     const theme = useTheme();
 
-    // a disabled link loses its href, and a disabled one of any other tag its onClick
-    const resolvedRest = resolveDisabledControl(rest, !!rest.disabled);
+    // a disabled link loses its href, and a disabled one of any other tag its onClick; a <fieldset
+    // disabled> around the <button> form holds back its onClick too
+    const resolvedRest = useDisabledControl(rest, !!rest.disabled);
     // NavLink renders as <a> when it has an href, otherwise as <button> (see defaultNavLinkTheme).
     const rendersAsButton = !props.href;
 

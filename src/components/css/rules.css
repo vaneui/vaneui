@@ -622,13 +622,13 @@
     .vane-link[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
     .vane-link :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
     /* The underline is 1px, sits below the descenders and is at 45% until hover, so a link reads as
-       part of the text rather than as a default browser link. */
+       part of the text rather than as a default browser link. A disabled link keeps it at 45%. */
     .vane-link {
         text-underline-offset: 0.2em;
         text-decoration-thickness: 1px;
         text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
     }
-    .vane-link:hover { text-decoration-color: currentColor; }
+    .vane-link:not([data-disabled="true"]):hover { text-decoration-color: currentColor; }
 
     /* An svg placed straight in running text stays inline; the scoped preflight would otherwise make it a block. */
     :is(.vane-text, .vane-link, .vane-list-item, .vane-blockquote, .vane-title, .vane-section-title, .vane-page-title) > svg { display: inline-block; vertical-align: -0.125em; }
@@ -2913,11 +2913,12 @@ svg:is([data-skeleton] *) {
 }
 
 /* NATIVE DISABLED — a <fieldset disabled> disables the controls in it without their `disabled`
-   prop (no data-disabled). They take what the prop gives them, on the same elements: the dimming,
-   the not-allowed cursor, and no pointer on a toggle's input (its wrapper shows the cursor). A
-   field in a box (a section, the error icon, a Select) dims the box, a toggle its wrapper, a Field
-   its label, and inside a Label the Label dims (its :has() rule), so nothing is dimmed twice. A
-   Chip, Badge, Code, Kbd or Mark rendered as a <button> through `tag` is a control like a Button. */
+   prop (no data-disabled). They take what the prop gives them, on the same elements: the dimming
+   and the not-allowed cursor. Every control keeps the pointer, a toggle's input too, so a Tooltip
+   around it opens on hover; the components hold back the click (utils/disabledLink.ts). A field in
+   a box (a section, the error icon, a Select) dims the box, a toggle its wrapper, a Field its
+   label, and inside a Label the Label dims (its :has() rule), so nothing is dimmed twice. A Chip,
+   Badge, Code, Kbd or Mark rendered as a <button> through `tag` is a control like a Button. */
 :is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
 :is(.vane-input-wrapper:not(.contents), .vane-select-wrapper):has(> :is(.vane-input, .vane-select):disabled:not([data-disabled="true"])):not(.vane-label *),
 span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"])):not(.vane-label *),
@@ -2926,8 +2927,8 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
     opacity: var(--disabled-opacity);
 }
 /* the prop's cursor too, by either way of disabling. Unlayered, because the cursorPointer default
-   of a Button, a link, a Select, an Accordion summary or a Field's label is a utility, which kept
-   the hand on a disabled one; a toggle's wrapper is what the pointer meets (its input takes none).
+   of a Button, a link, a Select, a toggle, an Accordion summary or a Field's label is a utility,
+   which kept the hand on a disabled one; a toggle's wrapper shows it too, around the input.
    A Button, IconButton, NavLink, MenuItem, Chip, Badge, Code, Kbd or Mark with a cursor of its own
    (a cursor prop other than the cursorPointer default, or a cursor class) keeps it:
    `<Button loading cursorWait>` shows the wait cursor while its action runs, which this rule hid
@@ -2940,9 +2941,6 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled),
 .vane-field:has(:is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-switch):disabled, :is([role="radiogroup"], .vane-segmented-control)[aria-disabled="true"]) :is(.vane-field > .vane-label, .vane-field-control-row > .vane-label),
 fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) > .vane-label {
     cursor: not-allowed;
-}
-:is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"]) {
-    pointer-events: none;
 }
 /* A disabled button, NavLink or MenuItem keeps the pointer (it shows not-allowed) and takes no
    hover or pressed step. Unlayered, as the variant rules and the steps on a fill declare the steps
@@ -2962,6 +2960,13 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
 :is(.vane-nav-link, .vane-menu-item):is([data-disabled="true"], :disabled):is([aria-selected="true"], [aria-expanded="true"]):not([data-active], [aria-current]:not([aria-current="false"])) {
     --bg-active-color: var(--bg-hover-color);
 }
+
+/* A disabled Link takes no hover step either: its underline keeps the 45% color (the Link rules in
+   the components layer), and the hover:underline utility draws no line on one that has another
+   (noUnderline, lineThrough, overline). Unlayered, to win over that utility. */
+.vane-link[data-disabled="true"].no-underline:hover { text-decoration-line: none; }
+.vane-link[data-disabled="true"].line-through:hover { text-decoration-line: line-through; }
+.vane-link[data-disabled="true"].overline:hover { text-decoration-line: overline; }
 
 /* Also unlayered: a dimmed wrapper's nested control would else stack a second 0.5 on top. */
 .vane-label:is([data-disabled="true"], :has(:is(input, select, textarea, button):disabled)) :is([data-disabled="true"], :disabled),

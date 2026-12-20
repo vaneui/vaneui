@@ -4,6 +4,7 @@ import type { AccordionItemProps } from "./AccordionItemProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useMergedRef } from "../../utils/mergedRef";
+import { resolveDisabledControl } from "../../utils/disabledLink";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { useAccordionContext } from "./AccordionContext";
 import { defaultAccordionItemTheme } from "./defaultAccordionItemTheme";
@@ -79,6 +80,10 @@ export const AccordionItem = forwardRef<HTMLDetailsElement, AccordionItemProps>(
       if (disabled) event.preventDefault();
     }, [disabled]);
 
+    // a <details> cannot be disabled natively: a disabled item drops its onClick, which a click on
+    // its row would run
+    const itemProps = resolveDisabledControl({ ...props }, !!disabled);
+
     // the props ThemedComponent's loose type does not know, passed as spreads like the other components
     const nativeProps = {
       name: group?.name,
@@ -98,7 +103,7 @@ export const AccordionItem = forwardRef<HTMLDetailsElement, AccordionItemProps>(
         theme={itemTheme}
         {...nativeProps}
         {...sizeProps}
-        {...props}
+        {...itemProps}
       >
         <ThemedComponent
           theme={summaryTheme}

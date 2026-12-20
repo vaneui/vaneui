@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import type { ButtonProps } from "./ButtonProps";
 import { useTheme } from "../../themeContext";
 import { ThemedComponent } from "../../themedComponent";
-import { resolveDisabledControl } from "../../utils/disabledLink";
+import { useDisabledControl } from "../../utils/disabledLink";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { wrapTextRuns } from "../../utils/textRuns";
 // file path, not the barrel: the barrel would pull the whole ui index into this module
@@ -18,8 +18,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const spinnerTheme = theme?.button.spinner ?? defaultButtonSpinnerTheme;
 
     const isDisabled = rest.disabled || loading;
-    // a disabled link loses its href, and a disabled one of any other tag its onClick
-    const resolvedProps = resolveDisabledControl(rest, !!isDisabled);
+    // a disabled link loses its href, and a disabled one of any other tag its onClick; a <fieldset
+    // disabled> around it holds back its onClick too
+    const resolvedProps = useDisabledControl(rest, !!isDisabled);
     // text gets a span of its own, so the stylesheet can center it by the capital height
     const label = wrapTextRuns(resolvedProps.children);
 

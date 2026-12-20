@@ -1,10 +1,12 @@
-import { forwardRef, useCallback, type ChangeEvent, type MouseEvent } from 'react';
+import { forwardRef, useCallback, useRef, type ChangeEvent, type MouseEvent } from 'react';
 import type { SegmentedControlItemProps } from "./SegmentedControlItemProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { ComponentKeys, type ComponentCategoryKey } from "../props/keys";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { wrapTextRuns } from "../../utils/textRuns";
+import { useMergedRef } from "../../utils/mergedRef";
+import { useDisabledInputClickGuard } from "../../utils/disabledLink";
 import { useSegmentedControlContext } from "./SegmentedControlContext";
 import { defaultSegmentedControlItemTheme } from "./defaultSegmentedControlItemTheme";
 import { SEGMENTED_CONTROL_ITEM_CATEGORIES } from "./SegmentedControlCategories";
@@ -19,6 +21,10 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
     const theme = useTheme();
     const itemTheme = theme?.segmentedControl?.item ?? defaultSegmentedControlItemTheme;
     const group = useSegmentedControlContext();
+    const inputRef = useRef<HTMLInputElement>(null);
+    const mergedInputRef = useMergedRef(ref, inputRef);
+    // off, by its prop, the control or a <fieldset disabled>, a click a script dispatches selects nothing
+    useDisabledInputClickGuard(inputRef);
     const {
       value, disabled: ownDisabled, checked, defaultChecked, name, required, onChange, onClick,
       className, style, tag, children, ...other
@@ -69,7 +75,7 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
     return (
       <ThemedComponent theme={itemTheme} tag={tag} className={className} {...themeProps}>
         <input
-          ref={ref}
+          ref={mergedInputRef}
           type="radio"
           className="vane-segmented-control-input"
           name={name ?? group?.name}

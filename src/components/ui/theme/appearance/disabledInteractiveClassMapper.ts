@@ -2,14 +2,14 @@ import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, DisabledKey } from "../../props";
 
 /**
- * DisabledInteractiveClassMapper applies cursor and pointer-events for disabled state.
- * Used on a toggle's input (Checkbox, Radio, Switch), whose wrapper handles the opacity and is what
- * the pointer meets: the toggle hands its pointer handlers (a Tooltip's) to the wrapper while
- * disabled (`splitPointerHandlers`).
+ * DisabledInteractiveClassMapper gives a toggle's input (Checkbox, Radio, Switch) the not-allowed
+ * cursor while disabled; its wrapper takes the opacity. The input keeps the pointer, like a
+ * disabled <button>, so a Tooltip around the toggle opens on hover. A click a script dispatches is
+ * cancelled by the toggle itself (`useDisabledInputClickGuard`).
  */
 export class DisabledInteractiveClassMapper extends BaseClassMapper implements Record<DisabledKey, string> {
-  /** Disabled state - not-allowed cursor and no pointer events */
-  disabled: string = "cursor-not-allowed pointer-events-none";
+  /** Disabled state - the not-allowed cursor */
+  disabled: string = "cursor-not-allowed";
 
   getClasses(extractedKeys: CategoryProps): string[] {
     const value = extractedKeys?.disabled;

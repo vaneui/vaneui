@@ -89,26 +89,42 @@ rather than on a fixed calendar.
   `Button` now run, while `onClick` does not. That was checked in Chrome 148 and Chromium 158; in
   Firefox and WebKit only the Tooltip opening on hover was checked, not these handlers.
 - More of the components that take `disabled` follow the same rule: `Chip`, `Badge`, `Code`,
-  `Kbd`, `Mark`, the × of a `ModalCloseButton`, and a `Checkbox`, `Radio` or `Switch` on its own.
-  In 1.14.0 a disabled `Chip`, `Badge`, `Code`, `Kbd` or `Mark` let the pointer through to the page
-  (`pointer-events: none`), which showed its own cursor, and a `Tooltip` around one never opened.
-  Now it keeps the pointer: it shows `not-allowed` (a `cursor*` prop of its own wins), a `Tooltip`
-  around it opens on hover, and nothing tints under the pointer or when pressed. It takes no click
-  in any form: rendered with a tag that cannot be disabled natively (the clickable `Chip` span, a
-  `<div>`, the `<span>`, `<code>`, `<kbd>` or `<mark>` of a `Badge`, `Code`, `Kbd` or `Mark` with an
-  `onClick`, a component passed as `tag`), it drops its `onClick`. In 1.14.0 only the missing
-  pointer kept a click off those elements, so a dispatched click (`element.click()`) ran the
-  handler of all but the clickable `Chip`. A `Chip`, `Badge` or `Code` rendered as a `<button>`
-  stayed at full strength in a `<fieldset disabled>`; there it is now dimmed once and shows
-  `not-allowed`, as with its prop. The × of a disabled `ModalCloseButton` is a `Button` and keeps
-  the pointer as one (the entry above), and it no longer paints its hover and pressed tint, by its
-  prop or under a `<fieldset disabled>`; in 1.14.0 it let the pointer through. A `Tooltip` around a
-  disabled `Checkbox`, `Radio` or `Switch` without a `Label` opens on hover: the toggle's `<input>`
-  lets the pointer through to its wrapper, which shows `not-allowed`, so while the toggle is
-  disabled its pointer and mouse handlers, the Tooltip's among them, go to that wrapper. In 1.14.0
-  the Tooltip never opened there. A toggle turned off only by a `<fieldset disabled>` has no
-  `disabled` prop to tell it, so a Tooltip around a bare one still does not open; a Tooltip around
-  the `Label` of a toggle opens either way.
+  `Kbd`, `Mark`, `Link`, the × of a `ModalCloseButton`, an `AccordionItem`, and a `Checkbox`,
+  `Radio` or `Switch` on its own. In 1.14.0 a disabled `Chip`, `Badge`, `Code`, `Kbd` or `Mark` let
+  the pointer through to the page (`pointer-events: none`), which showed its own cursor, and a
+  `Tooltip` around one never opened. Now it keeps the pointer: it shows `not-allowed` (a `cursor*`
+  prop of its own wins), a `Tooltip` around it opens on hover, and nothing tints under the pointer
+  or when pressed. It takes no click in any form: rendered with a tag that cannot be disabled
+  natively (the clickable `Chip` span, a `<div>`, the `<span>`, `<code>`, `<kbd>` or `<mark>` of a
+  `Badge`, `Code`, `Kbd` or `Mark` with an `onClick`, a component passed as `tag`), it drops its
+  `onClick`. In 1.14.0 only the missing pointer kept a click off those elements, so a dispatched
+  click (`element.click()`) ran the handler of all but the clickable `Chip`. A `Chip`, `Badge` or
+  `Code` rendered as a `<button>` stayed at full strength in a `<fieldset disabled>`; there it is
+  now dimmed once and shows `not-allowed`, as with its prop. The × of a disabled
+  `ModalCloseButton` is a `Button`: it now keeps the pointer as one (the entry above) and still
+  paints no hover or pressed tint, by its prop or under a `<fieldset disabled>`; in 1.14.0 it let
+  the pointer through, either way. A disabled `Link` with an `onClick` and no `href` (an action
+  that reads as a link, "Resend code") drops its `onClick`: an `<a>` cannot be disabled natively,
+  and in 1.14.0 it showed `not-allowed` and a click ran the handler. A disabled `Link`, with or
+  without `href`, keeps its resting underline under the pointer: in 1.14.0 the underline took its
+  full color there, and on a `noUnderline`, `lineThrough` or `overline` link `hover:underline` drew
+  one. A disabled `AccordionItem` drops its `onClick`, which a click on its row ran: in 1.14.0 the
+  item let the pointer through, so a click dispatched on the row ran it, and since it keeps the
+  pointer (the entry above) a pointer click did too. A `Tooltip` around a disabled `Checkbox`,
+  `Radio` or `Switch` opens on hover, whether its prop, a `<fieldset disabled>` or both turn it
+  off: its `<input>` keeps the pointer, like a disabled `<button>`, and shows `not-allowed`, as
+  does the `Label` around it. In 1.14.0 the input let the pointer through by its prop and by a
+  fieldset, and the Tooltip never opened. A disabled control takes no click a script dispatches
+  either (a test's `fireEvent.click`, `dispatchEvent(new MouseEvent('click'))`), by its prop or by
+  a `<fieldset disabled>`, also one that turns disabled after mount. React holds back the click of
+  a native control only by its `disabled` prop, so in 1.14.0 a click dispatched on a `Button`,
+  `IconButton`, `NavLink` or `MenuItem` without `href`, a `ModalCloseButton`, or a `Chip`, `Badge`,
+  `Code`, `Kbd` or `Mark` rendered as a `<button>`, that only a fieldset turned off, ran its
+  `onClick` (a pointer click never reached it). A click dispatched on a disabled `Checkbox`,
+  `Radio`, `Switch` or segment checked it, as a browser does for a disabled box or radio, and ran
+  its `onChange`, by its prop or a fieldset, and under a fieldset its `onClick` too. Now the click
+  is cancelled, the box or radio stays as it was, and no handler runs. A control in the fieldset's
+  first `<legend>` stays on, as the browser keeps it.
 
 ### Fixed
 

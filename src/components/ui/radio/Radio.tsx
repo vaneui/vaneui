@@ -1,9 +1,10 @@
-import { forwardRef, useCallback, useMemo, type ChangeEvent, type MouseEvent } from 'react';
+import { forwardRef, useCallback, useMemo, useRef, type ChangeEvent, type MouseEvent } from 'react';
 import type { RadioProps } from './RadioProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
-import { splitPointerHandlers } from "../../utils/pointerHandlers";
+import { useMergedRef } from "../../utils/mergedRef";
+import { useDisabledInputClickGuard } from "../../utils/disabledLink";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { useRadioGroupContext } from "./RadioGroupContext";
 import { defaultRadioTheme } from "./defaultRadioTheme";
@@ -21,6 +22,10 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
     const wrapperThemeBase = theme?.radio.wrapper ?? defaultRadioWrapperTheme;
     const inputThemeBase = theme?.radio.input ?? defaultRadioTheme;
     const dotTheme = theme?.radio.dot ?? defaultRadioDotTheme;
+    const inputRef = useRef<HTMLInputElement>(null);
+    const mergedInputRef = useMergedRef(ref, inputRef);
+    // off, by its prop, its group or a <fieldset disabled>, a click a script dispatches selects nothing
+    useDisabledInputClickGuard(inputRef);
 
     const group = useRadioGroupContext();
     // the size a RadioGroup chose, else the enclosing Label's, seeds the sized sub-themes; own size prop wins
@@ -79,9 +84,6 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       readOnly: resolvedReadOnly,
     };
 
-    // disabled, the <input> takes no pointer: the pointer handlers (a Tooltip's) go to the wrapper
-    const { inputProps: inputRest, wrapperHandlers } = splitPointerHandlers(remainingProps, !!themeProps.disabled);
-
     const inputProps = {
       type: "radio" as const,
       checked: resolvedChecked,
@@ -93,7 +95,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       onChange: !resolvedReadOnly && (onChange || groupOnChange) ? handleChange : undefined,
       onClick: handleClick,
       id, tabIndex, 'aria-label': ariaLabel,
-      ...inputRest,
+      ...remainingProps,
       ...themeProps,
       // validity belongs on the input only, never duplicated onto the wrapper
       invalid: resolvedInvalid,
@@ -103,8 +105,8 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
     const wrapperProps = { ...themeProps, srOnly };
 
     return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperHandlers} {...wrapperProps}>
-        <ThemedComponent theme={radioInputTheme} ref={ref} {...inputProps} />
+      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps}>
+        <ThemedComponent theme={radioInputTheme} ref={mergedInputRef} {...inputProps} />
         {/* decorative dot — the real state lives on the <input>; hide it from AT */}
         <ThemedComponent theme={dotTheme} aria-hidden="true">
           {dotTheme.themes.dotElement()}
