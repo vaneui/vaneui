@@ -1477,6 +1477,15 @@ function TopLayerFixtures() {
   const [modalOpen, setModalOpen] = useState(false);
   const [scopedOpen, setScopedOpen] = useState(false);
   const [inPlaceOpen, setInPlaceOpen] = useState(false);
+  // opened in one update with an Overlay or Modal rendered before them in the markup
+  const sheetAnchorRef = useRef<HTMLButtonElement>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetPicks, setSheetPicks] = useState(0);
+  const tourAnchorRef = useRef<HTMLButtonElement>(null);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourSteps, setTourSteps] = useState(0);
+  const [sortOpen, setSortOpen] = useState(false);
+  const [sortPicks, setSortPicks] = useState(0);
   return (
     <section data-testid="top-layer-section">
       {/* a sticky header of another library: the highest z-index there is */}
@@ -1543,6 +1552,61 @@ function TopLayerFixtures() {
         <Button data-testid="tl-inplace-open" onClick={() => setInPlaceOpen(true)}>Show in-place overlay</Button>
         <Overlay open={inPlaceOpen} onClose={() => setInPlaceOpen(false)} portal={false} noAnimation data-testid="tl-inplace-overlay" />
       </div>
+
+      {/* One click opens a scrim and a sheet that sits on it: the scrim comes first in the markup,
+          so the sheet is above it and its button takes the click */}
+      <Button ref={sheetAnchorRef} data-testid="tl-sheet-open" onClick={() => setSheetOpen(true)}>Choose a plan</Button>
+      <Overlay open={sheetOpen} onClose={() => setSheetOpen(false)} noAnimation data-testid="tl-sheet-scrim" />
+      <Popup
+        anchorRef={sheetAnchorRef}
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        placeBottomStart
+        noAnimation
+        aria-label="Plans"
+        data-testid="tl-sheet"
+      >
+        <Button data-testid="tl-sheet-pick" onClick={() => setSheetPicks(n => n + 1)}>Pick the yearly plan</Button>
+      </Popup>
+      <Text data-testid="tl-sheet-picks">{sheetPicks}</Text>
+
+      {/* One click opens a dialog and a tip next to the button that opened it */}
+      <Button ref={tourAnchorRef} data-testid="tl-tour-open" onClick={() => setTourOpen(true)}>Start the tour</Button>
+      <Modal
+        open={tourOpen}
+        onClose={() => setTourOpen(false)}
+        noAnimation
+        title="Welcome back"
+        overlayProps={{ 'data-testid': 'tl-tour-modal' } as Record<string, unknown>}
+      >
+        <Text>Three things changed since your last visit.</Text>
+      </Modal>
+      <Popup
+        anchorRef={tourAnchorRef}
+        open={tourOpen}
+        onClose={() => setTourOpen(false)}
+        placeBottomStart
+        noAnimation
+        aria-label="Tip"
+        data-testid="tl-tour-tip"
+      >
+        <Button data-testid="tl-tour-next" onClick={() => setTourSteps(n => n + 1)}>Next tip</Button>
+      </Popup>
+      <Text data-testid="tl-tour-steps">{tourSteps}</Text>
+
+      {/* A Menu that opens with a scrim behind it (a phone's dropdown sheet) */}
+      <Overlay open={sortOpen} onClose={() => setSortOpen(false)} noAnimation data-testid="tl-sort-scrim" />
+      <Menu
+        open={sortOpen}
+        onOpenChange={setSortOpen}
+        noAnimation
+        placeBottomStart
+        data-testid="tl-sort-menu"
+        trigger={<Button data-testid="tl-sort-open">Sort by</Button>}
+      >
+        <MenuItem data-testid="tl-sort-newest" onClick={() => setSortPicks(n => n + 1)}>Newest first</MenuItem>
+      </Menu>
+      <Text data-testid="tl-sort-picks">{sortPicks}</Text>
     </section>
   );
 }

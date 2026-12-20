@@ -117,13 +117,16 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     const hydrated = useHydrated();
     // rendered at the end of <body>, the dialog takes the direction, language, data-theme, seeds
     // and corner scales of the place it is rendered in, read from a marker left there while it
-    // opens: the dialog opens in the render after that, before the browser paints
-    const { context: portalContext, marker: portalMarker, ready: portalReady } = usePortalContext(portal && open && hydrated);
-    const effectiveOpen = open && (!portal || (hydrated && portalReady));
+    // opens: the dialog opens in the render after the one that asks it to, before the browser paints
+    const asked = open && (!portal || hydrated);
+    const { context: portalContext, marker: portalMarker, ready: portalReady } = usePortalContext(portal && asked);
+    const effectiveOpen = asked && portalReady;
 
     const overlayTransition = useTransition(effectiveOpen, transitionDuration, noAnimation, { onEnterComplete, onExitComplete });
     const contentTransition = useTransition(effectiveOpen, transitionDuration, noAnimation);
-    const zIndex = useStackingContext(effectiveOpen, 'modal', overlayRef);
+    // its place in the stacking order and the Escape order is taken in the render that asks it to
+    // open, so it stacks under a Popup asked to open in the same update and rendered after it
+    const zIndex = useStackingContext(asked, 'modal', overlayRef, undefined, undefined, effectiveOpen);
 
     const mergedRef = useMergedRef(ref, contentRef);
 
@@ -170,9 +173,9 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     // only the topmost floating element closes on Escape. With closeOnEscape off the dialog still
     // takes its turn, doing nothing, so Escape cannot close a dialog beneath it instead.
     useEffect(() => {
-      if (!effectiveOpen) return;
-      return pushEscapeHandler(closeOnEscape ? () => onCloseRef.current() : ignoreEscape, overlayRef.current);
-    }, [effectiveOpen, closeOnEscape]);
+      if (!asked) return;
+      return pushEscapeHandler(closeOnEscape ? () => onCloseRef.current() : ignoreEscape, () => overlayRef.current);
+    }, [asked, closeOnEscape]);
 
     // A click lands on the nearest common ancestor of where the press started and where it ended,
     // so pressing inside the dialog and releasing over the backdrop (dragging to select text in a

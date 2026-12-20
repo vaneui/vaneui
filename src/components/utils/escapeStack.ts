@@ -9,8 +9,13 @@ import { getDescendantOverlays } from './overlayStack';
 type EscapeHandler = () => void;
 interface EscapeEntry {
   handler: EscapeHandler;
-  el: HTMLElement | null;
+  /** the layer's element, or how to find it: a portaled Overlay or Modal joins in the render that
+   *  asks it to open, before its element is rendered (stackingContext.ts) */
+  el: HTMLElement | null | (() => HTMLElement | null);
 }
+
+const elementOf = (entry: EscapeEntry): HTMLElement | null =>
+  typeof entry.el === 'function' ? entry.el() : entry.el;
 
 const stack: EscapeEntry[] = [];
 let listenerAttached = false;
@@ -38,13 +43,13 @@ function handleKeyDown(event: KeyboardEvent) {
   if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
   if (closesOpenPicker(event)) return;
 
-  const activeEls = new Set(stack.map((s) => s.el).filter((el): el is HTMLElement => el != null));
+  const activeEls = new Set(stack.map(elementOf).filter((el): el is HTMLElement => el != null));
   const hasActiveDescendant = (el: HTMLElement | null) =>
     el ? getDescendantOverlays(el).some((d) => activeEls.has(d)) : false;
 
   let chosen: EscapeEntry | undefined;
   for (let i = stack.length - 1; i >= 0; i--) {
-    if (!hasActiveDescendant(stack[i].el)) {
+    if (!hasActiveDescendant(elementOf(stack[i]))) {
       chosen = stack[i];
       break;
     }
@@ -64,7 +69,10 @@ function handleKeyDown(event: KeyboardEvent) {
  */
 export const ignoreEscape: EscapeHandler = () => {};
 
-export function pushEscapeHandler(handler: EscapeHandler, el: HTMLElement | null = null): () => void {
+export function pushEscapeHandler(
+  handler: EscapeHandler,
+  el: HTMLElement | null | (() => HTMLElement | null) = null,
+): () => void {
   if (!listenerAttached && typeof document !== 'undefined') {
     document.addEventListener('keydown', handleKeyDown);
     listenerAttached = true;

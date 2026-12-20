@@ -41,9 +41,10 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
     const hydrated = useHydrated();
     // rendered at the end of <body>, the overlay takes the direction, language, data-theme, seeds
     // and corner scales of the place it is rendered in, read from a marker left there while it
-    // opens: the overlay opens in the render after that, before the browser paints
-    const { context: portalContext, marker: portalMarker, ready: portalReady } = usePortalContext(portal && open && hydrated);
-    const effectiveOpen = open && (!portal || (hydrated && portalReady));
+    // opens: the overlay opens in the render after the one that asks it to, before the browser paints
+    const asked = open && (!portal || hydrated);
+    const { context: portalContext, marker: portalMarker, ready: portalReady } = usePortalContext(portal && asked);
+    const effectiveOpen = asked && portalReady;
     const { mounted, state } = useTransition(effectiveOpen, transitionDuration, noAnimation, { onEnterComplete, onExitComplete });
     // An Overlay rendered in place that is not fixed (an `absolute` scrim over one card) is placed
     // by its container: in the top layer its containing block would be the viewport, so it stays out
@@ -53,7 +54,9 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
       const el = overlayRef.current;
       return portal || !el || getComputedStyle(el).position === 'fixed';
     };
-    const zIndex = useStackingContext(effectiveOpen, 'overlay', overlayRef, undefined, inTopLayer);
+    // its place in the stacking order and the Escape order is taken in the render that asks it to
+    // open, so it stacks under a Popup asked to open in the same update and rendered after it
+    const zIndex = useStackingContext(asked, 'overlay', overlayRef, undefined, inTopLayer, effectiveOpen);
 
     // keyboard parity with backdrop click-to-close: Escape dismisses a
     // dismissible (onClose) overlay — only the topmost one, via the shared stack.
@@ -69,10 +72,11 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
     });
     const dismissible = !!onClose;
     useEffect(() => {
-      if (!effectiveOpen) return;
-      if (dismissible) return pushEscapeHandler(() => onCloseRef.current?.(), overlayRef.current);
-      if (blocksEscape) return pushEscapeHandler(ignoreEscape, overlayRef.current);
-    }, [effectiveOpen, dismissible, blocksEscape]);
+      if (!asked) return;
+      const getOverlay = () => overlayRef.current;
+      if (dismissible) return pushEscapeHandler(() => onCloseRef.current?.(), getOverlay);
+      if (blocksEscape) return pushEscapeHandler(ignoreEscape, getOverlay);
+    }, [asked, dismissible, blocksEscape]);
 
     // Join the shared overlay stack while open, so a Modal that is open at the same time leaves
     // this overlay usable instead of making it inert with the rest of the page. Only a portaled

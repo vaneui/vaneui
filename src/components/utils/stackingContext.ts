@@ -30,8 +30,16 @@ function getLayerBaseZ(layer: ZLayer): number {
 // pass (re-run reactively whenever the set changes) repairs that regardless of
 // effect order. Closed entries are removed rather than reused so a new element
 // still takes max + 1.
+//
+// The open order is the order elements are asked to open, which for elements asked in one
+// update (one click, the first client commit) is their order in the markup. A portaled Overlay or
+// Modal is rendered open one render after it is asked to (it first reads the region it is rendered
+// in, portalContext.ts): it takes its place in the render that asks, and its element joins the top
+// layer at that place once it is rendered open. Taking it a render later put it above a Popup
+// opened with it.
 interface StackEntry {
   id: number;
+  /** null until the element is rendered open: its place is kept, and it joins the top layer then */
   el: HTMLElement | null;
   getParent: () => HTMLElement | null;
   baseZ: number;
@@ -83,15 +91,20 @@ export function resetStackCount() {
 }
 
 export function useStackingContext(
+  // asked to open: the element takes its place in the stacking order in this render
   open: boolean,
   layer: ZLayer = 'overlay',
   elRef?: RefObject<HTMLElement | null>,
   getParent: () => HTMLElement | null = () => null,
-  // read once when the element opens: whether it goes to the top layer or keeps its z-index in place
+  // read once when the element joins: whether it goes to the top layer or keeps its z-index in place
   inTopLayer: () => boolean = () => true,
+  // rendered open: the element joins the top layer at its place. A portaled Overlay or Modal is
+  // asked to open one render before it is rendered open; everything else is both in one render.
+  shown: boolean = open,
 ): number {
   const [zIndex, setZIndex] = useState(LAYER_DEFAULTS[layer]);
   const openedRef = useRef(false);
+  const idRef = useRef<number | null>(null);
 
   useIsomorphicLayoutEffect(() => {
     if (!open) {
@@ -107,7 +120,9 @@ export function useStackingContext(
     const currentMax = entries.length ? Math.max(...entries.map((e) => e.z)) : 0;
     const baseZ = Math.max(getLayerBaseZ(layer) + 1, currentMax + 1);
     const id = nextId++;
-    entries.push({ id, el: elRef?.current ?? null, getParent, baseZ, z: baseZ, topLayer: inTopLayer() });
+    idRef.current = id;
+    const el = shown ? elRef?.current ?? null : null;
+    entries.push({ id, el, getParent, baseZ, z: baseZ, topLayer: el ? inTopLayer() : true });
     recompute();
 
     const update = () => {
@@ -119,6 +134,7 @@ export function useStackingContext(
     notify();
 
     return () => {
+      idRef.current = null;
       listeners.delete(update);
       entries = entries.filter((e) => e.id !== id);
       recompute();
@@ -126,6 +142,18 @@ export function useStackingContext(
     };
     // getParent/elRef/inTopLayer read stable refs inside the effect; re-run only on open/layer.
   }, [open, layer]);
+
+  // an element asked to open earlier joins the top layer at its place once it is rendered open
+  useIsomorphicLayoutEffect(() => {
+    const me = entries.find((e) => e.id === idRef.current);
+    if (!me || !shown || me.el) return;
+    const el = elRef?.current ?? null;
+    if (!el) return;
+    me.el = el;
+    me.topLayer = inTopLayer();
+    recompute();
+    notify();
+  }, [open, layer, shown]);
 
   return zIndex;
 }
