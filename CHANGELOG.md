@@ -17,13 +17,16 @@ rather than on a fixed calendar.
   or `Modal`), `--color-ink`, `--color-ink-secondary`, `--color-ink-tertiary`,
   `--color-ink-placeholder`, `--color-line` (a `Divider`), `--color-line-strong` (the edge of an
   unchecked `Checkbox`, `Radio` or `Switch`), `--color-selected` and `--color-on-selected` (a
-  checked accent `Checkbox` and its mark), and `--color-chart-1` to `--color-chart-8`, the series
-  colors of `@vaneui/charts`. They are declared on the root and on every `data-theme` element, so
-  each resolves in the scheme around it and under `prefers-contrast: more`; the selected colors and
-  the first chart series follow `--seed-accent`. Both stylesheets declare them, and a Tailwind v4
-  build has them as utilities (`bg-surface-raised`, `text-ink-secondary`, `border-line`,
-  `bg-chart-3`). No component reads them: the components keep their own tokens, so setting a role
-  token restyles nothing of VaneUI's.
+  checked accent `Checkbox` and its mark), and `--color-chart-1` to `--color-chart-8`, a copy of
+  the series colors of `@vaneui/charts` for a page's own elements (a chart reads its own tokens, so
+  setting one recolors no chart). They are declared on the root and on every `data-theme` element,
+  so each resolves in the scheme around it and under `prefers-contrast: more`.
+  `--color-selected`, `--color-on-selected` and `--color-chart-1` follow `--seed-accent` set on
+  `:root` or on a `data-theme` element; a seed on a plain wrapper or on a component reaches the
+  components inside it but not these tokens. Both stylesheets declare them, and a Tailwind v4 build
+  has them as utilities (`bg-surface-raised`, `text-ink-secondary`, `border-line`, `bg-chart-3`). No
+  component reads them: the components keep their own tokens, so setting a role token restyles
+  nothing of VaneUI's.
 - Text roles: `<Text lead>` (the props `lg secondary`), `label` (`sm fontMedium`), `caption` (`xs
   secondary`) and `metric` (`xl fontSemibold tabularNums`) name the common uses of body text. A role
   renders exactly like the props it stands for, on the page and in a Card. A prop of the same kind
@@ -35,19 +38,34 @@ rather than on a fixed calendar.
 - Motion tokens: `--transition-duration-slow` (300ms, for a panel or a sheet),
   `--transition-timing-enter` (the components' ease-out) and `--transition-timing-exit` (an ease-in,
   `cubic-bezier(0.4, 0, 1, 1)`), next to `--transition-duration-fast` (100ms),
-  `--transition-duration` (200ms) and `--transition-timing`. Both stylesheets now declare all of
-  them: `vars.css` declared only `--transition-duration` and `--transition-timing`, and a token no
-  rule read was dropped by the build. No component's timing changes.
+  `--transition-duration` (200ms) and `--transition-timing`. Both stylesheets now declare all six;
+  before, both declared only `--transition-duration` and `--transition-timing`, the two the
+  components read, and the build dropped the others, which no rule read. No component's timing
+  changes. An app's own value of `--transition-duration` or `--transition-timing` in its Tailwind
+  `@theme` or in a cascade layer now times the components as well; before, `vars.css` declared both
+  on `:root` outside any layer, and its values won over the app's there.
 - Elevation tokens: `--shadow-raised`, `--shadow-overlay` and `--shadow-dialog`, the shadows of a
   `<Card shadow>`, of a `Popup` or Menu dropdown and of a `Modal`, with the alphas of the scheme
   around them (a dark subtree composes them again), and `shadow-raised` and the others as utilities
   in a Tailwind v4 build.
+- Upgrading: an app that already declares one of the names above for its own elements (a chart
+  palette as `--color-chart-1` to `5`, a `--color-surface`, a `--shadow-raised`, a
+  `--transition-duration-slow`) keeps its value. An app's own declaration of any of them wins over
+  the library's: on `:root` (a Tailwind `@theme` value too, whatever the order of the imports) it is
+  the value at the root, and declared on `:root[data-theme], [data-theme]:not(:root)` as well, the
+  way the docs show a scheme color, it is the value in every `data-theme` subtree. The library
+  declares them in the `theme` cascade layer with no specificity (`:where()`), and resolves each in
+  its scheme through the value. Inside a `data-theme` subtree the library's value applies unless the
+  app declares its own there, so that the token follows the subtree's scheme.
 - `data-theme="system"`: the page or subtree follows the operating system, dark while it prefers
   dark (`prefers-color-scheme: dark`) and light otherwise, with `color-scheme: light dark`. The
   colors, shadows, seed colours, raised surfaces, more contrast and print follow it; a `"dark"` or
   `"light"` island inside keeps its own scheme, a system region inside a dark page follows the
   system, and a Modal, Popup or Overlay opened from it opens in the system scheme. Builds that
-  compile `light-dark()` for older browsers key it to the same media query.
+  compile `light-dark()` for older browsers key it to the same media query. An app that sets its
+  own dark `--color-bg-raised` under `data-theme="dark"` sets it for a dark `"system"` region too:
+  on `:root[data-theme="system"], [data-theme="system"]:not(:root)` inside
+  `@media screen and (prefers-color-scheme: dark)`, after the VaneUI stylesheet.
 - `@vaneui/ui/tokens.json`: the design tokens in the Design Tokens (DTCG) format, for design tools
   and token pipelines. `light.color.*` and `dark.color.*` hold every color token with the value the
   stylesheet gives it in that scheme (the role tokens as aliases of the colors they name),

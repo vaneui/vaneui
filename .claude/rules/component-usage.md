@@ -109,7 +109,18 @@ This themes the whole page, including portaled content and native controls (`col
 
 Tokens are CSS custom properties, so the dark values inherit down the wrapper's subtree. Give the subtree a surface: a `Card`, or a `Section` with an explicit appearance (`<Section primary>`). A bare `Section` and the wrapper div paint nothing.
 
-**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` or `IconButton` paint `--color-bg-raised` (neutral-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, neutral-950). The primary hover and pressed colors sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. To change the dark step, set `--color-bg-raised` under your dark selector. Fields keep `--color-bg-form`, the page color.
+**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` or `IconButton` paint `--color-bg-raised` (neutral-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, neutral-950). The primary hover and pressed colors sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. Fields keep `--color-bg-form`, the page color. To change the dark step, set `--color-bg-raised` for both ways a region turns dark, `data-theme="dark"` and `data-theme="system"` under a dark system preference, after the VaneUI stylesheet:
+
+```css
+@media screen {
+  :root[data-theme="dark"], [data-theme="dark"]:not(:root) { --color-bg-raised: oklch(24% 0 0); }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-theme="system"], [data-theme="system"]:not(:root) { --color-bg-raised: oklch(24% 0 0); }
+}
+```
+
+A rule under `[data-theme="dark"]` alone does not reach a `"system"` page that is dark. `screen` keeps print light, where the library unsets the step again.
 
 **Portals:** `Modal`, `Popup`, and `Overlay` render into a portal at the end of `<body>`. When they open, they take from the place they were opened from (a Popup's anchor, the spot a Modal or Overlay is rendered in) what differs from `<body>`: the direction, `lang`, `data-theme`, the seed colours, `--br-scale`, `--squircle-scale` and the font stacks (`--font-sans`, `--font-heading`, `--font-mono`), as attributes and inline custom properties on the overlay's root; the overlay's own props win. Other tokens re-declared on a wrapper (a `--color-*` under a class of your own) stay behind: declare them on a `data-theme` selector, on `:root`, or render the overlay in place (`portal={false}`).
 
@@ -164,7 +175,9 @@ For your own elements, read the colors the components paint by what they are, no
 | `--color-ink-placeholder` | a field's placeholder |
 | `--color-line`, `--color-line-strong` | a `Divider`; the 3:1 edge of an unchecked `Checkbox`, `Radio` or `Switch` |
 | `--color-selected`, `--color-on-selected` | a checked accent `Checkbox` and its mark; both follow `--seed-accent` |
-| `--color-chart-1` to `--color-chart-8` | the series colors of `@vaneui/charts`, light and dark; the first follows `--seed-accent` |
+| `--color-chart-1` to `--color-chart-8` | a copy of the series colors of `@vaneui/charts`, light and dark, for your own elements; the first follows `--seed-accent`. A chart reads its own tokens, so setting one recolors no chart |
+
+The three that follow `--seed-accent` follow a seed set on `:root` or on a `data-theme` element. A seed on a plain wrapper or on a component recolors the components inside it, not these tokens.
 
 In a Tailwind v4 build they are utilities too: `bg-surface-raised`, `text-ink-secondary`, `border-line`, `bg-chart-3`.
 
@@ -174,7 +187,9 @@ In a Tailwind v4 build they are utilities too: `bg-surface-raised`, `text-ink-se
 
 **Elevation:** `--shadow-raised`, `--shadow-overlay` and `--shadow-dialog` are the shadows of a `<Card shadow>`, of a `Popup` or Menu dropdown and of a `Modal`, with the scheme's alphas (`shadow-raised` and the others in a Tailwind build).
 
-**Motion:** `--transition-duration-fast` (100ms), `--transition-duration` (200ms, what the components use) and `--transition-duration-slow` (300ms, a panel or a sheet); `--transition-timing` is the components' ease-out, `--transition-timing-enter` the same for something coming in and `--transition-timing-exit` an ease-in for something leaving.
+**Motion:** `--transition-duration-fast` (100ms), `--transition-duration` (200ms, what the components use) and `--transition-duration-slow` (300ms, a panel or a sheet); `--transition-timing` is the components' ease-out, `--transition-timing-enter` the same for something coming in and `--transition-timing-exit` an ease-in for something leaving. `--transition-duration` and `--transition-timing` are the two the components read, so a value of your own times them too.
+
+**Your own value wins.** An app that declares one of the role, chart, elevation or motion names above keeps its value: the library declares them in the `theme` cascade layer with no specificity (`:where()`), so any declaration of yours wins over it, on `:root` (a Tailwind `@theme` value too, in any order of the imports) and on a `data-theme` element. Inside a `data-theme` subtree the library's value applies, in the subtree's scheme, unless you declare your own there as well; to reach every subtree, declare it on `:root[data-theme], [data-theme]:not(:root)` too.
 
 **`@vaneui/ui/tokens.json`:** the same tokens in the Design Tokens (DTCG) format, for design tools and token pipelines: `light.color.*` and `dark.color.*`, `light.shadow.*` and `dark.shadow.*`, `transition.*` and `breakpoint.*`. The role tokens are aliases (`{dark.color.bg-raised}`) of the colors they name.
 

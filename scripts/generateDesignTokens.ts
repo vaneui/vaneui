@@ -20,8 +20,10 @@ import { fileURLToPath } from "node:url";
  * A scheme color takes the value tokens.css gives it in that scheme: the light side is the @theme
  * value, the dark side comes from the data-theme="dark" rule or the dark side of the light-dark()
  * pairs. A token that is var() of another token of its group is an alias ("{light.color.bg-primary}");
- * var() of a Tailwind palette color is that color's value. The seed variables (`--vane-seed-*`) are
- * not tokens, so a seeded role color is written as its unseeded fallback.
+ * var() of a Tailwind palette color is that color's value, and var() of an internal variable
+ * (`--vane-chart-*`) is that variable's value in the scheme. The seed variables (`--vane-seed-*`) are
+ * not tokens, so a seeded role color is written as its unseeded fallback. The transition group holds
+ * the motion tokens of the page tokens (the `@theme default reference` block) only.
  *
  * A value this script cannot read fails the build, so a new token form is never written wrong.
  */
@@ -49,23 +51,31 @@ function declarations(block: string): Map<string, string> {
   return new Map([...block.matchAll(/^\s*--([a-z0-9-]+):\s*([^;]+);/gm)].map(m => [m[1], m[2].trim()]));
 }
 
-/** Every `@theme` block of the file, in order. */
-function themeBlocks(css: string): string[] {
-  const blocks: string[] = [];
-  for (const m of css.matchAll(/^@theme\b[^{]*\{/gm)) {
+/** Every `@theme` block of the file, in order, with its options (`default reference`). */
+function themeBlocks(css: string): { options: string[]; body: string }[] {
+  const blocks: { options: string[]; body: string }[] = [];
+  for (const m of css.matchAll(/^@theme\b([^{]*)\{/gm)) {
     const start = m.index! + m[0].length;
     const end = css.indexOf("\n}\n", start);
     if (end === -1) throw new Error("tokens.css: unclosed @theme block");
-    blocks.push(css.slice(start, end));
+    blocks.push({ options: m[1].trim().split(/\s+/).filter(Boolean), body: css.slice(start, end) });
   }
   if (blocks.length === 0) throw new Error("tokens.css: no @theme block");
   return blocks;
 }
 
 const theme = new Map<string, string>();
+// The page tokens (role colors, chart palette, elevation, motion): the `@theme default reference`
+// block, which only names them for a Tailwind build. Their values are the PAGE TOKENS rules.
+const pageTokens = new Map<string, string>();
 for (const block of themeBlocks(tokensCss)) {
-  for (const [name, value] of declarations(block)) theme.set(name, value);
+  const page = block.options.includes("reference");
+  for (const [name, value] of declarations(block.body)) {
+    theme.set(name, value);
+    if (page) pageTokens.set(name, value);
+  }
 }
+if (pageTokens.size === 0) throw new Error("tokens.css: no `@theme default reference` block of page tokens");
 // When Tailwind 4.1 drops a theme variable nothing reads and its value holds color-mix() over a
 // var(), it deletes the last declaration of the block instead (it took --fs-unit-lg and -xl).
 for (const [name, value] of theme) {
@@ -87,23 +97,34 @@ const darkRule = ruleWith(DARK);
 const pairs = ruleWith([...DARK, ...LIGHT]);
 const palette = declarations(paletteCss);
 
-// A Tailwind build declares a theme variable only where something reads it, so tokens.css
-// declares the tokens no component reads (role colors, chart palette, elevation, motion) again in
-// plain rules: on the root and data-theme elements, or on the root alone. Both copies must say the
-// same, and every such token must have its copy.
-const PAGE_TOKENS = /^(color-(surface|ink|line|selected|on-selected|chart-)|shadow-(raised|overlay|dialog)$|transition-)/;
+// The page tokens take their values from the PAGE TOKENS rules: `@layer theme { :where(...) {...} }`,
+// on the root and data-theme elements, or on the root alone, so that an app's own declaration of
+// one of these names wins. Each copy must say what its @theme line says, every page token must have
+// its copy, and no other rule may declare a page token: one with any weight would beat the app's.
 {
+  const layer = tokensCss.match(/^@layer theme \{\n([\s\S]*?)\n\}\n/m);
+  if (!layer) throw new Error("tokens.css: no `@layer theme { ... }` block of page tokens");
   const plain = new Map<string, string>();
-  for (const selectors of [[":root", ":host", "[data-theme]"], [":root", ":host"]]) {
-    const rule = rules.find(r => r.selectors.join() === selectors.join() && /--[a-z]/.test(r.body));
-    if (!rule) throw new Error(`tokens.css: no rule for ${selectors.join(", ")}`);
-    for (const [name, value] of declarations(rule.body)) plain.set(name, value);
+  const SELECTORS = [":where(:root, :host, [data-theme])", ":where(:root, :host)"];
+  for (const m of layer[1].matchAll(/^\s*([^{}]+?)\s*\{([^{}]*)\}/gm)) {
+    if (!SELECTORS.includes(m[1])) throw new Error(`tokens.css: a page-token rule on ${m[1]}, not on ${SELECTORS.join(" or ")}`);
+    for (const [name, value] of declarations(m[2])) {
+      if (plain.has(name)) throw new Error(`tokens.css: --${name} has two copies in the page-token rules`);
+      plain.set(name, value);
+    }
   }
   for (const [name, value] of plain) {
-    if (theme.get(name) !== value) throw new Error(`tokens.css: --${name} is ${value} in a plain rule but ${theme.get(name) ?? "missing"} in @theme`);
+    if (pageTokens.get(name) !== value) throw new Error(`tokens.css: --${name} is ${value} in the page-token rules but ${pageTokens.get(name) ?? "missing"} in their @theme block`);
   }
-  for (const name of theme.keys()) {
-    if (PAGE_TOKENS.test(name) && !plain.has(name)) throw new Error(`tokens.css: --${name} has no copy in the plain rules on the root`);
+  for (const name of pageTokens.keys()) {
+    if (!plain.has(name)) throw new Error(`tokens.css: --${name} has no copy in the page-token rules`);
+  }
+  let others = tokensCss.replace(/\/\*[\s\S]*?\*\//g, "").replace(layer[0], "");
+  for (let at = others.search(/^@theme\b/m); at > -1; at = others.search(/^@theme\b/m)) {
+    others = others.slice(0, at) + others.slice(others.indexOf("\n}\n", at) + 3);
+  }
+  for (const name of pageTokens.keys()) {
+    if (new RegExp(`--${name}\\s*:`).test(others)) throw new Error(`tokens.css: --${name} is declared outside the page-token rules, where it would beat an app's own value`);
   }
 }
 
@@ -285,13 +306,15 @@ function shadowGroup(scheme: Scheme): Group {
 }
 
 // ── motion and breakpoints ────────────────────────────────────────────────────────────────────
+/** The motion tokens: the transition-* page tokens (a @theme value that is only there for a utility
+ *  class, and that no rule declares, is no token of the set). */
 function transitionGroup(): Group {
   const group: Group = {};
-  for (const [name, value] of theme) {
+  for (const [name, value] of pageTokens) {
     if (!name.startsWith("transition-")) continue;
     const key = name.slice("transition-".length);
     const ref = parseVar(value);
-    if (ref && theme.has(ref.name) && ref.name.startsWith("transition-")) {
+    if (ref && pageTokens.has(ref.name) && ref.name.startsWith("transition-")) {
       group[key] = { $type: key.startsWith("timing") ? "cubicBezier" : "duration", $value: `{transition.${ref.name.slice("transition-".length)}}` };
       continue;
     }
