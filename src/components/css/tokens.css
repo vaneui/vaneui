@@ -191,9 +191,14 @@
     --z-popup: 300;
     /* --z-toast: 400; (reserved for future Toast/Notification component) */
 
-    /* A 250ms step from before the motion tokens (PAGE TOKENS below), read by nothing: a build
-       declares it only for a class that reads it, and it is no part of tokens.json. */
+    /* Transition timing: the duration and the ease-out curve the components time their transitions
+       and animations with. They stay here, where they were before the motion tokens (PAGE TOKENS
+       below), so an app's own value of them times the components exactly where it did before. The
+       250ms step is read by nothing: a build declares it only for a class that reads it, and it is
+       no part of tokens.json. */
+    --transition-duration: 200ms;
     --transition-duration-regular: 250ms;
+    --transition-timing: cubic-bezier(0.215, 0.61, 0.355, 1);
 
     /* Overlay variables */
     --overlay-bg: oklch(0 0 0 / 50%); /* Semi-transparent black */
@@ -258,14 +263,14 @@
 }
 
 /* Page tokens: role colors, the chart palette, elevation and motion, for a page's own elements. No
-   component reads them but --transition-duration and --transition-timing, which the components
-   have timed their transitions with since before the others existed. This block only names them for
+   component reads them (the components' own duration and curve, --transition-duration and
+   --transition-timing, are in the first @theme block, as before). This block only names them for
    a Tailwind build, so it makes their utilities (`bg-surface-raised`, `text-ink-secondary`,
    `border-line`, `bg-chart-3`, `shadow-raised`, `duration-slow`): `reference` keeps a build from
    declaring them, and `default` lets an app's own @theme value of one of them win, in any order.
    Their values come from the PAGE TOKENS rules below (same strings; scripts/generateDesignTokens.ts
-   fails the build when they differ), at the lowest weight, so an app's own declaration of any of
-   these names wins over the library's. */
+   fails the build when they differ), at the lowest weight of the theme layer, so an app's own
+   declaration of one of these names wins over the library's unless it sits in a layer before it. */
 @theme default reference {
     /* Role colors: the colors the components paint, named for what they are */
     --color-surface: var(--color-bg-primary); /* the page, a primary Section */
@@ -298,12 +303,11 @@
     --shadow-overlay: var(--shadow-layout-md);
     --shadow-dialog: var(--shadow-layout-md);
 
-    /* Motion: durations and curves for transitions and animations */
+    /* Motion: durations and curves for transitions and animations, next to the components' 200ms
+       and ease-out (--transition-duration and --transition-timing, in the first @theme block) */
     --transition-duration-fast: 100ms;
-    --transition-duration: 200ms; /* what the components use */
     --transition-duration-slow: 300ms; /* a larger move: a panel, a sheet */
-    --transition-timing: cubic-bezier(0.215, 0.61, 0.355, 1); /* ease-out, what the components use */
-    --transition-timing-enter: var(--transition-timing); /* something coming in: ease-out */
+    --transition-timing-enter: var(--transition-timing); /* something coming in: the components' ease-out */
     --transition-timing-exit: cubic-bezier(0.4, 0, 1, 1); /* something leaving: ease-in */
 }
 
@@ -555,23 +559,27 @@
 
 /* ============================================================================
    PAGE TOKENS: the values of the role colors, the chart palette, the
-   elevation shadows and the motion tokens, the same strings as in their
-   `@theme default reference` block above. They are for a page's own
+   elevation shadows and the four new motion tokens, the same strings as in
+   their `@theme default reference` block above. They are for a page's own
    elements, and an app may have declared one of these names for its own
-   before the library had it: an app's own declaration wins over these
-   wherever it is made, in any cascade layer or none, a Tailwind app's
-   @theme too (its build declares that on :root, :host at the start of the
-   theme layer). So these sit in the theme layer (inside it in ui.css,
-   which imports this file into that layer), in :where(), which has no
-   specificity, and no other rule of the library declares these names. A
-   token whose value differs by scheme or seed reads it through a variable
-   the scheme and seed rules set on the same element (--vane-chart-*,
-   --vane-seed-*, the component colors), never from a rule of its own.
+   before the library had it. So these sit in the theme layer (inside it in
+   ui.css, which imports this file into that layer), in :where(), which has
+   no specificity, and no other rule of the library declares these names: an
+   app's own declaration on the same element wins when it is outside any
+   layer, in the theme layer (a Tailwind app's @theme too, which its build
+   declares on :root, :host at the start of that layer) or in a layer after
+   it. One in a layer before the theme layer loses to these.
 
    A custom property resolves its var() where it is declared, so the colors
    and shadows are declared on every data-theme element as well: there each
    resolves to the scheme, the more-contrast values and the seed of that
-   element. The motion tokens are the same in every scheme. */
+   element, and an app's value on :root alone does not reach inside. A token
+   whose value differs by scheme or seed reads it through a variable the
+   scheme and seed rules set on the same element (--vane-chart-*,
+   --vane-seed-*, the component colors), never from a rule of its own. The
+   motion tokens are the same in every scheme, so they are declared on the
+   root only. --transition-duration and --transition-timing, which the
+   components read, are no page tokens: they stay in the first @theme block. */
 @layer theme {
     :where(:root, :host, [data-theme]) {
         --color-surface: var(--color-bg-primary);
@@ -600,9 +608,7 @@
 
     :where(:root, :host) {
         --transition-duration-fast: 100ms;
-        --transition-duration: 200ms;
         --transition-duration-slow: 300ms;
-        --transition-timing: cubic-bezier(0.215, 0.61, 0.355, 1);
         --transition-timing-enter: var(--transition-timing);
         --transition-timing-exit: cubic-bezier(0.4, 0, 1, 1);
     }

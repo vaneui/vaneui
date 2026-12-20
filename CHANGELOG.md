@@ -35,28 +35,17 @@ rather than on a fixed calendar.
   for every `Text` (`themeDefaults={{ text: { caption: true } }}`) and adds classes per role
   (`extraClasses={{ text: { lead: '...' } }}`). `TextProps` is now the type of `Text`'s own props,
   the typography props and the roles; it was another name for `TypographyProps`.
-- Motion tokens: `--transition-duration-slow` (300ms, for a panel or a sheet),
-  `--transition-timing-enter` (the components' ease-out) and `--transition-timing-exit` (an ease-in,
-  `cubic-bezier(0.4, 0, 1, 1)`), next to `--transition-duration-fast` (100ms),
-  `--transition-duration` (200ms) and `--transition-timing`. Both stylesheets now declare all six;
-  before, both declared only `--transition-duration` and `--transition-timing`, the two the
-  components read, and the build dropped the others, which no rule read. No component's timing
-  changes. An app's own value of `--transition-duration` or `--transition-timing` in its Tailwind
-  `@theme` or in a cascade layer now times the components as well; before, `vars.css` declared both
-  on `:root` outside any layer, and its values won over the app's there.
+- Motion tokens: `--transition-duration-fast` (100ms), `--transition-duration-slow` (300ms, for a
+  panel or a sheet), `--transition-timing-enter` (the components' ease-out, `--transition-timing`)
+  and `--transition-timing-exit` (an ease-in, `cubic-bezier(0.4, 0, 1, 1)`), for a page's own
+  elements. Both stylesheets declare these four on the root. `--transition-duration-fast` was in
+  the theme before, but no stylesheet declared it, as no rule read it. `--transition-duration`
+  (200ms) and `--transition-timing`, the two the components read, are declared as before, so an
+  app's own value of them times the components where it did before. No component's timing changes.
 - Elevation tokens: `--shadow-raised`, `--shadow-overlay` and `--shadow-dialog`, the shadows of a
   `<Card shadow>`, of a `Popup` or Menu dropdown and of a `Modal`, with the alphas of the scheme
   around them (a dark subtree composes them again), and `shadow-raised` and the others as utilities
   in a Tailwind v4 build.
-- Upgrading: an app that already declares one of the names above for its own elements (a chart
-  palette as `--color-chart-1` to `5`, a `--color-surface`, a `--shadow-raised`, a
-  `--transition-duration-slow`) keeps its value. An app's own declaration of any of them wins over
-  the library's: on `:root` (a Tailwind `@theme` value too, whatever the order of the imports) it is
-  the value at the root, and declared on `:root[data-theme], [data-theme]:not(:root)` as well, the
-  way the docs show a scheme color, it is the value in every `data-theme` subtree. The library
-  declares them in the `theme` cascade layer with no specificity (`:where()`), and resolves each in
-  its scheme through the value. Inside a `data-theme` subtree the library's value applies unless the
-  app declares its own there, so that the token follows the subtree's scheme.
 - `data-theme="system"`: the page or subtree follows the operating system, dark while it prefers
   dark (`prefers-color-scheme: dark`) and light otherwise, with `color-scheme: light dark`. The
   colors, shadows, seed colours, raised surfaces, more contrast and print follow it; a `"dark"` or
@@ -74,6 +63,27 @@ rather than on a fixed calendar.
 
 ### Changed
 
+- The token names added in this release are now declared by the library: `--color-surface`,
+  `--color-surface-raised`, `--color-surface-overlay`, `--color-ink`, `--color-ink-secondary`,
+  `--color-ink-tertiary`, `--color-ink-placeholder`, `--color-line`, `--color-line-strong`,
+  `--color-selected`, `--color-on-selected`, `--color-chart-1` to `--color-chart-8`,
+  `--shadow-raised`, `--shadow-overlay`, `--shadow-dialog`, `--transition-duration-fast`,
+  `--transition-duration-slow`, `--transition-timing-enter` and `--transition-timing-exit`. An app
+  that already declares one of them for its own elements (a chart palette as `--color-chart-1` to
+  `5`, a `--color-surface`) may see a change in two places. The library declares them in the
+  `theme` cascade layer with no specificity (`:where()`), so an app's own value on `:root` still
+  applies at the root when it is declared outside any layer, in a layer that comes after `theme`,
+  in the `theme` layer itself, or in a Tailwind `@theme` (in either order of the imports).
+  - Inside a `data-theme` subtree: before, an app's own `:root` value of a color or shadow name
+    reached every `data-theme` subtree. Now the library declares the colors and shadows on every
+    `data-theme` element as well, so its value applies there, in the subtree's scheme, unless the
+    app also declares its own on `:root[data-theme], [data-theme]:not(:root)`. The four motion
+    names are declared on the root only, so an app's root value of them still reaches every subtree.
+  - In a cascade layer that comes before the library's `theme` layer: before, an app's value there
+    applied; now it loses to the library's value, at the root too. With the prebuilt stylesheet
+    that is a layer the app names before `@vaneui/ui/css` loads (`@layer app, theme;`, or `@layer
+    app { ... }` in a stylesheet loaded first). To keep the app's value, declare it outside any
+    layer or in a layer that comes after `theme`.
 - The line of an outline `Input`, `Textarea` and `Select` reaches 3:1 against the page, a Card,
   the tint of a Field around it and the field's own background, a read-only field's gray too, in
   both schemes. `--color-border-form` moves from neutral 89% to 63% in the light scheme and from

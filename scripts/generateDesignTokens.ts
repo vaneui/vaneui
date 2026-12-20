@@ -23,7 +23,10 @@ import { fileURLToPath } from "node:url";
  * var() of a Tailwind palette color is that color's value, and var() of an internal variable
  * (`--vane-chart-*`) is that variable's value in the scheme. The seed variables (`--vane-seed-*`) are
  * not tokens, so a seeded role color is written as its unseeded fallback. The transition group holds
- * the motion tokens of the page tokens (the `@theme default reference` block) only.
+ * the motion set: the duration and curve the components read (`--transition-duration` and
+ * `--transition-timing`, in the first @theme block, where they were before the set existed) and the
+ * motion page tokens (the `@theme default reference` block). A transition value of @theme that no
+ * rule reads and that is no page token is not part of it.
  *
  * A value this script cannot read fails the build, so a new token form is never written wrong.
  */
@@ -306,15 +309,28 @@ function shadowGroup(scheme: Scheme): Group {
 }
 
 // ── motion and breakpoints ────────────────────────────────────────────────────────────────────
-/** The motion tokens: the transition-* page tokens (a @theme value that is only there for a utility
- *  class, and that no rule declares, is no token of the set). */
+/** The motion set: the transition-* page tokens, and the transition-* values of @theme that the
+ *  components read in rules.css (a @theme value that is only there for a utility class, which no
+ *  rule reads, is no token of the set). Durations first, then curves. */
+function motionTokens(): Map<string, string> {
+  const rulesCss = fs.readFileSync(path.join(root, "src/components/css/rules.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const read = (name: string) => new RegExp(`var\\(--${name}\\s*[,)]`).test(rulesCss);
+  const names = [...theme.keys()].filter(name => name.startsWith("transition-") && (pageTokens.has(name) || read(name)));
+  const kind = (name: string) => (name.startsWith("transition-duration") ? 0 : 1);
+  names.sort((a, b) => kind(a) - kind(b));
+  if (!names.includes("transition-duration") || !names.includes("transition-timing")) {
+    throw new Error("tokens.css: the components' --transition-duration and --transition-timing are missing from @theme");
+  }
+  return new Map(names.map(name => [name, theme.get(name)!]));
+}
+
 function transitionGroup(): Group {
   const group: Group = {};
-  for (const [name, value] of pageTokens) {
-    if (!name.startsWith("transition-")) continue;
+  const motion = motionTokens();
+  for (const [name, value] of motion) {
     const key = name.slice("transition-".length);
     const ref = parseVar(value);
-    if (ref && pageTokens.has(ref.name) && ref.name.startsWith("transition-")) {
+    if (ref && motion.has(ref.name)) {
       group[key] = { $type: key.startsWith("timing") ? "cubicBezier" : "duration", $value: `{transition.${ref.name.slice("transition-".length)}}` };
       continue;
     }
