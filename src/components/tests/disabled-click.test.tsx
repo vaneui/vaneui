@@ -1,12 +1,12 @@
 import '@testing-library/jest-dom';
-import { forwardRef, type ReactElement, type HTMLAttributes } from 'react';
+import { cloneElement, forwardRef, useState, type ReactElement, type HTMLAttributes } from 'react';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import {
-  Accordion, AccordionItem, Badge, Button, Checkbox, Chip, Code, IconButton, Kbd, Label, Link, Mark, Menu, MenuItem, Modal,
-  ModalCloseButton, ModalHeader, NavLink, Radio, Row, SegmentedControl, SegmentedControlItem, Switch, Text, ThemeProvider,
-  Title, defaultTheme,
+  Accordion, AccordionItem, Badge, Button, Checkbox, Chip, Code, Field, IconButton, Input, Kbd, Label, Link, Mark, Menu,
+  MenuItem, Modal, ModalCloseButton, ModalHeader, NavLink, PopupTrigger, Radio, Row, SegmentedControl, SegmentedControlItem,
+  Select, Switch, Text, Textarea, ThemeProvider, Title, defaultTheme,
 } from '../../index';
 
 // A disabled or loading Button, IconButton, NavLink or MenuItem keeps pointer events, so it shows
@@ -474,6 +474,11 @@ describe.each(TOGGLE_CASES)('a disabled $name', (toggleCase) => {
 // fieldset and shows the click arrives. The pointer click is held back by the test library already
 // (it walks up to the fieldset), so that case pins what works.
 //
+// The fields follow the same rule: an Input, Textarea or Select (rendered on its own, by a Field, in
+// a Label or a Field around it, and an Input with a section, whose field sits in a wrapper) that
+// only a fieldset disabled ran its onClick on a dispatched click, and so did whatever a Menu or a
+// PopupTrigger around it hangs on that click: the popup opened from a field that is off (below).
+//
 // Not here: an AccordionItem's row, since a <details> and its <summary> are not form controls, a
 // fieldset does not disable them and the stylesheet does not show them disabled there (its rule
 // reads the item's own data-disabled); a Link and a link of any component (`href`), since an <a>
@@ -486,6 +491,91 @@ type FieldsetCase = {
   /** The tag the case renders: a native control the fieldset disables. */
   tagName: string;
 };
+
+type FieldControlCase = {
+  name: string;
+  /** Renders the field with the given onClick, its disabled prop set or not. */
+  draw: (onClick: () => void, disabled: boolean) => ReactElement;
+  /** The tag of the field the click lands on. */
+  tagName: string;
+};
+
+const FIELD_CONTROL_CASES: FieldControlCase[] = [
+  {
+    name: '<Input>',
+    draw: (onClick, d) => <Input aria-label="Name" disabled={d} onClick={onClick} data-testid="control" />,
+    tagName: 'INPUT',
+  },
+  {
+    name: '<Input startSection> (the field in a wrapper)',
+    draw: (onClick, d) => <Input aria-label="Site" startSection="https://" disabled={d} onClick={onClick} data-testid="control" />,
+    tagName: 'INPUT',
+  },
+  {
+    name: '<Input endSection> (the field in a wrapper)',
+    draw: (onClick, d) => <Input aria-label="Weight" type="number" endSection="kg" disabled={d} onClick={onClick} data-testid="control" />,
+    tagName: 'INPUT',
+  },
+  {
+    name: '<Input> one wrapper deeper, in a Label',
+    draw: (onClick, d) => <Label>Name<Input disabled={d} onClick={onClick} data-testid="control" /></Label>,
+    tagName: 'INPUT',
+  },
+  {
+    name: '<Textarea>',
+    draw: (onClick, d) => <Textarea aria-label="Notes" disabled={d} onClick={onClick} data-testid="control" />,
+    tagName: 'TEXTAREA',
+  },
+  {
+    name: '<Select>',
+    draw: (onClick, d) => (
+      <Select aria-label="Plan" disabled={d} onClick={onClick} data-testid="control">
+        <option value="free">Free</option>
+        <option value="pro">Pro</option>
+      </Select>
+    ),
+    tagName: 'SELECT',
+  },
+  {
+    name: '<Select startSection>',
+    draw: (onClick, d) => (
+      <Select aria-label="Currency" startSection="$" disabled={d} onClick={onClick} data-testid="control">
+        <option value="usd">USD</option>
+      </Select>
+    ),
+    tagName: 'SELECT',
+  },
+  {
+    name: '<Field textInput> (the Input a Field renders)',
+    draw: (onClick, d) => <Field label="Name" textInput disabled={d} onClick={onClick} data-testid="control" />,
+    tagName: 'INPUT',
+  },
+  {
+    name: '<Field type="url" startSection> (the sectioned Input a Field renders)',
+    draw: (onClick, d) => <Field label="Homepage" type="url" startSection="https://" disabled={d} onClick={onClick} data-testid="control" />,
+    tagName: 'INPUT',
+  },
+  {
+    name: '<Field textarea> (the Textarea a Field renders)',
+    draw: (onClick, d) => <Field label="Notes" textarea disabled={d} onClick={onClick} data-testid="control" />,
+    tagName: 'TEXTAREA',
+  },
+  {
+    name: '<Field select> (the Select a Field renders)',
+    draw: (onClick, d) => (
+      <Field label="Plan" select disabled={d} onClick={onClick} data-testid="control">
+        <option value="free">Free</option>
+        <option value="pro">Pro</option>
+      </Field>
+    ),
+    tagName: 'SELECT',
+  },
+  {
+    name: '<Input> in a <Field> (a child the Field wraps)',
+    draw: (onClick, d) => <Field label="Email" disabled={d}><Input type="email" onClick={onClick} data-testid="control" /></Field>,
+    tagName: 'INPUT',
+  },
+];
 
 const FIELDSET_CASES: FieldsetCase[] = [
   {
@@ -553,6 +643,9 @@ const FIELDSET_CASES: FieldsetCase[] = [
     ),
     tagName: 'BUTTON',
   },
+  ...FIELD_CONTROL_CASES.map(({ name, draw, tagName }) => ({
+    name, tagName, draw: (onClick: () => void) => draw(onClick, false),
+  })),
 ];
 
 const inFieldset = (disabled: boolean, ui: ReactElement) => <fieldset disabled={disabled}>{ui}</fieldset>;
@@ -600,6 +693,122 @@ describe.each(FIELDSET_CASES)('$name in a <fieldset disabled>, with no disabled 
     rerender(wrap(inFieldset(false, draw(onClick))));
     fireEvent.click(control());
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The same fields with their own `disabled` prop: the rule holds by the prop as by the fieldset.
+describe.each(FIELD_CONTROL_CASES)('$name with its disabled prop', ({ draw, tagName }) => {
+  it('renders the native control with its disabled attribute', () => {
+    render(wrap(draw(() => {}, true)));
+    expect(control().tagName).toBe(tagName);
+    expect(control()).toHaveAttribute('disabled');
+    expect(control()).toBeDisabled();
+  });
+
+  it('runs no onClick on a dispatched click', () => {
+    const onClick = jest.fn();
+    render(wrap(draw(onClick, true)));
+    fireEvent.click(control());
+    control().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('runs no onClick on a pointer click', async () => {
+    const onClick = jest.fn();
+    render(wrap(draw(onClick, true)));
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('runs its onClick on both kinds of click without the prop (the enabled twin)', async () => {
+    const onClick = jest.fn();
+    render(wrap(draw(onClick, false)));
+    fireEvent.click(control());
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+});
+
+// What a Menu or a PopupTrigger hangs on its trigger's click runs only when the trigger takes the
+// click. A field is a documented trigger (a search field that opens suggestions), and a field that
+// a <fieldset disabled> turned off opened its popup on a dispatched click, where a Button in the
+// same fieldset kept it closed.
+type TriggerCase = { name: string; trigger: ReactElement; tagName: string };
+
+const TRIGGER_CASES: TriggerCase[] = [
+  { name: '<Button>', trigger: <Button data-testid="control">Filters</Button>, tagName: 'BUTTON' },
+  { name: '<Input>', trigger: <Input aria-label="Search" data-testid="control" />, tagName: 'INPUT' },
+  {
+    name: '<Input startSection>',
+    trigger: <Input aria-label="Search" startSection="#" data-testid="control" />,
+    tagName: 'INPUT',
+  },
+  { name: '<Textarea>', trigger: <Textarea aria-label="Message" data-testid="control" />, tagName: 'TEXTAREA' },
+  {
+    name: '<Select>',
+    trigger: <Select aria-label="Plan" data-testid="control"><option value="free">Free</option></Select>,
+    tagName: 'SELECT',
+  },
+];
+
+/** The trigger with the disabled prop: cloned, so the case lists each trigger once. */
+const withDisabledProp = (trigger: ReactElement) => cloneElement(trigger as ReactElement<{ disabled?: boolean }>, { disabled: true });
+
+describe.each(TRIGGER_CASES)('a PopupTrigger (click) around a $name', ({ trigger, tagName }) => {
+  const draw = (fieldsetDisabled: boolean, ui: ReactElement = trigger) => inFieldset(fieldsetDisabled, (
+    <PopupTrigger popup={<Text>Saved filters</Text>}>{ui}</PopupTrigger>
+  ));
+  const popupOpen = () => document.querySelector('.vane-popup') !== null;
+
+  it('keeps its popup closed on a dispatched click while a <fieldset disabled> turns the trigger off', () => {
+    render(wrap(draw(true)));
+    expect(control().tagName).toBe(tagName);
+    expect(control()).toBeDisabled();
+    fireEvent.click(control());
+    expect(popupOpen()).toBe(false);
+    control().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(popupOpen()).toBe(false);
+  });
+
+  it('keeps its popup closed on a dispatched click while the trigger has its disabled prop', () => {
+    render(wrap(draw(false, withDisabledProp(trigger))));
+    expect(control()).toBeDisabled();
+    fireEvent.click(control());
+    expect(popupOpen()).toBe(false);
+  });
+
+  it('keeps its popup closed once the fieldset turns disabled after mount', () => {
+    const { rerender } = render(wrap(draw(false)));
+    rerender(wrap(draw(true)));
+    fireEvent.click(control());
+    expect(popupOpen()).toBe(false);
+  });
+
+  it('opens its popup on a dispatched click in an enabled fieldset (the enabled twin)', () => {
+    render(wrap(draw(false)));
+    fireEvent.click(control());
+    expect(popupOpen()).toBe(true);
+  });
+});
+
+describe.each(TRIGGER_CASES)('a Menu around a $name', ({ trigger }) => {
+  const draw = (fieldsetDisabled: boolean) => inFieldset(fieldsetDisabled, (
+    <Menu trigger={trigger}><MenuItem>Rename</MenuItem></Menu>
+  ));
+  const menuOpen = () => document.querySelector('[role="menu"]') !== null;
+
+  it('stays closed on a dispatched click while a <fieldset disabled> turns the trigger off', () => {
+    render(wrap(draw(true)));
+    expect(control()).toBeDisabled();
+    fireEvent.click(control());
+    expect(menuOpen()).toBe(false);
+  });
+
+  it('opens on a dispatched click in an enabled fieldset (the enabled twin)', () => {
+    render(wrap(draw(false)));
+    fireEvent.click(control());
+    expect(menuOpen()).toBe(true);
   });
 });
 
@@ -692,5 +901,92 @@ describe('a SegmentedControlItem in a <fieldset disabled>, with no disabled prop
       expect(handlers.onClick).toHaveBeenCalledTimes(1);
       unmount();
     }
+  });
+});
+
+// ── a toggle turned on again after a dispatched click while it was off ──────────────────────────
+// The guard cancels the dispatched click in a listener on the <input>, before React sees it. A click
+// cancelled later, in React's onClick, had already been recorded by React as a change: the browser
+// put the box back, React's record kept the flipped state, and the first real click after the
+// control was turned on again matched that record, so it toggled the box and reported no change
+// (no onChange, and a form library kept the old value). Each case is turned off by its prop or by
+// a fieldset, uncontrolled and controlled, takes a dispatched click while off, is turned on again,
+// and then takes one click of each kind, each in its own render.
+
+type ReEnableProps = { controlled: boolean; disabled: boolean; onChange: () => void };
+
+function CheckboxHarness({ controlled, disabled, onChange }: ReEnableProps) {
+  const [checked, setChecked] = useState(false);
+  return controlled
+    ? <Checkbox aria-label="Public" disabled={disabled} checked={checked} onChange={(e) => { onChange(); setChecked(e.target.checked); }} data-testid="control" />
+    : <Checkbox aria-label="Public" disabled={disabled} onChange={onChange} data-testid="control" />;
+}
+
+function RadioHarness({ controlled, disabled, onChange }: ReEnableProps) {
+  const [checked, setChecked] = useState(false);
+  return controlled
+    ? <Radio aria-label="Yearly" name="period" value="yearly" disabled={disabled} checked={checked} onChange={(e) => { onChange(); setChecked(e.target.checked); }} data-testid="control" />
+    : <Radio aria-label="Yearly" name="period" value="yearly" disabled={disabled} onChange={onChange} data-testid="control" />;
+}
+
+function SwitchHarness({ controlled, disabled, onChange }: ReEnableProps) {
+  const [checked, setChecked] = useState(false);
+  return controlled
+    ? <Switch aria-label="Wi-Fi" disabled={disabled} checked={checked} onChange={(e) => { onChange(); setChecked(e.target.checked); }} data-testid="control" />
+    : <Switch aria-label="Wi-Fi" disabled={disabled} onChange={onChange} data-testid="control" />;
+}
+
+function SegmentHarness({ controlled, disabled, onChange }: ReEnableProps) {
+  const [value, setValue] = useState('open');
+  const segments = (
+    <>
+      <SegmentedControlItem value="open">Open</SegmentedControlItem>
+      <SegmentedControlItem value="closed" disabled={disabled} data-testid="control">Closed</SegmentedControlItem>
+    </>
+  );
+  return controlled
+    ? <SegmentedControl aria-label="Status" value={value} onChange={(e) => { onChange(); setValue(e.target.value); }}>{segments}</SegmentedControl>
+    : <SegmentedControl aria-label="Status" defaultValue="open" onChange={onChange}>{segments}</SegmentedControl>;
+}
+
+const RE_ENABLE_CASES: Array<{ name: string; Harness: (props: ReEnableProps) => ReactElement }> = [
+  { name: 'Checkbox', Harness: CheckboxHarness },
+  { name: 'Radio', Harness: RadioHarness },
+  { name: 'Switch', Harness: SwitchHarness },
+  { name: 'SegmentedControlItem', Harness: SegmentHarness },
+];
+
+/** Off by its prop, or by a fieldset around it: the tree keeps its shape, so state survives a rerender. */
+const RE_ENABLE_WAYS: Array<{ way: string; draw: (h: (props: ReEnableProps) => ReactElement, p: Omit<ReEnableProps, 'disabled'>, off: boolean) => ReactElement }> = [
+  { way: 'by its prop', draw: (Harness, p, off) => <Harness {...p} disabled={off} /> },
+  { way: 'by a <fieldset disabled>', draw: (Harness, p, off) => <fieldset disabled={off}><Harness {...p} disabled={false} /></fieldset> },
+];
+
+const CLICKS: Array<{ kind: string; click: (el: HTMLElement) => Promise<void> | void }> = [
+  { kind: 'a dispatched click', click: (el) => { fireEvent.click(el); } },
+  { kind: 'a pointer click', click: (el) => userEvent.setup({ pointerEventsCheck: 0 }).click(el) },
+];
+
+const reEnabled = () => control() as HTMLInputElement;
+
+describe.each(RE_ENABLE_CASES)('a $name turned on again', ({ Harness }) => {
+  describe.each(RE_ENABLE_WAYS)('after it was off $way', ({ draw }) => {
+    describe.each([{ state: 'uncontrolled', controlled: false }, { state: 'controlled', controlled: true }])('$state', ({ controlled }) => {
+      it.each(CLICKS)('is checked by $kind and runs onChange exactly once', async ({ click }) => {
+        const onChange = jest.fn();
+        const { rerender } = render(wrap(draw(Harness, { controlled, onChange }, true)));
+        expect(reEnabled()).toBeDisabled();
+        fireEvent.click(reEnabled());
+        expect(reEnabled()).not.toBeChecked();
+        expect(onChange).not.toHaveBeenCalled();
+
+        rerender(wrap(draw(Harness, { controlled, onChange }, false)));
+        expect(reEnabled()).toBeEnabled();
+        expect(reEnabled()).not.toBeChecked();
+        await click(reEnabled());
+        expect(reEnabled()).toBeChecked();
+        expect(onChange).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 });
