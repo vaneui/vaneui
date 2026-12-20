@@ -5,7 +5,8 @@ import userEvent from '@testing-library/user-event';
 
 import {
   Accordion, AccordionItem, Badge, Button, Checkbox, Chip, Code, IconButton, Kbd, Label, Link, Mark, Menu, MenuItem, Modal,
-  ModalCloseButton, ModalHeader, NavLink, Radio, Switch, Text, ThemeProvider, Title, defaultTheme,
+  ModalCloseButton, ModalHeader, NavLink, Radio, Row, SegmentedControl, SegmentedControlItem, Switch, Text, ThemeProvider,
+  Title, defaultTheme,
 } from '../../index';
 
 // A disabled or loading Button, IconButton, NavLink or MenuItem keeps pointer events, so it shows
@@ -454,6 +455,239 @@ describe.each(TOGGLE_CASES)('a disabled $name', (toggleCase) => {
       const { unmount } = render(wrap(toggleCase.draw(handlers, false)));
       await click(toggle());
       expect(toggle()).toBeChecked();
+      expect(handlers.onChange).toHaveBeenCalledTimes(1);
+      expect(handlers.onClick).toHaveBeenCalledTimes(1);
+      unmount();
+    }
+  });
+});
+
+// ── a <button> disabled by a <fieldset disabled> alone ───────────────────────────────────────────
+// A <fieldset disabled> disables the native controls in it without their `disabled` prop, and the
+// stylesheet gives them the prop's look (NATIVE DISABLED in rules.css): dimmed, the not-allowed
+// cursor. A real pointer's click on such a <button> never reaches it, but a click a script
+// dispatches (a test, an automation, a form library) does, in Chromium and in jsdom, and React runs
+// its onClick, because React holds back the click of a disabled control only by its `disabled`
+// prop. So a Button in a fieldset that turned disabled while the form saves ran its action on a
+// dispatched click. The rule is the one the toggles above follow: a control disabled by its prop or
+// by a fieldset takes no click. Each case has no `disabled` prop; its twin sits in an enabled
+// fieldset and shows the click arrives. The pointer click is held back by the test library already
+// (it walks up to the fieldset), so that case pins what works.
+//
+// Not here: an AccordionItem's row, since a <details> and its <summary> are not form controls, a
+// fieldset does not disable them and the stylesheet does not show them disabled there (its rule
+// reads the item's own data-disabled); a Link and a link of any component (`href`), since an <a>
+// is not a form control either.
+
+type FieldsetCase = {
+  name: string;
+  /** Renders the control with the given onClick and no disabled prop; the test puts it in a fieldset. */
+  draw: (onClick: () => void) => ReactElement;
+  /** The tag the case renders: a native control the fieldset disables. */
+  tagName: string;
+};
+
+const FIELDSET_CASES: FieldsetCase[] = [
+  {
+    name: '<Button>',
+    draw: (onClick) => <Button onClick={onClick} data-testid="control">Save</Button>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Button> one wrapper deeper, in a Row',
+    draw: (onClick) => <Row><Button secondary type="button">Cancel</Button><Button onClick={onClick} data-testid="control">Save</Button></Row>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Button type="submit">',
+    draw: (onClick) => <Button type="submit" onClick={onClick} data-testid="control">Save</Button>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<IconButton>',
+    draw: (onClick) => <IconButton onClick={onClick} aria-label="Settings" data-testid="control">S</IconButton>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Chip tag="button">',
+    draw: (onClick) => <Chip tag="button" onClick={onClick} data-testid="control">Filter</Chip>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Badge tag="button">',
+    draw: (onClick) => <Badge tag="button" onClick={onClick} data-testid="control">New</Badge>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Code tag="button">',
+    draw: (onClick) => <Code tag="button" onClick={onClick} data-testid="control">npm run build</Code>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Kbd tag="button">',
+    draw: (onClick) => <Kbd tag="button" onClick={onClick} data-testid="control">Ctrl K</Kbd>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Mark tag="button">',
+    draw: (onClick) => <Mark tag="button" onClick={onClick} data-testid="control">highlighted</Mark>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<NavLink> without href (a <button>)',
+    draw: (onClick) => <NavLink onClick={onClick} data-testid="control">Billing</NavLink>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<ModalCloseButton>',
+    draw: (onClick) => <ModalCloseButton onClick={onClick} data-testid="control" />,
+    tagName: 'BUTTON',
+  },
+  {
+    // rendered in place, so its items sit inside the fieldset (a portaled menu would leave it)
+    name: '<MenuItem> without href in an open Menu rendered in place',
+    draw: (onClick) => (
+      <Menu defaultOpen portal={false} trigger={<Button>Actions</Button>}>
+        <MenuItem onClick={onClick} data-testid="control">Rename</MenuItem>
+      </Menu>
+    ),
+    tagName: 'BUTTON',
+  },
+];
+
+const inFieldset = (disabled: boolean, ui: ReactElement) => <fieldset disabled={disabled}>{ui}</fieldset>;
+
+describe.each(FIELDSET_CASES)('$name in a <fieldset disabled>, with no disabled prop', ({ draw, tagName }) => {
+  it('renders a native control that the fieldset disables', () => {
+    render(wrap(inFieldset(true, draw(() => {}))));
+    expect(control().tagName).toBe(tagName);
+    expect(control()).not.toHaveAttribute('disabled');
+    expect(control().closest('fieldset')).toBeDisabled();
+    expect(control()).toBeDisabled();
+  });
+
+  it('runs no onClick on a dispatched click', () => {
+    const onClick = jest.fn();
+    render(wrap(inFieldset(true, draw(onClick))));
+    fireEvent.click(control());
+    control().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('runs no onClick on a pointer click', async () => {
+    const onClick = jest.fn();
+    render(wrap(inFieldset(true, draw(onClick))));
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('runs its onClick on both kinds of click in an enabled fieldset (the enabled twin)', async () => {
+    const onClick = jest.fn();
+    render(wrap(inFieldset(false, draw(onClick))));
+    expect(control()).toBeEnabled();
+    fireEvent.click(control());
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes no dispatched click once its fieldset turns disabled after mount, and takes one again once it turns enabled', () => {
+    const onClick = jest.fn();
+    const { rerender } = render(wrap(inFieldset(false, draw(onClick))));
+    rerender(wrap(inFieldset(true, draw(onClick))));
+    fireEvent.click(control());
+    expect(onClick).not.toHaveBeenCalled();
+    rerender(wrap(inFieldset(false, draw(onClick))));
+    fireEvent.click(control());
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a <fieldset disabled> around a form that saves', () => {
+  it('leaves a Button in its first <legend> enabled: a dispatched click runs its onClick', () => {
+    // the browser does not disable the controls of a disabled fieldset's first legend
+    const onClick = jest.fn();
+    render(wrap(
+      <fieldset disabled>
+        <legend><Button onClick={onClick} data-testid="control">Edit</Button></legend>
+        <Button>Save</Button>
+      </fieldset>,
+    ));
+    expect(control()).toBeEnabled();
+    fireEvent.click(control());
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs neither its onSubmit nor the Button\'s onClick on a dispatched click on its submit Button', () => {
+    const onClick = jest.fn();
+    const onSubmit = jest.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(wrap(
+      <form onSubmit={onSubmit}>
+        <fieldset disabled>
+          <Row><Button type="submit" onClick={onClick} data-testid="control">Save</Button></Row>
+        </fieldset>
+      </form>,
+    ));
+    fireEvent.click(control());
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+// A SegmentedControlItem is a native radio: a fieldset disables it like the toggles above, and a
+// dispatched click checked it, ran the control's onChange and the segment's onClick.
+describe('a SegmentedControlItem in a <fieldset disabled>, with no disabled prop', () => {
+  const draw = (h: Handlers, fieldsetDisabled: boolean) => (
+    <fieldset disabled={fieldsetDisabled}>
+      <SegmentedControl aria-label="Status" defaultValue="open" onChange={h.onChange}>
+        <SegmentedControlItem value="open">Open</SegmentedControlItem>
+        <SegmentedControlItem value="closed" onClick={h.onClick} data-testid="control">Closed</SegmentedControlItem>
+      </SegmentedControl>
+    </fieldset>
+  );
+  const segment = () => control() as HTMLInputElement;
+
+  it('renders a radio that the fieldset disables', () => {
+    render(wrap(draw({ onChange: () => {}, onClick: () => {} }, true)));
+    expect(segment()).toHaveAttribute('type', 'radio');
+    expect(segment()).not.toHaveAttribute('disabled');
+    expect(segment()).toBeDisabled();
+  });
+
+  it('a dispatched click selects nothing and runs no onChange or onClick', () => {
+    const handlers = { onChange: jest.fn(), onClick: jest.fn() };
+    render(wrap(draw(handlers, true)));
+    fireEvent.click(segment());
+    expect(segment()).not.toBeChecked();
+    expect(handlers.onChange).not.toHaveBeenCalled();
+    expect(handlers.onClick).not.toHaveBeenCalled();
+  });
+
+  it('a pointer click selects nothing and runs no onChange or onClick', async () => {
+    const handlers = { onChange: jest.fn(), onClick: jest.fn() };
+    render(wrap(draw(handlers, true)));
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(segment());
+    expect(segment()).not.toBeChecked();
+    expect(handlers.onChange).not.toHaveBeenCalled();
+    expect(handlers.onClick).not.toHaveBeenCalled();
+  });
+
+  it('a dispatched click selects nothing once the fieldset turns disabled after mount', () => {
+    const handlers = { onChange: jest.fn(), onClick: jest.fn() };
+    const { rerender } = render(wrap(draw(handlers, false)));
+    rerender(wrap(draw(handlers, true)));
+    fireEvent.click(segment());
+    expect(segment()).not.toBeChecked();
+    expect(handlers.onChange).not.toHaveBeenCalled();
+    expect(handlers.onClick).not.toHaveBeenCalled();
+  });
+
+  it('is selected and runs onChange and onClick on a dispatched and on a pointer click in an enabled fieldset (the enabled twin)', async () => {
+    for (const click of [(el: HTMLElement) => { fireEvent.click(el); }, (el: HTMLElement) => userEvent.setup({ pointerEventsCheck: 0 }).click(el)]) {
+      const handlers = { onChange: jest.fn(), onClick: jest.fn() };
+      const { unmount } = render(wrap(draw(handlers, false)));
+      await click(segment());
+      expect(segment()).toBeChecked();
       expect(handlers.onChange).toHaveBeenCalledTimes(1);
       expect(handlers.onClick).toHaveBeenCalledTimes(1);
       unmount();
