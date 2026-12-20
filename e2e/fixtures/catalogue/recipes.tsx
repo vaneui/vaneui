@@ -53,6 +53,15 @@ const PICTURE = 'data:image/svg+xml,' + encodeURIComponent(
 
 const is = (d: Draw, state: string) => d.state === state;
 
+/**
+ * A field read-only and invalid at once (`readOnlyInvalid`; `readOnlyError` on a Field, invalid by
+ * its error): a form shown read-only with the errors of its last submit. The theme lists its states
+ * one at a time, so the field recipes draw this pair as a state of their own. Its valid twin is the
+ * same cell `readOnly` (the field-edge sweep in contrast-sweep.spec.ts compares the two).
+ */
+const readOnlyInvalid = (d: Draw) => (is(d, 'readOnlyInvalid') ? { readOnly: true, invalid: true }
+  : is(d, 'readOnlyError') ? { readOnly: true } : undefined);
+
 const grid = (Grid: typeof Grid2, count: number, components: string, node: string): Recipe => ({
   components: [components],
   node,
@@ -139,23 +148,30 @@ export const RECIPES: Record<string, Recipe> = {
     components: ['Input'],
     node: 'input',
     parts: ['inputErrorIcon'],
-    draw: ({ flags, label, id }) => <Input {...flags} aria-label={`${label} ${id}`} defaultValue={label} />,
+    states: ['readOnlyInvalid'],
+    draw: (d) => <Input {...d.flags} {...readOnlyInvalid(d)} aria-label={`${d.label} ${d.id}`} defaultValue={d.label} />,
   },
   inputSections: {
     components: ['Input'],
     node: 'inputWrapper',
     parts: ['inputSection'],
-    states: ['readOnly', 'invalid'],
-    draw: ({ flags, label, id }) => <Input {...flags} aria-label={`${label} ${id}`} startSection={<Star />} endSection="kg" defaultValue={label} />,
+    states: ['readOnly', 'invalid', 'readOnlyInvalid'],
+    draw: (d) => <Input {...d.flags} {...readOnlyInvalid(d)} aria-label={`${d.label} ${d.id}`} startSection={<Star />} endSection="kg" defaultValue={d.label} />,
   },
-  textarea: { components: ['Textarea'], node: 'textarea', draw: ({ flags, label, id }) => <Textarea {...flags} aria-label={`${label} ${id}`} rows={2} defaultValue={label} /> },
+  textarea: {
+    components: ['Textarea'],
+    node: 'textarea',
+    states: ['readOnlyInvalid'],
+    draw: (d) => <Textarea {...d.flags} {...readOnlyInvalid(d)} aria-label={`${d.label} ${d.id}`} rows={2} defaultValue={d.label} />,
+  },
   select: {
     components: ['Select'],
     node: 'select',
     parts: ['selectChevron', 'selectWrapper'],
-    draw: ({ flags, label, id }) => (
-      <Select {...flags} aria-label={`${label} ${id}`} defaultValue="a">
-        <option value="a">{label}</option>
+    states: ['readOnlyInvalid'],
+    draw: (d) => (
+      <Select {...d.flags} {...readOnlyInvalid(d)} aria-label={`${d.label} ${d.id}`} defaultValue="a">
+        <option value="a">{d.label}</option>
         <option value="b">Another option</option>
       </Select>
     ),
@@ -201,9 +217,10 @@ export const RECIPES: Record<string, Recipe> = {
     components: ['Field'],
     node: 'field.main',
     parts: ['field.label', 'field.controlRow', 'field.description', 'field.error'],
-    states: ['error', 'disabled', 'readOnly', 'invalid'],
-    draw: ({ flags, label, state }) => (
-      <Field {...flags} label={label} description="We never share it." error={state === 'error' ? 'Enter an email address.' : undefined}>
+    // read-only and invalid at once by the `invalid` prop, and by an error
+    states: ['error', 'disabled', 'readOnly', 'invalid', 'readOnlyInvalid', 'readOnlyError'],
+    draw: (d) => (
+      <Field {...d.flags} {...readOnlyInvalid(d)} label={d.label} description="We never share it." error={is(d, 'error') || is(d, 'readOnlyError') ? 'Enter an email address.' : undefined}>
         <Input defaultValue="ada@example.com" />
       </Field>
     ),

@@ -79,20 +79,24 @@ type KnownPaintedGap = {
  *  may shrink, never grow. Re-measured 2026-12-19 on the code of fix set A (e52c8b48): 1158 to 1161
  *  readings at rest in each fill (lowest 1.05:1 on the success fill, 1.07:1 on the others), 51
  *  under the pointer and 51 pressed (lowest 1.1:1 on the ink fill, 2.53:1 on the secondary one,
- *  3.69 to 4.18:1 on the others; pressed as low as hover). A later fix may move them: a pin is a
- *  ceiling on the count and a floor on the ratio, so a reading that improves keeps it valid, and a
- *  re-pin reads the new values from the `measured` annotation of each deep test. */
+ *  3.69 to 4.18:1 on the others; pressed as low as hover). Re-counted 2026-12-20 when the field
+ *  recipes gained the read-only and invalid states (`readOnlyInvalid`, `readOnlyError`): 76 more
+ *  readings at rest in each fill, all in those new cells (a Field's messages and the ghost fields,
+ *  items this gap already named; with those cells taken out each fill reads within its earlier
+ *  count), at or above the same floors; hover and pressed unchanged. A later fix may move them: a
+ *  pin is a ceiling on the count and a floor on the ratio, so a reading that improves keeps it
+ *  valid, and a re-pin reads the new values from the `measured` annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin; hover: DeepPin; pressed: DeepPin }> = {
-  primary: { rest: { floor: 1.07, count: 1159 }, hover: { floor: 1.1, count: 51 }, pressed: { floor: 1.1, count: 51 } },
-  accent: { rest: { floor: 1.07, count: 1158 }, hover: { floor: 3.77, count: 51 }, pressed: { floor: 3.77, count: 51 } },
-  secondary: { rest: { floor: 1.07, count: 1158 }, hover: { floor: 2.53, count: 51 }, pressed: { floor: 2.53, count: 51 } },
-  tertiary: { rest: { floor: 1.07, count: 1161 }, hover: { floor: 4.18, count: 51 }, pressed: { floor: 4.18, count: 51 } },
-  success: { rest: { floor: 1.05, count: 1158 }, hover: { floor: 3.69, count: 51 }, pressed: { floor: 3.69, count: 51 } },
-  danger: { rest: { floor: 1.07, count: 1161 }, hover: { floor: 4.15, count: 51 }, pressed: { floor: 4.15, count: 51 } },
-  warning: { rest: { floor: 1.07, count: 1160 }, hover: { floor: 3.94, count: 51 }, pressed: { floor: 3.94, count: 51 } },
-  info: { rest: { floor: 1.07, count: 1158 }, hover: { floor: 3.75, count: 51 }, pressed: { floor: 3.75, count: 51 } },
+  primary: { rest: { floor: 1.07, count: 1235 }, hover: { floor: 1.1, count: 51 }, pressed: { floor: 1.1, count: 51 } },
+  accent: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.77, count: 51 }, pressed: { floor: 3.77, count: 51 } },
+  secondary: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 2.53, count: 51 }, pressed: { floor: 2.53, count: 51 } },
+  tertiary: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.18, count: 51 }, pressed: { floor: 4.18, count: 51 } },
+  success: { rest: { floor: 1.05, count: 1234 }, hover: { floor: 3.69, count: 51 }, pressed: { floor: 3.69, count: 51 } },
+  danger: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.15, count: 51 }, pressed: { floor: 4.15, count: 51 } },
+  warning: { rest: { floor: 1.07, count: 1236 }, hover: { floor: 3.94, count: 51 }, pressed: { floor: 3.94, count: 51 } },
+  info: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.75, count: 51 }, pressed: { floor: 3.75, count: 51 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),
