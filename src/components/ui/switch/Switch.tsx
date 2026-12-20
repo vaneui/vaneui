@@ -3,6 +3,7 @@ import type { SwitchProps } from './SwitchProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
+import { splitPointerHandlers } from "../../utils/pointerHandlers";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { defaultSwitchTheme } from "./defaultSwitchTheme";
@@ -68,6 +69,9 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       readOnly,
     };
 
+    // disabled, the <input> takes no pointer: the pointer handlers (a Tooltip's) go to the wrapper
+    const { inputProps: inputRest, wrapperHandlers } = splitPointerHandlers(remainingProps, !!disabled);
+
     const inputProps = {
       type: "checkbox" as const,
       role: "switch",
@@ -77,7 +81,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       onChange: readOnly ? undefined : onChange,
       onClick: handleClick,
       id, tabIndex, 'aria-label': ariaLabel,
-      ...remainingProps,
+      ...inputRest,
       ...themeProps,
       // validity belongs on the input only, never duplicated onto the wrapper
       invalid,
@@ -87,7 +91,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     const wrapperProps = { ...themeProps, srOnly };
 
     return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps} {...wrapperSize}>
+      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperHandlers} {...wrapperProps} {...wrapperSize}>
         <ThemedComponent theme={switchInputTheme} ref={ref} {...inputProps} />
         {/* decorative knob — hidden from AT; shape only, since the rest has no category here and would hit the DOM */}
         <ThemedComponent theme={thumbTheme} aria-hidden="true" {...{ pill, sharp, rounded, squircle }} />

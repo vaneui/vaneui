@@ -3,6 +3,7 @@ import type { RadioProps } from './RadioProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
+import { splitPointerHandlers } from "../../utils/pointerHandlers";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { useRadioGroupContext } from "./RadioGroupContext";
 import { defaultRadioTheme } from "./defaultRadioTheme";
@@ -78,6 +79,9 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       readOnly: resolvedReadOnly,
     };
 
+    // disabled, the <input> takes no pointer: the pointer handlers (a Tooltip's) go to the wrapper
+    const { inputProps: inputRest, wrapperHandlers } = splitPointerHandlers(remainingProps, !!themeProps.disabled);
+
     const inputProps = {
       type: "radio" as const,
       checked: resolvedChecked,
@@ -89,7 +93,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       onChange: !resolvedReadOnly && (onChange || groupOnChange) ? handleChange : undefined,
       onClick: handleClick,
       id, tabIndex, 'aria-label': ariaLabel,
-      ...remainingProps,
+      ...inputRest,
       ...themeProps,
       // validity belongs on the input only, never duplicated onto the wrapper
       invalid: resolvedInvalid,
@@ -99,7 +103,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
     const wrapperProps = { ...themeProps, srOnly };
 
     return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps}>
+      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperHandlers} {...wrapperProps}>
         <ThemedComponent theme={radioInputTheme} ref={ref} {...inputProps} />
         {/* decorative dot — the real state lives on the <input>; hide it from AT */}
         <ThemedComponent theme={dotTheme} aria-hidden="true">

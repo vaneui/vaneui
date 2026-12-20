@@ -5,6 +5,7 @@ import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { useMergedRef } from "../../utils/mergedRef";
+import { splitPointerHandlers } from "../../utils/pointerHandlers";
 import { defaultCheckboxTheme } from "./defaultCheckboxTheme";
 import { defaultCheckboxCheckTheme } from "./defaultCheckboxCheckTheme";
 import { defaultCheckboxIndeterminateTheme } from "./defaultCheckboxIndeterminateTheme";
@@ -79,6 +80,9 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       readOnly,
     };
 
+    // disabled, the <input> takes no pointer: the pointer handlers (a Tooltip's) go to the wrapper
+    const { inputProps: inputRest, wrapperHandlers } = splitPointerHandlers(remainingProps, !!disabled);
+
     const inputProps = {
       type: "checkbox" as const,
       checked, defaultChecked, name, value, onBlur, onFocus, required,
@@ -87,7 +91,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       onChange: readOnly ? undefined : onChange,
       onClick: handleClick,
       id, tabIndex, 'aria-label': ariaLabel,
-      ...remainingProps,
+      ...inputRest,
       ...themeProps
     };
 
@@ -95,7 +99,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const wrapperProps = { ...themeProps, srOnly };
 
     return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps}>
+      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperHandlers} {...wrapperProps}>
         <ThemedComponent theme={checkboxInputTheme} ref={mergedInputRef} {...inputProps} />
         {/* decorative overlays — the real state lives on the <input>; hide them from AT */}
         <ThemedComponent theme={checkTheme} aria-hidden="true">

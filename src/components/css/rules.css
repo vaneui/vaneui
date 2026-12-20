@@ -1242,11 +1242,13 @@
         --aspect-ratio: 1;
         min-width: var(--min-h);
     }
-    .vane-modal-close:hover {
+    /* A disabled one (by its prop or a <fieldset disabled>) keeps the pointer, for its not-allowed
+       cursor, and paints neither step. */
+    .vane-modal-close:not(:disabled, [data-disabled="true"]):hover {
         background: var(--color-bg-hover-secondary);
     }
     /* Pressed, a step beyond the hover, as every control that tints does (it kept the hover tint). */
-    .vane-modal-close:hover:active {
+    .vane-modal-close:not(:disabled, [data-disabled="true"]):hover:active {
         background: var(--color-bg-active-secondary);
     }
 
@@ -1286,7 +1288,7 @@
         }
     }
 
-    /* DISABLED STATE — neutralizes hover/active color changes; opacity/cursor come from DisabledClassMapper.
+    /* DISABLED STATE — neutralizes hover/active color changes; opacity/cursor come from DisabledVisualClassMapper.
        The variant rules below declare the hover and pressed steps again, so this holds only for a
        component with no variant. A disabled field is held in STATES AFTER THE VARIANT, and a
        disabled button, NavLink or MenuItem, which keeps the pointer too, in NATIVE DISABLED. */
@@ -2914,8 +2916,9 @@ svg:is([data-skeleton] *) {
    prop (no data-disabled). They take what the prop gives them, on the same elements: the dimming,
    the not-allowed cursor, and no pointer on a toggle's input (its wrapper shows the cursor). A
    field in a box (a section, the error icon, a Select) dims the box, a toggle its wrapper, a Field
-   its label, and inside a Label the Label dims (its :has() rule), so nothing is dimmed twice. */
-:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
+   its label, and inside a Label the Label dims (its :has() rule), so nothing is dimmed twice. A
+   Chip, Badge, Code, Kbd or Mark rendered as a <button> through `tag` is a control like a Button. */
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
 :is(.vane-input-wrapper:not(.contents), .vane-select-wrapper):has(> :is(.vane-input, .vane-select):disabled:not([data-disabled="true"])):not(.vane-label *),
 span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"])):not(.vane-label *),
 .vane-segmented-control-item:has(> .vane-segmented-control-input:disabled):not([data-disabled="true"], .vane-label *),
@@ -2925,11 +2928,12 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
 /* the prop's cursor too, by either way of disabling. Unlayered, because the cursorPointer default
    of a Button, a link, a Select, an Accordion summary or a Field's label is a utility, which kept
    the hand on a disabled one; a toggle's wrapper is what the pointer meets (its input takes none).
-   A Button, IconButton, NavLink or MenuItem with a cursor of its own (a cursor prop other than the
-   cursorPointer default, or a cursor class) keeps it: `<Button loading cursorWait>` shows the wait
-   cursor while its action runs, which this rule hid under not-allowed. */
+   A Button, IconButton, NavLink, MenuItem, Chip, Badge, Code, Kbd or Mark with a cursor of its own
+   (a cursor prop other than the cursorPointer default, or a cursor class) keeps it:
+   `<Button loading cursorWait>` shows the wait cursor while its action runs, which this rule hid
+   under not-allowed. */
 :is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control-input):disabled,
-:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item):is(:disabled, [data-disabled="true"]):not(:is([class^="cursor-"], [class*=" cursor-"]):not(.cursor-pointer)),
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark):is(:disabled, [data-disabled="true"]):not(:is([class^="cursor-"], [class*=" cursor-"]):not(.cursor-pointer)),
 .vane-accordion-item[data-disabled="true"] > .vane-accordion-summary,
 .vane-segmented-control-item:has(> .vane-segmented-control-input:disabled),
 span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled),

@@ -2,7 +2,7 @@ import { forwardRef, Children, isValidElement } from 'react';
 import type { NavLinkProps } from './NavLinkProps';
 import { useTheme } from '../../themeContext';
 import { ThemedComponent } from '../../themedComponent';
-import { resolveDisabledLink } from '../../utils/disabledLink';
+import { resolveDisabledControl } from '../../utils/disabledLink';
 import { defaultNavLinkTheme } from './defaultNavLinkTheme';
 import { defaultNavLinkLabelTheme } from './defaultNavLinkLabelTheme';
 
@@ -11,15 +11,13 @@ export const NavLink = forwardRef<HTMLElement, NavLinkProps>(
     const { active, children, ...rest } = props;
     const theme = useTheme();
 
-    const resolvedRest = resolveDisabledLink(rest, !!rest.disabled);
+    // a disabled link loses its href, and a disabled one of any other tag its onClick
+    const resolvedRest = resolveDisabledControl(rest, !!rest.disabled);
     // NavLink renders as <a> when it has an href, otherwise as <button> (see defaultNavLinkTheme).
     const rendersAsButton = !props.href;
 
     const mergedProps = {
       ...resolvedRest,
-      // the pointer reaches a disabled one, to show the not-allowed cursor: one rendered with a tag
-      // that cannot be disabled natively runs no click either (a link's click is cancelled above)
-      ...(rest.disabled && !props.href ? { onClick: undefined } : {}),
       // A bare <button> defaults to type="submit" and would submit an enclosing <form> on click —
       // default the no-href (button) form to type="button" unless the consumer set one.
       ...(rendersAsButton && (resolvedRest as { type?: string }).type === undefined

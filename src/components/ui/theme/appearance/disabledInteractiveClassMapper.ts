@@ -3,7 +3,9 @@ import type { CategoryProps, DisabledKey } from "../../props";
 
 /**
  * DisabledInteractiveClassMapper applies cursor and pointer-events for disabled state.
- * Used on input elements where opacity is handled by the wrapper.
+ * Used on a toggle's input (Checkbox, Radio, Switch), whose wrapper handles the opacity and is what
+ * the pointer meets: the toggle hands its pointer handlers (a Tooltip's) to the wrapper while
+ * disabled (`splitPointerHandlers`).
  */
 export class DisabledInteractiveClassMapper extends BaseClassMapper implements Record<DisabledKey, string> {
   /** Disabled state - not-allowed cursor and no pointer events */

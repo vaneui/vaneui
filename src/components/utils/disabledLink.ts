@@ -32,3 +32,17 @@ export function resolveDisabledLink<T extends Record<string, unknown> & { href?:
     },
   } as unknown as T;
 }
+
+// A disabled control keeps its pointer events, so it shows the not-allowed cursor and a Tooltip
+// around it opens on hover. A native <button> runs no click while disabled, and a placeholder link
+// cancels its own (above), but an element that cannot be disabled natively (a span, a div, a
+// <code>, <kbd> or <mark>, a component passed as `tag`) would run its onClick: it is dropped.
+// Button, IconButton, NavLink, Chip, Badge, Code, Kbd and Mark resolve their props through this.
+export function resolveDisabledControl<T extends Record<string, unknown> & { href?: string }>(
+  props: T,
+  isDisabled: boolean
+): T {
+  const resolved = resolveDisabledLink(props, isDisabled);
+  if (!isDisabled || props.href) return resolved;
+  return { ...resolved, onClick: undefined };
+}

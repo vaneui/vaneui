@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import type { ButtonProps } from "./ButtonProps";
 import { useTheme } from "../../themeContext";
 import { ThemedComponent } from "../../themedComponent";
-import { resolveDisabledLink } from "../../utils/disabledLink";
+import { resolveDisabledControl } from "../../utils/disabledLink";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { wrapTextRuns } from "../../utils/textRuns";
 // file path, not the barrel: the barrel would pull the whole ui index into this module
@@ -18,10 +18,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const spinnerTheme = theme?.button.spinner ?? defaultButtonSpinnerTheme;
 
     const isDisabled = rest.disabled || loading;
-    const resolvedProps = resolveDisabledLink(rest, !!isDisabled);
-    // the pointer reaches a disabled one, to show the not-allowed cursor: one rendered with a tag
-    // that cannot be disabled natively runs no click either (a link's click is cancelled above)
-    const clickProps = isDisabled && !rest.href ? { onClick: undefined } : undefined;
+    // a disabled link loses its href, and a disabled one of any other tag its onClick
+    const resolvedProps = resolveDisabledControl(rest, !!isDisabled);
     // text gets a span of its own, so the stylesheet can center it by the capital height
     const label = wrapTextRuns(resolvedProps.children);
 
@@ -41,7 +39,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       : undefined;
 
     return (
-      <ThemedComponent ref={ref} theme={buttonTheme} {...resolvedProps} {...clickProps} {...loadingProps}>
+      <ThemedComponent ref={ref} theme={buttonTheme} {...resolvedProps} {...loadingProps}>
         {label}
         {loading && (
           <ThemedComponent theme={spinnerTheme} aria-hidden="true">

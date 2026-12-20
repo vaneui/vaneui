@@ -88,6 +88,27 @@ rather than on a fixed calendar.
   control takes pointer events, `onPointerDown` and `onPointerEnter` handlers on a disabled
   `Button` now run, while `onClick` does not. That was checked in Chrome 148 and Chromium 158; in
   Firefox and WebKit only the Tooltip opening on hover was checked, not these handlers.
+- More of the components that take `disabled` follow the same rule: `Chip`, `Badge`, `Code`,
+  `Kbd`, `Mark`, the × of a `ModalCloseButton`, and a `Checkbox`, `Radio` or `Switch` on its own.
+  In 1.14.0 a disabled `Chip`, `Badge`, `Code`, `Kbd` or `Mark` let the pointer through to the page
+  (`pointer-events: none`), which showed its own cursor, and a `Tooltip` around one never opened.
+  Now it keeps the pointer: it shows `not-allowed` (a `cursor*` prop of its own wins), a `Tooltip`
+  around it opens on hover, and nothing tints under the pointer or when pressed. It takes no click
+  in any form: rendered with a tag that cannot be disabled natively (the clickable `Chip` span, a
+  `<div>`, the `<span>`, `<code>`, `<kbd>` or `<mark>` of a `Badge`, `Code`, `Kbd` or `Mark` with an
+  `onClick`, a component passed as `tag`), it drops its `onClick`. In 1.14.0 only the missing
+  pointer kept a click off those elements, so a dispatched click (`element.click()`) ran the
+  handler of all but the clickable `Chip`. A `Chip`, `Badge` or `Code` rendered as a `<button>`
+  stayed at full strength in a `<fieldset disabled>`; there it is now dimmed once and shows
+  `not-allowed`, as with its prop. The × of a disabled `ModalCloseButton` is a `Button` and keeps
+  the pointer as one (the entry above), and it no longer paints its hover and pressed tint, by its
+  prop or under a `<fieldset disabled>`; in 1.14.0 it let the pointer through. A `Tooltip` around a
+  disabled `Checkbox`, `Radio` or `Switch` without a `Label` opens on hover: the toggle's `<input>`
+  lets the pointer through to its wrapper, which shows `not-allowed`, so while the toggle is
+  disabled its pointer and mouse handlers, the Tooltip's among them, go to that wrapper. In 1.14.0
+  the Tooltip never opened there. A toggle turned off only by a `<fieldset disabled>` has no
+  `disabled` prop to tell it, so a Tooltip around a bare one still does not open; a Tooltip around
+  the `Label` of a toggle opens either way.
 
 ### Fixed
 

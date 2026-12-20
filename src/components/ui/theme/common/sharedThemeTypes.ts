@@ -22,7 +22,7 @@ import type { FlexClassMapper } from "../layout/flexClassMapper";
 import type { ShrinkClassMapper } from "../layout/shrinkClassMapper";
 import type { SimpleConsumerClassMapper } from "../appearance/simpleConsumerClassMapper";
 import type { ShadowAppearanceClassMapper } from "../appearance/shadowAppearanceClassMapper";
-import type { DisabledClassMapper } from "../appearance/disabledClassMapper";
+import type { DisabledVisualClassMapper } from "../appearance/disabledClassMapper";
 import type { StrongBorderClassMapper } from "../appearance/strongBorderClassMapper";
 import type { PointerEventsClassMapper } from "../layout/pointerEventsClassMapper";
 import type { TextAlignClassMapper } from "../typography/textAlignClassMapper";
@@ -46,7 +46,7 @@ export interface InteractiveAppearanceClassMappers {
   ring: SimpleConsumerClassMapper;
   focusVisible: SimpleConsumerClassMapper;
   shadow: ShadowAppearanceClassMapper;
-  disabled: DisabledClassMapper;
+  disabled: DisabledVisualClassMapper;
 }
 
 export interface InteractiveLayoutClassMappers extends DefaultSizedLayoutClassMappers {

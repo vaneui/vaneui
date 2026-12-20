@@ -4,7 +4,7 @@ import type { ChipProps } from "./ChipProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { composeEventHandlers } from "../../utils/composeEventHandlers";
-import { resolveDisabledLink } from "../../utils/disabledLink";
+import { resolveDisabledControl } from "../../utils/disabledLink";
 import { wrapTextRuns } from "../../utils/textRuns";
 import { defaultChipTheme } from "./defaultChipTheme";
 
@@ -25,9 +25,6 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
       role: props.role ?? 'button',
       tabIndex: props.tabIndex ?? 0,
       'aria-disabled': props['aria-disabled'] ?? (props.disabled || undefined),
-      onClick: (event: React.MouseEvent<HTMLSpanElement>) => {
-        if (!props.disabled) props.onClick?.(event);
-      },
       onKeyDown: composeEventHandlers(props.onKeyDown, (event: React.KeyboardEvent<HTMLSpanElement>) => {
         if (event.defaultPrevented || event.target !== event.currentTarget) return;
         if (event.key === ' ') event.preventDefault(); // no page scroll; Space activates on keyup, like a button
@@ -43,10 +40,11 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
     } : undefined;
 
     // disabled + href: a placeholder link (no href, aria-disabled, still focusable, activation
-    // blocked), as Button and Link render it; the props pass through untouched otherwise.
-    // `interactive` and `isSpanButton` above read the original props, so the placeholder keeps
-    // its focus ring and is not mistaken for a clickable span.
-    const resolvedProps = resolveDisabledLink({ ...props }, !!props.disabled);
+    // blocked), as Button and Link render it. A disabled chip keeps the pointer (the not-allowed
+    // cursor, a Tooltip around it), so one of any other tag (the clickable span, a div, a component
+    // passed as `tag`) drops its onClick. `interactive` and `isSpanButton` above read the original
+    // props, so the placeholder keeps its focus ring and a disabled clickable span keeps its role.
+    const resolvedProps = resolveDisabledControl({ ...props }, !!props.disabled);
 
     return (
       <ThemedComponent theme={theme?.chip ?? defaultChipTheme} ref={ref} {...focusInjection} {...resolvedProps} {...spanButtonProps}>
