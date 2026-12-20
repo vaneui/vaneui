@@ -30,7 +30,9 @@ rather than on a fixed calendar.
   ghost field paints the fill's hover step. A read-only `Checkbox`, `Radio`, `Switch` or
   `SegmentedControl` keeps its colors (its edge was 2.2:1 when faded). All of them still take the
   default cursor. A read-only field now also keeps its surface under the pointer: a ghost or filled
-  one took its hover step there, like an editable field.
+  one took its hover step there, like an editable field. It keeps it when pressed too: on a fill a
+  read-only ghost field, which rests on the fill's hover step, went on to the fill's pressed step
+  (`oklch(0.488 0.243 264.4)` to `oklch(0.424 0.199 265.6)` on the accent fill).
 - Colored text on a filled surface takes the fill's text color. A component that paints no surface
   of its own (`Text`, the titles, `Link`, `Label`, `List`, `ListItem`, `Blockquote`, `Breadcrumb`,
   `MenuLabel`, a `Table` that is not filled, any `ghost` component but a toggle, an outline
@@ -80,6 +82,24 @@ rather than on a fixed calendar.
   fills, its line 1.22 to 1.5:1), so on a fill (a filled `Field`, Card, Section or Alert) a
   read-only field draws its line in the fill's text color instead of `--color-border-form` or
   its appearance's focus color, as the edges of a `Checkbox`, `Radio` or `Switch` do there.
+- Filled fields, invalid fields and fields on a fill show their edge at 3:1: `Input`, `Textarea`,
+  `Select`, and the control a `Field` renders. A field shows by its line (3:1 against the surface
+  and against its own background) or by its own background (3:1 against the surface). Before, an
+  invalid filled field's danger line measured 1.07 to 2.45:1 against its own fill, on the page, a
+  Card and every fill; a filled `secondary` field on a dark Card had no line and its background was
+  2.85:1; filled fields on the light fills showed no edge; and on the dark fills 33 to 114 fields
+  per fill showed none, 342 of them outline (a `secondary` Input on a dark `<Card secondary
+  filled>`: line 1.47:1, background 2.85:1). Now a filled field draws a 1px line: on a fill in the
+  fill's text color, and in the dark scheme off a fill in 80% of its own text color mixed into its
+  fill (on the light page it still draws none, its background is the edge). In the dark scheme an
+  outline field on a fill draws its line in the fill's text color too; in the light scheme it keeps
+  `--color-border-form` or its focus color there. The danger line of an invalid filled field is 80%
+  of its own text color with 20% of the danger color (a pale red on a dark fill, a dark red on a
+  light one), and on a dark fill that of an invalid outline field is the danger color 70% of the
+  way to the primary text color (a light red), so both reach 3:1 on the field's own background; a
+  focused invalid field keeps that line. On the page and on a Card an outline field, valid or
+  invalid, looks as before. A `ghost` field still paints no surface and no line, so it shows only
+  by what is around it: use it for inline editing, and outline or filled fields in forms.
 - A disabled control looks and acts one way, whether its `disabled` prop or a `<fieldset
   disabled>` turns it off. Its text is dimmed once, to `--disabled-opacity`, in the color it has
   while on: a disabled `Select` also turned its text gray under the dimming (the gray of a
@@ -94,6 +114,17 @@ rather than on a fixed calendar.
   `MenuItem` too, as on a `Button`, `IconButton` or `NavLink`, and a disabled `Button`,
   `IconButton` or `NavLink` rendered with a `tag` that cannot be disabled natively drops its
   `onClick`. In a `glide` Row or Col a disabled link under the pointer leaves the pill where it was.
+
+  A loading `Button` or `IconButton` acts the same way: it let the pointer through to the page
+  before (`pointer-events: none`), and now shows `not-allowed` and takes no click. A `cursor*` prop
+  of its own on a disabled or loading `Button`, `IconButton`, `NavLink` or `MenuItem`
+  (`cursorWait`, `cursorDefault`) wins over `not-allowed`; the stylesheet's `not-allowed` beat it.
+  A `Tooltip` (or a hover `PopupTrigger`) around a disabled or loading control opens on hover, so
+  it can say why the action is off: it opened from `mouseenter`, which React drops on a disabled
+  `<button>`, and now opens from `pointerenter` for a mouse or pen. A tap still shows no Tooltip,
+  keyboard focus still shows it at once and `openDelay` still applies to the pointer. Because the
+  control takes pointer events, `onPointerDown` and `onPointerEnter` handlers on a disabled
+  `Button` now run in Chromium, while `onClick` does not.
 
 ### Fixed
 
@@ -111,9 +142,10 @@ rather than on a fixed calendar.
   32% (from 32% and 37.1%); the dark accent and danger hover steps move below their 900 step
   (32% and 30% lightness).
 - Pressing an item paints a step of its own, beyond its hover step and in the same direction, at
-  least 1.06:1 from it. A `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge` and the
-  Accordion row kept their hover tint while pressed, and a ghost or filled field had no pressed
-  step; a status outline `Button`, `IconButton`, `Badge` or `Chip` in the light scheme pressed on
+  least 1.06:1 from it. A `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge`, the
+  Accordion row and the close button of a `Modal` (`ModalCloseButton`, which now paints
+  `--color-bg-active-secondary` pressed, neutral-200 in light and 34% in dark) kept their hover
+  tint while pressed, and a ghost or filled field had no pressed step; a status outline `Button`, `IconButton`, `Badge` or `Chip` in the light scheme pressed on
   its hover tint (it now darkens that tint 6% toward its text); in the dark scheme the accent and
   danger pressed steps went back past the hover step toward their rest tint (`--color-bg-active-*`
   now step on from hover: accent 34%, success 39.5%, danger 32%, warning 44.5%, info 41.5%,
@@ -122,6 +154,28 @@ rather than on a fixed calendar.
   the dark scheme, and on primary's ink fill in the light one, and now paints the fill's rest color
   there. An outline field still takes no tint under the pointer or when pressed,
   and in a `glide` Row or Col the pill paints the pressed step under a pressed link.
+- Seeded colors keep 4.5:1 at rest, under the pointer and pressed, for any seed: `--seed-accent`,
+  `--seed-success`, `--seed-danger`, `--seed-warning` and `--seed-info` on `Button`, `IconButton`,
+  a linked `Badge`, `Chip` or `Card`, `NavLink`, `MenuItem`, the Accordion row, ghost and filled
+  `Input`, `Textarea` and `Select`, and the danger cue of an invalid field, `Checkbox`, `Radio`,
+  `Switch` or `SegmentedControl`. The text kept the seed's lightness up to 0.5 in light and from
+  0.78 in dark, which is a different luminance in each hue: an outline `Button`, `Chip` or `Badge`
+  seeded with `#10b981` measured 4.37:1 at rest, 3.89:1 hovered and 3.63:1 pressed on the light
+  page, `#facc15` 4.29 and 3.98:1, `#7c3aed` and `hotpink` 4.31:1 pressed, and red seeds 4.38:1
+  pressed in the dark scheme. The text now also stays at or below luminance 0.101 in light (its
+  linear RGB scaled down, so the hue holds: `#10b981` text `#007c49` to `#00673c`, teal `#007373`
+  to `#006464`, a violet one barely moves) and at or above 0.45 as painted in dark (mixed towards
+  white in OKLab: `#ef4444` text `#ff877e` to `#ff998f`). A seeded status outline `Button`,
+  `IconButton`, `Badge` or `Chip` in the light scheme rests half a step lighter (between the
+  seed's tint and its hover tint), takes the hover tint under the pointer and the pressed tint
+  pressed, instead of the hover tint, the pressed tint and the pressed tint with 6% of its text;
+  unseeded it looks as before. The filled hover and pressed shades of a seed went back toward rest
+  or barely moved: `#777777` pressed stepped back to its hover color, `#0f172a` pressed was 1.03:1
+  from hover (1.05:1 dark). They now lighten a seed under dark text below luminance 0.23 and a seed
+  below 0.03 (`#777777` pressed `#767676` to `#858585`, `#ef4444` hovered `#e64141` to `#f05555`,
+  `#0f172a` hovered `#0b1121` to `#1b202f` and pressed `#070d1b` to `#232835`), and a filled
+  `NavLink` or `MenuItem` that is not current presses away from the page for its seed. A page
+  without a seed renders exactly as before.
 - The Accordion row draws the library's 2px focus ring in the color of the `Button` in its item,
   at 3:1, in light, dark and on a fill. Its ring color class was emitted only with an appearance,
   which the row never has, and in an outline Accordion inside a filled surface the ring took the

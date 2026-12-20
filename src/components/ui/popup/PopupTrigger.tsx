@@ -212,6 +212,20 @@ export function PopupTrigger({
       triggerHandlers.onClick = compose('onClick', () => handleToggle());
     }
     if (isHover) {
+      // A mouse or pen opens and closes it by its pointer events, which reach a disabled or
+      // loading button too: React drops the mouse events of a disabled button, so a Tooltip that
+      // says why the action is off never opened. A tap's pointer events (type touch) are left to
+      // the compatibility mouse events, as before: they open a hover card and no tooltip, and the
+      // pointerleave that follows a lifted finger closes nothing. The mouse events of a mouse
+      // repeat the open or the close at the same moment.
+      triggerHandlers.onPointerEnter = compose('onPointerEnter', (e) => {
+        const pointer = e as React.PointerEvent;
+        notePointerType(pointer);
+        if (pointer.pointerType !== 'touch') handleOpen();
+      });
+      triggerHandlers.onPointerLeave = compose('onPointerLeave', (e) => {
+        if ((e as React.PointerEvent).pointerType !== 'touch') handlePointerLeave();
+      });
       triggerHandlers.onMouseEnter = compose('onMouseEnter', () => {
         if (!(ignoresTouch && touchRef.current)) handleOpen();
       });
@@ -225,7 +239,7 @@ export function PopupTrigger({
         handleFocusOut(e as React.FocusEvent);
       });
       if (ignoresTouch) {
-        triggerHandlers.onPointerEnter = compose('onPointerEnter', (e) => notePointerType(e as React.PointerEvent));
+        if (!isHover) triggerHandlers.onPointerEnter = compose('onPointerEnter', (e) => notePointerType(e as React.PointerEvent));
         triggerHandlers.onPointerDown = compose('onPointerDown', (e) => notePointerType(e as React.PointerEvent));
       }
     }
