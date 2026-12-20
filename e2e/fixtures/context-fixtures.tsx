@@ -245,6 +245,8 @@ const POINTER_TOOLTIP_CASES: ReadonlyArray<readonly [string, (off: boolean, id: 
   ['button-loading', (off, id) => <Tooltip content="Saving your changes" data-testid={id}><Button loading={off}>Save</Button></Tooltip>],
   ['icon-button-disabled', (off, id) => <Tooltip content="Connect a printer first" data-testid={id}><IconButton disabled={off} aria-label="Print"><PlusIcon /></IconButton></Tooltip>],
   ['nav-link-disabled', (off, id) => <Tooltip content="Ask an admin for access" data-testid={id}><NavLink disabled={off} wFit>Billing</NavLink></Tooltip>],
+  ['icon-button-loading', (off, id) => <Tooltip content="Saving your changes" data-testid={id}><IconButton loading={off} aria-label="Save"><PlusIcon /></IconButton></Tooltip>],
+  ['menu-item-disabled', (off, id) => <Col role="menu" aria-label="Actions" noGap><Tooltip content="Only the owner can rename it" data-testid={id}><MenuItem disabled={off}>Rename</MenuItem></Tooltip></Col>],
 ];
 
 /** Disabled and loading controls and the pointer: no click and no tint, the not-allowed cursor

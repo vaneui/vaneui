@@ -230,3 +230,120 @@ test.describe('Select picker appearance', () => {
     expect(contrast).toBeGreaterThan(2.5);
   });
 });
+
+// ── an option under the pointer and pressed ─────────────────────────────────────────────────────
+// The open list of a Select is a list of choices like a Menu, and a MenuItem paints a pressed step
+// beyond its hover step (2026-12). An option tinted under the pointer and painted that tint again
+// while pressed, so the press showed nothing. Like every control that tints: pressed, an option
+// paints a step at least 1.06:1 past its hover paint, further from its rest paint (darker after
+// darker, lighter after lighter), and its text keeps 4.5:1 on both. A disabled option paints
+// neither. Read in every appearance and variant (SelectOptionStepFixtures), on the light page, the
+// dark page and a dark Card, with `:hover` and then `:hover` and `:active` forced on an option of
+// the open list (Chromium: the forced states come from the DevTools protocol).
+
+const MIN_PRESS_STEP = 1.06;
+const OPTION_TEXT = 4.5;
+const OPTION_SURFACES = ['light', 'dark', 'raised'] as const;
+const OPTION_VARIANTS = ['outline', 'filled', 'ghost'] as const;
+const OPTION_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
+
+type Paint = { paint: number[]; ink: number[] };
+
+/** The paint of an option of the open list and its text over it: the option's background over the
+ *  list's (`::picker(select)`) over the surface around the field, as the colors resolve. */
+async function optionPaint(page: Page, id: string, value: string): Promise<Paint> {
+  return page.getByTestId(id).locator(`option[value="${value}"]`).evaluate((option) => {
+    for (const animation of option.getAnimations()) animation.finish();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const toRgba = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = '#000';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: number[], under: number[]) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+    const select = option.closest('select')!;
+    const layers = [toRgba(getComputedStyle(option).backgroundColor), toRgba(getComputedStyle(select, '::picker(select)').backgroundColor)];
+    for (let at: Element | null = select.parentElement; at; at = at.parentElement) {
+      const bg = toRgba(getComputedStyle(at).backgroundColor);
+      if (bg[3] > 0) layers.push(bg);
+      if (bg[3] >= 1) break;
+    }
+    const paint = layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1]);
+    const ink = over(toRgba(getComputedStyle(option).color), paint);
+    return { paint: paint.slice(0, 3).map(Math.round), ink: ink.slice(0, 3).map(Math.round) };
+  }, value);
+}
+
+const luminance = ([r, g, b]: number[]) => {
+  const lin = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const ratio = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+};
+const rgb = (c: number[]) => `rgb(${c.join(', ')})`;
+
+test.describe('An option of the open list under the pointer and pressed', () => {
+  test.use({ sections: ['SelectOptionStepFixtures'] });
+
+  for (const surface of OPTION_SURFACES) {
+    for (const variant of OPTION_VARIANTS) {
+      test(`paints a pressed step beyond its hover, its text at 4.5:1 on each (${variant}, ${surface})`, async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'the states are forced through the DevTools protocol');
+        await page.addStyleTag({ content: '*, ::before, ::after, ::picker(select) { transition: none !important; animation: none !important; }' });
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('DOM.enable');
+        await cdp.send('CSS.enable');
+        const failures: string[] = [];
+        for (const appearance of OPTION_APPEARANCES) {
+          const id = `sos-${surface}-${variant}-${appearance}`;
+          const select = page.getByTestId(id);
+          await select.scrollIntoViewIfNeeded();
+          await select.click();
+          await expect.poll(() => select.evaluate(el => el.matches(':open')), `${id} opens its list`).toBe(true);
+          const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+          const read = async (value: string) => {
+            const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-testid="${id}"] option[value="${value}"]` });
+            const rest = await optionPaint(page, id, value);
+            await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['hover'] });
+            const hover = await optionPaint(page, id, value);
+            await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['hover', 'active'] });
+            const pressed = await optionPaint(page, id, value);
+            await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+            return { rest, hover, pressed };
+          };
+          // "b" is neither the selected option nor the one the list opens with keyboard focus on
+          const { rest, hover, pressed } = await read('b');
+          const paints = `rest ${rgb(rest.paint)}, hover ${rgb(hover.paint)}, pressed ${rgb(pressed.paint)}`;
+          if (rgb(hover.paint) === rgb(rest.paint)) failures.push(`${id}: no hover tint (${paints})`);
+          for (const [state, seen] of [['hover', hover], ['pressed', pressed]] as const) {
+            const r = ratio(seen.ink, seen.paint);
+            if (r < OPTION_TEXT) failures.push(`${id}: text ${state} ${r}:1, ${rgb(seen.ink)} on ${rgb(seen.paint)}`);
+          }
+          const towards = Math.sign(luminance(hover.paint) - luminance(rest.paint));
+          const sameWay = Math.sign(luminance(pressed.paint) - luminance(hover.paint)) === towards;
+          const step = ratio(hover.paint, pressed.paint);
+          if (!sameWay || step < MIN_PRESS_STEP) {
+            const what = rgb(pressed.paint) === rgb(hover.paint) ? 'the hover paint' : rgb(pressed.paint) === rgb(rest.paint) ? 'the rest paint' : sameWay ? `${step}:1 past the hover` : 'a step back towards rest';
+            failures.push(`${id}: pressed paints ${what} (${paints})`);
+          }
+          // a disabled option takes no choice: no tint under the pointer, none pressed
+          const off = await read('x');
+          if (rgb(off.hover.paint) !== rgb(off.rest.paint) || rgb(off.pressed.paint) !== rgb(off.rest.paint)) {
+            failures.push(`${id}: the disabled option paints rest ${rgb(off.rest.paint)}, hover ${rgb(off.hover.paint)}, pressed ${rgb(off.pressed.paint)}`);
+          }
+          await page.keyboard.press('Escape');
+          await expect.poll(() => select.evaluate(el => el.matches(':open')), `${id} closes its list`).toBe(false);
+        }
+        await cdp.detach();
+        expect(failures).toEqual([]);
+      });
+    }
+  }
+});

@@ -134,3 +134,46 @@ export function ModalCloseFixtures() {
     </section>
   );
 }
+
+/** Every appearance, for the open list of a Select. */
+const OPTION_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
+
+/** The surfaces a Select's open list is read on: the light page, the dark page and a dark Card. */
+export const SELECT_OPTION_SURFACES = ['light', 'dark', 'raised'] as const;
+
+function SelectOptionCells({ surface }: { surface: string }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 200px)', gap: 4 }}>
+      {VARIANTS.flatMap(variant => OPTION_APPEARANCES.map((appearance) => {
+        const id = `sos-${surface}-${variant}-${appearance}`;
+        return (
+          <Select key={id} {...{ [appearance]: true, [variant]: true }} aria-label={id} data-testid={id} defaultValue="a">
+            <option value="a">Team plan</option>
+            <option value="b">Free plan</option>
+            <option value="x" disabled>Legacy plan</option>
+            <option value="c">Enterprise plan</option>
+          </Select>
+        );
+      }))}
+    </div>
+  );
+}
+
+/**
+ * A Select in every appearance and variant (`sos-<surface>-<variant>-<appearance>`), on the light
+ * page, the dark page and a dark Card, for the steps an option of its open list paints under the
+ * pointer and while pressed. Each list holds a disabled option, which paints neither.
+ */
+export function SelectOptionStepFixtures() {
+  return (
+    <section data-testid="select-option-step-section">
+      <Section primary sm data-testid="sos-page-light"><SelectOptionCells surface="light" /></Section>
+      <div data-theme="dark">
+        <Section primary sm data-testid="sos-page-dark"><SelectOptionCells surface="dark" /></Section>
+      </div>
+      <div data-theme="dark">
+        <Section primary sm><Card data-testid="sos-page-raised"><SelectOptionCells surface="raised" /></Card></Section>
+      </div>
+    </section>
+  );
+}

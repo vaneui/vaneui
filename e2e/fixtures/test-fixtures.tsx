@@ -89,7 +89,7 @@ import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixture
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures } from './focus-ring-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
-import { SeedStepFixtures, ModalCloseFixtures } from './step-fixtures';
+import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures } from './step-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -4414,6 +4414,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <PlaceholderContrastFixtures />
         <TintContrastFixtures />
         <ModalCloseFixtures />
+        <SelectOptionStepFixtures />
         <PlainFieldFixtures />
 
         <LayoutAdditionsFixtures />

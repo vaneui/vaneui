@@ -43,10 +43,12 @@ type TestOptions = { harnessPage: string };
 // which each pipeline compiles on its own.
 // portal-context compares the seed colours and corners an
 // overlay at the end of <body> resolves with those of the region it was opened from.
+// disabled-tooltip holds the Tooltip cases native-states had: a disabled control
+// opens a Tooltip only while the stylesheet leaves its pointer events on.
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|context-matrix)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix)\.spec\.ts$/;
 
 // Specs that ALSO run against the stylesheet as a Next.js app ships it: the Tailwind-consumer
 // output passed through lightningcss with Next.js's default browser targets
@@ -77,9 +79,12 @@ const NEXT_PIPELINE_SPECS = /[\\/](rtl)\.spec\.ts$/;
 //   popup-keyboard    — real Tab / Shift+Tab into, through and out of every
 //                       popup kind; sequential focus order around popovers
 //                       and which elements Tab reaches differ by engine
+//   disabled-tooltip  — a Tooltip around a disabled or loading control opens
+//                       on hover; whether an engine sends pointer events to a
+//                       disabled <button> is its own
 // CSS-pipeline specs (resolved colors/sizes/contrast/css-noise) stay
 // Chromium-only: they validate the stylesheet build, not engine behavior.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',

@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from './base';
+import { test, expect, middleOnScreen, type Locator, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['NativeStateFixtures', 'InvalidWidthFixtures'] });
@@ -405,21 +405,15 @@ test('a disabled placeholder option leaves the Label and the Field around its Se
 // paints no step under the pointer or while pressed. A cursor prop of its own (`cursorWait` while a
 // save runs, `cursorDefault`) wins over not-allowed: in 1.13.2 a loading Button let the pointer
 // through, and since the unlayered not-allowed rule (2026-12-19) `<Button loading cursorWait>`
-// showed not-allowed. DisabledPointerFixtures.
+// showed not-allowed. DisabledPointerFixtures. That a Tooltip around one opens on hover is checked
+// in every engine, in disabled-tooltip.spec.ts.
 
 /** The control of a twin: the Button, IconButton, NavLink or MenuItem in it. */
 const POINTED = '.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item';
 
-/** Moves the pointer to the middle of the twin's control, on screen; returns that point. */
+/** The middle of the twin's control, scrolled on screen. */
 async function pointTo(page: Page, twin: Locator): Promise<Point> {
-  const control = twin.locator(POINTED).first();
-  await control.scrollIntoViewIfNeeded();
-  const box = await control.boundingBox();
-  if (!box) throw new Error('control has no box');
-  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const view = page.viewportSize()!;
-  expect(point.x >= 0 && point.x < view.width && point.y >= 0 && point.y < view.height, 'the point under the pointer is on screen').toBe(true);
-  return point;
+  return middleOnScreen(page, twin.locator(POINTED).first());
 }
 
 const POINTER_OFF_CASES = [
@@ -433,7 +427,6 @@ const POINTER_CURSOR_CASES = [
   'icon-button-disabled-wait', 'icon-button-loading-default', 'nav-link-disabled-wait', 'menu-item-disabled-wait',
 ];
 
-const POINTER_TOOLTIP_CASES = ['button-disabled', 'button-loading', 'icon-button-disabled', 'nav-link-disabled'];
 
 test.describe('A disabled or loading Button, IconButton, NavLink or MenuItem and the pointer', () => {
   test.use({ sections: ['NativeStateFixtures', 'InvalidWidthFixtures', 'DisabledPointerFixtures'] });
@@ -485,20 +478,6 @@ test.describe('A disabled or loading Button, IconButton, NavLink or MenuItem and
       const wanted = await row.getAttribute('data-pc-cursor');
       const { cursor, hit } = await pointerAt(page, await pointTo(page, row));
       expect(cursor, `the cursor over it (hit ${hit})`).toBe(wanted);
-    });
-  }
-
-  for (const id of POINTER_TOOLTIP_CASES) {
-    test(`${id}: a Tooltip around it opens on hover`, async ({ page }) => {
-      const row = page.locator(`[data-pt-case="${id}"]`);
-      for (const twin of ['enabled', 'off'] as const) {
-        await page.mouse.move(0, 0);
-        const tip = page.getByTestId(`pt-${id}-${twin}`);
-        await expect(tip, `the ${twin} twin's tooltip before the pointer comes`).toBeHidden();
-        const point = await pointTo(page, row.locator(`[data-pt="${twin}"]`));
-        await page.mouse.move(point.x, point.y);
-        await expect(tip, `the ${twin} twin's tooltip under the pointer`).toBeVisible({ timeout: 3000 });
-      }
     });
   }
 });
