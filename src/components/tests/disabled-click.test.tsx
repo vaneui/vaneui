@@ -3,7 +3,10 @@ import { forwardRef, type ReactElement, type HTMLAttributes } from 'react';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { Button, IconButton, Menu, MenuItem, NavLink, ThemeProvider, defaultTheme } from '../../index';
+import {
+  Badge, Button, Chip, Code, IconButton, Kbd, Mark, Menu, MenuItem, Modal, ModalCloseButton, ModalHeader, NavLink,
+  ThemeProvider, Title, defaultTheme,
+} from '../../index';
 
 // A disabled or loading Button, IconButton, NavLink or MenuItem keeps pointer events, so it shows
 // the not-allowed cursor and a Tooltip around it opens on hover. A native <button> takes no click
@@ -133,5 +136,192 @@ describe.each(CASES)('$name', ({ draw, tagName }) => {
     expect(onClick).toHaveBeenCalledTimes(1);
     await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
     expect(onClick).toHaveBeenCalledTimes(2);
+  });
+});
+
+// ── the other components that take `disabled` ───────────────────────────────────────────────────
+// Chip, Badge, Code, Kbd and Mark take `disabled` too, and ModalCloseButton is a Button. Held to the
+// Button's rules, a disabled one keeps the pointer (for the not-allowed cursor and a Tooltip) and so
+// must keep its onClick from running itself, in every form a page clicks it: a clickable Chip (a span
+// with role="button"), a <button> through `tag` (native disabled), an element that cannot be
+// disabled natively (the plain <span>, <code>, <kbd> or <mark> with an onClick, a <div> or a
+// component of the consumer's through `tag`), and a link (rendered without its href). Until 2026-12
+// they took `pointer-events: none` for `disabled`, which kept a real pointer's click off the plain
+// elements in a browser (never in jsdom, which has no layout): with the pointer on, nothing else did.
+
+type FamilyCase = Case & {
+  /** A link while on: off, it renders a placeholder link without its href. */
+  link?: boolean;
+};
+
+const FAMILY_CASES: FamilyCase[] = [
+  {
+    name: '<Chip onClick disabled> (a clickable span, role="button")',
+    draw: (onClick, off) => <Chip disabled={off} onClick={onClick} data-testid="control">Filter</Chip>,
+    tagName: 'SPAN',
+  },
+  {
+    name: '<Chip tag="button" disabled>',
+    draw: (onClick, off) => <Chip tag="button" disabled={off} onClick={onClick} data-testid="control">Filter</Chip>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Chip tag="div" disabled>',
+    draw: (onClick, off) => <Chip tag="div" disabled={off} onClick={onClick} data-testid="control">Filter</Chip>,
+    tagName: 'DIV',
+  },
+  {
+    name: '<Chip tag={DivBox} disabled> (a component of the consumer)',
+    draw: (onClick, off) => <Chip tag={DivBox} disabled={off} onClick={onClick} data-testid="control">Filter</Chip>,
+    tagName: 'DIV',
+  },
+  {
+    name: '<Chip href disabled>',
+    draw: (onClick, off) => <Chip href="#tags" disabled={off} onClick={onClick} data-testid="control">JavaScript</Chip>,
+    tagName: 'A',
+    link: true,
+  },
+  {
+    name: '<Badge onClick disabled> (a span)',
+    draw: (onClick, off) => <Badge disabled={off} onClick={onClick} data-testid="control">New</Badge>,
+    tagName: 'SPAN',
+  },
+  {
+    name: '<Badge tag="button" disabled>',
+    draw: (onClick, off) => <Badge tag="button" disabled={off} onClick={onClick} data-testid="control">New</Badge>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Badge tag="div" disabled>',
+    draw: (onClick, off) => <Badge tag="div" disabled={off} onClick={onClick} data-testid="control">New</Badge>,
+    tagName: 'DIV',
+  },
+  {
+    name: '<Badge href disabled>',
+    draw: (onClick, off) => <Badge href="#beta" disabled={off} onClick={onClick} data-testid="control">Beta</Badge>,
+    tagName: 'A',
+    link: true,
+  },
+  {
+    name: '<Code onClick disabled> (a code element)',
+    draw: (onClick, off) => <Code disabled={off} onClick={onClick} data-testid="control">useTheme</Code>,
+    tagName: 'CODE',
+  },
+  {
+    name: '<Code tag="button" disabled>',
+    draw: (onClick, off) => <Code tag="button" disabled={off} onClick={onClick} data-testid="control">npm run build</Code>,
+    tagName: 'BUTTON',
+  },
+  {
+    name: '<Code href disabled>',
+    draw: (onClick, off) => <Code href="#use-theme" disabled={off} onClick={onClick} data-testid="control">useTheme</Code>,
+    tagName: 'A',
+    link: true,
+  },
+  {
+    name: '<Kbd onClick disabled>',
+    draw: (onClick, off) => <Kbd disabled={off} onClick={onClick} data-testid="control">Ctrl K</Kbd>,
+    tagName: 'KBD',
+  },
+  {
+    name: '<Mark onClick disabled>',
+    draw: (onClick, off) => <Mark disabled={off} onClick={onClick} data-testid="control">highlighted</Mark>,
+    tagName: 'MARK',
+  },
+  {
+    name: '<ModalCloseButton disabled>',
+    draw: (onClick, off) => <ModalCloseButton disabled={off} onClick={onClick} data-testid="control" />,
+    tagName: 'BUTTON',
+  },
+];
+
+describe.each(FAMILY_CASES)('$name', ({ draw, tagName, link }) => {
+  it('renders the tag the case is about', () => {
+    render(wrap(draw(() => {}, true)));
+    expect(control().tagName).toBe(tagName);
+  });
+
+  it('runs no onClick on a dispatched click while disabled', () => {
+    const onClick = jest.fn();
+    render(wrap(draw(onClick, true)));
+    fireEvent.click(control());
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('runs no onClick on a pointer click while disabled', async () => {
+    const onClick = jest.fn();
+    render(wrap(draw(onClick, true)));
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('runs its onClick on both kinds of click when enabled (the enabled twin)', async () => {
+    const onClick = jest.fn();
+    render(wrap(draw(onClick, false)));
+    fireEvent.click(control());
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  if (link) {
+    it('renders without its href while disabled, and keeps it while enabled', () => {
+      const { unmount } = render(wrap(draw(() => {}, true)));
+      expect(control()).not.toHaveAttribute('href');
+      expect(control()).toHaveAttribute('aria-disabled', 'true');
+      unmount();
+      render(wrap(draw(() => {}, false)));
+      expect(control()).toHaveAttribute('href');
+    });
+  }
+});
+
+describe('a disabled clickable Chip and the keyboard', () => {
+  it('stays in the Tab order with aria-disabled, and Enter and Space run no onClick', async () => {
+    const onClick = jest.fn();
+    render(wrap(<><button type="button">Before</button><Chip disabled onClick={onClick} data-testid="control">Filter</Chip></>));
+    const user = userEvent.setup();
+    await user.tab();
+    await user.tab();
+    expect(control()).toHaveFocus();
+    expect(control()).toHaveAttribute('role', 'button');
+    expect(control()).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('runs its onClick on Enter and Space when enabled (the enabled twin)', async () => {
+    const onClick = jest.fn();
+    render(wrap(<Chip onClick={onClick} data-testid="control">Filter</Chip>));
+    const user = userEvent.setup();
+    await user.tab();
+    expect(control()).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a disabled ModalCloseButton in an open Modal', () => {
+  const dialog = (onClose: () => void, off: boolean) => (
+    <Modal open onClose={onClose} aria-label="Rename">
+      <ModalHeader><Title>Rename</Title><ModalCloseButton disabled={off} data-testid="control" /></ModalHeader>
+    </Modal>
+  );
+
+  it('does not close the Modal on a dispatched or a pointer click', async () => {
+    const onClose = jest.fn();
+    render(wrap(dialog(onClose, true)));
+    fireEvent.click(control());
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes it when enabled (the enabled twin)', async () => {
+    const onClose = jest.fn();
+    render(wrap(dialog(onClose, false)));
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

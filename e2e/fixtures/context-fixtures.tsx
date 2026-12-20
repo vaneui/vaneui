@@ -25,6 +25,8 @@ import {
   MenuLabel,
   Modal,
   ModalBody,
+  ModalCloseButton,
+  ModalFooter,
   ModalHeader,
   PageTitle,
   PopupTrigger,
@@ -119,6 +121,16 @@ const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: str
   ['field-textarea', d => <Field disabled={d} label="Bio"><Textarea defaultValue="Hello" /></Field>],
   ['field-checkbox', d => <Field disabled={d} checkbox label="Subscribe" description="One mail a week" />],
   ['field-switch', d => <Field disabled={d} switch label="Notifications" />],
+  // the boxed components that render a native <button> through `tag`, and the Modal's close button
+  // (a native <button>) in the header and footer it sits in; a form in a dialog that is saving
+  // turns them off with the fieldset around it
+  ['chip-button', d => <Chip tag="button" disabled={d} onClick={clicked}>Filter</Chip>],
+  ['badge-button', d => <Badge tag="button" disabled={d} onClick={clicked}>New</Badge>],
+  ['code-button', d => <Code tag="button" disabled={d} onClick={clicked}>npm run build</Code>],
+  ['modal-header-close', d => <ModalHeader><Title>Rename</Title><ModalCloseButton disabled={d} onClick={clicked} /></ModalHeader>],
+  ['modal-footer-close', d => <ModalFooter><ModalCloseButton disabled={d} onClick={clicked}>Cancel</ModalCloseButton></ModalFooter>],
+  // one wrapper deeper: the fieldset reaches the chip through a Row
+  ['chip-button-in-row', d => <Row><Text>Status</Text><Chip tag="button" disabled={d} onClick={clicked}>Open</Chip></Row>],
 ];
 
 /** Disabled states that only a prop sets (a <fieldset disabled> does not reach a segment of its own,
@@ -223,6 +235,25 @@ const POINTER_OFF_CASES: ReadonlyArray<readonly [string, (off: boolean) => React
   ['nav-link-disabled-link', off => <NavLink href="#ns-navigated" disabled={off} onClick={clicked}>Docs</NavLink>],
   ['menu-item-disabled', off => <Col role="menu" aria-label="Actions" noGap><MenuItem disabled={off} onClick={clicked}>Rename</MenuItem></Col>],
   ['menu-item-disabled-link', off => <Col role="menu" aria-label="Pages" noGap><MenuItem href="#ns-navigated" disabled={off} onClick={clicked}>Docs</MenuItem></Col>],
+  // The boxed components that take `disabled` (Chip, Badge, Code, Kbd, Mark) and the Modal's close
+  // button, in each form a page clicks them: a clickable Chip (a span with role="button"), one
+  // rendered as a <button> or a <div> through `tag`, a linked one, and the plain element with an
+  // onClick. Read by native-states.spec.ts ("A disabled Chip, Badge, Code, Kbd, Mark or
+  // ModalCloseButton and the pointer").
+  ['chip-clickable-disabled', off => <Chip disabled={off} onClick={clicked}>Filter</Chip>],
+  ['chip-button-disabled', off => <Chip tag="button" disabled={off} onClick={clicked}>Filter</Chip>],
+  ['chip-div-disabled', off => <Chip tag="div" disabled={off} onClick={clicked}>Filter</Chip>],
+  ['chip-link-disabled', off => <Chip href="#ns-navigated" disabled={off} onClick={clicked}>JavaScript</Chip>],
+  ['badge-disabled', off => <Badge disabled={off} onClick={clicked}>New</Badge>],
+  ['badge-button-disabled', off => <Badge tag="button" disabled={off} onClick={clicked}>New</Badge>],
+  ['badge-link-disabled', off => <Badge href="#ns-navigated" disabled={off} onClick={clicked}>Beta</Badge>],
+  ['code-disabled', off => <Code disabled={off} onClick={clicked}>useTheme</Code>],
+  ['code-button-disabled', off => <Code tag="button" disabled={off} onClick={clicked}>npm run build</Code>],
+  ['code-link-disabled', off => <Code href="#ns-navigated" disabled={off} onClick={clicked}>useTheme</Code>],
+  ['kbd-disabled', off => <Kbd disabled={off} onClick={clicked}>Ctrl K</Kbd>],
+  ['mark-disabled', off => <Mark disabled={off} onClick={clicked}>highlighted</Mark>],
+  ['modal-close-disabled', off => <ModalCloseButton disabled={off} onClick={clicked} />],
+  ['modal-close-labelled-disabled', off => <ModalCloseButton disabled={off} onClick={clicked}>Cancel</ModalCloseButton>],
 ];
 
 /** A disabled or loading control with a cursor prop of its own (`data-pc-case`, the cursor it asks
@@ -236,6 +267,14 @@ const POINTER_CURSOR_CASES: ReadonlyArray<readonly [string, string, React.ReactN
   ['icon-button-loading-default', 'default', <IconButton loading cursorDefault aria-label="Add"><PlusIcon /></IconButton>],
   ['nav-link-disabled-wait', 'wait', <NavLink disabled cursorWait>Settings</NavLink>],
   ['menu-item-disabled-wait', 'wait', <Col role="menu" aria-label="Actions" noGap><MenuItem disabled cursorWait>Rename</MenuItem></Col>],
+  ['chip-clickable-disabled-wait', 'wait', <Chip disabled cursorWait onClick={() => {}}>Filter</Chip>],
+  ['chip-link-disabled-default', 'default', <Chip href="#ns-navigated" disabled cursorDefault>JavaScript</Chip>],
+  ['badge-button-disabled-wait', 'wait', <Badge tag="button" disabled cursorWait>New</Badge>],
+  ['badge-link-disabled-default', 'default', <Badge href="#ns-navigated" disabled cursorDefault>Beta</Badge>],
+  ['code-link-disabled-text', 'text', <Code href="#ns-navigated" disabled cursorText>useTheme</Code>],
+  ['kbd-disabled-default', 'default', <Kbd disabled cursorDefault>Ctrl K</Kbd>],
+  ['mark-disabled-text', 'text', <Mark disabled cursorText>highlighted</Mark>],
+  ['modal-close-disabled-wait', 'wait', <ModalCloseButton disabled cursorWait />],
 ];
 
 /** A Tooltip around a disabled or loading control (`data-pt-case`), which says why the action is
@@ -247,6 +286,20 @@ const POINTER_TOOLTIP_CASES: ReadonlyArray<readonly [string, (off: boolean, id: 
   ['nav-link-disabled', (off, id) => <Tooltip content="Ask an admin for access" data-testid={id}><NavLink disabled={off} wFit>Billing</NavLink></Tooltip>],
   ['icon-button-loading', (off, id) => <Tooltip content="Saving your changes" data-testid={id}><IconButton loading={off} aria-label="Save"><PlusIcon /></IconButton></Tooltip>],
   ['menu-item-disabled', (off, id) => <Col role="menu" aria-label="Actions" noGap><Tooltip content="Only the owner can rename it" data-testid={id}><MenuItem disabled={off}>Rename</MenuItem></Tooltip></Col>],
+  ['chip-clickable-disabled', (off, id) => <Tooltip content="Clear the search first" data-testid={id}><Chip disabled={off} onClick={() => {}}>Filter</Chip></Tooltip>],
+  ['chip-button-disabled', (off, id) => <Tooltip content="Clear the search first" data-testid={id}><Chip tag="button" disabled={off}>Filter</Chip></Tooltip>],
+  ['chip-link-disabled', (off, id) => <Tooltip content="No posts with this tag yet" data-testid={id}><Chip href="#ns-navigated" disabled={off}>JavaScript</Chip></Tooltip>],
+  ['badge-button-disabled', (off, id) => <Tooltip content="Nothing new since your last visit" data-testid={id}><Badge tag="button" disabled={off}>New</Badge></Tooltip>],
+  ['badge-link-disabled', (off, id) => <Tooltip content="The beta is full" data-testid={id}><Badge href="#ns-navigated" disabled={off}>Beta</Badge></Tooltip>],
+  ['code-button-disabled', (off, id) => <Tooltip content="Copying is off in this workspace" data-testid={id}><Code tag="button" disabled={off}>npm run build</Code></Tooltip>],
+  ['code-link-disabled', (off, id) => <Tooltip content="No page for this hook yet" data-testid={id}><Code href="#ns-navigated" disabled={off}>useTheme</Code></Tooltip>],
+  ['kbd-disabled', (off, id) => <Tooltip content="This shortcut is off while editing" data-testid={id}><Kbd disabled={off}>Ctrl K</Kbd></Tooltip>],
+  ['mark-disabled', (off, id) => <Tooltip content="The comment on this text was resolved" data-testid={id}><Mark disabled={off}>highlighted</Mark></Tooltip>],
+  ['modal-close-disabled', (off, id) => <Tooltip content="Wait for the upload to finish" data-testid={id}><ModalCloseButton disabled={off} /></Tooltip>],
+  // a toggle's input takes the Tooltip's handlers (its ref and props go to the <input>)
+  ['checkbox-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Checkbox disabled={off} aria-label="Public" /></Tooltip>],
+  ['radio-disabled', (off, id) => <Tooltip content="Not in your plan" data-testid={id}><Radio disabled={off} aria-label="Yearly" name={`${id}-name`} value="yearly" /></Tooltip>],
+  ['switch-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Switch disabled={off} aria-label="Public" /></Tooltip>],
 ];
 
 /** Disabled and loading controls and the pointer: no click and no tint, the not-allowed cursor

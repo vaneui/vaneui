@@ -67,6 +67,10 @@ const CASES = [
   'label-input', 'label-section', 'label-select', 'label-checkbox', 'label-switch',
   'segmented', 'radio-group',
   'field-input', 'field-select', 'field-textarea', 'field-checkbox', 'field-switch',
+  // a Chip, Badge or Code rendered as a <button> and the Modal's close button (a <button>): a
+  // <fieldset disabled> left them at full strength, and their disabled prop took the pointer away
+  // (pointer-events: none, so the page under them showed its cursor)
+  'chip-button', 'badge-button', 'code-button', 'modal-header-close', 'modal-footer-close', 'chip-button-in-row',
 ];
 
 /** Cases whose control paints a tint under the pointer while it is on: a ghost or filled field.
@@ -172,6 +176,8 @@ const FIELDSET_TARGETS: Record<string, Target> = {
   'field-textarea': { control: 'textarea', label: FIELD_LABEL },
   'field-checkbox': { control: '.vane-checkbox', label: FIELD_LABEL },
   'field-switch': { control: '.vane-switch', label: FIELD_LABEL },
+  ...Object.fromEntries(['chip-button', 'badge-button', 'code-button', 'modal-header-close', 'modal-footer-close', 'chip-button-in-row']
+    .map(id => [id, { control: 'button' }])),
 };
 
 /** The states only a prop sets (`data-dp-case`), and a disabled control inside a disabled parent. */
@@ -477,6 +483,114 @@ test.describe('A disabled or loading Button, IconButton, NavLink or MenuItem and
       const row = page.locator(`[data-pc-case="${id}"]`);
       const wanted = await row.getAttribute('data-pc-cursor');
       const { cursor, hit } = await pointerAt(page, await pointTo(page, row));
+      expect(cursor, `the cursor over it (hit ${hit})`).toBe(wanted);
+    });
+  }
+});
+
+// ── the other components that take `disabled` ───────────────────────────────────────────────────
+// Chip, Badge, Code, Kbd and Mark take `disabled` too, and the Modal's close button is a Button with
+// the × look. They are held to the Button's rules: dimmed once, on the control itself (no wrapper
+// dims it again, nothing inside it is dimmed a second time); the pointer meets the control and shows
+// not-allowed, unless a cursor prop of its own asks for another; no tint under the pointer or
+// pressed; and a click runs no handler and follows no link, in every form a page clicks them (a
+// clickable Chip, a <button> or <div> through `tag`, a link, the plain element with an onClick).
+// Until 2026-12 Chip, Badge, Code, Kbd and Mark took `pointer-events: none` for `disabled` (the
+// DisabledClassMapper of interactiveClassMappers): the pointer passed through to the page, which
+// showed its own cursor, and a Tooltip around one never opened (disabled-tooltip.spec.ts).
+// DisabledPointerFixtures (`data-pp-case`, `data-pc-case`).
+
+/** The control of a family twin. */
+const FAMILY_POINTED = '.vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark, .vane-button';
+
+const FAMILY_OFF_CASES = [
+  'chip-clickable-disabled', 'chip-button-disabled', 'chip-div-disabled', 'chip-link-disabled',
+  'badge-disabled', 'badge-button-disabled', 'badge-link-disabled',
+  'code-disabled', 'code-button-disabled', 'code-link-disabled',
+  'kbd-disabled', 'mark-disabled', 'modal-close-disabled', 'modal-close-labelled-disabled',
+];
+
+/** The family twins that tint under the pointer while they are on: a linked Chip or Badge. */
+const FAMILY_TINTS_WHEN_ON = new Set(['chip-link-disabled', 'badge-link-disabled']);
+
+const FAMILY_CURSOR_CASES = [
+  'chip-clickable-disabled-wait', 'chip-link-disabled-default', 'badge-button-disabled-wait', 'badge-link-disabled-default',
+  'code-link-disabled-text', 'kbd-disabled-default', 'mark-disabled-text', 'modal-close-disabled-wait',
+];
+
+/** Where the dimming of a twin's control sits: its own opacity, the product of its ancestors'
+ *  (the page's included) and the least opacity inside it. Dimmed once on the control is 0.5, 1, 1. */
+async function dimmingOf(twin: Locator, selector: string) {
+  return twin.evaluate((root, selector) => {
+    for (const animation of root.getAnimations({ subtree: true })) {
+      try { animation.finish(); } catch { /* an endless animation has no end to jump to */ }
+    }
+    const control = Array.from(root.querySelectorAll(selector)).pop();
+    if (!control) throw new Error(`no ${selector} in the twin`);
+    let ancestors = 1;
+    for (let node = control.parentElement; node; node = node.parentElement) ancestors *= parseFloat(getComputedStyle(node).opacity);
+    const inner = Array.from(control.querySelectorAll('*')).map(el => parseFloat(getComputedStyle(el).opacity));
+    const round = (n: number) => Math.round(n * 100) / 100;
+    return { own: round(parseFloat(getComputedStyle(control).opacity)), ancestors: round(ancestors), inner: round(Math.min(1, ...inner)) };
+  }, selector);
+}
+
+test.describe('A disabled Chip, Badge, Code, Kbd, Mark or ModalCloseButton and the pointer', () => {
+  test.use({ sections: ['NativeStateFixtures', 'InvalidWidthFixtures', 'DisabledPointerFixtures'] });
+
+  for (const id of FAMILY_OFF_CASES) {
+    test(`${id}: dimmed once, shows not-allowed, takes no click and paints nothing under the pointer or pressed`, async ({ page }) => {
+      const row = page.locator(`[data-pp-case="${id}"]`);
+      const off = row.locator('[data-pp="off"]');
+      const enabled = row.locator('[data-pp="enabled"]');
+      const target: Target = { control: FAMILY_POINTED };
+
+      // its text at 50% in the color it has while on, not-allowed under the pointer, no step under
+      // it, and a click that changes nothing
+      const failures = await disabledFailures(page, off, enabled, target, 'prop', true);
+
+      // dimmed once, on the control itself
+      await page.mouse.move(0, 0);
+      const dimming = await dimmingOf(off, FAMILY_POINTED);
+      if (dimming.own !== DISABLED_STRENGTH) failures.push(`the control's own opacity is ${dimming.own}`);
+      if (dimming.ancestors !== 1) failures.push(`a wrapper dims it too (${dimming.ancestors})`);
+      if (dimming.inner !== 1) failures.push(`something inside it is dimmed again (${dimming.inner})`);
+
+      // pressed: nothing changes, and letting go clicks nothing
+      const atRest = await looksOf(off);
+      const point = await middleOnScreen(page, off.locator(FAMILY_POINTED).last());
+      await page.mouse.move(point.x, point.y);
+      const before = await stateOf(off);
+      await page.mouse.down();
+      const pressed = (await looksOf(off)).filter((look, i) => JSON.stringify(look) !== JSON.stringify(atRest[i])).map(l => l.path);
+      if (pressed.length) failures.push(`pressed ${pressed.join(', ')} change`);
+      await page.mouse.up();
+      const after = await stateOf(off);
+      await page.evaluate(() => history.replaceState(null, '', location.pathname + location.search));
+      for (const key of ['clicked', 'hash'] as const) {
+        if (before[key] !== after[key]) failures.push(`a press and release changes ${key} (${before[key]} to ${after[key]})`);
+      }
+      expect.soft(failures).toEqual([]);
+
+      // the enabled twin takes the click (and a linked Chip or Badge tints under the pointer): the
+      // pointer reaches a control at that point
+      if (FAMILY_TINTS_WHEN_ON.has(id)) {
+        await page.mouse.move(0, 0);
+        const enabledAtRest = await looksOf(enabled);
+        const enabledPoint = await middleOnScreen(page, enabled.locator(FAMILY_POINTED).last());
+        await page.mouse.move(enabledPoint.x, enabledPoint.y);
+        expect(await looksOf(enabled), 'the enabled twin tints under the pointer').not.toEqual(enabledAtRest);
+      }
+      await expectEnabledReacts(page, enabled, target);
+      await page.evaluate(() => history.replaceState(null, '', location.pathname + location.search));
+    });
+  }
+
+  for (const id of FAMILY_CURSOR_CASES) {
+    test(`${id}: a cursor prop of its own wins over not-allowed`, async ({ page }) => {
+      const row = page.locator(`[data-pc-case="${id}"]`);
+      const wanted = await row.getAttribute('data-pc-cursor');
+      const { cursor, hit } = await pointerAt(page, await middleOnScreen(page, row.locator(FAMILY_POINTED).first()));
       expect(cursor, `the cursor over it (hit ${hit})`).toBe(wanted);
     });
   }
