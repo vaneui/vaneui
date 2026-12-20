@@ -137,11 +137,10 @@ jobs:
       fail-fast: false
       matrix:
         playwright: ['1.60.0']
-        # The catalogue (e2e/catalogue.spec.ts) is 87 long tests that sweep every component on
-        # every surface, about 100 worker-minutes. Sharded with the rest by test count, all of
-        # it landed in the first shard, which ran past the timeout, so it has shards of its own. Six since
-        # Dec 2026: with the pointer and pressed sweeps (125 tests) two of four catalogue shards ran
-        # past the 30-minute timeout.
+        # The catalogue (e2e/catalogue.spec.ts) is 125 long tests that sweep every component on
+        # every surface and every pointer and pressed step. Sharded with the rest by test count,
+        # all of it landed in the first shard, which ran past the timeout, so it has shards of its
+        # own: six since Dec 2026, when two of four catalogue shards ran past the 30-minute timeout.
         # Both suites pick tests by the same pattern (--grep and --grep-invert), so together they
         # run every test once.
         suite: [specs, catalogue]
