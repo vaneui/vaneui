@@ -54,16 +54,15 @@ rather than on a fixed calendar.
   primary text color (a light red). A field read-only and invalid at once (a form shown read-only
   with the errors of its last submit), outline or filled, draws the line of an invalid outline
   field: on the mid-tone dark fills, and in a filled `Field` of those appearances on any dark
-  surface, it drew the plain danger color (rgb(255 100 103)), 1.82 to 2.22:1 against the fill (a
-  `danger` field rgb(255 165 161), 2.78 to 2.85:1), and now draws that light red (rgb(255 208 205),
-  3.79 to 4.63:1). A required read-only `Select` the user had left invalid kept its read-only line
-  after a submit attempt, the same as before it; it now draws the danger line of `:user-invalid`.
-  A `danger` field, outline or read-only, drew its invalid line in the dark scheme in the same red
-  as its valid line (rgb(255 100 103)); off a fill it is now the danger color 40% of the way to
-  the primary text color (rgb(255 165 161)). On the page and on a Card an outline field looks as
-  before, valid or invalid, but for that `danger` field in the dark scheme. A `ghost` field still
-  paints no surface and no line, so it shows only by what is around it: use it for inline
-  editing, and outline or filled fields in forms.
+  surface, it drew the plain danger color (rgb(255 100 103)) in every appearance, 1.82 to 2.22:1
+  against the fill, and now draws that light red (rgb(255 208 205), 3.79 to 4.63:1). A required
+  read-only `Select` the user had left invalid kept its read-only line after a submit attempt, the
+  same as before it; it now draws the danger line of `:user-invalid`. In the dark scheme a valid
+  `danger` field now draws its line in its focus color (the entry above), the red its invalid line
+  used (rgb(255 100 103)), so off a fill its invalid line, outline or read-only, is now the danger
+  color 40% of the way to the primary text color (rgb(255 165 161)), apart from the valid one.
+  A `ghost` field still paints no surface and no line, so it shows only by what is around it:
+  use it for inline editing, and outline or filled fields in forms.
 - A disabled control looks and acts one way, whether its `disabled` prop or a `<fieldset
   disabled>` turns it off. Its text is dimmed once, to `--disabled-opacity`, in the color it has
   while on: a disabled `Select` also turned its text gray under the dimming (the gray of a
