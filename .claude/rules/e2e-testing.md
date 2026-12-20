@@ -173,7 +173,7 @@ every recipe in every appearance, variant and state on the surface `?catalogue=<
   ```
 
   For example `FONTCONFIG_FILE=<that folder>/fonts.conf npx playwright test e2e/catalogue.spec.ts -g "every state changes how the component looks" --project=prebuilt`.
-- The spec is long (about 25 minutes in Chromium with four workers, and four shards of its own in
+- The spec is long (about 25 minutes in Chromium with four workers, and six shards of its own in
   CI); run one sweep with `-g`, for example `-g "print"`.
 
 ## Eight more places to look
