@@ -70,7 +70,11 @@ const BARE_FIELDSET: React.CSSProperties = { border: 0, margin: 0, padding: 0, m
 
 /** Marks the twin around a control whose own click handler ran (`data-clicked`): a disabled one
  *  must run none. */
-const clicked = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.closest('[data-ns], [data-dp], [data-pp]')?.setAttribute('data-clicked', '');
+const clicked = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.closest('[data-ns], [data-dp], [data-pp], [data-tp]')?.setAttribute('data-clicked', '');
+
+/** Marks the twin around a toggle whose own change handler ran (`data-changed`): a disabled one
+ *  must run none. */
+const changed = (e: React.ChangeEvent<HTMLElement>) => e.currentTarget.closest('[data-tp]')?.setAttribute('data-changed', '');
 
 /** Each control once with every way of disabling it. `d` is the disabled prop. */
 const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
@@ -149,7 +153,9 @@ const DISABLED_PROP_CASES: ReadonlyArray<readonly [string, (d: boolean, name: st
       <SegmentedControlItem value="board" disabled={d}>Board</SegmentedControlItem>
     </SegmentedControl>
   )],
-  ['accordion-item', d => <Accordion><AccordionItem title="Billing" disabled={d}><Text>Plans and invoices</Text></AccordionItem></Accordion>],
+  // the item is a <details>, which cannot be disabled natively: its onClick ran on a click on the
+  // row of a disabled item
+  ['accordion-item', d => <Accordion><AccordionItem title="Billing" disabled={d} onClick={clicked}><Text>Plans and invoices</Text></AccordionItem></Accordion>],
   ['label-disabled-input', d => <Label disabled={d}>Name<Input disabled={d} defaultValue="Ada" /></Label>],
   ['field-disabled-input', d => <Field disabled={d} label="Email"><Input disabled={d} defaultValue="ada@example.com" /></Field>],
   ['radio-group-disabled-radio', (d, name) => (
@@ -238,7 +244,7 @@ const POINTER_OFF_CASES: ReadonlyArray<readonly [string, (off: boolean) => React
   // The boxed components that take `disabled` (Chip, Badge, Code, Kbd, Mark) and the Modal's close
   // button, in each form a page clicks them: a clickable Chip (a span with role="button"), one
   // rendered as a <button> or a <div> through `tag`, a linked one, and the plain element with an
-  // onClick. Read by native-states.spec.ts ("A disabled Chip, Badge, Code, Kbd, Mark or
+  // onClick. Read by native-states.spec.ts ("A disabled Chip, Badge, Code, Kbd, Mark, Link or
   // ModalCloseButton and the pointer").
   ['chip-clickable-disabled', off => <Chip disabled={off} onClick={clicked}>Filter</Chip>],
   ['chip-button-disabled', off => <Chip tag="button" disabled={off} onClick={clicked}>Filter</Chip>],
@@ -254,6 +260,34 @@ const POINTER_OFF_CASES: ReadonlyArray<readonly [string, (off: boolean) => React
   ['mark-disabled', off => <Mark disabled={off} onClick={clicked}>highlighted</Mark>],
   ['modal-close-disabled', off => <ModalCloseButton disabled={off} onClick={clicked} />],
   ['modal-close-labelled-disabled', off => <ModalCloseButton disabled={off} onClick={clicked}>Cancel</ModalCloseButton>],
+  // A Link with an onClick and no href (an action that reads as a link: "Resend code") is an <a>
+  // that cannot be disabled natively; a linked one renders a placeholder link while disabled.
+  ['link-disabled', off => <Link disabled={off} onClick={clicked}>Resend code</Link>],
+  ['link-href-disabled', off => <Link href="#ns-navigated" disabled={off} onClick={clicked}>Read the docs</Link>],
+];
+
+/** A Checkbox, Radio or Switch (`data-tp-case`), on its own, in a Label, in a Field and in a
+ *  RadioGroup, four times: disabled by its prop (`data-tp="prop"`), by a <fieldset disabled> around
+ *  it (`native`), by both, and enabled. A click that reaches one changes its checked state, and its
+ *  handlers mark the twin (`data-clicked`, `data-changed`). `d` is the disabled prop. Read by
+ *  native-states.spec.ts ("A disabled Checkbox, Radio or Switch and the pointer"). */
+const TOGGLE_POINTER_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
+  ['checkbox', d => <Checkbox disabled={d} aria-label="Public" onChange={changed} onClick={clicked} />],
+  ['checkbox-checked', d => <Checkbox disabled={d} aria-label="Public" defaultChecked onChange={changed} onClick={clicked} />],
+  ['radio', (d, name) => <Radio disabled={d} aria-label="Yearly" name={name} value="yearly" onChange={changed} onClick={clicked} />],
+  ['switch', d => <Switch disabled={d} aria-label="Wi-Fi" onChange={changed} onClick={clicked} />],
+  ['switch-checked', d => <Switch disabled={d} aria-label="Wi-Fi" defaultChecked onChange={changed} onClick={clicked} />],
+  ['label-checkbox', d => <Label row><Checkbox disabled={d} onChange={changed} onClick={clicked} />Make the project public</Label>],
+  ['label-radio', (d, name) => <Label row><Radio disabled={d} name={name} value="yearly" onChange={changed} onClick={clicked} />Bill yearly</Label>],
+  ['label-switch', d => <Label row><Switch disabled={d} onChange={changed} onClick={clicked} />Wi-Fi</Label>],
+  ['field-checkbox', d => <Field disabled={d} checkbox label="Subscribe" description="One mail a week" onChange={changed} onClick={clicked} />],
+  ['field-switch', d => <Field disabled={d} switch label="Notifications" onChange={changed} onClick={clicked} />],
+  ['radio-group', (d, name) => (
+    <RadioGroup disabled={d} aria-label="Plan" name={name} defaultValue="free" onChange={changed}>
+      <Label row><Radio value="free" />Free</Label>
+      <Label row><Radio value="team" onClick={clicked} />Team</Label>
+    </RadioGroup>
+  )],
 ];
 
 /** A disabled or loading control with a cursor prop of its own (`data-pc-case`, the cursor it asks
@@ -300,6 +334,37 @@ const POINTER_TOOLTIP_CASES: ReadonlyArray<readonly [string, (off: boolean, id: 
   ['checkbox-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Checkbox disabled={off} aria-label="Public" /></Tooltip>],
   ['radio-disabled', (off, id) => <Tooltip content="Not in your plan" data-testid={id}><Radio disabled={off} aria-label="Yearly" name={`${id}-name`} value="yearly" /></Tooltip>],
   ['switch-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Switch disabled={off} aria-label="Public" /></Tooltip>],
+  // the same toggles turned off by a <fieldset disabled> around them, and by both at once
+  ['checkbox-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Checkbox aria-label="Public" /></Tooltip></fieldset>],
+  ['checkbox-both', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Checkbox disabled={off} aria-label="Public" /></Tooltip></fieldset>],
+  ['radio-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Not in your plan" data-testid={id}><Radio aria-label="Yearly" name={`${id}-name`} value="yearly" /></Tooltip></fieldset>],
+  ['radio-both', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Not in your plan" data-testid={id}><Radio disabled={off} aria-label="Yearly" name={`${id}-name`} value="yearly" /></Tooltip></fieldset>],
+  ['switch-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Switch aria-label="Public" /></Tooltip></fieldset>],
+  ['switch-both', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Switch disabled={off} aria-label="Public" /></Tooltip></fieldset>],
+  // a Tooltip around the Label that wraps a disabled toggle, by its prop and by a fieldset
+  ['label-checkbox-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Label row><Checkbox disabled={off} />Make the project public</Label></Tooltip>],
+  ['label-checkbox-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Label row><Checkbox />Make the project public</Label></Tooltip></fieldset>],
+  ['label-radio-disabled', (off, id) => <Tooltip content="Not in your plan" data-testid={id}><Label row><Radio disabled={off} name={`${id}-name`} value="yearly" />Bill yearly</Label></Tooltip>],
+  ['label-radio-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Not in your plan" data-testid={id}><Label row><Radio name={`${id}-name`} value="yearly" />Bill yearly</Label></Tooltip></fieldset>],
+  ['label-switch-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Label row><Switch disabled={off} />Wi-Fi</Label></Tooltip>],
+  ['label-switch-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Label row><Switch />Wi-Fi</Label></Tooltip></fieldset>],
+  // the fieldset path for a native <button> and for a disabled segment, whose radio keeps the pointer
+  ['button-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Connect a printer first" data-testid={id}><Button>Print</Button></Tooltip></fieldset>],
+  ['chip-button-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Clear the search first" data-testid={id}><Chip tag="button">Filter</Chip></Tooltip></fieldset>],
+  ['segment-disabled', (off, id) => (
+    <SegmentedControl aria-label="Billing period" defaultValue="monthly" name={`${id}-name`}>
+      <Tooltip content="Not in your plan" data-testid={id}><SegmentedControlItem value="yearly" disabled={off}>Yearly</SegmentedControlItem></Tooltip>
+      <SegmentedControlItem value="monthly">Monthly</SegmentedControlItem>
+    </SegmentedControl>
+  )],
+  ['segment-fieldset', (off, id) => (
+    <fieldset disabled={off} style={BARE_FIELDSET}>
+      <SegmentedControl aria-label="Billing period" defaultValue="monthly" name={`${id}-name`}>
+        <Tooltip content="Not in your plan" data-testid={id}><SegmentedControlItem value="yearly">Yearly</SegmentedControlItem></Tooltip>
+        <SegmentedControlItem value="monthly">Monthly</SegmentedControlItem>
+      </SegmentedControl>
+    </fieldset>
+  )],
 ];
 
 /** Disabled and loading controls and the pointer: no click and no tint, the not-allowed cursor
@@ -311,6 +376,14 @@ export function DisabledPointerFixtures() {
         <div key={id} data-pp-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
           <div data-pp="off">{render(true)}</div>
           <div data-pp="enabled">{render(false)}</div>
+        </div>
+      ))}
+      {TOGGLE_POINTER_CASES.map(([id, render]) => (
+        <div key={id} data-tp-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <fieldset data-tp="prop" style={BARE_FIELDSET}>{render(true, `tp-${id}-prop`)}</fieldset>
+          <fieldset data-tp="native" disabled style={BARE_FIELDSET}>{render(false, `tp-${id}-native`)}</fieldset>
+          <fieldset data-tp="both" disabled style={BARE_FIELDSET}>{render(true, `tp-${id}-both`)}</fieldset>
+          <fieldset data-tp="enabled" style={BARE_FIELDSET}>{render(false, `tp-${id}-enabled`)}</fieldset>
         </div>
       ))}
       {POINTER_CURSOR_CASES.map(([id, cursor, node]) => (

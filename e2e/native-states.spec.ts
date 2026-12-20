@@ -10,8 +10,9 @@ test.use({ sections: ['NativeStateFixtures', 'InvalidWidthFixtures'] });
 // of a full-width box, hundreds of pixels from a 200px field, and the Button next to it moved.
 
 /** What every element of a twin shows: its strength (the product of its own and its ancestors'
- *  opacity up to the twin), its cursor and its colors. */
-type Look = { path: string; opacity: number; cursor: string; pointerEvents: string; bg: string; color: string; border: string };
+ *  opacity up to the twin), its cursor, its colors and its text decoration (a link's underline
+ *  darkens under the pointer). */
+type Look = { path: string; opacity: number; cursor: string; pointerEvents: string; bg: string; color: string; border: string; decoration: string };
 
 async function looksOf(twin: Locator): Promise<Look[]> {
   return twin.evaluate((root) => {
@@ -35,6 +36,7 @@ async function looksOf(twin: Locator): Promise<Look[]> {
         bg: style.backgroundColor,
         color: style.color,
         border: style.borderColor,
+        decoration: `${style.textDecorationLine} ${style.textDecorationColor}`,
       };
     });
   });
@@ -489,8 +491,8 @@ test.describe('A disabled or loading Button, IconButton, NavLink or MenuItem and
 });
 
 // ── the other components that take `disabled` ───────────────────────────────────────────────────
-// Chip, Badge, Code, Kbd and Mark take `disabled` too, and the Modal's close button is a Button with
-// the × look. They are held to the Button's rules: dimmed once, on the control itself (no wrapper
+// Chip, Badge, Code, Kbd, Mark and Link take `disabled` too, and the Modal's close button is a Button
+// with the × look. They are held to the Button's rules: dimmed once, on the control itself (no wrapper
 // dims it again, nothing inside it is dimmed a second time); the pointer meets the control and shows
 // not-allowed, unless a cursor prop of its own asks for another; no tint under the pointer or
 // pressed; and a click runs no handler and follows no link, in every form a page clicks them (a
@@ -498,20 +500,25 @@ test.describe('A disabled or loading Button, IconButton, NavLink or MenuItem and
 // Until 2026-12 Chip, Badge, Code, Kbd and Mark took `pointer-events: none` for `disabled` (the
 // DisabledClassMapper of interactiveClassMappers): the pointer passed through to the page, which
 // showed its own cursor, and a Tooltip around one never opened (disabled-tooltip.spec.ts).
-// DisabledPointerFixtures (`data-pp-case`, `data-pc-case`).
+// A Link with an onClick and no href (`<Link disabled onClick={resend}>Resend code</Link>`) is an
+// <a>, which cannot be disabled natively: in 2026-12 it showed not-allowed at half strength and a
+// click still ran `resend`; and a disabled Link's underline still darkened under the pointer (its
+// `:hover` rule), with or without an href. DisabledPointerFixtures (`data-pp-case`, `data-pc-case`).
 
 /** The control of a family twin. */
-const FAMILY_POINTED = '.vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark, .vane-button';
+const FAMILY_POINTED = '.vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark, .vane-button, .vane-link';
 
 const FAMILY_OFF_CASES = [
   'chip-clickable-disabled', 'chip-button-disabled', 'chip-div-disabled', 'chip-link-disabled',
   'badge-disabled', 'badge-button-disabled', 'badge-link-disabled',
   'code-disabled', 'code-button-disabled', 'code-link-disabled',
   'kbd-disabled', 'mark-disabled', 'modal-close-disabled', 'modal-close-labelled-disabled',
+  'link-disabled', 'link-href-disabled',
 ];
 
-/** The family twins that tint under the pointer while they are on: a linked Chip or Badge. */
-const FAMILY_TINTS_WHEN_ON = new Set(['chip-link-disabled', 'badge-link-disabled']);
+/** The family twins that change under the pointer while they are on: a linked Chip or Badge tints,
+ *  a Link's underline darkens. */
+const FAMILY_TINTS_WHEN_ON = new Set(['chip-link-disabled', 'badge-link-disabled', 'link-disabled', 'link-href-disabled']);
 
 const FAMILY_CURSOR_CASES = [
   'chip-clickable-disabled-wait', 'chip-link-disabled-default', 'badge-button-disabled-wait', 'badge-link-disabled-default',
@@ -535,7 +542,7 @@ async function dimmingOf(twin: Locator, selector: string) {
   }, selector);
 }
 
-test.describe('A disabled Chip, Badge, Code, Kbd, Mark or ModalCloseButton and the pointer', () => {
+test.describe('A disabled Chip, Badge, Code, Kbd, Mark, Link or ModalCloseButton and the pointer', () => {
   test.use({ sections: ['NativeStateFixtures', 'InvalidWidthFixtures', 'DisabledPointerFixtures'] });
 
   for (const id of FAMILY_OFF_CASES) {
@@ -592,6 +599,122 @@ test.describe('A disabled Chip, Badge, Code, Kbd, Mark or ModalCloseButton and t
       const wanted = await row.getAttribute('data-pc-cursor');
       const { cursor, hit } = await pointerAt(page, await middleOnScreen(page, row.locator(FAMILY_POINTED).first()));
       expect(cursor, `the cursor over it (hit ${hit})`).toBe(wanted);
+    });
+  }
+});
+
+// ── a disabled Checkbox, Radio or Switch and the pointer ─────────────────────────────────────────
+// The main session's decision of 2026-12-20: a disabled toggle's <input> keeps the pointer, as a
+// disabled <button> and a segment's radio do, so a Tooltip around it opens on hover whichever way
+// it was turned off (disabled-tooltip.spec.ts). It still shows not-allowed, over the control and
+// over the Label or Field label around it; it paints no step under the pointer or while pressed;
+// and a click changes nothing and runs neither its onChange nor its onClick, by its prop, by a
+// <fieldset disabled> and by both. A click a script dispatches (a test, an automation, a script
+// that clicks a box for the user) counts too: a browser toggles a disabled box or radio on a
+// dispatched click event, attribute or fieldset alike, and React runs onChange for it (in 2026-12
+// every one of them changed). The cases above check the cursor and a pointer click on toggles
+// without handlers (`data-ns-case`); these carry an onChange and an onClick that mark the twin.
+// DisabledPointerFixtures (`data-tp-case`).
+
+const TOGGLE = '.vane-checkbox, .vane-radio, .vane-switch';
+
+/** The toggle of each case (the last one in the twin: the radio a click would select) and the
+ *  label text that names it. */
+const TOGGLE_TARGETS: Record<string, Target> = {
+  ...Object.fromEntries(['checkbox', 'checkbox-checked', 'radio', 'switch', 'switch-checked']
+    .map(id => [id, { control: TOGGLE }])),
+  ...Object.fromEntries(['label-checkbox', 'label-radio', 'label-switch', 'radio-group']
+    .map(id => [id, { control: TOGGLE, label: LABEL_TEXT }])),
+  ...Object.fromEntries(['field-checkbox', 'field-switch']
+    .map(id => [id, { control: TOGGLE, label: FIELD_LABEL }])),
+};
+
+/** What a click on a toggle twin changes: its onClick or onChange ran (`data-clicked`,
+ *  `data-changed`, set by the fixture), a box or radio was checked or cleared. */
+async function toggleStateOf(twin: Locator) {
+  return twin.evaluate((root) => ({
+    clicked: root.hasAttribute('data-clicked'),
+    changed: root.hasAttribute('data-changed'),
+    checked: Array.from(root.querySelectorAll('input')).map(i => i.checked).join(),
+  }));
+}
+
+/** Clicks the twin's toggle from script, as a test or an automation does: a click event
+ *  dispatched on the <input>, then the input's own click(). */
+async function dispatchClick(twin: Locator, selector: string, how: 'event' | 'click()') {
+  await twin.evaluate((root, { selector, how }) => {
+    const input = Array.from(root.querySelectorAll(selector)).pop() as HTMLInputElement | undefined;
+    if (!input) throw new Error(`no ${selector} in the twin`);
+    if (how === 'event') input.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+    else input.click();
+  }, { selector, how });
+}
+
+test.describe('A disabled Checkbox, Radio or Switch and the pointer', () => {
+  test.use({ sections: ['NativeStateFixtures', 'InvalidWidthFixtures', 'DisabledPointerFixtures'] });
+
+  for (const [id, target] of Object.entries(TOGGLE_TARGETS)) {
+    test(`${id}: shows not-allowed, paints nothing under the pointer or pressed and a click changes nothing, by its prop, a <fieldset disabled> and both`, async ({ page }) => {
+      const row = page.locator(`[data-tp-case="${id}"]`);
+      const failures: string[] = [];
+      for (const name of ['prop', 'native', 'both'] as const) {
+        const twin = row.locator(`[data-tp="${name}"]`);
+        await page.mouse.move(0, 0);
+        const atRest = await looksOf(twin);
+        const changed = (looks: Look[]) => looks.filter((look, i) => JSON.stringify(look) !== JSON.stringify(atRest[i])).map(l => l.path);
+        const points = await pointsOf(page, twin, target);
+        for (const [part, point] of [['the control', points.control], ['the label', points.label]] as const) {
+          if (!point) continue;
+          const { cursor, hit } = await pointerAt(page, point);
+          if (cursor !== 'not-allowed') failures.push(`${name}: ${part} shows cursor ${cursor} (hit ${hit})`);
+          const under = changed(await looksOf(twin));
+          if (under.length) failures.push(`${name}: under the pointer on ${part} ${under.join(', ')} change`);
+          const before = await toggleStateOf(twin);
+          await page.mouse.down();
+          const pressed = changed(await looksOf(twin));
+          if (pressed.length) failures.push(`${name}: pressed on ${part} ${pressed.join(', ')} change`);
+          await page.mouse.up();
+          const after = await toggleStateOf(twin);
+          for (const key of ['clicked', 'changed', 'checked'] as const) {
+            if (before[key] !== after[key]) failures.push(`${name}: a click on ${part} changes ${key} (${before[key]} to ${after[key]})`);
+          }
+        }
+      }
+      expect.soft(failures).toEqual([]);
+
+      // the enabled twin takes the same click: it toggles and its onChange runs
+      const enabled = row.locator('[data-tp="enabled"]');
+      const { control } = await pointsOf(page, enabled, target);
+      const before = await toggleStateOf(enabled);
+      await page.mouse.click(control.x, control.y);
+      const after = await toggleStateOf(enabled);
+      expect(after.checked, 'a click on the enabled twin toggles it').not.toBe(before.checked);
+      expect(after.changed, 'a click on the enabled twin runs its onChange').toBe(true);
+    });
+
+    test(`${id}: a click dispatched from script changes nothing and runs no handler, by its prop, a <fieldset disabled> and both`, async ({ page }) => {
+      const row = page.locator(`[data-tp-case="${id}"]`);
+      const failures: string[] = [];
+      for (const name of ['prop', 'native', 'both'] as const) {
+        const twin = row.locator(`[data-tp="${name}"]`);
+        for (const how of ['event', 'click()'] as const) {
+          const before = await toggleStateOf(twin);
+          await dispatchClick(twin, target.control, how);
+          const after = await toggleStateOf(twin);
+          for (const key of ['clicked', 'changed', 'checked'] as const) {
+            if (before[key] !== after[key]) failures.push(`${name}: a dispatched ${how} changes ${key} (${before[key]} to ${after[key]})`);
+          }
+        }
+      }
+      expect.soft(failures).toEqual([]);
+
+      // the enabled twin takes a dispatched click: it toggles and its onChange runs
+      const enabled = row.locator('[data-tp="enabled"]');
+      const before = await toggleStateOf(enabled);
+      await dispatchClick(enabled, target.control, 'event');
+      const after = await toggleStateOf(enabled);
+      expect(after.checked, 'a dispatched click on the enabled twin toggles it').not.toBe(before.checked);
+      expect(after.changed, 'a dispatched click on the enabled twin runs its onChange').toBe(true);
     });
   }
 });

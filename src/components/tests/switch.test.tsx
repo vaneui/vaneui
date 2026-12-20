@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { createRef } from 'react';
 import { render, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import {
   Switch,
@@ -194,13 +195,19 @@ describe('Switch Component Tests', () => {
   });
 
   describe('Switch Disabled State', () => {
-    it('should disable the input and dim the wrapper', () => {
-      const {container} = renderSwitch(<Switch disabled />);
+    // The input keeps the pointer (a Tooltip around it opens on hover), so what matters is that it
+    // is disabled, shows the not-allowed cursor and takes no click.
+    it('should disable the input, give it the not-allowed cursor and dim the wrapper, and no click turns it on', async () => {
+      const onChange = jest.fn();
+      const {container} = renderSwitch(<Switch disabled onChange={onChange} />);
 
       const el = getInput(container);
       expect(el).toBeDisabled();
-      expect(el).toHaveClass('cursor-not-allowed', 'pointer-events-none');
+      expect(el).toHaveClass('cursor-not-allowed');
       expect(container.querySelector('span.vane-switch-wrapper')).toHaveClass('opacity-(--disabled-opacity)');
+      await userEvent.setup({ pointerEventsCheck: 0 }).click(el);
+      expect(el).not.toBeChecked();
+      expect(onChange).not.toHaveBeenCalled();
     });
 
     it('should not dim the wrapper when enabled', () => {

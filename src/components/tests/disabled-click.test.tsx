@@ -4,8 +4,8 @@ import { render, fireEvent, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import {
-  Badge, Button, Chip, Code, IconButton, Kbd, Mark, Menu, MenuItem, Modal, ModalCloseButton, ModalHeader, NavLink,
-  ThemeProvider, Title, defaultTheme,
+  Accordion, AccordionItem, Badge, Button, Checkbox, Chip, Code, IconButton, Kbd, Label, Link, Mark, Menu, MenuItem, Modal,
+  ModalCloseButton, ModalHeader, NavLink, Radio, Switch, Text, ThemeProvider, Title, defaultTheme,
 } from '../../index';
 
 // A disabled or loading Button, IconButton, NavLink or MenuItem keeps pointer events, so it shows
@@ -140,7 +140,7 @@ describe.each(CASES)('$name', ({ draw, tagName }) => {
 });
 
 // ── the other components that take `disabled` ───────────────────────────────────────────────────
-// Chip, Badge, Code, Kbd and Mark take `disabled` too, and ModalCloseButton is a Button. Held to the
+// Chip, Badge, Code, Kbd, Mark and Link take `disabled` too, and ModalCloseButton is a Button. Held to the
 // Button's rules, a disabled one keeps the pointer (for the not-allowed cursor and a Tooltip) and so
 // must keep its onClick from running itself, in every form a page clicks it: a clickable Chip (a span
 // with role="button"), a <button> through `tag` (native disabled), an element that cannot be
@@ -148,6 +148,9 @@ describe.each(CASES)('$name', ({ draw, tagName }) => {
 // component of the consumer's through `tag`), and a link (rendered without its href). Until 2026-12
 // they took `pointer-events: none` for `disabled`, which kept a real pointer's click off the plain
 // elements in a browser (never in jsdom, which has no layout): with the pointer on, nothing else did.
+// A Link is always an <a>, which cannot be disabled natively: one with an onClick and no href (an
+// action that reads as a link, "Resend code") showed not-allowed at half strength in 2026-12 and a
+// click still ran its onClick.
 
 type FamilyCase = Case & {
   /** A link while on: off, it renders a placeholder link without its href. */
@@ -232,6 +235,17 @@ const FAMILY_CASES: FamilyCase[] = [
     name: '<ModalCloseButton disabled>',
     draw: (onClick, off) => <ModalCloseButton disabled={off} onClick={onClick} data-testid="control" />,
     tagName: 'BUTTON',
+  },
+  {
+    name: '<Link onClick disabled> (an <a> without href)',
+    draw: (onClick, off) => <Link disabled={off} onClick={onClick} data-testid="control">Resend code</Link>,
+    tagName: 'A',
+  },
+  {
+    name: '<Link href disabled>',
+    draw: (onClick, off) => <Link href="#docs" disabled={off} onClick={onClick} data-testid="control">Read the docs</Link>,
+    tagName: 'A',
+    link: true,
   },
 ];
 
@@ -323,5 +337,126 @@ describe('a disabled ModalCloseButton in an open Modal', () => {
     render(wrap(dialog(onClose, false)));
     await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ── a disabled AccordionItem ────────────────────────────────────────────────────────────────────
+// A disabled item stays closed and its row takes no click (the summary cancels it). The item is a
+// <details>, which cannot be disabled natively, and an onClick on it ran on a click on its row: the
+// row of a disabled item ran the handler of a control that is off.
+
+describe('a disabled AccordionItem', () => {
+  const draw = (onClick: () => void, off: boolean) => (
+    <Accordion>
+      <AccordionItem title="Billing" disabled={off} onClick={onClick} data-testid="control">
+        <Text>Plans and invoices</Text>
+      </AccordionItem>
+    </Accordion>
+  );
+  const row = () => {
+    const summary = control().querySelector('summary');
+    if (!summary) throw new Error('the item has no summary');
+    return summary;
+  };
+
+  it('renders a <details> (which cannot be disabled natively)', () => {
+    render(wrap(draw(() => {}, true)));
+    expect(control().tagName).toBe('DETAILS');
+  });
+
+  it('runs no onClick and stays closed on a dispatched click on its row', () => {
+    const onClick = jest.fn();
+    render(wrap(draw(onClick, true)));
+    fireEvent.click(row());
+    expect(onClick).not.toHaveBeenCalled();
+    expect(control()).not.toHaveAttribute('open');
+  });
+
+  it('runs no onClick and stays closed on a pointer click on its row', async () => {
+    const onClick = jest.fn();
+    render(wrap(draw(onClick, true)));
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(row());
+    expect(onClick).not.toHaveBeenCalled();
+    expect(control()).not.toHaveAttribute('open');
+  });
+
+  it('runs its onClick on both kinds of click on its row when enabled (the enabled twin)', async () => {
+    const onClick = jest.fn();
+    render(wrap(draw(onClick, false)));
+    fireEvent.click(row());
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(row());
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+});
+
+// ── a disabled Checkbox, Radio or Switch ─────────────────────────────────────────────────────────
+// A disabled toggle's <input> keeps the pointer (the main session's decision of 2026-12-20), as a
+// disabled <button> does, so a Tooltip around it opens on hover. A click still changes nothing and
+// runs no handler, by its prop, by a <fieldset disabled> around it and by both: a pointer click, and
+// a click a script dispatches (a test, an automation). A browser toggles a disabled box or radio on
+// a dispatched click event, and React runs its onChange (and, under a fieldset, its onClick too),
+// so the component has to cancel it itself.
+
+type Handlers = { onChange: () => void; onClick: () => void };
+
+type ToggleCase = {
+  name: string;
+  /** Renders the toggle with the given handlers, its disabled prop set or not. */
+  draw: (handlers: Handlers, disabled: boolean) => ReactElement;
+};
+
+const TOGGLE_CASES: ToggleCase[] = [
+  { name: 'Checkbox', draw: (h, d) => <Checkbox disabled={d} aria-label="Public" {...h} /> },
+  { name: 'Checkbox in a Label', draw: (h, d) => <Label row><Checkbox disabled={d} {...h} />Make the project public</Label> },
+  { name: 'Radio', draw: (h, d) => <Radio disabled={d} aria-label="Yearly" name="period" value="yearly" {...h} /> },
+  { name: 'Switch', draw: (h, d) => <Switch disabled={d} aria-label="Wi-Fi" {...h} /> },
+];
+
+/** The ways a toggle is turned off: its prop, a <fieldset disabled> around it, both. */
+const WAYS: Array<{ way: string; draw: (c: ToggleCase, h: Handlers) => ReactElement }> = [
+  { way: 'by its prop', draw: (c, h) => c.draw(h, true) },
+  { way: 'by a <fieldset disabled>', draw: (c, h) => <fieldset disabled>{c.draw(h, false)}</fieldset> },
+  { way: 'by its prop and a <fieldset disabled>', draw: (c, h) => <fieldset disabled>{c.draw(h, true)}</fieldset> },
+];
+
+const toggle = () => {
+  const el = document.querySelector<HTMLInputElement>('input');
+  if (!el) throw new Error('the toggle did not render');
+  return el;
+};
+
+describe.each(TOGGLE_CASES)('a disabled $name', (toggleCase) => {
+  describe.each(WAYS)('$way', ({ draw }) => {
+    it('is disabled, and a pointer click changes nothing and runs no onChange or onClick', async () => {
+      const handlers = { onChange: jest.fn(), onClick: jest.fn() };
+      render(wrap(draw(toggleCase, handlers)));
+      expect(toggle()).toBeDisabled();
+      await userEvent.setup({ pointerEventsCheck: 0 }).click(toggle());
+      expect(toggle()).not.toBeChecked();
+      expect(handlers.onChange).not.toHaveBeenCalled();
+      expect(handlers.onClick).not.toHaveBeenCalled();
+    });
+
+    it('a dispatched click changes nothing and runs no onChange or onClick', () => {
+      const handlers = { onChange: jest.fn(), onClick: jest.fn() };
+      render(wrap(draw(toggleCase, handlers)));
+      fireEvent.click(toggle());
+      expect(toggle()).not.toBeChecked();
+      expect(handlers.onChange).not.toHaveBeenCalled();
+      expect(handlers.onClick).not.toHaveBeenCalled();
+    });
+  });
+
+  it('toggles and runs onChange and onClick on a dispatched and on a pointer click when enabled (the enabled twin)', async () => {
+    for (const click of [(el: HTMLElement) => { fireEvent.click(el); }, (el: HTMLElement) => userEvent.setup({ pointerEventsCheck: 0 }).click(el)]) {
+      const handlers = { onChange: jest.fn(), onClick: jest.fn() };
+      const { unmount } = render(wrap(toggleCase.draw(handlers, false)));
+      await click(toggle());
+      expect(toggle()).toBeChecked();
+      expect(handlers.onChange).toHaveBeenCalledTimes(1);
+      expect(handlers.onClick).toHaveBeenCalledTimes(1);
+      unmount();
+    }
   });
 });
