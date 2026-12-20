@@ -93,13 +93,23 @@ rather than on a fixed calendar.
   fill's text color, and in the dark scheme off a fill in 80% of its own text color mixed into its
   fill (on the light page it still draws none, its background is the edge). In the dark scheme an
   outline field on a fill draws its line in the fill's text color too; in the light scheme it keeps
-  `--color-border-form` or its focus color there. The danger line of an invalid filled field is 80%
-  of its own text color with 20% of the danger color (a pale red on a dark fill, a dark red on a
-  light one), and on a dark fill that of an invalid outline field is the danger color 70% of the
-  way to the primary text color (a light red), so both reach 3:1 on the field's own background; a
-  focused invalid field keeps that line. On the page and on a Card an outline field, valid or
-  invalid, looks as before. A `ghost` field still paints no surface and no line, so it shows only
-  by what is around it: use it for inline editing, and outline or filled fields in forms.
+  `--color-border-form` or its focus color there. An invalid field shows it by its line on every
+  surface, and the line reaches 3:1 on the field's own background; a focused invalid field keeps
+  it. In the light scheme the danger line of an invalid filled field is 80% of its own text color
+  with 20% of the danger color (a pale red on a dark field, a dark red on a light one). In the dark
+  scheme that mix was 17 to 32 apart from the valid line in its most different color channel, so
+  it read as the same line: there it is 35% of the danger color in white on a field with light
+  text (rgb(255 204 201) with the default tokens, where it was a near white such as rgb(255 226
+  224)) and in its own dark text color on the primary field (rgb(97 51 50), where it was rgb(64 39
+  38) next to a valid rgb(58 58 58)), and a filled `danger` field off a fill, whose valid line is
+  already pink, draws its white text color. A browser without relative colors keeps the 80% mix.
+  On a dark fill an invalid outline field's line is the danger color 70% of the way to the
+  primary text color (a light red). A `danger` field, outline or read-only, drew its invalid line
+  in the dark scheme in the same red as its valid line (rgb(255 100 103)); off a fill it is now
+  the danger color 40% of the way to the primary text color (rgb(255 165 161)). On the page and
+  on a Card an outline field looks as before, valid or invalid, but for that `danger` field in the
+  dark scheme. A `ghost` field still paints no surface and no line, so it shows only by what is
+  around it: use it for inline editing, and outline or filled fields in forms.
 - A disabled control looks and acts one way, whether its `disabled` prop or a `<fieldset
   disabled>` turns it off. Its text is dimmed once, to `--disabled-opacity`, in the color it has
   while on: a disabled `Select` also turned its text gray under the dimming (the gray of a

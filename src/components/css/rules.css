@@ -2383,6 +2383,28 @@
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
         --vane-danger-ink: color-mix(in oklab, var(--text-color) 80%, var(--vane-seed-danger-ink, var(--color-text-danger)));
     }
+    /* In the dark scheme a fifth of the danger color did not show the field invalid: its line was
+       17 to 32 apart from the valid line in its most different sRGB channel (near white on the
+       light-text fields, dark gray on the primary field, whose text is dark), so it read as the
+       same line. There it is 35% danger, mixed into white on a field with light text and into the
+       field's own dark text color on one with dark text (oklch(from ...) picks: a lightness of 0.5
+       or more goes to 1): a pink line on the dark fields, a dark red one on the light primary
+       field, more than 32 apart from the valid line and 3:1 on the field. A danger field, whose
+       valid line is already that pink, draws its own white text color off a fill. In the light
+       scheme --vane-dark-mix is 0% and the line stays the mix above, as it does in a browser
+       without relative colors. */
+    @supports (color: oklch(from red max(l, round(l, 1)) 0 0)) {
+        :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
+            --vane-danger-tone: color-mix(in oklab, oklch(from var(--text-color) max(l, round(l, 1)) 0 0) 65%, var(--vane-seed-danger-ink, var(--color-text-danger)));
+            --vane-danger-ink: color-mix(in oklab, color-mix(in oklab, var(--text-color) 80%, var(--vane-seed-danger-ink, var(--color-text-danger))), var(--vane-danger-tone) var(--vane-dark-mix));
+        }
+        /* --vane-danger-tone-on-fill reads --vane-fill-ink with no fallback, so it is invalid off a
+           fill, where the danger field takes its own text color. */
+        :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="danger"][data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
+            --vane-danger-tone-on-fill: color-mix(in oklab, var(--vane-fill-ink) 0%, color-mix(in oklab, oklch(from var(--text-color) max(l, round(l, 1)) 0 0) 65%, var(--vane-seed-danger-ink, var(--color-text-danger))));
+            --vane-danger-tone: var(--vane-danger-tone-on-fill, var(--text-color));
+        }
+    }
     /* And an invalid outline field on a fill in the dark scheme: its danger line measured 1.64 to
        2.22:1 on the mid-tone dark fills, where its surface does not show either, so it takes a light
        tint of the danger color (danger mixed into the primary text color), at least 3:1 on the field
@@ -2391,6 +2413,14 @@
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
         --vane-danger-on-fill: color-mix(in oklab, var(--vane-fill-ink) 0%, color-mix(in oklab, var(--vane-seed-danger-ink, var(--color-text-danger)), var(--color-text-primary) calc(var(--vane-dark-mix) * 0.7)));
         --vane-danger-ink: var(--vane-danger-on-fill, var(--vane-seed-danger-ink, var(--color-text-danger)));
+    }
+    /* A danger field, outline or read-only, draws its valid line in the danger focus color, which in
+       the dark scheme is the danger text color itself (red-400), so off a fill its invalid line was
+       the same line. There the invalid line is the danger color 40% of the way to the primary text
+       color, a lighter red at 8:1 or more on the field and the dark page. In the light scheme the
+       mix is 0% and the line stays the danger color. */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="danger"]:is([data-variant="outline"], [data-readonly="true"]):is([data-status="error"], :user-invalid) {
+        --vane-danger-ink: var(--vane-danger-on-fill, color-mix(in oklab, var(--vane-seed-danger-ink, var(--color-text-danger)), var(--color-text-primary) calc(var(--vane-dark-mix) * 0.4)));
     }
 
     /* Placeholder on an outline or ghost field: the secondary text color, lighter than a value and
