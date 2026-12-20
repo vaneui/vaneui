@@ -47,8 +47,9 @@ describe('Text role props in TypeScript', () => {
     );
     expect(container.children).toHaveLength(3);
     // The cases above pass a role a heading does not take, on purpose, so React may report the
-    // attribute on the DOM; any other error is a new one.
-    const unexpected = errors().filter(e => !/^Received `true` for a non-boolean attribute `(caption|lead|metric)`\./.test(e));
+    // attribute on the DOM; any other error is a new one. React 19 prints the report as it is;
+    // React 18, also in the peer range, puts "Warning: " before it (and the component stack after).
+    const unexpected = errors().filter(e => !/^(?:Warning: )?Received `true` for a non-boolean attribute `(caption|lead|metric)`\./.test(e));
     expect(unexpected).toEqual([]);
   });
 });

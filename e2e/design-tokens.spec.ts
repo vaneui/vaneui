@@ -11,7 +11,10 @@ test.use({ sections: ['DesignTokenFixtures'] });
 // what the component in the same region paints, in four places: the light page, the dark page, a
 // dark subtree in a light page and a light subtree in a dark page (fixtures/design-token-fixtures.tsx).
 // The tokens are additive: overriding one restyles no component, and an app's own value of one of
-// these names wins over the library's (the last block of this file).
+// these names wins over the library's (the block "an app's own value of a token wins"). Two motion
+// names are older than the rest and read by the components, --transition-duration and
+// --transition-timing: they are not page tokens, and an app's value of them times the components
+// exactly where it did in 1.14.0 (the last block of this file).
 
 type Region = 'page' | 'dark' | 'light';
 interface Context { label: string; pageTheme?: 'dark'; region: Region; scheme: 'light' | 'dark' }
@@ -446,7 +449,10 @@ test.describe('elevation tokens are the shadows the components paint', () => {
 // (A <style> is the place an app's own stylesheet takes: after the library's, as the docs say.)
 
 /** Every token the library declares for a page's own elements, the property a page reads it
- *  with, and a value an app could give it: two sets (0 and 1), none of them the library's. */
+ *  with, and a value an app could give it: two sets (0 and 1), none of them the library's. The
+ *  motion tokens here are the four new names; --transition-duration and --transition-timing, which
+ *  the components read since before the set existed, keep the place 1.14.0 gave them (the last
+ *  block of this file), so an app's value of them does not win everywhere the new names' does. */
 const APP_TOKENS: { token: string; property: string; value: (set: 0 | 1) => string }[] = [
   ...[
     '--color-surface', '--color-surface-raised', '--color-surface-overlay',
@@ -456,9 +462,9 @@ const APP_TOKENS: { token: string; property: string; value: (set: 0 | 1) => stri
   ].map((token, i) => ({ token, property: 'background-color', value: (set: 0 | 1) => `rgb(${set ? 201 : 101}, ${i + 1}, ${3 * i + 7})` })),
   ...['--shadow-raised', '--shadow-overlay', '--shadow-dialog']
     .map((token, i) => ({ token, property: 'box-shadow', value: (set: 0 | 1) => `rgb(${set ? 202 : 102}, ${i + 1}, 9) 0px 0px 0px ${i + 3}px` })),
-  ...['--transition-duration-fast', '--transition-duration', '--transition-duration-slow']
+  ...['--transition-duration-fast', '--transition-duration-slow']
     .map((token, i) => ({ token, property: 'transition-duration', value: (set: 0 | 1) => `${(set ? 1900 : 900) + i}ms` })),
-  ...['--transition-timing', '--transition-timing-enter', '--transition-timing-exit']
+  ...['--transition-timing-enter', '--transition-timing-exit']
     .map((token, i) => ({ token, property: 'transition-timing-function', value: (set: 0 | 1) => `cubic-bezier(0.${set ? 2 : 1}${i + 1}, 0.5, 0.6, 0.7)` })),
 ];
 
@@ -497,11 +503,10 @@ async function addAppCss(page: Page, css: string, layer: AppLayer) {
   await page.evaluate(() => document.getAnimations().forEach(a => a.finish()));
 }
 
-/** Writes the app's values of `set` into the rule a Tailwind build writes `@theme` into: the first
- *  `:root, :host` rule of the theme layer of the page's stylesheet, where the build merges an app's
- *  theme variables with the library's. */
-async function mergeIntoBuildTheme(page: Page, set: 0 | 1) {
-  const tokens = APP_TOKENS.map(t => [t.token, t.value(set)] as const);
+/** Writes the app's values (`[token, value]` pairs) into the rule a Tailwind build writes `@theme`
+ *  into: the first `:root, :host` rule of the theme layer of the page's stylesheet, where the build
+ *  merges an app's theme variables with the library's. */
+async function mergeIntoBuildTheme(page: Page, tokens: (readonly [string, string])[]) {
   const rule = await page.evaluate((tokens) => {
     const find = (rules: CSSRuleList, inTheme: boolean): CSSStyleRule | null => {
       for (const rule of Array.from(rules)) {
@@ -594,7 +599,7 @@ test.describe("an app's own value of a token wins over the library's", () => {
         test(`merged into the build's own @theme rule (a Tailwind app's @theme as its build writes it), at the root ${root.label}`, async ({ page, testPage }, testInfo) => {
           test.skip(testInfo.project.name === 'prebuilt', "the prebuilt stylesheet is not built with an app's @theme; an app adds its own stylesheet after it (the cases above)");
           await openAt(page, testPage, root.html, root.os);
-          await mergeIntoBuildTheme(page, 0);
+          await mergeIntoBuildTheme(page, APP_TOKENS.map(t => [t.token, t.value(0)] as const));
           expect(await notTheApps(page, 'page', 0), `the app's values ${root.label}`).toEqual([]);
           await seed(page, 'root', '#0d9488');
           expect(await notTheApps(page, 'page', 0), `the app's values ${root.label}, with --seed-accent on the root`).toEqual([]);
@@ -622,10 +627,8 @@ test.describe("an app's own value of a token wins over the library's", () => {
 
   // The components do not read these names, so an app's value of every one of them restyles no
   // component: the colors, shadows and motion of everything in the section and of the Popup, Menu
-  // and Modal are the same with and without it. --transition-duration and --transition-timing are
-  // left out: the components have read them since before the other tokens existed, so an app's
-  // value of those times the components' transitions, as it always has.
-  const UNREAD = APP_TOKENS.filter(t => !['--transition-duration', '--transition-timing'].includes(t.token));
+  // and Modal are the same with and without it. (--transition-duration and --transition-timing,
+  // which the components read, are not among them: the last block of this file.)
 
   async function snapshot(page: Page) {
     const read = (settle: boolean) => page.evaluate((settle) => {
@@ -658,7 +661,7 @@ test.describe("an app's own value of a token wins over the library's", () => {
       test(`declared on ${APP_ROOT} and ${APP_SCHEME} ${layerLabel}, it restyles no component on ${pageLabel}`, async ({ page, testPage }) => {
         await openAt(page, testPage, html, html ? 'light' : 'dark');
         const before = await snapshot(page);
-        await addAppCss(page, appCss([{ selector: APP_ROOT, set: 0 }, { selector: APP_SCHEME, set: 1 }], layer, UNREAD), layer);
+        await addAppCss(page, appCss([{ selector: APP_ROOT, set: 0 }, { selector: APP_SCHEME, set: 1 }], layer), layer);
         const after = await snapshot(page);
         expect(after.section.filter((s, i) => s !== before.section[i])).toEqual([]);
         for (let i = 0; i < OVERLAYS.length; i++) {
@@ -667,4 +670,96 @@ test.describe("an app's own value of a token wins over the library's", () => {
       });
     }
   }
+});
+
+// ── --transition-duration and --transition-timing stay where 1.14.0 declared them ────────────────
+//
+// The components time their transitions and animations with these two since before the page
+// tokens existed, and an app may set them already. 1.14.0 declared them on `:root, :host`: in the
+// theme layer of the prebuilt ui.css, and outside any layer in vars.css (the Tailwind pipeline,
+// whose build also writes them into its own @theme rule). So whether an app's value of them timed
+// the components depended on the pipeline and on where the app put it, and an upgrade must not
+// change that: the maintainer's ask was "additive, nothing changes on its own". The four new
+// motion names are page tokens (the blocks above); these two are not.
+//
+// RELEASED is what a build of 1.14.0 (1c17b35f) gave, measured in Chromium on a Button on the page
+// and in a dark subtree, with an app's value of 500ms and a curve of its own in each place: 'app'
+// where the app's value timed the Button, 'library' where it kept 200ms on the library's curve.
+
+type Timing = 'app' | 'library';
+const APP_MOTION = { duration: '500ms', timing: 'cubic-bezier(0.1, 0.5, 0.6, 0.7)' };
+const TIMED: Record<Timing, string> = {
+  app: `0.5s ${APP_MOTION.timing}`,
+  library: '0.2s cubic-bezier(0.215, 0.61, 0.355, 1)',
+};
+const MOTION = `--transition-duration: ${APP_MOTION.duration}; --transition-timing: ${APP_MOTION.timing};`;
+
+const RELEASED: { place: string; css: string; before?: boolean; prebuilt: Timing; tailwind: Timing }[] = [
+  { place: 'on :root, :host outside any layer, after the stylesheet', css: `:root, :host { ${MOTION} }`, prebuilt: 'app', tailwind: 'app' },
+  // an app's own Tailwind build next to the prebuilt stylesheet writes its @theme like this
+  { place: 'on :root, :host in the theme layer, after the stylesheet', css: `@layer theme { :root, :host { ${MOTION} } }`, prebuilt: 'app', tailwind: 'library' },
+  { place: 'on :root, :host in the theme layer, before the stylesheet', css: `@layer theme { :root, :host { ${MOTION} } }`, before: true, prebuilt: 'library', tailwind: 'library' },
+  { place: 'on html in the theme layer, after the stylesheet', css: `@layer theme { html { ${MOTION} } }`, prebuilt: 'library', tailwind: 'library' },
+  { place: 'on :root in the base layer, after the stylesheet', css: `@layer base { :root { ${MOTION} } }`, prebuilt: 'app', tailwind: 'library' },
+  { place: "on :root in a cascade layer of the app's own, after the stylesheet", css: `@layer app { :root { ${MOTION} } }`, prebuilt: 'app', tailwind: 'library' },
+  { place: 'on :root outside any layer, before the stylesheet', css: `:root { ${MOTION} }`, before: true, prebuilt: 'app', tailwind: 'library' },
+  { place: 'on html outside any layer, after the stylesheet', css: `html { ${MOTION} }`, prebuilt: 'app', tailwind: 'library' },
+];
+
+/** The Buttons read: one that follows the page, and one in a data-theme="dark" subtree. */
+const TIMED_BUTTONS = ['tok-page-popup-trigger', 'tok-dark-popup-trigger'];
+
+/** Each Button's transition duration and curve, as `<testid>: <duration> <curve>`. */
+async function buttonTiming(page: Page) {
+  return page.evaluate((ids) => ids.map(id => {
+    const s = getComputedStyle(document.querySelector(`[data-testid="${id}"]`)!);
+    return `${id}: ${s.transitionDuration} ${s.transitionTimingFunction}`;
+  }), TIMED_BUTTONS);
+}
+
+const expectedTiming = (timing: Timing) => TIMED_BUTTONS.map(id => `${id}: ${TIMED[timing]}`);
+
+test.describe("an app's value of --transition-duration and --transition-timing times the components where it did in 1.14.0", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(!['prebuilt', 'tailwind'].includes(testInfo.project.name), '1.14.0 was measured in the prebuilt and the Tailwind pipeline');
+  });
+
+  test('in each place an app may declare them', async ({ page, testPage }, testInfo) => {
+    const pipeline = testInfo.project.name as 'prebuilt' | 'tailwind';
+    await open(page, testPage);
+    // without an app's value, the library's 200ms and curve
+    expect(await buttonTiming(page)).toEqual(expectedTiming('library'));
+    const found: string[] = [];
+    const expected: string[] = [];
+    for (const placement of RELEASED) {
+      const order = await page.evaluate(({ css, before }) => {
+        const style = document.createElement('style');
+        style.dataset.appMotion = '';
+        style.textContent = css;
+        if (before) document.head.insertBefore(style, document.head.firstChild);
+        else document.head.appendChild(style);
+        // where the app's sheet sits against the library's (the first sheet that declares the duration)
+        const declares = (rules: CSSRuleList): boolean => Array.from(rules).some(rule =>
+          (rule instanceof CSSStyleRule && rule.style.getPropertyValue('--transition-duration') !== '')
+          || ('cssRules' in rule && declares((rule as CSSGroupingRule).cssRules)));
+        const sheets = Array.from(document.styleSheets);
+        return { app: sheets.findIndex(s => s.ownerNode === style), library: sheets.findIndex(s => s.ownerNode !== style && declares(s.cssRules)) };
+      }, { css: placement.css, before: !!placement.before });
+      expect(order.library, 'the library declares --transition-duration in a stylesheet of the page').toBeGreaterThan(-1);
+      expect(order.app < order.library, `the app's sheet is ${placement.before ? 'before' : 'after'} the library's`).toBe(!!placement.before);
+      for (const line of await buttonTiming(page)) found.push(`${placement.place}, ${line}`);
+      for (const line of expectedTiming(placement[pipeline])) expected.push(`${placement.place}, ${line}`);
+      await page.evaluate(() => document.querySelector('style[data-app-motion]')!.remove());
+    }
+    expect(found).toEqual(expected);
+  });
+
+  test("merged into the build's own @theme rule (a Tailwind app's @theme as its build writes it)", async ({ page, testPage }, testInfo) => {
+    test.skip(testInfo.project.name === 'prebuilt', "the prebuilt stylesheet is not built with an app's @theme; an app's own build is a stylesheet next to it (the case above)");
+    await open(page, testPage);
+    await mergeIntoBuildTheme(page, [['--transition-duration', APP_MOTION.duration], ['--transition-timing', APP_MOTION.timing]]);
+    // 1.14.0: vars.css declared them again outside any layer, so the build's @theme value did not
+    // reach the components
+    expect(await buttonTiming(page)).toEqual(expectedTiming('library'));
+  });
 });
