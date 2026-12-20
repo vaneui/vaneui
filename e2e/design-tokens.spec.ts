@@ -325,12 +325,14 @@ test.describe('motion tokens', () => {
     expect(found).toEqual(expected);
   });
 
-  // --transition-duration-regular (250ms) is in @theme from before the motion set and nothing reads
-  // it. It is not part of the set: the stylesheet declares it only where a class reads it (a
-  // consumer's utility class for it, through Tailwind's theme layer), as before the set existed,
-  // when neither stylesheet emitted it. (The class name is not written out in this file: the
-  // Tailwind build of these pages scans the repository, and would generate it.)
-  test('--transition-duration-regular is declared only where something reads it', async ({ page, testPage }) => {
+  // A 250ms duration is in @theme from before the motion set and nothing reads it. It is not part
+  // of the set: the stylesheet declares it only where a class reads it (a consumer's utility class
+  // for it, through Tailwind's theme layer), as before the set existed, when neither stylesheet
+  // emitted it. Neither its name nor its class is written out whole in this file, only put
+  // together below: the Tailwind builds (ui.css, and these pages' own build) scan the repository,
+  // and declare a theme variable whose name, or whose utility class, they find in a file.
+  const OLD_DURATION = ['--transition-duration', 'regular'].join('-');
+  test('the 250ms duration from before the set is declared only where something reads it', async ({ page, testPage }) => {
     await open(page, testPage);
     const found = await page.evaluate((name) => {
       const declared: string[] = [];
@@ -347,7 +349,7 @@ test.describe('motion tokens', () => {
       };
       for (const sheet of Array.from(document.styleSheets)) walk(sheet.cssRules, null);
       return { declared, readers };
-    }, '--transition-duration-regular');
+    }, OLD_DURATION);
     // outside the theme layer never; in it, only while a class reads it
     expect(found.declared.filter(at => !at.startsWith('theme:') || found.readers.length === 0)).toEqual([]);
   });

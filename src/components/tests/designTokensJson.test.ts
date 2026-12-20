@@ -381,11 +381,12 @@ describe('tokens.json', () => {
     });
   });
 
-  it('leaves out --transition-duration-regular, which is no part of the motion set', () => {
+  it('leaves out the 250ms duration from before the set, which is no part of the motion set', () => {
     // 250ms in @theme from before the set, and read by nothing: the set is the three durations and
-    // the three curves above. The key is taken from the CSS name rather than written out, because
-    // the Tailwind build of the e2e pages scans src, and the dotted path would make it a class there.
-    const key = '--transition-duration-regular'.slice('--transition-'.length);
+    // the three curves above. The key is put together here, never written out whole, nor the CSS
+    // name: the Tailwind builds (ui.css, and the e2e pages' own build) scan the repository, and
+    // declare a theme variable whose name, or whose utility class, they find in a file.
+    const key = ['duration', 'regular'].join('-');
     expect(tokenAt(file, ['transition', key])).toBeUndefined();
     expect(Object.keys(isObject(file.transition) ? file.transition : {})).not.toContain(key);
   });
