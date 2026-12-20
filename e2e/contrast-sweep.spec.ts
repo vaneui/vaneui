@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect } from './base';
+import { test, expect, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ContrastFixtures'] });
@@ -53,6 +53,20 @@ for (const scheme of SCHEMES) {
 // against its own fill 1.07 to 2.45:1 on the light page.
 const MIN_EDGE_CONTRAST = 3;
 
+// An invalid field shows that it is invalid by its line, on every surface: the error icon comes
+// only with the `invalid` prop on an Input (not on a Textarea or a Select), and a field that is
+// only :user-invalid has no other cue on screen. So on the pixels where an invalid field draws its
+// line (its border, or an inset ring that shows), what it shows differs from what the same field
+// shows there when valid by more than MIN_CHANNEL_CHANGE in some channel, the threshold
+// focus-ring-contrast.spec.ts tells a look apart by. The valid field is the same catalogue entry
+// with no state (the same recipe, appearance and variant on the same surface), and for a field
+// the user has left invalid, the same field before the submit attempt. Measured 2026-12-20: on the
+// dark page an invalid filled field drew rgb(64 39 38) where its valid twin drew rgb(58 58 58),
+// 20 apart at most, both ways of being invalid.
+/** The least difference, in some channel, between two looks that a user can tell apart: the
+ *  threshold pixels.ts counts a changed pixel by. */
+const MIN_CHANNEL_CHANGE = 32;
+
 const FILL_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 const anA = (word: string) => `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
 
@@ -64,14 +78,28 @@ const FIELD_EDGE_MODES: Record<string, string> = {
   ...Object.fromEntries(FILL_APPEARANCES.map(a => [`fill-dark-${a}`, `in ${anA(a)} filled Card on the dark page`])),
 };
 
-type EdgeReading = { id: string; kind: string; variant: string; readOnly: boolean; around: number | null; own: number | null; field: number };
+/** A pixel just inside a field's border edge: the color shown there, and whether the field's line
+ *  (its border, or an inset ring that shows) covers it. */
+type LinePixel = { shown: number[]; lined: boolean };
+type EdgeReading = {
+  id: string; key: string; kind: string; variant: string; readOnly: boolean;
+  around: number | null; own: number | null; field: number;
+  pixels: LinePixel[];
+};
+
+/** How far inside the border edge the line is read, in px: one pixel each, so a 1px line and a
+ *  thicker ring are each read on their own pixels (the probes focus-ring-contrast.spec.ts reads). */
+const LINE_PROBES = [0.5, 1.5, 2.5, 3.5];
 
 /** Runs in the page: the edge of each enabled outline or filled field `selector` matches, against
  *  the surface around the field (`around`) and against its own background (`own`), and the field's
  *  own background against that surface (`field`); `around` and `own` are null for a field that
  *  draws no line. `kind` is the field's appearance, `invalid` (aria-invalid) or `user-invalid`
- *  (only :user-invalid). */
-function readFieldEdges(selector: string): EdgeReading[] {
+ *  (only :user-invalid). `key` names the field: its catalogue cell, or its `data-invalid-ring`.
+ *  `pixels` are the colors shown just inside its border edge, at each of `probes` px: its own
+ *  surface, under its border where the border is that wide, under its inset box-shadow layers
+ *  where they reach (the first layer on top). */
+function readFieldEdges({ selector, probes }: { selector: string; probes: number[] }): EdgeReading[] {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -114,6 +142,34 @@ function readFieldEdges(selector: string): EdgeReading[] {
     const layers = s.boxShadow.split(/,(?![^(]*\))/).filter(l => /inset/.test(l));
     return layers.map(l => toRgba(l.match(/[a-z]+\([^)]*\)/)?.[0] ?? 'transparent')).find(c => c[3] > 0) ?? null;
   };
+  /** The colors shown at `probes` px inside the border edge, over the field's own surface. */
+  const pixelsOf = (el: Element, own: Rgba): LinePixel[] => {
+    const s = getComputedStyle(el);
+    const border = s.borderTopStyle === 'none' ? 0 : parseFloat(s.borderTopWidth);
+    const borderColor = toRgba(s.borderTopColor);
+    const rings = (s.boxShadow === 'none' ? [] : s.boxShadow.split(/,(?![^(]*\))/))
+      .filter(l => /\binset\b/.test(l))
+      .map((l) => {
+        const color = l.match(/[a-z-]+\([^)]*\)/)?.[0] ?? 'transparent';
+        return { color: toRgba(color), spread: (l.replace(color, '').match(/-?[\d.]+px/g) ?? []).map(parseFloat)[3] ?? 0 };
+      });
+    return probes.map((at) => {
+      let shown = own;
+      let lined = false;
+      if (at < border) {
+        shown = over(borderColor, shown);
+        lined = borderColor[3] > 0;
+      } else {
+        for (const ring of [...rings].reverse()) {
+          if (at - border < ring.spread) {
+            shown = over(ring.color, shown);
+            lined ||= ring.color[3] > 0;
+          }
+        }
+      }
+      return { shown: shown.map(Math.round), lined };
+    });
+  };
   const out: EdgeReading[] = [];
   const fields = document.querySelectorAll(`:is(${selector}):is(input.vane-input, textarea.vane-textarea, select.vane-select):is([data-variant="outline"], [data-variant="filled"])`);
   for (const field of Array.from(fields)) {
@@ -124,12 +180,13 @@ function readFieldEdges(selector: string): EdgeReading[] {
         : field.getAttribute('data-appearance') ?? '';
     const variant = field.getAttribute('data-variant') ?? '';
     const readOnly = field.matches('[readonly], [data-readonly="true"]');
-    const where = cell?.getAttribute('data-testid') ?? field.getAttribute('data-invalid-ring') ?? '';
-    const id = `${where} ${field.tagName.toLowerCase()} (${variant}, ${kind}${readOnly ? ', read-only' : ''})`;
+    const key = cell?.getAttribute('data-testid') ?? field.getAttribute('data-invalid-ring') ?? '';
+    const id = `${key} ${field.tagName.toLowerCase()} (${variant}, ${kind}${readOnly ? ', read-only' : ''})`;
     const own = surfaceOf(field), around = surfaceOf(field.parentElement);
     const edge = edgeOf(field);
-    if (!edge) { out.push({ id, kind, variant, readOnly, around: null, own: null, field: contrast(own, around) }); continue; }
-    out.push({ id, kind, variant, readOnly, around: contrast(over(edge, own), around), own: contrast(over(edge, own), own), field: contrast(own, around) });
+    const pixels = pixelsOf(field, own);
+    if (!edge) { out.push({ id, key, kind, variant, readOnly, around: null, own: null, field: contrast(own, around), pixels }); continue; }
+    out.push({ id, key, kind, variant, readOnly, around: contrast(over(edge, own), around), own: contrast(over(edge, own), own), field: contrast(own, around), pixels });
   }
   return out;
 }
@@ -151,6 +208,27 @@ function faintEdges(readings: EdgeReading[]) {
   return faint;
 }
 
+/** The invalid fields whose line does not tell them from the same field when valid (`validOf`
+ *  finds its reading): on no pixel that the invalid line covers does a channel move by more than
+ *  MIN_CHANNEL_CHANGE from what the valid field shows on that pixel. One that draws no line fails. */
+function faintInvalidCues(invalid: EdgeReading[], validOf: (reading: EdgeReading) => EdgeReading | undefined) {
+  const rgb = (c: number[]) => `rgb(${c.slice(0, 3).join(' ')})`;
+  const faint: string[] = [];
+  for (const reading of invalid) {
+    const valid = validOf(reading);
+    if (!valid) { faint.push(`${reading.id}: no valid field to compare with`); continue; }
+    if (!reading.pixels.some(p => p.lined)) { faint.push(`${reading.id}: draws no line`); continue; }
+    let apart = { by: -1, at: '' };
+    reading.pixels.forEach((pixel, i) => {
+      if (!pixel.lined) return;
+      const by = Math.max(...[0, 1, 2].map(k => Math.abs(pixel.shown[k] - valid.pixels[i].shown[k])));
+      if (by > apart.by) apart = { by, at: `${rgb(pixel.shown)} where the valid field shows ${rgb(valid.pixels[i].shown)}, ${LINE_PROBES[i]}px inside` };
+    });
+    if (apart.by <= MIN_CHANNEL_CHANGE) faint.push(`${reading.id}: line ${apart.at}, apart by ${apart.by} in a channel`);
+  }
+  return faint;
+}
+
 test.describe('field edges', () => {
   test.use({ sections: ['CatalogueFixtures'] });
 
@@ -158,7 +236,7 @@ test.describe('field edges', () => {
     test(`an outline or filled field shows its edge at 3:1 ${where}, by its line or its own background (${mode})`, async ({ page, testPage }) => {
       await page.goto(`${testPage}&catalogue=${mode}`);
       await page.waitForSelector('[data-cat]');
-      const readings = await page.evaluate(readFieldEdges, `[data-cat][data-testid^="cat-${mode}-"] *`);
+      const readings = await page.evaluate(readFieldEdges, { selector: `[data-cat][data-testid^="cat-${mode}-"] *`, probes: LINE_PROBES });
 
       // every outline and filled field of every field recipe, appearance and enabled state: the
       // invalid and the read-only ones too, in both variants
@@ -170,11 +248,48 @@ test.describe('field edges', () => {
       }
       expect(faintEdges(readings)).toEqual([]);
     });
+
+    test(`an invalid outline or filled field shows it by its line ${where}, apart from the same field when valid (${mode})`, async ({ page, testPage }) => {
+      await page.goto(`${testPage}&catalogue=${mode}`);
+      await page.waitForSelector('[data-cat]');
+      const readings = await page.evaluate(readFieldEdges, { selector: `[data-cat][data-testid^="cat-${mode}-"] *`, probes: LINE_PROBES });
+      const byKey = new Map(readings.map(r => [r.key, r]));
+      // the valid twin: the same cell with no state (`cat-<mode>-<recipe>--<appearance>--<variant>--_`)
+      const validOf = (r: EdgeReading) => byKey.get(r.key.replace(/--[^-]+$/, '--_'));
+      const invalid = readings.filter(r => r.kind === 'invalid');
+
+      // every invalid Input (plain and with sections), Textarea, Select and Field control (invalid
+      // by its prop and by an error) in each appearance: 127 outline and 27 filled fields
+      for (const [variant, least] of [['outline', 127], ['filled', 27]] as const) {
+        expect(invalid.filter(r => r.variant === variant).length, `invalid ${variant} fields`).toBeGreaterThanOrEqual(least);
+      }
+      for (const recipe of ['input', 'inputSections', 'textarea', 'select', 'field']) {
+        expect(invalid.filter(r => r.key.startsWith(`cat-${mode}-${recipe}--`)).length, `invalid ${recipe} fields`).toBeGreaterThan(0);
+      }
+      expect(invalid.filter(r => validOf(r)?.kind.endsWith('invalid')).map(r => r.id), 'valid twins that are invalid').toEqual([]);
+      expect(faintInvalidCues(invalid, validOf)).toEqual([]);
+    });
   }
 });
 
 /** The surfaces of the invalid-field fixtures that match the modes above: `<scheme>-<surface>`. */
 const USER_INVALID_AT = { light: 'light-page', card: 'light-card', dark: 'dark-page', raised: 'dark-card' };
+
+/** Opens the invalid-field fixtures with transitions off: the fields ease their colors, and the
+ *  readings take the end state at once. */
+async function openUserInvalidFields(page: Page, testPage: string) {
+  await page.goto(testPage);
+  await page.waitForSelector('[data-testid="invalid-focus-section"] [data-invalid-ring]');
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+}
+
+/** A submit attempt: it turns the required, empty fields :user-invalid. */
+async function attemptSubmit(page: Page) {
+  await page.evaluate(() => {
+    document.querySelectorAll<HTMLFormElement>('[data-testid="invalid-focus-section"] form[data-user-invalid-form]').forEach((form) => form.requestSubmit());
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+}
 
 test.describe('field edges, :user-invalid', () => {
   test.use({ sections: ['InvalidFieldFocusFixtures'] });
@@ -182,16 +297,9 @@ test.describe('field edges, :user-invalid', () => {
   for (const [mode, where] of Object.entries(SURFACE_MODES)) {
     test(`a field the user has left invalid shows its edge and its danger line at 3:1 on ${where} (${mode})`, async ({ page, testPage }) => {
       const at = USER_INVALID_AT[mode as keyof typeof USER_INVALID_AT];
-      await page.goto(testPage);
-      await page.waitForSelector('[data-testid="invalid-focus-section"] [data-invalid-ring]');
-      // the fields ease their colors; read the end state at once
-      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
-      // a submit attempt turns the required, empty fields :user-invalid
-      await page.evaluate(() => {
-        document.querySelectorAll<HTMLFormElement>('[data-testid="invalid-focus-section"] form[data-user-invalid-form]').forEach((form) => form.requestSubmit());
-        (document.activeElement as HTMLElement | null)?.blur();
-      });
-      const readings = await page.evaluate(readFieldEdges, `[data-invalid-ring^="${at}/user/"]`);
+      await openUserInvalidFields(page, testPage);
+      await attemptSubmit(page);
+      const readings = await page.evaluate(readFieldEdges, { selector: `[data-invalid-ring^="${at}/user/"]`, probes: LINE_PROBES });
 
       // an Input, a Textarea and a Select in each appearance, outline and filled, each one
       // :user-invalid alone
@@ -199,6 +307,28 @@ test.describe('field edges, :user-invalid', () => {
       expect(readings.filter(r => r.variant === 'filled').length).toBeGreaterThanOrEqual(27);
       expect(readings.filter(r => r.kind !== 'user-invalid')).toEqual([]);
       expect(faintEdges(readings)).toEqual([]);
+    });
+
+    // The valid look of each field is its own before the submit attempt: required and empty but
+    // untouched, it is not :user-invalid yet, so it draws what a valid field of its control,
+    // appearance and variant draws on that surface.
+    test(`a field the user has left invalid shows it by its line on ${where}, apart from its look before (${mode})`, async ({ page, testPage }) => {
+      const at = USER_INVALID_AT[mode as keyof typeof USER_INVALID_AT];
+      const selector = `[data-invalid-ring^="${at}/user/"]`;
+      await openUserInvalidFields(page, testPage);
+      const before = await page.evaluate(readFieldEdges, { selector, probes: LINE_PROBES });
+      await attemptSubmit(page);
+      const after = await page.evaluate(readFieldEdges, { selector, probes: LINE_PROBES });
+
+      // an Input, a Textarea and a Select in each appearance, outline and filled: untouched before,
+      // each one :user-invalid alone after
+      for (const variant of ['outline', 'filled'] as const) {
+        expect(after.filter(r => r.variant === variant).length, `${variant} fields`).toBeGreaterThanOrEqual(27);
+      }
+      expect(before.filter(r => r.kind.endsWith('invalid')).map(r => r.id), 'invalid before the submit attempt').toEqual([]);
+      expect(after.filter(r => r.kind !== 'user-invalid').map(r => r.id), 'not :user-invalid after it').toEqual([]);
+      const beforeByKey = new Map(before.map(r => [r.key, r]));
+      expect(faintInvalidCues(after, r => beforeByKey.get(r.key))).toEqual([]);
     });
   }
 });

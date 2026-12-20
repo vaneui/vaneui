@@ -314,18 +314,9 @@ function installRingKit() {
 const NO_TRANSITIONS = '*, *::before, *::after { transition: none !important; }';
 /** The focus color CustomFocusColorFixtures sets on its controls (the violet the docs show). */
 const CUSTOM_FOCUS_COLOR = '#7c3aed';
-/** An invalid filled field off a fill in the dark scheme draws its line in its own text color with
- *  20% of the danger color, which reaches 3:1 on the field (contrast-sweep.spec.ts). Its text is
- *  dark there, and the line of the same field when valid is that text color mixed into its fill, so
- *  the two are nearly alike (rgb(64 39 38) invalid, rgb(58 58 58) valid): the danger hue hardly
- *  shows, and a field that is only :user-invalid has no other cue on screen (the `invalid` prop adds
- *  an error icon to an Input). Waiting on a decision: more of the danger color where the field's
- *  text is dark, while the line keeps 3:1. Pinned per surface and variant at the largest channel
- *  difference measured, 2026-12-20, so it cannot get worse; every other field is apart by more than
- *  32. */
-const KNOWN_FAINT_INVALID_CUE: Record<string, number> = {
-  'dark-page/filled': 20,
-};
+/** The least difference, in some channel, between a field's look and another of it that a user can
+ *  tell apart: the threshold pixels.ts counts a changed pixel by. */
+const MIN_CHANNEL_CHANGE = 32;
 
 // The option under keyboard focus in an open Select list draws a ring inside it, on the option's
 // own background (the list's hover step): the tint alone was 1.09:1 on the list, and forced colors
@@ -535,10 +526,12 @@ test.describe('a --focus-color set on a control', () => {
   // rest, read before any field is focused, not the danger token: where the plain danger color
   // does not reach 3:1 on the field (a filled field, an outline one on a dark fill) the line is a
   // tint of it, at 3:1 (the field-edge sweep in contrast-sweep.spec.ts). That line at rest is still
-  // the invalid cue: it is not the line the field's valid twin draws at rest (the same control,
-  // variant, `--focus-color` and surface in CustomFocusControls), some pixel of it differing by more
-  // than 32 in a channel (the threshold pixels.ts counts a changed pixel by), but where
-  // KNOWN_FAINT_INVALID_CUE pins a gap.
+  // the invalid cue, and on every surface: it is not the line the field's valid twin draws at rest
+  // (the same control, variant, `--focus-color` and surface in CustomFocusControls), some pixel of
+  // it differing by more than MIN_CHANNEL_CHANGE in a channel. A field that is only :user-invalid
+  // has no other cue on screen (the `invalid` prop adds an error icon to an Input, not to a Textarea
+  // or a Select). Measured 2026-12-20: an invalid filled field on the dark page drew rgb(64 39 38)
+  // where its valid twin drew rgb(58 58 58), 20 apart at most, both ways of being invalid.
   for (const scheme of ['light', 'dark'] as const) {
     test(`sets the halo of a focused invalid field, whose line stays its invalid line at rest (${scheme})`, async ({ page, testPage }) => {
       await page.goto(testPage);
@@ -553,7 +546,7 @@ test.describe('a --focus-color set on a control', () => {
       // a key press first, so that focus from script shows the ring (:focus-visible) as Tab would
       await page.keyboard.press('Shift');
 
-      const fields = await page.evaluate(({ root, custom, known }) => {
+      const fields = await page.evaluate(({ root, custom, minChange }) => {
         const kit = (window as unknown as { ringKit: Kit }).ringKit;
         const want = kit.toRgba(custom);
         const near = (c: Rgba, to: Rgba) => [0, 1, 2].every((i) => Math.abs(c[i] - to[i]) <= 4);
@@ -586,8 +579,7 @@ test.describe('a --focus-color set on a control', () => {
             const validAt = kit.shownAt(twin.look, at, twin.inside, twin.inside);
             return Math.max(...[0, 1, 2].map((k) => Math.round(Math.abs(invalidAt[k] - validAt[k]))));
           }));
-          const pinned = known[`${id.split('/')[0]}/${id.split('-').pop()}`];
-          const cue = pinned === undefined ? cueBy > 32 : cueBy >= pinned;
+          const cue = cueBy > minChange;
           el.focus();
           if (document.activeElement !== el || !el.matches(':focus-visible')) return note('no keyboard focus');
           for (const animation of el.getAnimations()) animation.finish();
@@ -607,7 +599,7 @@ test.describe('a --focus-color set on a control', () => {
             id,
             ok: lineOk && cue && haloOk && outlineOk,
             parts: [
-              `line ${lineText(lines)} (at rest ${lineText(restLines)}; valid twin at rest ${lineText(linesOf(twin.look))}, apart by ${cueBy} in a channel${pinned === undefined ? '' : `, pinned at ${pinned}`})`,
+              `line ${lineText(lines)} (at rest ${lineText(restLines)}; valid twin at rest ${lineText(linesOf(twin.look))}, apart by ${cueBy} in a channel)`,
               `halo ${halos.map((halo) => shown(halo.color)).join(' + ') || 'none'}`,
               ...(outline ? [`outline ${shown(outline.color)}`] : []),
             ].join(', '),
@@ -615,7 +607,7 @@ test.describe('a --focus-color set on a control', () => {
         });
         (document.activeElement as HTMLElement | null)?.blur();
         return out;
-      }, { root: scheme, custom: CUSTOM_FOCUS_COLOR, known: KNOWN_FAINT_INVALID_CUE });
+      }, { root: scheme, custom: CUSTOM_FOCUS_COLOR, minChange: MIN_CHANNEL_CHANGE });
 
       // two surfaces, three variants; invalid by the prop: an Input, a Textarea and a Select with
       // `style` and a Textarea with a className; :user-invalid: those and an Input with a className
