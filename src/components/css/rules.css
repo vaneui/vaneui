@@ -3127,6 +3127,18 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
     .vane-select[data-variant="ghost"] option:not(:disabled):focus {
         background-color: var(--app-bg-hover);
     }
+    /* Pressed, an option paints the pressed step, beyond its hover tint, like a MenuItem: it kept
+       the hover tint while pressed, so the press showed nothing. The same three lists as above: a
+       filled field's list takes the fill's pressed step, an outline or ghost field's list the
+       appearance's (an outline field's own --bg-active-color is its surface). After the hover and
+       focus rules, which it must outweigh; a disabled option paints neither. */
+    .vane-select option:not(:disabled):active {
+        background-color: var(--bg-active-color);
+    }
+    .vane-select[data-variant="outline"] option:not(:disabled):active,
+    .vane-select[data-variant="ghost"] option:not(:disabled):active {
+        background-color: var(--app-bg-active);
+    }
     /* The option under keyboard focus also takes the focus ring, inside it: the tint alone was
        1.09:1 on the list, and forced colors leave out tints. The ring sits on the option, in the
        list, never on a fill around the field, so an outline or ghost field's list takes the

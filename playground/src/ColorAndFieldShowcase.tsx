@@ -109,8 +109,8 @@ function ControlStates() {
     <Card>
       <Title>Field lines, pressed steps and the disabled look</Title>
       <Text sm secondary>
-        Press and hold an item to see its pressed step. The second row is off by its{' '}
-        <Code sm>disabled</Code> prop, the third by a <Code sm>{'<fieldset disabled>'}</Code>.
+        Press and hold an item to see its pressed step. The third row is off by its{' '}
+        <Code sm>disabled</Code> prop, the fourth by a <Code sm>{'<fieldset disabled>'}</Code>.
       </Text>
       <Row flexWrap>
         <Input aria-label="Name" placeholder="Name" />

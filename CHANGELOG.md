@@ -69,10 +69,11 @@ rather than on a fixed calendar.
 - The line of an outline `Input`, `Textarea` and `Select` reaches 3:1 against the page, a Card,
   the tint of a Field around it and the field's own background, a read-only field's gray too, in
   both schemes. `--color-border-form` moves from neutral 89% to 63% in the light scheme and from
-  32% to 58% in the dark one; before, the line measured 1.27 to 1.38:1 and the field showed mostly
-  by its label and placeholder. A `secondary` or `tertiary` field takes that line too (its
-  neutral-200 border was 1.16 to 1.26:1), and an `accent`, `success`, `danger`, `warning` or
-  `info` field draws its line in its appearance's focus color (its 300 border was 1.32 to 1.92:1).
+  32% to 58% in the dark one; before, the line measured 1.27 to 1.38:1 in the light scheme and 1.20
+  to 1.57:1 in the dark one, and the field showed mostly by its label and placeholder. A
+  `secondary` or `tertiary` field takes that line too (its neutral-200 border was 1.16 to 1.26:1),
+  and an `accent`, `success`, `danger`, `warning` or `info` field draws its line in its
+  appearance's focus color (its 300 border was 1.32 to 1.92:1).
   An invalid field keeps its danger line. The short line between two unselected segments of a
   `SegmentedControl`, which read the same token, keeps its lighter shade in a token of its own,
   `--color-divider-segment`. Under `prefers-contrast: more` both are as strong as before. Inside
@@ -141,7 +142,8 @@ rather than on a fixed calendar.
   `<button>`, and now opens from `pointerenter` for a mouse or pen. A tap still shows no Tooltip,
   keyboard focus still shows it at once and `openDelay` still applies to the pointer. Because the
   control takes pointer events, `onPointerDown` and `onPointerEnter` handlers on a disabled
-  `Button` now run in Chromium, while `onClick` does not.
+  `Button` now run, while `onClick` does not. That was checked in Chrome 148 and Chromium 158; in
+  Firefox and WebKit only the Tooltip opening on hover was checked, not these handlers.
 
 ### Fixed
 
@@ -160,9 +162,10 @@ rather than on a fixed calendar.
   (32% and 30% lightness).
 - Pressing an item paints a step of its own, beyond its hover step and in the same direction, at
   least 1.06:1 from it. A `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge`, the
-  Accordion row and the close button of a `Modal` (`ModalCloseButton`, which now paints
-  `--color-bg-active-secondary` pressed, neutral-200 in light and 34% in dark) kept their hover
-  tint while pressed, and a ghost or filled field had no pressed step; a status outline `Button`, `IconButton`, `Badge` or `Chip` in the light scheme pressed on
+  Accordion row, an option of the open `Select` list and the close button of a `Modal`
+  (`ModalCloseButton`, which now paints `--color-bg-active-secondary` pressed, neutral-200 in light
+  and 34% in dark) kept their hover tint while pressed, and a ghost or filled field had no pressed
+  step; a status outline `Button`, `IconButton`, `Badge` or `Chip` in the light scheme pressed on
   its hover tint (it now darkens that tint 6% toward its text); in the dark scheme the accent and
   danger pressed steps went back past the hover step toward their rest tint (`--color-bg-active-*`
   now step on from hover: accent 34%, success 39.5%, danger 32%, warning 44.5%, info 41.5%,
@@ -176,23 +179,30 @@ rather than on a fixed calendar.
   a linked `Badge`, `Chip` or `Card`, `NavLink`, `MenuItem`, the Accordion row, ghost and filled
   `Input`, `Textarea` and `Select`, and the danger cue of an invalid field, `Checkbox`, `Radio`,
   `Switch` or `SegmentedControl`. The text kept the seed's lightness up to 0.5 in light and from
-  0.78 in dark, which is a different luminance in each hue: an outline `Button`, `Chip` or `Badge`
-  seeded with `#10b981` measured 4.37:1 at rest, 3.89:1 hovered and 3.63:1 pressed on the light
-  page, `#facc15` 4.29 and 3.98:1, `#7c3aed` and `hotpink` 4.31:1 pressed, and red seeds 4.38:1
-  pressed in the dark scheme. The text now also stays at or below luminance 0.101 in light (its
-  linear RGB scaled down, so the hue holds: `#10b981` text `#007c49` to `#00673c`, teal `#007373`
-  to `#006464`, a violet one barely moves) and at or above 0.45 as painted in dark (mixed towards
-  white in OKLab: `#ef4444` text `#ff877e` to `#ff998f`). A seeded status outline `Button`,
-  `IconButton`, `Badge` or `Chip` in the light scheme rests half a step lighter (between the
-  seed's tint and its hover tint), takes the hover tint under the pointer and the pressed tint
-  pressed, instead of the hover tint, the pressed tint and the pressed tint with 6% of its text;
-  unseeded it looks as before. The filled hover and pressed shades of a seed went back toward rest
-  or barely moved: `#777777` pressed stepped back to its hover color, `#0f172a` pressed was 1.03:1
-  from hover (1.05:1 dark). They now lighten a seed under dark text below luminance 0.23 and a seed
-  below 0.03 (`#777777` pressed `#767676` to `#858585`, `#ef4444` hovered `#e64141` to `#f05555`,
-  `#0f172a` hovered `#0b1121` to `#1b202f` and pressed `#070d1b` to `#232835`), and a filled
-  `NavLink` or `MenuItem` that is not current presses away from the page for its seed. A page
-  without a seed renders exactly as before.
+  0.78 in dark, which is a different luminance in each hue. In 1.13.2, on the light page, an
+  outline `Button`, `Chip` or `Badge` seeded with `#10b981` measured 4.37:1 at rest and 3.89:1
+  hovered and pressed (a ghost `Button` 3.89:1 pressed; a `NavLink`, `MenuItem`, Accordion row or
+  ghost field 4.37:1 hovered and pressed), `teal` 4.15:1 hovered and pressed, and seven of the
+  other ten seeds the tests sweep 4.29 to 4.43:1 (`#facc15` 4.29:1, `#ef4444` and `#777777`
+  4.34:1); in the dark scheme an outline or ghost `Button` seeded with `#ef4444` measured 4.38:1
+  pressed, and with `oklch(0.62 0.2 30)` 4.34:1. The text now also stays at or below luminance
+  0.101 in light (its linear RGB scaled down, so the hue holds: `#10b981` text `#007c49` to
+  `#00673c`, teal `#007373` to `#006464`, a violet one barely moves) and at or above 0.45 as
+  painted in dark (mixed towards white in OKLab: `#ef4444` text `#ff877e` to `#ff998f`). A seeded
+  status outline `Button`, `IconButton`, `Badge` or `Chip` in the light scheme rested on the
+  seed's hover tint and painted its pressed tint both under the pointer and pressed, so a press
+  showed nothing (`#10b981`: `#cef2df` at rest, `#b3e9ce` hovered and pressed). It now rests half
+  a step lighter, half way from the seed's tint to its hover tint (`#daf7e7`), takes the hover
+  tint under the pointer and the pressed tint when pressed; the dark scheme keeps its tints. The
+  filled hover and pressed shades of a seed went back toward rest or barely moved: `#777777`
+  lightened to `#7e7e7e` under the pointer and pressed went back past its rest color, to
+  `#767676`, and `#0f172a` pressed was 1.03:1 from its hover color in both schemes. They now
+  lighten a seed under dark text below luminance 0.23 and a seed below 0.03 (`#777777` pressed
+  `#767676` to `#858585`, `#ef4444` hovered `#e64141` to `#f05555`, `#0f172a` hovered `#0b1121`
+  to `#1b202f` and pressed `#070d1b` to `#232835`), and a filled `NavLink` or `MenuItem` that is
+  not current presses away from the page for its seed. The rules that derive these colors from a
+  seed apply only where one is set: without a seed, a status outline control takes the pressed
+  step of the entry above, and a page looks as the other entries describe.
 - The Accordion row draws the library's 2px focus ring in the color of the `Button` in its item,
   at 3:1, in light, dark and on a fill. Its ring color class was emitted only with an appearance,
   which the row never has, and in an outline Accordion inside a filled surface the ring took the

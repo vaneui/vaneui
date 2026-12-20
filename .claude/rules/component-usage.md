@@ -246,7 +246,7 @@ submit button: a click, or Enter in a field, submits the form. Pass `type="butto
 button that does not submit (Cancel, Add row, a toggle) and `type="submit"` on the one that does.
 A `<fieldset disabled>` around controls gives them the look of their `disabled` prop: dimmed once, in the color they have while on, with a not-allowed cursor over the control and over the `Label` or `Field` label around it. A click does nothing and nothing tints under the pointer; a disabled link (`href` with `disabled`) renders without its `href`.
 
-A disabled or loading `Button`, `IconButton`, `NavLink` or `MenuItem` still takes pointer events: it shows `not-allowed`, and a `Tooltip` around it opens on hover, so it can say why the action is off. A `cursor*` prop of its own (`cursorWait` on a loading Button) wins over `not-allowed`. A loading Button let the pointer through to the page before (`pointer-events: none`). Its `onClick` does not run, but `onPointerDown` and `onPointerEnter` handlers on a disabled `<button>` do in Chromium, so do not hang an action on them.
+A disabled or loading `Button`, `IconButton`, `NavLink` or `MenuItem` still takes pointer events: it shows `not-allowed`, and a `Tooltip` around it opens on hover, so it can say why the action is off. A `cursor*` prop of its own (`cursorWait` on a loading Button) wins over `not-allowed`. A loading Button let the pointer through to the page before (`pointer-events: none`). Its `onClick` does not run, but `onPointerDown` and `onPointerEnter` handlers on a disabled `<button>` do (checked in Chrome 148 and Chromium 158; other engines were not checked and may run them too), so do not hang an action on them.
 
 ```tsx
 <Tooltip content="Add a payment method first">
@@ -1086,7 +1086,7 @@ Controls whether colors are applied as background fill or as border/text only.
 <Button ghost>Ghost</Button>
 ```
 
-`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover and a further step when pressed, for low-emphasis actions. Every component that tints under the pointer (a Button, a `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge`, the Accordion row, a ghost or filled field) paints a pressed step beyond its hover step, and its text keeps 4.5:1 on both. On a filled surface a ghost component (but a `Checkbox`, `Radio` or `Switch`) takes the fill's text, hover and pressed colors instead, so there its appearance does not show (see Appearance Props).
+`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover and a further step when pressed, for low-emphasis actions. Every pressable item that tints under the pointer (a Button, a `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge`, the Accordion row, a ghost or filled field, an option of the open `Select` list) paints a pressed step beyond its hover step, and its text keeps 4.5:1 on both. A `hoverable` Table row tints under the pointer but is not pressable, so it has no pressed step. On a filled surface a ghost component (but a `Checkbox`, `Radio` or `Switch`) takes the fill's text, hover and pressed colors instead, so there its appearance does not show (see Appearance Props).
 
 `outline` is the default for most components. Exceptions: `Checkbox`, `Radio`, `Switch` and `Tooltip` default to `filled`, and `Link` has no variant default (it renders as a link).
 
