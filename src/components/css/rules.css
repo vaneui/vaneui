@@ -2346,12 +2346,14 @@
        neutral line 1.22 to 1.5:1 against the fill, and a filled read-only field, which turns the
        same gray and drew no line, was 1.09:1 on the light page and 1.31:1 on the dark one. The
        fill's text color reads on the fill and stands apart from the gray; on a fill with dark text
-       the gray shows the field by itself. An invalid field keeps its danger line (the `invalid`
-       utilities). */
-    :is(.vane-input, .vane-select, .vane-textarea)[data-readonly="true"]:is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]):is([data-variant="outline"], [data-variant="filled"]) {
+       the gray shows the field by itself. An invalid field keeps its danger line: the `invalid`
+       utilities, and :user-invalid (below), which these rules outweighed, so a read-only Select the
+       user had left invalid kept its read-only line, the same pixels as before the submit attempt;
+       they leave such a field out. */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-readonly="true"]:not(:user-invalid):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]):is([data-variant="outline"], [data-variant="filled"]) {
         --ring-color: var(--vane-fill-ink, var(--color-border-form));
     }
-    :is(.vane-input, .vane-select, .vane-textarea)[data-readonly="true"]:is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]):is([data-variant="outline"], [data-variant="filled"]) {
+    :is(.vane-input, .vane-select, .vane-textarea)[data-readonly="true"]:not(:user-invalid):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]):is([data-variant="outline"], [data-variant="filled"]) {
         --ring-color: var(--vane-fill-ink, var(--app-focus));
     }
     /* An outline field on a fill in the dark scheme draws its line in the fill's text color too. Its
@@ -2379,7 +2381,8 @@
        so it reads on the field's fill: in the danger color it measured 1.07 to 2.45:1 on the field
        (a red line on a red, gray or blue field, in both schemes). The line stays a tint of the danger
        color, lighter on a dark field and darker on a light one; FIELD FOCUS keeps it. A read-only
-       field keeps the danger color on its gray surface. */
+       field, gray with the text of an outline field, takes the line of an invalid outline field
+       (below). */
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
         --vane-danger-ink: color-mix(in oklab, var(--text-color) 80%, var(--vane-seed-danger-ink, var(--color-text-danger)));
     }
@@ -2408,9 +2411,12 @@
     /* And an invalid outline field on a fill in the dark scheme: its danger line measured 1.64 to
        2.22:1 on the mid-tone dark fills, where its surface does not show either, so it takes a light
        tint of the danger color (danger mixed into the primary text color), at least 3:1 on the field
-       and on those fills. --vane-danger-on-fill reads --vane-fill-ink with no fallback, so it is
-       invalid off a fill and the field keeps the danger color there. */
-    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
+       and on those fills. A read-only field, outline or filled, draws the line of an outline field
+       and takes the same tint: in the plain danger color it measured 1.82 to 2.22:1 on those fills
+       (2.78 to 2.85:1 for a danger field), with its gray surface at 2.36 to 2.88:1.
+       --vane-danger-on-fill reads --vane-fill-ink with no fallback, so it is invalid off a fill and
+       the field keeps the danger color there. */
+    :is(.vane-input, .vane-select, .vane-textarea):is([data-variant="outline"], [data-variant="filled"][data-readonly="true"]):is([data-status="error"], :user-invalid) {
         --vane-danger-on-fill: color-mix(in oklab, var(--vane-fill-ink) 0%, color-mix(in oklab, var(--vane-seed-danger-ink, var(--color-text-danger)), var(--color-text-primary) calc(var(--vane-dark-mix) * 0.7)));
         --vane-danger-ink: var(--vane-danger-on-fill, var(--vane-seed-danger-ink, var(--color-text-danger)));
     }
