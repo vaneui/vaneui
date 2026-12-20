@@ -11,11 +11,15 @@ import { defaultSelectChevronTheme } from "./defaultSelectChevronTheme";
 import { defaultSelectWrapperTheme } from "./defaultSelectWrapperTheme";
 import { defaultInputSectionTheme } from "../input/defaultInputSectionTheme";
 import { hasSection, sectionKeysOf, splitStyle, useSectionWidths, withSectionEstimates } from "../input/fieldSections";
+import { useDisabledControl } from "../../utils/disabledLink";
 import { registerTriggerTag } from '../../utils/triggerAria';
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select(rawProps, ref) {
-    const props = useThemedFieldControlProps(rawProps);
+    const controlProps = useThemedFieldControlProps(rawProps);
+    // the onClick (its own, or the one a Menu or PopupTrigger around it adds) stays on the field and
+    // runs only while the field is on: a <fieldset disabled> holds back a click a script dispatches too
+    const props = useDisabledControl({ ...controlProps }, !!controlProps.disabled);
     const theme = useTheme();
     const selectThemeBase = theme?.select ?? defaultSelectTheme;
     const chevronTheme = theme?.selectChevron ?? defaultSelectChevronTheme;

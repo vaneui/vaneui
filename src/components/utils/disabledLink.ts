@@ -39,7 +39,7 @@ export function resolveDisabledLink<T extends Record<string, unknown> & { href?:
 // cancels its own (above), but an element that cannot be disabled natively (a span, a div, a
 // <code>, <kbd> or <mark>, a component passed as `tag`) would run its onClick: it is dropped.
 // Link and AccordionItem resolve their props through this; Button, IconButton, NavLink, Chip,
-// Badge, Code, Kbd and Mark through useDisabledControl below.
+// Badge, Code, Kbd, Mark, Input, Textarea and Select through useDisabledControl below.
 export function resolveDisabledControl<T extends Record<string, unknown> & { href?: string }>(
   props: T,
   isDisabled: boolean
@@ -71,7 +71,8 @@ export function cancelIfDisabled(
 /**
  * resolveDisabledControl, and an onClick that runs only while the control is on (cancelIfDisabled),
  * kept stable while the consumer's onClick is. Button, IconButton, NavLink, Chip, Badge, Code, Kbd
- * and Mark resolve their props through this.
+ * and Mark resolve their props through this, and so do Input, Textarea and Select, whose onClick
+ * (their own, or the one a Menu or PopupTrigger around them adds) goes on the field.
  */
 export function useDisabledControl<T extends Record<string, unknown> & { href?: string }>(
   props: T,

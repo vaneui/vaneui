@@ -120,11 +120,17 @@ rather than on a fixed calendar.
   a native control only by its `disabled` prop, so in 1.14.0 a click dispatched on a `Button`,
   `IconButton`, `NavLink` or `MenuItem` without `href`, a `ModalCloseButton`, or a `Chip`, `Badge`,
   `Code`, `Kbd` or `Mark` rendered as a `<button>`, that only a fieldset turned off, ran its
-  `onClick` (a pointer click never reached it). A click dispatched on a disabled `Checkbox`,
+  `onClick` (a pointer click never reached it). The same went for an `Input`, `Textarea` or
+  `Select` (on its own, with a section, or rendered by a `Field`): it ran its `onClick`, and a
+  `PopupTrigger` or `Menu` around one opened its popup from a field that was off, where a `Button`
+  in the same fieldset kept it closed. A click dispatched on a disabled `Checkbox`,
   `Radio`, `Switch` or segment checked it, as a browser does for a disabled box or radio, and ran
   its `onChange`, by its prop or a fieldset, and under a fieldset its `onClick` too. Now the click
-  is cancelled, the box or radio stays as it was, and no handler runs. A control in the fieldset's
-  first `<legend>` stays on, as the browser keeps it.
+  is cancelled, the box or radio stays as it was, and no handler runs, nor does a `PopupTrigger` or
+  `Menu` around the control open. A control in the fieldset's first `<legend>` stays on, as the
+  browser keeps it. The guard covers the library's own controls: a plain `<input>`, `<button>` or
+  `<select>` of yours as the trigger of a `PopupTrigger` or `Menu` is left as the browser and React
+  handle it.
 
 ### Fixed
 
