@@ -10,7 +10,8 @@ test.use({ sections: ['DesignTokenFixtures'] });
 // it (a probe element in the region, `background-color: var(--color-surface)`), and compared with
 // what the component in the same region paints, in four places: the light page, the dark page, a
 // dark subtree in a light page and a light subtree in a dark page (fixtures/design-token-fixtures.tsx).
-// The tokens are additive: overriding one restyles no component.
+// The tokens are additive: overriding one restyles no component, and an app's own value of one of
+// these names wins over the library's (the last block of this file).
 
 type Region = 'page' | 'dark' | 'light';
 interface Context { label: string; pageTheme?: 'dark'; region: Region; scheme: 'light' | 'dark' }
@@ -69,6 +70,19 @@ async function expectSameColor(page: Page, actual: string, expected: string, wha
   const [a, b] = await toRgba(page, [actual, expected]);
   const off = Math.max(...a.map((v, i) => Math.abs(v - b[i])));
   expect(off, `${what}: token ${actual} (${a}) against ${expected} (${b})`).toBeLessThanOrEqual(1);
+}
+
+/** The first series of @vaneui/charts under the seed of `region`: the seed's hue and chroma at a
+ *  lightness that reads on the region's scheme (at most 0.6 on light, at least 0.62 on dark). */
+async function seededChart1(page: Page, region: Region) {
+  return page.evaluate((region) => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = 'light-dark(oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.62) c h))';
+    document.querySelector(`[data-testid="tok-${region}"]`)!.appendChild(probe);
+    const value = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return value;
+  }, region);
 }
 
 /** The layers of a box-shadow that paint something (a transparent 0px layer paints nothing). */
@@ -190,6 +204,36 @@ test.describe('role tokens name what the components paint', () => {
     });
   }
 
+  // A seed set on a data-theme element that is not the root (a dark island with its own accent)
+  // reaches the selected colors and the first chart series read inside it, and stays inside it.
+  for (const ctx of [
+    { label: 'a dark subtree of a light page', pageTheme: undefined, region: 'dark' as const, scheme: 'dark' as const },
+    { label: 'a light subtree of a dark page', pageTheme: 'dark' as const, region: 'light' as const, scheme: 'light' as const },
+  ]) {
+    test(`--color-selected, --color-on-selected and --color-chart-1 follow --seed-accent set on ${ctx.label}`, async ({ page, testPage }) => {
+      await open(page, testPage, ctx.pageTheme);
+      await page.evaluate((region) => {
+        (document.querySelector(`[data-testid="tok-${region}"]`) as HTMLElement).style.setProperty('--seed-accent', '#0d9488');
+        document.getAnimations().forEach(a => a.finish());
+      }, ctx.region);
+      const selected = await readToken(page, ctx.region, '--color-selected');
+      const box = await painted(page, `tok-${ctx.region}-checkbox-on`, 'background-color');
+      await expectSameColor(page, selected.value, box, `--color-selected is the seeded checked box in ${ctx.label}`);
+      await expectSameColor(page, box, '#0d9488', `the checked box in ${ctx.label} is the seed`);
+      const onSelected = await readToken(page, ctx.region, '--color-on-selected');
+      const mark = await painted(page, `tok-${ctx.region}-checkbox-on`, 'color', 'next');
+      await expectSameColor(page, onSelected.value, mark, `--color-on-selected is the seeded check mark in ${ctx.label}`);
+      const chart = await readToken(page, ctx.region, '--color-chart-1');
+      expect(chart.declared, '--color-chart-1 is declared').not.toBe('');
+      await expectSameColor(page, chart.value, await seededChart1(page, ctx.region), `--color-chart-1 follows the seed in ${ctx.label}`);
+      const [seeded, unseeded] = await toRgba(page, [chart.value, CHART_PALETTE[ctx.scheme][0]]);
+      expect(seeded, `--color-chart-1 in ${ctx.label} is not the unseeded palette color`).not.toEqual(unseeded);
+      // the page around the island keeps the palette: the seed reaches no further than its element
+      const outside = await readToken(page, 'page', '--color-chart-1');
+      await expectSameColor(page, outside.value, CHART_PALETTE[ctx.pageTheme ?? 'light'][0], `--color-chart-1 outside ${ctx.label}`);
+    });
+  }
+
   test('--color-ink-secondary is the secondary text color under prefers-contrast: more', async ({ page, testPage }) => {
     await page.emulateMedia({ contrast: 'more' });
     for (const pageTheme of [undefined, 'dark'] as const) {
@@ -281,6 +325,33 @@ test.describe('motion tokens', () => {
     expect(found).toEqual(expected);
   });
 
+  // --transition-duration-regular (250ms) is in @theme from before the motion set and nothing reads
+  // it. It is not part of the set: the stylesheet declares it only where a class reads it (a
+  // consumer's utility class for it, through Tailwind's theme layer), as before the set existed,
+  // when neither stylesheet emitted it. (The class name is not written out in this file: the
+  // Tailwind build of these pages scans the repository, and would generate it.)
+  test('--transition-duration-regular is declared only where something reads it', async ({ page, testPage }) => {
+    await open(page, testPage);
+    const found = await page.evaluate((name) => {
+      const declared: string[] = [];
+      const readers: string[] = [];
+      const walk = (rules: CSSRuleList, layer: string | null) => {
+        for (const rule of Array.from(rules)) {
+          if (rule instanceof CSSLayerBlockRule) { walk(rule.cssRules, layer ? `${layer}.${rule.name}` : rule.name); continue; }
+          if (rule instanceof CSSStyleRule) {
+            if (rule.style.getPropertyValue(name) !== '') declared.push(`${layer ?? 'no layer'}: ${rule.selectorText}`);
+            if (rule.cssText.includes(`var(${name}`)) readers.push(rule.selectorText);
+          }
+          if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules, layer);
+        }
+      };
+      for (const sheet of Array.from(document.styleSheets)) walk(sheet.cssRules, null);
+      return { declared, readers };
+    }, '--transition-duration-regular');
+    // outside the theme layer never; in it, only while a class reads it
+    expect(found.declared.filter(at => !at.startsWith('theme:') || found.readers.length === 0)).toEqual([]);
+  });
+
   test('a Button keeps its 200ms transition on the current curve', async ({ page, testPage }) => {
     await open(page, testPage);
     const button = page.locator('[data-testid="tok-page-popup-trigger"]');
@@ -345,5 +416,253 @@ test.describe('elevation tokens are the shadows the components paint', () => {
         await closeOverlay(page, ctx.region, overlay.el);
       }
     });
+  }
+});
+
+// ── An app's own value of a token wins ───────────────────────────────────────────────────────
+//
+// The names above are common ones, and an app may already declare one for its own elements, from
+// before the library had it. That value stays the app's: the library declares these names for a
+// page that has none of its own, and an app's declaration wins over it wherever the app makes it.
+// Two forms are checked, each in the `theme` cascade layer and outside any layer:
+//
+// - A Tailwind v4 app's `@theme { --color-surface: ... }` is emitted as `@layer theme { :root,
+//   :host { ... } }`. Its value is the one read at the root of the page: on a page without
+//   data-theme, under `<html data-theme="dark">`, and under `<html data-theme="system">` while the
+//   system prefers light and while it prefers dark.
+// - An app that sets a scheme's colors the way the docs show it declares them on `:root[data-theme],
+//   [data-theme]:not(:root)` as well (and the light value on `:root`). Its value is the one read
+//   inside a data-theme="dark" and a data-theme="light" subtree.
+//
+// In a Tailwind app's own build the app's @theme is not a rule of its own: the build merges it
+// into the `:root, :host` rule it writes at the start of the theme layer, ahead of the library's
+// rules. The Tailwind project checks that form too, by writing the app's values into that rule.
+//
+// --color-chart-1 is checked with and without --seed-accent: a seed derives the library's first
+// series, not the app's. The app's CSS is a <style> added after the library's stylesheet; with
+// `@layer theme` it joins the page's theme layer, which the library's stylesheet names first.
+// (A <style> is the place an app's own stylesheet takes: after the library's, as the docs say.)
+
+/** Every token the library declares for a page's own elements, the property a page reads it
+ *  with, and a value an app could give it: two sets (0 and 1), none of them the library's. */
+const APP_TOKENS: { token: string; property: string; value: (set: 0 | 1) => string }[] = [
+  ...[
+    '--color-surface', '--color-surface-raised', '--color-surface-overlay',
+    '--color-ink', '--color-ink-secondary', '--color-ink-tertiary', '--color-ink-placeholder',
+    '--color-line', '--color-line-strong', '--color-selected', '--color-on-selected',
+    ...Array.from({ length: 8 }, (_, i) => `--color-chart-${i + 1}`),
+  ].map((token, i) => ({ token, property: 'background-color', value: (set: 0 | 1) => `rgb(${set ? 201 : 101}, ${i + 1}, ${3 * i + 7})` })),
+  ...['--shadow-raised', '--shadow-overlay', '--shadow-dialog']
+    .map((token, i) => ({ token, property: 'box-shadow', value: (set: 0 | 1) => `rgb(${set ? 202 : 102}, ${i + 1}, 9) 0px 0px 0px ${i + 3}px` })),
+  ...['--transition-duration-fast', '--transition-duration', '--transition-duration-slow']
+    .map((token, i) => ({ token, property: 'transition-duration', value: (set: 0 | 1) => `${(set ? 1900 : 900) + i}ms` })),
+  ...['--transition-timing', '--transition-timing-enter', '--transition-timing-exit']
+    .map((token, i) => ({ token, property: 'transition-timing-function', value: (set: 0 | 1) => `cubic-bezier(0.${set ? 2 : 1}${i + 1}, 0.5, 0.6, 0.7)` })),
+];
+
+/** The selectors of a Tailwind app's `@theme`, and of the scheme rule the docs show an app. */
+const APP_ROOT = ':root, :host';
+const APP_SCHEME = ':root[data-theme], [data-theme]:not(:root)';
+
+type AppLayer = 'theme' | null;
+const LAYERS: { layer: AppLayer; label: string }[] = [
+  { layer: 'theme', label: 'in the theme layer' },
+  { layer: null, label: 'outside any layer' },
+];
+
+/** The app's stylesheet: one rule per entry, each declaring `tokens` with the values of its set. */
+function appCss(rules: { selector: string; set: 0 | 1 }[], layer: AppLayer, tokens = APP_TOKENS) {
+  const body = rules.map(({ selector, set }) =>
+    `${selector} {\n${tokens.map(t => `  ${t.token}: ${t.value(set)};`).join('\n')}\n}`).join('\n');
+  return layer ? `@layer ${layer} {\n${body}\n}` : body;
+}
+
+/** Adds the app's stylesheet after the library's. A layered one must join the layer the library's
+ *  stylesheet named first (the cascade orders layers by where they are first named). */
+async function addAppCss(page: Page, css: string, layer: AppLayer) {
+  await page.addStyleTag({ content: css });
+  if (layer) {
+    const firstNamedBy = await page.evaluate((layer) => {
+      const names = (rules: CSSRuleList): boolean => Array.from(rules).some(rule =>
+        (rule instanceof CSSLayerStatementRule && rule.nameList.includes(layer))
+        || (rule instanceof CSSLayerBlockRule && rule.name === layer));
+      const sheets = Array.from(document.styleSheets);
+      return { first: sheets.findIndex(s => names(s.cssRules)), app: sheets.length - 1 };
+    }, layer);
+    expect(firstNamedBy.first, `the library's stylesheet names the ${layer} layer before the app's`).toBeGreaterThan(-1);
+    expect(firstNamedBy.first).toBeLessThan(firstNamedBy.app);
+  }
+  await page.evaluate(() => document.getAnimations().forEach(a => a.finish()));
+}
+
+/** Writes the app's values of `set` into the rule a Tailwind build writes `@theme` into: the first
+ *  `:root, :host` rule of the theme layer of the page's stylesheet, where the build merges an app's
+ *  theme variables with the library's. */
+async function mergeIntoBuildTheme(page: Page, set: 0 | 1) {
+  const tokens = APP_TOKENS.map(t => [t.token, t.value(set)] as const);
+  const rule = await page.evaluate((tokens) => {
+    const find = (rules: CSSRuleList, inTheme: boolean): CSSStyleRule | null => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSLayerBlockRule) {
+          const found = find(rule.cssRules, rule.name === 'theme');
+          if (found) return found;
+        } else if (inTheme && rule instanceof CSSStyleRule && /^:root,\s*:host$/.test(rule.selectorText)) return rule;
+      }
+      return null;
+    };
+    for (const sheet of Array.from(document.styleSheets)) {
+      const found = find(sheet.cssRules, false);
+      if (!found) continue;
+      for (const [token, value] of tokens) found.style.setProperty(token, value);
+      // the rule holds the build's other theme variables too: it is the @theme rule
+      return { selector: found.selectorText, holdsTheme: found.style.getPropertyValue('--font-sans') !== '' };
+    }
+    return null;
+  }, tokens);
+  expect(rule, "the page's stylesheet has a :root, :host rule of @theme variables in its theme layer").toEqual({ selector: ':root, :host', holdsTheme: true });
+  await page.evaluate(() => document.getAnimations().forEach(a => a.finish()));
+}
+
+/** The tokens read in `region` that do not hold the app's value of `set`, with what they hold. */
+async function notTheApps(page: Page, region: Region, set: 0 | 1) {
+  const tokens = APP_TOKENS.map(t => ({ token: t.token, property: t.property, app: t.value(set) }));
+  return page.evaluate(({ region, tokens }) => {
+    const probe = document.createElement('div');
+    document.querySelector(`[data-testid="tok-${region}"]`)!.appendChild(probe);
+    const off: string[] = [];
+    for (const { token, property, app } of tokens) {
+      probe.removeAttribute('style');
+      probe.style.setProperty(property, `var(${token})`);
+      const read = getComputedStyle(probe).getPropertyValue(property);
+      probe.style.setProperty(property, app);
+      const expected = getComputedStyle(probe).getPropertyValue(property);
+      if (read !== expected) off.push(`${token}: ${read} (the app's is ${expected})`);
+    }
+    probe.remove();
+    return off;
+  }, { region, tokens });
+}
+
+/** Emulates the system scheme, opens the harness and sets `<html data-theme>` when asked. */
+async function openAt(page: Page, testPage: string, html: 'dark' | 'system' | undefined, os: 'light' | 'dark') {
+  await page.emulateMedia({ colorScheme: os });
+  await page.goto(testPage);
+  await page.waitForSelector('[data-testid="design-tokens-section"]');
+  await page.evaluate((html) => {
+    if (html) document.documentElement.dataset.theme = html;
+    document.getAnimations().forEach(a => a.finish());
+  }, html);
+}
+
+/** Sets --seed-accent on the element (the root, or a region's data-theme element). */
+async function seed(page: Page, on: 'root' | Region, color: string) {
+  await page.evaluate(({ on, color }) => {
+    const el = on === 'root' ? document.documentElement : document.querySelector(`[data-testid="tok-${on}"]`) as HTMLElement;
+    el.style.setProperty('--seed-accent', color);
+    document.getAnimations().forEach(a => a.finish());
+  }, { on, color });
+}
+
+test.describe("an app's own value of a token wins over the library's", () => {
+  const ROOTS = [
+    { label: 'on a page without data-theme', html: undefined, os: 'dark' as const },
+    { label: 'under <html data-theme="dark">', html: 'dark' as const, os: 'light' as const },
+    { label: 'under <html data-theme="system"> while the system prefers light', html: 'system' as const, os: 'light' as const },
+    { label: 'under <html data-theme="system"> while the system prefers dark', html: 'system' as const, os: 'dark' as const },
+  ];
+
+  for (const { layer, label: layerLabel } of LAYERS) {
+    for (const root of ROOTS) {
+      test(`declared on ${APP_ROOT} ${layerLabel} (a Tailwind app's @theme), at the root ${root.label}`, async ({ page, testPage }) => {
+        await openAt(page, testPage, root.html, root.os);
+        await addAppCss(page, appCss([{ selector: APP_ROOT, set: 0 }], layer), layer);
+        expect(await notTheApps(page, 'page', 0), `the app's values ${root.label}`).toEqual([]);
+        // a seed on the root derives the library's first series, not the app's
+        await seed(page, 'root', '#0d9488');
+        expect(await notTheApps(page, 'page', 0), `the app's values ${root.label}, with --seed-accent on the root`).toEqual([]);
+      });
+    }
+
+    if (layer === 'theme') {
+      // How a Tailwind app's @theme really reaches the page: its build merges the app's theme
+      // variables into the one `:root, :host` rule it writes at the start of the theme layer, ahead
+      // of whatever the library's stylesheets put in that layer. The app's values are written into
+      // that rule of the page's stylesheet, in place, and must still be the ones read.
+      for (const root of ROOTS) {
+        test(`merged into the build's own @theme rule (a Tailwind app's @theme as its build writes it), at the root ${root.label}`, async ({ page, testPage }, testInfo) => {
+          test.skip(testInfo.project.name === 'prebuilt', "the prebuilt stylesheet is not built with an app's @theme; an app adds its own stylesheet after it (the cases above)");
+          await openAt(page, testPage, root.html, root.os);
+          await mergeIntoBuildTheme(page, 0);
+          expect(await notTheApps(page, 'page', 0), `the app's values ${root.label}`).toEqual([]);
+          await seed(page, 'root', '#0d9488');
+          expect(await notTheApps(page, 'page', 0), `the app's values ${root.label}, with --seed-accent on the root`).toEqual([]);
+        });
+      }
+    }
+
+    for (const sub of [
+      { label: 'a dark subtree of a light page', html: undefined, region: 'dark' as const },
+      { label: 'a light subtree of a dark page', html: 'dark' as const, region: 'light' as const },
+    ]) {
+      test(`declared on ${APP_SCHEME} ${layerLabel} (the docs' scheme rule), inside ${sub.label}`, async ({ page, testPage }) => {
+        await openAt(page, testPage, sub.html, sub.html === 'dark' ? 'light' : 'dark');
+        // the docs' form: the light value on :root, the scheme's value on the data-theme elements
+        await addAppCss(page, appCss([{ selector: APP_ROOT, set: 0 }, { selector: APP_SCHEME, set: 1 }], layer), layer);
+        expect(await notTheApps(page, sub.region, 1), `the app's values inside ${sub.label}`).toEqual([]);
+        // the page around it: the :root value, or the data-theme one where <html> carries data-theme
+        expect(await notTheApps(page, 'page', sub.html ? 1 : 0), `the app's values on the page around ${sub.label}`).toEqual([]);
+        // a seed on the subtree derives the library's first series there, not the app's
+        await seed(page, sub.region, '#0d9488');
+        expect(await notTheApps(page, sub.region, 1), `the app's values inside ${sub.label}, with --seed-accent on it`).toEqual([]);
+      });
+    }
+  }
+
+  // The components do not read these names, so an app's value of every one of them restyles no
+  // component: the colors, shadows and motion of everything in the section and of the Popup, Menu
+  // and Modal are the same with and without it. --transition-duration and --transition-timing are
+  // left out: the components have read them since before the other tokens existed, so an app's
+  // value of those times the components' transitions, as it always has.
+  const UNREAD = APP_TOKENS.filter(t => !['--transition-duration', '--transition-timing'].includes(t.token));
+
+  async function snapshot(page: Page) {
+    const read = (settle: boolean) => page.evaluate((settle) => {
+      // the section is read with no focus left over from closing an overlay (it goes back to the
+      // trigger, which then looks focused); an open overlay is read as the same steps leave it
+      if (settle) (document.activeElement as HTMLElement | null)?.blur?.();
+      document.getAnimations().forEach(a => a.finish());
+      const els = Array.from(document.querySelectorAll(['[data-testid="design-tokens-section"] *', ...['popup', 'menu', 'modal'].flatMap(o => [`[data-testid$="-${o}"]`, `[data-testid$="-${o}"] *`])].join(', ')))
+        .filter(el => !el.closest('[data-testid$="-tw"]'));
+      return els.map(el => {
+        const s = getComputedStyle(el);
+        const ph = el.matches('input') ? getComputedStyle(el, '::placeholder').color : '';
+        return `${el.getAttribute('data-testid') ?? el.tagName}: ${[s.color, s.backgroundColor, s.borderTopColor, s.boxShadow, s.outlineColor, ph,
+          s.transitionDuration, s.transitionTimingFunction, s.animationDuration, s.animationTimingFunction].join(' | ')}`;
+      });
+    }, settle);
+    await page.mouse.move(0, 0);
+    const out = { section: await read(true), overlays: [] as string[][] };
+    for (const overlay of OVERLAYS) {
+      await openOverlay(page, 'page', overlay.trigger, overlay.el);
+      out.overlays.push(await read(false));
+      await closeOverlay(page, 'page', overlay.el);
+    }
+    return out;
+  }
+
+  for (const { layer, label: layerLabel } of LAYERS) {
+    for (const html of [undefined, 'dark'] as const) {
+      const pageLabel = html ? 'the dark page' : 'the light page';
+      test(`declared on ${APP_ROOT} and ${APP_SCHEME} ${layerLabel}, it restyles no component on ${pageLabel}`, async ({ page, testPage }) => {
+        await openAt(page, testPage, html, html ? 'light' : 'dark');
+        const before = await snapshot(page);
+        await addAppCss(page, appCss([{ selector: APP_ROOT, set: 0 }, { selector: APP_SCHEME, set: 1 }], layer, UNREAD), layer);
+        const after = await snapshot(page);
+        expect(after.section.filter((s, i) => s !== before.section[i])).toEqual([]);
+        for (let i = 0; i < OVERLAYS.length; i++) {
+          expect(after.overlays[i].filter((s, j) => s !== before.overlays[i][j]), `the open ${OVERLAYS[i].name}`).toEqual([]);
+        }
+      });
+    }
   }
 });

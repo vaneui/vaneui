@@ -82,6 +82,38 @@ describe('dark and light scheme tokens', () => {
   });
 });
 
+describe('motion tokens', () => {
+  /** A stylesheet without its comments and its `@theme { ... }` blocks: the rules a browser reads. */
+  function plainRules(css: string): string {
+    let out = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (let at = out.indexOf('@theme'); at > -1; at = out.indexOf('@theme')) {
+      let depth = 0;
+      let end = out.indexOf('{', at);
+      for (; end < out.length; end++) {
+        if (out[end] === '{') depth++;
+        if (out[end] === '}' && --depth === 0) break;
+      }
+      out = out.slice(0, at) + out.slice(end + 1);
+    }
+    return out;
+  }
+
+  it('declares --transition-duration-regular in @theme only, so a build emits it only for a class that reads it', () => {
+    // 250ms from before the motion set, and read by nothing: no plain rule declares it, as before
+    // the set existed, when neither stylesheet emitted it. @theme keeps it, for its utility class.
+    // (The class name is not written out in this file: the Tailwind build of the e2e pages scans
+    // the repository, and would generate it.)
+    const name = '--transition-duration-regular';
+    expect(themeTokens.get(name.slice(2))).toBe('250ms');
+    const sources = ['tokens.css', 'rules.css', 'vars.css', '../index.css'];
+    const declaring = sources.filter(file => {
+      const css = fs.readFileSync(path.resolve(__dirname, '../css', file), 'utf-8');
+      return new RegExp(`${name}\\s*:`).test(plainRules(css));
+    });
+    expect(declaring).toEqual([]);
+  });
+});
+
 /**
  * Text on a fill has to keep WCAG AA contrast (4.5:1) against that fill, in both schemes.
  * 1.6.1 shipped a light 100-level tint on the accent and danger fills and gray-200 on the

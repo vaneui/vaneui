@@ -1,10 +1,24 @@
 import { render } from '@testing-library/react';
+import { format } from 'util';
 import { Text, Title, SectionTitle, PageTitle } from '../ui/typography';
 
 // The text roles are JSX props of Text in TypeScript (`<Text caption>`), and of Text only: the
 // headings take none. This file fails to compile while Text's props do not declare them;
 // textRoles.test.tsx checks what they render.
 describe('Text role props in TypeScript', () => {
+  let errorSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    errorSpy.mockRestore();
+  });
+
+  /** What React reported, as it would print it. */
+  const errors = () => errorSpy.mock.calls.map(args => format(...args));
+
   it('Text accepts lead, label, caption and metric', () => {
     const { container } = render(
       <>
@@ -16,6 +30,8 @@ describe('Text role props in TypeScript', () => {
       </>,
     );
     expect(container.querySelectorAll('p')).toHaveLength(5);
+    // React reports an unknown attribute on the DOM (`caption="true"`) as an error
+    expect(errors()).toEqual([]);
   });
 
   it('the headings take no role', () => {
@@ -30,5 +46,9 @@ describe('Text role props in TypeScript', () => {
       </>,
     );
     expect(container.children).toHaveLength(3);
+    // The cases above pass a role a heading does not take, on purpose, so React may report the
+    // attribute on the DOM; any other error is a new one.
+    const unexpected = errors().filter(e => !/^Received `true` for a non-boolean attribute `(caption|lead|metric)`\./.test(e));
+    expect(unexpected).toEqual([]);
   });
 });
