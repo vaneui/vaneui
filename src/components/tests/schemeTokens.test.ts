@@ -16,7 +16,12 @@ const themeEnd = tokensCss.indexOf('\n}\n');
 const themeBlock = tokensCss.slice(tokensCss.indexOf('@theme {'), themeEnd);
 const rules = [...tokensCss.slice(themeEnd + 2).matchAll(/^([^\s/*{}][^{}]*?)\s*\{([^{}]*)\n\}/gm)]
   .map(m => ({ selectors: m[1].split(',').map(s => s.trim()), body: m[2] }));
-const rule = (selectors: string[]) => rules.find(r => r.selectors.join() === selectors.join());
+// A scheme rule may also name the data-theme="system" selectors (a region that follows the
+// operating system takes the same declarations as both schemes); `selectors` are the ones it must
+// name besides those.
+const SYSTEM_SELECTOR = /data-theme="system"/;
+const rule = (selectors: string[]) =>
+  rules.find(r => r.selectors.filter(s => !SYSTEM_SELECTOR.test(s)).join() === selectors.join());
 
 const themeTokens = declarations(themeBlock);
 const palette = declarations(paletteCss);
@@ -66,9 +71,11 @@ describe('dark and light scheme tokens', () => {
 
   it('composes the shadow tokens again on a data-theme subtree, from the @theme strings', () => {
     // a custom property resolves where it is declared: composed only on :root, a subtree kept
-    // the page's alphas, so a dark subtree drew light shadows and a light island dark ones
-    const shadowTokens = [...themeTokens.keys()].filter(name => /^shadow-(ui|layout)-/.test(name));
-    expect(shadowTokens).toHaveLength(10);
+    // the page's alphas, so a dark subtree drew light shadows and a light island dark ones. That
+    // holds for every composed shadow token, the elevation tokens (--shadow-raised, -overlay,
+    // -dialog) too; only the inputs (color and alphas) are left out.
+    const shadowTokens = [...themeTokens.keys()].filter(name => /^shadow-/.test(name) && !/^shadow-(color|alpha)/.test(name));
+    expect(shadowTokens.filter(name => /^shadow-(ui|layout)-/.test(name))).toHaveLength(10);
     const subtree = rule(['[data-theme="dark"]:not(:root)', '[data-theme="light"]:not(:root)']);
     expect(subtree).toBeDefined();
     expect(declarations(subtree!.body)).toEqual(new Map(shadowTokens.map(name => [name, themeTokens.get(name)])));

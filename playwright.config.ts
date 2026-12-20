@@ -45,10 +45,14 @@ type TestOptions = { harnessPage: string };
 // overlay at the end of <body> resolves with those of the region it was opened from.
 // disabled-tooltip holds the Tooltip cases native-states had: a disabled control
 // opens a Tooltip only while the stylesheet leaves its pointer events on.
+// design-tokens reads the role, motion and elevation tokens each build has to emit (a Tailwind
+// build drops a theme variable nothing uses) and the utilities a consumer build makes from them;
+// text-roles compares the role props with the props they stand for; system-scheme follows the
+// operating system's scheme under data-theme="system".
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix|design-tokens|text-roles|system-scheme)\.spec\.ts$/;
 
 // Specs that ALSO run against the stylesheet as a Next.js app ships it: the Tailwind-consumer
 // output passed through lightningcss with Next.js's default browser targets
@@ -57,8 +61,9 @@ const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|ch
 // :dir() silently breaks in a dir="ltr" island of an Arabic page and in a right-to-left region
 // whose lang is another language. A spec belongs here when what it checks depends on how the
 // rules are written, not only on which utilities exist: direction now; add a spec when a rule it
-// covers uses a selector or function newer than those targets.
-const NEXT_PIPELINE_SPECS = /[\\/](rtl)\.spec\.ts$/;
+// covers uses a selector or function newer than those targets. system-scheme: light-dark() pairs
+// and the scheme rules, which lightningcss lowers for those targets.
+const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme)\.spec\.ts$/;
 
 // Behavior-critical specs that ALSO run on Firefox and WebKit. These cover
 // component mechanics where engines genuinely differ — most importantly the

@@ -66,6 +66,8 @@ function Swatches({ scheme }: { scheme: Scheme }) {
       <Row flexWrap>
         {APPEARANCES.map(a => <Text key={a} {...on(a)}>{a} text</Text>)}
         {APPEARANCES.map(a => <Mark key={a} {...on(a)}>{a} mark</Mark>)}
+        {/* the text roles (lead, label, caption, metric), spread so this file builds before Text takes them */}
+        {['lead', 'label', 'caption', 'metric'].map(r => <Text key={r} {...{ [r]: true }}>{r} text 1,284</Text>)}
         <Link href={`#contrast-${scheme}`}>A link</Link>
         <Kbd>Ctrl</Kbd>
         <Code>inline code</Code>

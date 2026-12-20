@@ -262,6 +262,17 @@ export function PhoneFixtures() {
         <ListItem icon={<Icon />}>Unlimited projects and members</ListItem>
         <ListItem icon={<Icon />}>Single sign-on with any identity provider that supports the standard protocols</ListItem>
       </List>
+
+      {/* a KPI card with the text roles: a label, a large figure, a caption and a lead under it
+          (text-roles.spec.ts reads it at 320px; the role props are spread so this file builds
+          before Text takes them) */}
+      <Card data-testid="phone-text-roles">
+        <Text {...{ label: true }} data-testid="phone-role-label">Recurring revenue this quarter, all workspaces</Text>
+        <Text {...{ metric: true }} data-testid="phone-role-metric">$1,284,903.50</Text>
+        <Text xl fontSemibold tabularNums data-testid="phone-role-metric-ref">$1,284,903.50</Text>
+        <Text {...{ caption: true }} data-testid="phone-role-caption">Updated 3 minutes ago from the billing export of every region</Text>
+        <Text {...{ lead: true }} data-testid="phone-role-lead">Revenue grew in every region this quarter, led by the annual plans that renewed in the first two weeks.</Text>
+      </Card>
     </section>
   );
 }

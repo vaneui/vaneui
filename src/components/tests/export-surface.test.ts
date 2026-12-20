@@ -90,6 +90,14 @@ describe('package exports map', () => {
     expect(cssTargets.sort()).toEqual(Object.keys(stylesheets).sort());
   });
 
+  it('gives the design tokens a JSON import path, @vaneui/ui/tokens.json', () => {
+    // the tokens of tokens.css in the design tokens format, generated into dist by the build
+    // (designTokensJson.test.ts checks the file)
+    const target = exportsMap['./tokens.json'];
+    const file = typeof target === 'string' ? target : (target as { default?: string } | undefined)?.default;
+    expect(file).toBe('./dist/tokens.json');
+  });
+
   it('points every JS import path at a source module, with matching ESM, CJS and type targets', () => {
     for (const [subpath, target] of Object.entries(exportsMap)) {
       const esm = (target as { import?: { default?: string } })?.import?.default;
