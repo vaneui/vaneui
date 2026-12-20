@@ -10,65 +10,7 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
-## 1.14.0
-
-`2026-12-19`
-
 ### Changed
-
-- Text starts at the reading start by default. `Text`, `Title`, `SectionTitle`, `PageTitle`,
-  `NavLink`, `MenuItem`, `MenuLabel`, `Th`, `Td`, `Caption` and a `Field`'s description and error
-  default to `textStart` instead of `textLeft`. Before, their text sat at the left edge in a
-  right-to-left page, away from where an Arabic or Hebrew line starts, and a wrapped label hugged
-  the far edge. A left-to-right page renders as before; `textLeft` still asks for the physical left.
-- `strongBorder` inside a filled surface draws its border in the fill's text color, like the focus
-  rings there, instead of its appearance's focus color, which a fill can match (the focus colors
-  measure 1.0 to 2.8:1 against the fills, so such a border was barely visible). Off a fill, and
-  inside an outline Card on a fill, it keeps the appearance's color.
-- Read-only controls are no longer faded. `readOnly` on `Input`, `Textarea` and `Select` dimmed
-  the field to 70% opacity, which took a colored value below 4.5:1 (2.8:1 for a warning field),
-  though a read-only value is still read. A read-only field now paints the muted gray of a
-  disabled one, with its value and edge at full strength; a filled one turns gray too, with the
-  text and the line of an outline one (it kept its fill and looked editable; the gray without a
-  line was 1.09:1 on the light page and 1.31:1 on the dark one). On a filled surface a read-only
-  ghost field paints the fill's hover step. A read-only `Checkbox`, `Radio`, `Switch` or
-  `SegmentedControl` keeps its colors (its edge was 2.2:1 when faded). All of them still take the
-  default cursor. A read-only field now also keeps its surface under the pointer: a ghost or filled
-  one took its hover step there, like an editable field. It keeps it when pressed too: on a fill a
-  read-only ghost field, which rests on the fill's hover step, went on to the fill's pressed step
-  (`oklch(0.488 0.243 264.4)` to `oklch(0.424 0.199 265.6)` on the accent fill).
-- Colored text on a filled surface takes the fill's text color. A component that paints no surface
-  of its own (`Text`, the titles, `Link`, `Label`, `List`, `ListItem`, `Blockquote`, `Breadcrumb`,
-  `MenuLabel`, a `Table` that is not filled, any `ghost` component but a toggle, an outline
-  `NavLink` or `MenuItem`) kept its appearance's text color inside a filled Card, Section or Alert,
-  which measured 1.0 to 3.6:1 there (accent text on the ink fill, primary text on it, success text
-  on the success fill; a ghost `Input` on the ink fill was 1.10:1). Before, only the neutral
-  appearances took the fill's color. With the fill's text, a ghost component (`Button`,
-  `IconButton`, `Badge`, `Chip`, `Card`, a field, `Accordion`, `SegmentedControl`) also paints the
-  fill's own hover and pressed steps under the pointer, while pressed and when selected, as a
-  `NavLink` and a `MenuItem` do there: the colors a filled `Button` of the fill's appearance
-  paints, which keep the fill's text at 4.5:1 (its own steps are made for its own text on the
-  page). The list of a ghost `Select` still marks the option under the pointer with its
-  appearance's tint, on the list's own surface.
-
-  So on a fill the appearance of a ghost component no longer shows in its text or under the
-  pointer: `<Button ghost danger>Delete</Button>` looks like `<Button ghost>Cancel</Button>` at
-  rest, hovered and pressed, and focused too, as every focus ring drawn around a control there is
-  the fill's text color. A destructive or colored action on a fill needs a surface of its own: an
-  outline or filled `Button` keeps its colors, and so do the other outline and filled components
-  (`IconButton`, `Badge`, `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, fields, `SegmentedControl`), a
-  filled `NavLink` or `MenuItem` while it is current, selected or open, and the box or track of a
-  checked toggle.
-
-  A surface that paints its own background inside the fill (an outline Card, CardBody or Alert, a
-  Popup or Menu rendered in place) starts over, as the focus ring does: a danger `Text` or a ghost
-  `Button` in an outline Card on a filled Section keeps its own color, as in a Card on the page, and
-  a fill inside that Card hands its text color on again. This holds two levels deep (a fill, an
-  outline Card, a fill, an outline Card). A third fill inside those does not hand its text color
-  on: the text and the ghost components in it keep their own appearance's colors, which can fall
-  under 4.5:1 (an accent `Text` on the danger fill is 1.43:1). Do not nest fills more than two deep
-  inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to
-  one that reads on it.
 
 - The line of an outline `Input`, `Textarea` and `Select` reaches 3:1 against the page, a Card,
   the tint of a Field around it and the field's own background, a read-only field's gray too, in
@@ -136,7 +78,6 @@ rather than on a fixed calendar.
   `MenuItem` too, as on a `Button`, `IconButton` or `NavLink`, and a disabled `Button`,
   `IconButton` or `NavLink` rendered with a `tag` that cannot be disabled natively drops its
   `onClick`. In a `glide` Row or Col a disabled link under the pointer leaves the pill where it was.
-
   A loading `Button` or `IconButton` acts the same way: it let the pointer through to the page
   before (`pointer-events: none`), and now shows `not-allowed` and takes no click. A `cursor*` prop
   of its own on a disabled or loading `Button`, `IconButton`, `NavLink` or `MenuItem`
@@ -151,6 +92,12 @@ rather than on a fixed calendar.
 
 ### Fixed
 
+- A read-only filled `Input`, `Textarea` or `Select` draws the line of an outline one. In 1.14.0
+  it turned gray with the text of its appearance and no line, and that gray measured 1.09:1 on the
+  light page and 1.31:1 on the dark one, so the field had no visible edge. A read-only ghost field
+  on a fill, which rests on the fill's hover step, keeps that step when pressed: it went on to the
+  fill's pressed step (`oklch(0.488 0.243 264.4)` to `oklch(0.424 0.199 265.6)` on the accent
+  fill), as an editable field does.
 - Text under the pointer and when pressed keeps 4.5:1 on the step painted under it, in every
   appearance and variant, on the light and dark page, a dark Card and the filled Cards: `Button`,
   `IconButton`, a linked `Badge`, `Chip` or `Card`, `NavLink`, `MenuItem`, the Accordion row and
@@ -183,7 +130,7 @@ rather than on a fixed calendar.
   a linked `Badge`, `Chip` or `Card`, `NavLink`, `MenuItem`, the Accordion row, ghost and filled
   `Input`, `Textarea` and `Select`, and the danger cue of an invalid field, `Checkbox`, `Radio`,
   `Switch` or `SegmentedControl`. The text kept the seed's lightness up to 0.5 in light and from
-  0.78 in dark, which is a different luminance in each hue. In 1.13.2, on the light page, an
+  0.78 in dark, which is a different luminance in each hue. In 1.14.0, on the light page, an
   outline `Button`, `Chip` or `Badge` seeded with `#10b981` measured 4.37:1 at rest and 3.89:1
   hovered and pressed (a ghost `Button` 3.89:1 pressed; a `NavLink`, `MenuItem`, Accordion row or
   ghost field 4.37:1 hovered and pressed), `teal` 4.15:1 hovered and pressed, and seven of the
@@ -211,6 +158,66 @@ rather than on a fixed calendar.
   at 3:1, in light, dark and on a fill. Its ring color class was emitted only with an appearance,
   which the row never has, and in an outline Accordion inside a filled surface the ring took the
   fill's text color, drawn on the Accordion's own surface (1.0 to 1.17:1).
+
+## 1.14.0
+
+`2026-12-19`
+
+### Changed
+
+- Text starts at the reading start by default. `Text`, `Title`, `SectionTitle`, `PageTitle`,
+  `NavLink`, `MenuItem`, `MenuLabel`, `Th`, `Td`, `Caption` and a `Field`'s description and error
+  default to `textStart` instead of `textLeft`. Before, their text sat at the left edge in a
+  right-to-left page, away from where an Arabic or Hebrew line starts, and a wrapped label hugged
+  the far edge. A left-to-right page renders as before; `textLeft` still asks for the physical left.
+- `strongBorder` inside a filled surface draws its border in the fill's text color, like the focus
+  rings there, instead of its appearance's focus color, which a fill can match (the focus colors
+  measure 1.0 to 2.8:1 against the fills, so such a border was barely visible). Off a fill, and
+  inside an outline Card on a fill, it keeps the appearance's color.
+- Read-only controls are no longer faded. `readOnly` on `Input`, `Textarea` and `Select` dimmed
+  the field to 70% opacity, which took a colored value below 4.5:1 (2.8:1 for a warning field),
+  though a read-only value is still read. A read-only field now paints the muted gray of a
+  disabled one, with its value and edge at full strength; a filled one turns gray too, with the
+  text of its appearance (it kept its fill and looked editable). On a filled surface a read-only
+  ghost field paints the fill's hover step. A read-only `Checkbox`, `Radio`, `Switch` or
+  `SegmentedControl` keeps its colors (its edge was 2.2:1 when faded). All of them still take the
+  default cursor. A read-only field now also keeps its surface under the pointer: a ghost or filled
+  one took its hover step there, like an editable field.
+- Colored text on a filled surface takes the fill's text color. A component that paints no surface
+  of its own (`Text`, the titles, `Link`, `Label`, `List`, `ListItem`, `Blockquote`, `Breadcrumb`,
+  `MenuLabel`, a `Table` that is not filled, any `ghost` component but a toggle, an outline
+  `NavLink` or `MenuItem`) kept its appearance's text color inside a filled Card, Section or Alert,
+  which measured 1.0 to 3.6:1 there (accent text on the ink fill, primary text on it, success text
+  on the success fill; a ghost `Input` on the ink fill was 1.10:1). Before, only the neutral
+  appearances took the fill's color. With the fill's text, a ghost component (`Button`,
+  `IconButton`, `Badge`, `Chip`, `Card`, a field, `Accordion`, `SegmentedControl`) also paints the
+  fill's own hover and pressed steps under the pointer, while pressed and when selected, as a
+  `NavLink` and a `MenuItem` do there: the colors a filled `Button` of the fill's appearance
+  paints, which keep the fill's text at 4.5:1 (its own steps are made for its own text on the
+  page). The list of a ghost `Select` still marks the option under the pointer with its
+  appearance's tint, on the list's own surface.
+
+  So on a fill the appearance of a ghost component no longer shows in its text or under the
+  pointer: `<Button ghost danger>Delete</Button>` looks like `<Button ghost>Cancel</Button>` at
+  rest, hovered and pressed, and focused too, as every focus ring drawn around a control there is
+  the fill's text color. A destructive or colored action on a fill needs a surface of its own: an
+  outline or filled `Button` keeps its colors, and so do the other outline and filled components
+  (`IconButton`, `Badge`, `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, fields, `SegmentedControl`), a
+  filled `NavLink` or `MenuItem` while it is current, selected or open, and the box or track of a
+  checked toggle.
+
+  A surface that paints its own background inside the fill (an outline Card, CardBody or Alert, a
+  Popup or Menu rendered in place) starts over, as the focus ring does: a danger `Text` or a ghost
+  `Button` in an outline Card on a filled Section keeps its own color, as in a Card on the page, and
+  a fill inside that Card hands its text color on again. This holds two levels deep (a fill, an
+  outline Card, a fill, an outline Card). A third fill inside those does not hand its text color
+  on: the text and the ghost components in it keep their own appearance's colors, which can fall
+  under 4.5:1 (an accent `Text` on the danger fill is 1.43:1). Do not nest fills more than two deep
+  inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to
+  one that reads on it.
+
+### Fixed
+
 - Keyboard focus of ghost, filled and invalid fields, and of segments: `Input`, `Textarea`,
   `Select`, `SegmentedControl`. A focused field draws a line along its edge and a halo around it,
   and a focused segment a ring on the control's track, in the appearance's focus color, a mid tone
