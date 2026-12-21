@@ -279,7 +279,7 @@
     --color-ink: var(--color-text-primary);
     --color-ink-secondary: var(--color-text-secondary);
     --color-ink-tertiary: var(--color-text-tertiary);
-    --color-ink-placeholder: var(--color-text-secondary); /* a field's placeholder */
+    --color-ink-placeholder: var(--color-text-secondary); /* the placeholder of a primary outline field (PLACEHOLDERS in rules.css) */
     --color-line: var(--color-border-primary); /* a Divider */
     --color-line-strong: var(--color-border-toggle); /* the 3:1 edge of a Checkbox, Radio or Switch */
     /* a checked Checkbox's box and its mark; under --seed-accent, the seed and its contrast color */

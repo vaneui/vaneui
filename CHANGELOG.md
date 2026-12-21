@@ -10,6 +10,33 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Fixed
+
+- The placeholder of an `Input` or a `Textarea`, and the prompt a `Select` shows as its selected
+  disabled option, now take their color from what the field paints where it is: its own text color
+  mixed a step toward the surface it shows at rest (its background, or, for a ghost field, the
+  surface it sits on). So a placeholder reads on that surface and stays lighter than a value in the
+  same field, at rest, under the pointer and pressed. Before, an outline or ghost field drew the
+  neutral secondary text color in every appearance and on every surface:
+  - a ghost field on a filled `Card`, `Alert` or `Section` took the fill's text for its value but
+    kept that gray for its placeholder, 1.05 to 2.1:1 on the fill (1.07:1 on the light success
+    fill); it now takes the placeholder of a filled field of the fill's appearance: at rest 3.5:1
+    or more on a colour fill and 4.8:1 or more on a neutral one, under the pointer and pressed
+    3.8:1 or more;
+  - a ghost field of a status appearance off a fill fell to 3.51:1 under the pointer and 3.11:1
+    pressed (warning, in the dark scheme); it now keeps 3.9:1 or more;
+  - a read-only filled field kept its fill's placeholder on the read-only gray, 3.52 to 4.15:1; a
+    read-only field now mixes its own text toward that gray, 4.54:1 or more on it;
+  - a `secondary` field's placeholder was its value's own color, and `tertiary` values (5.19:1
+    against a 5.27:1 placeholder on the light page) and accent and danger values in the dark scheme
+    (danger 5.60:1 against 6.26:1) were lighter than their placeholder; every placeholder is now
+    lighter than its value.
+
+  An outline or ghost field of a status, `secondary` or `tertiary` appearance now shows its
+  placeholder in a tone of its own text color rather than in gray. The default `primary` field
+  keeps the secondary text color (`--color-ink-placeholder`), and a filled field keeps its
+  placeholder.
+
 ## 1.15.0
 
 `2026-12-21`

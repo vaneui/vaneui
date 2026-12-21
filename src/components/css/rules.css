@@ -2432,30 +2432,66 @@
         --vane-danger-ink: var(--vane-danger-on-fill, color-mix(in oklab, var(--vane-seed-danger-ink, var(--color-text-danger)), var(--color-text-primary) calc(var(--vane-dark-mix) * 0.4)));
     }
 
-    /* Placeholder on an outline or ghost field: the secondary text color, lighter than a value and
-       at least 4.5:1 on every appearance's field surface (a tinted one too) in both schemes; the
-       tertiary color drops under that on a tint. The preflight's half-transparent text color was
-       3.4:1 on white. The Select placeholder (a selected disabled option) gets the same color in
-       the unlayered block below. */
-    :is(.vane-input, .vane-textarea):is([data-variant="outline"], [data-variant="ghost"])::placeholder {
-        color: var(--color-text-secondary);
+    /* PLACEHOLDERS. A placeholder (the ::placeholder of an Input or a Textarea, and the prompt a
+       Select shows as its selected disabled option, in the unlayered block below) is the field's
+       own text color mixed toward the surface the field shows at rest: its own background, or,
+       under a ghost field, which paints none, the surface it sits on (--vane-skeleton-surface, set
+       by the nearest surface, see SKELETON; else the page). So it is drawn from the colors the field
+       paints where it is (its appearance's text on the page, the fill's text on a fill, the text of
+       a read-only field on its gray) and stays a step lighter than a value in the same field.
+       Under the pointer and pressed a field tints toward its text, which moves its placeholder
+       further from the value than the value moves, and keeps it at 3.4:1 or more on the tint.
+       How far it mixes:
+       - Off a fill (an outline or ghost field, and a read-only field in any variant): 93.5%. Their
+         text is set close to 4.5:1 (a tertiary value is 5.2:1 on the read-only gray), so the step
+         is small: 4.5:1 or more at rest, at least 0.4 below a value.
+       - The primary appearance there keeps the secondary text color, the page's placeholder
+         (--color-ink-placeholder): its text has room for that clearer step.
+       - On a fill (a filled field, and a ghost field on a filled Card, Alert or Section, which takes
+         the fill's text and its steps, FILL STEPS) the fill decides, by its appearance
+         (--vane-fill-placeholder-mix): a neutral fill leaves room for 4.5:1 a clear step below a
+         value (primary 65%, secondary 85%); a colour fill, seeded or not, sets its text to just
+         reach 4.5:1 (white on accent-blue is 5.3:1), so a placeholder at 4.5:1 would be the value's
+         own color: there it takes 80%, 3.5 to 4:1, still a step lighter than a value.
+       The text is taken as it paints, clipped to sRGB (--vane-placeholder-text): a text color out
+       of the screen's gamut (the light danger red) keeps its hidden chroma in an oklab mix, which
+       came out darker than the color the value paints (4.65:1 against a 5.04:1 value on a pressed
+       ghost danger field). A browser without relative colors mixes the text as written.
+       Outline and ghost fields drew the secondary text color in every appearance and on every
+       surface: a ghost field on a fill fell to 1.05 to 2.1:1 (1.07:1 on the light success fill), a
+       ghost warning field pressed in the dark scheme to 3.11:1, and a secondary field's placeholder
+       was its value's own color (tertiary, dark accent and dark danger values were lighter than it).
+       A read-only filled field kept its fill's 80% mix on the read-only gray: 3.52 to 4.15:1. */
+    [data-variant="filled"] { --vane-fill-placeholder-mix: 80%; }
+    [data-variant="filled"][data-appearance="primary"] { --vane-fill-placeholder-mix: 65%; }
+    [data-variant="filled"][data-appearance="secondary"] { --vane-fill-placeholder-mix: 85%; }
+    :is(.vane-input, .vane-textarea, .vane-select) {
+        --vane-placeholder-text: var(--text-color);
+        --vane-placeholder-ink: var(--vane-placeholder-text);
+        --vane-placeholder-mix: 93.5%;
+        --vane-placeholder-surface: var(--bg-color);
+        --vane-placeholder-color: color-mix(in oklab, var(--vane-placeholder-ink) var(--vane-placeholder-mix), var(--vane-placeholder-surface));
     }
-    /* Placeholder on a filled field: the text color mixed toward the fill. The neutral fills leave
-       room for 4.5:1 with the placeholder lighter than a value (primary at 65%, secondary at 85%).
-       A status or tertiary fill, and a seeded one, is set for its text to just reach 4.5:1 (white
-       on accent-blue is 5.3:1), so a placeholder at 4.5:1 would be the value's own color and an
-       empty field would look filled. There it takes 80%, 3.5 to 4:1, still a step lighter than a
-       value; the half-transparent mix it had was 1.9 to 2.4:1. */
-    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"] {
-        --vane-placeholder-color: color-mix(in oklab, var(--text-color) 80%, var(--bg-color));
+    @supports (color: color(from red srgb clamp(0, r, 1) g b)) {
+        :is(.vane-input, .vane-textarea, .vane-select) {
+            --vane-placeholder-text: color(from var(--text-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1));
+        }
     }
-    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"][data-appearance="primary"] {
-        --vane-placeholder-color: color-mix(in oklab, var(--text-color) 65%, var(--bg-color));
+    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="ghost"]:not([data-readonly="true"]) {
+        --vane-placeholder-surface: var(--vane-skeleton-surface, var(--color-bg-primary));
     }
-    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"][data-appearance="secondary"] {
-        --vane-placeholder-color: color-mix(in oklab, var(--text-color) 85%, var(--bg-color));
+    :is(.vane-input, .vane-textarea, .vane-select)[data-appearance="primary"]:is([data-variant="outline"], [data-variant="ghost"], [data-readonly="true"]) {
+        --vane-placeholder-ink: var(--color-text-secondary);
+        --vane-placeholder-mix: 100%;
     }
-    :is(.vane-input, .vane-textarea)[data-variant="filled"]::placeholder { color: var(--vane-placeholder-color); }
+    :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"]:not([data-readonly="true"]) {
+        --vane-placeholder-mix: var(--vane-fill-placeholder-mix);
+    }
+    [data-variant="filled"] :is(.vane-input, .vane-textarea, .vane-select)[data-appearance][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+        --vane-placeholder-ink: var(--vane-placeholder-text);
+        --vane-placeholder-mix: var(--vane-fill-placeholder-mix);
+    }
+    :is(.vane-input, .vane-textarea)::placeholder { color: var(--vane-placeholder-color); }
     /* An outline field does not tint on hover or when pressed (its border and the focus ring say
        enough), and a disabled one sits on the muted gray. */
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"] { --bg-hover-color: var(--bg-color); --bg-active-color: var(--bg-color); }
@@ -2790,7 +2826,9 @@
    hover and pressed steps (a tint hardly shows on a mid or saturated fill), on any other surface
    none, so the rows take a tint of their text color.
    And they tell a toggle or a Progress whether it sits on a fill: --vane-fill-ink is the fill's
-   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL). */
+   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL). A
+   ghost field mixes its placeholder toward --vane-skeleton-surface, the surface it sits on
+   (PLACEHOLDERS). */
 [data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-skeleton-surface: var(--bg-color);
     --vane-skeleton-ink: var(--color-text-secondary);
@@ -2900,16 +2938,10 @@ svg:is([data-skeleton] *) {
     }
 }
 
-/* Also unlayered: a selected disabled option is a placeholder, so it is muted like an Input placeholder. */
-.vane-select:has(option:checked:is([disabled], optgroup[disabled] > *)) {
-    color: color-mix(in oklab, var(--text-color) 50%, transparent);
-}
-
-.vane-select:is([data-variant="outline"], [data-variant="ghost"]):has(option:checked:is([disabled], optgroup[disabled] > *)) {
-    color: var(--color-text-secondary);
-}
-
-.vane-select[data-variant="filled"]:has(option:checked:is([disabled], optgroup[disabled] > *)) {
+/* Also unlayered, so the field's text-(--text-color) utility does not win a layer: a selected
+   disabled option is a placeholder, so it takes the placeholder color of an Input in the same look
+   (PLACEHOLDERS, in the components layer). */
+.vane-select[data-variant]:has(option:checked:is([disabled], optgroup[disabled] > *)) {
     color: var(--vane-placeholder-color);
 }
 
