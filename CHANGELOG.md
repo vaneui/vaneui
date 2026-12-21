@@ -10,6 +10,47 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Fixed
+
+- The placeholder of an `Input` or a `Textarea`, and the prompt a `Select` shows as its selected
+  disabled option, now take their color from what the field paints where it is: its own text color
+  mixed a step toward the surface it shows at rest (its background, or, for a ghost field, the
+  surface it sits on). So a placeholder reads on that surface and stays lighter than a value in the
+  same field, at rest, under the pointer and pressed. Before, an outline or ghost field drew the
+  neutral secondary text color in every appearance and on every surface:
+  - a ghost field on a filled `Card`, `Alert` or `Section` took the fill's text for its value but
+    kept that gray for its placeholder, 1.05 to 2.5:1 on the fill (1.07:1 on the light success
+    fill); it now takes the placeholder of a filled field of the fill's appearance: at rest about
+    3.5:1 on a colour fill (3.49:1 on the warning fill) and 4.8:1 or more on a neutral one, under
+    the pointer and pressed 3.8:1 or more;
+  - a ghost field of a status appearance off a fill fell to 3.51:1 under the pointer and 3.11:1
+    pressed (warning, in the dark scheme); it now keeps 3.9:1 or more;
+  - a read-only filled field kept its fill's placeholder on the read-only gray, 3.52 to 4.15:1; a
+    read-only field now mixes its own text toward that gray, 4.54:1 or more on it;
+  - a `secondary` field's placeholder was its value's own color, and `tertiary` values (5.19:1
+    against a 5.27:1 placeholder on the light page) and accent and danger values in the dark scheme
+    (danger 5.60:1 against 6.26:1) were lighter than their placeholder; every placeholder is now
+    lighter than its value.
+
+  An outline or ghost field of a status, `secondary` or `tertiary` appearance now shows its
+  placeholder in a tone of its own text color rather than in gray. The default `primary` field
+  keeps the secondary text color (`--color-ink-placeholder`), and a filled field keeps its
+  placeholder.
+- A `Select` showing its prompt (a selected disabled option) under `skeleton`, on the Select or on
+  a `Card`, `Field` or other container around it, now draws the bar with nothing on it, like an
+  `Input` or a `Textarea` with a placeholder. Before, already in 1.15.0, the prompt's text showed
+  over the bar.
+- The rules that take a field's text color as the origin of a relative color, which in a
+  `data-theme` subtree is a `light-dark()` pair, now ask for a pair origin in their `@supports`
+  condition rather than assume it works. caniuse lists relative colors as partial in Chrome 123 to
+  130, Firefox 128 to 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), and a `light-dark()` origin
+  is not shown to work there. A browser that cannot read one now skips those rules and keeps their
+  fallback: the danger line of an invalid filled field is the mix of its text color and the danger
+  color, and a placeholder mixes the text color as written. Before, the condition around the
+  danger line's tone tested a plain origin (already in 1.15.0), so those browsers applied the
+  rule, and in one that cannot read a pair the danger line of an invalid filled field in a dark,
+  light or system subtree would lose its color. The placeholder rules above test a pair as well.
+
 ## 1.15.0
 
 `2026-12-21`

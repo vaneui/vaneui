@@ -1,4 +1,5 @@
-import { test, expect, getStyle, getBg, getColor, isVisibleColor, type Locator, type Page } from './base';
+import { test, expect, getStyle, getBg, getColor, isVisibleColor, TRANSPARENT, type Locator, type Page } from './base';
+import { decodePng, pixel, distance, type Image } from './pixels';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['SkeletonFixtures', 'ColorAndFieldFixtures'] });
@@ -396,4 +397,109 @@ test.describe('Skeleton box', () => {
     expect(Math.abs(rect.width - rect.height)).toBeLessThan(0.5);
     expect(await px(circle, 'border-top-left-radius')).toBeGreaterThanOrEqual(rect.width / 2);
   });
+});
+
+test.describe('fields with a placeholder, a prompt or a value under a skeleton', () => {
+  // SkeletonPlaceholderFixtures (e2e/fixtures/step-fixtures.tsx): an Input, a Textarea, a Select
+  // in each shape of a prompt, and a Select and an Input holding a value, outline, ghost and
+  // filled, primary and danger, with the skeleton on the field, on a Card around it, on a Card one
+  // Col further out and on a Field around it, light and dark. A skeleton draws a field as a bar: a
+  // reader sees the fill and nothing on it, so no word of a prompt shows while the page loads.
+  test.use({ sections: ['SkeletonFixtures', 'SkeletonPlaceholderFixtures'] });
+
+  const PLACES = ['self', 'card', 'card.col', 'field'] as const;
+  const PROMPTS = ['select', 'select.option', 'select.optgroup'];
+  const PINNED = ['input', 'textarea', 'value.select', 'value.input'];
+
+  type FieldRead = {
+    id: string; kind: string; look: string; skeleton: boolean;
+    x: number; y: number; w: number; h: number; borderX: number; borderY: number; radius: number;
+    fill: number[]; fillAlpha: number; text: string;
+  };
+
+  /** Every field in a cell, placed in the cell's screenshot: its box, borders and corner, its
+   *  fill as the canvas resolves it, and the color its text is drawn in (the `::placeholder` of an
+   *  empty Input or Textarea, else `color`). */
+  const readFields = (cell: Locator): Promise<FieldRead[]> => cell.evaluate((c) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const rgba = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = '#000';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+    };
+    const origin = c.getBoundingClientRect();
+    return Array.from(c.querySelectorAll<HTMLElement>('[data-testid^="skp-"]:is(input, textarea, select)')).map((el) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      const id = el.getAttribute('data-testid')!;
+      const empty = (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value === '';
+      const fill = rgba(s.backgroundColor);
+      return {
+        id, kind: id.split('-')[1], look: id.split('-').slice(2).join('-'),
+        skeleton: el.matches('[data-skeleton], [data-skeleton] *'),
+        x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height,
+        borderX: parseFloat(s.borderLeftWidth), borderY: parseFloat(s.borderTopWidth),
+        radius: parseFloat(s.borderTopLeftRadius),
+        fill: fill.slice(0, 3), fillAlpha: fill[3],
+        text: empty ? getComputedStyle(el, '::placeholder').color : s.color,
+      };
+    });
+  });
+
+  /** Pixels inside the field's bar (clear of its corners and border) that differ from its fill by
+   *  more than 8 in a channel: the glyphs of a text, or a chevron, drawn over the bar. */
+  const inkOnBar = (img: Image, f: FieldRead) => {
+    const inset = Math.max(f.radius, f.borderX) + 1;
+    const [x0, x1] = [Math.ceil(f.x + inset), Math.floor(f.x + f.w - inset)];
+    const [y0, y1] = [Math.ceil(f.y + f.borderY + 1), Math.floor(f.y + f.h - f.borderY - 1)];
+    let ink = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (distance(pixel(img, x, y), f.fill) > 8) ink++;
+    return ink;
+  };
+
+  /** Each field of the scheme in every place, with the ink on its bar. */
+  const readScheme = async (page: Page, scheme: 'light' | 'dark') => {
+    const all: Array<FieldRead & { place: string; ink: number }> = [];
+    for (const place of PLACES) {
+      const cell = page.getByTestId(`skp-cell-${scheme}-${place}`);
+      await cell.scrollIntoViewIfNeeded();
+      const img = decodePng(await cell.screenshot({ animations: 'disabled' }));
+      for (const field of await readFields(cell)) all.push({ ...field, place, ink: inkOnBar(img, field) });
+    }
+    return all;
+  };
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`a Select showing its prompt draws no text over the bar, with the skeleton on it, on a Card, one Col deeper and on a Field (${scheme})`, async ({ page }) => {
+      const fields = await readScheme(page, scheme);
+      const prompts = fields.filter(f => PROMPTS.includes(f.kind));
+      // 3 prompt shapes x 3 variants x 2 appearances x 4 places
+      expect(prompts).toHaveLength(72);
+      for (const f of prompts) {
+        expect(f.skeleton, `${f.id} is under a skeleton`).toBe(true);
+        expect(f.fillAlpha, `${f.id} paints an opaque bar`).toBe(255);
+      }
+      // What a reader sees: the bar and nothing on it.
+      expect(prompts.filter(f => f.ink > 0).map(f => `${f.id}: ${f.ink} pixels of text on the bar`)).toEqual([]);
+      // The prompt is drawn like the value of a Select in the same look: in no color at all.
+      const valueText = new Map(fields.filter(f => f.kind === 'value.select').map(f => [f.look, f.text]));
+      expect(prompts.filter(f => f.text !== valueText.get(f.look)).map(f => `${f.id}: ${f.text}, the value ${valueText.get(f.look)}`)).toEqual([]);
+    });
+
+    test(`an Input or Textarea placeholder and a value draw no text over the bar (${scheme})`, async ({ page }) => {
+      const fields = (await readScheme(page, scheme)).filter(f => PINNED.includes(f.kind));
+      // 4 kinds x 3 variants x 2 appearances x 4 places
+      expect(fields).toHaveLength(96);
+      for (const f of fields) {
+        expect(f.skeleton, `${f.id} is under a skeleton`).toBe(true);
+        expect(f.fillAlpha, `${f.id} paints an opaque bar`).toBe(255);
+      }
+      expect(fields.filter(f => f.text !== TRANSPARENT).map(f => `${f.id}: ${f.text}`)).toEqual([]);
+      expect(fields.filter(f => f.ink > 0).map(f => `${f.id}: ${f.ink} pixels of text on the bar`)).toEqual([]);
+    });
+  }
 });

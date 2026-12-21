@@ -172,7 +172,7 @@ For your own elements, read the colors the components paint by what they are, no
 | `--color-surface` | the page, a primary `Section` |
 | `--color-surface-raised`, `--color-surface-overlay` | a primary `Card`; a `Popup`, Menu dropdown or `Modal` (one step lighter than the page in the dark scheme) |
 | `--color-ink`, `--color-ink-secondary`, `--color-ink-tertiary` | primary, secondary and tertiary text |
-| `--color-ink-placeholder` | a field's placeholder |
+| `--color-ink-placeholder` | the placeholder of an outline or read-only `primary` field (the default `Input`), and of a ghost one off a fill; other appearances, a filled field and a ghost field on a fill mix their own text color a step toward their surface instead |
 | `--color-line`, `--color-line-strong` | a `Divider`; the 3:1 edge of an unchecked `Checkbox`, `Radio` or `Switch` |
 | `--color-selected`, `--color-on-selected` | a checked accent `Checkbox` and its mark; both follow `--seed-accent` |
 | `--color-chart-1` to `--color-chart-8` | a copy of the series colors of `@vaneui/charts`, light and dark, for your own elements; the first follows `--seed-accent`. A chart reads its own tokens, so setting one recolors no chart |
