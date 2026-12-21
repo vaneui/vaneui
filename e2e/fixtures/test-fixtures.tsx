@@ -91,7 +91,7 @@ import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
-import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures } from './step-fixtures';
+import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures } from './step-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -4484,6 +4484,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <DisabledLinkFixtures />
         <CheckedToggleFixtures />
         <PlaceholderContrastFixtures />
+        <PlaceholderFillFixtures />
+        <PlaceholderStateFixtures />
         <TintContrastFixtures />
         <ModalCloseFixtures />
         <SelectOptionStepFixtures />
