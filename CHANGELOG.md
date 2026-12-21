@@ -40,14 +40,16 @@ rather than on a fixed calendar.
   a `Card`, `Field` or other container around it, now draws the bar with nothing on it, like an
   `Input` or a `Textarea` with a placeholder. Before, already in 1.15.0, the prompt's text showed
   over the bar.
-- A browser that reads a relative color from a plain origin but not from a `light-dark()` pair
-  (Chrome 119 to 130 and Firefox 128 to 132, partial support on caniuse) now skips the rules that
-  take a field's text color as the origin of a relative color, which in a `data-theme` subtree is
-  such a pair, and keeps their fallback: the danger line of an invalid filled field is the mix of
-  its text color and the danger color, and a placeholder mixes the text color as written. Before,
-  the `@supports` condition around the danger line's tone tested a plain origin (already in
-  1.15.0), so that browser applied the rule and, in a dark, light or system subtree, the danger
-  line of an invalid filled field lost its color. The placeholder rules above test a pair as well.
+- The rules that take a field's text color as the origin of a relative color, which in a
+  `data-theme` subtree is a `light-dark()` pair, now ask for a pair origin in their `@supports`
+  condition rather than assume it works. caniuse lists relative colors as partial in Chrome 119 to
+  130, Firefox 128 to 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), and a `light-dark()` origin
+  is not shown to work there. A browser that cannot read one now skips those rules and keeps their
+  fallback: the danger line of an invalid filled field is the mix of its text color and the danger
+  color, and a placeholder mixes the text color as written. Before, the condition around the
+  danger line's tone tested a plain origin (already in 1.15.0), so those browsers applied the
+  rule, and in one that cannot read a pair the danger line of an invalid filled field in a dark,
+  light or system subtree would lose its color. The placeholder rules above test a pair as well.
 
 ## 1.15.0
 
