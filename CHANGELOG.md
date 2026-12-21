@@ -42,7 +42,7 @@ rather than on a fixed calendar.
   over the bar.
 - The rules that take a field's text color as the origin of a relative color, which in a
   `data-theme` subtree is a `light-dark()` pair, now ask for a pair origin in their `@supports`
-  condition rather than assume it works. caniuse lists relative colors as partial in Chrome 119 to
+  condition rather than assume it works. caniuse lists relative colors as partial in Chrome 123 to
   130, Firefox 128 to 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), and a `light-dark()` origin
   is not shown to work there. A browser that cannot read one now skips those rules and keeps their
   fallback: the danger line of an invalid filled field is the mix of its text color and the danger

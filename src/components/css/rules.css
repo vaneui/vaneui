@@ -2400,7 +2400,7 @@
        scheme --vane-dark-mix is 0% and the line stays the mix above, as it does in a browser
        without relative colors. The condition takes a light-dark() pair as its origin, as the rules
        do: in a data-theme subtree --text-color is one. caniuse lists relative colors as partial in
-       Chrome 119 to 130, Firefox 128 to 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), and a pair
+       Chrome 123 to 130, Firefox 128 to 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), and a pair
        as the origin is not shown to work there, so the condition asks for one rather than assume
        it. A browser that cannot read one keeps the mix above; a condition with a plain origin let
        it in, and in a data-theme subtree the line that reads the tone would fall back to its
@@ -2465,7 +2465,7 @@
        ghost danger field). A browser without relative colors mixes the text as written, and so does
        one that cannot read a light-dark() pair as the origin: in a data-theme subtree --text-color
        is a pair, so the condition takes one as its origin rather than assume it works. caniuse
-       lists relative colors as partial in Chrome 119 to 130, Firefox 128 to 132 and Safari 17.5 to
+       lists relative colors as partial in Chrome 123 to 130, Firefox 128 to 132 and Safari 17.5 to
        17.6 (iOS 17.5 to 17.7), and a pair as the origin is not shown to work there. A condition
        with a plain origin let those browsers in, and one that cannot read a pair would give the
        placeholder of an Input or a Textarea in a data-theme subtree the field's own text color.
