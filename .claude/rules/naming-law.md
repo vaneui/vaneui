@@ -33,6 +33,7 @@ Named for clarity, not class-correspondence. Not prefix-checked.
 - **Deliberately-clearer renames** (from the prop-naming review): `validity` (`invalid`), `constrainWidth`, `clampHeight`.
 - **Single-flag state:** `transparent`, `disabled`, `readOnly`, `shrink`, `autosize` (emits `field-sizing-content`).
 - **Component behaviours** (not one utility each): `dot` (Badge), `striped`, `hoverable` (Table), `multiple` (Accordion), `glide` (Row and Col: a pill that slides between NavLinks), `skeleton` (the loading placeholder on any component), `scrollHighlight` (Mark), `scrollProgress` (Progress), `scrollShadow`, `scrollFade` (layout boxes): animations on a scroll timeline.
+- **Text roles:** `textRole` (`lead`, `label`, `caption`, `metric` on Text): a use of body text that stands for several props at once (`lead` = `lg secondary`), named for the use, not for one utility.
 - **Inherit family:** `inheritSize`, `inheritColor`, `inheritBg`, `inheritBorder` (appearance's `inheritAppearance` value lives in the design-system layer).
 
 ## Adding a category

@@ -101,7 +101,7 @@ changes layout or color is done when all four have a fixture and a check:
 A check that reads a color, a size or a position asserts the value a user needs (4.5:1, inside the
 box), never the value the code has today: a test that pins today's output passes on the bug.
 A known gap is pinned at its measured value with a comment that says why it is still open (see
-`KNOWN_LOW_FIELD_EDGE` in `contrast-sweep.spec.ts`), so it cannot get worse unnoticed.
+`KNOWN_DEEP_FILL` in `catalogue.spec.ts`), so it cannot get worse unnoticed.
 
 Anything that adds ARIA to an element it did not render (a `Menu`, `PopupTrigger` or `Tooltip`
 cloning its trigger, a new overlay) is checked against every kind of element a consumer may pass,
@@ -173,7 +173,7 @@ every recipe in every appearance, variant and state on the surface `?catalogue=<
   ```
 
   For example `FONTCONFIG_FILE=<that folder>/fonts.conf npx playwright test e2e/catalogue.spec.ts -g "every state changes how the component looks" --project=prebuilt`.
-- The spec is long (about 25 minutes in Chromium with four workers, and four shards of its own in
+- The spec is long (about 25 minutes in Chromium with four workers, and six shards of its own in
   CI); run one sweep with `-g`, for example `-g "print"`.
 
 ## Eight more places to look

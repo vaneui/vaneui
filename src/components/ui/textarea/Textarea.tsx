@@ -6,11 +6,15 @@ import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { defaultTextareaTheme } from "./defaultTextareaTheme";
+import { useDisabledControl } from "../../utils/disabledLink";
 import { registerTriggerTag } from '../../utils/triggerAria';
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   function Textarea(rawProps, ref) {
-    const props = useThemedFieldControlProps(rawProps);
+    const controlProps = useThemedFieldControlProps(rawProps);
+    // the onClick (its own, or the one a Menu or PopupTrigger around it adds) runs only while the
+    // field is on: a <fieldset disabled> holds back a click a script dispatches too
+    const props = useDisabledControl({ ...controlProps }, !!controlProps.disabled);
     const theme = useTheme();
     const textareaThemeBase = theme?.textarea ?? defaultTextareaTheme;
     // inside a Label, the Label's resolved size becomes this control's size

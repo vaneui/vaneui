@@ -5,6 +5,7 @@ import { useTheme } from '../../themeContext';
 import { mergeDefaults } from '../../utils/deepMerge';
 import { useModalContext } from './ModalContext';
 import { markModalPart } from './modalParts';
+import { cancelIfDisabled } from '../../utils/disabledLink';
 // renders through Button's main theme by design; its own sub-theme node only
 // contributes the close-button default props
 import { defaultButtonTheme } from '../button/defaultButtonTheme';
@@ -31,11 +32,14 @@ export const ModalCloseButton = forwardRef<HTMLButtonElement, ModalCloseButtonPr
       return derived;
     }, [buttonTheme, closeDefaults, hasChildren]);
 
-    // your onClick runs first; call event.preventDefault() in it to keep the modal open
+    // your onClick runs first; call event.preventDefault() in it to keep the modal open. A disabled
+    // one, by its prop or by a <fieldset disabled> around it, runs neither and keeps the modal open.
+    const disabled = props.disabled;
     const handleClick = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+      if (cancelIfDisabled(event, disabled)) return;
       onClick?.(event);
       if (!event.defaultPrevented) modalCtx?.onClose?.();
-    }, [onClick, modalCtx]);
+    }, [onClick, modalCtx, disabled]);
 
     return (
       <ThemedComponent

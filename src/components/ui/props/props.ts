@@ -75,6 +75,7 @@ export * from './widthProps';
 export * from './minWProps';
 export * from './minHProps';
 export * from './textWrapProps';
+export * from './textRoleProps';
 export * from './responsiveWidthProps';
 
 // Truncate

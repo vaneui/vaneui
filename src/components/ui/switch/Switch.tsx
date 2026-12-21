@@ -1,8 +1,10 @@
-import { forwardRef, useCallback, useMemo, type MouseEvent } from 'react';
+import { forwardRef, useCallback, useMemo, useRef, type MouseEvent } from 'react';
 import type { SwitchProps } from './SwitchProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
+import { useMergedRef } from "../../utils/mergedRef";
+import { useDisabledInputClickGuard } from "../../utils/disabledLink";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { defaultSwitchTheme } from "./defaultSwitchTheme";
@@ -16,6 +18,10 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     const wrapperThemeBase = theme?.switch.wrapper ?? defaultSwitchWrapperTheme;
     const inputThemeBase = theme?.switch.input ?? defaultSwitchTheme;
     const thumbTheme = theme?.switch.thumb ?? defaultSwitchThumbTheme;
+    const inputRef = useRef<HTMLInputElement>(null);
+    const mergedInputRef = useMergedRef(ref, inputRef);
+    // off, by its prop or a <fieldset disabled>, a click a script dispatches changes nothing
+    useDisabledInputClickGuard(inputRef);
 
     // inside a Label, the Label's resolved size becomes the size default for the
     // sized sub-themes (wrapper + input; the thumb has no size category — it
@@ -88,7 +94,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
 
     return (
       <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps} {...wrapperSize}>
-        <ThemedComponent theme={switchInputTheme} ref={ref} {...inputProps} />
+        <ThemedComponent theme={switchInputTheme} ref={mergedInputRef} {...inputProps} />
         {/* decorative knob — hidden from AT; shape only, since the rest has no category here and would hit the DOM */}
         <ThemedComponent theme={thumbTheme} aria-hidden="true" {...{ pill, sharp, rounded, squircle }} />
       </ThemedComponent>

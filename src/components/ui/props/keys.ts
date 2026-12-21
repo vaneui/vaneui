@@ -60,6 +60,7 @@ import {
   MIN_W,
   MIN_H,
   TEXT_WRAP,
+  TEXT_ROLE,
 } from './categoryBuilders';
 
 // Re-export for backward compatibility
@@ -121,6 +122,7 @@ export {
   MIN_W,
   MIN_H,
   TEXT_WRAP,
+  TEXT_ROLE,
 };
 
 // Import component-specific categories from their folders
@@ -160,7 +162,7 @@ import { OVERLAY_CATEGORIES } from '../overlay/OverlayCategories';
 import { MODAL_CATEGORIES } from '../modal/ModalCategories';
 import { POPUP_CATEGORIES } from '../popup/PopupCategories';
 import { CHECKBOX_CATEGORIES } from '../checkbox/CheckboxCategories';
-import { TYPOGRAPHY_CATEGORIES, LIST_CATEGORIES } from '../typography/common/TypographyCategories';
+import { TYPOGRAPHY_CATEGORIES, TEXT_CATEGORIES, LIST_CATEGORIES } from '../typography/common/TypographyCategories';
 import { LIST_ITEM_CATEGORIES } from '../typography/listItem/ListItemCategories';
 import { LINK_CATEGORIES } from '../typography/link/LinkCategories';
 import { MENU_ITEM_CATEGORIES } from '../menu/MenuItemCategories';
@@ -207,7 +209,7 @@ export { OVERLAY_CATEGORIES };
 export { MODAL_CATEGORIES };
 export { POPUP_CATEGORIES };
 export { CHECKBOX_CATEGORIES };
-export { TYPOGRAPHY_CATEGORIES, LIST_CATEGORIES };
+export { TYPOGRAPHY_CATEGORIES, TEXT_CATEGORIES, LIST_CATEGORIES };
 export { MENU_ITEM_CATEGORIES };
 export { NAV_LINK_CATEGORIES };
 export { TABLE_CATEGORIES };
@@ -300,6 +302,7 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...MIN_W,
   ...MIN_H,
   ...TEXT_WRAP,
+  ...TEXT_ROLE,
 ] as const;
 
 /**
@@ -379,6 +382,8 @@ export const ComponentKeys = {
   textAlign: ['textLeft', 'textCenter', 'textRight', 'textJustify', 'textStart', 'textEnd'] as const,
   /** Line breaking (text-wrap): textBalance evens out the lines of a heading, textPretty avoids a lone last word */
   textWrap: ['textBalance', 'textPretty'] as const,
+  /** Text role (Text only): lead (lg secondary), label (sm fontMedium), caption (xs secondary), metric (xl fontSemibold tabularNums) */
+  textRole: ['lead', 'label', 'caption', 'metric'] as const,
   /** Text decoration: underline, strikethrough (lineThrough), none (noUnderline), overline */
   textDecoration: ['underline', 'lineThrough', 'noUnderline', 'overline'] as const,
   /** Text case transformation: UPPERCASE, lowercase, Capitalize, normalCase */
@@ -624,6 +629,8 @@ export type MinWKey = typeof ComponentKeys.minW[number];
 export type MinHKey = typeof ComponentKeys.minH[number];
 /** Text wrap keys: textBalance, textPretty */
 export type TextWrapKey = typeof ComponentKeys.textWrap[number];
+/** Text role keys: lead, label, caption, metric */
+export type TextRoleKey = typeof ComponentKeys.textRole[number];
 /** Row and Col glide key */
 export type GlideKey = typeof ComponentKeys.glide[number];
 /** Accordion multiple key */
@@ -755,7 +762,7 @@ export const ComponentCategories: Record<ComponentKey, readonly string[]> = {
   section: SECTION_CATEGORIES,
   sectionTitle: TYPOGRAPHY_CATEGORIES,
   stack: STACK_CATEGORIES,
-  text: TYPOGRAPHY_CATEGORIES,
+  text: TEXT_CATEGORIES,
   blockquote: TYPOGRAPHY_CATEGORIES,
   blockquoteCite: TYPOGRAPHY_CATEGORIES,
   title: TYPOGRAPHY_CATEGORIES,

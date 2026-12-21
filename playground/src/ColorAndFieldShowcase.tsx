@@ -101,18 +101,44 @@ function UserInvalid() {
   );
 }
 
-/* Empty text in a skeleton draws bars of 8 to 16 characters, each its own. */
-function RandomSkeleton() {
+/* The line of an outline field reaches 3:1 on the page and its own background; every tint has a
+   pressed step beyond its hover step; a disabled control is dimmed once and shows not-allowed,
+   by its prop or by a <fieldset disabled>. */
+function ControlStates() {
   return (
     <Card>
-      <Title>Placeholder lines of their own length</Title>
+      <Title>Field lines, pressed steps and the disabled look</Title>
       <Text sm secondary>
-        An empty text in a <Code sm>skeleton</Code> draws a bar of <Code sm>random(8ch, 16ch)</Code>,
-        so a list reads as lines; <Code sm>--skeleton-text-width</Code> sets one length.
+        Press and hold an item to see its pressed step. The third row is off by its{' '}
+        <Code sm>disabled</Code> prop, the fourth by a <Code sm>{'<fieldset disabled>'}</Code>.
       </Text>
-      <Card skeleton className="w-80">
-        {Array.from({ length: 6 }, (_, i) => <Text key={i} />)}
-      </Card>
+      <Row flexWrap>
+        <Input aria-label="Name" placeholder="Name" />
+        <Input secondary aria-label="Team" placeholder="Team" />
+        <Input success aria-label="Code" defaultValue="AB-12" />
+        <Select danger aria-label="Plan"><option>Free</option><option>Team</option></Select>
+      </Row>
+      <Row flexWrap>
+        <Button tertiary>Tertiary</Button>
+        <Button danger>Danger</Button>
+        <Chip href="#states">Linked chip</Chip>
+        <NavLink href="#states" wFit>Settings</NavLink>
+        <Input ghost aria-label="Search" placeholder="Ghost field" />
+      </Row>
+      <Row flexWrap>
+        <Button disabled>Save</Button>
+        <NavLink disabled wFit>Settings</NavLink>
+        <Select disabled aria-label="Plan"><option>Free</option></Select>
+        <Label row><Checkbox disabled defaultChecked />Agree</Label>
+      </Row>
+      <fieldset disabled style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+        <Row flexWrap>
+          <Button>Save</Button>
+          <NavLink wFit>Settings</NavLink>
+          <Select aria-label="Plan"><option>Free</option></Select>
+          <Label row><Checkbox defaultChecked />Agree</Label>
+        </Row>
+      </fieldset>
     </Card>
   );
 }
@@ -149,7 +175,7 @@ export function ColorAndFieldShowcase() {
     <Col wFull>
       <SeedColors />
       <UserInvalid />
-      <RandomSkeleton />
+      <ControlStates />
       <Autosize />
     </Col>
   );

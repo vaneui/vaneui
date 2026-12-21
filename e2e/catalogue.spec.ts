@@ -64,25 +64,6 @@ type KnownPaintedGap = {
   hover?: Record<string, number>;
   pressed?: Record<string, number>;
 };
-const LIGHT_MODES = /^(light|fill-(?!dark-)\w+|refill-\w+|deep-\w+)$/;
-const DARK_MODES = /^(dark|raised|fill-dark-\w+)$/;
-/** An item paints its appearance's tint under the pointer and while pressed, under its
- *  appearance's text. In the light scheme the tertiary tint (neutral-200, then neutral-300 for a
- *  pressed Button) and a Button's status tints sit under 4.5:1 with their text; in the dark scheme
- *  the accent, danger and tertiary tints, and a Button's pressed status and tertiary tints. Waiting
- *  on a decision about the tint steps. An outline item keeps its own surface on a fill, so its
- *  tints are the page's there too. Ghost items on a fill are not here: they take the fill's text,
- *  and what they paint must carry it.
- *  A linked Badge, Chip or Card (href) paints the same tints under the pointer, and keeps its hover
- *  tint while pressed: a status Badge or Chip the status tints of an outline Button (4.0 to 4.42:1),
- *  a tertiary one or a Card the tertiary tint (4.0:1), the dark tints in the dark scheme. Both rules
- *  are in 1.13.2 (the link's hover tint, the status tint of an outline Badge and Chip); the
- *  catalogue drew no linked one until 2026-12-19. */
-const LIGHT_TERTIARY = { tertiary: 4.0 };
-const BUTTON_LIGHT_HOVER = { tertiary: 4.0, success: 4.19, danger: 4.42, warning: 4.04, info: 4.25 };
-const BUTTON_LIGHT_PRESSED = { ...BUTTON_LIGHT_HOVER, tertiary: 3.4 };
-const DARK_TINTS = { accent: 3.93, danger: 3.47, tertiary: 3.91 };
-const BUTTON_DARK_PRESSED = { tertiary: 3.21, success: 3.93, info: 3.99, warning: 4.12 };
 /** Three levels deep (fill > outline Card > fill > outline Card > fill) what sits in the innermost
  *  fill keeps the colors it has in an outline Card on the page. The stop that lets an outline surface
  *  on a fill start over, and a fill inside it hand its text color on again, is written out level by
@@ -94,19 +75,28 @@ const BUTTON_DARK_PRESSED = { tertiary: 3.21, success: 3.93, info: 3.99, warning
  *  tints under the pointer and pressed (1.1 to 4.42:1). Two levels (fill > outline Card > fill)
  *  hold. Measured 2026-12-19 on every light fill. Waiting on a decision: a stop that holds at any
  *  depth, or two levels as the documented limit. Pinned per fill and state at the lowest reading,
- *  and at the number of readings under 4.5:1 that a known gap covers in the mode (`count`, the gaps
- *  above included): the gap may shrink, never grow. */
+ *  and at the number of readings under 4.5:1 that a known gap covers in the mode (`count`): the gap
+ *  may shrink, never grow. Re-measured 2026-12-19 on the code of fix set A (e52c8b48): 1158 to 1161
+ *  readings at rest in each fill (lowest 1.05:1 on the success fill, 1.07:1 on the others), 51
+ *  under the pointer and 51 pressed (lowest 1.1:1 on the ink fill, 2.53:1 on the secondary one,
+ *  3.69 to 4.18:1 on the others; pressed as low as hover). Re-counted 2026-12-20 when the field
+ *  recipes gained the read-only and invalid states (`readOnlyInvalid`, `readOnlyError`): 76 more
+ *  readings at rest in each fill, all in those new cells (a Field's messages and the ghost fields,
+ *  items this gap already named; with those cells taken out each fill reads within its earlier
+ *  count), at or above the same floors; hover and pressed unchanged. A later fix may move them: a
+ *  pin is a ceiling on the count and a floor on the ratio, so a reading that improves keeps it
+ *  valid, and a re-pin reads the new values from the `measured` annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin; hover: DeepPin; pressed: DeepPin }> = {
-  primary: { rest: { floor: 1.02, count: 1159 }, hover: { floor: 1.1, count: 110 }, pressed: { floor: 1.1, count: 114 } },
-  accent: { rest: { floor: 1.01, count: 1158 }, hover: { floor: 3.77, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  secondary: { rest: { floor: 1.02, count: 1158 }, hover: { floor: 2.53, count: 110 }, pressed: { floor: 2.53, count: 114 } },
-  tertiary: { rest: { floor: 1.02, count: 1161 }, hover: { floor: 4.0, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  success: { rest: { floor: 1.0, count: 1158 }, hover: { floor: 3.69, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  danger: { rest: { floor: 1.02, count: 1161 }, hover: { floor: 4.0, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  warning: { rest: { floor: 1.0, count: 1160 }, hover: { floor: 3.94, count: 110 }, pressed: { floor: 3.4, count: 114 } },
-  info: { rest: { floor: 1.0, count: 1158 }, hover: { floor: 3.75, count: 110 }, pressed: { floor: 3.4, count: 114 } },
+  primary: { rest: { floor: 1.07, count: 1235 }, hover: { floor: 1.1, count: 51 }, pressed: { floor: 1.1, count: 51 } },
+  accent: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.77, count: 51 }, pressed: { floor: 3.77, count: 51 } },
+  secondary: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 2.53, count: 51 }, pressed: { floor: 2.53, count: 51 } },
+  tertiary: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.18, count: 51 }, pressed: { floor: 4.18, count: 51 } },
+  success: { rest: { floor: 1.05, count: 1234 }, hover: { floor: 3.69, count: 51 }, pressed: { floor: 3.69, count: 51 } },
+  danger: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.15, count: 51 }, pressed: { floor: 4.15, count: 51 } },
+  warning: { rest: { floor: 1.07, count: 1236 }, hover: { floor: 3.94, count: 51 }, pressed: { floor: 3.94, count: 51 } },
+  info: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.75, count: 51 }, pressed: { floor: 3.75, count: 51 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),
@@ -149,16 +139,10 @@ const KNOWN_CAPTION_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_CAPTION).map(
   rest,
 }));
 
+/** No hover or pressed tint is pinned: an interactive item keeps its text at 4.5:1 under the
+ *  pointer and pressed, in every appearance and variant, on the page, a dark Card and every fill
+ *  (the maintainer's decision, 2026-12-19, which ended the tint-step gaps of 1.13.2). */
 const KNOWN_PAINTED_GAPS: KnownPaintedGap[] = [
-  { modes: LIGHT_MODES, items: /^(accordion|linkedCard)--(_|outline)$/, hover: LIGHT_TERTIARY, pressed: LIGHT_TERTIARY },
-  { modes: LIGHT_MODES, items: /^button--(_|outline)$/, hover: BUTTON_LIGHT_HOVER, pressed: BUTTON_LIGHT_PRESSED },
-  { modes: LIGHT_MODES, items: /^(linkedBadge|linkedChip)--(_|outline)$/, hover: BUTTON_LIGHT_HOVER, pressed: BUTTON_LIGHT_HOVER },
-  { modes: /^light$/, items: /^(accordion|input|textarea|select|linkedBadge|linkedChip|linkedCard)--ghost$|^(navLink|menuItem)--(_|outline|ghost)$/, hover: LIGHT_TERTIARY, pressed: LIGHT_TERTIARY },
-  { modes: /^light$/, items: /^button--ghost$/, hover: LIGHT_TERTIARY, pressed: BUTTON_LIGHT_PRESSED },
-  { modes: DARK_MODES, items: /^(accordion|linkedBadge|linkedChip|linkedCard)--(_|outline)$/, hover: DARK_TINTS, pressed: DARK_TINTS },
-  { modes: DARK_MODES, items: /^button--(_|outline)$/, hover: DARK_TINTS, pressed: BUTTON_DARK_PRESSED },
-  { modes: /^(dark|raised)$/, items: /^(accordion|input|textarea|select|linkedBadge|linkedChip|linkedCard)--ghost$|^(navLink|menuItem)--(_|outline|ghost)$/, hover: DARK_TINTS, pressed: DARK_TINTS },
-  { modes: /^(dark|raised)$/, items: /^button--ghost$/, hover: DARK_TINTS, pressed: BUTTON_DARK_PRESSED },
   ...KNOWN_DEEP_FILL_GAPS,
   ...KNOWN_CAPTION_GAPS,
 ];
@@ -435,8 +419,9 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
   await page.addStyleTag({ content: '[data-cat-only] { display: none !important; }' });
   const low: string[] = [];
   const counted: Record<string, number> = {};
-  /** readings under 4.5:1 that a known gap covers, per state */
+  /** readings under 4.5:1 that a known gap covers, per state, and the lowest of them */
   const known: Record<string, number> = { rest: 0, hover: 0, pressed: 0 };
+  const knownFloor: Record<string, number> = {};
   const atRest = new Map<string, number>();
   const note = (state: 'rest' | 'hover' | 'pressed', reads: PaintedRead[]) => {
     counted[state] = (counted[state] ?? 0) + reads.length;
@@ -447,7 +432,11 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
       else if (atRest.get(key) === r.ratio) continue;
       if (r.ratio >= 4.5) continue;
       const pinned = knownPaintedGap(mode, r.cell, r.part, state);
-      if (pinned !== undefined && r.ratio >= pinned) { known[state]++; continue; }
+      if (pinned !== undefined && r.ratio >= pinned) {
+        known[state]++;
+        knownFloor[state] = Math.min(knownFloor[state] ?? Infinity, r.ratio);
+        continue;
+      }
       const line = `${r.cell} (${state}) ${r.part}: "${r.text}" ${r.ratio}:1 on rgb(${r.under.join(', ')})${pinned === undefined ? '' : `, known at ${pinned}:1`}`;
       if (!low.includes(line)) low.push(line);
     }
@@ -469,7 +458,7 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
     }
     await cdp.detach();
   }
-  return { low, counted, known };
+  return { low, counted, known, knownFloor };
 }
 
 test.describe('text on what is painted under it', () => {
@@ -514,7 +503,9 @@ test.describe('text on what is painted under it', () => {
       test(`every entry's text reaches 4.5:1 on what is painted under it in a ${fill} fill nested as ${where}, at rest, under the pointer and pressed (${mode})`, async ({ page, testPage }) => {
         await open(page, testPage, mode);
         await compactCells(page, mode);
-        const { low, counted, known } = await readTints(page, mode);
+        const { low, counted, known, knownFloor } = await readTints(page, mode);
+        // what was measured, for re-pinning KNOWN_DEEP_FILL
+        if (depth === 'deep') test.info().annotations.push({ type: 'measured', description: JSON.stringify({ fill, known, floor: knownFloor }) });
         expect(counted.rest).toBeGreaterThan(4000);
         expect(counted.hover).toBeGreaterThan(2000);
         expect(counted.pressed).toBeGreaterThan(2000);
@@ -531,6 +522,206 @@ test.describe('text on what is painted under it', () => {
         }
       });
     }
+  }
+});
+
+// ── a pressed step beyond the hover ─────────────────────────────────────────────────────────────
+// A control that paints a tint under the pointer paints another one while pressed, further from its
+// rest color and the same way: darker after darker, lighter after lighter. A press that paints the
+// hover tint again (a status outline Button in the light scheme, a NavLink, a linked Card, Chip or
+// Badge, an Accordion row), or the rest color (a dark accent or danger outline Button), shows the
+// reader nothing on the press. Read on what is painted, as the text above: the most common pixel of
+// the control's box inside its edge, at rest, with `:hover` forced and with `:hover` and `:active`,
+// on the control and every part around it in its cell. A Table row tints under the pointer but is
+// not pressed (a click on it does nothing), and a disabled or loading control takes the pointer (to
+// show not-allowed and a Tooltip) but paints no tint under it or pressed (native-states.spec checks
+// that), so they are left out. A control whose paint the pointer does not change is not read either
+// (a read-only field: its own describe below checks it keeps its paint pressed too). The
+// fields are in: a ghost or filled field paints a hover tint, so its press is a step beyond it too.
+
+/** The least step between the hover and the pressed paint (luminance contrast): just under the
+ *  primary outline Button's in the light scheme (#f5f5f5 to #ededed, 1.07:1), the smallest press
+ *  step the library drew on 2026-12-19. */
+const MIN_PRESS_STEP = 1.06;
+
+/** The box of the n-th pointable control of every shown cell of a scope, inside its edge (3px in,
+ *  past a 1px border or ring and the curve of a corner) and inside the parts that clip it. Read
+ *  through `readPainted` with no ink, so `under` is the color painted there. */
+async function controlBoxes(page: Page, scope: string, n: number): Promise<PaintedText[]> {
+  return page.evaluate(({ scope, n, pointable }) => {
+    const out: { cell: string; part: string; text: string; ink: number[]; boxes: { x: number; y: number; width: number; height: number }[] }[] = [];
+    for (const cell of Array.from(document.querySelectorAll(`[data-cat][data-testid^="cat-${scope}-"]`))) {
+      if (cell.matches('[data-cat-skip]') || cell.getAttribute('data-cat-state') === 'disabled') continue;
+      const control = cell.querySelectorAll(pointable)[n];
+      if (!control || control.matches('tbody > tr, :disabled, [aria-disabled="true"]') || getComputedStyle(control).pointerEvents === 'none') continue;
+      const r = control.getBoundingClientRect();
+      let [left, top, right, bottom] = [r.left + 3, r.top + 3, r.right - 3, r.bottom - 3];
+      for (let el = control.parentElement; el && el !== cell.parentElement; el = el.parentElement) {
+        const cs = getComputedStyle(el);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const b = el.getBoundingClientRect();
+        left = Math.max(left, b.left); right = Math.min(right, b.right); top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom);
+      }
+      const x = Math.ceil(left + scrollX), y = Math.ceil(top + scrollY);
+      const box = { x, y, width: Math.floor(right + scrollX) - x, height: Math.floor(bottom + scrollY) - y };
+      if (box.width < 2 || box.height < 2) continue;
+      const part = Array.from(control.classList).find(c => c.startsWith('vane-')) ?? control.tagName.toLowerCase();
+      out.push({ cell: cell.getAttribute('data-testid')!, part, text: (control.textContent ?? '').trim().slice(0, 24), ink: [0, 0, 0, 0], boxes: [box] });
+    }
+    return out;
+  }, { scope, n, pointable: POINTABLE });
+}
+
+/** Reads the paint of each control of a mode at rest, under the pointer and pressed, one control
+ *  of every cell at a time. Returns the controls whose press is no step beyond their hover, and how
+ *  many controls paint a hover step at all. */
+async function readPressSteps(page: Page, mode: string) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const low: string[] = [];
+  let stepped = 0;
+  const rgb = (c: number[]) => `rgb(${c.join(', ')})`;
+  for (let n = 0; ; n++) {
+    const nodes = await pointAt(page, cdp, mode, n, []);
+    if (!nodes.length) { await release(page, cdp, nodes); break; }
+    const boxes = await controlBoxes(page, mode, n);
+    const paint = new Map<string, number[][]>();
+    const read = async () => {
+      for (const r of await readPainted(page, boxes)) paint.set(r.cell, [...(paint.get(r.cell) ?? []), r.under]);
+    };
+    await read();
+    await force(cdp, nodes, ['hover']);
+    await read();
+    await force(cdp, nodes, ['hover', 'active']);
+    await read();
+    await release(page, cdp, nodes);
+    for (const { cell, part, text } of boxes) {
+      const [rest, hover, pressed] = paint.get(cell)!;
+      if (rgb(rest) === rgb(hover)) continue;
+      stepped++;
+      const towards = Math.sign(luminanceOf(hover) - luminanceOf(rest));
+      const step = Math.round(contrastOf(hover, pressed) * 100) / 100;
+      const sameWay = Math.sign(luminanceOf(pressed) - luminanceOf(hover)) === towards;
+      if (sameWay && step >= MIN_PRESS_STEP) continue;
+      const what = rgb(pressed) === rgb(hover) ? 'the hover paint' : rgb(pressed) === rgb(rest) ? 'the rest paint' : sameWay ? `${step}:1 past the hover` : 'a step back towards rest';
+      low.push(`${cell} ${part} "${text}": rest ${rgb(rest)}, hover ${rgb(hover)}, pressed ${rgb(pressed)} (${what})`);
+    }
+  }
+  await cdp.detach();
+  return { low, stepped };
+}
+
+test.describe('a pressed step beyond the hover', () => {
+  test.describe.configure({ timeout: 300_000 });
+  test.use({ viewport: { width: 1280, height: 4000 } });
+
+  for (const mode of PAINTED_MODES) {
+    test(`every control that paints a hover step paints a further one when pressed (${mode})`, async ({ page, testPage }) => {
+      await open(page, testPage, mode);
+      await compactCells(page, mode);
+      const { low, stepped } = await readPressSteps(page, mode);
+      expect(stepped, 'controls that paint a hover step').toBeGreaterThan(300);
+      expect(low).toEqual([]);
+    });
+  }
+});
+
+// ── a read-only field under the pointer and pressed ──────────────────────────────────────────────
+// A read-only field keeps its look under the pointer and while pressed: its value can be selected,
+// so it takes the pointer, but it takes no input, and a step under the pointer would say it does.
+// The pressed-step sweep above leaves out a control whose paint the pointer does not change, so a
+// read-only field that kept its rest paint under the pointer and took a step when pressed slipped
+// through: a ghost one on a fill held the fill's hover step at rest and under the pointer and took
+// the fill's pressed step (`<Card accent filled><Input ghost readOnly /></Card>`: oklch(0.488 0.243
+// 264.4) at rest and hovered, oklch(0.424 0.199 265.6) pressed, measured 2026-12-19). Read on every
+// read-only Input, Select and Textarea of the catalogue (plain, with sections and in a Field), in
+// every appearance and variant, on the page, a dark Card and every fill in both schemes, with
+// `:hover` and then `:hover` and `:active` forced on the field and the parts around it in its cell:
+// the paint under the field (its background over those around it), its text color and its line.
+
+type FieldLook = { cell: string; field: string; paint: number[]; color: string; border: string; shadow: string };
+
+/** Runs in the page: what each read-only text field of a scope shows. */
+function readOnlyLooks(scope: string): FieldLook[] {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const toRgba = (color: string) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = '#000';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  const over = (top: number[], under: number[]) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const paintAt = (el: Element) => {
+    const layers: number[][] = [];
+    for (let at: Element | null = el; at; at = at.parentElement) {
+      const bg = toRgba(getComputedStyle(at).backgroundColor);
+      if (bg[3] > 0) layers.push(bg);
+      if (bg[3] >= 1) break;
+    }
+    return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1]).slice(0, 3).map(Math.round);
+  };
+  const out: FieldLook[] = [];
+  for (const cell of Array.from(document.querySelectorAll(`[data-cat][data-testid^="cat-${scope}-"]`))) {
+    for (const field of Array.from(cell.querySelectorAll('input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea'))) {
+      if (!field.matches('[readonly], [data-readonly="true"]') || field.matches(':disabled')) continue;
+      const s = getComputedStyle(field);
+      out.push({
+        cell: cell.getAttribute('data-testid')!,
+        field: `${field.tagName.toLowerCase()} ${field.getAttribute('data-variant') ?? ''}`,
+        paint: paintAt(field),
+        color: s.color,
+        border: s.borderTopColor,
+        shadow: s.boxShadow,
+      });
+    }
+  }
+  return out;
+}
+
+test.describe('a read-only field under the pointer and pressed', () => {
+  test.describe.configure({ timeout: 180_000 });
+
+  for (const mode of PAINTED_MODES) {
+    test(`every read-only field paints the same at rest, under the pointer and pressed (${mode})`, async ({ page, testPage }) => {
+      await open(page, testPage, mode);
+      await page.addStyleTag({ content: '*, ::before, ::after { animation: none !important; }' });
+      await page.evaluate((mode) => {
+        for (const cell of Array.from(document.querySelectorAll(`[data-cat][data-testid^="cat-${mode}-"]`))) {
+          for (const field of Array.from(cell.querySelectorAll('input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea'))) {
+            if (!field.matches('[readonly], [data-readonly="true"]')) continue;
+            for (let el: Element | null = field; el && el !== cell.parentElement; el = el.parentElement) el.setAttribute('data-cat-point', '');
+          }
+        }
+      }, mode);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-cat-point]' });
+      const rest = await page.evaluate(readOnlyLooks, mode);
+      await force(cdp, nodeIds, ['hover']);
+      const hover = await page.evaluate(readOnlyLooks, mode);
+      await force(cdp, nodeIds, ['hover', 'active']);
+      const pressed = await page.evaluate(readOnlyLooks, mode);
+      await release(page, cdp, nodeIds);
+      await cdp.detach();
+
+      // every read-only field of the field recipes, in every appearance and variant
+      expect(rest.length).toBeGreaterThan(100);
+      const show = (l: FieldLook) => `paint rgb(${l.paint.join(', ')}), text ${l.color}, line ${l.border} / ${l.shadow}`;
+      const changed: string[] = [];
+      rest.forEach((at, i) => {
+        for (const [state, look] of [['hover', hover[i]], ['pressed', pressed[i]]] as const) {
+          if (show(look) !== show(at)) changed.push(`${at.cell} ${at.field} (${state}): ${show(look)}; at rest ${show(at)}`);
+        }
+      });
+      expect(changed).toEqual([]);
+    });
   }
 });
 

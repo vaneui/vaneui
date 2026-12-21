@@ -25,6 +25,8 @@ import {
   MenuLabel,
   Modal,
   ModalBody,
+  ModalCloseButton,
+  ModalFooter,
   ModalHeader,
   PageTitle,
   PopupTrigger,
@@ -49,6 +51,7 @@ import {
   Select,
   Switch,
   Textarea,
+  Tooltip,
 } from '../../src';
 
 /* Fixtures for the states a page sets from outside a component: a <fieldset disabled> that
@@ -65,13 +68,22 @@ const PlusIcon = () => (
 // A fieldset that draws nothing of its own, so the twins differ only in the disabled state.
 const BARE_FIELDSET: React.CSSProperties = { border: 0, margin: 0, padding: 0, minWidth: 0 };
 
+/** Marks the twin around a control whose own click handler ran (`data-clicked`): a disabled one
+ *  must run none. */
+const clicked = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.closest('[data-ns], [data-dp], [data-pp], [data-tp]')?.setAttribute('data-clicked', '');
+
+/** Marks the twin around a toggle whose own change handler ran (`data-changed`): a disabled one
+ *  must run none. */
+const changed = (e: React.ChangeEvent<HTMLElement>) => e.currentTarget.closest('[data-tp]')?.setAttribute('data-changed', '');
+
 /** Each control once with every way of disabling it. `d` is the disabled prop. */
 const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
-  ['button', d => <Button disabled={d}>Save</Button>],
-  ['button-filled', d => <Button filled disabled={d}>Save</Button>],
-  ['button-ghost', d => <Button ghost disabled={d}>Save</Button>],
-  ['icon-button', d => <IconButton disabled={d} aria-label="Add"><PlusIcon /></IconButton>],
-  ['nav-link', d => <NavLink disabled={d}>Settings</NavLink>],
+  ['button', d => <Button disabled={d} onClick={clicked}>Save</Button>],
+  ['button-filled', d => <Button filled disabled={d} onClick={clicked}>Save</Button>],
+  ['button-ghost', d => <Button ghost disabled={d} onClick={clicked}>Save</Button>],
+  ['icon-button', d => <IconButton disabled={d} aria-label="Add" onClick={clicked}><PlusIcon /></IconButton>],
+  ['nav-link', d => <NavLink disabled={d} onClick={clicked}>Settings</NavLink>],
+  ['menu-item', d => <Col role="menu" aria-label="Actions" noGap><MenuItem disabled={d} onClick={clicked}>Rename</MenuItem></Col>],
   ['input', d => <Input disabled={d} aria-label="Name" defaultValue="Ada" />],
   ['input-section', d => <Input disabled={d} aria-label="Price" startSection="$" endSection="USD" defaultValue="12" />],
   ['input-invalid', d => <Input disabled={d} invalid aria-label="Email" defaultValue="ada@" />],
@@ -113,6 +125,49 @@ const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: str
   ['field-textarea', d => <Field disabled={d} label="Bio"><Textarea defaultValue="Hello" /></Field>],
   ['field-checkbox', d => <Field disabled={d} checkbox label="Subscribe" description="One mail a week" />],
   ['field-switch', d => <Field disabled={d} switch label="Notifications" />],
+  // the boxed components that render a native <button> through `tag`, and the Modal's close button
+  // (a native <button>) in the header and footer it sits in; a form in a dialog that is saving
+  // turns them off with the fieldset around it
+  ['chip-button', d => <Chip tag="button" disabled={d} onClick={clicked}>Filter</Chip>],
+  ['badge-button', d => <Badge tag="button" disabled={d} onClick={clicked}>New</Badge>],
+  ['code-button', d => <Code tag="button" disabled={d} onClick={clicked}>npm run build</Code>],
+  ['modal-header-close', d => <ModalHeader><Title>Rename</Title><ModalCloseButton disabled={d} onClick={clicked} /></ModalHeader>],
+  ['modal-footer-close', d => <ModalFooter><ModalCloseButton disabled={d} onClick={clicked}>Cancel</ModalCloseButton></ModalFooter>],
+  // one wrapper deeper: the fieldset reaches the chip through a Row
+  ['chip-button-in-row', d => <Row><Text>Status</Text><Chip tag="button" disabled={d} onClick={clicked}>Open</Chip></Row>],
+];
+
+/** Disabled states that only a prop sets (a <fieldset disabled> does not reach a segment of its own,
+ *  an Accordion row or a link), and a disabled control in a disabled parent, which must be dimmed
+ *  once. `d` is the disabled prop; the links lead to `#ns-navigated`. */
+const DISABLED_PROP_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
+  ['segment', d => (
+    <SegmentedControl aria-label="View" defaultValue="list">
+      <SegmentedControlItem value="list">List</SegmentedControlItem>
+      <SegmentedControlItem value="board" disabled={d}>Board</SegmentedControlItem>
+    </SegmentedControl>
+  )],
+  ['segment-in-disabled-control', d => (
+    <SegmentedControl disabled={d} aria-label="View" defaultValue="list">
+      <SegmentedControlItem value="list">List</SegmentedControlItem>
+      <SegmentedControlItem value="board" disabled={d}>Board</SegmentedControlItem>
+    </SegmentedControl>
+  )],
+  // the item is a <details>, which cannot be disabled natively: its onClick ran on a click on the
+  // row of a disabled item
+  ['accordion-item', d => <Accordion><AccordionItem title="Billing" disabled={d} onClick={clicked}><Text>Plans and invoices</Text></AccordionItem></Accordion>],
+  ['label-disabled-input', d => <Label disabled={d}>Name<Input disabled={d} defaultValue="Ada" /></Label>],
+  ['field-disabled-input', d => <Field disabled={d} label="Email"><Input disabled={d} defaultValue="ada@example.com" /></Field>],
+  ['radio-group-disabled-radio', (d, name) => (
+    <RadioGroup disabled={d} aria-label="Plan" name={name} defaultValue="free">
+      <Label row><Radio value="free" />Free</Label>
+      <Label row><Radio value="team" disabled={d} />Team</Label>
+    </RadioGroup>
+  )],
+  ['button-link', d => <Button href="#ns-navigated" disabled={d} onClick={clicked}>Docs</Button>],
+  ['icon-button-link', d => <IconButton href="#ns-navigated" disabled={d} aria-label="Docs" onClick={clicked}><PlusIcon /></IconButton>],
+  ['nav-link-link', d => <NavLink href="#ns-navigated" disabled={d} onClick={clicked}>Docs</NavLink>],
+  ['menu-item-link', d => <Col role="menu" aria-label="Pages" noGap><MenuItem href="#ns-navigated" disabled={d} onClick={clicked}>Docs</MenuItem></Col>],
 ];
 
 /** A read-only ghost or filled field, which keeps its surface under the pointer like a disabled
@@ -132,7 +187,8 @@ const READ_ONLY_HOVER_CASES: ReadonlyArray<readonly [string, (r: boolean) => Rea
 ];
 
 /** Every control three times: disabled by its prop, by a <fieldset disabled> around it, and by
- *  both. The spec compares the last two with the first, element by element. */
+ *  both. The spec compares the last two with the first, element by element. Then the states only
+ *  a prop sets, disabled and enabled (`data-dp`). */
 export function NativeStateFixtures() {
   return (
     <section data-testid="native-state-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -153,10 +209,192 @@ export function NativeStateFixtures() {
           <Select defaultValue=""><option value="" disabled>Choose a plan</option><option>Free</option></Select>
         </Field>
       </div>
+      {DISABLED_PROP_CASES.map(([id, render]) => (
+        <div key={id} data-dp-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div data-dp="prop">{render(true, `dp-${id}-prop`)}</div>
+          <div data-dp="enabled">{render(false, `dp-${id}-enabled`)}</div>
+        </div>
+      ))}
       {READ_ONLY_HOVER_CASES.map(([id, render]) => (
         <div key={id} data-ro-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
           <div data-ro="readonly">{render(true)}</div>
           <div data-ro="editable">{render(false)}</div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** A disabled or loading Button, IconButton, NavLink or MenuItem (`data-pp-case`), each next to its
+ *  enabled twin (`data-pp="enabled"`): it takes no click and paints no step under the pointer or
+ *  pressed. The links lead to `#ns-navigated`. */
+const POINTER_OFF_CASES: ReadonlyArray<readonly [string, (off: boolean) => React.ReactNode]> = [
+  ['button-loading', off => <Button loading={off} onClick={clicked}>Save</Button>],
+  ['button-loading-filled', off => <Button filled loading={off} onClick={clicked}>Save</Button>],
+  ['button-loading-ghost', off => <Button ghost loading={off} onClick={clicked}>Save</Button>],
+  ['icon-button-loading', off => <IconButton loading={off} aria-label="Add" onClick={clicked}><PlusIcon /></IconButton>],
+  ['button-loading-link', off => <Button href="#ns-navigated" loading={off} onClick={clicked}>Docs</Button>],
+  ['button-disabled', off => <Button disabled={off} onClick={clicked}>Save</Button>],
+  ['button-disabled-filled', off => <Button filled disabled={off} onClick={clicked}>Save</Button>],
+  ['icon-button-disabled', off => <IconButton disabled={off} aria-label="Add" onClick={clicked}><PlusIcon /></IconButton>],
+  ['nav-link-disabled', off => <NavLink disabled={off} onClick={clicked}>Settings</NavLink>],
+  ['nav-link-disabled-link', off => <NavLink href="#ns-navigated" disabled={off} onClick={clicked}>Docs</NavLink>],
+  ['menu-item-disabled', off => <Col role="menu" aria-label="Actions" noGap><MenuItem disabled={off} onClick={clicked}>Rename</MenuItem></Col>],
+  ['menu-item-disabled-link', off => <Col role="menu" aria-label="Pages" noGap><MenuItem href="#ns-navigated" disabled={off} onClick={clicked}>Docs</MenuItem></Col>],
+  // The boxed components that take `disabled` (Chip, Badge, Code, Kbd, Mark) and the Modal's close
+  // button, in each form a page clicks them: a clickable Chip (a span with role="button"), one
+  // rendered as a <button> or a <div> through `tag`, a linked one, and the plain element with an
+  // onClick. Read by native-states.spec.ts ("A disabled Chip, Badge, Code, Kbd, Mark, Link or
+  // ModalCloseButton and the pointer").
+  ['chip-clickable-disabled', off => <Chip disabled={off} onClick={clicked}>Filter</Chip>],
+  ['chip-button-disabled', off => <Chip tag="button" disabled={off} onClick={clicked}>Filter</Chip>],
+  ['chip-div-disabled', off => <Chip tag="div" disabled={off} onClick={clicked}>Filter</Chip>],
+  ['chip-link-disabled', off => <Chip href="#ns-navigated" disabled={off} onClick={clicked}>JavaScript</Chip>],
+  ['badge-disabled', off => <Badge disabled={off} onClick={clicked}>New</Badge>],
+  ['badge-button-disabled', off => <Badge tag="button" disabled={off} onClick={clicked}>New</Badge>],
+  ['badge-link-disabled', off => <Badge href="#ns-navigated" disabled={off} onClick={clicked}>Beta</Badge>],
+  ['code-disabled', off => <Code disabled={off} onClick={clicked}>useTheme</Code>],
+  ['code-button-disabled', off => <Code tag="button" disabled={off} onClick={clicked}>npm run build</Code>],
+  ['code-link-disabled', off => <Code href="#ns-navigated" disabled={off} onClick={clicked}>useTheme</Code>],
+  ['kbd-disabled', off => <Kbd disabled={off} onClick={clicked}>Ctrl K</Kbd>],
+  ['mark-disabled', off => <Mark disabled={off} onClick={clicked}>highlighted</Mark>],
+  ['modal-close-disabled', off => <ModalCloseButton disabled={off} onClick={clicked} />],
+  ['modal-close-labelled-disabled', off => <ModalCloseButton disabled={off} onClick={clicked}>Cancel</ModalCloseButton>],
+  // A Link with an onClick and no href (an action that reads as a link: "Resend code") is an <a>
+  // that cannot be disabled natively; a linked one renders a placeholder link while disabled.
+  ['link-disabled', off => <Link disabled={off} onClick={clicked}>Resend code</Link>],
+  ['link-href-disabled', off => <Link href="#ns-navigated" disabled={off} onClick={clicked}>Read the docs</Link>],
+];
+
+/** A Checkbox, Radio or Switch (`data-tp-case`), on its own, in a Label, in a Field and in a
+ *  RadioGroup, four times: disabled by its prop (`data-tp="prop"`), by a <fieldset disabled> around
+ *  it (`native`), by both, and enabled. A click that reaches one changes its checked state, and its
+ *  handlers mark the twin (`data-clicked`, `data-changed`). `d` is the disabled prop. Read by
+ *  native-states.spec.ts ("A disabled Checkbox, Radio or Switch and the pointer"). */
+const TOGGLE_POINTER_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
+  ['checkbox', d => <Checkbox disabled={d} aria-label="Public" onChange={changed} onClick={clicked} />],
+  ['checkbox-checked', d => <Checkbox disabled={d} aria-label="Public" defaultChecked onChange={changed} onClick={clicked} />],
+  ['radio', (d, name) => <Radio disabled={d} aria-label="Yearly" name={name} value="yearly" onChange={changed} onClick={clicked} />],
+  ['switch', d => <Switch disabled={d} aria-label="Wi-Fi" onChange={changed} onClick={clicked} />],
+  ['switch-checked', d => <Switch disabled={d} aria-label="Wi-Fi" defaultChecked onChange={changed} onClick={clicked} />],
+  ['label-checkbox', d => <Label row><Checkbox disabled={d} onChange={changed} onClick={clicked} />Make the project public</Label>],
+  ['label-radio', (d, name) => <Label row><Radio disabled={d} name={name} value="yearly" onChange={changed} onClick={clicked} />Bill yearly</Label>],
+  ['label-switch', d => <Label row><Switch disabled={d} onChange={changed} onClick={clicked} />Wi-Fi</Label>],
+  ['field-checkbox', d => <Field disabled={d} checkbox label="Subscribe" description="One mail a week" onChange={changed} onClick={clicked} />],
+  ['field-switch', d => <Field disabled={d} switch label="Notifications" onChange={changed} onClick={clicked} />],
+  ['radio-group', (d, name) => (
+    <RadioGroup disabled={d} aria-label="Plan" name={name} defaultValue="free" onChange={changed}>
+      <Label row><Radio value="free" />Free</Label>
+      <Label row><Radio value="team" onClick={clicked} />Team</Label>
+    </RadioGroup>
+  )],
+];
+
+/** A disabled or loading control with a cursor prop of its own (`data-pc-case`, the cursor it asks
+ *  for in `data-pc-cursor`): the prop wins over the not-allowed cursor of the off state. */
+const POINTER_CURSOR_CASES: ReadonlyArray<readonly [string, string, React.ReactNode]> = [
+  ['button-disabled-wait', 'wait', <Button disabled cursorWait>Save</Button>],
+  ['button-loading-wait', 'wait', <Button loading cursorWait>Save</Button>],
+  ['button-disabled-default', 'default', <Button disabled cursorDefault>Save</Button>],
+  ['button-disabled-link-wait', 'wait', <Button href="#ns-navigated" disabled cursorWait>Docs</Button>],
+  ['icon-button-disabled-wait', 'wait', <IconButton disabled cursorWait aria-label="Add"><PlusIcon /></IconButton>],
+  ['icon-button-loading-default', 'default', <IconButton loading cursorDefault aria-label="Add"><PlusIcon /></IconButton>],
+  ['nav-link-disabled-wait', 'wait', <NavLink disabled cursorWait>Settings</NavLink>],
+  ['menu-item-disabled-wait', 'wait', <Col role="menu" aria-label="Actions" noGap><MenuItem disabled cursorWait>Rename</MenuItem></Col>],
+  ['chip-clickable-disabled-wait', 'wait', <Chip disabled cursorWait onClick={() => {}}>Filter</Chip>],
+  ['chip-link-disabled-default', 'default', <Chip href="#ns-navigated" disabled cursorDefault>JavaScript</Chip>],
+  ['badge-button-disabled-wait', 'wait', <Badge tag="button" disabled cursorWait>New</Badge>],
+  ['badge-link-disabled-default', 'default', <Badge href="#ns-navigated" disabled cursorDefault>Beta</Badge>],
+  ['code-link-disabled-text', 'text', <Code href="#ns-navigated" disabled cursorText>useTheme</Code>],
+  ['kbd-disabled-default', 'default', <Kbd disabled cursorDefault>Ctrl K</Kbd>],
+  ['mark-disabled-text', 'text', <Mark disabled cursorText>highlighted</Mark>],
+  ['modal-close-disabled-wait', 'wait', <ModalCloseButton disabled cursorWait />],
+];
+
+/** A Tooltip around a disabled or loading control (`data-pt-case`), which says why the action is
+ *  off, and around its enabled twin (`data-pt="enabled"`). */
+const POINTER_TOOLTIP_CASES: ReadonlyArray<readonly [string, (off: boolean, id: string) => React.ReactNode]> = [
+  ['button-disabled', (off, id) => <Tooltip content="Connect a printer first" data-testid={id}><Button disabled={off}>Print</Button></Tooltip>],
+  ['button-loading', (off, id) => <Tooltip content="Saving your changes" data-testid={id}><Button loading={off}>Save</Button></Tooltip>],
+  ['icon-button-disabled', (off, id) => <Tooltip content="Connect a printer first" data-testid={id}><IconButton disabled={off} aria-label="Print"><PlusIcon /></IconButton></Tooltip>],
+  ['nav-link-disabled', (off, id) => <Tooltip content="Ask an admin for access" data-testid={id}><NavLink disabled={off} wFit>Billing</NavLink></Tooltip>],
+  ['icon-button-loading', (off, id) => <Tooltip content="Saving your changes" data-testid={id}><IconButton loading={off} aria-label="Save"><PlusIcon /></IconButton></Tooltip>],
+  ['menu-item-disabled', (off, id) => <Col role="menu" aria-label="Actions" noGap><Tooltip content="Only the owner can rename it" data-testid={id}><MenuItem disabled={off}>Rename</MenuItem></Tooltip></Col>],
+  ['chip-clickable-disabled', (off, id) => <Tooltip content="Clear the search first" data-testid={id}><Chip disabled={off} onClick={() => {}}>Filter</Chip></Tooltip>],
+  ['chip-button-disabled', (off, id) => <Tooltip content="Clear the search first" data-testid={id}><Chip tag="button" disabled={off}>Filter</Chip></Tooltip>],
+  ['chip-link-disabled', (off, id) => <Tooltip content="No posts with this tag yet" data-testid={id}><Chip href="#ns-navigated" disabled={off}>JavaScript</Chip></Tooltip>],
+  ['badge-button-disabled', (off, id) => <Tooltip content="Nothing new since your last visit" data-testid={id}><Badge tag="button" disabled={off}>New</Badge></Tooltip>],
+  ['badge-link-disabled', (off, id) => <Tooltip content="The beta is full" data-testid={id}><Badge href="#ns-navigated" disabled={off}>Beta</Badge></Tooltip>],
+  ['code-button-disabled', (off, id) => <Tooltip content="Copying is off in this workspace" data-testid={id}><Code tag="button" disabled={off}>npm run build</Code></Tooltip>],
+  ['code-link-disabled', (off, id) => <Tooltip content="No page for this hook yet" data-testid={id}><Code href="#ns-navigated" disabled={off}>useTheme</Code></Tooltip>],
+  ['kbd-disabled', (off, id) => <Tooltip content="This shortcut is off while editing" data-testid={id}><Kbd disabled={off}>Ctrl K</Kbd></Tooltip>],
+  ['mark-disabled', (off, id) => <Tooltip content="The comment on this text was resolved" data-testid={id}><Mark disabled={off}>highlighted</Mark></Tooltip>],
+  ['modal-close-disabled', (off, id) => <Tooltip content="Wait for the upload to finish" data-testid={id}><ModalCloseButton disabled={off} /></Tooltip>],
+  // a toggle's input takes the Tooltip's handlers (its ref and props go to the <input>)
+  ['checkbox-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Checkbox disabled={off} aria-label="Public" /></Tooltip>],
+  ['radio-disabled', (off, id) => <Tooltip content="Not in your plan" data-testid={id}><Radio disabled={off} aria-label="Yearly" name={`${id}-name`} value="yearly" /></Tooltip>],
+  ['switch-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Switch disabled={off} aria-label="Public" /></Tooltip>],
+  // the same toggles turned off by a <fieldset disabled> around them, and by both at once
+  ['checkbox-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Checkbox aria-label="Public" /></Tooltip></fieldset>],
+  ['checkbox-both', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Checkbox disabled={off} aria-label="Public" /></Tooltip></fieldset>],
+  ['radio-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Not in your plan" data-testid={id}><Radio aria-label="Yearly" name={`${id}-name`} value="yearly" /></Tooltip></fieldset>],
+  ['radio-both', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Not in your plan" data-testid={id}><Radio disabled={off} aria-label="Yearly" name={`${id}-name`} value="yearly" /></Tooltip></fieldset>],
+  ['switch-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Switch aria-label="Public" /></Tooltip></fieldset>],
+  ['switch-both', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Switch disabled={off} aria-label="Public" /></Tooltip></fieldset>],
+  // a Tooltip around the Label that wraps a disabled toggle, by its prop and by a fieldset
+  ['label-checkbox-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Label row><Checkbox disabled={off} />Make the project public</Label></Tooltip>],
+  ['label-checkbox-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Label row><Checkbox />Make the project public</Label></Tooltip></fieldset>],
+  ['label-radio-disabled', (off, id) => <Tooltip content="Not in your plan" data-testid={id}><Label row><Radio disabled={off} name={`${id}-name`} value="yearly" />Bill yearly</Label></Tooltip>],
+  ['label-radio-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Not in your plan" data-testid={id}><Label row><Radio name={`${id}-name`} value="yearly" />Bill yearly</Label></Tooltip></fieldset>],
+  ['label-switch-disabled', (off, id) => <Tooltip content="Only admins can change this" data-testid={id}><Label row><Switch disabled={off} />Wi-Fi</Label></Tooltip>],
+  ['label-switch-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Only admins can change this" data-testid={id}><Label row><Switch />Wi-Fi</Label></Tooltip></fieldset>],
+  // the fieldset path for a native <button> and for a disabled segment, whose radio keeps the pointer
+  ['button-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Connect a printer first" data-testid={id}><Button>Print</Button></Tooltip></fieldset>],
+  ['chip-button-fieldset', (off, id) => <fieldset disabled={off} style={BARE_FIELDSET}><Tooltip content="Clear the search first" data-testid={id}><Chip tag="button">Filter</Chip></Tooltip></fieldset>],
+  ['segment-disabled', (off, id) => (
+    <SegmentedControl aria-label="Billing period" defaultValue="monthly" name={`${id}-name`}>
+      <Tooltip content="Not in your plan" data-testid={id}><SegmentedControlItem value="yearly" disabled={off}>Yearly</SegmentedControlItem></Tooltip>
+      <SegmentedControlItem value="monthly">Monthly</SegmentedControlItem>
+    </SegmentedControl>
+  )],
+  ['segment-fieldset', (off, id) => (
+    <fieldset disabled={off} style={BARE_FIELDSET}>
+      <SegmentedControl aria-label="Billing period" defaultValue="monthly" name={`${id}-name`}>
+        <Tooltip content="Not in your plan" data-testid={id}><SegmentedControlItem value="yearly">Yearly</SegmentedControlItem></Tooltip>
+        <SegmentedControlItem value="monthly">Monthly</SegmentedControlItem>
+      </SegmentedControl>
+    </fieldset>
+  )],
+];
+
+/** Disabled and loading controls and the pointer: no click and no tint, the not-allowed cursor
+ *  unless a cursor prop asks for another, and a Tooltip around them that still opens on hover. */
+export function DisabledPointerFixtures() {
+  return (
+    <section data-testid="disabled-pointer-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {POINTER_OFF_CASES.map(([id, render]) => (
+        <div key={id} data-pp-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+          <div data-pp="off">{render(true)}</div>
+          <div data-pp="enabled">{render(false)}</div>
+        </div>
+      ))}
+      {TOGGLE_POINTER_CASES.map(([id, render]) => (
+        <div key={id} data-tp-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <fieldset data-tp="prop" style={BARE_FIELDSET}>{render(true, `tp-${id}-prop`)}</fieldset>
+          <fieldset data-tp="native" disabled style={BARE_FIELDSET}>{render(false, `tp-${id}-native`)}</fieldset>
+          <fieldset data-tp="both" disabled style={BARE_FIELDSET}>{render(true, `tp-${id}-both`)}</fieldset>
+          <fieldset data-tp="enabled" style={BARE_FIELDSET}>{render(false, `tp-${id}-enabled`)}</fieldset>
+        </div>
+      ))}
+      {POINTER_CURSOR_CASES.map(([id, cursor, node]) => (
+        <div key={id} data-pc-case={id} data-pc-cursor={cursor} style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+          {node}
+        </div>
+      ))}
+      {POINTER_TOOLTIP_CASES.map(([id, render]) => (
+        <div key={id} data-pt-case={id} style={{ display: 'flex', gap: 24, alignItems: 'flex-start', paddingTop: 48 }}>
+          <div data-pt="off">{render(true, `pt-${id}-off`)}</div>
+          <div data-pt="enabled">{render(false, `pt-${id}-enabled`)}</div>
         </div>
       ))}
     </section>

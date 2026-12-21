@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import type { BaseComponentTheme, DefaultSizedLayoutClassMappers, DefaultLayoutClassMappers } from "../theme/common";
-import type { SimpleConsumerClassMapper, ShadowAppearanceClassMapper, DisabledClassMapper } from "../theme/appearance";
+import type { SimpleConsumerClassMapper, ShadowAppearanceClassMapper, DisabledVisualClassMapper } from "../theme/appearance";
 import type { StrongBorderClassMapper } from "../theme/appearance";
 import type { BorderClassMapper, DirectionClassMapper, RadiusClassMapper, RingClassMapper, MultipleClassMapper, CursorClassMapper, FocusVisibleClassMapper, TransitionClassMapper, ShrinkClassMapper } from "../theme/layout";
 import type { GapClassMapper, MarginClassMapper, PxClassMapper, PyClassMapper, FontSizeClassMapper } from "../theme/size";
@@ -35,7 +35,7 @@ export interface AccordionItemTheme extends BaseComponentTheme {
   };
   layout: DefaultLayoutClassMappers;
   appearance: {
-    disabled: DisabledClassMapper;
+    disabled: DisabledVisualClassMapper;
   };
 }
 

@@ -83,7 +83,9 @@ for (const scheme of SCHEMES) {
       const section = document.querySelector(`[data-testid="ring-${root}"]`)!;
       const targets: [string, HTMLElement][] = [
         ...Array.from(section.querySelectorAll<HTMLElement>('[data-ring]')).map((el) => [el.dataset.ring!, el] as [string, HTMLElement]),
-        ...Array.from(section.querySelectorAll<HTMLElement>('.vane-accordion-summary')).map((el, i) => [`${root}-accordion-accent/summary-${i + 1}`, el] as [string, HTMLElement]),
+        // the rows of the filled accent Accordion (the rows of the others are marked on their items)
+        ...Array.from(section.querySelectorAll<HTMLElement>('.vane-accordion-summary')).filter((el) => !el.closest('[data-ring]'))
+          .map((el, i) => [`${root}-accordion-accent/summary-${i + 1}`, el] as [string, HTMLElement]),
       ];
       const out: { id: string; ratio: number; ring: string; surface: string; note?: string }[] = [];
       for (const [id, marked] of targets) {
@@ -141,6 +143,73 @@ for (const scheme of SCHEMES) {
     expect(rings.filter((r) => /\/(input|textarea|select|segment)-(outline|ghost|filled)-\w+$/.test(r.id)).length).toBe(13 * 4 * 3 * 9);
     const faint = rings.filter((r) => r.ratio < MIN_RING_CONTRAST - 0.005).map((r) => `${r.id}: ${r.note ?? `${r.ratio}:1 ${r.ring} on ${r.surface}`}`);
     expect(faint).toEqual([]);
+  });
+}
+
+// ── The Accordion row ────────────────────────────────────────────────────────────────────────────
+// Reached with Tab, an Accordion row (its summary) draws the ring every control draws: a 2px solid
+// line in the color the Button in its open item draws, at 3:1 against the row it is drawn in. The
+// row has no appearance of its own, so a ring color keyed on an appearance never reached it (1.13.2
+// drew the browser's default outline there), and a ring taken from the fill around the Accordion
+// was drawn on the outline Accordion's own surface, which a fill does not reach (the fill's text
+// color on white). It is the one focusable part with no appearance whose theme maps `focusVisible`
+// through the appearance; the Breadcrumb item, the other part without one, is in the sweep above.
+// The Accordion clips its rows to its corners, so the ring sits inside the row; focus-ring-clip.spec.ts
+// checks that none of it is cut off. Every Accordion of the sweep: an outline and a ghost one on each
+// of the 13 surfaces, and the filled accent one.
+
+for (const scheme of SCHEMES) {
+  test(`an Accordion row reached with Tab draws the ring the Button in its item draws, at 3:1 (${scheme})`, async ({ page, testPage }) => {
+    test.setTimeout(120_000);
+    await page.goto(testPage);
+    await page.waitForSelector(`[data-testid="ring-${scheme}"]`);
+    await page.addStyleTag({ content: NO_TRANSITIONS });
+    await page.evaluate(installRingKit);
+    const count = await page.evaluate((root) => {
+      const rows = Array.from(document.querySelectorAll(`[data-testid="ring-${root}"] .vane-accordion-summary`))
+        .filter((row) => row.parentElement!.querySelector('.vane-button'));
+      rows.forEach((row, i) => row.setAttribute('data-tab-row', String(i)));
+      return rows.length;
+    }, scheme);
+    expect(count).toBe(13 * 2 + 1);
+
+    const off: string[] = [];
+    for (let i = 0; i < count; i++) {
+      // Tab from a button placed just before the Accordion, then on into the item's Button
+      const id = await page.evaluate((i) => {
+        const row = document.querySelector(`[data-tab-row="${i}"]`)!;
+        const before = document.createElement('button');
+        before.textContent = 'Before';
+        before.setAttribute('data-tab-before', '');
+        row.closest('.vane-accordion')!.before(before);
+        before.focus();
+        return row.parentElement!.getAttribute('data-ring') ?? `accordion-accent/summary-${i}`;
+      }, i);
+      const ringAt = () => page.evaluate(() => {
+        const kit = (window as unknown as { ringKit: Kit }).ringKit;
+        const el = document.activeElement as HTMLElement;
+        const style = getComputedStyle(el);
+        const ring = kit.toRgba(style.outlineColor);
+        const inside = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth) <= 0;
+        const surface = inside ? kit.surfaceOf(el) : kit.surfaceOf(el.parentElement);
+        return {
+          row: el.hasAttribute('data-tab-row'), button: el.matches('.vane-button'), visible: el.matches(':focus-visible'),
+          style: style.outlineStyle, width: style.outlineWidth, color: kit.css(ring),
+          ratio: Math.round(kit.contrast(kit.over(ring, surface), surface) * 100) / 100,
+        };
+      });
+      await page.keyboard.press('Tab');
+      const row = await ringAt();
+      await page.keyboard.press('Tab');
+      const button = await ringAt();
+      await page.evaluate(() => document.querySelector('[data-tab-before]')?.remove());
+      if (!row.row || !row.visible) { off.push(`${id}: Tab did not reach the row`); continue; }
+      if (!button.button) { off.push(`${id}: Tab from the row did not reach the Button in its item`); continue; }
+      if (row.style !== 'solid' || row.width !== '2px' || row.color !== button.color || row.ratio < MIN_RING_CONTRAST) {
+        off.push(`${id}: the row draws ${row.width} ${row.style} ${row.color} at ${row.ratio}:1, its Button ${button.width} ${button.style} ${button.color}`);
+      }
+    }
+    expect(off).toEqual([]);
   });
 }
 
@@ -245,6 +314,9 @@ function installRingKit() {
 const NO_TRANSITIONS = '*, *::before, *::after { transition: none !important; }';
 /** The focus color CustomFocusColorFixtures sets on its controls (the violet the docs show). */
 const CUSTOM_FOCUS_COLOR = '#7c3aed';
+/** The least difference, in some channel, between a field's look and another of it that a user can
+ *  tell apart: the threshold pixels.ts counts a changed pixel by. */
+const MIN_CHANNEL_CHANGE = 32;
 
 // The option under keyboard focus in an open Select list draws a ring inside it, on the option's
 // own background (the list's hover step): the tint alone was 1.09:1 on the list, and forced colors
@@ -443,17 +515,25 @@ test.describe('a --focus-color set on a control', () => {
     });
   }
 
-  // On an invalid field (the `invalid` prop, or :user-invalid) the focus is its halo: the line
-  // stays the danger color, the cue that the field is invalid (focus on an invalid field, above).
-  // A --focus-color set on the field sets the color of that halo alone. Every Input, Textarea and
-  // Select invalid both ways, in each variant, on the page and on the filled accent Card, light and
-  // dark; the color set through `style`, and through a className where the className reaches the
-  // field (a Textarea, and an Input that is only :user-invalid). The focused field's look is read
-  // as the tests above read it: its inset box-shadow layers are the line, its outer layers with a
-  // spread the halo. The danger color is read where the field is, from an element that carries the
-  // danger cue's token.
+  // On an invalid field (the `invalid` prop, or :user-invalid) the focus is its halo: the line is
+  // the cue that the field is invalid, and focus leaves it as it is at rest (focus on an invalid
+  // field, above). A --focus-color set on the field sets the color of that halo alone. Every Input,
+  // Textarea and Select invalid both ways, in each variant, on the page and on the filled accent
+  // Card, light and dark; the color set through `style`, and through a className where the
+  // className reaches the field (a Textarea, and an Input that is only :user-invalid). The field's
+  // look is read as the tests above read it: its inset box-shadow layers are the line, its outer
+  // layers with a spread the halo. The line expected on focus is the one the same field draws at
+  // rest, read before any field is focused, not the danger token: where the plain danger color
+  // does not reach 3:1 on the field (a filled field, an outline one on a dark fill) the line is a
+  // tint of it, at 3:1 (the field-edge sweep in contrast-sweep.spec.ts). That line at rest is still
+  // the invalid cue, and on every surface: it is not the line the field's valid twin draws at rest
+  // (the same control, variant, `--focus-color` and surface in CustomFocusControls), some pixel of
+  // it differing by more than MIN_CHANNEL_CHANGE in a channel. A field that is only :user-invalid
+  // has no other cue on screen (the `invalid` prop adds an error icon to an Input, not to a Textarea
+  // or a Select). Measured 2026-12-20: an invalid filled field on the dark page drew rgb(64 39 38)
+  // where its valid twin drew rgb(58 58 58), 20 apart at most, both ways of being invalid.
   for (const scheme of ['light', 'dark'] as const) {
-    test(`sets the halo of a focused invalid field, whose line stays the danger color (${scheme})`, async ({ page, testPage }) => {
+    test(`sets the halo of a focused invalid field, whose line stays its invalid line at rest (${scheme})`, async ({ page, testPage }) => {
       await page.goto(testPage);
       await page.waitForSelector(`[data-testid="custom-focus-${scheme}"]`);
       await page.addStyleTag({ content: NO_TRANSITIONS });
@@ -466,49 +546,60 @@ test.describe('a --focus-color set on a control', () => {
       // a key press first, so that focus from script shows the ring (:focus-visible) as Tab would
       await page.keyboard.press('Shift');
 
-      const fields = await page.evaluate(({ root, custom }) => {
+      const fields = await page.evaluate(({ root, custom, minChange }) => {
         const kit = (window as unknown as { ringKit: Kit }).ringKit;
         const want = kit.toRgba(custom);
         const near = (c: Rgba, to: Rgba) => [0, 1, 2].every((i) => Math.abs(c[i] - to[i]) <= 4);
         const shown = (c: Rgba) => `${kit.css(c)}${c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : ''}`;
-        const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="custom-focus-${root}"] [data-custom-focus-invalid]`));
-        // the danger color where each field is: what an element marked invalid next to it resolves
-        // the danger cue's token to
-        const danger = els.map((el) => {
-          const probe = document.createElement('span');
-          probe.setAttribute('data-status', 'error');
-          probe.style.color = 'var(--vane-danger-ink)';
-          el.parentElement!.append(probe);
-          const color = kit.toRgba(getComputedStyle(probe).color);
-          probe.remove();
-          return color;
-        });
-        const rest = els.map((el) => kit.lookOf(el));
+        const linesOf = (look: Look) => look.layers.filter((layer) => layer.inset && layer.color[3] > 0);
+        const sameLines = (a: Look['layers'], b: Look['layers']) => a.length === b.length
+          && a.every((line, k) => near(line.color, b[k].color) && Math.abs(line.color[3] - b[k].color[3]) < 0.02 && Math.abs(line.spread - b[k].spread) < 0.5);
+        const scope = document.querySelector(`[data-testid="custom-focus-${root}"]`)!;
+        const els = Array.from(scope.querySelectorAll<HTMLElement>('[data-custom-focus-invalid]'));
+        // the valid twin of each field: `<surface>/<control>-<set>-<variant>` among the valid controls
+        const twins = els.map((el) => scope.querySelector<HTMLElement>(`[data-custom-focus="${el.dataset.customFocusInvalid!.replace(/\/(prop|user)\//, '/')}"]`));
+        // every field and its twin at rest first: focus on one field changes no other
+        const rest = els.map((el) => ({ look: kit.lookOf(el), inside: kit.surfaceOf(el) }));
+        const twinRest = twins.map((twin) => twin && { look: kit.lookOf(twin), inside: kit.surfaceOf(twin) });
         const out: { id: string; ok: boolean; parts: string }[] = [];
         els.forEach((el, i) => {
           const id = el.dataset.customFocusInvalid!;
           const note = (text: string) => out.push({ id, ok: false, parts: text });
           const invalid = id.includes('/user/') ? el.matches(':user-invalid') : el.getAttribute('aria-invalid') === 'true';
           if (!invalid) return note(id.includes('/user/') ? 'not :user-invalid after a submit attempt' : 'no aria-invalid');
+          const twin = twinRest[i];
+          if (!twin) return note('no valid twin');
+          // the invalid cue: the line at rest, on the pixels inside the edge it covers, against what
+          // the valid twin shows on the same pixels
+          const restLines = linesOf(rest[i].look);
+          const covered = kit.probes.filter((at) => at < 0 && (-at < rest[i].look.border.width
+            || restLines.some((line) => -at - rest[i].look.border.width < line.spread)));
+          const cueBy = Math.max(0, ...covered.map((at) => {
+            const invalidAt = kit.shownAt(rest[i].look, at, rest[i].inside, rest[i].inside);
+            const validAt = kit.shownAt(twin.look, at, twin.inside, twin.inside);
+            return Math.max(...[0, 1, 2].map((k) => Math.round(Math.abs(invalidAt[k] - validAt[k]))));
+          }));
+          const cue = cueBy > minChange;
           el.focus();
           if (document.activeElement !== el || !el.matches(':focus-visible')) return note('no keyboard focus');
           for (const animation of el.getAnimations()) animation.finish();
           const look = kit.lookOf(el);
-          const lines = look.layers.filter((layer) => layer.inset && layer.color[3] > 0);
+          const lines = linesOf(look);
           const halos = look.layers.filter((layer) => !layer.inset && layer.spread > 0 && layer.color[3] > 0);
           // an outline focus adds is a focus part too, so it takes the set color like the halo
-          const before = rest[i].outline;
+          const before = rest[i].look.outline;
           const outline = look.outline && look.outline.color[3] > 0
             && !(before && near(before.color, look.outline.color) && Math.abs(before.color[3] - look.outline.color[3]) < 0.01)
             ? look.outline : null;
-          const lineOk = lines.length > 0 && lines.every((line) => near(line.color, danger[i]) && Math.abs(line.color[3] - danger[i][3]) < 0.02);
+          const lineOk = restLines.length > 0 && sameLines(lines, restLines);
           const haloOk = halos.length > 0 && halos.every((halo) => near(halo.color, want));
           const outlineOk = !outline || near(outline.color, want);
+          const lineText = (ls: Look['layers']) => ls.map((line) => `${shown(line.color)} ${line.spread}px`).join(' + ') || 'none';
           out.push({
             id,
-            ok: lineOk && haloOk && outlineOk,
+            ok: lineOk && cue && haloOk && outlineOk,
             parts: [
-              `line ${lines.map((line) => shown(line.color)).join(' + ') || 'none'} (danger ${shown(danger[i])})`,
+              `line ${lineText(lines)} (at rest ${lineText(restLines)}; valid twin at rest ${lineText(linesOf(twin.look))}, apart by ${cueBy} in a channel)`,
               `halo ${halos.map((halo) => shown(halo.color)).join(' + ') || 'none'}`,
               ...(outline ? [`outline ${shown(outline.color)}`] : []),
             ].join(', '),
@@ -516,13 +607,13 @@ test.describe('a --focus-color set on a control', () => {
         });
         (document.activeElement as HTMLElement | null)?.blur();
         return out;
-      }, { root: scheme, custom: CUSTOM_FOCUS_COLOR });
+      }, { root: scheme, custom: CUSTOM_FOCUS_COLOR, minChange: MIN_CHANNEL_CHANGE });
 
       // two surfaces, three variants; invalid by the prop: an Input, a Textarea and a Select with
       // `style` and a Textarea with a className; :user-invalid: those and an Input with a className
       expect(fields.length).toBe(2 * 3 * (4 + 5));
       const wrong = fields.filter((f) => !f.ok).map((f) => `${f.id}: ${f.parts}`);
-      expect(wrong, `want the halo in ${CUSTOM_FOCUS_COLOR} and the line in the danger color`).toEqual([]);
+      expect(wrong, `want the halo in ${CUSTOM_FOCUS_COLOR}, and the line at rest, unlike the valid field's, kept on focus`).toEqual([]);
     });
   }
 });

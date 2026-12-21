@@ -137,13 +137,14 @@ jobs:
       fail-fast: false
       matrix:
         playwright: ['1.60.0']
-        # The catalogue (e2e/catalogue.spec.ts) is 87 long tests that sweep every component on
-        # every surface, about 100 worker-minutes. Sharded with the rest by test count, all of
-        # it landed in the first shard, which ran past the timeout; it has four shards of its own.
+        # The catalogue (e2e/catalogue.spec.ts) is 125 long tests that sweep every component on
+        # every surface and every pointer and pressed step. Sharded with the rest by test count,
+        # all of it landed in the first shard, which ran past the timeout, so it has shards of its
+        # own: six since Dec 2026, when two of four catalogue shards ran past the 30-minute timeout.
         # Both suites pick tests by the same pattern (--grep and --grep-invert), so together they
         # run every test once.
         suite: [specs, catalogue]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
     steps:
       - name: Checkout Code
@@ -170,12 +171,12 @@ jobs:
 
       # No package build here: the e2e web server (`npm run e2e:serve`) builds the stylesheets
       # and the fixture pages from src itself.
-      - name: Run E2E Tests (${{ matrix.suite }}, shard ${{ matrix.shard }} of 4)
+      - name: Run E2E Tests (${{ matrix.suite }}, shard ${{ matrix.shard }} of 6)
         run: |
           if [ "$SUITE" = catalogue ]; then
-            npx playwright test --grep 'catalogue\.spec\.ts' --shard="$SHARD/4"
+            npx playwright test --grep 'catalogue\.spec\.ts' --shard="$SHARD/6"
           else
-            npx playwright test --grep-invert 'catalogue\.spec\.ts' --shard="$SHARD/4"
+            npx playwright test --grep-invert 'catalogue\.spec\.ts' --shard="$SHARD/6"
           fi
         env:
           SUITE: ${{ matrix.suite }}

@@ -193,6 +193,67 @@ const ownLook = (link: Locator) => link.evaluate(el => {
 
 const noPill = (rect: Rect | null) => rect === null || rect.width * rect.height === 0;
 
+/** Ends the running transitions (the pill's move, the tints' fades), so a read sees where the
+ *  pill and its tint settle and not a frame of the way there */
+const settle = (page: Page) => page.evaluate(() => {
+  for (const animation of document.getAnimations()) {
+    if (animation instanceof CSSTransition) animation.finish();
+  }
+});
+
+/** Moves the pointer to the middle of an element without Playwright's actionability checks, so
+ *  it reaches a disabled link as a mouse does, whatever the link's pointer-events */
+const pointAt = async (page: Page, locator: Locator) => {
+  await locator.scrollIntoViewIfNeeded();
+  const box = (await locator.boundingBox())!;
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(at.x, at.y);
+  return at;
+};
+
+/** What a reader sees on a glide link: the surfaces behind it (its container and up, over white),
+ *  the pill drawn under it (the link's own ::before) and the link's own background, and its label's
+ *  color over that, as rgb triples */
+const paintUnder = (link: Locator) => link.evaluate((el) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const toRgba = (color: string) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = '#000';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  const over = (top: number[], under: number[]) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const layers: number[][] = [];
+  for (let at: Element | null = el.parentElement; at; at = at.parentElement) {
+    const bg = toRgba(getComputedStyle(at).backgroundColor);
+    if (bg[3] > 0) layers.push(bg);
+    if (bg[3] >= 1) break;
+  }
+  const surface = layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1]);
+  const pill = over(toRgba(getComputedStyle(el, '::before').backgroundColor), surface);
+  const paint = over(toRgba(getComputedStyle(el).backgroundColor), pill);
+  const label = el.querySelector('.vane-nav-link-label') ?? el;
+  const text = over(toRgba(getComputedStyle(label).color), paint);
+  return { paint: paint.slice(0, 3).map(Math.round), text: text.slice(0, 3).map(Math.round) };
+});
+
+const luminance = ([r, g, b]: number[]) => {
+  const lin = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const contrast = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+};
+const rgb = (c: number[]) => `rgb(${c.join(', ')})`;
+
+/** Every pressable item paints a pressed step at least this far (contrast ratio) past its hover */
+const MIN_PRESS_STEP = 1.06;
+
 test.describe('glide pill', () => {
   test.beforeEach(async ({ page }) => {
     await page.mouse.move(0, 0);
@@ -320,6 +381,96 @@ test.describe('glide pill', () => {
 
   test('is not drawn on a skeleton container', async ({ page }) => {
     expect(await beforeRect(page.getByTestId('ae-glide-skeleton'))).toBeNull();
+  });
+
+  // A disabled link takes the pointer (it shows not-allowed) but not the pill: the pill stays on
+  // the current link, in its tint, whether the pointer comes from outside or from another link.
+  test('stays on the current link while the pointer is over a disabled one, which shows not-allowed', async ({ page }) => {
+    test.skip(!(await page.evaluate(() => CSS.supports('anchor-name', '--a'))), 'this engine has no anchor positioning, so no pill');
+    for (const [containerId, currentId, otherId, disabledId] of [
+      ['ae-glide-col', 'ae-glide-col-settings', 'ae-glide-col-profile', 'ae-glide-col-help'],
+      ['ae-glide-row', 'ae-glide-row-overview', 'ae-glide-row-usage', 'ae-glide-row-archive'],
+    ]) {
+      const container = page.getByTestId(containerId);
+      const current = page.getByTestId(currentId);
+      const disabled = page.getByTestId(disabledId);
+      await page.mouse.move(0, 0);
+      await settle(page);
+      expect(near(await beforeRect(container), await rectOf(current)), `${containerId} at rest`).toBe(true);
+      const restTint = await pillTint(current);
+      expect(restTint, containerId).not.toBe(TRANSPARENT);
+
+      for (const from of [null, otherId]) {
+        const how = `${disabledId}, the pointer coming from ${from ?? 'outside'}`;
+        if (from) {
+          await pointAt(page, page.getByTestId(from));
+          await settle(page);
+          expect(near(await beforeRect(container), await rectOf(page.getByTestId(from))), `on ${from} first`).toBe(true);
+        }
+        const at = await pointAt(page, disabled);
+        await settle(page);
+        // the pointer reaches the disabled link and shows not-allowed over it
+        const hit = await page.evaluate(({ x, y, id }) => {
+          const el = document.elementFromPoint(x, y);
+          return { onLink: !!el?.closest(`[data-testid="${id}"]`), cursor: el ? getComputedStyle(el).cursor : '' };
+        }, { x: at.x, y: at.y, id: disabledId });
+        expect(hit, how).toEqual({ onLink: true, cursor: 'not-allowed' });
+        expect(await disabled.evaluate(el => el.matches(':hover')), how).toBe(true);
+        // the pill rests on the current link, in the tint it has at rest, and the disabled link paints none
+        expect(near(await beforeRect(container), await rectOf(current)), how).toBe(true);
+        expect(near(await beforeRect(container), await rectOf(disabled)), how).toBe(false);
+        expect(await pillTint(current), how).toBe(restTint);
+        expect(await pillTint(disabled), how).toBe(TRANSPARENT);
+      }
+      await page.mouse.move(0, 0);
+    }
+  });
+
+  // A pressed link: the pill paints the link's pressed step, past its hover tint and on in the same
+  // direction from rest, at least MIN_PRESS_STEP from the hover, with the label at 4.5:1 on both,
+  // in a Col and a Row, on the page, on a dark Card and on a fill.
+  test('paints the pressed step under a pressed link, past its hover tint, with the text at 4.5:1', async ({ page }) => {
+    test.skip(!(await page.evaluate(() => CSS.supports('anchor-name', '--a'))), 'this engine has no anchor positioning, so no pill');
+    for (const [containerId, id] of [
+      ['ae-glide-col', 'ae-glide-col-profile'], // a danger link in a Col, on the page
+      ['ae-glide-row', 'ae-glide-row-usage'], // a Row
+      ['ae-glide-tabs', 'ae-glide-tabs-api'], // a ghost tab in a Row
+      ['ae-glide-dark', 'ae-glide-dark-sent'], // on a dark Card
+      ['ae-glide-fill', 'ae-glide-fill-b'], // on a filled Card
+    ]) {
+      const container = page.getByTestId(containerId);
+      const link = page.getByTestId(id);
+      await page.mouse.move(0, 0);
+      await settle(page);
+      const rest = await paintUnder(link);
+
+      await pointAt(page, link);
+      await settle(page);
+      expect(near(await beforeRect(container), await rectOf(link)), `${id} hovered`).toBe(true);
+      const hover = await paintUnder(link);
+
+      await page.mouse.down();
+      await settle(page);
+      expect(await link.evaluate(el => el.matches(':active')), `${id} pressed`).toBe(true);
+      expect(near(await beforeRect(container), await rectOf(link)), `${id} pressed`).toBe(true);
+      const pressed = await paintUnder(link);
+      const pressedTint = await pillTint(link);
+      const ownPressed = (await ownLook(link)).bg;
+      // let go away from the link, so no click follows its href
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+
+      const paints = `${id}: rest ${rgb(rest.paint)}, hover ${rgb(hover.paint)}, pressed ${rgb(pressed.paint)}`;
+      expect(rgb(hover.paint), `a hover tint, ${paints}`).not.toBe(rgb(rest.paint));
+      const towards = Math.sign(luminance(hover.paint) - luminance(rest.paint));
+      expect(Math.sign(luminance(pressed.paint) - luminance(hover.paint)), `the press goes on from the hover, away from rest: ${paints}`).toBe(towards);
+      expect(contrast(hover.paint, pressed.paint), `the press is a step past the hover: ${paints}`).toBeGreaterThanOrEqual(MIN_PRESS_STEP);
+      // the pill paints what the link paints itself when pressed
+      expect(pressedTint, id).toBe(ownPressed);
+      for (const [state, look] of [['hover', hover], ['pressed', pressed]] as const) {
+        expect(contrast(look.text, look.paint), `${id} ${state}: ${rgb(look.text)} on ${rgb(look.paint)}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });
 

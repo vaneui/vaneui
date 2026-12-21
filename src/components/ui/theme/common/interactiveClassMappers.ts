@@ -17,9 +17,9 @@ import { WordBreakClassMapper } from "../layout/wordBreakClassMapper";
 import { FlexClassMapper } from "../layout/flexClassMapper";
 import { ShrinkClassMapper } from "../layout/shrinkClassMapper";
 import { bgAppearance, textAppearance, borderAppearance, ringAppearance, focusVisibleAppearance, shadowAppearance } from "./appearanceClassMappers";
-import { DisabledClassMapper } from "../appearance/disabledClassMapper";
+import { DisabledVisualClassMapper } from "../appearance/disabledClassMapper";
 
-// shared by Badge, Chip, Code; Button extends with additional hover/active states
+// shared by Badge, Chip, Code, Kbd, Mark and Icon; Button extends with additional hover/active states
 export const interactiveClassMappers = {
   size: {
     px: new PxClassMapper(),
@@ -35,7 +35,8 @@ export const interactiveClassMappers = {
     ring: ringAppearance,
     focusVisible: focusVisibleAppearance,
     shadow: shadowAppearance,
-    disabled: new DisabledClassMapper(),
+    // dimmed with the not-allowed cursor; pointer events stay on (for the cursor and a Tooltip)
+    disabled: new DisabledVisualClassMapper(),
   },
   layout: {
     ...defaultSizedLayoutClassMappers,

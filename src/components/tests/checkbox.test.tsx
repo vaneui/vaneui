@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { createRef } from 'react';
 import { render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import {
   Checkbox,
@@ -578,17 +579,24 @@ describe('Checkbox Component Tests', () => {
       expect(wrapper).toHaveClass('opacity-(--disabled-opacity)');
     });
 
-    it('should apply cursor-not-allowed and pointer-events-none to input but not the disabled opacity', () => {
+    // The input keeps the pointer (a Tooltip around it opens on hover), so what matters is that it
+    // is disabled, shows the not-allowed cursor and takes no click; whether its pointer events are
+    // on is the browser's to check (e2e/disabled-tooltip.spec.ts, e2e/native-states.spec.ts).
+    it('should disable the input and give it the not-allowed cursor but not the disabled opacity, and no click checks it', async () => {
+      const onChange = jest.fn();
       const {container} = render(
         <ThemeProvider theme={defaultTheme}>
-          <Checkbox disabled />
+          <Checkbox disabled onChange={onChange} />
         </ThemeProvider>
       );
 
-      const checkbox = container.querySelector('input[type="checkbox"]');
+      const checkbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
+      expect(checkbox).toBeDisabled();
       expect(checkbox).toHaveClass('cursor-not-allowed');
-      expect(checkbox).toHaveClass('pointer-events-none');
       expect(checkbox).not.toHaveClass('opacity-(--disabled-opacity)');
+      await userEvent.setup({ pointerEventsCheck: 0 }).click(checkbox);
+      expect(checkbox).not.toBeChecked();
+      expect(onChange).not.toHaveBeenCalled();
     });
 
     it('should show check element when disabled and checked', () => {

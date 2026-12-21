@@ -88,7 +88,10 @@ import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContras
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures } from './focus-ring-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
-import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures } from './context-fixtures';
+import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
+import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
+import { TextRoleFixtures } from './text-role-fixtures';
+import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures } from './step-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -1873,6 +1876,12 @@ function AnchorEffectsFixtures() {
         <NavLink href="#docs" indicatorBottom ghost sharp active wFit data-testid="ae-glide-tabs-docs">Docs</NavLink>
         <NavLink href="#api" indicatorBottom ghost sharp secondary wFit data-testid="ae-glide-tabs-api">API reference</NavLink>
         <NavLink href="#blog" indicatorBottom ghost sharp secondary wFit data-testid="ae-glide-tabs-blog">Blog</NavLink>
+      </Row>
+      {/* a glide Row with a disabled link, next to the Col above (ae-glide-col-help) */}
+      <Row glide noGap tag="nav" aria-label="Guide sections" data-testid="ae-glide-row">
+        <NavLink href="#overview" active wFit data-testid="ae-glide-row-overview">Overview</NavLink>
+        <NavLink href="#usage" wFit data-testid="ae-glide-row-usage">Usage</NavLink>
+        <NavLink href="#archive" disabled wFit data-testid="ae-glide-row-archive">Archive</NavLink>
       </Row>
       <div data-theme="dark">
         <Card>
@@ -4476,6 +4485,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <CheckedToggleFixtures />
         <PlaceholderContrastFixtures />
         <TintContrastFixtures />
+        <ModalCloseFixtures />
+        <SelectOptionStepFixtures />
         <PlainFieldFixtures />
 
         <LayoutAdditionsFixtures />
@@ -4493,6 +4504,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <TextareaAutosizeFixtures />
 
         <ColorAndFieldFixtures />
+        <SeedStepFixtures />
 
         <RadiusFixtures />
 
@@ -4525,11 +4537,15 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <RtlSweepFixtures />
         <PortalContextFixtures />
         <NativeStateFixtures />
+        <DisabledPointerFixtures />
         <InvalidWidthFixtures />
         <PanelWrapperFixtures />
         <PageFontFixtures />
         <SchemeFixtures />
         <PopupEdgeFixtures />
+        <DesignTokenFixtures />
+        <SystemSchemeFixtures />
+        <TextRoleFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

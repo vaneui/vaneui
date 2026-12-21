@@ -89,6 +89,18 @@ function RingControls({ at }: { at: string }) {
       </SegmentedControl>
       <Input aria-label="Name" placeholder="Name" {...ring('input')} />
       <Card href="#ring" sm {...ring('card-link')}><Text>Plan</Text></Card>
+      {/* an outline and a ghost Accordion, each item open on a Button: the row draws the ring the
+          Button draws (`<surface>/accordion-summary`, marked on the item, whose first stop is its row) */}
+      <Accordion>
+        <AccordionItem title="Plan" defaultOpen {...ring('accordion-summary')}>
+          <Button {...ring('accordion-button')}>Change</Button>
+        </AccordionItem>
+      </Accordion>
+      <Accordion ghost>
+        <AccordionItem title="Seats" defaultOpen {...ring('accordion-ghost-summary')}>
+          <Button {...ring('accordion-ghost-button')}>Add</Button>
+        </AccordionItem>
+      </Accordion>
       <FieldRings at={at} />
     </Row>
   );
@@ -237,6 +249,11 @@ function FieldSurfaces({ scheme, children }: { scheme: string; children: (at: st
  * Every text field invalid, in each variant and appearance, each marked
  * `data-invalid-ring="<surface>/<how>/<control>-<variant>-<appearance>"`: by the `invalid` prop
  * (`prop`), and by `:user-invalid` (`user`: required and empty, in a form the spec submits).
+ * Next to those, a read-only Select left invalid the same way, outline and filled, marked
+ * `data-readonly-invalid="<surface>/user/select-readonly-<variant>-<appearance>"`, which the
+ * field-edge sweep (contrast-sweep.spec.ts) reads and the focus sweep does not: a `<select>` has no
+ * native read-only, so it is still validated and turns :user-invalid; a read-only Input or Textarea
+ * is barred from validation and never does.
  */
 function InvalidFieldRings({ at }: { at: string }) {
   const cases = (how: 'prop' | 'user') => FIELD_VARIANTS.flatMap((variant) => FIELD_APPEARANCES.map((appearance) => {
@@ -253,6 +270,12 @@ function InvalidFieldRings({ at }: { at: string }) {
         <Input required aria-label="Name" placeholder="Name" wFit {...look} {...mark('input')} />
         <Textarea required aria-label="Note" placeholder="Note" rows={1} wFit {...look} {...mark('textarea')} />
         <Select required placeholder="Plan" aria-label="Plan" {...look} {...mark('select')}><option>Free</option><option>Team</option></Select>
+        {/* `readOnly` is not in SelectProps' type, though Select takes it (as Field passes it) */}
+        {variant !== 'ghost' && (
+          <Select required {...({ readOnly: true } as object)} placeholder="Plan" aria-label="Plan" {...look} data-readonly-invalid={`${at}/user/select-readonly-${variant}-${appearance}`}>
+            <option>Free</option><option>Team</option>
+          </Select>
+        )}
       </Row>
     );
   }));

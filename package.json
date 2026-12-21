@@ -590,6 +590,7 @@
       },
       "default": "./dist/tokens.css"
     },
+    "./tokens.json": "./dist/tokens.json",
     "./css": {
       "import": {
         "types": "./dist/types/stylesheet.d.mts",
@@ -610,7 +611,7 @@
     "lint": "eslint src playground --ext .ts,.tsx",
     "build:css:vars": "npx @tailwindcss/cli -i src/components/css/vars.css -o ./dist/vars.css --minify",
     "build:css:ui": "tsx scripts/scopePreflight.ts && npx @tailwindcss/cli -i src/components/index.css -o ./dist/ui.css --minify",
-    "build": "tsx scripts/generatePropDescriptions.ts && rimraf dist && tsc --noEmit && eslint src playground --ext .ts,.tsx && rollup -c && tsc --project tsconfig.build.json --emitDeclarationOnly --declarationDir dist/types && tsx scripts/generateDualTypes.ts && tsx scripts/scopePreflight.ts && npx @tailwindcss/cli -i src/components/index.css -o ./dist/ui.css --minify && npx @tailwindcss/cli -i src/components/css/vars.css -o ./dist/vars.css --minify && node -e \"const fs=require('fs');fs.copyFileSync('src/components/css/tokens.css','dist/tokens.css')\"",
+    "build": "tsx scripts/generatePropDescriptions.ts && rimraf dist && tsc --noEmit && eslint src playground --ext .ts,.tsx && rollup -c && tsc --project tsconfig.build.json --emitDeclarationOnly --declarationDir dist/types && tsx scripts/generateDualTypes.ts && tsx scripts/scopePreflight.ts && npx @tailwindcss/cli -i src/components/index.css -o ./dist/ui.css --minify && npx @tailwindcss/cli -i src/components/css/vars.css -o ./dist/vars.css --minify && node -e \"const fs=require('fs');fs.copyFileSync('src/components/css/tokens.css','dist/tokens.css')\" && tsx scripts/generateDesignTokens.ts dist/tokens.json",
     "test": "tsc --noEmit && node node_modules/jest/bin/jest.js",
     "playground": "npm run build:css:ui && npm run build:css:vars && concurrently --kill-others --raw \"npx @tailwindcss/cli -i src/components/css/vars.css -o ./dist/vars.css --watch\" \"npx @tailwindcss/cli -i src/components/index.css -o ./dist/ui.css --watch\" \"cd playground && npx vite\"",
     "test:e2e": "npx playwright test",

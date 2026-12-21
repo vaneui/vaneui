@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { createRef, useState } from 'react';
 import { render, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import {
   Field,
@@ -235,13 +236,19 @@ describe('Radio Component Tests', () => {
       expect(onChange).toHaveBeenCalled();
     });
 
-    it('should support disabled', () => {
-      const {container} = renderRadio(<Radio disabled />);
+    // The input keeps the pointer (a Tooltip around it opens on hover), so what matters is that it
+    // is disabled, shows the not-allowed cursor and takes no click.
+    it('should support disabled: a disabled input with the not-allowed cursor, a dimmed wrapper, and no click selects it', async () => {
+      const onChange = jest.fn();
+      const {container} = renderRadio(<Radio disabled value="pro" onChange={onChange} />);
 
-      const input = container.querySelector('input[type="radio"]');
+      const input = container.querySelector('input[type="radio"]') as HTMLInputElement;
       expect(input).toBeDisabled();
-      expect(input).toHaveClass('cursor-not-allowed', 'pointer-events-none');
+      expect(input).toHaveClass('cursor-not-allowed');
       expect(container.firstChild).toHaveClass('opacity-(--disabled-opacity)');
+      await userEvent.setup({ pointerEventsCheck: 0 }).click(input);
+      expect(input).not.toBeChecked();
+      expect(onChange).not.toHaveBeenCalled();
     });
   });
 

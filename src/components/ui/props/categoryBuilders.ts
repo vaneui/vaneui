@@ -76,6 +76,8 @@ export const MIN_W = ['minW'] as const;
 export const MIN_H = ['minH'] as const;
 // Line breaking of headings and short text: balanced or pretty wrapping (text-wrap)
 export const TEXT_WRAP = ['textWrap'] as const;
+// Text roles: one prop that stands for the props of a use of body text (lead, label, caption, metric)
+export const TEXT_ROLE = ['textRole'] as const;
 
 export const LAYOUT_FULL = [...LAYOUT_CORE, ...LAYOUT_FLEX] as const;
 export const VISUAL_FULL = [...VISUAL_CORE, ...BORDER, ...VISUAL_DECORATION, ...SHAPE] as const;

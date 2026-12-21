@@ -24,13 +24,23 @@ function splitSelectors(list: string): string[] {
   return [...out, list.slice(start)].map(s => s.trim());
 }
 
-/** The body of the rule whose selector list is exactly `selectors`, searched in `css`. */
-function ruleBody(css: string, selectors: string[]): string | undefined {
+// A scheme rule may also name the data-theme="system" selectors: a region that follows the
+// operating system takes the same declarations as both schemes.
+const SYSTEM_SELECTOR = /data-theme="system"/;
+const SYSTEM = [':root[data-theme="system"]', '[data-theme="system"]', ':host([data-theme="system"])'];
+
+/** The rule whose selector list is exactly `selectors`, besides any data-theme="system" ones, searched in `css`. */
+function findRule(css: string, selectors: string[]): { selectors: string[]; body: string } | undefined {
   for (const m of css.matchAll(/(^|\n)([^{}\n][^{}]*?)\s*\{([^{}]*)\}/g)) {
     const list = splitSelectors(m[2].replace(/\/\*[\s\S]*?\*\//g, ''));
-    if (list.join() === selectors.join()) return m[3];
+    if (list.filter(s => !SYSTEM_SELECTOR.test(s)).join() === selectors.join()) return { selectors: list, body: m[3] };
   }
   return undefined;
+}
+
+/** The body of the rule whose selector list is `selectors` (plus any data-theme="system" ones), searched in `css`. */
+function ruleBody(css: string, selectors: string[]): string | undefined {
+  return findRule(css, selectors)?.body;
 }
 
 /** The text between `@media (prefers-contrast: more) {` and its closing brace. */
@@ -86,6 +96,18 @@ describe('more contrast (prefers-contrast: more)', () => {
 
   it('comes after the scheme pairs, so its declarations win', () => {
     expect(tokensCss.indexOf('@media (prefers-contrast: more)')).toBeGreaterThan(tokensCss.indexOf(DATA_THEME.join(',\n')));
+  });
+
+  it('reaches a data-theme="system" region (root, subtree and shadow host) with the same pairs as dark and light', () => {
+    // a region that follows the operating system takes the scheme pairs and, under more contrast,
+    // the raised pairs, through the same rules as the dark and light selectors, so the ordering
+    // above holds for it too
+    const schemeRule = findRule(tokensCss, DATA_THEME)!.selectors;
+    const contrastRule = findRule(block, DATA_THEME)!.selectors;
+    for (const selector of SYSTEM) {
+      expect([selector, schemeRule.includes(selector)]).toEqual([selector, true]);
+      expect([selector, contrastRule.includes(selector)]).toEqual([selector, true]);
+    }
   });
 
   it('gives secondary and tertiary text at least 7:1 on the page and on raised surfaces, in both schemes', () => {

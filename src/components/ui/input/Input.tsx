@@ -10,6 +10,7 @@ import { defaultInputWrapperTheme } from "./defaultInputWrapperTheme";
 import { defaultInputSectionTheme } from "./defaultInputSectionTheme";
 import { hasSection, sectionKeysOf, splitWrapperProps, useSectionWidths, withSectionEstimates } from "./fieldSections";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
+import { useDisabledControl } from "../../utils/disabledLink";
 import type { InputWrapperProps } from "./InputWrapperProps";
 import { registerTriggerTag } from '../../utils/triggerAria';
 
@@ -19,7 +20,10 @@ const BOXLESS_WRAPPER: Partial<InputWrapperProps> = { contents: true };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   function Input(rawProps, ref) {
-    const { startSection, endSection, ...props } = useThemedFieldControlProps(rawProps);
+    const { startSection, endSection, ...controlProps } = useThemedFieldControlProps(rawProps);
+    // the onClick (its own, or the one a Menu or PopupTrigger around it adds) stays on the field and
+    // runs only while the field is on: a <fieldset disabled> holds back a click a script dispatches too
+    const props = useDisabledControl(controlProps, !!controlProps.disabled);
     const theme = useTheme();
     const inputThemeBase = theme?.input ?? defaultInputTheme;
     const errorIconTheme = theme?.inputErrorIcon ?? defaultInputErrorIconTheme;

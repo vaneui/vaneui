@@ -1,15 +1,20 @@
 @theme {
     /* Text Colors */
     --color-text-primary: var(--color-neutral-950);
-    --color-text-secondary: oklch(52% 0 0);
-    /* neutral 54%: 4.5:1 on its own tint (--color-bg-tertiary), so a tertiary Button, Badge or Chip reads */
-    --color-text-tertiary: oklch(54% 0 0);
+    /* neutral 51%: 4.5:1 on its own pressed step (--color-bg-active-secondary) */
+    --color-text-secondary: oklch(51% 0 0);
+    /* neutral 51.5%: 4.5:1 on its own tint (--color-bg-tertiary) and on its hover and pressed steps,
+       so a tertiary Button, Badge or Chip reads in every state; a step lighter than the secondary text */
+    --color-text-tertiary: oklch(51.5% 0 0);
     --color-text-link: var(--color-blue-600);
-    --color-text-accent: var(--color-blue-700);
-    --color-text-success: var(--color-emerald-700);
-    --color-text-danger: var(--color-red-700);
-    --color-text-warning: var(--color-amber-700);
-    --color-text-info: var(--color-cyan-700);
+    /* The status text colors sit a little darker than their 700 step (same chroma and hue), so they
+       keep 4.5:1 on the pressed step of a status outline Button, Badge or Chip, the 200 tint darkened
+       6% toward the text. At the 700 step they fell to 4.04 to 4.42:1 on the 200 tint. */
+    --color-text-accent: oklch(47.8% 0.243 264.376);
+    --color-text-success: oklch(46.2% 0.118 165.612);
+    --color-text-danger: oklch(46.2% 0.213 27.518);
+    --color-text-warning: oklch(50.6% 0.163 48.998);
+    --color-text-info: oklch(47.7% 0.105 223.128);
 
     /* Filled Text Colors — the lightest text that keeps 4.5:1 against its
        fill: near-white on the neutral fills, white on the accent and danger
@@ -48,17 +53,17 @@
     /* UI Background Hover Colors */
     --color-bg-hover-primary: var(--color-neutral-100);
     --color-bg-hover-secondary: oklch(94.5% 0 0);
-    --color-bg-hover-tertiary: var(--color-neutral-200);
+    --color-bg-hover-tertiary: oklch(95% 0 0);
     --color-bg-hover-accent: var(--color-blue-100);
     --color-bg-hover-success: var(--color-emerald-100);
     --color-bg-hover-danger: var(--color-red-100);
     --color-bg-hover-warning: var(--color-amber-100);
     --color-bg-hover-info: var(--color-cyan-100);
 
-    /* UI Background Active Colors */
+    /* UI Background Active Colors: each a step beyond its hover step, in the same direction */
     --color-bg-active-primary: oklch(94.5% 0 0);
     --color-bg-active-secondary: var(--color-neutral-200);
-    --color-bg-active-tertiary: var(--color-neutral-300);
+    --color-bg-active-tertiary: oklch(92.8% 0 0);
     --color-bg-active-accent: var(--color-blue-200);
     --color-bg-active-success: var(--color-emerald-200);
     --color-bg-active-danger: var(--color-red-200);
@@ -99,16 +104,17 @@
     --color-border-primary: var(--color-neutral-200);
     --color-border-secondary: var(--color-neutral-200);
     --color-border-tertiary: var(--color-neutral-200);
-    /* Dedicated form-control border. A shade darker than the layout
-       border so unchecked Checkboxes/Inputs read as distinct controls
-       on light surfaces. Kept off
-       the appearance system so secondary-appearance Card/Button/Chip do
-       not pick up the darker shade. */
-    --color-border-form: oklch(89% 0 0);
+    /* The line of an outline text field (Input, Textarea, Select) in a neutral appearance: 3:1
+       (WCAG 1.4.11) against the page, a Card, the tint of a Field around it and the field's own
+       background, a read-only field's gray too. It was neutral 89%, 1.27 to 1.38:1. Kept off the
+       appearance system so secondary-appearance Card/Button/Chip do not pick up the darker shade. */
+    --color-border-form: oklch(63% 0 0);
+    /* The short line between two segments of a SegmentedControl that are not selected: a divider
+       inside the control, not its edge, so it keeps the lighter shade the field line had. */
+    --color-divider-segment: oklch(89% 0 0);
     /* The edge of an unchecked Checkbox or Radio and of a Switch that is off (its knob too, in the
        outline and ghost variants): 3:1 against the page and a raised Card (WCAG 1.4.11), where the
-       edge is all that shows the control. Text fields keep the lighter --color-border-form: their
-       label, placeholder and size already show them. */
+       edge is all that shows the control. */
     --color-border-toggle: oklch(62% 0 0);
     --color-border-accent: var(--color-blue-300);
     --color-border-success: var(--color-emerald-300);
@@ -132,6 +138,21 @@
     --color-focus-danger: var(--color-red-600);
     --color-focus-warning: var(--color-amber-700);
     --color-focus-info: var(--color-cyan-600);
+
+    /* Internal: the chart palette of @vaneui/charts, light side, which --color-chart-1 to 8 read
+       (PAGE TOKENS below). The scheme pairs below give both sides on the data-theme elements, so a
+       chart token resolves to its scheme through its value and never needs a rule that would outrank
+       an app's own declaration of it. Plain colors only: when Tailwind 4.1 drops an unread theme
+       variable whose value holds color-mix() over a var(), it removes the last declaration of the
+       block in its place. */
+    --vane-chart-1: #155dfc;
+    --vane-chart-2: #ff6900;
+    --vane-chart-3: #00bba7;
+    --vane-chart-4: #fe9a00;
+    --vane-chart-5: #f6339a;
+    --vane-chart-6: #00a63e;
+    --vane-chart-7: #7f22fe;
+    --vane-chart-8: #e7000b;
 
     /* Font family for headings (defaults to sans, independently customizable) */
     --font-heading: var(--font-sans);
@@ -170,8 +191,11 @@
     --z-popup: 300;
     /* --z-toast: 400; (reserved for future Toast/Notification component) */
 
-    /* Transition timing */
-    --transition-duration-fast: 100ms;
+    /* Transition timing: the duration and the ease-out curve the components time their transitions
+       and animations with. They stay here, where they were before the motion tokens (PAGE TOKENS
+       below), so an app's own value of them times the components exactly where it did before. The
+       250ms step is read by nothing: a build declares it only for a class that reads it, and it is
+       no part of tokens.json. */
     --transition-duration: 200ms;
     --transition-duration-regular: 250ms;
     --transition-timing: cubic-bezier(0.215, 0.61, 0.355, 1);
@@ -238,12 +262,63 @@
     --disabled-opacity: 50%;
 }
 
+/* Page tokens: role colors, the chart palette, elevation and motion, for a page's own elements. No
+   component reads them (the components' own duration and curve, --transition-duration and
+   --transition-timing, are in the first @theme block, as before). This block only names them for
+   a Tailwind build, so it makes their utilities (`bg-surface-raised`, `text-ink-secondary`,
+   `border-line`, `bg-chart-3`, `shadow-raised`, `duration-slow`): `reference` keeps a build from
+   declaring them, and `default` lets an app's own @theme value of one of them win, in any order.
+   Their values come from the PAGE TOKENS rules below (same strings; scripts/generateDesignTokens.ts
+   fails the build when they differ), at the lowest weight of the theme layer, so an app's own
+   declaration of one of these names wins over the library's unless it sits in a layer before it. */
+@theme default reference {
+    /* Role colors: the colors the components paint, named for what they are */
+    --color-surface: var(--color-bg-primary); /* the page, a primary Section */
+    --color-surface-raised: var(--color-bg-raised, var(--color-bg-primary)); /* a primary Card */
+    --color-surface-overlay: var(--color-bg-raised, var(--color-bg-primary)); /* a Popup, a Menu dropdown, a Modal */
+    --color-ink: var(--color-text-primary);
+    --color-ink-secondary: var(--color-text-secondary);
+    --color-ink-tertiary: var(--color-text-tertiary);
+    --color-ink-placeholder: var(--color-text-secondary); /* a field's placeholder */
+    --color-line: var(--color-border-primary); /* a Divider */
+    --color-line-strong: var(--color-border-toggle); /* the 3:1 edge of a Checkbox, Radio or Switch */
+    /* a checked Checkbox's box and its mark; under --seed-accent, the seed and its contrast color */
+    --color-selected: var(--vane-seed-selected, var(--color-bg-filled-accent));
+    --color-on-selected: var(--vane-seed-on-selected, var(--color-text-filled-accent));
+
+    /* Chart palette: a copy of the categorical series of @vaneui/charts (the charts read their own
+       tokens). The first series follows the accent seed (SEEDS below). */
+    --color-chart-1: var(--vane-seed-chart-1, var(--vane-chart-1));
+    --color-chart-2: var(--vane-chart-2);
+    --color-chart-3: var(--vane-chart-3);
+    --color-chart-4: var(--vane-chart-4);
+    --color-chart-5: var(--vane-chart-5);
+    --color-chart-6: var(--vane-chart-6);
+    --color-chart-7: var(--vane-chart-7);
+    --color-chart-8: var(--vane-chart-8);
+
+    /* Elevation: the shadow a <Card shadow>, a Popup or Menu dropdown and a Modal paint at their
+       default size */
+    --shadow-raised: var(--shadow-layout-md);
+    --shadow-overlay: var(--shadow-layout-md);
+    --shadow-dialog: var(--shadow-layout-md);
+
+    /* Motion: durations and curves for transitions and animations, next to the components' 200ms
+       and ease-out (--transition-duration and --transition-timing, in the first @theme block) */
+    --transition-duration-fast: 100ms;
+    --transition-duration-slow: 300ms; /* a larger move: a panel, a sheet */
+    --transition-timing-enter: var(--transition-timing); /* something coming in: the components' ease-out */
+    --transition-timing-exit: cubic-bezier(0.4, 0, 1, 1); /* something leaving: ease-in */
+}
+
 /* ============================================================================
    DARK AND LIGHT SCHEMES: the official dark-mode extension point.
 
    Usage: set data-theme="dark" on <html> (primary mode) or on any in-flow
    wrapper element to theme a subtree; data-theme="light" makes a subtree
-   light again. Without data-theme, the @theme values above apply.
+   light again; data-theme="system" follows the operating system (dark
+   while it prefers dark, light otherwise). Without data-theme, the @theme
+   values above apply.
 
    These are plain rules, NOT @theme blocks: Tailwind v4 cannot nest @theme
    under a selector, and a plain rule is valid both as Tailwind input and as
@@ -266,6 +341,10 @@
      overrides there survive a light toggle.
    - :host(...) keeps shadow-DOM parity, since the light tokens also emit
      on :host.
+   - [data-theme="system"] joins every rule that both schemes share (the
+     color pairs, the shadows composed again on a subtree, more contrast,
+     print) and takes the dark or the light values below by
+     prefers-color-scheme.
 
    Every value is a SELF-CONTAINED literal (Tailwind palette steps named per
    line), never a var() reference a usage-based emission could drop. Tokens
@@ -285,7 +364,8 @@
     /* Raised surfaces in the primary appearance (Card, Modal, Popup and Menu dropdowns, the open
        Select list, outline Buttons) sit one step above the dark page: neutral-900. The light scheme
        leaves it unset, and there they take --color-bg-primary, the page color, so an override of
-       that color still reaches them. Set it under your own dark selector to change the dark step. */
+       that color still reaches them. To change the dark step, set it under both dark selectors: this
+       one and data-theme="system" under a dark prefers-color-scheme (below). */
     --color-bg-raised: oklch(20.5% 0 0); /* neutral-900 */
 }
 
@@ -300,12 +380,39 @@
     --color-bg-raised: initial;
 }
 
+/* data-theme="system" follows the operating system: `color-scheme: light dark` picks the side of
+   every light-dark() pair (and the native controls) by prefers-color-scheme, and the rest of the
+   scheme (shadow alphas, --vane-dark-mix, the raised step) follows the same media query. A bundler
+   that compiles light-dark() for older browsers keys it to the same query. */
+:root[data-theme="system"],
+[data-theme="system"],
+:host([data-theme="system"]) {
+    color-scheme: light dark;
+    --shadow-alpha: 0.1;
+    --shadow-alpha-soft: 0.06;
+    --vane-dark-mix: 0%;
+    --color-bg-raised: initial;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="system"],
+    [data-theme="system"],
+    :host([data-theme="system"]) {
+        --shadow-alpha: 0.4;
+        --shadow-alpha-soft: 0.25;
+        --vane-dark-mix: 100%;
+        --color-bg-raised: oklch(20.5% 0 0); /* neutral-900 */
+    }
+}
+
 /* The shadow tokens are composed from the alphas, and a custom property is resolved where it is
    declared. <html> and a :host declare both, so a dark root gets the dark shadows; a data-theme
    subtree must compose them again from its own alphas, or it keeps the shadows of the page around
-   it. Same strings as in @theme; --shadow-color stays in use there, so no build drops it. */
+   it. Same strings as in @theme; --shadow-color stays in use there, so no build drops it. The
+   elevation tokens read these on every data-theme element (PAGE TOKENS below). */
 [data-theme="dark"]:not(:root),
-[data-theme="light"]:not(:root) {
+[data-theme="light"]:not(:root),
+[data-theme="system"]:not(:root) {
     --shadow-ui-xs:  0 1px 2px 0 rgb(var(--shadow-color) / var(--shadow-alpha));
     --shadow-ui-sm:  0 1px 3px 0 rgb(var(--shadow-color) / var(--shadow-alpha));
     --shadow-ui-md:  0 2px 4px -1px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 1px 2px 0 rgb(var(--shadow-color) / var(--shadow-alpha-soft));
@@ -322,17 +429,20 @@
 [data-theme="dark"],
 :host([data-theme="dark"]),
 [data-theme="light"]:not(:root),
-:host([data-theme="light"]) {
+:host([data-theme="light"]),
+:root[data-theme="system"],
+[data-theme="system"],
+:host([data-theme="system"]) {
     /* Text Colors */
     --color-text-primary: light-dark(oklch(14.5% 0 0), oklch(98.5% 0 0)); /* neutral-950 / neutral-50 */
-    --color-text-secondary: light-dark(oklch(52% 0 0), oklch(70.8% 0 0)); /* neutral 52% / neutral-400 */
-    --color-text-tertiary: light-dark(oklch(54% 0 0), oklch(65% 0 0)); /* neutral 54% / neutral 65%: 4.5:1 on the tertiary tint too */
+    --color-text-secondary: light-dark(oklch(51% 0 0), oklch(70.8% 0 0)); /* neutral 51% / neutral-400 */
+    --color-text-tertiary: light-dark(oklch(51.5% 0 0), oklch(69% 0 0)); /* neutral 51.5% / neutral 69%: 4.5:1 on the tertiary tint and its hover and pressed steps */
     --color-text-link: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624)); /* blue-600 / blue-400 */
-    --color-text-accent: light-dark(oklch(48.8% 0.243 264.376), oklch(70.7% 0.165 254.624)); /* blue-700 / blue-400 */
-    --color-text-success: light-dark(oklch(50.8% 0.118 165.612), oklch(76.5% 0.177 163.223)); /* emerald-700 / emerald-400 */
-    --color-text-danger: light-dark(oklch(50.5% 0.213 27.518), oklch(70.4% 0.191 22.216)); /* red-700 / red-400 */
-    --color-text-warning: light-dark(oklch(55.5% 0.163 48.998), oklch(82.8% 0.189 84.429)); /* amber-700 / amber-400 */
-    --color-text-info: light-dark(oklch(52% 0.105 223.128), oklch(78.9% 0.154 211.53)); /* cyan-700 / cyan-400 */
+    --color-text-accent: light-dark(oklch(47.8% 0.243 264.376), oklch(70.7% 0.165 254.624)); /* blue 47.8% / blue-400 */
+    --color-text-success: light-dark(oklch(46.2% 0.118 165.612), oklch(76.5% 0.177 163.223)); /* emerald 46.2% / emerald-400 */
+    --color-text-danger: light-dark(oklch(46.2% 0.213 27.518), oklch(70.4% 0.191 22.216)); /* red 46.2% / red-400 */
+    --color-text-warning: light-dark(oklch(50.6% 0.163 48.998), oklch(82.8% 0.189 84.429)); /* amber 50.6% / amber-400 */
+    --color-text-info: light-dark(oklch(47.7% 0.105 223.128), oklch(78.9% 0.154 211.53)); /* cyan 47.7% / cyan-400 */
 
     /* Filled Text Colors — primary inverts polarity (light CTA on dark
        pages); link lightens one tint. Same in both schemes (not listed):
@@ -357,27 +467,30 @@
     --color-bg-toggle-knob: light-dark(#fff, oklch(87% 0 0)); /* white / neutral 87% */
 
     /* UI Background Hover Colors — the dark primary hover is neutral-800, one step above a raised
-       neutral-900 surface, so a hover shows on a Card or in a menu as well as on the page. */
+       neutral-900 surface, so a hover shows on a Card or in a menu as well as on the page. Each
+       keeps its appearance's text at 4.5:1: the dark accent and danger hovers sit below their 900
+       step (3.93 and 3.47:1 there), the tertiary ones close to the tertiary tint. */
     --color-bg-hover-primary: light-dark(oklch(97% 0 0), oklch(26.9% 0 0)); /* neutral-100 / neutral-800 */
     --color-bg-hover-secondary: light-dark(oklch(94.5% 0 0), oklch(30% 0 0)); /* neutral 94.5% / neutral 30% */
-    --color-bg-hover-tertiary: light-dark(oklch(92.2% 0 0), oklch(32% 0 0)); /* neutral-200 / neutral 32% */
-    --color-bg-hover-accent: light-dark(oklch(93.2% 0.032 255.585), oklch(37.9% 0.146 265.522)); /* blue-100 / blue-900 */
+    --color-bg-hover-tertiary: light-dark(oklch(95% 0 0), oklch(29.5% 0 0)); /* neutral 95% / neutral 29.5% */
+    --color-bg-hover-accent: light-dark(oklch(93.2% 0.032 255.585), oklch(32% 0.113 267)); /* blue-100 / blue 32% */
     --color-bg-hover-success: light-dark(oklch(95% 0.052 163.051), oklch(37.8% 0.077 168.94)); /* emerald-100 / emerald-900 */
-    --color-bg-hover-danger: light-dark(oklch(93.6% 0.032 17.717), oklch(39.6% 0.141 25.723)); /* red-100 / red-900 */
+    --color-bg-hover-danger: light-dark(oklch(93.6% 0.032 17.717), oklch(30% 0.107 25.9)); /* red-100 / red 30% */
     --color-bg-hover-warning: light-dark(oklch(96.2% 0.059 95.617), oklch(41.4% 0.112 45.904)); /* amber-100 / amber-900 */
     --color-bg-hover-info: light-dark(oklch(95.6% 0.045 203.388), oklch(39.8% 0.07 227.392)); /* cyan-100 / cyan-900 */
 
-    /* UI Background Active Colors — tertiary/accent/danger use a press-dim
-       bounce back toward the bg step (a second lightening step would fall
-       below 3:1 against their 400-level text). */
+    /* UI Background Active Colors — the pressed step: one step beyond hover, in the same direction
+       (darker in light, lighter in dark), at least 1.06:1 from it, with the appearance's text still
+       at 4.5:1. The dark accent and danger steps went back to their rest tint (950), and the dark
+       status and tertiary ones took their text to 3.21 to 4.12:1. */
     --color-bg-active-primary: light-dark(oklch(94.5% 0 0), oklch(32% 0 0)); /* neutral 94.5% / neutral 32% */
     --color-bg-active-secondary: light-dark(oklch(92.2% 0 0), oklch(34% 0 0)); /* neutral-200 / neutral 34% */
-    --color-bg-active-tertiary: light-dark(oklch(87% 0 0), oklch(37.1% 0 0)); /* neutral-300 / neutral-700 */
-    --color-bg-active-accent: light-dark(oklch(88.2% 0.059 254.128), oklch(28.2% 0.091 267.935)); /* blue-200 / blue-950, press-dim bounce */
-    --color-bg-active-success: light-dark(oklch(90.5% 0.093 164.15), oklch(43.2% 0.095 166.913)); /* emerald-200 / emerald-800 */
-    --color-bg-active-danger: light-dark(oklch(88.5% 0.062 18.334), oklch(25.8% 0.092 26.042)); /* red-200 / red-950, press-dim bounce */
-    --color-bg-active-warning: light-dark(oklch(92.4% 0.12 95.746), oklch(47.3% 0.137 46.201)); /* amber-200 / amber-800 */
-    --color-bg-active-info: light-dark(oklch(91.7% 0.08 205.041), oklch(45% 0.085 224.283)); /* cyan-200 / cyan-800 */
+    --color-bg-active-tertiary: light-dark(oklch(92.8% 0 0), oklch(32% 0 0)); /* neutral 92.8% / neutral 32% */
+    --color-bg-active-accent: light-dark(oklch(88.2% 0.059 254.128), oklch(34% 0.124 266.5)); /* blue-200 / blue 34% */
+    --color-bg-active-success: light-dark(oklch(90.5% 0.093 164.15), oklch(39.5% 0.083 168.3)); /* emerald-200 / emerald 39.5% */
+    --color-bg-active-danger: light-dark(oklch(88.5% 0.062 18.334), oklch(32% 0.114 25.9)); /* red-200 / red 32% */
+    --color-bg-active-warning: light-dark(oklch(92.4% 0.12 95.746), oklch(44.5% 0.126 46.1)); /* amber-200 / amber 44.5% */
+    --color-bg-active-info: light-dark(oklch(91.7% 0.08 205.041), oklch(41.5% 0.075 226.4)); /* cyan-200 / cyan 41.5% */
 
     /* Filled UI Background Colors — primary inverts to a light CTA; danger
        deepens 600 → 700 to lift its filled pair to ≥ 4.5:1; secondary lightens
@@ -400,12 +513,13 @@
     --color-bg-filled-active-danger: light-dark(oklch(44.4% 0.177 26.899), oklch(39.6% 0.141 25.723)); /* red-800 / red-900 */
 
     /* Border Colors — neutral layout borders sit a step above the raised
-       neutral-900 surfaces; the form border stays one step lighter so form
-       controls read more distinct, mirroring the light-scheme relationship. */
+       neutral-900 surfaces; the line of a text field is lighter still, at 3:1
+       against the page, a Card and the field (WCAG 1.4.11). */
     --color-border-primary: light-dark(oklch(92.2% 0 0), oklch(28% 0 0)); /* neutral-200 / neutral 28% */
     --color-border-secondary: light-dark(oklch(92.2% 0 0), oklch(28% 0 0)); /* neutral-200 / neutral 28% */
     --color-border-tertiary: light-dark(oklch(92.2% 0 0), oklch(28% 0 0)); /* neutral-200 / neutral 28% */
-    --color-border-form: light-dark(oklch(89% 0 0), oklch(32% 0 0)); /* neutral 89% / neutral 32% */
+    --color-border-form: light-dark(oklch(63% 0 0), oklch(58% 0 0)); /* neutral 63% / 58%: 3:1 on the page, a Card, a Field's tint and the field */
+    --color-divider-segment: light-dark(oklch(89% 0 0), oklch(32% 0 0)); /* neutral 89% / neutral 32% */
     --color-border-toggle: light-dark(oklch(62% 0 0), oklch(55% 0 0)); /* neutral 62% / 55%: 3:1 on the page and a raised Card */
     --color-border-accent: light-dark(oklch(80.9% 0.105 251.813), oklch(48.8% 0.243 264.376)); /* blue-300 / blue-700 */
     --color-border-success: light-dark(oklch(84.5% 0.143 164.978), oklch(50.8% 0.118 165.612)); /* emerald-300 / emerald-700 */
@@ -428,9 +542,109 @@
     --color-focus-warning: light-dark(oklch(55.5% 0.163 48.998), oklch(82.8% 0.189 84.429)); /* amber-700 / amber-400 */
     --color-focus-info: light-dark(oklch(60.9% 0.126 221.723), oklch(78.9% 0.154 211.53)); /* cyan-600 / cyan-400 */
 
+    /* Chart palette (@vaneui/charts), read by --color-chart-1 to 8 (PAGE TOKENS below) */
+    --vane-chart-1: light-dark(#155dfc, #2b7fff); /* blue-600 / blue-500 */
+    --vane-chart-2: light-dark(#ff6900, #f54900); /* orange-500 / orange-600 */
+    --vane-chart-3: light-dark(#00bba7, #009689); /* teal-500 / teal-600 */
+    --vane-chart-4: light-dark(#fe9a00, #e17100); /* amber-500 / amber-600 */
+    --vane-chart-5: light-dark(#f6339a, #f6339a); /* pink-500 / pink-500 */
+    --vane-chart-6: light-dark(#00a63e, #00a63e); /* green-600 / green-600 */
+    --vane-chart-7: light-dark(#7f22fe, #8e51ff); /* violet-600 / violet-500 */
+    --vane-chart-8: light-dark(#e7000b, #fb2c36); /* red-600 / red-500 */
+
     /* Overlay — deeper scrim; a dark modal over a dark page needs a
        stronger veil. */
     --overlay-bg: light-dark(oklch(0 0 0 / 50%), oklch(0 0 0 / 70%));
+}
+
+/* ============================================================================
+   PAGE TOKENS: the values of the role colors, the chart palette, the
+   elevation shadows and the four new motion tokens, the same strings as in
+   their `@theme default reference` block above. They are for a page's own
+   elements, and an app may have declared one of these names for its own
+   before the library had it. So these sit in the theme layer (inside it in
+   ui.css, which imports this file into that layer), in :where(), which has
+   no specificity, and no other rule of the library declares these names: an
+   app's own declaration on the same element wins when it is outside any
+   layer, in the theme layer (a Tailwind app's @theme too, which its build
+   declares on :root, :host at the start of that layer) or in a layer after
+   it. One in a layer before the theme layer loses to these.
+
+   A custom property resolves its var() where it is declared, so the colors
+   and shadows are declared on every data-theme element as well: there each
+   resolves to the scheme, the more-contrast values and the seed of that
+   element, and an app's value on :root alone does not reach inside. A token
+   whose value differs by scheme or seed reads it through a variable the
+   scheme and seed rules set on the same element (--vane-chart-*,
+   --vane-seed-*, the component colors), never from a rule of its own. The
+   motion tokens are the same in every scheme, so they are declared on the
+   root only. --transition-duration and --transition-timing, which the
+   components read, are no page tokens: they stay in the first @theme block. */
+@layer theme {
+    :where(:root, :host, [data-theme]) {
+        --color-surface: var(--color-bg-primary);
+        --color-surface-raised: var(--color-bg-raised, var(--color-bg-primary));
+        --color-surface-overlay: var(--color-bg-raised, var(--color-bg-primary));
+        --color-ink: var(--color-text-primary);
+        --color-ink-secondary: var(--color-text-secondary);
+        --color-ink-tertiary: var(--color-text-tertiary);
+        --color-ink-placeholder: var(--color-text-secondary);
+        --color-line: var(--color-border-primary);
+        --color-line-strong: var(--color-border-toggle);
+        --color-selected: var(--vane-seed-selected, var(--color-bg-filled-accent));
+        --color-on-selected: var(--vane-seed-on-selected, var(--color-text-filled-accent));
+        --color-chart-1: var(--vane-seed-chart-1, var(--vane-chart-1));
+        --color-chart-2: var(--vane-chart-2);
+        --color-chart-3: var(--vane-chart-3);
+        --color-chart-4: var(--vane-chart-4);
+        --color-chart-5: var(--vane-chart-5);
+        --color-chart-6: var(--vane-chart-6);
+        --color-chart-7: var(--vane-chart-7);
+        --color-chart-8: var(--vane-chart-8);
+        --shadow-raised: var(--shadow-layout-md);
+        --shadow-overlay: var(--shadow-layout-md);
+        --shadow-dialog: var(--shadow-layout-md);
+    }
+
+    :where(:root, :host) {
+        --transition-duration-fast: 100ms;
+        --transition-duration-slow: 300ms;
+        --transition-timing-enter: var(--transition-timing);
+        --transition-timing-exit: cubic-bezier(0.4, 0, 1, 1);
+    }
+}
+
+/* SEEDS: --seed-accent set on the root or a data-theme element. The selected colors are what a
+   checked accent Checkbox paints under it (the seed, and the color that reads on it, as rules.css
+   derives them), and the first chart series is the seed's hue and chroma at a lightness that reads
+   on the page, in the light or dark scheme of the element (--vane-dark-mix). Without a seed the
+   variables are invalid and the tokens keep their fallbacks; without relative colors this block
+   does not apply and the first series is the palette (--vane-chart-1). These rules declare only
+   internal variables, which --color-selected, --color-on-selected and --color-chart-1 read where
+   they are declared (PAGE TOKENS above), so the tokens follow a seed set on the root or on a
+   data-theme element, and an app's own value of a token still wins. */
+@supports (color: oklch(from red calc(l * 0.5) c h)) {
+    :root,
+    :host,
+    :root[data-theme],
+    :host([data-theme]),
+    [data-theme]:not(:root) {
+        --vane-seed-selected: var(--seed-accent);
+        --vane-seed-on-selected: color(from var(--seed-accent) srgb-linear
+            clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+            clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+            clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1));
+        --vane-seed-chart-1: color-mix(in oklab, oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.62) c h) var(--vane-dark-mix));
+    }
+    @supports (color: contrast-color(red)) {
+        :root,
+        :host,
+        :root[data-theme],
+        :host([data-theme]),
+        [data-theme]:not(:root) {
+            --vane-seed-on-selected: contrast-color(var(--seed-accent));
+        }
+    }
 }
 
 /* ============================================================================
@@ -449,6 +663,7 @@
         --color-border-secondary: oklch(60% 0 0);
         --color-border-tertiary: oklch(60% 0 0);
         --color-border-form: oklch(50% 0 0);
+        --color-divider-segment: oklch(50% 0 0);
         --color-border-toggle: oklch(50% 0 0);
         --color-bg-toggle: oklch(60% 0 0);
     }
@@ -457,13 +672,17 @@
     [data-theme="dark"],
     :host([data-theme="dark"]),
     [data-theme="light"]:not(:root),
-    :host([data-theme="light"]) {
+    :host([data-theme="light"]),
+    :root[data-theme="system"],
+    [data-theme="system"],
+    :host([data-theme="system"]) {
         --color-text-secondary: light-dark(oklch(40% 0 0), oklch(82% 0 0)); /* neutral 40% / 82% */
         --color-text-tertiary: light-dark(oklch(45% 0 0), oklch(76% 0 0)); /* neutral 45% / 76% */
         --color-border-primary: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
         --color-border-secondary: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
         --color-border-tertiary: light-dark(oklch(60% 0 0), oklch(52% 0 0)); /* neutral 60% / 52% */
         --color-border-form: light-dark(oklch(50% 0 0), oklch(60% 0 0)); /* neutral 50% / 60% */
+        --color-divider-segment: light-dark(oklch(50% 0 0), oklch(60% 0 0)); /* neutral 50% / 60% */
         --color-border-toggle: light-dark(oklch(50% 0 0), oklch(60% 0 0)); /* neutral 50% / 60% */
         --color-bg-toggle: light-dark(oklch(60% 0 0), oklch(56% 0 0)); /* neutral 60% / 56% */
     }
@@ -472,12 +691,15 @@
 /* ============================================================================
    PRINT: paper is white and the browser leaves out most backgrounds, so a
    dark page prints in the light scheme, as a light page would; its light
-   text would print on white. The same selectors as the dark rule above,
-   after it. */
+   text would print on white. The same selectors as the dark and the system
+   rules above, after them, so a system region prints light too. */
 @media print {
     :root[data-theme="dark"],
     [data-theme="dark"],
-    :host([data-theme="dark"]) {
+    :host([data-theme="dark"]),
+    :root[data-theme="system"],
+    [data-theme="system"],
+    :host([data-theme="system"]) {
         color-scheme: light;
         --shadow-alpha: 0.1;
         --shadow-alpha-soft: 0.06;

@@ -21,6 +21,7 @@ import {
   SR_ONLY,
   FONT_VARIANT_NUMERIC,
   TEXT_WRAP,
+  TEXT_ROLE,
 } from "../../props/categoryBuilders";
 
 /** Cursor appearance property */
@@ -57,6 +58,17 @@ export const TYPOGRAPHY_CATEGORIES = [
   ...INHERIT_SIZE,
   ...INHERIT_COLOR,
   ...SR_ONLY,
+] as const;
+
+/**
+ * Text = typography categories plus the text roles (`lead`, `label`, `caption`, `metric`). A role
+ * stands for props of other categories (`caption` = `xs secondary`, see `TEXT_ROLES`), which
+ * ComponentTheme resolves before the class mappers run, so no mapper reads it. The headings, Link,
+ * Blockquote and the lists keep `TYPOGRAPHY_CATEGORIES` and take no role.
+ */
+export const TEXT_CATEGORIES = [
+  ...TYPOGRAPHY_CATEGORIES,
+  ...TEXT_ROLE,
 ] as const;
 
 /**

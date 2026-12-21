@@ -13,7 +13,7 @@ import { defaultChipTheme } from "../ui/chip/defaultChipTheme";
 import { defaultCodeTheme } from "../ui/code/defaultCodeTheme";
 import { defaultKbdTheme } from "../ui/kbd";
 import { defaultMarkTheme, MARK_CATEGORIES } from "../ui/mark";
-import { defaultTextTheme, defaultTitleTheme, defaultPageTitleTheme, defaultSectionTitleTheme, defaultBlockquoteTheme, defaultBlockquoteCiteTheme, defaultLinkTheme, defaultListTheme, defaultListItemTheme, LIST_CATEGORIES, LIST_ITEM_CATEGORIES, BLOCKQUOTE_CATEGORIES } from "../ui/typography";
+import { defaultTextTheme, defaultTitleTheme, defaultPageTitleTheme, defaultSectionTitleTheme, defaultBlockquoteTheme, defaultBlockquoteCiteTheme, defaultLinkTheme, defaultListTheme, defaultListItemTheme, LIST_CATEGORIES, LIST_ITEM_CATEGORIES, BLOCKQUOTE_CATEGORIES, TEXT_CATEGORIES } from "../ui/typography";
 import { defaultGrid2Theme } from "../ui/grid/defaultGrid2Theme";
 import { defaultGrid3Theme } from "../ui/grid/defaultGrid3Theme";
 import { defaultGrid4Theme } from "../ui/grid/defaultGrid4Theme";
@@ -729,11 +729,28 @@ describe("Component theme coverage tests", () => {
 
   // Typography Components
   describe("Typography component themes", () => {
+    // Text adds the text roles (lead, label, caption, metric) to the shared typography categories:
+    // TEXT_CATEGORIES = TYPOGRAPHY_CATEGORIES + textRole. A role stands for props of other
+    // categories (lead = lg secondary), so ComponentTheme resolves it into those before the mappers
+    // run; no mapper reads it.
+    const textConfig: ComponentTestConfig = {
+      propsType: "TextProps",
+      categories: TEXT_CATEGORIES,
+      themes: [
+        { name: "defaultTextTheme", theme: defaultTextTheme },
+      ],
+      componentExtractedCategories: ['inheritColor', 'textRole'],
+    };
+    createThemeTests(textConfig);
+
+    it("TEXT_CATEGORIES is the typography categories and textRole", () => {
+      expect([...TEXT_CATEGORIES].sort()).toEqual([...TYPOGRAPHY_CATEGORIES, 'textRole'].sort());
+    });
+
     const typographyConfig: ComponentTestConfig = {
       propsType: "TypographyProps",
       categories: TYPOGRAPHY_CATEGORIES,
       themes: [
-        { name: "defaultTextTheme", theme: defaultTextTheme },
         { name: "defaultTitleTheme", theme: defaultTitleTheme },
         { name: "defaultPageTitleTheme", theme: defaultPageTitleTheme },
         { name: "defaultSectionTitleTheme", theme: defaultSectionTitleTheme }

@@ -52,6 +52,9 @@ const SEMANTIC_CATEGORIES = new Set<string>([
   'scrollProgress',
   'scrollShadow',
   'scrollFade',
+  // Text roles (lead, label, caption, metric): a use of body text that stands for several props
+  // at once (lead = lg secondary), named for the use, not for one utility
+  'textRole',
 ]);
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

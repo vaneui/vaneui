@@ -75,9 +75,17 @@ Nested providers inherit from parent (`mergeStrategy="merge"`, default) or reset
 
 ## Dark Mode
 
-`data-theme="dark"` is the official dark-mode extension point. The shipped CSS declares each scheme color as a `light-dark(light, dark)` pair on every `data-theme` element, and `data-theme` sets `color-scheme`, which picks the side; no component code changes. Pages without `data-theme` keep the `@theme` values.
+`data-theme` is the official dark-mode extension point: `"system"`, `"dark"` or `"light"`. The shipped CSS declares each scheme color as a `light-dark(light, dark)` pair on every `data-theme` element, and `data-theme` sets `color-scheme`, which picks the side; no component code changes. Pages without `data-theme` keep the `@theme` values.
 
-**Primary mode — `<html data-theme="dark">`:**
+**Follow the system — `<html data-theme="system">`:**
+
+```html
+<html data-theme="system">
+```
+
+The page is dark while the operating system prefers dark (`prefers-color-scheme: dark`) and light otherwise, and it switches when the system does, with no script and no flash on load. It sets `color-scheme: light dark`, and the shadows, the seed colours, the raised surfaces, more contrast and print follow the same scheme as the colors. On a wrapper it makes that subtree follow the system, also inside a dark or light page; a `data-theme="dark"` or `"light"` island inside it keeps its own scheme, and a Modal, Popup or Overlay opened from it opens in the system scheme. A bundler that compiles `light-dark()` for older browsers keys it to the same media query. Use `"dark"` and `"light"` below for a toggle that overrides the system.
+
+**Dark — `<html data-theme="dark">`:**
 
 ```html
 <html data-theme="dark">
@@ -101,13 +109,24 @@ This themes the whole page, including portaled content and native controls (`col
 
 Tokens are CSS custom properties, so the dark values inherit down the wrapper's subtree. Give the subtree a surface: a `Card`, or a `Section` with an explicit appearance (`<Section primary>`). A bare `Section` and the wrapper div paint nothing.
 
-**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` or `IconButton` paint `--color-bg-raised` (neutral-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, neutral-950). The primary hover and pressed colors sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. To change the dark step, set `--color-bg-raised` under your dark selector. Fields keep `--color-bg-form`, the page color.
+**Raised surfaces:** in the dark scheme a primary `Card`, `Modal`, `Popup` (a Menu dropdown too), the open `Select` list and an outline `Button` or `IconButton` paint `--color-bg-raised` (neutral-900), one step lighter than the page color a `Section primary` paints (`--color-bg-primary`, neutral-950). The primary hover and pressed colors sit above it, so they show on a Card and in a menu. The light scheme leaves `--color-bg-raised` unset, so there these surfaces take `--color-bg-primary` like the page, and an override of it (scoped too) still reaches them. Fields keep `--color-bg-form`, the page color. To change the dark step, set `--color-bg-raised` for both ways a region turns dark, `data-theme="dark"` and `data-theme="system"` under a dark system preference, after the VaneUI stylesheet:
+
+```css
+@media screen {
+  :root[data-theme="dark"], [data-theme="dark"]:not(:root) { --color-bg-raised: oklch(24% 0 0); }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-theme="system"], [data-theme="system"]:not(:root) { --color-bg-raised: oklch(24% 0 0); }
+}
+```
+
+A rule under `[data-theme="dark"]` alone does not reach a `"system"` page that is dark. `screen` keeps print light, where the library unsets the step again.
 
 **Portals:** `Modal`, `Popup`, and `Overlay` render into a portal at the end of `<body>`. When they open, they take from the place they were opened from (a Popup's anchor, the spot a Modal or Overlay is rendered in) what differs from `<body>`: the direction, `lang`, `data-theme`, the seed colours, `--br-scale`, `--squircle-scale` and the font stacks (`--font-sans`, `--font-heading`, `--font-mono`), as attributes and inline custom properties on the overlay's root; the overlay's own props win. Other tokens re-declared on a wrapper (a `--color-*` under a class of your own) stay behind: declare them on a `data-theme` selector, on `:root`, or render the overlay in place (`portal={false}`).
 
 **Forcing light:** `data-theme="light"` makes a subtree light again inside a dark page or wrapper: it sets `color-scheme: light`, so the pairs resolve to their light side. On `<html>` it changes nothing, so light-page customizations stay. A color you customize for dark should be a pair too, so light subtrees inside it get your light value (see below).
 
-**Print and forced colors:** in print, `data-theme="dark"` resolves to the light scheme, and checked toggles, Progress, the selected segment, the Badge dot, Divider and filled components print their backgrounds. In forced colors (a Windows contrast theme) the library draws edges, focus and selected, current or pressed items again in system colors.
+**Print and forced colors:** in print, `data-theme="dark"` and `"system"` resolve to the light scheme, and checked toggles, Progress, the selected segment, the Badge dot, Divider and filled components print their backgrounds. In forced colors (a Windows contrast theme) the library draws edges, focus and selected, current or pressed items again in system colors.
 
 **Custom themes:** consumers can re-declare any `--color-*` token under their own selectors:
 
@@ -140,7 +159,39 @@ Keep `light-dark()` pairs off a `:root`-only rule: bundlers that compile it for 
 .billing { --seed-success: teal; }
 ```
 
-The filled background is the seed itself. The text (at most 0.5 OKLCH lightness in light, at least 0.78 in dark), the tints with their hover and pressed steps, the border and the focus ring keep the seed's hue, and the dark tints sit above a Card's raised surface. Filled text is white or black by `contrast-color()` (Chrome 147, Firefox 146, Safari 26), or a luminance check that picks the same where it is missing, and the filled hover and pressed shades keep it at 4.5:1. The invalid cue of a field follows `--seed-danger`, the NavLink indicator `--seed-accent`. A seed wins over the appearance's `--color-*` tokens; without a seed, or without relative colour syntax, the tokens apply. `primary`, `secondary` and `tertiary` are the neutral grays and take no seed: change their `--color-*` tokens instead.
+The filled background is the seed itself. The text (at most 0.5 OKLCH lightness and luminance 0.101 in light, at least 0.78 and luminance 0.45 in dark), the tints with their hover and pressed steps, the border and the focus ring keep the seed's hue, and the dark tints sit above a Card's raised surface. Whatever the seed, the text keeps 4.5:1 at rest, under the pointer and pressed, on the page and on a Card in both schemes, and the pressed step goes on from the hover step in the same direction: a filled seed under dark text that is close to its limit (luminance 0.179 to 0.23, such as `#ef4444`) and a near-black seed (below 0.03, such as `#0f172a`) lighten on hover and press instead of darkening. Filled text is white or black by `contrast-color()` (Chrome 147, Firefox 146, Safari 26), or a luminance check that picks the same where it is missing, and the filled hover and pressed shades keep it at 4.5:1. The invalid cue of a field follows `--seed-danger`, the NavLink indicator `--seed-accent`. A seed wins over the appearance's `--color-*` tokens; without a seed, or without relative colour syntax, the tokens apply. `primary`, `secondary` and `tertiary` are the neutral grays and take no seed: change their `--color-*` tokens instead.
+
+## Design Tokens
+
+### Role tokens
+
+For your own elements, read the colors the components paint by what they are, not by appearance. No component reads them, so setting one restyles nothing of VaneUI's: change the `--color-*` token it names instead. Each resolves in the scheme around it (a dark subtree, a `"system"` region) and under more contrast.
+
+| Token | What it is |
+|-------|-----------|
+| `--color-surface` | the page, a primary `Section` |
+| `--color-surface-raised`, `--color-surface-overlay` | a primary `Card`; a `Popup`, Menu dropdown or `Modal` (one step lighter than the page in the dark scheme) |
+| `--color-ink`, `--color-ink-secondary`, `--color-ink-tertiary` | primary, secondary and tertiary text |
+| `--color-ink-placeholder` | a field's placeholder |
+| `--color-line`, `--color-line-strong` | a `Divider`; the 3:1 edge of an unchecked `Checkbox`, `Radio` or `Switch` |
+| `--color-selected`, `--color-on-selected` | a checked accent `Checkbox` and its mark; both follow `--seed-accent` |
+| `--color-chart-1` to `--color-chart-8` | a copy of the series colors of `@vaneui/charts`, light and dark, for your own elements; the first follows `--seed-accent`. A chart reads its own tokens, so setting one recolors no chart |
+
+The three that follow `--seed-accent` follow a seed set on `:root` or on a `data-theme` element. A seed on a plain wrapper or on a component recolors the components inside it, not these tokens.
+
+In a Tailwind v4 build they are utilities too: `bg-surface-raised`, `text-ink-secondary`, `border-line`, `bg-chart-3`.
+
+```tsx
+<aside className="bg-surface-raised text-ink-secondary border border-line">...</aside>
+```
+
+**Elevation:** `--shadow-raised`, `--shadow-overlay` and `--shadow-dialog` are the shadows of a `<Card shadow>`, of a `Popup` or Menu dropdown and of a `Modal`, with the scheme's alphas (`shadow-raised` and the others in a Tailwind build).
+
+**Motion:** `--transition-duration-fast` (100ms) and `--transition-duration-slow` (300ms, a panel or a sheet); `--transition-timing-enter` is the components' ease-out, for something coming in, and `--transition-timing-exit` an ease-in for something leaving. The components themselves read `--transition-duration` (200ms) and `--transition-timing` (the ease-out). Those two are declared as before the motion tokens existed, so a value of your own times the components where it did before: on `:root` outside any layer, after the VaneUI stylesheet, it does with either stylesheet; in a cascade layer or in a Tailwind `@theme` it does not under `@vaneui/ui/vars`, which declares them outside any layer.
+
+**Your own value wins, at the root.** An app that declares one of the role, chart, elevation or motion names above (not `--transition-duration` or `--transition-timing`) keeps its value at the root: the library declares them in the `theme` cascade layer with no specificity (`:where()`), so your declaration on `:root` wins when it is outside any layer, in the `theme` layer, in a layer after it, or in a Tailwind `@theme` (in either order of the imports). A declaration in a layer that comes before `theme` loses: with the prebuilt stylesheet, a layer you name before `@vaneui/ui/css` loads (`@layer app, theme;`). The library also declares the colors and shadows on every `data-theme` element, so inside a `data-theme` subtree its value applies, in the subtree's scheme, and your `:root` value does not reach there; to reach every subtree, declare it on `:root[data-theme], [data-theme]:not(:root)` too. The motion names are declared on the root only, so your root value of them reaches every subtree.
+
+**`@vaneui/ui/tokens.json`:** the same tokens in the Design Tokens (DTCG) format, for design tools and token pipelines: `light.color.*` and `dark.color.*`, `light.shadow.*` and `dark.shadow.*`, `transition.*` and `breakpoint.*`. The role tokens are aliases (`{dark.color.bg-raised}`) of the colors they name.
 
 ## Component Selection Guide
 
@@ -244,7 +295,16 @@ The filled background is the seed itself. The text (at most 0.5 OKLCH lightness 
 `Button` and `IconButton` set no `type`, so inside a `<form>` the browser treats each one as a
 submit button: a click, or Enter in a field, submits the form. Pass `type="button"` on every
 button that does not submit (Cancel, Add row, a toggle) and `type="submit"` on the one that does.
-A `<fieldset disabled>` around controls gives them the look of their `disabled` prop (dimmed, a not-allowed cursor).
+A `<fieldset disabled>` around controls gives them the look of their `disabled` prop: dimmed once, in the color they have while on, with a not-allowed cursor over the control and over the `Label` or `Field` label around it. That includes a `Chip`, `Badge` or `Code` rendered as a `<button>` (`tag="button"`). A click does nothing and nothing tints under the pointer; a disabled link (`href` with `disabled`) renders without its `href`. A click event dispatched from script (`dispatchEvent`, or `fireEvent.click` in a test) does nothing either, by the prop or by the fieldset: the component runs no `onClick` (an `Input`, `Textarea` or `Select` too, so a `PopupTrigger` or `Menu` around one stays closed), and a `Checkbox`, `Radio`, `Switch` or segment does not change and runs no `onChange`. A control in the fieldset's first `<legend>` stays on. This covers VaneUI's own controls: a plain `<input>`, `<button>` or `<select>` of yours is left to the browser and React.
+
+A disabled or loading `Button`, `IconButton`, `NavLink` or `MenuItem`, and a disabled `Chip`, `Badge`, `Code`, `Kbd`, `Mark` or `ModalCloseButton`, still takes pointer events: it shows `not-allowed`, and a `Tooltip` around it opens on hover, so it can say why the action is off. A `cursor*` prop of its own (`cursorWait` on a loading Button) wins over `not-allowed`. Nothing tints under the pointer or when pressed, and its `onClick` does not run, also when `tag` renders an element that cannot be disabled natively (a `<span>`, a `<div>`, a component of yours). A `Tooltip` around a disabled `Checkbox`, `Radio` or `Switch` opens on hover too, by its prop or under a `<fieldset disabled>`: the input keeps the pointer and shows `not-allowed`. A disabled `Link` takes no hover step and, without `href`, runs no `onClick`; a disabled `AccordionItem` runs no `onClick` from a click on its row. A loading Button let the pointer through to the page before (`pointer-events: none`). Its `onClick` does not run, but `onPointerDown` and `onPointerEnter` handlers on a disabled `<button>` do (checked in Chrome 148 and Chromium 158; other engines were not checked and may run them too), so do not hang an action on them.
+
+```tsx
+<Tooltip content="Add a payment method first">
+  <Button filled disabled>Upgrade</Button>
+</Tooltip>
+<Button filled loading cursorWait>Saving</Button>
+```
 
 ```tsx
 <form onSubmit={save}>
@@ -306,9 +366,9 @@ field, textarea or Select it renders.
 
 Mark a field's validation state with the `invalid` validity prop — it layers a danger border/ring over the input's current appearance: `<Input invalid />`.
 
-Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.
+Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. A read-only `Select` that is `required` and empty takes it too after a submit attempt (a read-only Input or Textarea is left out of validation and never does). An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.
 
-A focused field draws a line along its edge and a 3px halo around it. An outline field draws both in its appearance's focus color; a ghost field in the color of a ring around a control (the fill's text color on a filled surface); a filled field its line in its own text color and its halo in that ring color. A focused invalid field keeps its danger line and shows the focus by its halo, drawn at full strength in the ring color. `--focus-color` set on the field itself sets the color of its line and halo (of the halo alone on an invalid field), and on a `SegmentedControlItem` the color of its focus ring:
+An outline field's line reaches 3:1 against the page, a Card and the field's own background: the neutral appearances draw it in `--color-border-form`, the status ones (`accent`, `success`, `danger`, `warning`, `info`) in their focus color. A read-only field paints a muted gray and draws that line whatever its variant; on a fill (a filled `Field`, Card, Section or Alert) it draws it in the fill's text color. A filled field draws a line as well where its fill alone does not stand out: on a fill, in the fill's text color; in the dark scheme off a fill, in a tone of its own text color (on the light page its background is the edge). In the dark scheme an outline field on a fill draws its line in the fill's text color too. An invalid field shows it by its danger line on every surface, at 3:1 on its own background and apart from the line it draws when valid: on a filled field it is its own text color with a fifth of the danger color in it in the light scheme, and a pink (on a field with light text) or dark red (on the light primary field) tone in the dark scheme; on an outline field on a dark fill a light danger tone, and on an outline or read-only `danger` field in the dark scheme a lighter red than its valid line. A field that is read-only and invalid at once (a form shown read-only with the errors of its last submit), outline or filled, draws the line of an invalid outline field, so on a dark fill it takes that light danger tone too. A `ghost` field paints no surface and no line, so nothing marks it as a field on its own: use it for inline editing, where the context shows the field (a cell, a title to rename), and outline or filled fields in forms. A focused field draws a line along its edge and a 3px halo around it. An outline field draws both in its appearance's focus color; a ghost field in the color of a ring around a control (the fill's text color on a filled surface); a filled field its line in its own text color and its halo in that ring color. A focused invalid field keeps its danger line and shows the focus by its halo, drawn at full strength in the ring color. `--focus-color` set on the field itself sets the color of its line and halo (of the halo alone on an invalid field), and on a `SegmentedControlItem` the color of its focus ring:
 
 ```tsx
 <Input aria-label="Name" style={{ '--focus-color': '#7c3aed' } as React.CSSProperties} />
@@ -585,6 +645,27 @@ reaches every cell and the text inside them.
   </Tbody>
 </Table>
 ```
+
+### Text roles
+
+`Text` takes a role for the four common uses of body text, in place of the props each stands for:
+
+| Role | Same as | For |
+|------|---------|-----|
+| `lead` | `lg secondary` | the paragraph that opens a page or section |
+| `label` | `sm fontMedium` | the name above a value, a small heading in a panel |
+| `caption` | `xs secondary` | a timestamp, a note under a figure |
+| `metric` | `xl fontSemibold tabularNums` | a KPI figure |
+
+```tsx
+<Card>
+  <Text label>Monthly revenue</Text>
+  <Text metric>$48,210.00</Text>
+  <Text caption>Updated 3 minutes ago</Text>
+</Card>
+```
+
+A prop of the same kind next to a role wins: `<Text caption danger>` is `xs danger`, `<Text metric fontBold>` bold. A role reads like its props everywhere, also inside a Card. Set one for every `Text` below a provider with `themeDefaults={{ text: { caption: true } }}`, and add classes per role with `extraClasses={{ text: { lead: '...' } }}`. Pass one role per `Text`: with two, the first of `lead`, `label`, `caption`, `metric` wins and a development warning names both.
 
 ### Numbers, narrow boxes and dividers
 
@@ -1061,7 +1142,7 @@ On a filled surface (a filled `Card`, `Section`, `Alert`) the fill decides the c
 - **Keeps its colors:** an outline or filled `Button`, `IconButton`, `Badge` (and its dot), `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, `SegmentedControl`, `Accordion` or field; a filled `NavLink` or `MenuItem` while it is current, selected or open; filled typography; the box or track of a checked `Checkbox`, `Radio` or `Switch`; the open list of a `Select`.
 - **Takes the fill's text color:** what paints no surface of its own, whatever its appearance: the typography, `Link`, `Label`, a `Field`'s messages, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled.
 - **Takes the fill's text, hover and pressed colors:** any `ghost` component but a `Checkbox`, `Radio` or `Switch` (`Button`, `IconButton`, `Badge`, `Chip`, `Card`, `Mark`, a field, `Accordion`, `SegmentedControl`), and an outline `NavLink` or `MenuItem` (a filled one too while it is not current, selected or open). Under the pointer, pressed, selected or current it paints the fill's own steps, the colors a filled `Button` of the fill's appearance paints, so its text stays readable and its appearance does not show: `<Button ghost danger>Delete</Button>` and `<Button ghost>Cancel</Button>` look the same there, at rest, hovered, pressed and focused. A ghost `Accordion` keeps its dividers in its appearance's border color. For a destructive or colored action on a fill, use a component with a surface of its own: an outline or filled `Button` keeps its colors.
-- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder` and the edges of a `Checkbox`, `Radio` or `Switch` are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. A focus line or ring drawn on the control takes the color that reads on what it is drawn on: an outline field's line (on the field) and a segment's ring (on the track of an outline or filled `SegmentedControl`) keep the appearance's focus color; a filled field's line is its own text color, on its own fill; a ghost field's line and the ring of a ghost `SegmentedControl` sit on the fill and take the fill's text color, as does the halo around a ghost, filled or invalid field (a focused invalid field keeps its danger line, and its halo is at full strength). A `--focus-color` set on a field or segment itself still wins. A `NavLink` indicator does not follow the fill: its mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance, as everywhere else, and the rail of a `sharp` `indicatorStart` item is its divider color.
+- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder`, the edges of a `Checkbox`, `Radio` or `Switch`, the line of a read-only or filled field (and of an outline field in the dark scheme) are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. A focus line or ring drawn on the control takes the color that reads on what it is drawn on: an outline field's line (on the field) and a segment's ring (on the track of an outline or filled `SegmentedControl`) keep the appearance's focus color; a filled field's line is its own text color, on its own fill; a ghost field's line and the ring of a ghost `SegmentedControl` sit on the fill and take the fill's text color, as does the halo around a ghost, filled or invalid field (a focused invalid field keeps its danger line, and its halo is at full strength). A `--focus-color` set on a field or segment itself still wins. A `NavLink` indicator does not follow the fill: its mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance, as everywhere else, and the rail of a `sharp` `indicatorStart` item is its divider color.
 
 A surface that paints its own background inside the fill (an outline `Card` or `Alert`, a `Popup` rendered in place) starts over: what sits in it keeps its own colors, as in a `Card` on the page, and a fill inside it hands its text color on again. That holds two levels deep (a fill, an outline `Card`, a fill, an outline `Card`). A third fill inside those does not hand its text color on: the text and the ghost components in it keep their own appearance's colors, which can fall under 4.5:1 (an accent `Text` on the danger fill is 1.43:1), while focus rings, toggle edges and `Progress` still follow it. Do not nest fills more than two deep inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to one that reads on it.
 
@@ -1077,7 +1158,7 @@ Controls whether colors are applied as background fill or as border/text only.
 <Button ghost>Ghost</Button>
 ```
 
-`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover, for low-emphasis actions. On a filled surface a ghost component (but a `Checkbox`, `Radio` or `Switch`) takes the fill's text, hover and pressed colors instead, so there its appearance does not show (see Appearance Props).
+`ghost` renders a transparent background with no border and appearance-colored text, plus a tinted background on hover and a further step when pressed, for low-emphasis actions. Every pressable item that tints under the pointer (a Button, a `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge`, the Accordion row, a ghost or filled field, an option of the open `Select` list) paints a pressed step beyond its hover step, and its text keeps 4.5:1 on both. A `hoverable` Table row tints under the pointer but is not pressable, so it has no pressed step. On a filled surface a ghost component (but a `Checkbox`, `Radio` or `Switch`) takes the fill's text, hover and pressed colors instead, so there its appearance does not show (see Appearance Props).
 
 `outline` is the default for most components. Exceptions: `Checkbox`, `Radio`, `Switch` and `Tooltip` default to `filled`, and `Link` has no variant default (it renders as a link).
 

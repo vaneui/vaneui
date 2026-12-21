@@ -1,4 +1,4 @@
-import { test as base, type Locator } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 export { expect, type Page, type Locator } from '@playwright/test';
 
@@ -138,4 +138,17 @@ export async function getSegmentSurface(segment: Locator): Promise<{ bg: string;
     const style = indicator ? getComputedStyle(el.parentElement!, '::before') : getComputedStyle(el);
     return { bg: style.backgroundColor, shadow: style.boxShadow, radius: style.borderTopLeftRadius, indicator };
   });
+}
+
+/** Scrolls a control into view and returns the middle of its box, where a person points at it.
+ *  Fixtures sit below the first viewport, and a pointer moved to a point past the viewport's edge
+ *  hovers nothing (so every check made under it passes): the point is checked to be on screen. */
+export async function middleOnScreen(page: Page, control: Locator): Promise<{ x: number; y: number }> {
+  await control.scrollIntoViewIfNeeded();
+  const box = await control.boundingBox();
+  if (!box) throw new Error('control has no box');
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const view = page.viewportSize()!;
+  expect(point.x >= 0 && point.x < view.width && point.y >= 0 && point.y < view.height, 'the point under the pointer is on screen').toBe(true);
+  return point;
 }

@@ -2,7 +2,7 @@ import { forwardRef, useEffect } from 'react';
 import type { IconButtonProps } from "./IconButtonProps";
 import { useTheme } from "../../themeContext";
 import { ThemedComponent } from "../../themedComponent";
-import { resolveDisabledLink } from "../../utils/disabledLink";
+import { useDisabledControl } from "../../utils/disabledLink";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { wrapTextRuns } from "../../utils/textRuns";
 // file path, not the barrel: the barrel would pull the whole ui index into this module
@@ -31,7 +31,9 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     }, [hasAccessibleName]);
 
     const isDisabled = rest.disabled || loading;
-    const resolvedProps = resolveDisabledLink(rest, !!isDisabled);
+    // a disabled link loses its href, and a disabled one of any other tag its onClick; a <fieldset
+    // disabled> around it holds back its onClick too
+    const resolvedProps = useDisabledControl(rest, !!isDisabled);
     // a letter or symbol used as the icon gets a span, so the stylesheet can center it by the capital height
     const label = wrapTextRuns(resolvedProps.children);
 

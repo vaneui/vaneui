@@ -1,4 +1,4 @@
-import { ComponentTheme, interactiveClassMappers, bgHoverAppearance } from "../theme/common";
+import { ComponentTheme, interactiveClassMappers, bgActiveAppearance } from "../theme/common";
 import type { InputProps } from "./InputProps";
 import { StatusClassMapper, DisabledVisualClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
 import { AutosizeClassMapper, AutosizeWidthClassMapper, FieldFocusVisibleClassMapper, AlignSelfClassMapper } from "../theme/layout";
@@ -13,7 +13,7 @@ export const defaultInputTheme = new ComponentTheme<InputProps, InputTheme>(
     ...interactiveClassMappers,
     appearance: {
       ...interactiveClassMappers.appearance,
-      background: bgHoverAppearance,
+      background: bgActiveAppearance,
       status: new StatusClassMapper(),
       disabled: new DisabledVisualClassMapper(),
       readOnly: new ReadOnlyClassMapper(),

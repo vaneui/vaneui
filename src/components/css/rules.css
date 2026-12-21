@@ -1,6 +1,7 @@
 @layer base {
-    /* Whole-page dark mode paints the canvas; zero specificity, so any consumer html/body rule wins. */
-    :where(:root[data-theme="dark"]) { background-color: var(--color-bg-primary); }
+    /* Whole-page dark mode paints the canvas (and a system page, which is dark while the system
+       prefers dark); zero specificity, so any consumer html/body rule wins. */
+    :where(:root[data-theme="dark"], :root[data-theme="system"]) { background-color: var(--color-bg-primary); }
 
     /* An open Modal, Overlay or Popup sits in the top layer as a manual popover (utils/topLayer.ts),
        and so does a marked or registered overlay of another library while one is open. Undo the
@@ -248,8 +249,9 @@
     /* A remove button inside a Chip adds no vertical padding, so the chip keeps its own height. */
     .vane-chip > .vane-icon-button[data-size] { --py-unit: 0; }
 
-    /* Linked surfaces (href) get the same hover tint as buttons. */
+    /* Linked surfaces (href) get the same hover and pressed tints as buttons. */
     :is(a.vane-card, a.vane-chip, a.vane-badge)[href]:hover { --bg-color: var(--bg-hover-color); }
+    :is(a.vane-card, a.vane-chip, a.vane-badge)[href]:active { --bg-color: var(--bg-active-color); }
 
     /* Code: --spacing set to em so geometry scales with parent font-size; --fs-base re-declared to pick up the em --spacing. */
     /* Vertical padding 0.625x the old curve (chip ~84% of a 1.6 line box); --aspect-ratio raised to hold horizontal padding ~0.375em. */
@@ -621,13 +623,13 @@
     .vane-link[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
     .vane-link :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
     /* The underline is 1px, sits below the descenders and is at 45% until hover, so a link reads as
-       part of the text rather than as a default browser link. */
+       part of the text rather than as a default browser link. A disabled link keeps it at 45%. */
     .vane-link {
         text-underline-offset: 0.2em;
         text-decoration-thickness: 1px;
         text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
     }
-    .vane-link:hover { text-decoration-color: currentColor; }
+    .vane-link:not([data-disabled="true"]):hover { text-decoration-color: currentColor; }
 
     /* An svg placed straight in running text stays inline; the scoped preflight would otherwise make it a block. */
     :is(.vane-text, .vane-link, .vane-list-item, .vane-blockquote, .vane-title, .vane-section-title, .vane-page-title) > svg { display: inline-block; vertical-align: -0.125em; }
@@ -1241,8 +1243,14 @@
         --aspect-ratio: 1;
         min-width: var(--min-h);
     }
-    .vane-modal-close:hover {
+    /* A disabled one (by its prop or a <fieldset disabled>) keeps the pointer, for its not-allowed
+       cursor, and paints neither step. */
+    .vane-modal-close:not(:disabled, [data-disabled="true"]):hover {
         background: var(--color-bg-hover-secondary);
+    }
+    /* Pressed, a step beyond the hover, as every control that tints does (it kept the hover tint). */
+    .vane-modal-close:not(:disabled, [data-disabled="true"]):hover:active {
+        background: var(--color-bg-active-secondary);
     }
 
     /* TEXT RUNS — the span a boxed label (Button, IconButton, Badge, Chip, MenuItem, MenuLabel,
@@ -1281,10 +1289,10 @@
         }
     }
 
-    /* DISABLED STATE — neutralizes hover/active color changes; opacity/cursor come from DisabledClassMapper.
+    /* DISABLED STATE — neutralizes hover/active color changes; opacity/cursor come from DisabledVisualClassMapper.
        The variant rules below declare the hover and pressed steps again, so this holds only for a
-       component with no variant; a disabled one does not react to the pointer (pointer-events:
-       none), and a disabled field, which does, is held in STATES AFTER THE VARIANT. */
+       component with no variant. A disabled field is held in STATES AFTER THE VARIANT, and a
+       disabled button, NavLink or MenuItem, which keeps the pointer too, in NATIVE DISABLED. */
     [data-disabled="true"] {
         --bg-hover-color: var(--bg-color);
         --bg-active-color: var(--bg-color);
@@ -1417,8 +1425,8 @@
     /* The dividers: a line between neighbouring items, in the Accordion's divider color (its
        border tint, or the scrim on a fill). */
     .vane-accordion-item + .vane-accordion-item { border-top: var(--bw) solid var(--divider-color); }
-    /* A disabled summary keeps the not-allowed cursor of its item, and the hover tint goes. */
-    .vane-accordion-item[data-disabled="true"] > .vane-accordion-summary { cursor: not-allowed; --bg-hover-color: transparent; }
+    /* A disabled summary takes no hover or pressed tint (its not-allowed cursor is in NATIVE DISABLED). */
+    .vane-accordion-item[data-disabled="true"] > .vane-accordion-summary { --bg-hover-color: transparent; --bg-active-color: transparent; }
     /* Opening animates the height, where the engine can (::details-content, and `interpolate-size` for
        auto): elsewhere the item opens at once. No animation with reduced motion. */
     @media (prefers-reduced-motion: no-preference) {
@@ -1541,7 +1549,7 @@
         inset-block: 25%;
         inset-inline-start: -0.5px;
         inline-size: 1px;
-        background-color: var(--color-border-form);
+        background-color: var(--color-divider-segment);
         pointer-events: none;
     }
     .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)::before,
@@ -1653,13 +1661,20 @@
             isolation: isolate;
             anchor-scope: --vane-glide, --vane-glide-pill;
         }
-        /* The target: the hovered link, else the focused one, else the current or selected one.
+        /* The target: the hovered link, else the focused one, else the current or selected one
+           (a disabled link under the pointer is no target, below).
            --vane-anchor-name keeps the name while a popup (a Tooltip) adds its own inline. */
         .vane-glide > .vane-nav-link:hover,
-        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible,
-        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]) {
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible,
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]) {
             --vane-anchor-name: --vane-glide;
             anchor-name: --vane-glide;
+        }
+        /* a disabled link under the pointer takes no pill: the pill stays where it was (the pointer
+           reaches the link, to show the not-allowed cursor) */
+        .vane-glide > .vane-nav-link:is([data-disabled="true"], :disabled):not([aria-current="page"], [aria-selected="true"]):hover {
+            --vane-anchor-name: initial;
+            anchor-name: none;
         }
         .vane-glide:not([data-skeleton], [data-skeleton] *)::before {
             content: "";
@@ -1691,11 +1706,15 @@
            link's is its pressed tint) or selected, the pressed tint of a current outline or filled
            link; a current ghost link has none */
         .vane-glide > .vane-nav-link:hover::before,
-        .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
-        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[aria-selected="true"]::before {
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[aria-selected="true"]::before {
             background-color: var(--bg-hover-color);
         }
-        .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[data-active]:is([data-variant="outline"], [data-variant="filled"])::before {
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link[data-active]:is([data-variant="outline"], [data-variant="filled"])::before {
+            background-color: var(--bg-active-color);
+        }
+        /* the pressed tint while the hovered link is pressed */
+        .vane-glide > .vane-nav-link:not([data-disabled="true"]):hover:active::before {
             background-color: var(--bg-active-color);
         }
         @media (prefers-reduced-motion: no-preference) {
@@ -1707,7 +1726,7 @@
                 transition-timing-function: var(--transition-timing);
                 transition-behavior: allow-discrete;
             }
-            .vane-glide:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible, > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]))::before {
+            .vane-glide:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible, > .vane-nav-link:is([aria-current="page"], [aria-selected="true"]))::before {
                 transition-duration: var(--transition-duration);
                 transition-behavior: normal;
             }
@@ -1716,8 +1735,8 @@
                 transition: background-color var(--transition-duration) var(--transition-timing);
             }
             .vane-glide > .vane-nav-link:hover::before,
-            .vane-glide:not(:has(> .vane-nav-link:hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
-            .vane-glide:not(:has(> .vane-nav-link:hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"])::before {
+            .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible::before,
+            .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover, > .vane-nav-link:not([data-disabled="true"]):focus-visible)) > .vane-nav-link:is([aria-current="page"], [aria-selected="true"])::before {
                 transition: none;
             }
         }
@@ -1741,7 +1760,8 @@
     /* A read-only field paints the muted gray of a disabled one (--color-bg-tertiary), with its text
        and edge at full strength, so it reads as not editable and its value keeps 4.5:1. It was
        dimmed to 70% opacity, which took colored text to 2.8:1. A filled field turns gray too, with
-       the text of its appearance as on an outline one: keeping its fill showed no state at all. */
+       the text and the line of an outline one (the line is with the text field lines, below):
+       keeping its fill showed no state at all. */
     :is(.vane-input, .vane-textarea, .vane-select)[data-readonly="true"]:is([data-variant="outline"], [data-variant="ghost"]) {
         --bg-color: var(--color-bg-tertiary);
     }
@@ -1774,9 +1794,24 @@
        dark on the light page. */
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
-            /* Text: at most L 0.5 on the light page (6:1 on white, 5:1 on the tint), at least 0.78 on
-               the dark one. Focus ring a step brighter, at least 3:1 on the page in both schemes. */
-            --vane-seed-text: color-mix(in oklab, oklch(from var(--vane-seed) min(l, 0.5) c h), oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h) var(--vane-dark-mix));
+            /* Text: at most L 0.5 on the light page and at most luminance 0.101 (its linear RGB
+               scaled down, so the hue holds), at least 0.78 on the dark one and at least luminance
+               0.45 as painted, its channels clipped to sRGB (mixed towards white in OKLab by the cube
+               root it lacks, so the hue holds there too). That keeps it at 4.5:1 on the pressed tint
+               of every hue in both schemes: at L 0.5 alone a green, teal, yellow or gray text is
+               lighter than a violet one, and fell to 3.9 to 4.3:1 on its pressed tint (#10b981 4.37:1
+               on its hover tint at rest), and a red one at L 0.78 to 4.34:1 on the dark pressed tint.
+               A violet or pink text already within the limits stays as it was. Focus ring a step
+               brighter, at least 3:1 on the page in both schemes. */
+            --vane-seed-text: color-mix(in oklab,
+                color(from oklch(from var(--vane-seed) min(l, 0.5) c h) srgb-linear
+                calc(r * min(1, 0.101 / max((0.2126 * max(r, 0) + 0.7152 * max(g, 0) + 0.0722 * max(b, 0)), 0.0001)))
+                calc(g * min(1, 0.101 / max((0.2126 * max(r, 0) + 0.7152 * max(g, 0) + 0.0722 * max(b, 0)), 0.0001)))
+                calc(b * min(1, 0.101 / max((0.2126 * max(r, 0) + 0.7152 * max(g, 0) + 0.0722 * max(b, 0)), 0.0001)))),
+                oklab(from oklch(from var(--vane-seed) max(l, 0.78) min(c, 0.17) h)
+                calc(min(1, l + max(0, 0.7663 - pow(max(0.2126 * clamp(0, 4.0767 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 3.3077 * pow(l - 0.1056 * a - 0.0639 * b, 3) + 0.231 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.7152 * clamp(0, 2.6098 * pow(l - 0.1056 * a - 0.0639 * b, 3) - 1.2684 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.3413 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.0722 * clamp(0, 1.7076 * pow(l - 0.0895 * a - 1.2915 * b, 3) - 0.0042 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.7034 * pow(l - 0.1056 * a - 0.0639 * b, 3), 1), 0.0001), 1 / 3))))
+                calc(a * (1 - min(1, max(0, 0.7663 - pow(max(0.2126 * clamp(0, 4.0767 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 3.3077 * pow(l - 0.1056 * a - 0.0639 * b, 3) + 0.231 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.7152 * clamp(0, 2.6098 * pow(l - 0.1056 * a - 0.0639 * b, 3) - 1.2684 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.3413 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.0722 * clamp(0, 1.7076 * pow(l - 0.0895 * a - 1.2915 * b, 3) - 0.0042 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.7034 * pow(l - 0.1056 * a - 0.0639 * b, 3), 1), 0.0001), 1 / 3)) / max(1 - l, 0.0001))))
+                calc(b * (1 - min(1, max(0, 0.7663 - pow(max(0.2126 * clamp(0, 4.0767 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 3.3077 * pow(l - 0.1056 * a - 0.0639 * b, 3) + 0.231 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.7152 * clamp(0, 2.6098 * pow(l - 0.1056 * a - 0.0639 * b, 3) - 1.2684 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.3413 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.0722 * clamp(0, 1.7076 * pow(l - 0.0895 * a - 1.2915 * b, 3) - 0.0042 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.7034 * pow(l - 0.1056 * a - 0.0639 * b, 3), 1), 0.0001), 1 / 3)) / max(1 - l, 0.0001))))) var(--vane-dark-mix));
             --vane-seed-focus: color-mix(in oklab, oklch(from var(--vane-seed) min(l, 0.6) c h), oklch(from var(--vane-seed) max(l, 0.72) min(c, 0.19) h) var(--vane-dark-mix));
             /* Tint, hover and pressed steps. In the dark scheme they climb from L 0.27, above the raised
                gray-900 surface (0.21) of a Card or a Menu, so a tint still shows on one and each step
@@ -1785,19 +1820,36 @@
             --vane-seed-bg-hover: color-mix(in oklab, oklch(from var(--vane-seed) 0.93 calc(c * 0.3) h), oklch(from var(--vane-seed) 0.33 calc(c * 0.5) h) var(--vane-dark-mix));
             --vane-seed-bg-active: color-mix(in oklab, oklch(from var(--vane-seed) 0.89 calc(c * 0.45) h), oklch(from var(--vane-seed) 0.39 calc(c * 0.55) h) var(--vane-dark-mix));
             --vane-seed-border: color-mix(in oklab, oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h) var(--vane-dark-mix));
+            --vane-seed-bg-quiet: color-mix(in oklab, var(--vane-seed-bg), var(--vane-seed-bg-hover) calc(50% - var(--vane-dark-mix) / 2));
             --vane-seed-filled: var(--vane-seed);
             /* Filled hover and pressed: shades of the seed (its linear RGB scaled, so the hue holds).
-               Under light text a shade only adds contrast. Under dark text (a seed of luminance 0.179
-               or more, where the text turns dark) a shade stops at luminance 0.21 and 0.18, where dark
-               text keeps 4.5:1, so a mid-tone seed lightens a little instead of losing its text. */
+               Under light text a shade only adds contrast. Under dark text (a seed of luminance 0.179 or
+               more, where the text turns dark) a shade stops at luminance 0.21 and 0.18, where dark text
+               keeps 4.5:1. Two kinds of seed lighten instead, each step 1.1:1 past the one before (mixed
+               towards white in linear light), as the near-black primary fill does: one under dark text
+               below luminance 0.23, too close to those stops for a step (#777777 lightened on hover and
+               darkened when pressed, a step back towards rest), and one below 0.03, too dark for its shades
+               to differ (#0f172a pressed 1.03:1 past its hover) or to show on a dark page or Card. */
             --vane-seed-filled-hover: color(from var(--vane-seed) srgb-linear
-                calc(r * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
-                calc(g * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
-                calc(b * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001))));
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * r * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (r + (0.1 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.005) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - r)))
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * g * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (g + (0.1 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.005) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - g)))
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * b * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (b + (0.1 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.005) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - b))));
             --vane-seed-filled-active: color(from var(--vane-seed) srgb-linear
-                calc(r * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
-                calc(g * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)))
-                calc(b * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001))));
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * r * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (r + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - r)))
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * g * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (g + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - g)))
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * b * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (b + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - b))));
+            /* A filled NavLink or MenuItem that is not current paints no surface at rest, so its pressed
+               step has to go on away from the page, past its hover step: darker in the light scheme,
+               lighter in the dark one (the filled NavLink and MenuItem rules below). A seed that darkens
+               takes its pressed shade on the light page and its rest color on the dark one, as the
+               tokens do; a seed that lightens takes the reverse. */
+            --vane-seed-filled-item-press: color-mix(in oklab, color(from var(--vane-seed) srgb-linear
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * r * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * r)
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * g * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * g)
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * b * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * b)), color(from var(--vane-seed) srgb-linear
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * r + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (r + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - r)))
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * g + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (g + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - g)))
+                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * b + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (b + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - b)))) var(--vane-dark-mix));
             /* Filled text without contrast-color(): white below luminance 0.179, near-black (0.0004)
                from it up, the choice contrast-color() makes, at least 4.5:1 on every seed. */
             --vane-seed-on: color(from var(--vane-seed) srgb-linear
@@ -1822,7 +1874,16 @@
     .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
-            --vane-seed-danger-ink: color-mix(in oklab, oklch(from var(--seed-danger) min(l, 0.5) c h), oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h) var(--vane-dark-mix));
+            /* the danger appearance's text color, as --vane-seed-text derives it */
+            --vane-seed-danger-ink: color-mix(in oklab,
+                color(from oklch(from var(--seed-danger) min(l, 0.5) c h) srgb-linear
+                calc(r * min(1, 0.101 / max((0.2126 * max(r, 0) + 0.7152 * max(g, 0) + 0.0722 * max(b, 0)), 0.0001)))
+                calc(g * min(1, 0.101 / max((0.2126 * max(r, 0) + 0.7152 * max(g, 0) + 0.0722 * max(b, 0)), 0.0001)))
+                calc(b * min(1, 0.101 / max((0.2126 * max(r, 0) + 0.7152 * max(g, 0) + 0.0722 * max(b, 0)), 0.0001)))),
+                oklab(from oklch(from var(--seed-danger) max(l, 0.78) min(c, 0.17) h)
+                calc(min(1, l + max(0, 0.7663 - pow(max(0.2126 * clamp(0, 4.0767 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 3.3077 * pow(l - 0.1056 * a - 0.0639 * b, 3) + 0.231 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.7152 * clamp(0, 2.6098 * pow(l - 0.1056 * a - 0.0639 * b, 3) - 1.2684 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.3413 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.0722 * clamp(0, 1.7076 * pow(l - 0.0895 * a - 1.2915 * b, 3) - 0.0042 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.7034 * pow(l - 0.1056 * a - 0.0639 * b, 3), 1), 0.0001), 1 / 3))))
+                calc(a * (1 - min(1, max(0, 0.7663 - pow(max(0.2126 * clamp(0, 4.0767 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 3.3077 * pow(l - 0.1056 * a - 0.0639 * b, 3) + 0.231 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.7152 * clamp(0, 2.6098 * pow(l - 0.1056 * a - 0.0639 * b, 3) - 1.2684 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.3413 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.0722 * clamp(0, 1.7076 * pow(l - 0.0895 * a - 1.2915 * b, 3) - 0.0042 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.7034 * pow(l - 0.1056 * a - 0.0639 * b, 3), 1), 0.0001), 1 / 3)) / max(1 - l, 0.0001))))
+                calc(b * (1 - min(1, max(0, 0.7663 - pow(max(0.2126 * clamp(0, 4.0767 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 3.3077 * pow(l - 0.1056 * a - 0.0639 * b, 3) + 0.231 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.7152 * clamp(0, 2.6098 * pow(l - 0.1056 * a - 0.0639 * b, 3) - 1.2684 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.3413 * pow(l - 0.0895 * a - 1.2915 * b, 3), 1) + 0.0722 * clamp(0, 1.7076 * pow(l - 0.0895 * a - 1.2915 * b, 3) - 0.0042 * pow(l + 0.3963 * a + 0.2158 * b, 3) - 0.7034 * pow(l - 0.1056 * a - 0.0639 * b, 3), 1), 0.0001), 1 / 3)) / max(1 - l, 0.0001))))) var(--vane-dark-mix));
         }
         .vane-nav-link {
             --vane-seed-accent-mark: color-mix(in oklab, oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.72) min(c, 0.19) h) var(--vane-dark-mix));
@@ -2031,6 +2092,14 @@
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not(:is([data-status="error"], :user-invalid)) {
         --focus-color: initial;
     }
+    /* An Accordion row has no appearance of its own and inherited the --focus-color its Accordion
+       resolved: on an outline Accordion placed in a fill that was the fill's text color, drawn on
+       the Accordion's own surface (1.0 to 1.17:1), while the Button in the item rang in its focus
+       color. The row declares it again where the ring is drawn, as the variant rules do: the fill's
+       text color where the fill reaches the row, else the Accordion's focus color. */
+    .vane-accordion-summary {
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus, var(--color-focus-primary)));
+    }
 
     /* Field help/error pin secondary/danger, which are tuned for a light page. On any filled
        surface — the Field itself or a Card/Row above it — they take that surface's text color. */
@@ -2047,16 +2116,28 @@
     .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]) {
         --text-color: var(--app-text);
         --link-text: var(--color-text-link);
+        /* Pressed, it paints a step further from the surface than its hover step. The fill's own
+           pressed step runs on from its rest color, which the item does not paint, and can run back
+           towards the surface: in the dark scheme every fill's steps darken towards the dark page,
+           and in the light scheme the steps of primary's ink fill lighten towards the white page.
+           Those take the fill's rest color, one step past the hover; the others keep the fill's
+           pressed step. A seeded appearance picks the one of the two that goes on away from the
+           page for its seed (--vane-seed-filled-item-press, SEED COLOURS). */
+        --bg-active-color: var(--vane-seed-filled-item-press, color-mix(in oklab, var(--app-bg-active-filled), var(--app-bg-filled) var(--vane-dark-mix)));
     }
-    .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]):hover,
-    .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]):hover {
+    .vane-nav-link[data-variant="filled"][data-appearance="primary"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]),
+    .vane-menu-item[data-variant="filled"][data-appearance="primary"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]) {
+        --bg-active-color: var(--app-bg-filled);
+    }
+    .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [data-disabled="true"], :disabled):hover,
+    .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"], [data-disabled="true"], :disabled):hover {
         --text-color: var(--app-text-filled);
         --link-text: var(--app-text-filled);
     }
     /* In a glide Row or Col the pill paints that hover step under the link with keyboard focus
        too (GLIDE). :where() keeps the weight of the rule above, so on a fill the fill's text wins. */
     @supports (anchor-name: --a) {
-        :where(.vane-glide:not([data-skeleton], [data-skeleton] *):not(:has(> .vane-nav-link:hover))) > .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [data-disabled="true"]):focus-visible {
+        :where(.vane-glide:not([data-skeleton], [data-skeleton] *):not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover))) > .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [data-disabled="true"]):focus-visible {
             --text-color: var(--app-text-filled);
             --link-text: var(--app-text-filled);
         }
@@ -2117,11 +2198,13 @@
         --bg-active-color: inherit;
     }
     /* A read-only ghost field paints the gray of a read-only field on the page; on a fill, where its
-       text is the fill's, it paints the fill's hover step instead, at rest and under the pointer,
-       which keeps that text readable. */
-    [data-variant="filled"] :is(.vane-input, .vane-textarea, .vane-select)[data-readonly="true"][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+       text is the fill's, it paints the fill's hover step instead, at rest, under the pointer and
+       pressed, which keeps that text readable (it took the fill's pressed step when pressed: this
+       rule must outweigh FILL STEPS, which sets that step, hence [data-appearance]). */
+    [data-variant="filled"] :is(.vane-input, .vane-textarea, .vane-select)[data-appearance][data-readonly="true"][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
         --bg-hover-color: inherit;
         --bg-color: var(--bg-hover-color);
+        --bg-active-color: var(--bg-hover-color);
     }
     /* A ghost SegmentedControl has no track: on a fill its labels sit on the fill, and take the
        fill's text color, selected or not, under the pointer too (the labels read
@@ -2183,12 +2266,19 @@
     /* A status outline Button, IconButton, Badge or Chip is a tint and its text, with no ring: a red
        ring around red text on a red tint was three signals for one meaning. The tint is one step
        stronger in the light scheme (the hover step), so the control still shows on a tinted Card or
-       Alert of its color; the dark scheme keeps its tint, where the next step drops the text under 4.5:1. */
+       Alert of its color; the dark scheme keeps its tint, where the next step drops the text under 4.5:1.
+       The pressed step moves on too: in the light scheme the pressed tint darkened 6% toward the text,
+       a step beyond the hover one (pressed equaled hover before). A seeded appearance has no room
+       for that step: its text is at 4.5:1 on its pressed tint, and 6% of it on that tint took it to
+       4.3:1 (#7c3aed, hotpink). So a seed's tints start half a step lighter (half way from the tint
+       to the hover step), then take the hover and pressed steps, in the light scheme; the dark
+       scheme keeps its tint as above. --vane-seed-bg-quiet is set only with a seed. */
     :is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
         --ring-color: transparent;
         --border-color: transparent;
-        --bg-color: color-mix(in oklab, var(--app-bg), var(--app-bg-hover) calc(100% - var(--vane-dark-mix)));
-        --bg-hover-color: color-mix(in oklab, var(--app-bg-hover), var(--app-bg-active) calc(100% - var(--vane-dark-mix)));
+        --bg-color: var(--vane-seed-bg-quiet, color-mix(in oklab, var(--app-bg), var(--app-bg-hover) calc(100% - var(--vane-dark-mix))));
+        --bg-hover-color: var(--vane-seed-bg-hover, color-mix(in oklab, var(--app-bg-hover), var(--app-bg-active) calc(100% - var(--vane-dark-mix))));
+        --bg-active-color: var(--vane-seed-bg-active, color-mix(in oklab, var(--app-bg-active), var(--app-text) calc((100% - var(--vane-dark-mix)) * 0.06)));
     }
     /* An outline Alert is a plain bordered strip on the raised surface. A status Alert keeps that strip
        and colors its leading icon and its title (the first Text of the message block); the Text after
@@ -2235,10 +2325,111 @@
         --bg-color: var(--app-bg-active);
     }
 
-    /* Text fields take the form-control border, a step darker than a Card's; colored appearances keep
-       their own. (An unchecked Checkbox, Radio or Switch takes the stronger --color-border-toggle.) */
+    /* Text fields take the form-control line, 3:1 against the page, a Card, the tint of a Field
+       around them and their own background (WCAG 1.4.11); a Card's border is a light divider. The
+       secondary and tertiary fields take it too (their neutral-200 border was 1.16 to 1.26:1), and a
+       status field draws its line in its appearance's focus color, which reaches 3:1 on its own tint
+       and on the page in both schemes (its 300 border was 1.32 to 1.92:1). An invalid field keeps its
+       danger line (the `invalid` utilities and :user-invalid). (An unchecked Checkbox, Radio or
+       Switch takes --color-border-toggle.) */
     :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="primary"][data-variant="outline"] {
         --ring-color: var(--color-border-form);
+    }
+    :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="outline"] {
+        --ring-color: var(--color-border-form);
+    }
+    :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
+        --ring-color: var(--app-focus);
+    }
+    /* A read-only field draws the line of an outline field whatever its variant, and on a fill (a
+       filled Field, Card, Section or Alert around it: --vane-fill-ink is set) it draws that line in
+       the fill's text color, like the edges of a Checkbox, Radio or Switch there. Its gray surface
+       is what shows it read-only, and the gray alone does not show where the field is: on the dark
+       mid-tone fills (accent, secondary, success, danger, info) it measured 2.36 to 2.88:1 and the
+       neutral line 1.22 to 1.5:1 against the fill, and a filled read-only field, which turns the
+       same gray and drew no line, was 1.09:1 on the light page and 1.31:1 on the dark one. The
+       fill's text color reads on the fill and stands apart from the gray; on a fill with dark text
+       the gray shows the field by itself. An invalid field keeps its danger line: the `invalid`
+       utilities, and :user-invalid (below), which these rules outweighed, so a read-only Select the
+       user had left invalid kept its read-only line, the same pixels as before the submit attempt;
+       they leave such a field out. */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-readonly="true"]:not(:user-invalid):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]):is([data-variant="outline"], [data-variant="filled"]) {
+        --ring-color: var(--vane-fill-ink, var(--color-border-form));
+    }
+    :is(.vane-input, .vane-select, .vane-textarea)[data-readonly="true"]:not(:user-invalid):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]):is([data-variant="outline"], [data-variant="filled"]) {
+        --ring-color: var(--vane-fill-ink, var(--app-focus));
+    }
+    /* An outline field on a fill in the dark scheme draws its line in the fill's text color too. Its
+       dark surface sat at 2.3 to 2.9:1 on the mid-tone dark fills (accent, secondary, tertiary,
+       success, danger, warning, info) and its line at 1.2 to 2.97:1 against them, so neither showed
+       where the field is. In the light scheme the white field shows itself on any fill and keeps its
+       line. (A light-dark() pair would follow the used color-scheme instead of data-theme, see SEED
+       COLOURS; --vane-dark-mix is 0% in the light scheme and in print.) */
+    :where([data-variant="filled"]) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="outline"] {
+        --ring-color: color-mix(in oklab, var(--color-border-form), var(--vane-fill-ink, var(--color-border-form)) var(--vane-dark-mix));
+    }
+    :where([data-variant="filled"]) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
+        --ring-color: color-mix(in oklab, var(--app-focus), var(--vane-fill-ink, var(--app-focus)) var(--vane-dark-mix));
+    }
+    /* A filled field draws a line as well. On a fill it is the fill's text color, as for a read-only
+       field and the toggles: a filled field of the fill's own appearance, or of one as dark, melted
+       into it (1.0 to 1.65:1 on the light fills, 1.0 to 1.35:1 on the dark ones). In the dark scheme
+       elsewhere it is its own text color mixed into its fill, at least 3:1 on the fill: the secondary
+       and danger fields stood at 2.85 and 2.79:1 on a dark Card. On the light page and a light Card
+       a filled field is dark enough to show itself and draws none (transparent, as before). */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"] {
+        --ring-color: var(--vane-fill-ink, color-mix(in oklab, color-mix(in oklab, var(--text-color) 80%, var(--bg-color)) var(--vane-dark-mix), transparent));
+    }
+    /* The danger line of an invalid filled field is the danger color mixed into its own text color,
+       so it reads on the field's fill: in the danger color it measured 1.07 to 2.45:1 on the field
+       (a red line on a red, gray or blue field, in both schemes). The line stays a tint of the danger
+       color, lighter on a dark field and darker on a light one; FIELD FOCUS keeps it. A read-only
+       field, gray with the text of an outline field, takes the line of an invalid outline field
+       (below). */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
+        --vane-danger-ink: color-mix(in oklab, var(--text-color) 80%, var(--vane-seed-danger-ink, var(--color-text-danger)));
+    }
+    /* In the dark scheme a fifth of the danger color did not show the field invalid: its line was
+       17 to 32 apart from the valid line in its most different sRGB channel (near white on the
+       light-text fields, dark gray on the primary field, whose text is dark), so it read as the
+       same line. There it is 35% danger, mixed into white on a field with light text and into the
+       field's own dark text color on one with dark text (oklch(from ...) picks: a lightness of 0.5
+       or more goes to 1): a pink line on the dark fields, a dark red one on the light primary
+       field, more than 32 apart from the valid line and 3:1 on the field. A danger field, whose
+       valid line is already that pink, draws its own white text color off a fill. In the light
+       scheme --vane-dark-mix is 0% and the line stays the mix above, as it does in a browser
+       without relative colors. */
+    @supports (color: oklch(from red max(l, round(l, 1)) 0 0)) {
+        :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
+            --vane-danger-tone: color-mix(in oklab, oklch(from var(--text-color) max(l, round(l, 1)) 0 0) 65%, var(--vane-seed-danger-ink, var(--color-text-danger)));
+            --vane-danger-ink: color-mix(in oklab, color-mix(in oklab, var(--text-color) 80%, var(--vane-seed-danger-ink, var(--color-text-danger))), var(--vane-danger-tone) var(--vane-dark-mix));
+        }
+        /* --vane-danger-tone-on-fill reads --vane-fill-ink with no fallback, so it is invalid off a
+           fill, where the danger field takes its own text color. */
+        :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="danger"][data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
+            --vane-danger-tone-on-fill: color-mix(in oklab, var(--vane-fill-ink) 0%, color-mix(in oklab, oklch(from var(--text-color) max(l, round(l, 1)) 0 0) 65%, var(--vane-seed-danger-ink, var(--color-text-danger))));
+            --vane-danger-tone: var(--vane-danger-tone-on-fill, var(--text-color));
+        }
+    }
+    /* And an invalid outline field on a fill in the dark scheme: its danger line measured 1.64 to
+       2.22:1 on the mid-tone dark fills, where its surface does not show either, so it takes a light
+       tint of the danger color (danger mixed into the primary text color), at least 3:1 on the field
+       and on those fills. A read-only field, outline or filled, draws the line of an outline field
+       and takes the same tint: in the plain danger color it measured 1.82 to 2.22:1 on those fills
+       (2.78 to 2.85:1 for a danger field), with its gray surface at 2.36 to 2.88:1.
+       --vane-danger-on-fill reads --vane-fill-ink with no fallback, so it is invalid off a fill and
+       the field keeps the danger color there. */
+    :is(.vane-input, .vane-select, .vane-textarea):is([data-variant="outline"], [data-variant="filled"][data-readonly="true"]):is([data-status="error"], :user-invalid) {
+        --vane-danger-on-fill: color-mix(in oklab, var(--vane-fill-ink) 0%, color-mix(in oklab, var(--vane-seed-danger-ink, var(--color-text-danger)), var(--color-text-primary) calc(var(--vane-dark-mix) * 0.7)));
+        --vane-danger-ink: var(--vane-danger-on-fill, var(--vane-seed-danger-ink, var(--color-text-danger)));
+    }
+    /* A danger field, outline or read-only, draws its valid line in the danger focus color, which in
+       the dark scheme is the danger text color itself (red-400), so off a fill its invalid line was
+       the same line. There the invalid line is the danger color 40% of the way to the primary text
+       color, a lighter red at 8:1 or more on the field and the dark page. In the light scheme the
+       mix is 0% and the line stays the danger color. */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="danger"]:is([data-variant="outline"], [data-readonly="true"]):is([data-status="error"], :user-invalid) {
+        --vane-danger-ink: var(--vane-danger-on-fill, color-mix(in oklab, var(--vane-seed-danger-ink, var(--color-text-danger)), var(--color-text-primary) calc(var(--vane-dark-mix) * 0.4)));
     }
 
     /* Placeholder on an outline or ghost field: the secondary text color, lighter than a value and
@@ -2265,9 +2456,9 @@
         --vane-placeholder-color: color-mix(in oklab, var(--text-color) 85%, var(--bg-color));
     }
     :is(.vane-input, .vane-textarea)[data-variant="filled"]::placeholder { color: var(--vane-placeholder-color); }
-    /* An outline field does not tint on hover (its border and the focus ring say enough), and a
-       disabled one sits on the muted gray. */
-    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"] { --bg-hover-color: var(--bg-color); }
+    /* An outline field does not tint on hover or when pressed (its border and the focus ring say
+       enough), and a disabled one sits on the muted gray. */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"] { --bg-hover-color: var(--bg-color); --bg-active-color: var(--bg-color); }
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"]:disabled { --bg-color: var(--color-bg-tertiary); }
 
 
@@ -2710,38 +2901,73 @@ svg:is([data-skeleton] *) {
 }
 
 /* Also unlayered: a selected disabled option is a placeholder, so it is muted like an Input placeholder. */
-.vane-select:has(option:checked:disabled) {
+.vane-select:has(option:checked:is([disabled], optgroup[disabled] > *)) {
     color: color-mix(in oklab, var(--text-color) 50%, transparent);
 }
 
-.vane-select:is([data-variant="outline"], [data-variant="ghost"]):has(option:checked:disabled) {
+.vane-select:is([data-variant="outline"], [data-variant="ghost"]):has(option:checked:is([disabled], optgroup[disabled] > *)) {
     color: var(--color-text-secondary);
 }
 
-.vane-select[data-variant="filled"]:has(option:checked:disabled) {
+.vane-select[data-variant="filled"]:has(option:checked:is([disabled], optgroup[disabled] > *)) {
     color: var(--vane-placeholder-color);
 }
 
 /* NATIVE DISABLED — a <fieldset disabled> disables the controls in it without their `disabled`
-   prop (no data-disabled). They take what the prop gives them, on the same elements: the dimming,
-   the not-allowed cursor, and no pointer on a button or a toggle. A field in a box (a section,
-   the error icon, a Select) dims the box, a toggle its wrapper, a Field its label, and inside a
-   Label the Label dims (its :has() rule), so nothing is dimmed twice. */
-:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
+   prop (no data-disabled). They take what the prop gives them, on the same elements: the dimming
+   and the not-allowed cursor. Every control keeps the pointer, a toggle's input too, so a Tooltip
+   around it opens on hover; the components hold back the click (utils/disabledLink.ts). A field in
+   a box (a section, the error icon, a Select) dims the box, a toggle its wrapper, a Field its
+   label, and inside a Label the Label dims (its :has() rule), so nothing is dimmed twice. A Chip,
+   Badge, Code, Kbd or Mark rendered as a <button> through `tag` is a control like a Button. */
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
 :is(.vane-input-wrapper:not(.contents), .vane-select-wrapper):has(> :is(.vane-input, .vane-select):disabled:not([data-disabled="true"])):not(.vane-label *),
 span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"])):not(.vane-label *),
 .vane-segmented-control-item:has(> .vane-segmented-control-input:disabled):not([data-disabled="true"], .vane-label *),
 .vane-field:has(:is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control-input):disabled:not([data-disabled="true"])) :is(.vane-field > .vane-label, .vane-field-control-row > .vane-label):not([data-disabled="true"]) {
     opacity: var(--disabled-opacity);
 }
-/* the prop's cursor too: a disabled Select kept the pointer of its cursorPointer default */
+/* the prop's cursor too, by either way of disabling. Unlayered, because the cursorPointer default
+   of a Button, a link, a Select, a toggle, an Accordion summary or a Field's label is a utility,
+   which kept the hand on a disabled one; a toggle's wrapper shows it too, around the input.
+   A Button, IconButton, NavLink, MenuItem, Chip, Badge, Code, Kbd or Mark with a cursor of its own
+   (a cursor prop other than the cursorPointer default, or a cursor class) keeps it:
+   `<Button loading cursorWait>` shows the wait cursor while its action runs, which this rule hid
+   under not-allowed. */
 :is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control-input):disabled,
-.vane-segmented-control-item:has(> .vane-segmented-control-input:disabled) {
+:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark):is(:disabled, [data-disabled="true"]):not(:is([class^="cursor-"], [class*=" cursor-"]):not(.cursor-pointer)),
+.vane-accordion-item[data-disabled="true"] > .vane-accordion-summary,
+.vane-segmented-control-item:has(> .vane-segmented-control-input:disabled),
+span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled),
+.vane-field:has(:is(.vane-input, .vane-select, .vane-textarea, .vane-checkbox, .vane-switch):disabled, :is([role="radiogroup"], .vane-segmented-control)[aria-disabled="true"]) :is(.vane-field > .vane-label, .vane-field-control-row > .vane-label),
+fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) > .vane-label {
     cursor: not-allowed;
 }
-:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"]) {
-    pointer-events: none;
+/* A disabled button, NavLink or MenuItem keeps the pointer (it shows not-allowed) and takes no
+   hover or pressed step. Unlayered, as the variant rules and the steps on a fill declare the steps
+   again in the components layer. One that is current, selected or open keeps the tint that shows
+   it, at rest and under the pointer. */
+:is(.vane-button, .vane-icon-button):is([data-disabled="true"], :disabled):not([aria-expanded="true"]) {
+    --bg-hover-color: var(--bg-color);
+    --bg-active-color: var(--bg-color);
 }
+:is(.vane-button, .vane-icon-button):is([data-disabled="true"], :disabled)[aria-expanded="true"] {
+    --bg-active-color: var(--bg-hover-color);
+}
+:is(.vane-nav-link, .vane-menu-item):is([data-disabled="true"], :disabled):not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]) {
+    --bg-hover-color: transparent;
+    --bg-active-color: transparent;
+}
+:is(.vane-nav-link, .vane-menu-item):is([data-disabled="true"], :disabled):is([aria-selected="true"], [aria-expanded="true"]):not([data-active], [aria-current]:not([aria-current="false"])) {
+    --bg-active-color: var(--bg-hover-color);
+}
+
+/* A disabled Link takes no hover step either: its underline keeps the 45% color (the Link rules in
+   the components layer), and the hover:underline utility draws no line on one that has another
+   (noUnderline, lineThrough, overline). Unlayered, to win over that utility. */
+.vane-link[data-disabled="true"].no-underline:hover { text-decoration-line: none; }
+.vane-link[data-disabled="true"].line-through:hover { text-decoration-line: line-through; }
+.vane-link[data-disabled="true"].overline:hover { text-decoration-line: overline; }
 
 /* Also unlayered: a dimmed wrapper's nested control would else stack a second 0.5 on top. */
 .vane-label:is([data-disabled="true"], :has(:is(input, select, textarea, button):disabled)) :is([data-disabled="true"], :disabled),
@@ -2910,6 +3136,18 @@ span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-dis
     .vane-select[data-variant="ghost"] option:not(:disabled):hover,
     .vane-select[data-variant="ghost"] option:not(:disabled):focus {
         background-color: var(--app-bg-hover);
+    }
+    /* Pressed, an option paints the pressed step, beyond its hover tint, like a MenuItem: it kept
+       the hover tint while pressed, so the press showed nothing. The same three lists as above: a
+       filled field's list takes the fill's pressed step, an outline or ghost field's list the
+       appearance's (an outline field's own --bg-active-color is its surface). After the hover and
+       focus rules, which it must outweigh; a disabled option paints neither. */
+    .vane-select option:not(:disabled):active {
+        background-color: var(--bg-active-color);
+    }
+    .vane-select[data-variant="outline"] option:not(:disabled):active,
+    .vane-select[data-variant="ghost"] option:not(:disabled):active {
+        background-color: var(--app-bg-active);
     }
     /* The option under keyboard focus also takes the focus ring, inside it: the tint alone was
        1.09:1 on the list, and forced colors leave out tints. The ring sits on the option, in the

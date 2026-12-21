@@ -10,6 +10,269 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Added
+
+- Role tokens, for a page's own elements to match the components: `--color-surface` (the page),
+  `--color-surface-raised` (a primary `Card`), `--color-surface-overlay` (a `Popup`, Menu dropdown
+  or `Modal`), `--color-ink`, `--color-ink-secondary`, `--color-ink-tertiary`,
+  `--color-ink-placeholder`, `--color-line` (a `Divider`), `--color-line-strong` (the edge of an
+  unchecked `Checkbox`, `Radio` or `Switch`), `--color-selected` and `--color-on-selected` (a
+  checked accent `Checkbox` and its mark), and `--color-chart-1` to `--color-chart-8`, a copy of
+  the series colors of `@vaneui/charts` for a page's own elements (a chart reads its own tokens, so
+  setting one recolors no chart). They are declared on the root and on every `data-theme` element,
+  so each resolves in the scheme around it and under `prefers-contrast: more`.
+  `--color-selected`, `--color-on-selected` and `--color-chart-1` follow `--seed-accent` set on
+  `:root` or on a `data-theme` element; a seed on a plain wrapper or on a component reaches the
+  components inside it but not these tokens. Both stylesheets declare them, and a Tailwind v4 build
+  has them as utilities (`bg-surface-raised`, `text-ink-secondary`, `border-line`, `bg-chart-3`). No
+  component reads them: the components keep their own tokens, so setting a role token restyles
+  nothing of VaneUI's.
+- Text roles: `<Text lead>` (the props `lg secondary`), `label` (`sm fontMedium`), `caption` (`xs
+  secondary`) and `metric` (`xl fontSemibold tabularNums`) name the common uses of body text. A role
+  renders exactly like the props it stands for, on the page and in a Card. A prop of the same kind
+  next to it wins with no warning (`<Text caption danger>` is `xs danger`); two roles keep the first
+  of `lead`, `label`, `caption`, `metric` and log a development warning. A ThemeProvider sets one
+  for every `Text` (`themeDefaults={{ text: { caption: true } }}`) and adds classes per role
+  (`extraClasses={{ text: { lead: '...' } }}`). `TextProps` is now the type of `Text`'s own props,
+  the typography props and the roles; it was another name for `TypographyProps`.
+- Motion tokens: `--transition-duration-fast` (100ms), `--transition-duration-slow` (300ms, for a
+  panel or a sheet), `--transition-timing-enter` (the components' ease-out, `--transition-timing`)
+  and `--transition-timing-exit` (an ease-in, `cubic-bezier(0.4, 0, 1, 1)`), for a page's own
+  elements. Both stylesheets declare these four on the root. `--transition-duration-fast` was in
+  the theme before, but no stylesheet declared it, as no rule read it. `--transition-duration`
+  (200ms) and `--transition-timing`, the two the components read, are declared as before, so an
+  app's own value of them times the components where it did before. No component's timing changes.
+- Elevation tokens: `--shadow-raised`, `--shadow-overlay` and `--shadow-dialog`, the shadows of a
+  `<Card shadow>`, of a `Popup` or Menu dropdown and of a `Modal`, with the alphas of the scheme
+  around them (a dark subtree composes them again), and `shadow-raised` and the others as utilities
+  in a Tailwind v4 build.
+- `data-theme="system"`: the page or subtree follows the operating system, dark while it prefers
+  dark (`prefers-color-scheme: dark`) and light otherwise, with `color-scheme: light dark`. The
+  colors, shadows, seed colours, raised surfaces, more contrast and print follow it; a `"dark"` or
+  `"light"` island inside keeps its own scheme, a system region inside a dark page follows the
+  system, and a Modal, Popup or Overlay opened from it opens in the system scheme. Builds that
+  compile `light-dark()` for older browsers key it to the same media query. An app that sets its
+  own dark `--color-bg-raised` under `data-theme="dark"` sets it for a dark `"system"` region too:
+  on `:root[data-theme="system"], [data-theme="system"]:not(:root)` inside
+  `@media screen and (prefers-color-scheme: dark)`, after the VaneUI stylesheet.
+- `@vaneui/ui/tokens.json`: the design tokens in the Design Tokens (DTCG) format, for design tools
+  and token pipelines. `light.color.*` and `dark.color.*` hold every color token with the value the
+  stylesheet gives it in that scheme (the role tokens as aliases of the colors they name),
+  `light.shadow.*` and `dark.shadow.*` the shadows, `transition.*` the durations and curves, and
+  `breakpoint.*` the `mobile`, `tablet` and `desktop` widths. The build writes it from `tokens.css`.
+
+### Changed
+
+- The token names added in this release are now declared by the library: `--color-surface`,
+  `--color-surface-raised`, `--color-surface-overlay`, `--color-ink`, `--color-ink-secondary`,
+  `--color-ink-tertiary`, `--color-ink-placeholder`, `--color-line`, `--color-line-strong`,
+  `--color-selected`, `--color-on-selected`, `--color-chart-1` to `--color-chart-8`,
+  `--shadow-raised`, `--shadow-overlay`, `--shadow-dialog`, `--transition-duration-fast`,
+  `--transition-duration-slow`, `--transition-timing-enter` and `--transition-timing-exit`. An app
+  that already declares one of them for its own elements (a chart palette as `--color-chart-1` to
+  `5`, a `--color-surface`) may see a change in two places. The library declares them in the
+  `theme` cascade layer with no specificity (`:where()`), so an app's own value on `:root` still
+  applies at the root when it is declared outside any layer, in a layer that comes after `theme`,
+  in the `theme` layer itself, or in a Tailwind `@theme` (in either order of the imports).
+  - Inside a `data-theme` subtree: before, an app's own `:root` value of a color or shadow name
+    reached every `data-theme` subtree. Now the library declares the colors and shadows on every
+    `data-theme` element as well, so its value applies there, in the subtree's scheme, unless the
+    app also declares its own on `:root[data-theme], [data-theme]:not(:root)`. The four motion
+    names are declared on the root only, so an app's root value of them still reaches every subtree.
+  - In a cascade layer that comes before the library's `theme` layer: before, an app's value there
+    applied; now it loses to the library's value, at the root too. With the prebuilt stylesheet
+    that is a layer the app names before `@vaneui/ui/css` loads (`@layer app, theme;`, or `@layer
+    app { ... }` in a stylesheet loaded first). To keep the app's value, declare it outside any
+    layer or in a layer that comes after `theme`.
+- The line of an outline `Input`, `Textarea` and `Select` reaches 3:1 against the page, a Card,
+  the tint of a Field around it and the field's own background, a read-only field's gray too, in
+  both schemes. `--color-border-form` moves from neutral 89% to 63% in the light scheme and from
+  32% to 58% in the dark one; before, the line measured 1.27 to 1.38:1 in the light scheme and 1.20
+  to 1.57:1 in the dark one, and the field showed mostly by its label and placeholder. A
+  `secondary` or `tertiary` field takes that line too (its neutral-200 border was 1.16 to 1.26:1),
+  and an `accent`, `success`, `danger`, `warning` or `info` field draws its line in its
+  appearance's focus color (its 300 border was 1.32 to 1.92:1).
+  An invalid field keeps its danger line. The short line between two unselected segments of a
+  `SegmentedControl`, which read the same token, keeps its lighter shade in a token of its own,
+  `--color-divider-segment`. Under `prefers-contrast: more` both are as strong as before. Inside
+  a filled `Field` no line color reaches 3:1 against both the field and the fill; there the
+  field shows by its own background, 3.08:1 or more against the fill. A read-only field's gray
+  did not on the dark fills (2.36 to 2.88:1 on the accent, secondary, success, danger and info
+  fills, its line 1.22 to 1.5:1), so on a fill (a filled `Field`, Card, Section or Alert) a
+  read-only field draws its line in the fill's text color instead of `--color-border-form` or
+  its appearance's focus color, as the edges of a `Checkbox`, `Radio` or `Switch` do there.
+- Filled fields, invalid fields and fields on a fill show their edge at 3:1: `Input`, `Textarea`,
+  `Select`, and the control a `Field` renders. A field shows by its line (3:1 against the surface
+  and against its own background) or by its own background (3:1 against the surface). Before, an
+  invalid filled field's danger line measured 1.07 to 2.45:1 against its own fill, on the page, a
+  Card and every fill; a filled `secondary` field on a dark Card had no line and its background was
+  2.85:1; filled fields on the light fills showed no edge; and on the dark fills 33 to 114 fields
+  per fill showed none, 342 of them outline (a `secondary` Input on a dark `<Card secondary
+  filled>`: line 1.47:1, background 2.85:1). Now a filled field draws a 1px line: on a fill in the
+  fill's text color, and in the dark scheme off a fill in 80% of its own text color mixed into its
+  fill (on the light page it still draws none, its background is the edge). In the dark scheme an
+  outline field on a fill draws its line in the fill's text color too; in the light scheme it keeps
+  `--color-border-form` or its focus color there. An invalid field shows it by its line on every
+  surface, and the line reaches 3:1 on the field's own background; a focused invalid field keeps
+  it. In the light scheme the danger line of an invalid filled field is 80% of its own text color
+  with 20% of the danger color (a pale red on a dark field, a dark red on a light one). In the dark
+  scheme that mix was 17 to 32 apart from the valid line in its most different color channel, so
+  it read as the same line: there it is 35% of the danger color in white on a field with light
+  text (rgb(255 204 201) with the default tokens, where it was a near white such as rgb(255 226
+  224)) and in its own dark text color on the primary field (rgb(97 51 50), where it was rgb(64 39
+  38) next to a valid rgb(58 58 58)), and a filled `danger` field off a fill, whose valid line is
+  already pink, draws its white text color. A browser without relative colors keeps the 80% mix.
+  On a dark fill an invalid outline field's line is the danger color 70% of the way to the
+  primary text color (a light red). A field read-only and invalid at once (a form shown read-only
+  with the errors of its last submit), outline or filled, draws the line of an invalid outline
+  field: on the mid-tone dark fills, and in a filled `Field` of those appearances on any dark
+  surface, it drew the plain danger color (rgb(255 100 103)) in every appearance, 1.82 to 2.22:1
+  against the fill, and now draws that light red (rgb(255 208 205), 3.79 to 4.63:1). A required
+  read-only `Select` the user had left invalid kept its read-only line after a submit attempt, the
+  same as before it; it now draws the danger line of `:user-invalid`. In the dark scheme a valid
+  `danger` field now draws its line in its focus color (the entry above), the red its invalid line
+  used (rgb(255 100 103)), so off a fill its invalid line, outline or read-only, is now the danger
+  color 40% of the way to the primary text color (rgb(255 165 161)), apart from the valid one.
+  A `ghost` field still paints no surface and no line, so it shows only by what is around it:
+  use it for inline editing, and outline or filled fields in forms.
+- A disabled control looks and acts one way, whether its `disabled` prop or a `<fieldset
+  disabled>` turns it off. Its text is dimmed once, to `--disabled-opacity`, in the color it has
+  while on: a disabled `Select` also turned its text gray under the dimming (the gray of a
+  placeholder, which now marks only a selected disabled option). The pointer over a disabled
+  `Button`, `IconButton`, `NavLink`, `MenuItem`, field, `Checkbox`, `Radio`, `Switch`, segment or
+  Accordion row, and over the `Label` or `Field` label around it, shows `not-allowed`. Before, a
+  disabled `Button`, `IconButton`, `NavLink`, `MenuItem` or Accordion item let the pointer through
+  to the page (`pointer-events: none`), which showed the arrow of whatever sat under it; a toggle
+  showed the arrow of its wrapper; a `Field` label kept the hand; and a `MenuItem` in a `<fieldset
+  disabled>` stayed at full strength with the hand. A click still does nothing, and nothing tints
+  under the pointer or when pressed: a disabled link renders without its `href`, now on a
+  `MenuItem` too, as on a `Button`, `IconButton` or `NavLink`, and a disabled `Button`,
+  `IconButton` or `NavLink` rendered with a `tag` that cannot be disabled natively drops its
+  `onClick`. In a `glide` Row or Col a disabled link under the pointer leaves the pill where it was.
+  A loading `Button` or `IconButton` acts the same way: it let the pointer through to the page
+  before (`pointer-events: none`), and now shows `not-allowed` and takes no click. A `cursor*` prop
+  of its own on a disabled or loading `Button`, `IconButton`, `NavLink` or `MenuItem`
+  (`cursorWait`, `cursorDefault`) wins over `not-allowed`; the stylesheet's `not-allowed` beat it.
+  A `Tooltip` (or a hover `PopupTrigger`) around a disabled or loading control opens on hover, so
+  it can say why the action is off: it opened from `mouseenter`, which React drops on a disabled
+  `<button>`, and now opens from `pointerenter` for a mouse or pen. A tap still shows no Tooltip,
+  keyboard focus still shows it at once and `openDelay` still applies to the pointer. Because the
+  control takes pointer events, `onPointerDown` and `onPointerEnter` handlers on a disabled
+  `Button` now run, while `onClick` does not. That was checked in Chrome 148 and Chromium 158; in
+  Firefox and WebKit only the Tooltip opening on hover was checked, not these handlers.
+- More of the components that take `disabled` follow the same rule: `Chip`, `Badge`, `Code`,
+  `Kbd`, `Mark`, `Link`, the × of a `ModalCloseButton`, an `AccordionItem`, and a `Checkbox`,
+  `Radio` or `Switch` on its own. In 1.14.0 a disabled `Chip`, `Badge`, `Code`, `Kbd` or `Mark` let
+  the pointer through to the page (`pointer-events: none`), which showed its own cursor, and a
+  `Tooltip` around one never opened. Now it keeps the pointer: it shows `not-allowed` (a `cursor*`
+  prop of its own wins), a `Tooltip` around it opens on hover, and nothing tints under the pointer
+  or when pressed. It takes no click in any form: rendered with a tag that cannot be disabled
+  natively (the clickable `Chip` span, a `<div>`, the `<span>`, `<code>`, `<kbd>` or `<mark>` of a
+  `Badge`, `Code`, `Kbd` or `Mark` with an `onClick`, a component passed as `tag`), it drops its
+  `onClick`. In 1.14.0 only the missing pointer kept a click off those elements, so a dispatched
+  click (`element.click()`) ran the handler of all but the clickable `Chip`. A `Chip`, `Badge` or
+  `Code` rendered as a `<button>` stayed at full strength in a `<fieldset disabled>`; there it is
+  now dimmed once and shows `not-allowed`, as with its prop. The × of a disabled
+  `ModalCloseButton` is a `Button`: it now keeps the pointer as one (the entry above) and still
+  paints no hover or pressed tint, by its prop or under a `<fieldset disabled>`; in 1.14.0 it let
+  the pointer through, either way. A disabled `Link` with an `onClick` and no `href` (an action
+  that reads as a link, "Resend code") drops its `onClick`: an `<a>` cannot be disabled natively,
+  and in 1.14.0 it showed `not-allowed` and a click ran the handler. A disabled `Link`, with or
+  without `href`, keeps its resting underline under the pointer: in 1.14.0 the underline took its
+  full color there, and on a `noUnderline`, `lineThrough` or `overline` link `hover:underline` drew
+  one. A disabled `AccordionItem` drops its `onClick`, which a click on its row ran: in 1.14.0 the
+  item let the pointer through, so a click dispatched on the row ran it, and since it keeps the
+  pointer (the entry above) a pointer click did too. A `Tooltip` around a disabled `Checkbox`,
+  `Radio` or `Switch` opens on hover, whether its prop, a `<fieldset disabled>` or both turn it
+  off: its `<input>` keeps the pointer, like a disabled `<button>`, and shows `not-allowed`, as
+  does the `Label` around it. In 1.14.0 the input let the pointer through by its prop and by a
+  fieldset, and the Tooltip never opened. A disabled control takes no click a script dispatches
+  either (a test's `fireEvent.click`, `dispatchEvent(new MouseEvent('click'))`), by its prop or by
+  a `<fieldset disabled>`, also one that turns disabled after mount. React holds back the click of
+  a native control only by its `disabled` prop, so in 1.14.0 a click dispatched on a `Button`,
+  `IconButton`, `NavLink` or `MenuItem` without `href`, a `ModalCloseButton`, or a `Chip`, `Badge`,
+  `Code`, `Kbd` or `Mark` rendered as a `<button>`, that only a fieldset turned off, ran its
+  `onClick` (a pointer click never reached it). The same went for an `Input`, `Textarea` or
+  `Select` (on its own, with a section, or rendered by a `Field`): it ran its `onClick`, and a
+  `PopupTrigger` or `Menu` around one opened its popup from a field that was off, where a `Button`
+  in the same fieldset kept it closed. A click dispatched on a disabled `Checkbox`,
+  `Radio`, `Switch` or segment checked it, as a browser does for a disabled box or radio, and ran
+  its `onChange`, by its prop or a fieldset, and under a fieldset its `onClick` too. Now the click
+  is cancelled, the box or radio stays as it was, and no handler runs, nor does a `PopupTrigger` or
+  `Menu` around the control open. A control in the fieldset's first `<legend>` stays on, as the
+  browser keeps it. The guard covers the library's own controls: a plain `<input>`, `<button>` or
+  `<select>` of yours as the trigger of a `PopupTrigger` or `Menu` is left as the browser and React
+  handle it.
+
+### Fixed
+
+- A read-only filled `Input`, `Textarea` or `Select` draws the line of an outline one. In 1.14.0
+  it turned gray with the text of its appearance and no line, and that gray measured 1.09:1 on the
+  light page and 1.31:1 on the dark one, so the field had no visible edge. A read-only ghost field
+  on a fill, which rests on the fill's hover step, keeps that step when pressed: it went on to the
+  fill's pressed step (`oklch(0.488 0.243 264.4)` to `oklch(0.424 0.199 265.6)` on the accent
+  fill), as an editable field does.
+- Text under the pointer and when pressed keeps 4.5:1 on the step painted under it, in every
+  appearance and variant, on the light and dark page, a dark Card and the filled Cards: `Button`,
+  `IconButton`, a linked `Badge`, `Chip` or `Card`, `NavLink`, `MenuItem`, the Accordion row and
+  ghost fields. Before, tertiary text was 4.0:1 on its hover step and 3.4:1 pressed in the light
+  scheme, status text 4.04 to 4.42:1 on its 200 tint, and in the dark scheme accent text 3.93:1 and
+  danger text 3.47:1 on their hover step, tertiary text 3.91 and 3.21:1, status text 3.93 to
+  4.12:1 pressed. The light text colors move a little darker at the same hue and chroma:
+  `--color-text-secondary` 52% to 51%, `--color-text-tertiary` 54% to 51.5%, and accent, success,
+  danger, warning and info from their 700 step to 47.8%, 46.2%, 46.2%, 50.6% and 47.7%
+  lightness. The dark tertiary text moves from 65% to 69%. The light tertiary hover and pressed
+  steps move to 95% and 92.8% (from neutral-200 and neutral-300), and the dark ones to 29.5% and
+  32% (from 32% and 37.1%); the dark accent and danger hover steps move below their 900 step
+  (32% and 30% lightness).
+- Pressing an item paints a step of its own, beyond its hover step and in the same direction, at
+  least 1.06:1 from it. A `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge`, the
+  Accordion row, an option of the open `Select` list and the close button of a `Modal`
+  (`ModalCloseButton`, which now paints `--color-bg-active-secondary` pressed, neutral-200 in light
+  and 34% in dark) kept their hover tint while pressed, and a ghost or filled field had no pressed
+  step; a status outline `Button`, `IconButton`, `Badge` or `Chip` in the light scheme pressed on
+  its hover tint (it now darkens that tint 6% toward its text); in the dark scheme the accent and
+  danger pressed steps went back past the hover step toward their rest tint (`--color-bg-active-*`
+  now step on from hover: accent 34%, success 39.5%, danger 32%, warning 44.5%, info 41.5%,
+  tertiary 32% lightness). A filled `NavLink` or `MenuItem` that is not current paints the fill's
+  hover step under the pointer; pressed it went back toward the page on the fill's pressed step in
+  the dark scheme, and on primary's ink fill in the light one, and now paints the fill's rest color
+  there. An outline field still takes no tint under the pointer or when pressed,
+  and in a `glide` Row or Col the pill paints the pressed step under a pressed link.
+- Seeded colors keep 4.5:1 at rest, under the pointer and pressed, for any seed: `--seed-accent`,
+  `--seed-success`, `--seed-danger`, `--seed-warning` and `--seed-info` on `Button`, `IconButton`,
+  a linked `Badge`, `Chip` or `Card`, `NavLink`, `MenuItem`, the Accordion row, ghost and filled
+  `Input`, `Textarea` and `Select`, and the danger cue of an invalid field, `Checkbox`, `Radio`,
+  `Switch` or `SegmentedControl`. The text kept the seed's lightness up to 0.5 in light and from
+  0.78 in dark, which is a different luminance in each hue. In 1.14.0, on the light page, an
+  outline `Button`, `Chip` or `Badge` seeded with `#10b981` measured 4.37:1 at rest and 3.89:1
+  hovered and pressed (a ghost `Button` 3.89:1 pressed; a `NavLink`, `MenuItem`, Accordion row or
+  ghost field 4.37:1 hovered and pressed), `teal` 4.15:1 hovered and pressed, and seven of the
+  other ten seeds the tests sweep 4.29 to 4.43:1 (`#facc15` 4.29:1, `#ef4444` and `#777777`
+  4.34:1); in the dark scheme an outline or ghost `Button` seeded with `#ef4444` measured 4.38:1
+  pressed, and with `oklch(0.62 0.2 30)` 4.34:1. The text now also stays at or below luminance
+  0.101 in light (its linear RGB scaled down, so the hue holds: `#10b981` text `#007c49` to
+  `#00673c`, teal `#007373` to `#006464`, a violet one barely moves) and at or above 0.45 as
+  painted in dark (mixed towards white in OKLab: `#ef4444` text `#ff877e` to `#ff998f`). A seeded
+  status outline `Button`, `IconButton`, `Badge` or `Chip` in the light scheme rested on the
+  seed's hover tint and painted its pressed tint both under the pointer and pressed, so a press
+  showed nothing (`#10b981`: `#cef2df` at rest, `#b3e9ce` hovered and pressed). It now rests half
+  a step lighter, half way from the seed's tint to its hover tint (`#daf7e7`), takes the hover
+  tint under the pointer and the pressed tint when pressed; the dark scheme keeps its tints. The
+  filled hover and pressed shades of a seed went back toward rest or barely moved: `#777777`
+  lightened to `#7e7e7e` under the pointer and pressed went back past its rest color, to
+  `#767676`, and `#0f172a` pressed was 1.03:1 from its hover color in both schemes. They now
+  lighten a seed under dark text below luminance 0.23 and a seed below 0.03 (`#777777` pressed
+  `#767676` to `#858585`, `#ef4444` hovered `#e64141` to `#f05555`, `#0f172a` hovered `#0b1121`
+  to `#1b202f` and pressed `#070d1b` to `#232835`), and a filled `NavLink` or `MenuItem` that is
+  not current presses away from the page for its seed. The rules that derive these colors from a
+  seed apply only where one is set: without a seed, a status outline control takes the pressed
+  step of the entry above, and a page looks as the other entries describe.
+- The Accordion row draws the library's 2px focus ring in the color of the `Button` in its item,
+  at 3:1, in light, dark and on a fill. Its ring color class was emitted only with an appearance,
+  which the row never has, and in an outline Accordion inside a filled surface the ring took the
+  fill's text color, drawn on the Accordion's own surface (1.0 to 1.17:1).
+
 ## 1.14.0
 
 `2026-12-19`

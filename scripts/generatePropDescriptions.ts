@@ -111,6 +111,7 @@ const interfaceToCategoryMap: Record<string, ComponentKeyCategory> = {
   'MinWProps': 'minW',
   'MinHProps': 'minH',
   'TextWrapProps': 'textWrap',
+  'TextRoleProps': 'textRole',
 };
 
 // Convert category key to display name
