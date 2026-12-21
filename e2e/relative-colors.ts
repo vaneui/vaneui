@@ -4,10 +4,13 @@
  * the built stylesheets in a browser (e2e/relative-color-supports.spec.ts).
  *
  * A browser that parses a relative color with a plain origin may still fail on an origin that holds
- * a light-dark() pair: caniuse lists Chrome 119 to 130 and Firefox 128 to 132 as partial. Such a
- * browser passes `@supports (color: oklch(from red l c h))`, and a rule in that block whose origin
- * is a light-dark() pair is then invalid at computed-value time: the property falls back to `unset`.
- * So a block whose rules can take a pair as an origin has to test a light-dark() origin too.
+ * a light-dark() pair: caniuse lists relative colors as partial in Chrome 123 to 130, Firefox 128 to
+ * 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), the versions that have light-dark(); its note is
+ * about currentcolor and system colors, and a pair origin is not shown to work there. Such a browser
+ * passes `@supports (color: oklch(from red l c h))`, and if it cannot read the pair, a rule in that
+ * block whose origin is one is invalid at computed-value time: the property falls back to `unset`.
+ * So a block whose rules can take a pair as an origin asks for a light-dark() origin too, rather
+ * than assume it works.
  */
 
 const COLOR_FUNCTIONS = 'rgba?|hsla?|hwb|lab|lch|oklab|oklch|color';

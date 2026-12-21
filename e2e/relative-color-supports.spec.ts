@@ -7,9 +7,12 @@ test.use({ sections: ['PlaceholderContrastFixtures'] });
 
 // Relative colors sit behind @supports. In a data-theme subtree a field's --text-color is a
 // light-dark() pair, and the placeholder clamp and the danger tone of an invalid filled field take
-// it as their origin. A browser with partial relative-color support (Chrome 119 to 130, Firefox 128
-// to 132 on caniuse) passes a condition with a plain origin and fails on the pair, and the property
-// then falls back to `unset`. No such engine runs here, so this checks the built stylesheet (each
+// it as their origin. caniuse lists relative colors as partial in Chrome 123 to 130, Firefox 128 to
+// 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), the versions that have light-dark(); its note is
+// about currentcolor and system colors, and a pair origin is not shown to work there. Such a browser
+// passes a condition with a plain origin, and if it cannot read the pair the property falls back to
+// `unset`, so the condition asks for a pair origin rather than assume it works. No such engine runs
+// here, so this checks the built stylesheet (each
 // project's own: dist/ui.css, the Tailwind-consumer build) from two sides, in Chromium on both
 // pipelines and in Firefox and WebKit on the prebuilt page (CROSS_ENGINE_SPECS in
 // playwright.config.ts): whether an engine passes a condition with a light-dark() origin is its

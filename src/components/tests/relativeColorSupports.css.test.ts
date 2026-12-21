@@ -13,13 +13,15 @@ import {
  * Relative colors (`oklch(from <origin> ...)`) sit behind @supports, so a browser without them keeps
  * the plain tokens. In a data-theme subtree every color token is a light-dark() pair, so a variable
  * that reads one (a field's --text-color) holds a pair too, and a relative color that takes it as
- * its origin reads `oklch(from light-dark(...) ...)`. A browser with partial relative-color support
- * (caniuse lists Chrome 119 to 130 and Firefox 128 to 132) passes a condition written with a plain
- * origin (`oklch(from red ...)`) and still fails on that pair: the property that uses the value is
- * then invalid at computed time and falls back to `unset`. Every placeholder of a dark field turned
+ * its origin reads `oklch(from light-dark(...) ...)`. caniuse lists relative colors as partial in
+ * Chrome 123 to 130, Firefox 128 to 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), the versions
+ * that have light-dark(); its note is about currentcolor and system colors, and a light-dark()
+ * origin is not shown to work there. Such a browser passes a condition written with a plain origin
+ * (`oklch(from red ...)`), and if it cannot read the pair, the property that uses the value is
+ * invalid at computed time and falls back to `unset`: every placeholder of a dark field would turn
  * into the field's own text color (an empty field read as filled), and the danger line of an invalid
- * filled field lost its tone. So the condition around such a rule has to test a light-dark() origin
- * as well. No engine with that gap runs here, so this reads the rules themselves;
+ * filled field would lose its tone. So the condition around such a rule asks for a light-dark()
+ * origin rather than assume it works. No such engine runs here, so this reads the rules themselves;
  * e2e/relative-color-supports.spec.ts checks the built stylesheets in Chromium.
  */
 
