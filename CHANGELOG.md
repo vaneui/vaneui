@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.15.0
+
+`2026-12-21`
+
 ### Added
 
 - Role tokens, for a page's own elements to match the components: `--color-surface` (the page),
