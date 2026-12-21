@@ -89,9 +89,13 @@ const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme)\.spec\.ts$/;
 //   disabled-tooltip  — a Tooltip around a disabled or loading control opens
 //                       on hover; whether an engine sends pointer events to a
 //                       disabled <button> is its own
+//   relative-color-supports — whether an engine passes an @supports condition
+//                       with a light-dark() origin (the danger tone of an
+//                       invalid filled field, the placeholder clamp) is its
+//                       own, and one that fails it drops those colors silently
 // CSS-pipeline specs (resolved colors/sizes/contrast/css-noise) stay
 // Chromium-only: they validate the stylesheet build, not engine behavior.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',
