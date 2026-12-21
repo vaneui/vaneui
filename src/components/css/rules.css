@@ -2398,8 +2398,12 @@
        field, more than 32 apart from the valid line and 3:1 on the field. A danger field, whose
        valid line is already that pink, draws its own white text color off a fill. In the light
        scheme --vane-dark-mix is 0% and the line stays the mix above, as it does in a browser
-       without relative colors. */
-    @supports (color: oklch(from red max(l, round(l, 1)) 0 0)) {
+       without relative colors. The condition takes a light-dark() pair as its origin, as the rules
+       do: in a data-theme subtree --text-color is one. A browser that reads a relative color from a
+       plain origin but not from a pair (Chrome 119 to 130, Firefox 128 to 132 on caniuse) passed a
+       condition with a plain origin, and in a data-theme subtree the line that reads the tone then
+       fell back to its initial value; it now skips this block and keeps the mix above. */
+    @supports (color: oklch(from light-dark(red, red) max(l, round(l, 1)) 0 0)) {
         :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
             --vane-danger-tone: color-mix(in oklab, oklch(from var(--text-color) max(l, round(l, 1)) 0 0) 65%, var(--vane-seed-danger-ink, var(--color-text-danger)));
             --vane-danger-ink: color-mix(in oklab, color-mix(in oklab, var(--text-color) 80%, var(--vane-seed-danger-ink, var(--color-text-danger))), var(--vane-danger-tone) var(--vane-dark-mix));
@@ -2452,13 +2456,17 @@
          (--vane-fill-placeholder-mix): a neutral fill leaves room for 4.5:1 a clear step below a
          value (primary 65%, secondary 85%); a colour fill, seeded or not, sets its text to just
          reach 4.5:1 (white on accent-blue is 5.3:1), so a placeholder at 4.5:1 would be the value's
-         own color: there it takes 80%, 3.5 to 4:1, still a step lighter than a value.
+         own color: there it takes 80%, about 3.5 to 4:1, still a step lighter than a value.
        The text is taken as it paints, clipped to sRGB (--vane-placeholder-text): a text color out
        of the screen's gamut (the light danger red) keeps its hidden chroma in an oklab mix, which
        came out darker than the color the value paints (4.65:1 against a 5.04:1 value on a pressed
-       ghost danger field). A browser without relative colors mixes the text as written.
+       ghost danger field). A browser without relative colors mixes the text as written, and so does
+       one that reads a relative color from a plain origin but not from a light-dark() pair (Chrome
+       119 to 130, Firefox 128 to 132 on caniuse): in a data-theme subtree --text-color is a pair, so
+       the condition takes one as its origin. With a plain origin that browser passed it, and in a
+       data-theme subtree the placeholder of an Input or a Textarea took the field's own text color.
        Outline and ghost fields drew the secondary text color in every appearance and on every
-       surface: a ghost field on a fill fell to 1.05 to 2.1:1 (1.07:1 on the light success fill), a
+       surface: a ghost field on a fill fell to 1.05 to 2.5:1 (1.07:1 on the light success fill), a
        ghost warning field pressed in the dark scheme to 3.11:1, and a secondary field's placeholder
        was its value's own color (tertiary, dark accent and dark danger values were lighter than it).
        A read-only filled field kept its fill's 80% mix on the read-only gray: 3.52 to 4.15:1. */
@@ -2472,7 +2480,7 @@
         --vane-placeholder-surface: var(--bg-color);
         --vane-placeholder-color: color-mix(in oklab, var(--vane-placeholder-ink) var(--vane-placeholder-mix), var(--vane-placeholder-surface));
     }
-    @supports (color: color(from red srgb clamp(0, r, 1) g b)) {
+    @supports (color: color(from light-dark(red, red) srgb clamp(0, r, 1) g b)) {
         :is(.vane-input, .vane-textarea, .vane-select) {
             --vane-placeholder-text: color(from var(--text-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1));
         }
@@ -2940,8 +2948,10 @@ svg:is([data-skeleton] *) {
 
 /* Also unlayered, so the field's text-(--text-color) utility does not win a layer: a selected
    disabled option is a placeholder, so it takes the placeholder color of an Input in the same look
-   (PLACEHOLDERS, in the components layer). */
-.vane-select[data-variant]:has(option:checked:is([disabled], optgroup[disabled] > *)) {
+   (PLACEHOLDERS, in the components layer). Under a skeleton it is left out, like the ::placeholder
+   of an Input (SKELETON): this rule outweighs the skeleton's `color: transparent`, and the prompt
+   showed over the bar. */
+.vane-select[data-variant]:has(option:checked:is([disabled], optgroup[disabled] > *)):not([data-skeleton], [data-skeleton] *) {
     color: var(--vane-placeholder-color);
 }
 

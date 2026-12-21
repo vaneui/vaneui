@@ -19,10 +19,10 @@ rather than on a fixed calendar.
   same field, at rest, under the pointer and pressed. Before, an outline or ghost field drew the
   neutral secondary text color in every appearance and on every surface:
   - a ghost field on a filled `Card`, `Alert` or `Section` took the fill's text for its value but
-    kept that gray for its placeholder, 1.05 to 2.1:1 on the fill (1.07:1 on the light success
-    fill); it now takes the placeholder of a filled field of the fill's appearance: at rest 3.5:1
-    or more on a colour fill and 4.8:1 or more on a neutral one, under the pointer and pressed
-    3.8:1 or more;
+    kept that gray for its placeholder, 1.05 to 2.5:1 on the fill (1.07:1 on the light success
+    fill); it now takes the placeholder of a filled field of the fill's appearance: at rest about
+    3.5:1 on a colour fill (3.49:1 on the warning fill) and 4.8:1 or more on a neutral one, under
+    the pointer and pressed 3.8:1 or more;
   - a ghost field of a status appearance off a fill fell to 3.51:1 under the pointer and 3.11:1
     pressed (warning, in the dark scheme); it now keeps 3.9:1 or more;
   - a read-only filled field kept its fill's placeholder on the read-only gray, 3.52 to 4.15:1; a
@@ -36,6 +36,18 @@ rather than on a fixed calendar.
   placeholder in a tone of its own text color rather than in gray. The default `primary` field
   keeps the secondary text color (`--color-ink-placeholder`), and a filled field keeps its
   placeholder.
+- A `Select` showing its prompt (a selected disabled option) under `skeleton`, on the Select or on
+  a `Card`, `Field` or other container around it, now draws the bar with nothing on it, like an
+  `Input` or a `Textarea` with a placeholder. Before, already in 1.15.0, the prompt's text showed
+  over the bar.
+- A browser that reads a relative color from a plain origin but not from a `light-dark()` pair
+  (Chrome 119 to 130 and Firefox 128 to 132, partial support on caniuse) now skips the rules that
+  take a field's text color as the origin of a relative color, which in a `data-theme` subtree is
+  such a pair, and keeps their fallback: the danger line of an invalid filled field is the mix of
+  its text color and the danger color, and a placeholder mixes the text color as written. Before,
+  the `@supports` condition around the danger line's tone tested a plain origin (already in
+  1.15.0), so that browser applied the rule and, in a dark, light or system subtree, the danger
+  line of an invalid filled field lost its color. The placeholder rules above test a pair as well.
 
 ## 1.15.0
 
