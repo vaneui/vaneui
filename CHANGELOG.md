@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.15.1
+
+`2026-12-21`
+
 ### Fixed
 
 - The placeholder of an `Input` or a `Textarea`, and the prompt a `Select` shows as its selected
