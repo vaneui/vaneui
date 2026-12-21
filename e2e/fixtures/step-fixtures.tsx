@@ -300,3 +300,96 @@ export function PlaceholderStateFixtures() {
     </section>
   );
 }
+
+// ── Placeholders under a skeleton ────────────────────────────────────────────────────────────────
+
+/** A neutral and a status appearance: the prompt of each takes its own placeholder color. */
+const SKELETON_PLACEHOLDER_APPEARANCES = ['primary', 'danger'] as const;
+/** Where the skeleton is: on the field itself, on a Card around it, on a Card with a Col between
+ *  the two, and on a Field around it. */
+const SKELETON_PLACEHOLDER_PLACES = ['self', 'card', 'card.col', 'field'] as const;
+type SkeletonPlace = typeof SKELETON_PLACEHOLDER_PLACES[number];
+
+/**
+ * One look of a field under a skeleton, `skp-<kind>-<scheme>-<variant>-<appearance>-<place>`: kinds
+ * `input` and `textarea` show their placeholder; `select` shows the prompt of its `placeholder`
+ * prop, `select.option` a selected disabled option of its own and `select.optgroup` a selected
+ * option in a disabled optgroup (the two shapes of a prompt the stylesheet knows); `value.select`
+ * and `value.input` hold a value. Under a Field each control has a Field of its own, with the
+ * skeleton on the Field.
+ */
+function SkeletonPlaceholderSet({ scheme, place, variant, appearance }: {
+  scheme: string; place: SkeletonPlace; variant: PlaceholderVariant; appearance: string;
+}) {
+  const look = { [variant]: true, [appearance]: true, ...(place === 'self' ? { skeleton: true } : {}) };
+  const id = `${scheme}-${variant}-${appearance}-${place}`;
+  const controls: Array<[string, React.ReactElement]> = [
+    ['input', <Input {...look} wFit placeholder="Email" aria-label={`${id} input`} data-testid={`skp-input-${id}`} />],
+    ['textarea', <Textarea {...look} wFit rows={1} placeholder="Notes" aria-label={`${id} textarea`} data-testid={`skp-textarea-${id}`} />],
+    ['select', (
+      <Select {...look} wFit placeholder="Country" aria-label={`${id} select`} data-testid={`skp-select-${id}`}>
+        <option value="ee">Estonia</option>
+      </Select>
+    )],
+    ['select.option', (
+      <Select {...look} wFit defaultValue="" aria-label={`${id} select with a prompt option`} data-testid={`skp-select.option-${id}`}>
+        <option value="" disabled>Choose a country</option>
+        <option value="ee">Estonia</option>
+      </Select>
+    )],
+    ['select.optgroup', (
+      <Select {...look} wFit defaultValue="" aria-label={`${id} select with a prompt group`} data-testid={`skp-select.optgroup-${id}`}>
+        <optgroup label="Countries" disabled><option value="">Choose a country</option></optgroup>
+        <option value="ee">Estonia</option>
+      </Select>
+    )],
+    ['value.select', (
+      <Select {...look} wFit defaultValue="ee" aria-label={`${id} select with a value`} data-testid={`skp-value.select-${id}`}>
+        <option value="ee">Estonia</option>
+      </Select>
+    )],
+    ['value.input', <Input {...look} wFit defaultValue="Email" aria-label={`${id} input with a value`} data-testid={`skp-value.input-${id}`} />],
+  ];
+  return (
+    <>
+      {controls.map(([kind, control]) => place === 'field'
+        ? <Field key={kind} skeleton label={kind}>{control}</Field>
+        : <React.Fragment key={kind}>{control}</React.Fragment>)}
+    </>
+  );
+}
+
+/** Every variant and appearance of one place, light or dark, in a cell the spec takes one
+ *  screenshot of, `skp-cell-<scheme>-<place>`. */
+function SkeletonPlaceholderCell({ scheme, place }: { scheme: string; place: SkeletonPlace }) {
+  const sets = PLACEHOLDER_VARIANTS.flatMap(variant => SKELETON_PLACEHOLDER_APPEARANCES.map(appearance => (
+    <SkeletonPlaceholderSet key={`${variant}-${appearance}`} scheme={scheme} place={place} variant={variant} appearance={appearance} />
+  )));
+  const cell = `skp-cell-${scheme}-${place}`;
+  if (place === 'card') return <Card skeleton data-testid={cell}><Row flexWrap>{sets}</Row></Card>;
+  if (place === 'card.col') return <Card skeleton data-testid={cell}><Col><Row flexWrap>{sets}</Row></Col></Card>;
+  return <Row flexWrap data-testid={cell}>{sets}</Row>;
+}
+
+/**
+ * Fields showing a placeholder, a Select's prompt or a value under a skeleton (`skeleton.spec.ts`):
+ * an Input, a Textarea, a Select in each prompt shape, and a Select and an Input holding a value,
+ * outline, ghost and filled, in a neutral and a status appearance, with the skeleton on the field,
+ * on a Card around it, on a Card one Col further out and on a Field around it, light and dark. A
+ * skeleton draws a field as a bar with no text in it. Only that spec reads them, so drawn only when
+ * `?sections=` names the section.
+ */
+export function SkeletonPlaceholderFixtures() {
+  if (!namedInUrl('SkeletonPlaceholderFixtures')) return <section data-testid="skeleton-placeholder-section" />;
+  return (
+    <section data-testid="skeleton-placeholder-section">
+      {(['light', 'dark'] as const).map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm>
+            {SKELETON_PLACEHOLDER_PLACES.map(place => <SkeletonPlaceholderCell key={place} scheme={scheme} place={place} />)}
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
