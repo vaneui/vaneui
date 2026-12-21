@@ -22,7 +22,7 @@ import {
  * into the field's own text color (an empty field read as filled), and the danger line of an invalid
  * filled field would lose its tone. So the condition around such a rule asks for a light-dark()
  * origin rather than assume it works. No such engine runs here, so this reads the rules themselves;
- * e2e/relative-color-supports.spec.ts checks the built stylesheets in Chromium.
+ * e2e/relative-color-supports.spec.ts checks the built stylesheets in Chromium (both pipelines), Firefox and WebKit.
  */
 
 const CSS_DIR = path.resolve(__dirname, '../css');
