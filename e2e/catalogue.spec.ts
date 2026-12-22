@@ -42,8 +42,10 @@ const knownFilledTextOn = (mode: string) => {
 /** A Button, Badge, Chip or Kbd keeps its label on one line, so the 87-character label of the
  *  phone sweep runs past a 320px phone. Waiting on a decision: wrap the label, or end it in an
  *  ellipsis. Pinned at the most it was measured to run out (px), and the page width with them. A
- *  linked Badge or Chip runs out as far as the plain one. */
-const KNOWN_ONE_LINE_LABELS: Record<string, number> = { button: 402, badge: 285, chip: 380, kbd: 351, linkedBadge: 285, linkedChip: 380 };
+ *  linked Badge or Chip runs out as far as the plain one. The Chip's label is set at 500 inside the
+ *  Badge's inline padding since the one scale for sizes, 14px further (measured with that weight and
+ *  padding on 2026-12-22; it was 380). */
+const KNOWN_ONE_LINE_LABELS: Record<string, number> = { button: 402, badge: 285, chip: 394, kbd: 351, linkedBadge: 285, linkedChip: 394 };
 const KNOWN_PHONE_PAGE_WIDTH = 694;
 
 /** A read-only toggle (Checkbox, Radio, RadioGroup, Switch, SegmentedControl) keeps the colors of

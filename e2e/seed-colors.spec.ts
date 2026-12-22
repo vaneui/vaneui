@@ -17,6 +17,20 @@ const SEEDED = ['accent', 'success', 'danger', 'warning', 'info'] as const;
  *  that keep text at 4.5:1 (light status outline pressed: the hover tint mixed 6% toward the text). */
 const UNSEEDED = JSON.parse(readFileSync(new URL('./seed-colors.unseeded.json', import.meta.url), 'utf8'));
 
+/** The entries the one scale for hover and pressed steps moves on purpose (every hover and pressed
+ *  step, 0.045 / 0.08 OKLCH L in light and 0.08 / 0.14 in dark, and the dark field background, which
+ *  becomes the page color): the snapshot holds them as they were, so they are left out of it here.
+ *  e2e/b-hover.spec.ts holds the steps and e2e/b-sizes.spec.ts the field background; the seeded
+ *  steps are checked below against their own rest color. */
+const MOVED_BY_SCALE = (scheme: string, key: string) =>
+  /(Hover|Active)$/.test(key) || (scheme === 'seed-dark' && key === 'checkboxBg');
+
+function withoutMoved(palette: Record<string, Record<string, string>>, scheme: string) {
+  return Object.fromEntries(Object.entries(palette).map(([part, reads]) => [
+    part, Object.fromEntries(Object.entries(reads).filter(([key]) => !MOVED_BY_SCALE(scheme, key))),
+  ]));
+}
+
 // Every DOM change on the fixture page costs a full style pass, so each helper reads in one go:
 // it adds its probes, reads every value, then removes them.
 
@@ -171,7 +185,7 @@ test.beforeEach(async ({ page, testPage }) => {
 test.describe('without a seed', () => {
   test('every colour is the one the stylesheet gave before seeds, in both schemes', async ({ page }) => {
     for (const id of ['seed-light', 'seed-dark']) {
-      expect(paletteDiff(await collectPalette(page, id), UNSEEDED[id])).toEqual([]);
+      expect(paletteDiff(withoutMoved(await collectPalette(page, id), id), withoutMoved(UNSEEDED[id], id))).toEqual([]);
     }
   });
 
@@ -208,9 +222,10 @@ test.describe('a seed on :root', () => {
     expect(bgL).toBeCloseTo(0.97, 2);
     expect(hueDistance(bgH, seed[2])).toBeLessThan(1);
     expect(lch(await getStyle(alert, 'border-top-color'))[0]).toBeCloseTo(0.83, 2);
+    // the light steps of the one scale: 0.045 darker hovered, 0.08 pressed (OKLCH L, +-0.006)
     const [hover, active] = await stateColors(alert, ['--bg-hover-color', '--bg-active-color']);
-    expect(lch(hover)[0]).toBeCloseTo(0.93, 2);
-    expect(lch(active)[0]).toBeCloseTo(0.89, 2);
+    expect(Math.abs(lch(hover)[0] - (bgL - 0.045))).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(lch(active)[0] - (bgL - 0.08))).toBeLessThanOrEqual(0.006);
     // the seed is darker than 0.6, so the focus ring is the seed itself
     expect(lch(await stateColor(outline, '--focus-color'))[0]).toBeCloseTo(seed[0], 2);
   });
@@ -222,16 +237,22 @@ test.describe('a seed on :root', () => {
     expect(lch(await getColor(outline))[0]).toBeGreaterThanOrEqual(0.7795);
     const steps = (await stateColors(alert, ['--bg-color', '--bg-hover-color', '--bg-active-color'])).map(c => lch(c)[0]);
     expect(steps[0]).toBeCloseTo(0.27, 2);
-    expect(steps[1]).toBeCloseTo(0.33, 2);
-    expect(steps[2]).toBeCloseTo(0.39, 2);
+    // the dark steps of the one scale: 0.08 lighter hovered, 0.14 pressed (OKLCH L, +-0.006)
+    expect(Math.abs(steps[1] - (steps[0] + 0.08))).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(steps[2] - (steps[0] + 0.14))).toBeLessThanOrEqual(0.006);
     expect(lch(await getStyle(alert, 'border-top-color'))[0]).toBeCloseTo(0.48, 2);
     expect(lch(await stateColor(outline, '--focus-color'))[0]).toBeGreaterThanOrEqual(0.7195);
   });
 
   test('leaves the other appearances on their tokens', async ({ page }) => {
     const palette = await collectPalette(page, 'seed-light');
+    // the same swatches with the seed taken off again, hover and pressed included
+    await page.evaluate(() => document.documentElement.style.removeProperty('--seed-accent'));
+    const unseeded = await collectPalette(page, 'seed-light');
+    const snapshot = withoutMoved(UNSEEDED['seed-light'], 'seed-light');
     for (const appearance of APPEARANCES.filter(a => a !== 'accent')) {
-      expect(paletteDiff(palette[appearance], UNSEEDED['seed-light'][appearance])).toEqual([]);
+      expect(paletteDiff(palette[appearance], unseeded[appearance])).toEqual([]);
+      expect(paletteDiff(withoutMoved({ [appearance]: palette[appearance] }, 'seed-light')[appearance], snapshot[appearance])).toEqual([]);
     }
   });
 });

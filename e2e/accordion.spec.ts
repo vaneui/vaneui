@@ -228,7 +228,7 @@ test.describe('Accordion sizes', () => {
       expect(sideways[i]).toBeGreaterThan(sideways[i - 1]);
     }
     expect(vertical[2]).toBe(16); // md
-    expect(sideways[2]).toBe(20);
+    expect(sideways[2]).toBe(24); // the inline padding of a md Card
   });
 
   test('summary text, row gap, content inset and corners grow with the size', async ({ page }) => {

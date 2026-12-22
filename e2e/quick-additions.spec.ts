@@ -34,9 +34,10 @@ test.describe('Avatar', () => {
       expect(widths[i]).toBeGreaterThan(widths[i - 1]);
       expect(fonts[i]).toBeGreaterThanOrEqual(fonts[i - 1]);
     }
-    expect(widths).toEqual([20, 24, 32, 40, 48]);
-    // initials at 37.5% of the box, never under 10px
-    expect(fonts).toEqual([10, 10, 12, 15, 18]);
+    // as tall as a Button, an Input or a NavLink of the same size
+    expect(widths).toEqual([24, 32, 36, 40, 48]);
+    // one or two letters on the 2px grid, never under 11px
+    expect(fonts).toEqual([11, 12, 14, 16, 18]);
   });
 
   test('is a circle by default and takes a size-driven radius when rounded', async ({ page }) => {
@@ -369,7 +370,10 @@ test.describe('Table striped and hoverable', () => {
     const filledRow = page.getByTestId('table-striped-filled-row-3');
     await filledRow.hover();
     const filledHover = await rowTint(filledRow);
-    expect(filledHover.step).toBeGreaterThanOrEqual(plainHover.step);
+    // both rows take the one light hover step, 0.045 OKLCH L from what they rest on (+-0.006)
+    expect(Math.abs(plainHover.step - 0.045)).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(filledHover.step - 0.045)).toBeLessThanOrEqual(0.006);
+    expect(filledHover.step).toBeGreaterThanOrEqual(plainHover.step - 2 * 0.006);
     expect(filledHover.contrast).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -385,6 +389,7 @@ test.describe('Table striped and hoverable', () => {
     const row = page.getByTestId('table-on-fill-row-3');
     await row.hover();
     const hover = await rowTint(row);
+    expect(Math.abs(hover.step - 0.045)).toBeLessThanOrEqual(0.006);
     expect(hover.step).toBeGreaterThan(onFill.step);
     expect(hover.contrast).toBeGreaterThanOrEqual(4.5);
 

@@ -25,7 +25,7 @@ describe('Chip Component Tests', () => {
       expect(chip).toHaveAttribute('data-size', 'md');
       expect(chip).toHaveClass('text-(--text-color)'); // secondary appearance (default for chip)
       expect(chip).toHaveClass('font-sans'); // sans font — tags read as labels, not code
-      expect(chip).toHaveClass('font-normal'); // normal weight
+      expect(chip).toHaveClass('font-medium'); // medium weight, like the Badge and every other token
       expect(chip).toHaveClass('inline-flex', 'items-center', 'rounded-(--br-squircle)');
     });
   });

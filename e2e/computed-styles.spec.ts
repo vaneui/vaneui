@@ -414,12 +414,12 @@ test.describe('Inline element vertical trim', () => {
     expect(await getStyle(bordered, 'border-top-width')).toBe('1px');
   });
 
-  test('Chip runs a tighter line-height and padding than a status pill', async ({ page }) => {
+  test('Chip is as tall as a Badge: a 20px line and 2px block padding at md', async ({ page }) => {
     const chip = page.locator('[data-testid="chip-icon-md"]');
-    // py-unit 0.875 × 4px = 3.5px (was 5px)
-    expect(parseFloat(await getStyle(chip, 'padding-top'))).toBeCloseTo(3.5, 1);
-    // line-height 1.1 × 14px = 15.4px (was 1.2 → 16.8px)
-    expect(parseFloat(await getStyle(chip, 'line-height'))).toBeLessThan(16);
+    // 24px tall: 14px text on a 20px line (on the 4px grid), 2px above and below
+    expect(parseFloat(await getStyle(chip, 'padding-top'))).toBeCloseTo(2, 1);
+    expect(parseFloat(await getStyle(chip, 'line-height'))).toBeCloseTo(20, 1);
+    expect((await chip.boundingBox())!.height).toBeCloseTo(24, 1);
   });
 
   test('Mark padding is near-flush with the text (highlighter style)', async ({ page }) => {

@@ -24,7 +24,7 @@ const RATIOS: ReadonlyArray<readonly [string, number]> = [
   ['button', 2],
   ['icon-button', 1],
   ['badge', 4], // sm: 8px sides on 2px block padding
-  ['chip', 2],
+  ['chip', 5], // md: the Badge's 10px sides on 2px block padding (24px tall on a 20px line)
   ['code', 3],
   ['kbd', 2],
   ['input', 2],
