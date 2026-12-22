@@ -373,7 +373,7 @@ test.describe('Table striped and hoverable', () => {
     // both rows take the one light hover step, 0.045 OKLCH L from what they rest on (+-0.006)
     expect(Math.abs(plainHover.step - 0.045)).toBeLessThanOrEqual(0.006);
     expect(Math.abs(filledHover.step - 0.045)).toBeLessThanOrEqual(0.006);
-    expect(filledHover.step).toBeGreaterThanOrEqual(plainHover.step - 2 * 0.006);
+    expect(Math.abs(filledHover.step - plainHover.step)).toBeLessThanOrEqual(0.006);
     expect(filledHover.contrast).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -389,8 +389,14 @@ test.describe('Table striped and hoverable', () => {
     const row = page.getByTestId('table-on-fill-row-3');
     await row.hover();
     const hover = await rowTint(row);
+    const plainRow = page.getByTestId('table-striped-row-3');
+    await plainRow.hover();
+    const plainHover = await rowTint(plainRow);
+    // the fill's hover step is the one light hover step, 0.045 OKLCH L (+-0.006), so the row on the
+    // fill and the plain row on the page step the same, within that tolerance
     expect(Math.abs(hover.step - 0.045)).toBeLessThanOrEqual(0.006);
-    expect(hover.step).toBeGreaterThan(onFill.step);
+    expect(Math.abs(plainHover.step - 0.045)).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(hover.step - plainHover.step)).toBeLessThanOrEqual(0.006);
     expect(hover.contrast).toBeGreaterThanOrEqual(4.5);
 
     // an outline Card inside the fill is a surface of its own: the plain tint again
