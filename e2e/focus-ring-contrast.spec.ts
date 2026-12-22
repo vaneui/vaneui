@@ -160,7 +160,10 @@ for (const scheme of SCHEMES) {
 
 for (const scheme of SCHEMES) {
   test(`an Accordion row reached with Tab draws the ring the Button in its item draws, at 3:1 (${scheme})`, async ({ page, testPage }) => {
-    test.setTimeout(120_000);
+    // 27 Accordions, each reached with two real Tab presses: about 80s alone and 100s next to
+    // this spec's other tests on four workers (2026-12-22, Chromium), and over 120s in a full run
+    // on four workers, so room for a busy machine
+    test.setTimeout(300_000);
     await page.goto(testPage);
     await page.waitForSelector(`[data-testid="ring-${scheme}"]`);
     await page.addStyleTag({ content: NO_TRANSITIONS });

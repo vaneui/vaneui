@@ -301,8 +301,9 @@ test.describe('a seed on a subtree', () => {
 });
 
 /** Seeds that test the derivation at its edges: saturated, pale, dark, mid-gray, a named colour,
- *  one written in oklch. */
-const SEEDS = ['#7c3aed', '#facc15', 'teal', '#3b82f6', '#ef4444', '#10b981', '#757575', '#777777', 'oklch(0.62 0.2 30)', '#0f172a', '#f8fafc', 'hotpink'];
+ *  one written in oklch, and one at the turn where contrast-color() picks dark text (#478417,
+ *  luminance 0.17904, just under 0.17913: white text 4.584:1 on it, black 4.581:1). */
+const SEEDS = ['#7c3aed', '#facc15', 'teal', '#3b82f6', '#ef4444', '#10b981', '#757575', '#777777', 'oklch(0.62 0.2 30)', '#0f172a', '#f8fafc', 'hotpink', '#478417'];
 
 test.describe('filled text on a seed', () => {
 

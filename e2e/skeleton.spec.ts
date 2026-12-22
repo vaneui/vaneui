@@ -371,13 +371,14 @@ test.describe('pulse', () => {
 });
 
 test.describe('Skeleton box', () => {
-  test('is one line of text tall and grows strictly from xs to xl', async ({ page }) => {
+  // the line of a Text of its size, on the 4px grid: 16 / 20 / 24 / 28 / 28px (a Text's lg and xl
+  // lines are both 28px, so the two boxes are as tall)
+  test('is one line of text tall at its size, from xs to xl', async ({ page }) => {
     const heights: number[] = [];
     for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
-      heights.push((await box(page.getByTestId(`skeleton-box-${size}`))).height);
+      heights.push(Math.round((await box(page.getByTestId(`skeleton-box-${size}`))).height * 100) / 100);
     }
-    for (let i = 1; i < heights.length; i++) expect(heights[i]).toBeGreaterThan(heights[i - 1]);
-    expect(heights[2]).toBe(24); // md: 16px text at line-height 1.5
+    expect(heights).toEqual([16, 20, 24, 28, 28]);
   });
 
   test('paints the fill with size-driven corners', async ({ page }) => {

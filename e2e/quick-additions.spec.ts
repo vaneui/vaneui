@@ -215,7 +215,11 @@ test.describe('Input and Select sections', () => {
     expect(Math.abs(field.height - plain.height)).toBeLessThan(0.5);
     const icon = await box(sectionOf(input, 'start').locator('svg'));
     expect(Math.abs(icon.y + icon.height / 2 - (field.y + field.height / 2))).toBeLessThan(1);
-    expect(Math.abs(icon.height - await getFontSize(input))).toBeLessThan(1);
+    // the icon of a Button of the field's size (14 / 16 / 16 / 16 / 20px): 16px on the sm field,
+    // and on the lg one
+    expect(Math.abs(icon.height - 16)).toBeLessThan(1);
+    const lgIcon = await box(sectionOf(page.getByTestId('input-lg-start-icon'), 'start').locator('svg'));
+    expect(Math.abs(lgIcon.height - 16)).toBeLessThan(1);
   });
 
   test('start the text after a start section, however wide it is', async ({ page }) => {

@@ -394,7 +394,10 @@ test.describe('Options of the open Select list', () => {
           await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
           const asCell = (read: { paint: number[]; ink: number[] }): CellRead => ({ cell: id, paint: read.paint, texts: [{ ink: read.ink, under: read.paint, icon: false, text: 'option' }] });
           const states = { rest: asCell(rest), hover: asCell(hover), pressed: asCell(pressed) };
-          failures.push(...stepFailures(id, scheme, scheme === 'light' ? -1 : 1, states));
+          // a filled list is the field's fill and stepped to the fill's hover and pressed shades in
+          // 1.15.1 (a filled Button's direction: light darker but primary lighter, dark darker); an
+          // outline or ghost list stepped to the appearance's tint (light darker, dark lighter)
+          failures.push(...stepFailures(id, scheme, direction(scheme, appearance, variant), states));
           failures.push(...textFailures(id, states));
           await page.keyboard.press('Escape');
           await expect.poll(() => select.evaluate(el => el.matches(':open')), `${id} closes its list`).toBe(false);

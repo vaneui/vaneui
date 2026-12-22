@@ -85,20 +85,30 @@ type KnownPaintedGap = {
  *  recipes gained the read-only and invalid states (`readOnlyInvalid`, `readOnlyError`): 76 more
  *  readings at rest in each fill, all in those new cells (a Field's messages and the ghost fields,
  *  items this gap already named; with those cells taken out each fill reads within its earlier
- *  count), at or above the same floors; hover and pressed unchanged. A later fix may move them: a
- *  pin is a ceiling on the count and a floor on the ratio, so a reading that improves keeps it
- *  valid, and a re-pin reads the new values from the `measured` annotation of each deep test. */
+ *  count), at or above the same floors; hover and pressed unchanged. Re-counted 2026-12-22 on the one
+ *  scale for hover steps (c4037df0), floors kept: a part that paints nothing at rest (an outline
+ *  NavLink or MenuItem, a ghost control or field, an Accordion row, a Breadcrumb link, a ghost
+ *  segment) steps from the surface under it, which in the third fill is that fill, while its text
+ *  keeps its own color, and so does the selected surface of an active NavLink, a current MenuItem
+ *  and a ghost SegmentedControl at rest: 56 more readings at rest in each fill (72 on the ink and
+ *  secondary fills; 2.54 to 3.14:1 on the accent fill), and under the pointer and pressed 99 and
+ *  120 on the ink fill, 162 and 243 on the secondary one, 180 and none on the success one, 54 and
+ *  none on the info one, none on the others (51 and 51 each before; lowest 1.24, 3.05, 4.2 and
+ *  4.38:1, above the floors).
+ *  A later fix may move them: a pin is a ceiling on the count and a floor on the ratio, so a
+ *  reading that improves keeps it valid, and a re-pin reads the new values from the `measured`
+ *  annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin; hover: DeepPin; pressed: DeepPin }> = {
-  primary: { rest: { floor: 1.07, count: 1235 }, hover: { floor: 1.1, count: 51 }, pressed: { floor: 1.1, count: 51 } },
-  accent: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.77, count: 51 }, pressed: { floor: 3.77, count: 51 } },
-  secondary: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 2.53, count: 51 }, pressed: { floor: 2.53, count: 51 } },
-  tertiary: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.18, count: 51 }, pressed: { floor: 4.18, count: 51 } },
-  success: { rest: { floor: 1.05, count: 1234 }, hover: { floor: 3.69, count: 51 }, pressed: { floor: 3.69, count: 51 } },
-  danger: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.15, count: 51 }, pressed: { floor: 4.15, count: 51 } },
-  warning: { rest: { floor: 1.07, count: 1236 }, hover: { floor: 3.94, count: 51 }, pressed: { floor: 3.94, count: 51 } },
-  info: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.75, count: 51 }, pressed: { floor: 3.75, count: 51 } },
+  primary: { rest: { floor: 1.07, count: 1307 }, hover: { floor: 1.1, count: 99 }, pressed: { floor: 1.1, count: 120 } },
+  accent: { rest: { floor: 1.07, count: 1290 }, hover: { floor: 3.77, count: 0 }, pressed: { floor: 3.77, count: 0 } },
+  secondary: { rest: { floor: 1.07, count: 1306 }, hover: { floor: 2.53, count: 162 }, pressed: { floor: 2.53, count: 243 } },
+  tertiary: { rest: { floor: 1.07, count: 1293 }, hover: { floor: 4.18, count: 0 }, pressed: { floor: 4.18, count: 0 } },
+  success: { rest: { floor: 1.05, count: 1290 }, hover: { floor: 3.69, count: 180 }, pressed: { floor: 3.69, count: 0 } },
+  danger: { rest: { floor: 1.07, count: 1293 }, hover: { floor: 4.15, count: 0 }, pressed: { floor: 4.15, count: 0 } },
+  warning: { rest: { floor: 1.07, count: 1292 }, hover: { floor: 3.94, count: 0 }, pressed: { floor: 3.94, count: 0 } },
+  info: { rest: { floor: 1.07, count: 1290 }, hover: { floor: 3.75, count: 54 }, pressed: { floor: 3.75, count: 0 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),

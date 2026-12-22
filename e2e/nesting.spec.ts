@@ -24,7 +24,7 @@ test.describe('Nested surface padding', () => {
   test('each level of the chain shrinks its gutter on a phone', async ({ page }) => {
     await page.setViewportSize(PHONE);
     expect(await padX(page.locator('[data-testid="nesting-outer"]'))).toBe(16); // Section xl, capped
-    expect(await padX(page.locator('[data-testid="nesting-card"]'))).toBe(20);  // Card lg, 36 -> 20
+    expect(await padX(page.locator('[data-testid="nesting-card"]'))).toBe(20);  // Card lg, 32 -> 20
     expect(await padX(page.locator('[data-testid="nesting-inner"]'))).toBe(8);  // Stack md, 16 -> 8
   });
 
@@ -41,7 +41,7 @@ test.describe('Nested surface padding', () => {
   test('desktop padding is unchanged by the ramp', async ({ page }) => {
     await page.setViewportSize(WIDE);
     expect(await padX(page.locator('[data-testid="nesting-outer"]'))).toBe(96); // Section xl
-    expect(await padX(page.locator('[data-testid="nesting-card"]'))).toBe(36);  // Card lg
+    expect(await padX(page.locator('[data-testid="nesting-card"]'))).toBe(32);  // Card lg, on the surface curve 12/16/24/32/40
     expect(await padX(page.locator('[data-testid="nesting-inner"]'))).toBe(16); // Stack md
   });
 
@@ -67,7 +67,8 @@ test.describe('Compound Card sub-parts', () => {
   test('sub-parts match the Card curve on desktop', async ({ page }) => {
     await page.setViewportSize(WIDE);
     for (const part of parts) {
-      expect(await padX(page.locator(`[data-testid="nesting-compound-${part}"]`))).toBe(36);
+      // Card lg on the surface curve (12/16/24/32/40px)
+      expect(await padX(page.locator(`[data-testid="nesting-compound-${part}"]`))).toBe(32);
     }
   });
 
