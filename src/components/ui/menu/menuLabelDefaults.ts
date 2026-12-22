@@ -16,4 +16,6 @@ export const menuLabelDefaults: Partial<MenuLabelProps> = {
   secondary: true,
   outline: true,
   fontSans: true,
+  // 500, like a Label: a heading over the items, set at their size
+  fontMedium: true,
 };

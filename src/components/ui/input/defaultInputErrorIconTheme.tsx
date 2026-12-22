@@ -11,13 +11,12 @@ import { inputErrorIconDefaults } from "./inputErrorIconDefaults";
 // themed element (not a CSS background-image), so it goes through the theme
 // system like every other VaneUI part: the SVG is swappable via `themeOverride`
 // (errorIconElement), its color via the `color` mapper / `extraClasses`. The svg
-// sizes to half the overlay box ([&>svg]:h-1/2 of the inset-y-0 span, which
-// equals the input height → scales with size) and offsets by --gap — both come
-// from the shared size ladder via the icon's data-size, so the icon needs NO
-// per-size CSS block (no duplication). fill="currentColor" follows the color mapper.
+// is the icon of a Button of the field's size (--icon-size, 14 / 16 / 16 / 16 / 20px,
+// set per data-size in rules.css with the field's other icons), centred in the
+// inset-y-0 span, and offsets by --gap. fill="currentColor" follows the color mapper.
 export const defaultInputErrorIconTheme = new ComponentTheme<InputErrorIconProps, InputErrorIconTheme>(
   "span",
-  "vane-input-error-icon inset-y-0 end-(--gap) [&>svg]:h-1/2 [&>svg]:w-auto",
+  "vane-input-error-icon inset-y-0 end-(--gap) [&>svg]:size-(--icon-size)",
   {
     // stem and dot must wind OPPOSITE the disc or nonzero fill merges them into it instead of cutting through
     errorIconElement: () =>

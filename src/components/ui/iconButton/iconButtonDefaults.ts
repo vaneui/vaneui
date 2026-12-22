@@ -11,6 +11,8 @@ export const iconButtonDefaults: Partial<IconButtonProps> = {
   outline: true,
   primary: true,
   squircle: true,
+  // 500, like a Button: a text or a number in an IconButton has a Button's weight
+  fontMedium: true,
   noBorder: true,
   padding: true,
   insetRing: true,

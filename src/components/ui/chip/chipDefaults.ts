@@ -9,7 +9,8 @@ export const chipDefaults: Partial<ChipProps> = {
   secondary: true,
   squircle: true,
   fontSans: true,
-  fontNormal: true,
+  // 500, like the text of every control and token (Button, Badge, Kbd)
+  fontMedium: true,
   noShadow: true,
   padding: true,
   gap: true,

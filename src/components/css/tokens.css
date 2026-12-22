@@ -460,9 +460,10 @@
     --color-bg-danger: light-dark(oklch(97.1% 0.013 17.38), oklch(25.8% 0.092 26.042)); /* red-50 / red-950 */
     --color-bg-warning: light-dark(oklch(98.7% 0.022 95.277), oklch(27.9% 0.077 45.635)); /* amber-50 / amber-950 */
     --color-bg-info: light-dark(oklch(98.4% 0.019 200.873), oklch(30.2% 0.056 229.695)); /* cyan-50 / cyan-950 */
-    /* Form-control field a step above the dark page; the form border
-       carries the affordance. */
-    --color-bg-form: light-dark(#fff, oklch(17% 0 0)); /* white / neutral 17% */
+    /* The field of a Checkbox, a Radio and a Switch's track: the page color in both schemes, what
+       an Input, Textarea and Select paint (it was a step above the dark page, neutral 17%); the
+       form border carries the affordance. */
+    --color-bg-form: light-dark(#fff, oklch(14.5% 0 0)); /* white / neutral-950 */
     --color-bg-toggle: light-dark(oklch(62% 0 0), oklch(52% 0 0)); /* neutral 62% / 52%: 3:1 on the page and a raised Card */
     --color-bg-toggle-knob: light-dark(#fff, oklch(87% 0 0)); /* white / neutral 87% */
 
@@ -631,9 +632,9 @@
     [data-theme]:not(:root) {
         --vane-seed-selected: var(--seed-accent);
         --vane-seed-on-selected: color(from var(--seed-accent) srgb-linear
-            clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
-            clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
-            clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1));
+            clamp(0.0004, (0.17913 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+            clamp(0.0004, (0.17913 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+            clamp(0.0004, (0.17913 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1));
         --vane-seed-chart-1: color-mix(in oklab, oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.62) c h) var(--vane-dark-mix));
     }
     @supports (color: contrast-color(red)) {

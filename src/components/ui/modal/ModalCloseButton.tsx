@@ -16,21 +16,29 @@ export const ModalCloseButton = forwardRef<HTMLButtonElement, ModalCloseButtonPr
     const theme = useTheme();
     const modalCtx = useModalContext();
     const buttonTheme = theme?.button.main ?? defaultButtonTheme;
-    const closeDefaults = (theme?.modal.closeButton ?? defaultModalCloseButtonTheme).defaults;
+    const closeNode = theme?.modal.closeButton ?? defaultModalCloseButtonTheme;
+    const closeDefaults = closeNode.defaults;
     const hasChildren = children !== undefined && children !== null && children !== false;
+
+    // Inside a Modal the × is one size below the dialog. Strongest first: a size prop on the ×, a
+    // Modal size that was chosen (one step down), a ThemeProvider default for modal.closeButton,
+    // the Modal's built-in md (one step down, sm), the ×'s own built-in sm (outside a Modal).
+    const passed = modalCtx?.closeButtonSize;
+    const modalSize = passed && (passed.chosen || !closeNode.hasCustomDefault('size')) ? passed.size : null;
 
     // The × defaults merge in at the defaults level, so a prop you pass (lg, danger, ...) wins over
     // them per category. A labelled button (children) keeps Button's own defaults: the × look is
     // for the icon only.
     const closeTheme = useMemo(() => {
       if (hasChildren) return buttonTheme;
+      const withClose = mergeDefaults(buttonTheme.defaults as Record<string, boolean>, closeDefaults as Record<string, boolean>);
       const derived = buttonTheme.withDefaults(
-        mergeDefaults(buttonTheme.defaults as Record<string, boolean>, closeDefaults as Record<string, boolean>) as typeof buttonTheme.defaults
+        (modalSize ? mergeDefaults(withClose, { [modalSize]: true }) : withClose) as typeof buttonTheme.defaults
       );
       // withDefaults resets extraClasses; keep an outer ThemeProvider's
       derived.extraClasses = buttonTheme.extraClasses;
       return derived;
-    }, [buttonTheme, closeDefaults, hasChildren]);
+    }, [buttonTheme, closeDefaults, hasChildren, modalSize]);
 
     // your onClick runs first; call event.preventDefault() in it to keep the modal open. A disabled
     // one, by its prop or by a <fieldset disabled> around it, runs neither and keeps the modal open.

@@ -25,6 +25,7 @@ import { DataLayoutShowcase } from './DataLayoutShowcase';
 import { AnchorEffectsShowcase } from './AnchorEffectsShowcase';
 import { ColorAndFieldShowcase } from './ColorAndFieldShowcase';
 import { AccordionShowcase } from './AccordionShowcase';
+import { ScaleShowcase } from './ScaleShowcase';
 
 /* Identical composition rendered once per color scheme — Buttons across
    appearances/variants, a nested Card with Badge + Chip, form controls,
@@ -86,7 +87,8 @@ function App() {
           <PageTitle>VaneUI Playground</PageTitle>
           <Text secondary>
             The light and dark schemes side by side, the props for data screens (table alignment, tabular
-            digits, minW0, divided), then anchor positioning, seed colours with field states, and the Accordion.
+            digits, minW0, divided), then anchor positioning, seed colours with field states, the Accordion, and
+            the one scale for sizes, surfaces and hover steps.
           </Text>
 
           {/* ═══ 1. DARK MODE ════════════════════════════════════════════════ */}
@@ -136,6 +138,12 @@ function App() {
           <SectionTitle>5. Accordion</SectionTitle>
 
           <AccordionShowcase />
+
+          {/* ═══ 6. ONE SCALE ═══════════════════════════════════════════════ */}
+          <Divider />
+          <SectionTitle>6. One scale: sizes, surfaces and hover steps</SectionTitle>
+
+          <ScaleShowcase />
 
         </Container>
       </Section>
