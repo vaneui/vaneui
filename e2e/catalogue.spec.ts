@@ -89,26 +89,33 @@ type KnownPaintedGap = {
  *  scale for hover steps (c4037df0), floors kept: a part that paints nothing at rest (an outline
  *  NavLink or MenuItem, a ghost control or field, an Accordion row, a Breadcrumb link, a ghost
  *  segment) steps from the surface under it, which in the third fill is that fill, while its text
- *  keeps its own color, and so does the selected surface of an active NavLink, a current MenuItem
- *  and a ghost SegmentedControl at rest: 56 more readings at rest in each fill (72 on the ink and
- *  secondary fills; 2.54 to 3.14:1 on the accent fill), and under the pointer and pressed 99 and
- *  120 on the ink fill, 162 and 243 on the secondary one, 180 and none on the success one, 54 and
- *  none on the info one, none on the others (51 and 51 each before; lowest 1.24, 3.05, 4.2 and
- *  4.38:1, above the floors).
+ *  keeps its own color: under the pointer and pressed 99 and 120 readings on the ink fill, 162 and
+ *  243 on the secondary one, 180 and none on the success one, 54 and none on the info one, none on
+ *  the others (51 and 51 each before; lowest 1.24, 3.05, 4.2 and 4.38:1, above the floors).
+ *  The counts at rest stay those of 1.15.1, measured again 2026-12-24 on a build of 1.15.1
+ *  (db127d8d) with these fixtures: 1235 on the ink fill, 1237 on the tertiary and danger fills, 1236
+ *  on the warning one, 1234 on the others, the counts pinned before. c4037df0 also paints the
+ *  selected surface of a ghost SegmentedControl, an active NavLink and a current MenuItem (outline
+ *  and default variant) in the third fill as a step from that fill while the text keeps its own
+ *  color, so 56 texts in each fill (72 on the ink and secondary fills: every appearance there, every
+ *  one but the default and primary on the others) that read 7.26 to 16.91:1 in 1.15.1 read 1.26 to
+ *  3.61:1 at rest, and they are the only readings the gap gained at rest. That is a regression, not
+ *  part of this gap: the counts below leave no room for it, and "a selected segment, an active
+ *  NavLink and a current MenuItem keep their text at 4.5:1" below names those texts.
  *  A later fix may move them: a pin is a ceiling on the count and a floor on the ratio, so a
  *  reading that improves keeps it valid, and a re-pin reads the new values from the `measured`
  *  annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin; hover: DeepPin; pressed: DeepPin }> = {
-  primary: { rest: { floor: 1.07, count: 1307 }, hover: { floor: 1.1, count: 99 }, pressed: { floor: 1.1, count: 120 } },
-  accent: { rest: { floor: 1.07, count: 1290 }, hover: { floor: 3.77, count: 0 }, pressed: { floor: 3.77, count: 0 } },
-  secondary: { rest: { floor: 1.07, count: 1306 }, hover: { floor: 2.53, count: 162 }, pressed: { floor: 2.53, count: 243 } },
-  tertiary: { rest: { floor: 1.07, count: 1293 }, hover: { floor: 4.18, count: 0 }, pressed: { floor: 4.18, count: 0 } },
-  success: { rest: { floor: 1.05, count: 1290 }, hover: { floor: 3.69, count: 180 }, pressed: { floor: 3.69, count: 0 } },
-  danger: { rest: { floor: 1.07, count: 1293 }, hover: { floor: 4.15, count: 0 }, pressed: { floor: 4.15, count: 0 } },
-  warning: { rest: { floor: 1.07, count: 1292 }, hover: { floor: 3.94, count: 0 }, pressed: { floor: 3.94, count: 0 } },
-  info: { rest: { floor: 1.07, count: 1290 }, hover: { floor: 3.75, count: 54 }, pressed: { floor: 3.75, count: 0 } },
+  primary: { rest: { floor: 1.07, count: 1235 }, hover: { floor: 1.1, count: 99 }, pressed: { floor: 1.1, count: 120 } },
+  accent: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.77, count: 0 }, pressed: { floor: 3.77, count: 0 } },
+  secondary: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 2.53, count: 162 }, pressed: { floor: 2.53, count: 243 } },
+  tertiary: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.18, count: 0 }, pressed: { floor: 4.18, count: 0 } },
+  success: { rest: { floor: 1.05, count: 1234 }, hover: { floor: 3.69, count: 180 }, pressed: { floor: 3.69, count: 0 } },
+  danger: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.15, count: 0 }, pressed: { floor: 4.15, count: 0 } },
+  warning: { rest: { floor: 1.07, count: 1236 }, hover: { floor: 3.94, count: 0 }, pressed: { floor: 3.94, count: 0 } },
+  info: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.75, count: 54 }, pressed: { floor: 3.75, count: 0 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),
@@ -534,6 +541,44 @@ test.describe('text on what is painted under it', () => {
         }
       });
     }
+  }
+
+  // A selected or current item paints a surface of its own at rest: the selected segment of a
+  // SegmentedControl, an active NavLink, a current MenuItem. In the third fill too its label reads
+  // on that surface, which the known gap above (KNOWN_DEEP_FILL, a count per fill) must not hide:
+  // in 1.15.1 every one of them read 7.26:1 or more there, in every appearance and variant. Only a
+  // ghost NavLink or MenuItem is left out: it paints no surface when active or current (its weight
+  // shows the state), so its label sits on the fill in its own text color as the resting one does,
+  // part of that gap since before 1.15.1 (1.05 to 4.18:1, the same in 1.15.1 and since).
+  const SELECTED_AT_REST = [
+    '[data-cat="segmentedControl"]',
+    '[data-cat="navLink"][data-cat-state="active"]:not([data-cat-variant="ghost"])',
+    '[data-cat="menuItem"][data-cat-state="current"]:not([data-cat-variant="ghost"])',
+  ].join(', ');
+  for (const fill of APPEARANCE_NAMES) {
+    const mode = `deep-${fill}`;
+    test(`a selected segment, an active NavLink and a current MenuItem keep their text at 4.5:1 on the surface they paint at rest in a ${fill} fill nested as fill > outline Card > fill > outline Card > fill (${mode})`, async ({ page, testPage }) => {
+      await open(page, testPage, mode);
+      await compactCells(page, mode);
+      await page.evaluate((only) => document.querySelectorAll(`[data-cat]:not(${only})`).forEach(el => el.setAttribute('data-cat-only', '')), SELECTED_AT_REST);
+      await page.addStyleTag({ content: '[data-cat-only] { display: none !important; }' });
+      // WCAG 1.4.3 leaves out the text of an inactive component
+      const cells = await page.evaluate((only) => Array.from(document.querySelectorAll(only))
+        .filter(cell => cell.getAttribute('data-cat-state') !== 'disabled')
+        .map(cell => cell.getAttribute('data-testid')!), SELECTED_AT_REST);
+      // the label of the checked segment of each SegmentedControl (the other one sits on the track)
+      const selected: Record<string, string> = await page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('[data-cat="segmentedControl"]'))
+        .map(cell => [cell.getAttribute('data-testid')!, cell.querySelector('label:has(input:checked)')?.textContent?.trim() ?? ''])));
+      const texts = (await textsIn(page, mode, paintedSkip(mode))).filter(t => !(t.cell in selected) || t.text === selected[t.cell]);
+      const reads = await readPainted(page, texts);
+      // 9 appearances: a SegmentedControl in 4 variants and 4 enabled states, a NavLink and a
+      // MenuItem in 3 variants, each with one label on its selected or current surface
+      expect(cells.length).toBeGreaterThanOrEqual(198);
+      expect(reads.map(r => r.cell).sort()).toEqual([...cells].sort());
+      const low = reads.filter(r => r.ratio < 4.5)
+        .map(r => `${r.cell} ${r.part}: "${r.text}" ${r.ratio}:1, text rgb(${r.ink.slice(0, 3).join(', ')}) on rgb(${r.under.join(', ')})`);
+      expect(low, 'a selected or current label under 4.5:1 on the surface it paints').toEqual([]);
+    });
   }
 });
 
