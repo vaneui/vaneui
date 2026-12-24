@@ -636,14 +636,14 @@ matters to them. They have not seen the code, the pull request or the bug. Write
   component: `` `Modal`: Escape closes only the open list, not the dialog. ``
 - Say what is better or different now, in everyday words. Leave out the old behavior, the
   cause and how it was fixed: they belong in the pull request.
-- No measurements: no contrast ratios, color values, luminances or lists of sizes. Write
-  "placeholders are easier to read". Give a number only when a reader would act on it, such as a new
-  default size.
+- No measurements: no contrast ratios, color values, luminances, lists of sizes or browser versions.
+  Write "placeholders are easier to read". Give a number only when a reader would act on it, such as a
+  new default size.
 - No library internals: no CSS selectors, variables or class names, unless the reader has to type
   them.
 - Put related fixes in one bullet, and leave out what nobody would notice.
-- Start a minor release, or a patch with many notes, with one or two sentences (up to 320 characters)
-  that say what it is about.
+- Start a release with many notes with one or two sentences (up to 320 characters) that say what it is
+  about.
 - Keep a release under 280 words, not counting `Upgrading`, and the bullets on one level. A release
   that needs more has a docs page or a guide to link to.
 - Group bullets under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` and `Security`.
@@ -658,7 +658,8 @@ matters to them. They have not seen the code, the pull request or the bug. Write
 recognize: contrast ratios, color values and lists of sizes. The details a maintainer may want later
 (what was measured, which browsers, why) go in the pull request and the commit message.
 
-Breaking changes go under `Changed` or `Removed`, with the replacement under `Upgrading`.
+A breaking change goes under `Changed` or `Removed`, with the replacement under `Upgrading`. When
+there is only a step to take, `Upgrading` alone is enough.
 
 ### Cutting a release
 

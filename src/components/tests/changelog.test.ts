@@ -75,7 +75,7 @@ const releases = sections.filter(s => s.version !== 'Unreleased');
 const UNREADABLE: Array<[string, RegExp]> = [
   // 1:1 is the shape of a square
   ['a contrast ratio', /(?:\d\d|\.\d|(?<![\d.])[2-9]):1\b/],
-  ['a color value', /\b(?:rgb|rgba|hsl|oklch|oklab|color-mix)\(|#(?:[0-9a-f]{6}|[0-9a-f]{8}|(?=\d*[a-f])[0-9a-f]{3,4})\b/i],
+  ['a color value', /\b(?:rgba?|hsla?|oklch|oklab|color-mix)\(|#(?:[0-9a-f]{6}|[0-9a-f]{8}|(?=\d*[a-f])[0-9a-f]{3,4})\b/i],
   // The three breakpoints are fine, the five sizes of a component are not
   ['a list of values', /\d(?:px|rem)? \/ [\d.]+(?:px|rem)? \/ \d|\d(?:px|rem)?(?:(?:,? and |, )[\d.]+(?:px|rem)?){3}/],
   ['the old behavior told as a story', /\bBefore, /],
@@ -132,7 +132,7 @@ describe.each(sections.map(s => [s.version, s] as const))('%s', (_version, secti
   });
 
   test('is short', () => {
-    const tooLong = blocks.filter(b => textOf(b).length > (b.startsWith('- ') ? MAX_NOTE : MAX_SUMMARY));
+    const tooLong = blocks.filter(b => textOf(b).length > (/^[-*] /.test(b) ? MAX_NOTE : MAX_SUMMARY));
     expect(tooLong).toEqual([]);
     // One level of bullets: a note that needs a list of its own is several notes
     expect(blocks.filter(b => /^\s+[-*] /.test(b))).toEqual([]);

@@ -34,7 +34,8 @@ side. No props were renamed or removed.
 - Icons in fields, menus and `NavLink` are the size of a `Button` icon.
 - `Field` has 2px less space between the label and the control.
 - `ModalCloseButton` grows and shrinks with its `Modal`.
-- `Chip`, `IconButton` and `MenuLabel` text is medium weight, and no text is smaller than 11px.
+- `Chip`, `IconButton` and `MenuLabel` text is medium weight. Add `fontNormal` for the old one.
+- No text is smaller than 11px.
 - Hover and pressed colors change by the same amount on every component. `Breadcrumb` links and
   `SegmentedControl` options now have a hover background too.
 
@@ -70,7 +71,8 @@ buttons and links.
   [motion](https://vaneui.com/docs/foundations/motion).
 - [Text](https://vaneui.com/docs/typography-components/text) roles: `lead`, `label`, `caption` and
   `metric`. `<Text caption>` is short for `<Text xs secondary>`.
-- `@vaneui/ui/tokens.json` has all design tokens in one file, for design tools.
+- `@vaneui/ui/tokens.json` has the colors, shadows, motion and breakpoints in one file, for design
+  tools.
 
 ### Changed
 
@@ -165,7 +167,8 @@ Fixes from testing the components in real pages, most of them on phones.
   off the screen.
 - `Modal`: Escape on an open `Select` closes only the list, not the dialog.
 - `Overlay`: with `portal={false}` and `absolute`, it covers the box around it again.
-- `SegmentedControl`, long emails in a `Row` and loading bars stay inside a narrow card.
+- `SegmentedControl`, long emails in a `Row` and loading placeholders stay inside a narrow
+  card.
 - `Alert`: the title and description keep their look inside nested rows and columns.
 - `ListItem`: a shortened item keeps its bullet or number.
 - `Label`: a sentence with `Code` or a `Link` in it stays one sentence.
@@ -252,7 +255,7 @@ screens.
 - `Select`: the highlighted option is visible again.
 - `Menu`, `Select`: the corners of the items follow the corners of the dropdown.
 - `Textarea`: the default size has the same padding and corners as an `Input` again.
-- `Popup`, `Menu`, `Tooltip`: the border and shadow show in Safari 26.
+- `Popup`, `Menu`, `Tooltip`: the border and shadow show in Safari.
 
 ## 1.10.0
 
@@ -260,7 +263,7 @@ screens.
 
 A new default look: neutral grays, near-black buttons, blue for checked and focused controls, and
 softer corners. No prop or component changed its name, but most components look different. By the
-rule above this would be a major version; it shipped as a minor.
+versioning rules this would be a major version; it shipped as a minor.
 
 ### Changed
 
@@ -271,11 +274,12 @@ rule above this would be a major version; it shipped as a minor.
 - `Button`, `IconButton` and the fields share the same heights, with 14px text from `sm` to `lg`.
 - `Avatar`, `Badge`, `Progress`, `Switch`, `Table` and `Tooltip` have new sizes.
 - Headings are smaller. For a large page heading, use `<PageTitle lg>` or `<PageTitle xl>`.
-- `Button`, `Badge`: the text is medium instead of semibold, and status colors have no border.
+- `Button`, `Badge`: the text is medium instead of semibold. `secondary` and status colors have no
+  border.
 - `Alert` is neutral by default. A status color shows on its icon and title.
 - `Table` is `primary` by default instead of `secondary`.
-- `Kbd` and `Avatar` are flat gray, without a border. `Kbd` uses the normal text font. Add
-  `fontMono` for the old one.
+- `Kbd` and `Avatar` are flat gray, without a border. Add `border` to bring it back.
+- `Kbd` uses the normal text font. Add `fontMono` for the old one.
 - A focused field has a colored border with a soft halo.
 
 ### Added
@@ -368,12 +372,13 @@ An accordion, brand colors from one value, and effects on scroll.
 - Fields a user leaves invalid turn red on their own. Pass `invalid` or an `error` so screen readers
   hear it too.
 - `skeleton`: bars for empty text have different lengths, so they look like text.
+- `Menu`: a dropdown that scrolls fades at the edge where there are more items.
 - `Textarea`: `autosize` needs a recent browser. In older ones the box keeps its size and a handle.
 
 ### Fixed
 
 - Closing a popup with a click elsewhere no longer scrolls the page back to its trigger.
-- `Popup`, `Menu`, `Tooltip`: they open at their trigger inside a `Modal` in Safari 26.4.
+- `Popup`, `Menu`, `Tooltip`: they open at their trigger inside a `Modal` in Safari.
 
 ### Upgrading
 
@@ -479,7 +484,7 @@ New components, loading placeholders, and icons and buttons inside fields.
   handle.
 - `Table`: `striped` and `hoverable`.
 - `Badge`: `dot` shows a status dot. `Progress`: `indeterminate` is for work of unknown length.
-- `gapXs` to `gapXl` set the gap apart from the size of the component.
+- `gapXs` to `gapXl` set one gap, whatever the size of the component.
 - `aspectSquare` and `aspectVideo` set the shape of an image or a box.
 - `srOnly` hides text on the page and keeps it for screen readers.
 - `--br-scale` makes the corners of every component sharper or rounder at once.
@@ -921,7 +926,7 @@ props and themed with `ThemeProvider`.
 
 - Prop names match the Tailwind class they stand for, such as `fontLight` and `listInside`.
 - `Label`: the text sits above the control. Use `row` to put them side by side.
-- `Badge`: the text is no longer uppercase.
+- `Badge`: the text is no longer uppercase. Add `uppercase` to bring it back.
 - `List`: the markers sit outside the text by default. `listInside` puts them inside.
 - `Modal`: it always has a close button.
 
