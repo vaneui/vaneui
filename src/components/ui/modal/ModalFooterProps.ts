@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -28,6 +30,7 @@ import type {
 
 /** ModalFooter component props */
 export type ModalFooterProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -51,7 +54,4 @@ export type ModalFooterProps = BaseProps &
   ResponsiveProps &
   WidthProps &
   HeightProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {
-    /** Custom HTML tag to render as */
-    tag?: React.ElementType;
-  };
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>>;

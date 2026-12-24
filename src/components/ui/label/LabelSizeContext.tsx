@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type React from 'react';
-import type { SizeKey } from '../props';
+import type { AsProps, SizeKey } from '../props';
 import type { ComponentTheme } from '../theme/common';
 import { mergeDefaults } from '../../utils/deepMerge';
 import { pickFirstTruthyKeyByCategory } from '../../utils/componentUtils';
@@ -35,7 +35,7 @@ export function usePassedLabelSize(): PassedSize {
 }
 
 // mirrors ComponentTheme's own (unexported) props constraint
-type ThemeableProps = { className?: string; children?: React.ReactNode; tag?: React.ElementType };
+type ThemeableProps = AsProps & { className?: string; children?: React.ReactNode };
 
 /* Derives a theme whose size default is the size a parent hands down (merged at defaults level, so
    an explicit child size still wins); withDefaults shares themes/base by reference, so it's cheap.

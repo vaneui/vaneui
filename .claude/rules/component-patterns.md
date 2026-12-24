@@ -15,10 +15,11 @@ import React, { forwardRef } from 'react';
 import { useTheme } from "../../themeContext";
 import { ThemedComponent } from "../../themedComponent";
 
-export type ComponentProps = BaseProps & SizeProps & AppearanceProps & /* ... */ &
-  Omit<React.HTMLAttributes<HTMLElement>, 'className' | 'children'> & {
+// AsProps is `as` (and its old name `tag`); CleanHTMLProps drops the old HTML attributes that do
+// nothing on a component (`color`, `content`, `prefix`) and the ones BaseProps declares
+export type ComponentProps = BaseProps & AsProps & SizeProps & AppearanceProps & /* ... */ &
+  CleanHTMLProps<React.HTMLAttributes<HTMLElement>> & {
     href?: string;
-    tag?: React.ElementType;
   };
 
 export const Component = forwardRef<HTMLElement, ComponentProps>(

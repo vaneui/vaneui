@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -26,6 +28,7 @@ import type {
 
 /** Img component props */
 export type ImgProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -47,7 +50,4 @@ export type ImgProps = BaseProps &
   TransparentProps &
   ResponsiveProps &
   FocusVisibleProps &
-  Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'className' | 'children'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.ImgHTMLAttributes<HTMLImageElement>>;

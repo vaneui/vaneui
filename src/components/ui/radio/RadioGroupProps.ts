@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -33,6 +34,7 @@ import type {
 
 /** RadioGroup component props */
 export type RadioGroupProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -61,8 +63,6 @@ export type RadioGroupProps = BaseProps &
   WidthProps &
   HeightProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
   /** Name shared by every Radio in the group; generated when omitted */
   name?: string;
   /** Selected value — makes the group controlled */

@@ -12,5 +12,7 @@ export interface ControlProps {
   /** Render a switch, laid out inline with its label */
   switch?: boolean;
   /** Render a radio group; pass the radios as children */
+  radioGroup?: boolean;
+  /** @deprecated Use `radioGroup`. The same prop under its old name. */
   radiogroup?: boolean;
 }

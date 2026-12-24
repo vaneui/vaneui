@@ -2,6 +2,8 @@ import type React from 'react';
 import type {
   InheritSizeProps,
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -39,6 +41,7 @@ import type {
 
 // MenuLabel is background-less by design, so TransparentProps is intentionally excluded
 export type MenuLabelProps = BaseProps &
+  AsProps &
   SizeProps &
   InheritSizeProps &
   HideProps &
@@ -74,6 +77,4 @@ export type MenuLabelProps = BaseProps &
   ResponsiveProps &
   FocusVisibleProps &
   DisabledProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>>;

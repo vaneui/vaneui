@@ -20,7 +20,12 @@ const BOXLESS_WRAPPER: Partial<InputWrapperProps> = { contents: true };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   function Input(rawProps, ref) {
-    const { startSection, endSection, ...controlProps } = useThemedFieldControlProps(rawProps);
+    const {
+      startSection, endSection, // the old names of prefix and suffix
+      prefix = startSection,
+      suffix = endSection,
+      ...controlProps
+    } = useThemedFieldControlProps(rawProps);
     // the onClick (its own, or the one a Menu or PopupTrigger around it adds) stays on the field and
     // runs only while the field is on: a <fieldset disabled> holds back a click a script dispatches too
     const props = useDisabledControl(controlProps, !!controlProps.disabled);
@@ -37,8 +42,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       [inputThemeBase, labelSize.size, labelSize.chosen]
     );
 
-    const hasStart = hasSection(startSection);
-    const hasEnd = hasSection(endSection);
+    const hasStart = hasSection(prefix);
+    const hasEnd = hasSection(suffix);
     const sectioned = hasStart || hasEnd;
     const wrapperRef = useRef<HTMLElement | null>(null);
     const startRef = useRef<HTMLElement | null>(null);
@@ -92,7 +97,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       : { wrapperProps: BOXLESS_WRAPPER, fieldProps: props };
     // until the sections are measured (server markup), a text section reserves its estimated width
     const wrapperStyle = sectioned
-      ? withSectionEstimates((wrapperProps as { style?: CSSProperties }).style, startSection, endSection)
+      ? withSectionEstimates((wrapperProps as { style?: CSSProperties }).style, prefix, suffix)
       : undefined;
 
     return (
@@ -107,7 +112,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       >
         {hasStart ? (
           <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
-            {startSection}
+            {prefix}
           </ThemedComponent>
         ) : null}
         <ThemedComponent ref={ref} theme={inputTheme} {...fieldProps} />
@@ -118,7 +123,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         ) : null}
         {hasEnd ? (
           <ThemedComponent ref={endRef} theme={sectionTheme} data-side="end" {...sectionKeys}>
-            {endSection}
+            {suffix}
           </ThemedComponent>
         ) : null}
       </ThemedComponent>

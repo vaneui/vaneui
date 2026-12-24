@@ -9,7 +9,11 @@ export class WidthClassMapper extends BaseClassMapper implements Record<WidthKey
   /** Full width below a breakpoint; the base width (often wFit) still applies above it */
   mobileWFull: string = "max-mobile:w-full";
   tabletWFull: string = "max-tablet:w-full";
-  desktopWFull: string = "max-desktop:w-full";
+  laptopWFull: string = "max-desktop:w-full";
+
+  /** @deprecated Use `laptopWFull`; the two names are one field. */
+  get desktopWFull(): string { return this.laptopWFull; }
+  set desktopWFull(classes: string) { this.laptopWFull = classes; }
 
   getClasses(extractedKeys: CategoryProps): string[] {
     const classes: string[] = [];

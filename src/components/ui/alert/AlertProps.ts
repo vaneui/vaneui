@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   TextAlignProps,
   FontFamilyProps,
   SizeProps,
@@ -32,6 +34,7 @@ import type {
 
 /** Alert component props */
 export type AlertProps = BaseProps &
+  AsProps &
   TextAlignProps &
   FontFamilyProps &
   SizeProps &
@@ -59,9 +62,7 @@ export type AlertProps = BaseProps &
   ResponsiveProps &
   WidthProps &
   HeightProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> & {
   /** Announce politely (role="status") instead of interrupting (role="alert") */
   polite?: boolean;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

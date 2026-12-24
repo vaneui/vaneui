@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   AppearanceProps,
   VariantProps,
@@ -12,6 +14,7 @@ import type {
 
 /** Tr component props */
 export type TrProps = BaseProps &
+  AsProps &
   SizeProps &
   AppearanceProps &
   VariantProps &
@@ -19,7 +22,4 @@ export type TrProps = BaseProps &
   TransparentProps &
   ResponsiveProps &
   VerticalAlignProps &
-  Omit<React.HTMLAttributes<HTMLTableRowElement>, 'className' | 'children'> & {
-    /** Custom HTML tag to render as */
-    tag?: React.ElementType;
-  };
+  CleanHTMLProps<React.HTMLAttributes<HTMLTableRowElement>>;

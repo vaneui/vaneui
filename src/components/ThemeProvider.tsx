@@ -3,6 +3,7 @@ import type { ThemeProviderProps } from './themeTypes';
 import { ThemeContext } from './themeContext';
 import { defaultTheme } from './defaultTheme';
 import { deepClone, deepMerge, mergeDefaults, resolveOverriddenDefaults, snapshotDefaults } from "./utils/deepMerge";
+import { withCanonicalKeys } from "./ui/props";
 
 // dev-only: a customization key that matches no theme node is silently
 // discarded by the duck-typed descent below — the #1 trap is the flat form
@@ -38,7 +39,7 @@ const CUSTOMIZATION_SLOTS = {
   },
   extraClasses: {
     option: 'extraClasses',
-    merge: (current: ThemeNode, incoming: ThemeNode): ThemeNode => ({ ...current, ...incoming }),
+    merge: (current: ThemeNode, incoming: ThemeNode): ThemeNode => ({ ...current, ...withCanonicalKeys(incoming) }),
   },
 } as const;
 

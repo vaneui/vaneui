@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -14,6 +15,7 @@ import type { CleanHTMLProps } from "../props/baseProps";
 
 /** AccordionItem component props */
 export type AccordionItemProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -31,6 +33,4 @@ export type AccordionItemProps = BaseProps &
   open?: boolean;
   /** Called with the new state when the user opens or closes the item */
   onOpenChange?: (open: boolean) => void;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -42,6 +44,7 @@ import type {
 
 /** Code component props */
 export type CodeProps = BaseProps &
+  AsProps &
   InheritSizeProps &
   SizeProps &
   HideProps &
@@ -80,10 +83,8 @@ export type CodeProps = BaseProps &
   DisabledProps &
   TruncateProps &
   MinWProps &
-  Omit<React.HTMLAttributes<HTMLElement>, 'className' | 'children'> &
-  Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {
+  CleanHTMLProps<React.HTMLAttributes<HTMLElement>> &
+  Partial<CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>>> & {
   /** URL to navigate to (renders component as anchor tag) */
   href?: string;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

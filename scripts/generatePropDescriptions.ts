@@ -135,6 +135,7 @@ function getJsDocComment(node: ts.Node, sourceFile: ts.SourceFile): string {
         .replace(/^\/\*\*\s*/, '')
         .replace(/\s*\*\/$/, '')
         .replace(/^\s*\*\s?/gm, '')
+        .replace(/^@deprecated\s+/gm, 'Deprecated. ') // the text is shown to people, in the docs' props tables
         .trim();
     }
   }

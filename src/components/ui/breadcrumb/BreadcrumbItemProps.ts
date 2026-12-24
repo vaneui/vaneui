@@ -22,6 +22,8 @@ export type BreadcrumbItemProps = BaseProps &
   href?: string;
   /** The page the user is on: `aria-current="page"` and the strong text color. The last item is the current one unless an item sets it */
   current?: boolean;
-  /** Custom HTML tag or React component to render as, such as a router's Link */
+  /** HTML element or React component to render as, such as a router's Link */
+  as?: React.ElementType;
+  /** @deprecated Use `as`. It renders the same, and `as` wins when both are given. */
   tag?: React.ElementType;
 };

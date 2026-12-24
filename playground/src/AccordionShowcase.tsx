@@ -98,12 +98,12 @@ export function AccordionShowcase() {
         <Accordion>
           <AccordionItem
             defaultOpen
-            title={<Row><Text tag="span" fontSemibold>Notifications</Text><Badge success>On</Badge></Row>}
+            title={<Row><Text as="span" fontSemibold>Notifications</Text><Badge success>On</Badge></Row>}
           >
             <Text>Email me when someone replies to a thread I follow.</Text>
             <Button sm>Manage</Button>
           </AccordionItem>
-          <AccordionItem title={<Row><Text tag="span" fontSemibold>Billing</Text><Badge warning>Due</Badge></Row>}>
+          <AccordionItem title={<Row><Text as="span" fontSemibold>Billing</Text><Badge warning>Due</Badge></Row>}>
             <Text>Your plan renews on the first of the month.</Text>
           </AccordionItem>
         </Accordion>

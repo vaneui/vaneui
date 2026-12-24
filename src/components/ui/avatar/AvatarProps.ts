@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -21,6 +22,7 @@ import type { CleanHTMLProps } from "../props/baseProps";
 
 /** Avatar component props */
 export type AvatarProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -45,6 +47,4 @@ export type AvatarProps = BaseProps &
   name?: string;
   /** Attributes for the inner `<img>` (loading, srcSet, referrerPolicy, …) */
   imgProps?: Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt' | 'className'>;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

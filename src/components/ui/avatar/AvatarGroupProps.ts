@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -15,6 +16,7 @@ import type { CleanHTMLProps } from "../props/baseProps";
 
 /** AvatarGroup component props */
 export type AvatarGroupProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -29,6 +31,4 @@ export type AvatarGroupProps = BaseProps &
   max?: number;
   /** Total count when the children are only the first few (a server sends 5 of 120); the "+N" counts the rest */
   total?: number;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

@@ -10,6 +10,43 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+Six props have clearer names. The old names still work, so you can switch at your own pace.
+
+### Added
+
+- `as` sets the element a component renders: `<Card as="article">`, or your router's link in
+  `<Button as={RouterLink} href="/docs">`.
+- `Input`, `Field`: `prefix` and `suffix` put an icon, some text or a button inside the field.
+  `Select` takes `prefix`.
+- `laptopHide`, `laptopShow`, `laptopStack` and `laptopWFull` act on laptops and smaller screens,
+  below 1280px.
+- `PopupTrigger`: `content` is what the popup shows, as on `Tooltip`.
+- `flexNowrap` keeps items on one line, and `radioGroup` (or `type="radioGroup"`) makes a `Field` a
+  group of radio buttons.
+- `DeprecatedKeys` lists the renamed on/off props with their new names, for lint rules and tools.
+
+### Changed
+
+- TypeScript rejects `color`, `content` and `prefix` on components where they had no visible effect.
+  For a color, write a prop such as `danger` or `success`.
+- `Td`, `Th`: TypeScript rejects the HTML attribute `align`, and `valign` on `Td`. Write `textRight`
+  or `alignMiddle`.
+
+### Deprecated
+
+- `tag`: use `as`.
+- `startSection` and `endSection`: use `prefix` and `suffix`.
+- `desktopHide`, `desktopShow`, `desktopStack` and `desktopWFull`: use the `laptop` names. The old
+  ones never applied on a desktop.
+- `popup` on `PopupTrigger`: use `content`.
+- `flexNoWrap`: use `flexNowrap`.
+- `radiogroup` on `Field`: use `radioGroup`.
+
+### Upgrading
+
+- If you render Markdown with `@vaneui/md`, update it too. It checks which element a `vaneui` code
+  block may render, and older versions check `tag` but not `as`.
+
 ## 1.16.1
 
 `2026-12-24`

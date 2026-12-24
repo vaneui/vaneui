@@ -3,7 +3,7 @@ import type { FieldProps } from "./FieldProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory, collectTruthyKeysByCategory, MULTI_VALUE_CATEGORIES, resetConflictKey } from "../../utils/componentUtils";
-import { ComponentKeys } from "../props";
+import { CanonicalKeys, ComponentKeys, readKey } from "../props";
 import { LabelSizeChosenContext, LabelSizeContext } from "../label/LabelSizeContext";
 import { SegmentedControl } from "../segmentedControl/SegmentedControl";
 import { FieldControlContext } from "./FieldContext";
@@ -25,7 +25,7 @@ const LAYOUT_KEYS = new Set<string>(
 );
 const CONTROL_COMPONENTS = new Set<unknown>(Object.values(FIELD_CONTROLS).map(d => d.Component));
 // Children that are a group of radios: not labelable, so the label names them by reference
-const GROUP_COMPONENTS = new Set<unknown>([FIELD_CONTROLS.radiogroup.Component, SegmentedControl]);
+const GROUP_COMPONENTS = new Set<unknown>([FIELD_CONTROLS.radioGroup.Component, SegmentedControl]);
 // A text field's value takes the alignment (an amount aligned right): a form control does not
 // inherit text-align, so on the wrapper it changed nothing. Toggles and radios keep it on the
 // wrapper, where it aligns their label text.
@@ -42,7 +42,7 @@ const CONTROL_STATE_KEYS = new Set(['disabled', 'required', 'readOnly', 'invalid
 const CONTROL_ONLY_KEYS = new Set([
   'placeholder', 'name', 'value', 'defaultValue', 'checked', 'defaultChecked', 'autoComplete',
   'min', 'max', 'step', 'pattern', 'minLength', 'maxLength', 'multiple', 'rows', 'cols', 'accept',
-  'startSection', 'endSection', 'autosize', 'resizeY', 'resizeX', 'resize', 'resizeNone',
+  'prefix', 'startSection', 'suffix', 'endSection', 'autosize', 'resizeY', 'resizeX', 'resize', 'resizeNone',
 ]);
 
 // Props only some rendered controls take: sections on Input and Select (end only on Input,
@@ -53,7 +53,9 @@ const SECTION_CONTROLS = new Set<string>(['textInput', 'select']);
 const TEXTAREA_CONTROL = new Set<string>(['textarea']);
 const AUTOSIZE_CONTROLS = new Set<string>(['textInput', 'textarea', 'select']);
 const CONTROL_SPECIFIC_KEYS: Record<string, Set<string> | undefined> = {
+  prefix: SECTION_CONTROLS,
   startSection: SECTION_CONTROLS,
+  suffix: TEXT_CONTROL,
   endSection: TEXT_CONTROL,
   autosize: AUTOSIZE_CONTROLS,
   resizeY: TEXTAREA_CONTROL,
@@ -92,7 +94,7 @@ function splitFieldProps(
   for (const [key, value] of Object.entries(rest)) {
     if (SURFACE_KEYS.has(key) || CONTROL_KEYS.has(key)) continue;
     if (alignsText && TEXT_ALIGN_KEYS.has(key)) { controlProps[key] = value; continue; }
-    if (LAYOUT_KEYS.has(key) || key === 'className' || key === 'tag') { wrapperProps[key] = value; continue; }
+    if (LAYOUT_KEYS.has(key) || key === 'className' || key === 'as' || key === 'tag') { wrapperProps[key] = value; continue; }
     // a slot or option the rendered control does not have is dropped, not leaked onto its element
     const owner = CONTROL_SPECIFIC_KEYS[key];
     if (owner && !owner.has(control.key)) continue;
@@ -136,7 +138,7 @@ export const Field = forwardRef<FieldElement, FieldProps>(
       }
       // the split loop hides these categories from the engine's own conflict check, so Field re-runs it
       for (const category of ['control', ...SURFACE_CATEGORIES] as const) {
-        const truthyKeys = ComponentKeys[category].filter(k => (rest as Record<string, unknown>)[k] === true);
+        const truthyKeys = CanonicalKeys[category].filter(k => readKey(rest as Record<string, unknown>, k) === true);
         if (MULTI_VALUE_CATEGORIES.has(category)) {
           const reset = resetConflictKey(truthyKeys);
           if (reset) {
@@ -230,10 +232,10 @@ export const Field = forwardRef<FieldElement, FieldProps>(
     const authorDirection = pickFirstTruthyKeyByCategory(rest as Record<string, unknown>, {}, 'flexDirection');
     const inline = control?.descriptor.layout === 'inline' && !authorDirection;
 
-    // a radiogroup (self-rendered, or a child RadioGroup or SegmentedControl) never claims
+    // a radio group (self-rendered, or a child RadioGroup or SegmentedControl) never claims
     // controlId; aria-labelledby covers it
     const isRadioGroup = control
-      ? control.key === 'radiogroup'
+      ? control.key === 'radioGroup'
       : Children.toArray(children).some(c => isValidElement(c) && GROUP_COMPONENTS.has(c.type));
     const labelElement = hasLabel && (
       <ThemedComponent

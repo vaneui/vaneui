@@ -20,6 +20,7 @@ paths:
 Defined in `src/components/ui/props/keys.ts`:
 - `ComponentKeys` — Maps each category to its possible values (e.g., `size: ['xs','sm','md','lg','xl']`)
 - `ComponentCategories` — Maps each component name to its allowed categories
+- `DeprecatedKeys` (`deprecatedKeys.ts`) — Maps the old name of a renamed key to the new one. `ComponentKeys` holds both; the engine resolves to the new name only, so read a value with `readKey()` and list a category's keys from `CanonicalKeys`
 - Categories are mutually exclusive: only one value per category is active
 
 ## Theme Tree Structure

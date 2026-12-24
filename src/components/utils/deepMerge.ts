@@ -1,5 +1,5 @@
 import { DeepPartial } from "./deepPartial";
-import { ComponentKeys } from "../ui/props";
+import { CanonicalKeys, DeprecatedKeys, withCanonicalKeys } from "../ui/props";
 
 const isObject = (item: unknown): item is Record<string, unknown> => {
   return item !== null && typeof item === 'object' && !Array.isArray(item);
@@ -7,8 +7,10 @@ const isObject = (item: unknown): item is Record<string, unknown> => {
 
 export const deepMerge = <T extends object>(
   target: T,
-  source: DeepPartial<T>
+  given: DeepPartial<T>
 ): T => {
+  // a theme object may name an extra class or a class mapper's field by its deprecated name
+  const source = withCanonicalKeys(given);
   const output = Object.assign(Object.create(Object.getPrototypeOf(target)), target);
 
   for (const key in source) {
@@ -72,19 +74,21 @@ export const deepClone = <T extends object>(source: T): T => {
 
 // reverse-lookup built once at module load (key → its exclusive group)
 const keyToGroup = new Map<string, readonly string[]>();
-for (const group of Object.values(ComponentKeys)) {
-  for (const key of group as readonly string[]) {
-    keyToGroup.set(key, group as readonly string[]);
+for (const group of Object.values<readonly string[]>(CanonicalKeys)) {
+  for (const key of group) {
+    keyToGroup.set(key, group);
   }
 }
 
 const findGroup = (key: string) => keyToGroup.get(key);
 
+// The result holds a renamed key under its new name only, whichever name the override used
 export const mergeDefaults = (
   baseDefaults: Record<string, boolean>,
-  overrideDefaults: Record<string, boolean>
+  overrides: Record<string, boolean>
 ): Record<string, boolean> => {
   const finalDefaults = {...baseDefaults};
+  const overrideDefaults = withCanonicalKeys(overrides);
 
   for (const key in overrideDefaults) {
     if (Object.prototype.hasOwnProperty.call(overrideDefaults, key)) {
@@ -108,7 +112,7 @@ export const mergeDefaults = (
 
   return finalDefaults;
 };
-type DefaultsNode = { defaults: Record<string, boolean> };
+type DefaultsNode = { defaults: Record<string, boolean>; extraClasses?: Record<string, string> };
 
 /* The component themes in a theme tree (a node with `defaults`, `base` and `themes`). A component
    theme holds no other one, so the walk stops there. */
@@ -122,21 +126,37 @@ const collectComponentThemes = (node: unknown, found: DefaultsNode[] = []): Defa
   return found;
 };
 
-/** Copies of every component theme's defaults, taken before a `themeOverride` callback runs. */
-export const snapshotDefaults = (tree: object): Map<object, Record<string, boolean>> =>
-  new Map(collectComponentThemes(tree).map(node => [node, { ...node.defaults }]));
+type Snapshot = Pick<DefaultsNode, 'defaults' | 'extraClasses'>;
+
+/** Copies of every component theme's defaults and extra classes, taken before a `themeOverride`
+ *  callback runs. */
+export const snapshotDefaults = (tree: object): Map<object, Snapshot> =>
+  new Map(collectComponentThemes(tree).map(node => [node, { defaults: { ...node.defaults }, extraClasses: { ...node.extraClasses } }]));
+
+/* A `themeOverride` that writes the old name of a renamed key replaces what the new name held before
+   it ran; when it wrote both, the new name wins. */
+const renameOverridden = <V>(values: Record<string, V>, before: Record<string, V> = {}): Record<string, V> => {
+  const written = { ...values };
+  for (const [oldName, newName] of Object.entries(DeprecatedKeys)) {
+    if (written[oldName] !== undefined && written[newName] === before[newName]) delete written[newName];
+  }
+  return withCanonicalKeys(written);
+};
 
 /**
  * A `themeOverride` may replace a node's defaults with a spread (`{ ...defaults, lg: true }`) or edit
  * them in place. The old key of the group (`sm`) stays true next to the new one, and the canonical
  * key order then picked the old one, so `lg`, `ghost` or `danger` did nothing. A key the override
  * turned on wins over the keys of its group that were on before, as in `themeDefaults`.
+ * What it wrote under a deprecated name, in the defaults or the extra classes, moves to the new one.
  */
-export const resolveOverriddenDefaults = (tree: object, before: Map<object, Record<string, boolean>>): void => {
+export const resolveOverriddenDefaults = (tree: object, before: Map<object, Snapshot>): void => {
   for (const node of collectComponentThemes(tree)) {
-    const old = before.get(node);
-    if (!old) continue;
-    const defaults = node.defaults;
+    const snapshot = before.get(node);
+    if (!snapshot) continue;
+    if (node.extraClasses) node.extraClasses = renameOverridden(node.extraClasses, snapshot.extraClasses);
+    const old = snapshot.defaults;
+    const defaults = node.defaults = renameOverridden(node.defaults, old);
     const turnedOn = Object.keys(defaults).filter(key => defaults[key] === true && old[key] !== true);
     if (turnedOn.length === 0) continue;
     node.defaults = mergeDefaults(defaults, Object.fromEntries(turnedOn.map(key => [key, true])));

@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -40,6 +42,7 @@ import type {
 
 /** Kbd component props */
 export type KbdProps = BaseProps &
+  AsProps &
   InheritSizeProps &
   SizeProps &
   HideProps &
@@ -76,7 +79,4 @@ export type KbdProps = BaseProps &
   WidthProps &
   HeightProps &
   DisabledProps &
-  Omit<React.HTMLAttributes<HTMLElement>, 'className' | 'children'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.HTMLAttributes<HTMLElement>>;

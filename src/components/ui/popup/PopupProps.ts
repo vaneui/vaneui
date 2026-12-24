@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -45,6 +47,7 @@ import type {
  * Popup component props
  */
 export type PopupProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -83,7 +86,7 @@ export type PopupProps = BaseProps &
   PointerEventsProps &
   MinWidthProps &
   MaxHeightProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> & {
     /** Whether popup is open (controlled mode). If omitted, uses internal state. */
     open?: boolean;
     /** Called when popup should close (Escape key, click outside) */
@@ -130,6 +133,4 @@ export type PopupProps = BaseProps &
     onExitComplete?: () => void;
     /** Hide popup when anchor scrolls out of view (default: false) */
     hideWhenDetached?: boolean;
-    /** Custom HTML tag to render as */
-    tag?: React.ElementType;
   };

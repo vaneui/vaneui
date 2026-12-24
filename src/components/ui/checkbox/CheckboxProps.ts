@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -28,6 +30,7 @@ import type {
 
 /** Checkbox component props */
 export type CheckboxProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -51,9 +54,7 @@ export type CheckboxProps = BaseProps &
   TransparentProps &
   ResponsiveProps &
   SrOnlyProps &
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'className' | 'children'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
+  CleanHTMLProps<React.InputHTMLAttributes<HTMLInputElement>> & {
   /** Show indeterminate state (dash icon) - useful for "select all" when partially selected */
   indeterminate?: boolean;
 };

@@ -5,9 +5,9 @@ import { useIsomorphicLayoutEffect } from './isomorphicLayoutEffect';
 // HTML), announced as a link via role (an anchor without href has no
 // implicit link role), kept focusable via tabIndex so keyboard and
 // screen-reader users can still discover the disabled control — the
-// aria-disabled pattern. The tag is forced to 'a' (a consumer tag like a
-// router Link would crash without href). `disabled` stays in the props so
-// the disabled styling/extraction still applies; getComponentConfig
+// aria-disabled pattern. The tag is forced to 'a', whatever `as` or `tag`
+// says (a router's Link would crash without href). `disabled` stays in the
+// props so the disabled styling/extraction still applies; getComponentConfig
 // suppresses the native disabled attr on tags that don't support it, which
 // keeps the placeholder link in the tab order. Enter/Space activation and
 // clicks are blocked.
@@ -16,9 +16,9 @@ export function resolveDisabledLink<T extends Record<string, unknown> & { href?:
   isDisabled: boolean
 ): T {
   if (!isDisabled || !props.href) return props;
-  const { href: _href, ...withoutHref } = props;
+  const { href: _href, as: _as, ...placeholder } = props;
   return {
-    ...withoutHref,
+    ...placeholder,
     tag: 'a',
     'aria-disabled': true,
     role: 'link',
@@ -37,7 +37,7 @@ export function resolveDisabledLink<T extends Record<string, unknown> & { href?:
 // A disabled control keeps its pointer events, so it shows the not-allowed cursor and a Tooltip
 // around it opens on hover. A native <button> runs no click while disabled, and a placeholder link
 // cancels its own (above), but an element that cannot be disabled natively (a span, a div, a
-// <code>, <kbd> or <mark>, a component passed as `tag`) would run its onClick: it is dropped.
+// <code>, <kbd> or <mark>, a component passed as `as`) would run its onClick: it is dropped.
 // Link and AccordionItem resolve their props through this; Button, IconButton, NavLink, Chip,
 // Badge, Code, Kbd, Mark, Input, Textarea and Select through useDisabledControl below.
 export function resolveDisabledControl<T extends Record<string, unknown> & { href?: string }>(

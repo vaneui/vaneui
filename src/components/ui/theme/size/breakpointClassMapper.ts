@@ -8,8 +8,11 @@ export class BreakpointClassMapper extends BaseClassMapper implements Record<Bre
   /** Stack into a column below 1024px (max-tablet: width < 64rem, exclusive — 1024px itself is desktop) */
   tabletStack: string = "max-tablet:flex-col";
   /** Stack into a column below 1280px (max-desktop: width < 80rem, exclusive — 1280px itself is desktop) */
-  desktopStack: string = "max-desktop:flex-col";
+  laptopStack: string = "max-desktop:flex-col";
 
+  /** @deprecated Use `laptopStack`; the two names are one field. */
+  get desktopStack(): string { return this.laptopStack; }
+  set desktopStack(classes: string) { this.laptopStack = classes; }
 
   getClasses(extractedKeys: CategoryProps): string[] {
     return extractedKeys?.breakpoint ? [this[extractedKeys.breakpoint] || ''] : [];

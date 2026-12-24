@@ -158,11 +158,11 @@ export function DataLayoutShowcase() {
               <Text fontMedium>Alerts and API</Text>
               <Text sm secondary>When to speak up, and how other tools reach it.</Text>
             </Col>
-            <Input aria-label="Search settings" placeholder="Search" startSection="⌕" alignSelfCenter className="w-40" />
+            <Input aria-label="Search settings" placeholder="Search" prefix="⌕" alignSelfCenter className="w-40" />
           </Row>
-          <Row tag="fieldset" sm aria-label="Accent colour">
+          <Row as="fieldset" sm aria-label="Accent colour">
             {['#2563eb', '#16a34a', '#db2777'].map((color, i) => (
-              <Col key={color} tag="label" pill noShrink cursorPointer className="size-8 has-checked:outline-2 has-checked:outline-offset-2" style={{ background: color, outlineColor: color }}>
+              <Col key={color} as="label" pill noShrink cursorPointer className="size-8 has-checked:outline-2 has-checked:outline-offset-2" style={{ background: color, outlineColor: color }}>
                 <Radio name="playground-accent" value={color} defaultChecked={i === 0} srOnly aria-label={color} />
               </Col>
             ))}

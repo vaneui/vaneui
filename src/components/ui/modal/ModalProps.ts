@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   CleanHTMLProps,
   SizeProps,
   HideProps,
@@ -39,6 +40,7 @@ import type { OverlayProps } from "../overlay";
  * Modal component props
  */
 export type ModalProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -122,6 +124,4 @@ export type ModalProps = BaseProps &
     footer?: React.ReactNode;
     /** Show close button in header (default: true when title is set, false otherwise) */
     withCloseButton?: boolean;
-    /** Custom HTML tag to render as */
-    tag?: React.ElementType;
   };

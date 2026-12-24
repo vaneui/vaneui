@@ -308,7 +308,7 @@
 
     /* Input: Button's height scale and radius ratio, so a field and its button share height and corners at every size;
        the side padding narrows from md up (12 / 12 / 12 / 14 / 16px). */
-    /* The input section (startSection / endSection) shares the field's ramp, so its inset and text size match the field. */
+    /* The input section (prefix / suffix) shares the field's ramp, so its inset and text size match the field. */
     :is(.vane-input, .vane-input-section) { --lh: calc(20 / 14); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.25; }
     /* The date/time picker icon's block padding would otherwise outgrow the 1.3 line box. */
     .vane-input::-webkit-calendar-picker-indicator { padding-block: 0; }

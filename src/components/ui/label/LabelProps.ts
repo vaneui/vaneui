@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   FontWeightProps,
   FontStyleProps,
   TextDecorationProps,
@@ -35,6 +37,7 @@ import type {
 
 /** Label component props */
 export type LabelProps = BaseProps &
+  AsProps &
   FontWeightProps &
   FontStyleProps &
   TextDecorationProps &
@@ -65,7 +68,4 @@ export type LabelProps = BaseProps &
   ResponsiveProps &
   TruncateProps &
   SrOnlyProps &
-  Omit<React.LabelHTMLAttributes<HTMLLabelElement>, 'className' | 'children'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.LabelHTMLAttributes<HTMLLabelElement>>;

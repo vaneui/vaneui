@@ -1,6 +1,6 @@
 import React from 'react';
 import type { TypographyProps } from "../common";
-import type { FocusVisibleProps } from "../../props";
+import type { CleanHTMLProps, FocusVisibleProps } from "../../props";
 
 /**
  * Link component props - extends TypographyProps with anchor-specific
@@ -10,11 +10,9 @@ import type { FocusVisibleProps } from "../../props";
  */
 export type LinkProps = TypographyProps &
   FocusVisibleProps &
-  Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'> & {
+  CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>> & {
   /** URL to navigate to */
   href?: string;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
   /** Mark as external link. Auto-sets target="_blank" and rel="noopener noreferrer". */
   external?: boolean;
   /** Disable the link. An <a> ignores the native `disabled` attribute, so this

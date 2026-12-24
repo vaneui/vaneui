@@ -11,6 +11,8 @@ export interface HideProps extends ShowProps, SkeletonProps {
   mobileHide?: boolean;
   /** Hide element on tablet devices and below (max-tablet: 64rem) */
   tabletHide?: boolean;
-  /** Hide element on desktop devices and below (max-desktop: 80rem) */
+  /** Hide element on laptop devices and below, below 1280px (max-desktop: 80rem) */
+  laptopHide?: boolean;
+  /** @deprecated Use `laptopHide`. The same prop under its old name. */
   desktopHide?: boolean;
 }

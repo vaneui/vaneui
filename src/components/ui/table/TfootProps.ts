@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   AppearanceProps,
   VariantProps,
@@ -12,6 +14,7 @@ import type {
 
 /** Tfoot component props */
 export type TfootProps = BaseProps &
+  AsProps &
   SizeProps &
   AppearanceProps &
   VariantProps &
@@ -19,7 +22,4 @@ export type TfootProps = BaseProps &
   TransparentProps &
   ResponsiveProps &
   VerticalAlignProps &
-  Omit<React.HTMLAttributes<HTMLTableSectionElement>, 'className' | 'children'> & {
-    /** Custom HTML tag to render as */
-    tag?: React.ElementType;
-  };
+  CleanHTMLProps<React.HTMLAttributes<HTMLTableSectionElement>>;

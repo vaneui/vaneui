@@ -27,7 +27,8 @@ function hasFocus(el: Element | null): boolean {
 
 export function PopupTrigger({
   children,
-  popup,
+  popup, // the old name of content
+  content = popup,
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -333,7 +334,7 @@ export function PopupTrigger({
           popupProps?.onBlurCapture?.(e);
         }}
       >
-        {popup}
+        {content}
       </Popup>
     </>
   );

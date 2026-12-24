@@ -91,7 +91,7 @@ If a Tailwind class has a prop equivalent, **use the prop**. Never put these cla
 | Prop | Tailwind Class |
 |------|---------------|
 | `flexWrap` | `flex-wrap` |
-| `flexNoWrap` | `flex-nowrap` |
+| `flexNowrap` | `flex-nowrap` |
 | `flexWrapReverse` | `flex-wrap-reverse` |
 
 ## Flex Grow / Shrink
@@ -375,10 +375,13 @@ Side toggles **compose**: `borderT borderL` applies both sides; `noBorder` reset
 |------|---------------|
 | `mobileStack` | `max-mobile:flex-col` |
 | `tabletStack` | `max-tablet:flex-col` |
-| `desktopStack` | `max-desktop:flex-col` |
+| `laptopStack` | `max-desktop:flex-col` |
 | `mobileHide` | `max-mobile:hidden` |
 | `tabletHide` | `max-tablet:hidden` |
-| `desktopHide` | `max-desktop:hidden` |
+| `laptopHide` | `max-desktop:hidden` |
+
+The `laptop*` props act below 1280px, the `desktop` breakpoint of Tailwind. Their old names
+(`desktopStack`, `desktopHide`, ...) and `flexNoWrap` still work.
 
 ## Misc
 

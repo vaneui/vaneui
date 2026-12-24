@@ -66,21 +66,22 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const {
       className, style,
       wFull, wFit, wAuto, wScreen,
-      mobileWFull, tabletWFull, desktopWFull,
-      mobileHide, tabletHide, desktopHide,
-      mobileShow, tabletShow, desktopShow,
+      mobileWFull, tabletWFull, laptopWFull, desktopWFull,
+      mobileHide, tabletHide, laptopHide, desktopHide,
+      mobileShow, tabletShow, laptopShow, desktopShow,
       flex1, flexAuto, flexNone,
       noShrink,
       alignSelfAuto, alignSelfStart, alignSelfEnd, alignSelfCenter, alignSelfStretch, alignSelfBaseline,
       disabled,
       onMouseDown, onKeyDown,
       placeholder, children,
-      startSection,
+      startSection, // the old name of prefix
+      prefix = startSection,
       ...rest
     } = props;
 
-    // the end edge belongs to the chevron, so a Select takes a start section only
-    const hasStart = hasSection(startSection);
+    // the end edge belongs to the chevron, so a Select takes a prefix only
+    const hasStart = hasSection(prefix);
     const wrapperRef = useRef<HTMLElement | null>(null);
     const startRef = useRef<HTMLElement | null>(null);
     const endRef = useRef<HTMLElement | null>(null);
@@ -110,11 +111,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const fieldProps = { ...placeholderDefault, ...rest, style: fieldStyle, disabled, onMouseDown: handleMouseDown, onKeyDown: handleKeyDown };
 
     const wrapperProps = {
-      className, style: hasStart ? withSectionEstimates(wrapperStyle, startSection, undefined) : wrapperStyle,
+      className, style: hasStart ? withSectionEstimates(wrapperStyle, prefix, undefined) : wrapperStyle,
       wFull, wFit, wAuto, wScreen,
-      mobileWFull, tabletWFull, desktopWFull,
-      mobileHide, tabletHide, desktopHide,
-      mobileShow, tabletShow, desktopShow,
+      mobileWFull, tabletWFull, laptopWFull, desktopWFull,
+      mobileHide, tabletHide, laptopHide, desktopHide,
+      mobileShow, tabletShow, laptopShow, desktopShow,
       flex1, flexAuto, flexNone, // the wrapper is the flex item, so grow and shrink belong on it
       noShrink,
       alignSelfAuto, alignSelfStart, alignSelfEnd, alignSelfCenter, alignSelfStretch, alignSelfBaseline, // the wrapper is the item its parent aligns
@@ -127,7 +128,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       <ThemedComponent ref={wrapperRef} theme={wrapperTheme} {...wrapperProps} data-start-section={hasStart ? '' : undefined}>
         {hasStart ? (
           <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
-            {startSection}
+            {prefix}
           </ThemedComponent>
         ) : null}
         <ThemedComponent ref={ref} theme={selectTheme} {...fieldProps} data-shape={fieldShape}>

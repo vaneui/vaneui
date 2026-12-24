@@ -1,7 +1,7 @@
 import React from "react";
 import { BaseClassMapper } from "./BaseClassMapper";
-import { ComponentCategoryKey } from "../../props";
-import { ComponentKeys } from "../../props";
+import type { AsProps, ComponentCategoryKey } from "../../props";
+import { CanonicalKeys, ComponentKeys, readKey } from "../../props";
 import { TEXT_ROLES } from "../../props/textRoles";
 import { HideClassMapper } from "../layout/hideClassMapper";
 import { SkeletonClassMapper } from "../layout/skeletonClassMapper";
@@ -24,8 +24,9 @@ import { WidthClassMapper } from "../layout/widthClassMapper";
 import { HeightClassMapper } from "../layout/heightClassMapper";
 import { pickFirstTruthyKeyByCategory, collectTruthyKeysByCategory, MULTI_VALUE_CATEGORIES, resetConflictKey } from "../../../utils/componentUtils";
 import { dropOverriddenResponsiveClasses } from "./responsiveOverride";
+import { givenTag } from "../../../utils/givenTag";
 
-type ComponentProps = { className?: string; children?: React.ReactNode; tag?: React.ElementType; };
+type ComponentProps = AsProps & { className?: string; children?: React.ReactNode; };
 type ThemeNode<P> = BaseClassMapper | ThemeMap<P>;
 
 // HTML tags where the native disabled attribute is valid and desired
@@ -35,7 +36,7 @@ const NATIVE_DISABLED_TAGS = new Set([
 
 // props consumed by the theme engine itself — never forwarded to the DOM
 // (boolean category props are stripped separately via ResolutionState.omitKeys)
-const INTERNAL_PROPS = new Set(['className', 'tag', 'children', 'theme']);
+const INTERNAL_PROPS = new Set(['className', 'as', 'tag', 'children', 'theme']);
 
 // attributes that are invalid on a given resolved tag — stripped so a wrong-tag
 // HTML attribute can't leak through a tag-switching component (e.g. type/form
@@ -47,10 +48,10 @@ const TAG_INVALID_ATTRS: Record<string, readonly string[]> = {
 };
 
 const hasFalseProp = (props: Record<string, unknown>, category: ComponentCategoryKey): boolean =>
-  ComponentKeys[category].some(k => props[k] === false);
+  CanonicalKeys[category].some(k => readKey(props, k) === false);
 
 const hasTrueKey = (values: Record<string, unknown>, category: ComponentCategoryKey): boolean =>
-  ComponentKeys[category].some(k => values[k] === true);
+  CanonicalKeys[category].some(k => readKey(values, k) === true);
 
 // the padding keys that switch padding on (everything in the category but the noPadding reset)
 const PADDING_ON_KEYS = ComponentKeys.padding.filter(k => k !== 'noPadding');
@@ -398,7 +399,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     }
     const classes: string[] = [];
     for (const value of Object.values(extractedKeys)) {
-      const existingClasses = value ? this.extraClasses[value as keyof P] : undefined;
+      const existingClasses = value ? readKey(this.extraClasses as Record<string, string | undefined>, value) : undefined;
       if (existingClasses) {
         classes.push(...existingClasses.split(/\s+/).filter(Boolean));
       }
@@ -444,7 +445,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     const own = this.ownDefaults as Record<string, boolean | undefined>;
     const now = this.defaults as Record<string, boolean | undefined>;
     return this.hasCustomDefault(category)
-      || (ComponentKeys[category] as readonly string[]).some(key => now[key] !== own[key]);
+      || CanonicalKeys[category].some(key => readKey(now, key) !== readKey(own, key));
   }
 
   getTag(props: P): React.ElementType {
@@ -464,7 +465,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     // order), which is undiscoverable without a warning
     if (process.env.NODE_ENV !== 'production') {
       for (const category of this.categories) {
-        const truthyKeys = ComponentKeys[category].filter(k => componentProps[k] === true);
+        const truthyKeys = CanonicalKeys[category].filter(k => readKey(componentProps, k) === true);
         if (MULTI_VALUE_CATEGORIES.has(category)) {
           const reset = resetConflictKey(truthyKeys);
           if (reset) {
@@ -507,8 +508,8 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       }
     }
 
-    const { className, tag } = props;
-    const componentTag: React.ElementType = tag ?? this.getTag(props) ?? "div";
+    const { className } = props;
+    const componentTag: React.ElementType = givenTag(props) ?? this.getTag(props) ?? "div";
 
     // preserve the HTML-native disabled attr (it overlaps with a category
     // key), but only on tags that support it — a placeholder link rendered

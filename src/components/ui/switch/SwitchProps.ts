@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -28,6 +30,7 @@ import type {
 
 /** Switch component props */
 export type SwitchProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -51,7 +54,4 @@ export type SwitchProps = BaseProps &
   TransparentProps &
   ResponsiveProps &
   SrOnlyProps &
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'className' | 'children'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.InputHTMLAttributes<HTMLInputElement>>;

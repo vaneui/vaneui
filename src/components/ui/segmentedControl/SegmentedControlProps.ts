@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -19,6 +20,7 @@ import type { CleanHTMLProps } from "../props/baseProps";
 
 /** SegmentedControl component props */
 export type SegmentedControlProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -33,8 +35,6 @@ export type SegmentedControlProps = BaseProps &
   MarginProps &
   WidthProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
   /** Name shared by the radios of the segments; generated when omitted */
   name?: string;
   /** Value of the selected segment; makes the control controlled */

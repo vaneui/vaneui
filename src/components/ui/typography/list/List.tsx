@@ -53,7 +53,7 @@ export const List = forwardRef<HTMLUListElement, ListProps>(
   function List(props, ref) {
     const theme = useTheme();
     const listTheme = theme?.list ?? defaultListTheme;
-    warnSemanticTagOverride('List', props.tag, ['ul', 'ol', 'menu']);
+    warnSemanticTagOverride('List', props, ['ul', 'ol', 'menu']);
     // An ordered list whose numbers outgrow the indent (start={998}, a long roman list) is indented
     // by its widest number (--vane-list-marker, rules.css), so the numbers stay inside the list's
     // box and a Card's padding. The `start` and `reversed` attributes still reach the <ol>.

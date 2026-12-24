@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   AppearanceProps,
   VariantProps,
@@ -17,6 +19,7 @@ import type {
 
 /** Th (table header cell) component props */
 export type ThProps = BaseProps &
+  AsProps &
   SizeProps &
   AppearanceProps &
   VariantProps &
@@ -29,7 +32,5 @@ export type ThProps = BaseProps &
   ResponsiveProps &
   VerticalAlignProps &
   FontVariantNumericProps &
-  Omit<React.ThHTMLAttributes<HTMLTableCellElement>, 'className' | 'children'> & {
-    /** Custom HTML tag to render as */
-    tag?: React.ElementType;
-  };
+  // `align` is obsolete and loses to the cell's own class: textRight
+  CleanHTMLProps<React.ThHTMLAttributes<HTMLTableCellElement>, 'align'>;

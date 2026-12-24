@@ -48,9 +48,9 @@ export function splitStyle(style: CSSProperties | undefined): { wrapperStyle?: C
 export const WRAPPER_PROP_KEYS = [
   'className',
   'wFull', 'wFit', 'wAuto', 'wScreen',
-  'mobileWFull', 'tabletWFull', 'desktopWFull',
-  'mobileHide', 'tabletHide', 'desktopHide',
-  'mobileShow', 'tabletShow', 'desktopShow',
+  'mobileWFull', 'tabletWFull', 'laptopWFull', 'desktopWFull',
+  'mobileHide', 'tabletHide', 'laptopHide', 'desktopHide',
+  'mobileShow', 'tabletShow', 'laptopShow', 'desktopShow',
   'flex1', 'flexAuto', 'flexNone',
   'noShrink',
   'alignSelfAuto', 'alignSelfStart', 'alignSelfEnd', 'alignSelfCenter', 'alignSelfStretch', 'alignSelfBaseline',
@@ -108,11 +108,11 @@ function estimateWidth(node: React.ReactNode): string | undefined {
 /** The wrapper's inline style with the estimated widths of its text sections; a measured width takes over */
 export function withSectionEstimates(
   style: CSSProperties | undefined,
-  startSection: React.ReactNode,
-  endSection: React.ReactNode,
+  prefix: React.ReactNode,
+  suffix: React.ReactNode,
 ): CSSProperties | undefined {
-  const start = estimateWidth(startSection);
-  const end = estimateWidth(endSection);
+  const start = estimateWidth(prefix);
+  const end = estimateWidth(suffix);
   if (!start && !end) return style;
   return {
     ...(start ? { [START_TEXT_VAR]: start } : {}),
