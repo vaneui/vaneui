@@ -275,15 +275,84 @@ test.describe('One icon size per control size', () => {
 // ── 16. One dark field background ───────────────────────────────────────────────────────────────
 
 test.describe('One field background', () => {
-  // the outline Switch paints the field background on its track; a filled one paints its own grey
-  const FIELDS = ['input', 'textarea', 'select', 'checkbox', 'checkbox-outline', 'radio', 'radio-outline', 'switch-outline'];
+  /** The fields and toggles that paint the field background: the outline primary text fields, the
+   *  box of an unchecked Checkbox and Radio in every variant, the track of an outline or ghost
+   *  Switch (a filled one paints its own grey); on the page and on a Card. */
+  const FORM_FIELDS = [
+    'input', 'textarea', 'select', 'checkbox', 'checkbox-outline', 'checkbox-ghost', 'radio', 'radio-outline', 'radio-ghost', 'switch-outline', 'switch-ghost',
+    'card-input', 'card-textarea', 'card-select', 'card-checkbox', 'card-radio', 'card-switch-outline',
+  ];
 
   test('every field and toggle paints the page color in dark, and white in light', async ({ page }) => {
     for (const scheme of ['light', 'dark']) {
       const pageColor = await getStyle(byId(page, `b-fieldbg-page-${scheme}`), 'background-color');
-      const read = Object.fromEntries(await Promise.all(FIELDS.map(async k => [k, await getStyle(byId(page, `b-fieldbg-${scheme}-${k}`), 'background-color')])));
-      expect([scheme, read]).toEqual([scheme, Object.fromEntries(FIELDS.map(k => [k, pageColor]))]);
+      const read = Object.fromEntries(await Promise.all(FORM_FIELDS.map(async k => [k, await getStyle(byId(page, `b-fieldbg-${scheme}-${k}`), 'background-color')])));
+      expect([scheme, read]).toEqual([scheme, Object.fromEntries(FORM_FIELDS.map(k => [k, pageColor]))]);
     }
+  });
+
+  // An app changes a color the way CLAUDE.md documents it: the light value on :root (the light
+  // region here has no data-theme) and a light-dark() pair on the data-theme elements, after the
+  // VaneUI stylesheet. --color-bg-form is the field background, so its value reaches every text
+  // field and toggle that paints it, on the page and on a Card, together; --color-bg-primary is the
+  // page, so its value changes the page and the Card and no field. A read-only field (the tertiary
+  // gray), a filled one (its fill) and a filled Switch (the toggle gray) paint surfaces of their
+  // own and follow neither. Read as 8-bit sRGB, so every color format compares alike.
+  /** Fields that paint a surface of their own. */
+  const OWN_SURFACES = ['input-readonly', 'input-filled', 'switch'];
+  const SCHEMES = ['light', 'dark'] as const;
+  type Pair = Record<typeof SCHEMES[number], string>;
+  const FORM_VALUE: Pair = { light: '#f6f1e7', dark: 'oklch(20% 0 0)' };
+  const PAGE_VALUE: Pair = { light: '#eef3fb', dark: 'oklch(24% 0.03 260)' };
+  const declare = (token: string, value: Pair) =>
+    `:root { ${token}: ${value.light}; } :root[data-theme], [data-theme]:not(:root) { ${token}: light-dark(${value.light}, ${value.dark}); }`;
+
+  /** Each element's background (`b-fieldbg-<scheme>-<key>`, or the id as given) as 8-bit sRGB. */
+  const backgrounds = (page: Page, ids: string[]) => page.evaluate((ids) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const rgb = (color: string) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)).join(','); };
+    return Object.fromEntries(ids.map(id => [id, rgb(getComputedStyle(document.querySelector(`[data-testid="${id}"]`)!).backgroundColor)]));
+  }, ids);
+  /** A color literal as 8-bit sRGB, the way `backgrounds` reads one. */
+  const literal = (page: Page, color: string) => page.evaluate((color) => {
+    const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)).join(',');
+  }, color);
+  const idsOf = (keys: string[]) => SCHEMES.flatMap(scheme => keys.map(k => `b-fieldbg-${scheme}-${k}`));
+  /** Declares a token, with transitions off first: a field and a Switch transition their
+   *  background, so a color read right after the declaration is a step of that transition. */
+  const override = async (page: Page, token: string, value: Pair) => {
+    await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; }' });
+    await page.addStyleTag({ content: declare(token, value) });
+  };
+
+  test('an app\'s --color-bg-form reaches every text field and toggle together, in light and dark, and not the fields with surfaces of their own', async ({ page }) => {
+    const ownBefore = await backgrounds(page, idsOf(OWN_SURFACES));
+    await override(page, '--color-bg-form', FORM_VALUE);
+    const want: Record<string, string> = {};
+    for (const scheme of SCHEMES) {
+      const value = await literal(page, FORM_VALUE[scheme]);
+      for (const k of FORM_FIELDS) want[`b-fieldbg-${scheme}-${k}`] = value;
+    }
+    expect.soft(await backgrounds(page, idsOf(FORM_FIELDS)), 'the fields and toggles that paint the field background').toEqual(want);
+    expect(await backgrounds(page, idsOf(OWN_SURFACES)), 'a read-only, a filled field and a filled Switch keep their own surfaces').toEqual(ownBefore);
+  });
+
+  test('an app\'s --color-bg-primary changes the page and a Card, and no text field or toggle', async ({ page }) => {
+    const before = await backgrounds(page, idsOf([...FORM_FIELDS, ...OWN_SURFACES]));
+    await override(page, '--color-bg-primary', PAGE_VALUE);
+    // the value is in force: the page paints it, and a light Card (a dark Card is one step above)
+    const pages = await backgrounds(page, SCHEMES.map(scheme => `b-fieldbg-page-${scheme}`).concat('b-fieldbg-card-light'));
+    expect(pages).toEqual({
+      'b-fieldbg-page-light': await literal(page, PAGE_VALUE.light),
+      'b-fieldbg-page-dark': await literal(page, PAGE_VALUE.dark),
+      'b-fieldbg-card-light': await literal(page, PAGE_VALUE.light),
+    });
+    expect(await backgrounds(page, idsOf([...FORM_FIELDS, ...OWN_SURFACES]))).toEqual(before);
   });
 
   test('the edges of the toggles keep 3:1 on the dark page and on their own background', async ({ page }) => {

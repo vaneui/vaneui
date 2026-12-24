@@ -416,7 +416,9 @@ export function BSizeFixtures() {
         </Col>
       </Section>
 
-      {/* field backgrounds: the text fields, the toggles off and the SegmentedControl track */}
+      {/* field backgrounds: the text fields and the toggles off, on the page and on a Card; a
+          read-only and a filled text field and a filled Switch paint surfaces of their own. (The
+          SegmentedControl track is the tertiary gray, not the field background.) */}
       {(['light', 'dark'] as const).map(scheme => (
         <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
           <Section primary data-testid={`b-fieldbg-page-${scheme}`}>
@@ -426,11 +428,26 @@ export function BSizeFixtures() {
               <Select aria-label="Plan" data-testid={`b-fieldbg-${scheme}-select`}><option>Team</option></Select>
               <Checkbox aria-label="Agree" data-testid={`b-fieldbg-${scheme}-checkbox`} />
               <Checkbox outline aria-label="Agree outline" data-testid={`b-fieldbg-${scheme}-checkbox-outline`} />
+              <Checkbox ghost aria-label="Agree ghost" data-testid={`b-fieldbg-${scheme}-checkbox-ghost`} />
               <Radio aria-label="Yes" name={`b-radio-${scheme}`} value="y" data-testid={`b-fieldbg-${scheme}-radio`} />
               <Radio outline aria-label="Yes outline" name={`b-radio-o-${scheme}`} value="y" data-testid={`b-fieldbg-${scheme}-radio-outline`} />
+              <Radio ghost aria-label="Yes ghost" name={`b-radio-g-${scheme}`} value="y" data-testid={`b-fieldbg-${scheme}-radio-ghost`} />
               <Switch aria-label="Notify" data-testid={`b-fieldbg-${scheme}-switch`} />
               <Switch outline aria-label="Notify outline" data-testid={`b-fieldbg-${scheme}-switch-outline`} />
+              <Switch ghost aria-label="Notify ghost" data-testid={`b-fieldbg-${scheme}-switch-ghost`} />
+              <Input readOnly aria-label="Workspace id" defaultValue="ws-2041" data-testid={`b-fieldbg-${scheme}-input-readonly`} />
+              <Input filled aria-label="Name filled" data-testid={`b-fieldbg-${scheme}-input-filled`} />
             </Row>
+            <Card data-testid={`b-fieldbg-card-${scheme}`}>
+              <Row flexWrap>
+                <Input aria-label="Name on a Card" data-testid={`b-fieldbg-${scheme}-card-input`} />
+                <Textarea aria-label="Notes on a Card" rows={1} data-testid={`b-fieldbg-${scheme}-card-textarea`} />
+                <Select aria-label="Plan on a Card" data-testid={`b-fieldbg-${scheme}-card-select`}><option>Team</option></Select>
+                <Checkbox aria-label="Agree on a Card" data-testid={`b-fieldbg-${scheme}-card-checkbox`} />
+                <Radio aria-label="Yes on a Card" name={`b-radio-c-${scheme}`} value="y" data-testid={`b-fieldbg-${scheme}-card-radio`} />
+                <Switch outline aria-label="Notify on a Card" data-testid={`b-fieldbg-${scheme}-card-switch-outline`} />
+              </Row>
+            </Card>
           </Section>
         </div>
       ))}
@@ -541,9 +558,9 @@ function SeedCells({ scheme }: { scheme: string }) {
 /**
  * Every pressable control that tints under the pointer, in every appearance and variant
  * (`bh-<surface>-<appearance>-<variant>-<kind>`), on the light page, a light Card, the dark page and
- * a dark Card; the plain controls (`bh-<surface>-plain-<kind>`); seeded accent Buttons
- * (`bh-seed-<scheme>-<seed>-<variant>`); and a handful of controls for a real pointer
- * (`bh-pointer-*`). About 4,000 elements, drawn only when `?sections=` names the section.
+ * a dark Card; the plain controls (`bh-<surface>-plain-<kind>`); and seeded accent Buttons
+ * (`bh-seed-<scheme>-<seed>-<variant>`). About 4,000 elements, drawn only when `?sections=` names
+ * the section. The controls for a real pointer are in BPointerHoverFixtures.
  */
 export function BHoverFixtures() {
   if (!namedInUrl('BHoverFixtures')) return <section data-testid="b-hover-section" />;
@@ -559,12 +576,32 @@ export function BHoverFixtures() {
       </div>
       <Section primary sm><SeedCells scheme="light" /></Section>
       <div data-theme="dark"><Section primary sm><SeedCells scheme="dark" /></Section></div>
+    </section>
+  );
+}
+
+/** The parts a real pointer is moved over in every engine (`bh-pointer-<scheme>-<part>`), on the
+ *  light and the dark page: a filled, an outline and a ghost Button, a NavLink, a ghost field, a
+ *  Breadcrumb link and a segment that is not selected. */
+export const B_POINTER_PARTS = ['filled-button', 'outline-button', 'ghost-button', 'navlink', 'ghost-field', 'breadcrumb', 'segment'] as const;
+
+/**
+ * The controls of B_POINTER_PARTS, in a section of their own, so the spec that runs in Firefox and
+ * WebKit loads only them. Drawn only when `?sections=` names the section, like the other B sections.
+ */
+export function BPointerHoverFixtures() {
+  if (!namedInUrl('BPointerHoverFixtures')) return <section data-testid="b-pointer-hover-section" />;
+  return (
+    <section data-testid="b-pointer-hover-section">
       {(['light', 'dark'] as const).map(scheme => (
         <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
-          <Section primary sm>
+          <Section primary sm data-testid={`bh-pointer-page-${scheme}`}>
             <Row flexWrap>
-              <Button data-testid={`bh-pointer-${scheme}-button`}>Save changes</Button>
+              <Button filled data-testid={`bh-pointer-${scheme}-filled-button`}>Save changes</Button>
+              <Button data-testid={`bh-pointer-${scheme}-outline-button`}>Export</Button>
+              <Button ghost data-testid={`bh-pointer-${scheme}-ghost-button`}>Cancel</Button>
               <NavLink wFit href={`#bh-pointer-${scheme}`} data-testid={`bh-pointer-${scheme}-navlink`}>Settings</NavLink>
+              <Input ghost wFit aria-label={`Name ${scheme}`} defaultValue="Ada Lovelace" data-testid={`bh-pointer-${scheme}-ghost-field`} />
               <Breadcrumb><BreadcrumbItem href={`#bh-pointer-bc-${scheme}`} data-testid={`bh-pointer-${scheme}-breadcrumb`}>Projects</BreadcrumbItem><BreadcrumbItem>Report</BreadcrumbItem></Breadcrumb>
               <SegmentedControl aria-label={`pointer ${scheme}`} defaultValue="a">
                 <SegmentedControlItem value="a">List</SegmentedControlItem>

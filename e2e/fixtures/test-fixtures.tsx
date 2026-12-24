@@ -92,7 +92,7 @@ import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFo
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
-import { BSurfaceFixtures, BSizeFixtures, BHoverFixtures, BDeepFillHoverFixtures } from './b-fixtures';
+import { BSurfaceFixtures, BSizeFixtures, BHoverFixtures, BPointerHoverFixtures, BDeepFillHoverFixtures } from './b-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -4512,6 +4512,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <BSurfaceFixtures />
         <BSizeFixtures />
         <BHoverFixtures />
+        <BPointerHoverFixtures />
         <BDeepFillHoverFixtures />
 
         <RadiusFixtures />

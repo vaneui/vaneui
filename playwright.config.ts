@@ -96,9 +96,15 @@ const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme)\.spec\.ts$/;
 //                       with a light-dark() origin (the danger tone of an
 //                       invalid filled field, the placeholder clamp) is its
 //                       own, and one that fails it drops those colors silently
+//   b-hover           — the hover and pressed steps are nested relative-color
+//                       formulas behind an @supports condition every engine
+//                       passes; an engine that computed one invalid would
+//                       paint a hovered control transparent. Its real-pointer
+//                       tests run everywhere; the tests that force states
+//                       through the DevTools protocol skip off Chromium
 // CSS-pipeline specs (resolved colors/sizes/contrast/css-noise) stay
 // Chromium-only: they validate the stylesheet build, not engine behavior.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',

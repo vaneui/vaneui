@@ -22,8 +22,11 @@ test.use({ sections: ['BHoverFixtures', 'SelectOptionStepFixtures'] });
 // resolve, then turned into OKLCH. So the step has to be the control's own background (or that of
 // an element around it), not a pseudo-element. The states are forced with the DevTools protocol on
 // the control and every element around it in its cell (as a pointer sets them), with transitions
-// off; a last test moves a real pointer and waits for the transition.
+// off, in Chromium (the only engine with the protocol). The last tests but one move a real pointer
+// over a sample of parts and wait for the transition, in every engine (CROSS_ENGINE_SPECS).
 
+/** Why a test that forces states through the DevTools protocol runs in Chromium only. */
+const CDP_ONLY = 'the states are forced through the DevTools protocol, which only Chromium has';
 const STEP = { light: { hover: 0.045, pressed: 0.08 }, dark: { hover: 0.08, pressed: 0.14 } } as const;
 const TOLERANCE = 0.006;
 const MIN_PRESS_STEP = 1.06;
@@ -240,6 +243,7 @@ const restsUnpainted = (c: Cell) => c.variant === 'filled' && (c.kind === 'navLi
 // ── 18, 20, 21: every control that tints ────────────────────────────────────────────────────────
 
 test.describe('Hover and pressed steps', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', CDP_ONLY);
   test.describe.configure({ timeout: 120_000 });
 
   for (const [surface, where] of Object.entries(SURFACES) as [Surface, string][]) {
@@ -279,6 +283,7 @@ test.describe('Hover and pressed steps', () => {
 // ── 19: Breadcrumb links and unselected segments ────────────────────────────────────────────────
 
 test.describe('Breadcrumb links and segments that are not selected', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', CDP_ONLY);
   for (const [surface, where] of Object.entries(SURFACES) as [Surface, string][]) {
     const scheme = schemeOf(surface);
     test(`step their background from what is under them like any control (${where})`, async ({ page, testPage }) => {
@@ -302,6 +307,7 @@ test.describe('Breadcrumb links and segments that are not selected', () => {
 // ── 23: a hoverable Table row ───────────────────────────────────────────────────────────────────
 
 test.describe('A hoverable Table row', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', CDP_ONLY);
   for (const [surface, where] of Object.entries(SURFACES) as [Surface, string][]) {
     const scheme = schemeOf(surface);
     test(`tints by the hover step and has no pressed step (${where})`, async ({ page, testPage }) => {
@@ -318,6 +324,7 @@ test.describe('A hoverable Table row', () => {
 // ── 22: seeds ───────────────────────────────────────────────────────────────────────────────────
 
 test.describe('Seeded controls', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', CDP_ONLY);
   for (const scheme of ['light', 'dark'] as const) {
     test(`keep 4.5:1 and a press past the hover, and take the same lightness steps (${scheme})`, async ({ page, testPage }) => {
       await page.goto(testPage);
@@ -369,7 +376,7 @@ test.describe('Options of the open Select list', () => {
   for (const surface of ['light', 'dark', 'raised'] as const) {
     const scheme = schemeOf(surface);
     test(`step ${STEP[scheme].hover} hovered and ${STEP[scheme].pressed} pressed (${surface})`, async ({ page, testPage, browserName }) => {
-      test.skip(browserName !== 'chromium', 'the states are forced through the DevTools protocol');
+      test.skip(browserName !== 'chromium', CDP_ONLY);
       await page.goto(testPage);
       const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box'));
       test.skip(!supported, 'this engine draws the native picker');
@@ -410,19 +417,33 @@ test.describe('Options of the open Select list', () => {
   }
 });
 
-// ── a real pointer ──────────────────────────────────────────────────────────────────────────────
+// ── a real pointer, in every engine ─────────────────────────────────────────────────────────────
 
-/** The OKLCH lightness of what is painted under an element (its background over those around it). */
-const paintedL = (locator: Locator) => locator.evaluate((el) => {
+type PointerRead = { paint: number[]; background: string; alpha: number };
+
+/** Runs in the page, in any engine (no DevTools protocol): what is painted under an element (its
+ *  background over those around it, as floating-point sRGB 0..1), with its own computed background
+ *  and that background's alpha. A segment paints on its label. A colour is read through a relative
+ *  colour, which Chromium, Firefox and WebKit serialize as `color(srgb ...)`; `rgb()` is read too. */
+function pointerRead(el: Element): PointerRead {
+  if (!CSS.supports('color', 'color(from red srgb r g b / alpha)')) throw new Error('this engine cannot read a colour as sRGB through a relative colour');
   const probe = document.createElement('span');
   document.body.appendChild(probe);
   const toSrgb = (color: string) => {
+    probe.style.color = '';
     probe.style.color = `color(from ${color} srgb r g b / alpha)`;
-    const m = getComputedStyle(probe).color.match(/color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([-\d.e]+))?\)/)!;
-    return [Number(m[1]), Number(m[2]), Number(m[3])].map(v => Math.min(1, Math.max(0, v))).concat(m[4] === undefined ? 1 : Number(m[4]));
+    const read = getComputedStyle(probe).color;
+    const srgb = read.match(/^color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([-\d.e]+))?\)$/);
+    const rgb = read.match(/^rgba?\(([\d.]+),? ([\d.]+),? ([\d.]+)(?:,? \/? ?([\d.]+))?\)$/);
+    if (!srgb && !rgb) throw new Error(`cannot read ${color} (${read})`);
+    const [r, g, b] = srgb ? [srgb[1], srgb[2], srgb[3]].map(Number) : [rgb![1], rgb![2], rgb![3]].map(v => Number(v) / 255);
+    const alpha = (srgb ?? rgb)![4];
+    return [r, g, b].map(v => Math.min(1, Math.max(0, v))).concat(alpha === undefined ? 1 : Number(alpha));
   };
   const over = (top: number[], under: number[]) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
   const target = el.matches('input[type=radio]') ? el.closest('label')! : el;
+  const background = getComputedStyle(target).backgroundColor;
+  const own = toSrgb(background);
   const layers: number[][] = [];
   for (let at: Element | null = target; at; at = at.parentElement) {
     const bg = toSrgb(getComputedStyle(at).backgroundColor);
@@ -430,33 +451,55 @@ const paintedL = (locator: Locator) => locator.evaluate((el) => {
     if (bg[3] >= 1) break;
   }
   probe.remove();
-  const [r, g, b] = layers.reverse().reduce((under, layer) => over(layer, under), [1, 1, 1, 1]);
-  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const [R, G, B] = [r, g, b].map(lin);
-  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
-  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
-  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
-  return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
-});
+  return { paint: layers.reverse().reduce((under, layer) => over(layer, under), [1, 1, 1, 1]).slice(0, 3), background, alpha: own[3] };
+}
 
-test.describe('Under a real pointer', () => {
+/** The parts a real pointer is moved over (BPointerHoverFixtures in e2e/fixtures/b-fixtures.tsx),
+ *  with the appearance and variant that decide the way their step goes. */
+const POINTER_PARTS = [
+  ['filled-button', 'a filled Button', 'primary', 'filled'],
+  ['outline-button', 'an outline Button', 'primary', 'outline'],
+  ['ghost-button', 'a ghost Button', 'primary', 'ghost'],
+  ['navlink', 'a NavLink', 'primary', 'outline'],
+  ['ghost-field', 'a ghost field', 'primary', 'ghost'],
+  ['breadcrumb', 'a Breadcrumb link', 'plain', 'plain'],
+  ['segment', 'a segment that is not selected', 'plain', 'plain'],
+] as const;
+
+// The steps above are read with states forced through the DevTools protocol, which only Chromium
+// has. The HOVER AND PRESSED STEPS block of rules.css sits behind an @supports condition that
+// Firefox and WebKit pass too, so they compute the same nested relative-colour formulas; an engine
+// that computed one invalid would paint a hovered control transparent. So these tests move a real
+// pointer, in every engine (b-hover is in CROSS_ENGINE_SPECS): hovered and then pressed, each part
+// paints an opaque background of its own, on the step from what it painted at rest.
+test.describe('Under a real pointer, in every engine', () => {
+  test.use({ sections: ['BPointerHoverFixtures'] });
+
   for (const scheme of ['light', 'dark'] as const) {
-    for (const kind of ['button', 'navlink', 'breadcrumb', 'segment']) {
-      test(`a ${kind} reaches the hover step and then the pressed step after its transition (${scheme})`, async ({ page, testPage }) => {
+    for (const [part, name, appearance, variant] of POINTER_PARTS) {
+      test(`${name} paints an opaque background on the hover step and then on the pressed step, after its transition (${scheme})`, async ({ page, testPage }) => {
         await page.goto(testPage);
-        const control = page.getByTestId(`bh-pointer-${scheme}-${kind}`);
+        const control = page.getByTestId(`bh-pointer-${scheme}-${part}`);
         await control.scrollIntoViewIfNeeded();
         await page.mouse.move(1, 1);
-        const rest = await paintedL(control);
-        const dir = scheme === 'light' ? -1 : 1;
-        const target = kind === 'segment' ? control.locator('xpath=ancestor::label[1]') : control;
+        const rest = await control.evaluate(pointerRead);
+        const restL = oklch(rest.paint)[0];
+        const dir = direction(scheme, appearance, variant);
+        // what is off: a background that is not opaque, or a step off the scale, once the transition has run
+        const off = async (state: string, step: number) => {
+          const read = await control.evaluate(pointerRead);
+          const out: string[] = [];
+          if (read.alpha < 0.999) out.push(`${state}: its background ${read.background} is not opaque`);
+          const dl = oklch(read.paint)[0] - restL;
+          if (Math.abs(dl - dir * step) > TOLERANCE) out.push(`${state}: steps ${f3(dl)}, wants ${f3(dir * step)} (rest ${hex(rest.paint)} L${f3(restL)}, ${state} ${hex(read.paint)}, ${read.background})`);
+          return out;
+        };
+        const target = part === 'segment' ? control.locator('xpath=ancestor::label[1]') : control;
         const box = (await target.boundingBox())!;
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        // how far the step is off the scale, once the transition has run
-        const off = async (step: number) => Math.round(Math.abs((await paintedL(control)) - rest - dir * step) * 1000) / 1000;
-        await expect.poll(() => off(STEP[scheme].hover), `${kind} hovered: off the ${dir * STEP[scheme].hover} step by`).toBeLessThanOrEqual(TOLERANCE);
+        await expect.poll(() => off('hovered', STEP[scheme].hover), `${name} hovered`).toEqual([]);
         await page.mouse.down();
-        await expect.poll(() => off(STEP[scheme].pressed), `${kind} pressed: off the ${dir * STEP[scheme].pressed} step by`).toBeLessThanOrEqual(TOLERANCE);
+        await expect.poll(() => off('pressed', STEP[scheme].pressed), `${name} pressed`).toEqual([]);
         await page.mouse.move(1, 1);
         await page.mouse.up();
       });
@@ -520,6 +563,7 @@ function twinFailures(label: string, states: States, twin: States): string[] {
 // since before 1.15.1 (KNOWN_DEEP_FILL in catalogue.spec.ts), so its text is read only hovered and
 // pressed here. Stepped from the fill (c4037df0), its text read as low as 1.25:1 under the pointer.
 test.describe('In a fill nested three levels deep', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', CDP_ONLY);
   test.use({ sections: ['BDeepFillHoverFixtures'] });
   test.describe.configure({ timeout: 180_000 });
 
