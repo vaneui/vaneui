@@ -54,18 +54,59 @@ function blocksOf({ lines }: Section): string[] {
   return blocks.map(rendered);
 }
 
+/** A block without its bullet */
+const textOf = (block: string) => block.replace(/^\s*[-*] /, '');
+
+const wordsOf = (blocks: string[]) => blocks.map(textOf).join(' ').split(/\s+/).length;
+
+/** The steps of an upgrade take the room they need */
+function withoutUpgrading(lines: string[]): string[] {
+  let upgrading = false;
+  return lines.filter(line => {
+    if (/^### /.test(line)) upgrading = line === '### Upgrading';
+    return !upgrading;
+  });
+}
+
 const sections = sectionsOf(changelog);
 const releases = sections.filter(s => s.version !== 'Unreleased');
 
 /** What a reader can't use: measurements, color values, the story of the old behavior, typographic noise */
 const UNREADABLE: Array<[string, RegExp]> = [
-  ['a contrast ratio', /\d:1\b/],
-  ['a color value', /\b(?:rgb|rgba|hsl|oklch|oklab|color-mix)\(|#(?:[0-9a-f]{3,4}){1,2}\b/i],
-  ['a list of values', /\d+(?:px|rem)? \/ \d+(?:px|rem)? \/ \d+/],
+  // 1:1 is the shape of a square
+  ['a contrast ratio', /(?:\d\d|\.\d|(?<![\d.])[2-9]):1\b/],
+  ['a color value', /\b(?:rgb|rgba|hsl|oklch|oklab|color-mix)\(|#(?:[0-9a-f]{6}|[0-9a-f]{8}|(?=\d*[a-f])[0-9a-f]{3,4})\b/i],
+  // The three breakpoints are fine, the five sizes of a component are not
+  ['a list of values', /\d(?:px|rem)? \/ [\d.]+(?:px|rem)? \/ \d|\d(?:px|rem)?(?:(?:,? and |, )[\d.]+(?:px|rem)?){3}/],
   ['the old behavior told as a story', /\bBefore, /],
   ['bold text', /\*\*/],
   ['an em or en dash', /[\u2013\u2014]/],
 ];
+
+const unreadable = (text: string) => UNREADABLE.filter(([, pattern]) => pattern.test(text)).map(([what]) => what);
+
+test.each([
+  ['text reaches 4.5:1 on a filled card', 'a contrast ratio'],
+  ['the line is 3:1 on the page', 'a contrast ratio'],
+  ['white on black is 21:1', 'a contrast ratio'],
+  ['the ring is rgb(37, 99, 235)', 'a color value'],
+  ['the fill was #3b82f6', 'a color value'],
+  ['the line was #eee', 'a color value'],
+  ['padding is 8 / 12 / 16px', 'a list of values'],
+  ['heights are 24, 32, 36, 40 and 48px', 'a list of values'],
+  ['Before, the list closed', 'the old behavior told as a story'],
+])('the check catches: %s', (text, what) => {
+  expect(unreadable(text)).toContain(what);
+});
+
+test.each([
+  '`aspectSquare` keeps a 1:1 shape',
+  'thanks to the report in #123',
+  'an element only on screens narrower than 768, 1024 or 1280px',
+  'the default `Avatar` grows from 32px to 36px',
+])('the check allows: %s', text => {
+  expect(unreadable(text)).toEqual([]);
+});
 
 test('the check reads the whole file', () => {
   expect(sections[0].version).toBe('Unreleased');
@@ -91,15 +132,15 @@ describe.each(sections.map(s => [s.version, s] as const))('%s', (_version, secti
   });
 
   test('is short', () => {
-    const tooLong = blocks.filter(b => b.length > (b.startsWith('- ') ? MAX_NOTE : MAX_SUMMARY));
+    const tooLong = blocks.filter(b => textOf(b).length > (b.startsWith('- ') ? MAX_NOTE : MAX_SUMMARY));
     expect(tooLong).toEqual([]);
     // One level of bullets: a note that needs a list of its own is several notes
     expect(blocks.filter(b => /^\s+[-*] /.test(b))).toEqual([]);
-    expect(blocks.join(' ').split(/\s+/).length).toBeLessThanOrEqual(MAX_WORDS);
+    expect(wordsOf(blocksOf({ ...section, lines: withoutUpgrading(section.lines) }))).toBeLessThanOrEqual(MAX_WORDS);
   });
 
   test('is in plain words', () => {
-    const found = blocks.flatMap(b => UNREADABLE.filter(([, pattern]) => pattern.test(b)).map(([what]) => `${what}: ${b}`));
+    const found = blocks.flatMap(b => unreadable(b).map(what => `${what}: ${b}`));
     expect(found).toEqual([]);
   });
 });

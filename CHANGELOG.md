@@ -24,11 +24,13 @@ side. No props were renamed or removed.
 ### Changed
 
 - `NavLink`, `MenuItem` and `Avatar` are as tall as a `Button` of the same size. The default
-  `Avatar` grows from 32px to 36px. A `Chip` is as tall as a `Badge`.
-- `Card`, `Modal`, `Alert` and `Accordion` take their padding from one scale. Large cards have a
-  little less, alerts and accordions a little more.
+  `Avatar` grows from 32px to 36px.
+- At `lg` and `xl`, `NavLink` and `MenuItem` text is smaller, like the text of a `Button`.
+- A `Chip` is as tall as a `Badge`.
+- `Card`, `Modal`, `Alert` and `Accordion` take their padding from one scale. Large cards have
+  less, alerts a little more, and accordion rows more on a desktop and less on a phone.
 - `Popup`, `Menu` and `Alert` have the same corners as a `Card`.
-- `Text` inside a `Popup` or an open `Accordion` item is 14px, as in a `Card`.
+- In a `Popup` or an open `Accordion` item, `Text` is 14px and a `Title` 18px, as in a `Card`.
 - Icons in fields, menus and `NavLink` are the size of a `Button` icon.
 - `Field` has 2px less space between the label and the control.
 - `ModalCloseButton` grows and shrinks with its `Modal`.
@@ -72,8 +74,8 @@ buttons and links.
 
 ### Changed
 
-- `Input`, `Textarea`, `Select`: the border is darker, so you can see an empty field. Filled,
-  read-only and invalid fields have a clear border too.
+- `Input`, `Textarea`, `Select`: the border is stronger, so you can see an empty field. Read-only
+  and invalid fields, and fields on a colored surface, have a clear edge too.
 - Disabled controls look and act the same everywhere: dimmed, with a not-allowed cursor, and no
   clicks.
 - A `Tooltip` around a disabled control opens on hover, so you can explain why it is off.
@@ -86,10 +88,11 @@ buttons and links.
 
 ### Upgrading
 
-- If your app already has a token with one of the new names (`--color-surface`,
-  `--color-chart-1`), your value on `:root` still wins. For a nested element with `data-theme`, set
-  it there too.
-- If you set such a token in a CSS cascade layer, that layer has to come after `theme`.
+- If your app already has a token with one of the new names, such as `--color-surface`, your value
+  on `:root` still wins. For a nested element with `data-theme`, set it there too.
+- If you set such a token in a CSS cascade layer, use the `theme` layer or one that comes after it.
+- `onPointerDown` and `onPointerEnter` on a disabled `Button` now run (`onClick` does not), so
+  don't start an action from them.
 
 ## 1.14.0
 
@@ -99,8 +102,8 @@ Fixes for right-to-left pages, keyboard use, colored surfaces, high-contrast mod
 
 ### Changed
 
-- Text aligns to the reading direction by default (`textStart`), so it starts on the right in Arabic
-  and Hebrew. Left-to-right pages look the same.
+- Text aligns to the reading direction by default (`textStart`), so it starts on the right in
+  Arabic and Hebrew. Add `textLeft` to keep it on the left.
 - Read-only fields are gray instead of faded, so their value stays readable.
 - Text, links and `ghost` components on a filled `Card`, `Section` or `Alert` take the text color of
   that surface. For a colored action there, use an outline or filled `Button`.
@@ -149,7 +152,8 @@ Fixes from testing the components in real pages, most of them on phones.
 
 ### Added
 
-- `--color-border-toggle` sets the edge color of an unchecked `Checkbox`, `Radio` or `Switch`.
+- `--color-border-toggle` sets the edge color of an unchecked `Checkbox` or `Radio`, and of an
+  `outline` or `ghost` `Switch`.
 
 ### Changed
 
@@ -160,7 +164,7 @@ Fixes from testing the components in real pages, most of them on phones.
 - `Menu`, `Popup`, `Select`: they open where there is room, and no longer cover their trigger or run
   off the screen.
 - `Modal`: Escape on an open `Select` closes only the list, not the dialog.
-- `Overlay`: `absolute` covers the box around it again.
+- `Overlay`: with `portal={false}` and `absolute`, it covers the box around it again.
 - `SegmentedControl`, long emails in a `Row` and loading bars stay inside a narrow card.
 - `Alert`: the title and description keep their look inside nested rows and columns.
 - `ListItem`: a shortened item keeps its bullet or number.
@@ -170,6 +174,11 @@ Fixes from testing the components in real pages, most of them on phones.
 - `Avatar`: a `primary` avatar has an outline.
 - Active menu items, tertiary text and placeholders in filled fields are easier to read.
 
+### Upgrading
+
+- If you colored the edge of a `Checkbox`, `Radio` or `Switch` with `--color-border-form`, set
+  `--color-border-toggle` too.
+
 ## 1.12.1
 
 `2026-12-15`
@@ -178,8 +187,8 @@ Layout and text props that used to need a CSS class.
 
 ### Added
 
-- `minHDvh` and `hDvh` make a layout box as tall as the visible screen, also on phones with a browser
-  bar.
+- `minHDvh` makes a layout box at least as tall as the visible screen, and `hDvh` exactly as tall,
+  also on phones with a browser bar.
 - `textBalance` evens out the lines of a heading, and `textPretty` avoids a single word on the last
   line.
 - `flex1`, `flexAuto`, `flexNone` and `noShrink` work on text components and `Divider`.
@@ -198,8 +207,8 @@ screens.
 ### Added
 
 - `noCollapse` on `Grid2` to `Grid6` keeps the same number of columns on every screen.
-- `autoFit` fits as many columns as the grid has room for. `--grid-min` sets the smallest column
-  width.
+- `autoFit` shows as many columns as fit, up to the number in the grid's name. `--grid-min` sets
+  the smallest column width.
 
 ### Changed
 
@@ -259,12 +268,14 @@ rule above this would be a major version; it shipped as a minor.
   rose.
 - `Checkbox`, `Radio`, `Switch` and `Progress` are blue when checked or filled.
 - Corners are `squircle` by default, a smoother curve. Browsers without support show `rounded`.
-- `Button`, `IconButton` and the fields share the same heights, with 14px text up to `lg`.
+- `Button`, `IconButton` and the fields share the same heights, with 14px text from `sm` to `lg`.
 - `Avatar`, `Badge`, `Progress`, `Switch`, `Table` and `Tooltip` have new sizes.
 - Headings are smaller. For a large page heading, use `<PageTitle lg>` or `<PageTitle xl>`.
 - `Button`, `Badge`: the text is medium instead of semibold, and status colors have no border.
 - `Alert` is neutral by default. A status color shows on its icon and title.
-- `Kbd` and `Avatar` are flat gray, without a border.
+- `Table` is `primary` by default instead of `secondary`.
+- `Kbd` and `Avatar` are flat gray, without a border. `Kbd` uses the normal text font. Add
+  `fontMono` for the old one.
 - A focused field has a colored border with a soft halo.
 
 ### Added
@@ -329,7 +340,8 @@ Better tables, and small props for rows and columns.
 
 ### Upgrading
 
-- `Th` and `Td` no longer have the `align-top` class. Cells still sit at the top.
+- `Th` and `Td` no longer have the `align-top` class. Cells still sit at the top, so this matters
+  only if your CSS or tests look for that class.
 
 ## 1.8.6
 
@@ -394,7 +406,11 @@ Fixes for keyboard focus, forms, colored surfaces and loading placeholders.
 
 - `SegmentedControl` is as wide as its options. Add `wFull` to fill the row.
 - `Breadcrumb`: long items wrap, so the trail fits a phone.
-- `Breadcrumb`: `filled`, `outline` and `ghost` are deprecated. They never changed anything.
+
+### Deprecated
+
+- `Breadcrumb`: `filled`, `outline` and `ghost` have no effect. The next major version removes
+  them.
 
 ### Fixed
 
@@ -405,7 +421,8 @@ Fixes for keyboard focus, forms, colored surfaces and loading placeholders.
 - `Modal`, `Popup`: they can be closed while they show a loading placeholder.
 - `skeleton`: the placeholders are visible on dark and colored cards.
 - `Textarea`: `autosize` starts at the height you set with `rows`.
-- `Field`: its size, error and read-only state reach a `SegmentedControl` and any `Label` inside.
+- `Field`: its size, error and read-only state reach a `SegmentedControl`, and its size reaches a
+  `Label` inside.
 - `Card`, `Modal`: the smaller text size reaches nested rows and grids.
 - `Table`, `Breadcrumb`, `NavLink`: the text is readable on colored surfaces.
 - `Title`, `SectionTitle`, `PageTitle`: `truncate` works.
@@ -461,8 +478,10 @@ New components, loading placeholders, and icons and buttons inside fields.
 - `Textarea`: `autosize` grows with the text, and `resizeNone`, `resizeX` and `resize` change the
   handle.
 - `Table`: `striped` and `hoverable`.
-- `Badge`: `dot`. `Progress`: `indeterminate`.
-- `gapXs` to `gapXl`, `aspectSquare`, `aspectVideo` and `srOnly`.
+- `Badge`: `dot` shows a status dot. `Progress`: `indeterminate` is for work of unknown length.
+- `gapXs` to `gapXl` set the gap apart from the size of the component.
+- `aspectSquare` and `aspectVideo` set the shape of an image or a box.
+- `srOnly` hides text on the page and keeps it for screen readers.
 - `--br-scale` makes the corners of every component sharper or rounder at once.
 
 ### Changed
@@ -522,6 +541,7 @@ Fields, badges and tables start at the size of a `Button`.
 
 ### Upgrading
 
+- For a larger icon, pass a larger size (`<Icon xl>` is 32px) or give the SVG a `size-*` class.
 - Pass `md` to a field, badge or table to keep its old size, or set it once for the app:
 
 ```tsx
@@ -601,7 +621,8 @@ Fixes for dialogs, forms, cards and tables, and help for using your own controls
 - `Menu`: a long menu scrolls instead of running off the screen.
 - `Checkbox`, `Switch`, `Radio`: `readOnly` no longer calls `onChange`.
 - `Chip`, `Badge`, `Code`: a disabled link can't be followed.
-- `Card`: it finds its header, body and footer inside your own components and Server Components.
+- `Card`: no double padding when its header, body or footer comes from your own component or a
+  Server Component.
 - `Table`: a color or `filled` on the table reaches its rows and cells.
 - A `className` such as `py-8` applies on every screen size.
 - `Menu`, `PopupTrigger`: the popup has a name for screen readers.
@@ -610,6 +631,8 @@ Fixes for dialogs, forms, cards and tables, and help for using your own controls
 
 - `Input` has a wrapper `<span>` around the `<input>`. A selector such as `.form > input` no longer
   matches.
+- `Td` and `Th` no longer have `data-appearance` and `data-variant`, in case your CSS or tests look
+  for them.
 - `Checkbox`: `ref` points to the `<input>`, not to the wrapper.
 
 ## 1.5.0
@@ -640,8 +663,10 @@ More control over form states.
 
 ### Added
 
-- `mobileShow`, `tabletShow` and `desktopShow` show an element only on screens smaller than that.
-- `mobileWFull`, `tabletWFull` and `desktopWFull` make it full width on screens smaller than that.
+- `mobileShow`, `tabletShow` and `desktopShow` show an element only on screens narrower than 768,
+  1024 or 1280px.
+- `mobileWFull`, `tabletWFull` and `desktopWFull` make a component full width below those same
+  widths.
 
 ## 1.4.5
 
@@ -653,10 +678,11 @@ A progress bar, lines and indicators, and light areas inside a dark page.
 
 - [Progress](https://vaneui.com/docs/basic-components/progress): a progress bar.
 - `divided` on `Grid2` to `Grid6` draws lines between the cells.
-- `strongBorder` on layout components.
+- `strongBorder` gives a layout box a border in a stronger shade of its color.
 - `NavLink`: `indicatorStart` and `indicatorBottom` mark the active link with a line.
 - `shadowXs` to `shadowXl` set the size of the shadow.
-- `pointerEvents*` and `whitespace*` on layout components, and `noShrink` on `Img`.
+- `pointerEvents*` and `whitespace*` work on layout components, as in Tailwind.
+- `Img`: `noShrink` keeps an image at its size in a tight `Row`.
 - `NavLink`, `MenuItem`: `aria-selected` highlights the item.
 
 ### Fixed
@@ -737,7 +763,6 @@ Fixes from building dashboards, forms, landing pages and a store with the librar
 ### Fixed
 
 - `<Card borderT borderL>` and other side props together no longer warn in development.
-- `Field`: a radio group gets a correct label for screen readers.
 
 ### Upgrading
 
@@ -766,7 +791,7 @@ Fixes from building dashboards, forms, landing pages and a store with the librar
 
 ### Added
 
-- `Label`: `disabled`. A label around a disabled control is dimmed on its own.
+- `Label`: `disabled`. A label around a disabled control is dimmed too.
 
 ### Changed
 
@@ -887,7 +912,9 @@ props and themed with `ThemeProvider`.
 - `Icon`: padding, shape and border.
 - `List`: more marker styles, and custom icons.
 - Margin props on layout and text components.
-- `borderStart` and `borderEnd`, `alignSelf*`, `justifySelf*` and `inherit*` props.
+- `borderStart` and `borderEnd` draw a border on one side, following the reading direction.
+- `alignSelf*` and `justifySelf*` place one item in a row or grid, and `inherit*` props take the
+  size or the colors from the parent.
 - `Row`, `Col` and `Stack` can be links with `href`.
 
 ### Changed
@@ -895,6 +922,7 @@ props and themed with `ThemeProvider`.
 - Prop names match the Tailwind class they stand for, such as `fontLight` and `listInside`.
 - `Label`: the text sits above the control. Use `row` to put them side by side.
 - `Badge`: the text is no longer uppercase.
+- `List`: the markers sit outside the text by default. `listInside` puts them inside.
 - `Modal`: it always has a close button.
 
 ### Removed

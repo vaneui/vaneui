@@ -642,18 +642,21 @@ matters to them. They have not seen the code, the pull request or the bug. Write
 - No library internals: no CSS selectors, variables or class names, unless the reader has to type
   them.
 - Put related fixes in one bullet, and leave out what nobody would notice.
-- Start a minor release, or a patch with many notes, with one or two sentences that say what it is
-  about.
+- Start a minor release, or a patch with many notes, with one or two sentences (up to 320 characters)
+  that say what it is about.
+- Keep a release under 280 words, not counting `Upgrading`, and the bullets on one level. A release
+  that needs more has a docs page or a guide to link to.
 - Group bullets under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` and `Security`.
-  When someone has to change their code, or can keep an old look, say how under `Upgrading`.
+  When someone has to change their code, say how under `Upgrading`. When a default changed and one
+  prop brings the old look back, say so in the same bullet.
 - Link the docs page of a new component or feature, with an absolute URL so that it also works on
   GitHub and in `node_modules`: `[Accordion](https://vaneui.com/docs/layout-components/accordion)`.
 - Internal-only work (refactors, test changes, CI) gets no entry.
 - No bold, and no em or en dashes.
 
-`src/components/tests/changelog.test.ts` checks the length, the headings and the numbers. The
-details a maintainer may want later (what was measured, which browsers, why) go in the pull request
-and the commit message.
+`src/components/tests/changelog.test.ts` checks the length, the headings and the numbers it can
+recognize: contrast ratios, color values and lists of sizes. The details a maintainer may want later
+(what was measured, which browsers, why) go in the pull request and the commit message.
 
 Breaking changes go under `Changed` or `Removed`, with the replacement under `Upgrading`.
 
@@ -662,8 +665,7 @@ Breaking changes go under `Changed` or `Removed`, with the replacement under `Up
 1. Rename `## Unreleased` to `## x.y.z`, put the date on its own line below it as
    `` `YYYY-MM-DD` ``, and add a fresh `## Unreleased` above. Read the section once more as
    someone who has never seen the pull requests, and cut what they would skip. Two constraints on
-   the heading: keep it plain
-   text (not a `[x.y.z]` link reference), because the docs site turns every heading into
+   the heading: keep it plain text (not a `[x.y.z]` link reference), because the docs site turns every heading into
    an anchor link and a link inside a heading nests one anchor in another; and keep the
    date out of it, so the generated anchor stays `#id-1-0-2` rather than trailing the
    whole date.
