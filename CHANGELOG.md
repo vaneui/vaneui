@@ -42,6 +42,11 @@ Six props have clearer names. The old names still work, so you can switch at you
 - `flexNoWrap`: use `flexNowrap`.
 - `radiogroup` on `Field`: use `radioGroup`.
 
+### Fixed
+
+- `ThemeProvider`: a `themeOverride` may return a frozen theme. Turning a default on in one threw an
+  error.
+
 ### Upgrading
 
 - If you render Markdown with `@vaneui/md`, update it too. It checks which element a `vaneui` code

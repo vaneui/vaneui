@@ -154,8 +154,8 @@ export const snapshotDefaults = (tree: object): Map<object, Record<string, boole
  * turned on wins over the keys of its group that were on before, as in `themeDefaults`.
  * A renamed key it changed under one name, in the defaults or the extra classes, changes under both.
  *
- * Returns the theme. The nodes the override was given are changed in place; one the app built itself
- * is copied, because it may be frozen or in use elsewhere.
+ * Returns the theme. A node that changes is copied, never written to: the override may have frozen the
+ * theme it returned, or built the node itself and use it elsewhere.
  */
 export const resolveOverriddenDefaults = <T extends object>(theme: T, before: Map<object, Record<string, boolean>>): T =>
   mapComponentThemes(theme, node => {
@@ -167,5 +167,5 @@ export const resolveOverriddenDefaults = <T extends object>(theme: T, before: Ma
       defaults = mergeDefaults(defaults, Object.fromEntries(turnedOn.map(key => [key, true])));
     }
     if (defaults === node.defaults && extraClasses === node.extraClasses) return node;
-    return Object.assign(old ? node : copyNode(node), { defaults, extraClasses });
+    return Object.assign(copyNode(node), { defaults, extraClasses });
   });
