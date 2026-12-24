@@ -10,6 +10,10 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.16.1
+
+`2026-12-24`
+
 ### Changed
 
 - The changelog is shorter and in plain words, for every version.
