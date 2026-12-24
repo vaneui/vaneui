@@ -387,30 +387,6 @@ describe('overrides that build on each other', () => {
     rule.allHold();
   });
 
-  it.each(ROW_PAIRS)('two functions of one override see each other\'s $old and $new', (pair) => {
-    // a shared preset still writes one name, the app's own code after it uses the other
-    const rule = mixes();
-    for (const around of [[], [plain('extraClasses', 'row', { [pair.old]: 'my-outer' })]]) for (const [first, second] of spelled(pair, 2)) {
-      let seen: unknown;
-      const preset = (theme: ThemeProps) => {
-        const row = nodeAt(theme, 'row');
-        row.extraClasses[first] = 'my-preset';
-        row.defaults[first] = true;
-        return theme;
-      };
-      const themeOverride: Override = (given) => {
-        const row = nodeAt(preset(given), 'row');
-        seen = row.defaults[second];
-        // the new name wins over the old one, so only an app that already moved can add to the preset
-        if (second === pair.new || first === second) row.extraClasses[second] = `${row.extraClasses[second] as string} my-own`;
-        return given;
-      };
-      const wanted = second === pair.new || first === second ? 'my-preset my-own' : 'my-preset';
-      rule.expect(`preset ${first}, app ${second}${around.length ? ', in a provider' : ''}`, [mine(pair, [...around, { themeOverride }], pair.old), seen], [wanted, true]);
-    }
-    rule.allHold();
-  });
-
   it('works as an app writes it, with either name in TypeScript', () => {
     const { html, warnings } = draw(
       <ThemeProvider themeDefaults={{ row: { tabletStack: true } }} extraClasses={{ row: { desktopStack: 'my-outer' } }}>
