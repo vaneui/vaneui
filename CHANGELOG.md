@@ -35,7 +35,7 @@ side. No props were renamed or removed.
 - `Field` has 2px less space between the label and the control.
 - `ModalCloseButton` grows and shrinks with its `Modal`.
 - `Chip`, `IconButton` and `MenuLabel` text is medium weight. Add `fontNormal` for the old one.
-- No text is smaller than 11px.
+- `Badge`, `Chip`, `Tooltip` and `Avatar`: the `xs` text is 11px instead of 10px.
 - Hover and pressed colors change by the same amount on every component. `Breadcrumb` links and
   `SegmentedControl` options now have a hover background too.
 
