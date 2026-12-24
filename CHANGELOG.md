@@ -89,8 +89,11 @@ that change are the size a `ModalCloseButton` takes inside a `Modal` and three f
   the text under 4.5:1 (such as the light `tertiary`, `warning` and `info` tints and the dark
   `accent`, `tertiary`, `danger` and `info` ones), the background keeps its step and the text moves
   away from it just enough to keep 4.5:1. The states that paint a step (an active `NavLink`, a current or selected `MenuItem`, the
-  selected segment of a ghost `SegmentedControl`, the `glide` pill) paint the new steps too. A
-  browser without relative colors keeps the tints.
+  selected segment of a ghost `SegmentedControl`, the `glide` pill) paint the new steps too. In a
+  fill nested three levels deep (fill, outline Card, fill, outline Card, fill), what sits in it
+  keeps the colors it has in the outline Card around that fill, so a part steps from that Card's
+  surface, not from the fill: the selected and current surfaces there keep their own tint under
+  their own text, as before. A browser without relative colors keeps the tints.
 - **Breadcrumb and segment hover.** A linked `BreadcrumbItem` and a segment of a
   `SegmentedControl` that is not selected now tint under the pointer and when pressed, a step from
   what is under them (the track, for a segment); only their text changed before. Where the

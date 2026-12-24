@@ -2148,8 +2148,9 @@
     [data-variant="ghost"] {
         --text-color: var(--app-text);
         --bg-color: transparent;
-        /* a ghost paints nothing at rest: its steps start from the surface under it */
-        --vane-rest: var(--vane-skeleton-surface, var(--color-bg-primary));
+        /* a ghost paints nothing at rest: its steps start from the surface under it
+           (--vane-step-surface, WHERE THE HOVER STEPS START) */
+        --vane-rest: var(--vane-step-surface, var(--color-bg-primary));
         --vane-hover-tint: var(--app-bg-hover);
         --vane-press-tint: var(--app-bg-active);
         --bg-hover-color: var(--vane-hover-tint);
@@ -2167,11 +2168,20 @@
        surface; for a ghost, the surface under it) and the tints it took under the pointer and
        pressed before (--vane-hover-tint, --vane-press-tint), from which HOVER AND PRESSED STEPS
        (below) take the direction and the hue. The parts that paint nothing at rest step from the
-       surface under them as well. */
+       surface under them as well: --vane-step-surface, the background of the nearest surface,
+       which each surface sets with --vane-skeleton-surface (the unlayered block below), else the
+       page. A fill beyond the two levels of the stop on a fill (fill, outline surface, fill,
+       outline surface, then a fill) hands on the step surface of the outline surface around it
+       instead: what sits in that fill keeps the colors it has in that outline surface (the FILL
+       STEPS do not reach it), so its selected and current surfaces (an active NavLink, a current or
+       selected MenuItem, an open submenu trigger or menu Button, a ghost SegmentedControl's
+       selected segment) and its steps are the ones it paints there, under its own text. Stepped
+       from that fill, they kept that text on a step of the fill (1.26 to 3.61:1, 7.26:1 or more
+       on their own tints in 1.15.1). */
     :is(.vane-nav-link, .vane-menu-item)[data-variant="outline"],
     .vane-modal-close[data-variant],
     .vane-breadcrumb {
-        --vane-rest: var(--vane-skeleton-surface, var(--color-bg-primary));
+        --vane-rest: var(--vane-step-surface, var(--color-bg-primary));
     }
     /* A segment that is not selected steps from the track (from the surface under a ghost control,
        which has none), in gray. */
@@ -2181,7 +2191,7 @@
         --vane-press-tint: var(--color-bg-active-secondary);
     }
     .vane-segmented-control[data-variant="ghost"] > .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)) {
-        --vane-rest: var(--vane-skeleton-surface, var(--color-bg-primary));
+        --vane-rest: var(--vane-step-surface, var(--color-bg-primary));
     }
     /* A row of a hoverable Table steps from the surface under it toward its own text. */
     .vane-table-hoverable:not([data-variant="filled"]) > tbody:not([data-variant="filled"]) > tr {
@@ -3099,6 +3109,7 @@
    (PLACEHOLDERS). */
 [data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-skeleton-surface: var(--bg-color);
+    --vane-step-surface: var(--bg-color);
     --vane-skeleton-ink: var(--color-text-secondary);
     --vane-table-stripe: initial;
     --vane-table-hover: initial;
@@ -3108,11 +3119,21 @@
 
 [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-skeleton-surface: var(--bg-color);
+    --vane-step-surface: var(--bg-color);
     --vane-skeleton-ink: var(--text-color);
     --vane-table-stripe: var(--bg-hover-color);
     --vane-table-hover: var(--bg-hover-color);
     --vane-table-stripe-hover: var(--bg-active-color);
     --vane-fill-ink: var(--text-color);
+}
+
+/* The surface the hover steps start from (--vane-step-surface, WHERE THE HOVER STEPS START) is that
+   same surface, but for a fill beyond the two levels of the stop on a fill (fill, outline surface,
+   fill, outline surface, then this fill): what sits in it keeps the colors it has in the outline
+   surface around it, so it steps from that surface too, and its selected and current surfaces
+   keep their own tint under their own text. */
+[data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
+    --vane-step-surface: inherit;
 }
 
 :is([data-skeleton], [data-skeleton] *) {
