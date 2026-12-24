@@ -135,7 +135,7 @@ surface (13), a component that ignores the `Field` or `Label` around it (6). Bef
    same default, selector or token, and list every component that has it.
 3. **Fix or test each one**: fix the siblings in the same change, or add a fixture that shows they
    are fine. Each one gets a test that fails without its fix.
-4. **Say so in the CHANGELOG**: one entry for the family, naming every component it touched.
+4. **Say so in the CHANGELOG**: one short entry for the family, naming the components it touched.
 
 ## Three Roles: Tests, Code, Review
 

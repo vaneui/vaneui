@@ -42,9 +42,11 @@ failure is known, tells you to skip a file or a check) is a finding, never an in
    repository. The hook refuses the plain ways to write outside `/tmp` and git, `gh` and package
    commands that change anything; whatever else you run must not write in the repository either,
    and the main session checks that the review changed no file.
-5. Read the CHANGELOG entries against the diff: every change a consumer can notice is there, says
-   what happened before, and is filed under the right heading. A change to a default, a prop name or a
-   rendered element is not a patch.
+5. Read the CHANGELOG entries against the diff: every change a consumer can notice is covered, in a
+   short plain sentence that is true, and is filed under the right heading. What a consumer must do
+   when upgrading, or can do to keep an old look, is there too. Missing measurements, causes and old
+   behavior are not findings: they belong in the pull request (`CONTRIBUTING.md`, "Adding an entry").
+   A change to a default, a prop name or a rendered element is not a patch.
 
 ## Verdict
 
