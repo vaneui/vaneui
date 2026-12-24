@@ -59,7 +59,7 @@ Six props have clearer names. The old names still work, so you can switch at you
   a component that sets that prop. VaneUI now reads `as` and does not pass it on.
 - If your props extend both ours and such a router link's, omit the link's `as`.
 - `ComponentKeys` lists both names of a renamed prop. Keep both in a list of allowed props, skip the
-  keys of `DeprecatedKeys` in a list you show, and compare with the new name.
+  keys of `DeprecatedKeys` in a list you show, and turn a key into its new name before you compare it.
 - If a `themeOverride` rebuilds a component's `defaults` or `extraClasses`, write only the new names
   there. Turn a default off with `false` instead of deleting it.
 
