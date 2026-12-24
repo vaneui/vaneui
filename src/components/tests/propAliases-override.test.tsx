@@ -620,6 +620,31 @@ describe('what stays as it is', () => {
     }
   });
 
+  // an app may keep its theme in an immutable store, or freeze it in development
+  it.each<{ edit: string; slot: Slot; values: Values; shows: string }>([
+    { edit: 'a default turned on', slot: 'defaults', values: { lg: true }, shows: 'data-size="lg"' },
+    { edit: 'a class under the old name', slot: 'extraClasses', values: { [pair.old]: 'my-own' }, shows: 'my-own' },
+    { edit: 'a class under the new name', slot: 'extraClasses', values: { [pair.new]: 'my-own' }, shows: 'my-own' },
+  ])('an override may freeze the theme it edited and returns: $edit', ({ slot, values, shows }) => {
+    const objectsIn = (value: unknown, found = new Set<object>()): Set<object> => {
+      if (typeof value !== 'object' || value === null || found.has(value)) return found;
+      found.add(value);
+      Object.values(value).forEach(child => objectsIn(child, found));
+      return found;
+    };
+    // the theme every other test starts from is never frozen here
+    const builtIn = objectsIn(defaultTheme);
+    let returned: ThemeProps | undefined;
+    const themeOverride = editing((theme) => {
+      WRITE['in place'](theme, 'row', slot, values);
+      for (const object of objectsIn(theme)) if (!builtIn.has(object)) Object.freeze(object);
+      returned = theme;
+    });
+    expect(see(pair, [], { [pair.old]: true }).html).not.toContain(shows);
+    expect(see(pair, [{ themeOverride }], { [pair.old]: true }).html).toContain(shows);
+    expect([returned, returned?.row, returned?.row[slot]].map(Object.isFrozen)).toEqual([true, true, true]);
+  });
+
   it.each(ROW_PAIRS)('the built-in classes of $old and $new are read and extended under either name', (r) => {
     // the class mapper's field: `theme.row.themes.size.breakpoint.desktopStack` and so on
     const mapperOf = (theme: ThemeProps) =>
