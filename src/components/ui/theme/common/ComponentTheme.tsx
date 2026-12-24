@@ -1,7 +1,7 @@
 import React from "react";
 import { BaseClassMapper } from "./BaseClassMapper";
 import type { AsProps, ComponentCategoryKey } from "../../props";
-import { CanonicalKeys, ComponentKeys, readKey } from "../../props";
+import { CanonicalKeys, ComponentKeys, readKey, withBothNames } from "../../props";
 import { TEXT_ROLES } from "../../props/textRoles";
 import { HideClassMapper } from "../layout/hideClassMapper";
 import { SkeletonClassMapper } from "../layout/skeletonClassMapper";
@@ -204,8 +204,9 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
   ) {
     this.tag = tag;
     this.base = base;
-    this.defaults = defaults;
-    this.ownDefaults = defaults;
+    // an app's `withDefaults` may name a renamed prop by either name
+    this.defaults = withBothNames(defaults);
+    this.ownDefaults = this.defaults;
     this.extraClasses = {};
     this.categories = categories;
     // safe: existing tagFunctions only access optional props (e.g. href)

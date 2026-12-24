@@ -3266,7 +3266,7 @@ svg:is([data-skeleton] *) {
    around it opens on hover; the components hold back the click (utils/disabledLink.ts). A field in
    a box (a section, the error icon, a Select) dims the box, a toggle its wrapper, a Field its
    label, and inside a Label the Label dims (its :has() rule), so nothing is dimmed twice. A Chip,
-   Badge, Code, Kbd or Mark rendered as a <button> through `tag` is a control like a Button. */
+   Badge, Code, Kbd or Mark rendered as a <button> through `as` is a control like a Button. */
 :is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark, .vane-textarea, .vane-input-wrapper.contents > .vane-input):disabled:not([data-disabled="true"], .vane-label *),
 :is(.vane-input-wrapper:not(.contents), .vane-select-wrapper):has(> :is(.vane-input, .vane-select):disabled:not([data-disabled="true"])):not(.vane-label *),
 span:has(> :is(.vane-checkbox, .vane-radio, .vane-switch):disabled:not([data-disabled="true"])):not(.vane-label *),

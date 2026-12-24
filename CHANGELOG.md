@@ -46,6 +46,10 @@ Six props have clearer names. The old names still work, so you can switch at you
 
 - If you render Markdown with `@vaneui/md`, update it too. It checks which element a `vaneui` code
   block may render, and older versions check `tag` but not `as`.
+- If you spread `React.HTMLAttributes` on a `Field`, omit their `radioGroup`:
+  `Omit<React.HTMLAttributes<HTMLElement>, 'radioGroup'>`.
+- If your props extend `InputProps` and React's input attributes, omit their `prefix`:
+  `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix'>`. The same goes for `SelectProps`.
 
 ## 1.16.1
 

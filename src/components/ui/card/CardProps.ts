@@ -84,6 +84,6 @@ export type CardProps = BaseProps &
   CursorProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> &
   Partial<CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>>> & {
-  /** URL to navigate to (renders component as anchor tag when used with tag="a") */
+  /** URL to navigate to; the card then renders as a link (`<a>`) */
   href?: string;
 };

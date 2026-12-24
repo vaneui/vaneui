@@ -2,7 +2,8 @@ import { ComponentKeys, type ComponentCategoryKey } from './keys';
 
 /**
  * On/off props that were renamed, old name to new. Both names are in ComponentKeys and do the same:
- * the theme engine resolves, and a ThemeProvider stores, every one of them under the new name.
+ * the theme engine resolves every one of them to its new name, and a ThemeProvider stores it under
+ * both (`withBothNames`).
  */
 export const DeprecatedKeys = {
   desktopHide: 'laptopHide',
@@ -16,9 +17,9 @@ export const DeprecatedKeys = {
 /** The old name of a renamed on/off prop */
 export type DeprecatedKey = keyof typeof DeprecatedKeys;
 
-const OLD_NAMES = Object.keys(DeprecatedKeys) as DeprecatedKey[];
 const newNames = new Map<string, string>(Object.entries(DeprecatedKeys));
-const oldNames = new Map<string, string>(OLD_NAMES.map(name => [DeprecatedKeys[name], name]));
+const oldNames = new Map<string, string>(Object.entries(DeprecatedKeys).map(([oldName, newName]) => [newName, oldName]));
+const BOTH_NAMES = Object.entries(DeprecatedKeys).flat();
 
 /** The keys of each category as the theme engine resolves them: ComponentKeys without the old names. */
 export const CanonicalKeys = Object.fromEntries<readonly string[]>(
@@ -37,15 +38,39 @@ export function readKey<V>(values: Record<string, V>, key: string): V {
   return oldName === undefined ? value : values[oldName];
 }
 
-/** The same values under the new names, in the same order; the object itself when it holds no old one. */
-export function withCanonicalKeys<T extends object>(values: T): T {
+/* On the values a theme holds: what it stored for each renamed prop, by the new name. A symbol, so no
+   list of the keys shows it; enumerable, so a spread copy brings it along. */
+const STORED = Symbol('stored');
+type Values = Record<string, unknown> & { [STORED]?: Record<string, unknown> };
+
+/**
+ * The `defaults` or `extraClasses` of a component theme with every renamed prop under both names, so
+ * an app's `themeOverride` or `useTheme()` reads the same value from either. Values go through this
+ * whenever they enter a theme. The object itself comes back when it holds no renamed prop.
+ *
+ * An app may have changed or removed only one of the two names, in place or in a copy. It is the one
+ * that no longer holds the stored value, and it decides for both. With both changed the new name
+ * wins, unless it is undefined. An object the app wrote out itself has no stored values, so a name
+ * missing from it was never removed.
+ */
+export function withBothNames<T extends object>(values: T): T {
   // an app may pass null for a part of its theme or its defaults
-  if (!values || !OLD_NAMES.some(name => name in values)) return values;
-  const given = values as Record<string, unknown>;
-  const renamed: Record<string, unknown> = {};
+  if (!values || !(STORED in values || BOTH_NAMES.some(name => name in values))) return values;
+  const given = values as Values;
+  const before = given[STORED] ?? {};
+  const stored: Record<string, unknown> = {};
+  const result: Values = { [STORED]: stored };
+  // in the order of the given keys: in themeDefaults the last one of a group wins
   for (const name of Object.keys(given)) {
-    const key = canonicalKey(name);
-    renamed[key] = readKey(given, key);
+    const newName = canonicalKey(name);
+    const oldName = oldNames.get(newName);
+    if (oldName === undefined) {
+      result[name] = given[name];
+      continue;
+    }
+    const changed = [given[newName], given[oldName]].filter(value => value !== before[newName]);
+    const value = changed.length > 0 ? changed.find(v => v !== undefined) : before[newName];
+    result[newName] = result[oldName] = stored[newName] = value;
   }
-  return renamed as T;
+  return result as T;
 }

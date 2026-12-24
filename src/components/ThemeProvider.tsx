@@ -2,8 +2,8 @@ import { useContext, useMemo } from 'react';
 import type { ThemeProviderProps } from './themeTypes';
 import { ThemeContext } from './themeContext';
 import { defaultTheme } from './defaultTheme';
-import { deepClone, deepMerge, mergeDefaults, resolveOverriddenDefaults, snapshotDefaults } from "./utils/deepMerge";
-import { withCanonicalKeys } from "./ui/props";
+import { copyNode, deepClone, deepMerge, mergeDefaults, resolveOverriddenDefaults, snapshotDefaults } from "./utils/deepMerge";
+import { withBothNames } from "./ui/props";
 
 // dev-only: a customization key that matches no theme node is silently
 // discarded by the duck-typed descent below — the #1 trap is the flat form
@@ -24,12 +24,6 @@ type ThemeNode = Record<string, unknown>;
 const isObjectLike = (value: unknown): value is ThemeNode =>
   typeof value === 'object' && value !== null;
 
-/** Shallow copy that keeps the prototype, so a ComponentTheme or mapper instance stays one. */
-const copyNode = <T extends object>(node: T): T =>
-  Array.isArray(node)
-    ? ([...node] as unknown as T)
-    : Object.assign(Object.create(Object.getPrototypeOf(node)), node);
-
 // the two per-node slots a provider customizes, and how an incoming value combines with the node's own
 const CUSTOMIZATION_SLOTS = {
   defaults: {
@@ -39,7 +33,8 @@ const CUSTOMIZATION_SLOTS = {
   },
   extraClasses: {
     option: 'extraClasses',
-    merge: (current: ThemeNode, incoming: ThemeNode): ThemeNode => ({ ...current, ...withCanonicalKeys(incoming) }),
+    merge: (current: ThemeNode, incoming: ThemeNode): ThemeNode =>
+      withBothNames({ ...current, ...withBothNames(incoming) }),
   },
 } as const;
 
@@ -130,8 +125,7 @@ export function ThemeProvider(
       if (typeof themeOverride === 'function') {
         const clone = deepClone(finalTheme);
         const before = snapshotDefaults(clone);
-        finalTheme = themeOverride(clone);
-        resolveOverriddenDefaults(finalTheme, before);
+        finalTheme = resolveOverriddenDefaults(themeOverride(clone), before);
       }
 
       if (themeDefaults !== undefined) {
