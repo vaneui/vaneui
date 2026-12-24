@@ -629,30 +629,40 @@ pull requests, and this repo commits directly to `main`, so they under-report ba
 Every user-visible change adds a bullet under `## Unreleased` in the same commit that
 makes the change. Never batch this up at release time.
 
-- Group bullets under the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
-  headings: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. This repo
-  also uses `Accessibility`.
-- Write for someone upgrading, not for a reviewer. Say what changed for the consumer
-  and what they must now do differently, not which file moved.
-- Name the component first, so the file can be scanned by component, and link its
-  docs page on first mention in a release: `[Table](https://vaneui.com/docs/layout-components/table)`.
-  Use absolute URLs so the links also work when the file is read on GitHub or from
-  `node_modules`.
-- Internal-only work (refactors, test changes, CI) gets no entry.
-- No em or en dashes. The file renders on vaneui.com and follows the docs style rules.
-- No bold. Start a bullet with the component or prop name as plain text or a code span:
-  bold on every bullet makes the rendered page hard to read.
+The reader is someone who uses VaneUI and wants to know in a minute whether a release
+matters to them. They have not seen the code, the pull request or the bug. Write for them:
 
-Breaking changes go under `Changed` or `Removed` like anything else, naming the
-replacement. A dedicated `### Migrating from <previous major>` section with a full
-before/after rename table is worth writing once the package has enough adoption for
-upgrades to be a real cost; until then it is documentation nobody reads.
+- One bullet is one change in one sentence, two at most, up to 200 characters. Start with the
+  component: `` `Modal`: Escape closes only the open list, not the dialog. ``
+- Say what is better or different now, in everyday words. Leave out the old behavior, the
+  cause and how it was fixed: they belong in the pull request.
+- No measurements: no contrast ratios, color values, luminances or lists of sizes. Write
+  "placeholders are easier to read". Give a number only when a reader would act on it, such as a new
+  default size.
+- No library internals: no CSS selectors, variables or class names, unless the reader has to type
+  them.
+- Put related fixes in one bullet, and leave out what nobody would notice.
+- Start a minor release, or a patch with many notes, with one or two sentences that say what it is
+  about.
+- Group bullets under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` and `Security`.
+  When someone has to change their code, or can keep an old look, say how under `Upgrading`.
+- Link the docs page of a new component or feature, with an absolute URL so that it also works on
+  GitHub and in `node_modules`: `[Accordion](https://vaneui.com/docs/layout-components/accordion)`.
+- Internal-only work (refactors, test changes, CI) gets no entry.
+- No bold, and no em or en dashes.
+
+`src/components/tests/changelog.test.ts` checks the length, the headings and the numbers. The
+details a maintainer may want later (what was measured, which browsers, why) go in the pull request
+and the commit message.
+
+Breaking changes go under `Changed` or `Removed`, with the replacement under `Upgrading`.
 
 ### Cutting a release
 
 1. Rename `## Unreleased` to `## x.y.z`, put the date on its own line below it as
-   `` `YYYY-MM-DD` ``, and add a fresh `## Unreleased` above. Close the section with a
-   `[Full diff](…/compare/vA...vB)` link. Two constraints on the heading: keep it plain
+   `` `YYYY-MM-DD` ``, and add a fresh `## Unreleased` above. Read the section once more as
+   someone who has never seen the pull requests, and cut what they would skip. Two constraints on
+   the heading: keep it plain
    text (not a `[x.y.z]` link reference), because the docs site turns every heading into
    an anchor link and a link inside a heading nests one anchor in another; and keep the
    date out of it, so the generated anchor stays `#id-1-0-2` rather than trailing the

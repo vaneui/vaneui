@@ -40,4 +40,6 @@ looked there. A line that does not apply is skipped with the reason.
 - **Engines.** CSS that one engine lacks (anchor positioning, `base-select`, `corner-shape`,
   `calc-size()`) has a fallback, and the spec that tests it is in `CROSS_ENGINE_SPECS`.
 - **Docs.** The CHANGELOG entry, `CLAUDE.md`, `.claude/rules/component-usage.md` and the docs page say
-  what the component now does; a claim about a browser names the version.
+  what the component now does; a claim about a browser names the version. The CHANGELOG entry is one or
+  two plain sentences for someone who uses the library, without measurements or color values
+  (`CONTRIBUTING.md`, "Adding an entry"); the measurements go in the pull request.
