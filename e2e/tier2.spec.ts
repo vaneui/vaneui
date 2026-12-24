@@ -40,7 +40,7 @@ test.describe('Field', () => {
 
   test('stacks its parts with a tighter gap than the layout curve', async ({ page }) => {
     const gap = parseFloat(await getStyle(page.locator('[data-testid="tier2-field"]'), 'row-gap'));
-    expect(gap).toBe(8); // sm field (the default): --gap-unit 2, 8px from the label to its field
+    expect(gap).toBe(6); // sm field (the default): the gap of a sm Label, 6px from the label to its field
     expect(gap).toBeLessThan(16); // the generic layout md gap
   });
 });
@@ -51,24 +51,25 @@ test.describe('Alert', () => {
     await expect(page.locator('[data-testid="tier2-alert-polite"]')).toHaveAttribute('role', 'status');
   });
 
-  test('paints a surface and keeps a 12px inset on a phone', async ({ page }) => {
+  test('paints a surface padded like a Popup of its size: 16px, 10px on a phone', async ({ page }) => {
     const alert = page.locator('[data-testid="tier2-alert"]');
 
     await page.setViewportSize(WIDE);
-    expect(await padX(alert)).toBe(12);
+    expect(await padX(alert)).toBe(16);
 
     await page.setViewportSize(PHONE);
-    expect(await padX(alert)).toBe(12);
+    expect(await padX(alert)).toBe(10);
   });
 
-  // text one step below body text, the rounded radius of a control of its size (squircle by
-  // default, at the squircle factor where the browser draws one), icon 8/7 of the text
+  // text one step below body text on the 4px line grid, the rounded radius of a surface of its size
+  // (squircle by default, at the squircle factor where the browser draws one), the padding of a
+  // Popup of its size, and an icon 2px larger than the text
   const SIZES = {
-    xs: { fs: 12, radius: 6, gap: 6, pad: 8 },
-    sm: { fs: 13, radius: 8, gap: 6, pad: 10 },
-    md: { fs: 14, radius: 9, gap: 8, pad: 12 },
-    lg: { fs: 16, radius: 10, gap: 12, pad: 16 },
-    xl: { fs: 18, radius: 12, gap: 16, pad: 20 },
+    xs: { fs: 12, line: 16, radius: 8, gap: 6, pad: 8, icon: 14 },
+    sm: { fs: 14, line: 20, radius: 10, gap: 6, pad: 12, icon: 16 },
+    md: { fs: 14, line: 20, radius: 12, gap: 8, pad: 16, icon: 16 },
+    lg: { fs: 16, line: 24, radius: 14, gap: 12, pad: 20, icon: 18 },
+    xl: { fs: 18, line: 28, radius: 16, gap: 16, pad: 24, icon: 20 },
   } as const;
 
   for (const [size, want] of Object.entries(SIZES)) {
@@ -80,11 +81,14 @@ test.describe('Alert', () => {
       expect(parseFloat(await getStyle(alert, 'column-gap'))).toBe(want.gap);
       expect(await padX(alert)).toBe(want.pad);
 
-      // the icon box is 8/7 of the text wide and one line tall, whatever its width attribute says
+      expect(parseFloat(await getStyle(alert, 'line-height'))).toBeCloseTo(want.line, 1);
+
+      // the icon is 2px larger than the text, whatever its width attribute says, and no taller than a line
       const icon = page.locator(`[data-testid="alert-${size}-icon"]`);
       const box = (await icon.boundingBox())!;
-      expect(box.width).toBeCloseTo((want.fs * 8) / 7, 1);
-      expect(box.height).toBeCloseTo((want.fs * 20) / 14, 1);
+      expect(box.width).toBeCloseTo(want.icon, 1);
+      expect(box.height).toBeGreaterThanOrEqual(want.icon - 0.5);
+      expect(box.height).toBeLessThanOrEqual(want.line + 0.5);
     });
   }
 

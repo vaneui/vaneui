@@ -226,22 +226,24 @@
     .vane-icon-button :where(svg:not([class*='size-'])),
     .vane-icon :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
 
-    /* Inline-annotation family (Badge/Chip/Code/Kbd/Mark): font one step below body text.
-       Badge: 16 / 20 / 24 / 28 / 32px tall, 12px text with 16px lines at sm and md, 8px sides at sm. */
+    /* Inline-annotation family (Badge/Chip/Code/Kbd/Mark): font one step below body text, and none under 11px.
+       Badge: 16 / 20 / 24 / 28 / 32px tall, 11px text on 14px lines at xs, 12px text with 16px lines at sm
+       and md, inset 6 / 8 / 10 / 12 / 14px at the sides. */
     .vane-badge { --lh: calc(16 / 12); --py-unit: 1; --aspect-ratio: 2.5; --br-unit: 0.25; }
-    .vane-badge[data-size="xs"] { --fs-unit: 5; --lh: 1.4;          --py-unit: 0.25; --aspect-ratio: 6;   --gap-unit: 0.75; }
+    .vane-badge[data-size="xs"] { --fs-unit: 5.5; --lh: calc(14 / 11); --py-unit: 0.25; --aspect-ratio: 6;   --gap-unit: 0.75; }
     .vane-badge[data-size="sm"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 0.5;  --aspect-ratio: 4;   --gap-unit: 1; }
     .vane-badge[data-size="md"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1;    --aspect-ratio: 2.5; --gap-unit: 1; }
     .vane-badge[data-size="lg"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 1;    --aspect-ratio: 3;   --gap-unit: 1.5; }
     .vane-badge[data-size="xl"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 1.5;  --aspect-ratio: calc(7 / 3); --gap-unit: 1.5; }
 
-    /* Chip: same font scale as Badge, tighter line-height (1.1) so it sits ~1.6x its font (~22px at md). */
-    .vane-chip { --lh: 1.1; --py-unit: 0.875; --aspect-ratio: 2; --br-unit: 0.2564; }
-    .vane-chip[data-size="xs"] { --fs-unit: 5; --py-unit: 0.375; }
-    .vane-chip[data-size="sm"] { --fs-unit: 6; --py-unit: 0.625; }
-    .vane-chip[data-size="md"] { --fs-unit: 7; --py-unit: 0.875; }
-    .vane-chip[data-size="lg"] { --fs-unit: 8; --py-unit: 1.125; }
-    .vane-chip[data-size="xl"] { --fs-unit: 9; --py-unit: 1.375; }
+    /* Chip: as tall as a Badge of its size (16 / 20 / 24 / 28 / 32px) and inset like one at the sides
+       (6 / 8 / 10 / 12 / 14px), its text 11 / 12 / 14 / 16 / 18px on 14 / 16 / 20 / 24 / 24px lines. */
+    .vane-chip { --lh: calc(20 / 14); --py-unit: 0.5; --aspect-ratio: 5; --br-unit: 0.2564; }
+    .vane-chip[data-size="xs"] { --fs-unit: 5.5; --lh: calc(14 / 11); --py-unit: 0.25; --aspect-ratio: 6; }
+    .vane-chip[data-size="sm"] { --fs-unit: 6;   --lh: calc(16 / 12); --py-unit: 0.5;  --aspect-ratio: 4; }
+    .vane-chip[data-size="md"] { --fs-unit: 7;   --lh: calc(20 / 14); --py-unit: 0.5;  --aspect-ratio: 5; }
+    .vane-chip[data-size="lg"] { --fs-unit: 8;   --lh: 1.5;           --py-unit: 0.5;  --aspect-ratio: 6; }
+    .vane-chip[data-size="xl"] { --fs-unit: 9;   --lh: calc(24 / 18); --py-unit: 1;    --aspect-ratio: 3.5; }
 
     /* Icon sizing for Badge and Chip */
     .vane-badge :where(svg:not([class*='size-'])),
@@ -318,6 +320,13 @@
     /* trailing-icon room for input/select is declared unlayered at the end of this
        file: a utilities-layer px-(--px) would otherwise win over it. */
 
+    /* A field's icons (a section icon, the Select chevron, the error icon) are the icon of a Button
+       of the same size: 14 / 16 / 16 / 16 / 20px. The field reads the same --icon-size for the room
+       it keeps for them. */
+    :is(.vane-input, .vane-input-section, .vane-select, .vane-select-chevron, .vane-input-error-icon)[data-size="xs"] { --icon-size: calc(var(--spacing) * 3.5); }
+    :is(.vane-input, .vane-input-section, .vane-select, .vane-select-chevron, .vane-input-error-icon):is([data-size="sm"], [data-size="md"], [data-size="lg"]) { --icon-size: calc(var(--spacing) * 4); }
+    :is(.vane-input, .vane-input-section, .vane-select, .vane-select-chevron, .vane-input-error-icon)[data-size="xl"] { --icon-size: calc(var(--spacing) * 5); }
+
     /* Section icons take the field's icon size; a button or link in a section stays clickable
        although the section lets clicks through to the field. */
     .vane-input-section :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); flex-shrink: 0; }
@@ -384,9 +393,11 @@
 
     /* The dropdown list is painted by the browser from the option's own colors; unset they are transparent + UA text. */
     /* Both inherit the field's resolved colors, so a filled Select gets a filled list. The list of a
-       primary outline field is a raised surface, like a Menu dropdown (--select-list-bg). */
+       primary outline field is a raised surface, like a Menu dropdown (--select-list-bg): the page
+       color in the light scheme, not the field color the field itself paints (ONE FIELD BACKGROUND),
+       so an app's --color-bg-form changes the field and leaves the list with the other popups. */
     .vane-select { --select-list-bg: var(--bg-color); }
-    .vane-select[data-appearance="primary"][data-variant="outline"] { --select-list-bg: var(--color-bg-raised, var(--bg-color)); }
+    .vane-select[data-appearance="primary"][data-variant="outline"] { --select-list-bg: var(--color-bg-raised, var(--color-bg-primary)); }
     .vane-select option, .vane-select optgroup {
         background-color: var(--select-list-bg);
         color: var(--text-color);
@@ -472,34 +483,37 @@
         --br: max(0px, var(--switch-br) - var(--switch-pad));
     }
 
-    /* Field: tighter than the layout gap curve, so label/control/help read as one unit (8px at sm). */
+    /* Field: tighter than the layout gap curve, so label/control/help read as one unit: the gap of a
+       Label of its size (4 / 6 / 8 / 10 / 12px), so a Field and a Label put their label the same
+       distance from the control. */
     .vane-field { --gap-unit: 2; }
-    .vane-field[data-size="xs"] { --gap-unit: 1.5; }
-    .vane-field[data-size="sm"] { --gap-unit: 2; }
-    .vane-field[data-size="md"] { --gap-unit: 2.5; }
-    .vane-field[data-size="lg"] { --gap-unit: 3; }
-    .vane-field[data-size="xl"] { --gap-unit: 3.5; }
+    .vane-field[data-size="xs"] { --gap-unit: 1; }
+    .vane-field[data-size="sm"] { --gap-unit: 1.5; }
+    .vane-field[data-size="md"] { --gap-unit: 2; }
+    .vane-field[data-size="lg"] { --gap-unit: 2.5; }
+    .vane-field[data-size="xl"] { --gap-unit: 3; }
 
     /* Field's inline control row: same curve as .vane-field, so the row-to-label gap matches.
        Carries the label's own font metrics too: the checkbox/switch line box is calc(--lh * --fs),
        and as a sibling of the label it would otherwise resolve them against the page root. */
     .vane-field-control-row { --gap-unit: 2; --lh: var(--lh-base); }
-    .vane-field-control-row[data-size="xs"] { --gap-unit: 1.5; --fs-unit: var(--fs-unit-xs); }
-    .vane-field-control-row[data-size="sm"] { --gap-unit: 2;   --fs-unit: var(--fs-unit-sm); }
-    .vane-field-control-row[data-size="md"] { --gap-unit: 2.5; --fs-unit: var(--fs-unit-sm); }
-    .vane-field-control-row[data-size="lg"] { --gap-unit: 3;   --fs-unit: var(--fs-unit-sm); }
-    .vane-field-control-row[data-size="xl"] { --gap-unit: 3.5; --fs-unit: var(--fs-unit-md); }
+    .vane-field-control-row[data-size="xs"] { --gap-unit: 1;   --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); }
+    .vane-field-control-row[data-size="sm"] { --gap-unit: 1.5; --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+    .vane-field-control-row[data-size="md"] { --gap-unit: 2;   --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+    .vane-field-control-row[data-size="lg"] { --gap-unit: 2.5; --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+    .vane-field-control-row[data-size="xl"] { --gap-unit: 3;   --fs-unit: var(--fs-unit-md); --lh: 1.5; }
 
-    /* Label: the text size of a control of its size (12/14/14/14/16px), so a label matches the field
-       under it at every size; a larger field is taller, not louder. */
+    /* Label: the text size of a control of its size (12/14/14/14/16px) on lines of the 4px grid
+       (16/20/20/20/24px), so a label matches the field under it at every size; a larger field is
+       taller, not louder. A Field's label is a Label. */
     .vane-label {
         --lh: var(--lh-base);
     }
-    .vane-label[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
-    .vane-label[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
-    .vane-label[data-size="md"] { --fs-unit: var(--fs-unit-sm); }
-    .vane-label[data-size="lg"] { --fs-unit: var(--fs-unit-sm); }
-    .vane-label[data-size="xl"] { --fs-unit: var(--fs-unit-md); }
+    .vane-label[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); }
+    .vane-label[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+    .vane-label[data-size="md"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+    .vane-label[data-size="lg"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+    .vane-label[data-size="xl"] { --fs-unit: var(--fs-unit-md); --lh: 1.5; }
 
     /* Divider: ratio stays 1. box-content + w-full puts inline padding OUTSIDE the 100%, so a
        wider horizontal inset overflows the parent instead of insetting the rule. */
@@ -511,18 +525,20 @@
     .vane-divider[data-size="xl"] { --py-unit: 6; }
 
     /* Size cascade: Table/Thead/Tbody/Tfoot/Tr publish cell units that inherit down; nearest ancestor wins, explicit cell size overrides. */
-    /* Rows of 36px at sm (8px above and below 20px lines) under a 40px header row, 12px sides. */
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="xs"] { --tbl-py-unit: 1.5; --tbl-fs-unit: var(--fs-unit-xs); }
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="sm"] { --tbl-py-unit: 2;   --tbl-fs-unit: var(--fs-unit-sm); }
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="md"] { --tbl-py-unit: 2.5; --tbl-fs-unit: var(--fs-unit-md); }
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="lg"] { --tbl-py-unit: 3;   --tbl-fs-unit: var(--fs-unit-lg); }
-    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="xl"] { --tbl-py-unit: 3.5; --tbl-fs-unit: var(--fs-unit-xl); }
+    /* Rows of 36px at sm (8px above and below 20px lines) under a 40px header row, 12px sides. The
+       cells and the caption set their text on the lines of a Text of the same size (16 / 20 / 24 /
+       28 / 28px). */
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="xs"] { --tbl-py-unit: 1.5; --tbl-fs-unit: var(--fs-unit-xs); --tbl-lh: calc(16 / 12); }
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="sm"] { --tbl-py-unit: 2;   --tbl-fs-unit: var(--fs-unit-sm); --tbl-lh: calc(20 / 14); }
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="md"] { --tbl-py-unit: 2.5; --tbl-fs-unit: var(--fs-unit-md); --tbl-lh: 1.5; }
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="lg"] { --tbl-py-unit: 3;   --tbl-fs-unit: var(--fs-unit-lg); --tbl-lh: calc(28 / 18); }
+    :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="xl"] { --tbl-py-unit: 3.5; --tbl-fs-unit: var(--fs-unit-xl); --tbl-lh: 1.4; }
 
     /* Body line-height for cells; the scoped preflight never sets one, so it would fall back to the page's `normal`. */
     .vane-table { line-height: var(--lh-base); }
 
     /* No cell size default: un-sized cells carry no [data-size] and follow the table/row cascade; an explicit size (below) overrides. */
-    .vane-table-cell { --aspect-ratio: 1.5; --py-unit: var(--tbl-py-unit, 2.5); --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --py: calc(var(--py-unit) * var(--spacing)); --px: calc(var(--aspect-ratio) * var(--py-unit) * var(--spacing)); --fs: calc(var(--fs-unit) * var(--fs-base)); }
+    .vane-table-cell { --aspect-ratio: 1.5; --py-unit: var(--tbl-py-unit, 2.5); --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --py: calc(var(--py-unit) * var(--spacing)); --px: calc(var(--aspect-ratio) * var(--py-unit) * var(--spacing)); --fs: calc(var(--fs-unit) * var(--fs-base)); --cell-lh: var(--tbl-lh, 1.5); line-height: var(--cell-lh); }
     .vane-table-cell[data-size] { --aspect-ratio: 1.5; }
     /* A header cell is a quarter taller (10px above and below at sm), so the header row stands apart. */
     .vane-table-head .vane-table-cell { --py: calc(var(--py-unit) * 1.25 * var(--spacing)); }
@@ -530,19 +546,19 @@
        Table, a section, a row or a cell, and the nearest one wins. A nested table starts at the top again. */
     .vane-table { --vane-cell-align: top; }
     .vane-table-cell { vertical-align: var(--vane-cell-align, top); }
-    .vane-table-cell[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1.5; }
-    .vane-table-cell[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 2; }
-    .vane-table-cell[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2.5; }
-    .vane-table-cell[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 3; }
-    .vane-table-cell[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3.5; }
+    .vane-table-cell[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 1.5; --cell-lh: calc(16 / 12); }
+    .vane-table-cell[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 2;   --cell-lh: calc(20 / 14); }
+    .vane-table-cell[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 2.5; --cell-lh: 1.5; }
+    .vane-table-cell[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 3;   --cell-lh: calc(28 / 18); }
+    .vane-table-cell[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3.5; --cell-lh: 1.4; }
 
     /* Caption follows the table size via its base rule (no size default); explicit size overrides. */
-    .vane-table-caption { --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --fs: calc(var(--fs-unit) * var(--fs-base)); }
-    .vane-table-caption[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
-    .vane-table-caption[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
-    .vane-table-caption[data-size="md"] { --fs-unit: var(--fs-unit-md); }
-    .vane-table-caption[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
-    .vane-table-caption[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
+    .vane-table-caption { --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --fs: calc(var(--fs-unit) * var(--fs-base)); --cell-lh: var(--tbl-lh, 1.5); line-height: var(--cell-lh); }
+    .vane-table-caption[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --cell-lh: calc(16 / 12); }
+    .vane-table-caption[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --cell-lh: calc(20 / 14); }
+    .vane-table-caption[data-size="md"] { --fs-unit: var(--fs-unit-md); --cell-lh: 1.5; }
+    .vane-table-caption[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --cell-lh: calc(28 / 18); }
+    .vane-table-caption[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --cell-lh: 1.4; }
 
     /* Grid columns (GridColumnsClassMapper). Each GridN sets its count; `noCollapse` keeps it at
        every width with --vane-grid-all, and `autoFit` lays out --vane-grid-fit: columns at least
@@ -577,10 +593,20 @@
     :is(.vane-table-striped[data-variant="filled"] > tbody, .vane-table-striped > tbody[data-variant="filled"]) > tr:nth-child(even) {
         background-color: var(--bg-hover-color);
     }
+    /* A hovered row takes the hover step from the surface under it, toward its text (HOVER AND
+       PRESSED STEPS); it is not pressable, so it has no pressed step. It mixed 8% of its text over
+       the surface before, a step of 0.06 to 0.09. */
     .vane-table-hoverable > tbody > tr:hover {
-        background-color: var(--vane-table-hover, color-mix(in oklab, currentColor 8%, transparent));
+        background-color: var(--vane-table-hover, var(--bg-hover-color, color-mix(in oklab, currentColor 8%, transparent)));
     }
     :is(.vane-table-hoverable[data-variant="filled"] > tbody, .vane-table-hoverable > tbody[data-variant="filled"]) > tr:hover {
+        background-color: var(--bg-hover-color);
+    }
+    /* On a fill a stripe is the hover step already, so a hovered stripe takes the pressed step. */
+    .vane-table-striped.vane-table-hoverable > tbody > tr:nth-child(even):hover {
+        background-color: var(--vane-table-stripe-hover, var(--vane-table-hover, var(--bg-hover-color)));
+    }
+    :is(.vane-table-striped.vane-table-hoverable[data-variant="filled"] > tbody, .vane-table-striped.vane-table-hoverable > tbody[data-variant="filled"]) > tr:nth-child(even):hover {
         background-color: var(--bg-active-color);
     }
 
@@ -660,9 +686,12 @@
 
     /* RESPONSIVE COMPONENTS */
 
-    /* Card padding on the shared layout curve (.5/.75/1/1.5/2x, md=6), gap two thirds of it (16px at md).
-       A surface's inset is chrome, not rhythm: it stays constant as the viewport shrinks, so a
-       nested stack starves the content. Both axes step down together to keep the box square. */
+    /* SURFACE PADDING: a Card and a Modal (and their parts, which inherit the ramp) share one curve,
+       12 / 16 / 24 / 32 / 40px from xs to xl on a desktop, 12 / 16 / 20 / 24 / 32px on a tablet and
+       8 / 12 / 16 / 20 / 24px on a phone; a Card's gap is two thirds of it (16px at md). An
+       Accordion row takes the same inline inset (Accordion below). A surface's inset is chrome, not
+       rhythm, but on a phone the viewport is its whole budget, so it steps down with it; both axes
+       step together to keep the box square. */
     /* --py-unit stays the desktop value so disabling responsiveSizing keeps the component's own curve. */
     .vane-card {
         --gap-unit: 4; --aspect-ratio: 1;
@@ -676,11 +705,11 @@
     /* a squircle Card's corners are its squircle radius (SQUIRCLE above) */
     .vane-card.vane-squircle { --card-corner: max(0px, var(--br-squircle) - var(--bw)); }
     .vane-card.vane-squircle:not([class*="[length:var(--bw)]"]) { --card-corner: var(--br-squircle); }
-    .vane-card[data-size="xs"] { --gap-unit: 2;    --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3; --py-unit-mobile: 2; }
-    .vane-card[data-size="sm"] { --gap-unit: 3;    --py-unit: 4.5; --py-unit-desktop: 4.5; --py-unit-tablet: 4; --py-unit-mobile: 3; }
-    .vane-card[data-size="md"] { --gap-unit: 4;    --py-unit: 6;   --py-unit-desktop: 6;   --py-unit-tablet: 5; --py-unit-mobile: 4; }
-    .vane-card[data-size="lg"] { --gap-unit: 6;    --py-unit: 9;   --py-unit-desktop: 9;   --py-unit-tablet: 7; --py-unit-mobile: 5; }
-    .vane-card[data-size="xl"] { --gap-unit: 8;    --py-unit: 12;  --py-unit-desktop: 12;  --py-unit-tablet: 9; --py-unit-mobile: 6; }
+    .vane-card[data-size="xs"] { --gap-unit: 2; --py-unit: 3;  --py-unit-desktop: 3;  --py-unit-tablet: 3; --py-unit-mobile: 2; }
+    .vane-card[data-size="sm"] { --gap-unit: 3; --py-unit: 4;  --py-unit-desktop: 4;  --py-unit-tablet: 4; --py-unit-mobile: 3; }
+    .vane-card[data-size="md"] { --gap-unit: 4; --py-unit: 6;  --py-unit-desktop: 6;  --py-unit-tablet: 5; --py-unit-mobile: 4; }
+    .vane-card[data-size="lg"] { --gap-unit: 6; --py-unit: 8;  --py-unit-desktop: 8;  --py-unit-tablet: 6; --py-unit-mobile: 5; }
+    .vane-card[data-size="xl"] { --gap-unit: 8; --py-unit: 10; --py-unit-desktop: 10; --py-unit-tablet: 8; --py-unit-mobile: 6; }
 
     /* Container is a page wrapper, so it follows Section: the gutter caps independently of the
        block rhythm (--px-unit-*) because a page margin is bounded by the viewport. --aspect-ratio 2
@@ -705,21 +734,22 @@
     .vane-stack[data-size="md"] { --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3;   --py-unit-mobile: 2; }
     .vane-stack[data-size="lg"] { --py-unit: 6; --py-unit-desktop: 6; --py-unit-tablet: 4;   --py-unit-mobile: 3; }
     .vane-stack[data-size="xl"] { --py-unit: 8; --py-unit-desktop: 8; --py-unit-tablet: 6;   --py-unit-mobile: 4; }
-    /* Alert is a message strip, not a panel, so it runs smaller than the Card curve: text one
-       step below body text (14px at md), the radius of a control of its size (9px at md, an md
-       Button's), a leading icon 8/7 of the text (16px at md), a 12px inset and an 8px gap at md. */
+    /* Alert is a message strip, not a panel: text one step below body text, 12 / 14 / 14 / 16 /
+       18px on lines of 16 / 20 / 20 / 24 / 28px (the 4px grid), a leading icon 2px larger than the
+       text, the padding of a Popup of its size (16px at md, ramping down with the viewport) and the
+       corners of every surface (12px at md, SURFACE RADIUS below), with an 8px gap at md. */
     .vane-alert {
-        --fs-unit: 7; --br-unit: 2.25; --gap-unit: 2; --icon-size: calc(var(--fs) * 8 / 7);
-        --py-unit: 3; --py-unit-desktop: 3; --py-unit-tablet: 3; --py-unit-mobile: 3;
+        --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 3; --gap-unit: 2; --icon-size: calc(var(--fs) + 2px);
+        --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3; --py-unit-mobile: 2.5;
     }
-    .vane-alert[data-size="xs"] { --fs-unit: 6;   --br-unit: 1.5;  --gap-unit: 1.5; --py-unit: 2;   --py-unit-desktop: 2;   --py-unit-tablet: 2;   --py-unit-mobile: 1.5; }
-    .vane-alert[data-size="sm"] { --fs-unit: 6.5; --br-unit: 2;    --gap-unit: 1.5; --py-unit: 2.5; --py-unit-desktop: 2.5; --py-unit-tablet: 2.5; --py-unit-mobile: 2; }
-    .vane-alert[data-size="md"] { --fs-unit: 7;   --br-unit: 2.25; --gap-unit: 2;   --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3;   --py-unit-mobile: 3; }
-    .vane-alert[data-size="lg"] { --fs-unit: 8;   --br-unit: 2.5;  --gap-unit: 3;   --py-unit: 4;   --py-unit-desktop: 4;   --py-unit-tablet: 3.5; --py-unit-mobile: 3; }
-    .vane-alert[data-size="xl"] { --fs-unit: 9;   --br-unit: 3;    --gap-unit: 4;   --py-unit: 5;   --py-unit-desktop: 5;   --py-unit-tablet: 4;   --py-unit-mobile: 3.5; }
-    /* Body line-height; a leading icon spans one line box, so it centres on the first line.
+    .vane-alert[data-size="xs"] { --fs-unit: 6; --alert-lh: calc(16 / 12); --br-unit: 2;   --gap-unit: 1.5; --py-unit: 2; --py-unit-desktop: 2; --py-unit-tablet: 2;   --py-unit-mobile: 1.5; }
+    .vane-alert[data-size="sm"] { --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 2.5; --gap-unit: 1.5; --py-unit: 3; --py-unit-desktop: 3; --py-unit-tablet: 2.5; --py-unit-mobile: 2; }
+    .vane-alert[data-size="md"] { --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 3;   --gap-unit: 2;   --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3;   --py-unit-mobile: 2.5; }
+    .vane-alert[data-size="lg"] { --fs-unit: 8; --alert-lh: 1.5;           --br-unit: 3.5; --gap-unit: 3;   --py-unit: 5; --py-unit-desktop: 5; --py-unit-tablet: 4;   --py-unit-mobile: 3; }
+    .vane-alert[data-size="xl"] { --fs-unit: 9; --alert-lh: calc(28 / 18); --br-unit: 4;   --gap-unit: 4;   --py-unit: 6; --py-unit-desktop: 6; --py-unit-tablet: 5;   --py-unit-mobile: 4; }
+    /* Its own line height; a leading icon spans one line box, so it centres on the first line.
        An icon with its own size-* class keeps that size. */
-    .vane-alert { line-height: var(--lh-base); font-size: var(--fs); }
+    .vane-alert { line-height: var(--alert-lh); font-size: var(--fs); }
     .vane-alert > svg { height: 1lh; flex-shrink: 0; }
     .vane-alert > svg:where(:not([class*='size-'])) { width: var(--icon-size); }
     /* The message block takes the free width, so trailing actions sit at the end edge. */
@@ -728,32 +758,33 @@
        and Row wrappers at any depth, such as a Col of title and description above a Row of buttons)
        follows the Alert's size like bare text does: md is the Alert's text size and every other size
        keeps its step from md, so a `sm` line stays one step below. --alert-fs-step is the Alert's
-       distance from body text. A md Text has the Alert's own line height, so its first line is the
-       leading icon's line box. The scope ends at any other component (a Button, a Card), whose text
+       distance from body text. A md Text has the Alert's own line height (--alert-lh), so its first
+       line is the leading icon's line box. The scope ends at any other component (a Button, a Card), whose text
        keeps its own size. :scope keeps these above the Text's own size rules. */
     .vane-alert { --alert-fs-step: calc(var(--fs-unit) - var(--fs-unit-md)); }
     /* One wrapper deep, for browsers without @scope */
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xs"] { --fs-unit: calc(var(--fs-unit-xs) + var(--alert-fs-step)); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="sm"] { --fs-unit: calc(var(--fs-unit-sm) + var(--alert-fs-step)); }
-    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--lh-base); }
+    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--alert-lh); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); }
     @scope (.vane-alert) to (:not(:scope, .vane-col, .vane-stack, .vane-row, form, fieldset, .vane-text) > :not(:scope)) {
         :scope .vane-text[data-size="xs"] { --fs-unit: calc(var(--fs-unit-xs) + var(--alert-fs-step)); }
         :scope .vane-text[data-size="sm"] { --fs-unit: calc(var(--fs-unit-sm) + var(--alert-fs-step)); }
-        :scope .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--lh-base); }
+        :scope .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--alert-lh); }
         :scope .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); }
         :scope .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); }
     }
 
     /* Modal and Popup are floating surfaces: the viewport is their whole budget on a phone,
-       so their inset ramps with it. Both stay square. */
+       so their inset ramps with it. Both stay square. A Modal pads like a Card (SURFACE PADDING
+       above); a Popup, and an Alert, run on a tighter curve, 8 / 12 / 16 / 20 / 24px on a desktop. */
     .vane-modal {
         --py-unit: 6; --py-unit-desktop: 6; --py-unit-tablet: 5; --py-unit-mobile: 4;
     }
     /* The width cap leaves a margin on a phone; it is a variable, so fullScreen's own utilities still win. */
-    .vane-modal[data-size="xs"] { --modal-width: min(var(--modal-width-xs), calc(100vw - 2rem)); --py-unit: 2;  --py-unit-desktop: 2;  --py-unit-tablet: 2; --py-unit-mobile: 1.5; }
-    .vane-modal[data-size="sm"] { --modal-width: min(var(--modal-width-sm), calc(100vw - 2rem)); --py-unit: 4;  --py-unit-desktop: 4;  --py-unit-tablet: 3; --py-unit-mobile: 2.5; }
+    .vane-modal[data-size="xs"] { --modal-width: min(var(--modal-width-xs), calc(100vw - 2rem)); --py-unit: 3;  --py-unit-desktop: 3;  --py-unit-tablet: 3; --py-unit-mobile: 2; }
+    .vane-modal[data-size="sm"] { --modal-width: min(var(--modal-width-sm), calc(100vw - 2rem)); --py-unit: 4;  --py-unit-desktop: 4;  --py-unit-tablet: 4; --py-unit-mobile: 3; }
     .vane-modal[data-size="md"] { --modal-width: min(var(--modal-width-md), calc(100vw - 2rem)); --py-unit: 6;  --py-unit-desktop: 6;  --py-unit-tablet: 5; --py-unit-mobile: 4; }
     .vane-modal[data-size="lg"] { --modal-width: min(var(--modal-width-lg), calc(100vw - 2rem)); --py-unit: 8;  --py-unit-desktop: 8;  --py-unit-tablet: 6; --py-unit-mobile: 5; }
     .vane-modal[data-size="xl"] { --modal-width: min(var(--modal-width-xl), calc(100vw - 2rem)); --py-unit: 10; --py-unit-desktop: 10; --py-unit-tablet: 8; --py-unit-mobile: 6; }
@@ -843,7 +874,8 @@
     .vane-page-title[data-size="lg"] { --fs-unit-desktop: 24; --fs-unit-tablet: 20; --fs-unit-mobile: 16; --lh: 1.1; }
     .vane-page-title[data-size="xl"] { --fs-unit-desktop: 30; --fs-unit-tablet: 24; --fs-unit-mobile: 18; --lh: 1.05; }
 
-    /* Title and Text inside a Card or Modal: a panel reads at a smaller scale than the page.
+    /* Title and Text inside a Card or Modal, a Popup (not a Tooltip, which is a label) or an
+       Accordion's content: a panel reads at a smaller scale than the page.
        A Title there runs 14/16/18/20/24px from xs to xl (18px by default instead of 24px) at
        every width (--panel-fs-unit and --panel-lh per size below). An unsized Text, List or
        Blockquote is 14px instead of 16px, the size of `Text sm` (list items take the List's
@@ -852,7 +884,8 @@
        Col, Stack, Row and Grid wrappers there, at any depth (a Row of an Avatar and a Col with the
        name and role), or in a <form> or <fieldset> there, and so do a List nested in a ListItem
        and a Text inside a Text, List or Blockquote (an inline span in a paragraph), so every level
-       of the copy is one size; ModalHeader wraps its title in a display:contents span. The scope ends at
+       of the copy is one size; ModalHeader wraps its title in a display:contents span, and a Popup
+       its content in a scroll box (.vane-popup-scroll). The scope ends at
        anything else: an element whose parent is not the surface, a part or a wrapper is a limit
        (the root itself excepted, whatever holds it), so a Title in a Section or an Alert in the
        Card keeps the page size. A Card in a Card is a scope of its own, and the nearer one wins. */
@@ -861,21 +894,23 @@
     .vane-title[data-size="md"] { --panel-fs-unit: 9;  --panel-lh: calc(26 / 18); }
     .vane-title[data-size="lg"] { --panel-fs-unit: 10; --panel-lh: calc(28 / 20); }
     .vane-title[data-size="xl"] { --panel-fs-unit: 12; --panel-lh: calc(32 / 24); }
-    @scope (.vane-card, .vane-modal) to (:not(:scope, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal-header, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer, .vane-col, .vane-stack, .vane-row, .vane-grid, form, fieldset, .vane-text, .vane-list, .vane-list-item, .vane-blockquote) > :not(:scope)) {
+    @scope (.vane-card, .vane-modal, .vane-popup:not([data-tooltip]), .vane-accordion-content) to (:not(:scope, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal-header, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer, .vane-popup-scroll, .vane-col, .vane-stack, .vane-row, .vane-grid, form, fieldset, .vane-text, .vane-list, .vane-list-item, .vane-blockquote) > :not(:scope)) {
         .vane-title[data-size] {
             --fs-unit: var(--panel-fs-unit); --lh: var(--panel-lh);
             --fs-unit-desktop: var(--fs-unit); --fs-unit-tablet: var(--fs-unit); --fs-unit-mobile: var(--fs-unit);
         }
         :is(.vane-text, .vane-list, .vane-blockquote)[data-size="md"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+        /* an item without a size of its own takes its List's size, and so its line too */
+        .vane-list[data-size="md"] > .vane-list-item:not([data-size]) { --lh: calc(20 / 14); }
         /* Rows and columns of content are tighter than on a page (8 and 12px at md). A row or
            column that holds Cards (an app frame built from a Card) keeps the page gap, so every
            gap between cards matches. */
         .vane-row[data-size="md"]:not(:has(> .vane-card)) { --gap-unit: 2; }
         .vane-col[data-size="md"]:not(:has(> .vane-card)) { --gap-unit: 3; }
     }
-    /* A Card or Modal sets 14px text on itself, so bare text and a Link (which takes its parent's
-       size) match the 14px Text there. */
-    :is(.vane-card, .vane-modal) { font-size: calc(var(--fs-unit-sm) * var(--fs-base)); line-height: calc(20 / 14); }
+    /* A Card, a Modal, a Popup and an Accordion's content set 14px text on themselves, so bare text
+       and a Link (which takes its parent's size) match the 14px Text there. */
+    :is(.vane-card, .vane-modal, .vane-popup:not([data-tooltip]), .vane-accordion-content) { font-size: calc(var(--fs-unit-sm) * var(--fs-base)); line-height: calc(20 / 14); }
 
     /* Long unbreakable tokens (URLs, hashes) wrap, and min-content collapses so fit-content ancestors stay in the viewport.
        A Link or a Label outside a Text (a URL on its own in a Card, a Field's label) is text too, and so
@@ -896,14 +931,14 @@
         }
     }
 
-    /* MenuItem: padding scale matches Button's so larger sizes render visibly larger items. */
-    /* Rows of 24 / 32 / 36px at xs to md with 14px text from sm, a quarter of the height as corners. */
+    /* MenuItem: rows as tall as a Button of the size (24 / 32 / 36 / 40 / 48px) with a Button's
+       text (12px on 16, 14px on 20 from sm to lg, 16px on 24 at xl), a quarter of the height as corners. */
     .vane-menu-item { --lh: var(--lh-base); --py-unit: 2; --aspect-ratio: 2; --br-unit: 0.25; }
     .vane-menu-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); --py-unit: 1; }
     .vane-menu-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 1.5; }
     .vane-menu-item[data-size="md"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 2; }
-    .vane-menu-item[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
-    .vane-menu-item[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
+    .vane-menu-item[data-size="lg"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 2.5; }
+    .vane-menu-item[data-size="xl"] { --fs-unit: var(--fs-unit-md); --lh: 1.5; --py-unit: 3; }
 
     /* A submenu trigger keeps the hover tint while its submenu is open. */
     .vane-menu-item[aria-expanded="true"] { background-color: var(--bg-hover-color); }
@@ -920,8 +955,8 @@
     .vane-nav-link[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); --py-unit: 1; }
     .vane-nav-link[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 1.5; }
     .vane-nav-link[data-size="md"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 2; }
-    .vane-nav-link[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 2.5; }
-    .vane-nav-link[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 3; }
+    .vane-nav-link[data-size="lg"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 2.5; }
+    .vane-nav-link[data-size="xl"] { --fs-unit: var(--fs-unit-md); --lh: 1.5; --py-unit: 3; }
 
     /* Active NavLink: a weight cue (the tint alone is under 3:1), and hover keeps the pressed tint because utilities outrank this layer.
        A MenuItem marked as the current one (aria-current, such as the page a phone navigation menu is on) looks the same. */
@@ -962,15 +997,23 @@
         background-position: left 50% bottom 2px;
     }
 
-    /* MenuLabel: compact non-interactive heading; vertical padding ramps 3/3.5/4/5/6px so sm doesn't collide with md. */
+    /* MenuLabel: compact non-interactive heading, set like the MenuItems it labels (12px on 16, 14px
+       on 20 from sm to lg, 16px on 24 at xl); vertical padding ramps 3/3.5/4/5/6px, so it is never
+       taller than an item. */
     .vane-menu-label { --lh: var(--lh-base); --py-unit: 1; --aspect-ratio: 2; --br-unit: 0.15; }
-    .vane-menu-label[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 0.75; }
-    .vane-menu-label[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 0.875; }
-    .vane-menu-label[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 1; }
-    .vane-menu-label[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 1.25; }
-    .vane-menu-label[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 1.5; }
+    .vane-menu-label[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); --py-unit: 0.75; }
+    .vane-menu-label[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 0.875; }
+    .vane-menu-label[data-size="md"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 1; }
+    .vane-menu-label[data-size="lg"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 1.25; }
+    .vane-menu-label[data-size="xl"] { --fs-unit: var(--fs-unit-md); --lh: 1.5; --py-unit: 1.5; }
 
-    /* Icon sizing for MenuItem, NavLink, and MenuLabel — uses --icon-size CSS variable */
+    /* Icon sizing for MenuItem, NavLink, and MenuLabel: the icon of a Button of the same size
+       (14 / 16 / 16 / 16 / 20px), through --icon-size. */
+    :is(.vane-menu-item, .vane-nav-link, .vane-menu-label)[data-size="xs"] { --icon-size: calc(var(--spacing) * 3.5); }
+    :is(.vane-menu-item, .vane-nav-link, .vane-menu-label)[data-size="sm"],
+    :is(.vane-menu-item, .vane-nav-link, .vane-menu-label)[data-size="md"],
+    :is(.vane-menu-item, .vane-nav-link, .vane-menu-label)[data-size="lg"] { --icon-size: calc(var(--spacing) * 4); }
+    :is(.vane-menu-item, .vane-nav-link, .vane-menu-label)[data-size="xl"] { --icon-size: calc(var(--spacing) * 5); }
     .vane-menu-item :where(svg:not([class*='size-'])),
     .vane-nav-link :where(svg:not([class*='size-'])),
     .vane-menu-label :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
@@ -981,12 +1024,17 @@
 
     /* Popup - equal padding for floating content (matches layout defaults) */
     /* Safety cap: never wider than the viewport (wide content scrolls via overflowAuto). */
+    /* SURFACE RADIUS: every surface takes one corner curve, 8 / 10 / 12 / 14 / 16px from xs to xl
+       (times --br-scale; a squircle times --squircle-scale too): a Card, a Modal, an Accordion and
+       an Img take it from the layout type (above), a Popup (so a Menu dropdown) and an Alert set
+       the same units, and the open list of a Select reads the same curve (STYLEABLE DROPDOWN). A
+       Tooltip is a label, not a surface, and keeps its own (Tooltip below). */
     .vane-popup { max-width: calc(100vw - 1rem); }
-    .vane-popup[data-size="xs"] { --br-unit: 1.5; --max-height: 12rem; --popup-min-w: 6rem; --popup-arrow-size: 5px; }
-    .vane-popup[data-size="sm"] { --br-unit: 2; --max-height: 16rem; --popup-min-w: 7rem; --popup-arrow-size: 6px; }
-    .vane-popup[data-size="md"] { --br-unit: 2.5; --max-height: 20rem; --popup-min-w: 8rem; --popup-arrow-size: 7px; }
-    .vane-popup[data-size="lg"] { --br-unit: 3; --max-height: 24rem; --popup-min-w: 9rem; --popup-arrow-size: 8px; }
-    .vane-popup[data-size="xl"] { --br-unit: 3.5; --max-height: 28rem; --popup-min-w: 10rem; --popup-arrow-size: 10px; }
+    .vane-popup[data-size="xs"] { --br-unit: 2;   --max-height: 12rem; --popup-min-w: 6rem; --popup-arrow-size: 5px; }
+    .vane-popup[data-size="sm"] { --br-unit: 2.5; --max-height: 16rem; --popup-min-w: 7rem; --popup-arrow-size: 6px; }
+    .vane-popup[data-size="md"] { --br-unit: 3;   --max-height: 20rem; --popup-min-w: 8rem; --popup-arrow-size: 7px; }
+    .vane-popup[data-size="lg"] { --br-unit: 3.5; --max-height: 24rem; --popup-min-w: 9rem; --popup-arrow-size: 8px; }
+    .vane-popup[data-size="xl"] { --br-unit: 4;   --max-height: 28rem; --popup-min-w: 10rem; --popup-arrow-size: 10px; }
 
     /* Inner scroll viewport: clamps height & scrolls so the outer box (which hosts the arrow) stays overflow:visible.
        While it overflows with no control in it, it is a tab stop (tabindex=0, set in Popup.tsx), so the
@@ -1054,12 +1102,12 @@
     .vane-popup[data-menu-dropdown].vane-squircle > .vane-popup-scroll > .vane-menu-item.vane-squircle { --br: var(--vane-menu-item-br); }
     .vane-popup[data-menu-dropdown].vane-squircle > .vane-popup-scroll > .vane-menu-item.vane-squircle { --br-squircle: var(--vane-menu-item-br-squircle); }
 
-    /* Tooltip: a label, not a panel. Text 2px under a Button's of the same size (10/12/12/12/14px) on 4px line
-       heights, Button's padding ramp and radius, so a tooltip is 2 to 4px shorter than that Button; no viewport
-       ramp, and a width cap so long hints wrap.
-       Text size is set here, not by a theme mapper, so other popups keep inheriting their text from the page. */
+    /* Tooltip: a label, not a panel. Text 2px under a Button's of the same size, never under 11px
+       (11/12/12/12/14px) on 14/16/16/16/20px lines, Button's padding ramp and radius, so a tooltip is
+       2 to 4px shorter than that Button (22px at xs); no viewport ramp, and a width cap so long hints wrap.
+       Text size is set here, not by a theme mapper; the other popups take the panel scale (above). */
     .vane-popup[data-tooltip] { --lh: 1.4; --aspect-ratio: 2; font-size: var(--fs); line-height: var(--lh); max-width: min(var(--tooltip-max-w), calc(100vw - 1rem)); }
-    .vane-popup[data-tooltip][data-size="xs"] { --fs-unit: 5; --lh: 1.4;          --py-unit: 1;   --py-unit-desktop: 1;   --py-unit-tablet: 1;   --py-unit-mobile: 1;   --br-unit: 1.25; --tooltip-max-w: 16rem; }
+    .vane-popup[data-tooltip][data-size="xs"] { --fs-unit: 5.5; --lh: calc(14 / 11); --py-unit: 1;   --py-unit-desktop: 1;   --py-unit-tablet: 1;   --py-unit-mobile: 1;   --br-unit: 1.25; --tooltip-max-w: 16rem; }
     .vane-popup[data-tooltip][data-size="sm"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1.5; --py-unit-desktop: 1.5; --py-unit-tablet: 1.5; --py-unit-mobile: 1.5; --br-unit: 1.5;  --tooltip-max-w: 20rem; }
     .vane-popup[data-tooltip][data-size="md"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 2;   --py-unit-desktop: 2;   --py-unit-tablet: 2;   --py-unit-mobile: 2;   --br-unit: 2;    --tooltip-max-w: 24rem; }
     .vane-popup[data-tooltip][data-size="lg"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 2.5; --py-unit-desktop: 2.5; --py-unit-tablet: 2.5; --py-unit-mobile: 2.5; --br-unit: 2.25; --tooltip-max-w: 28rem; }
@@ -1237,20 +1285,22 @@
     }
 
     /* Hover bg is set here because `transparent` prop suppresses all bg theme classes. */
-    /* min-width = the control height, so the close button is square like IconButton. */
+    /* min-width = the control height, so the close button is square like IconButton (its size the
+       Button's of one step below its Modal, set by the component). [data-size] outranks the
+       Button's own aspect ratio per size. */
     .vane-modal-close {
         flex-shrink: 0;
-        --aspect-ratio: 1;
         min-width: var(--min-h);
     }
+    .vane-modal-close[data-size] { --aspect-ratio: 1; }
     /* A disabled one (by its prop or a <fieldset disabled>) keeps the pointer, for its not-allowed
        cursor, and paints neither step. */
     .vane-modal-close:not(:disabled, [data-disabled="true"]):hover {
-        background: var(--color-bg-hover-secondary);
+        background: var(--bg-hover-color);
     }
     /* Pressed, a step beyond the hover, as every control that tints does (it kept the hover tint). */
     .vane-modal-close:not(:disabled, [data-disabled="true"]):hover:active {
-        background: var(--color-bg-active-secondary);
+        background: var(--bg-active-color);
     }
 
     /* TEXT RUNS — the span a boxed label (Button, IconButton, Badge, Chip, MenuItem, MenuLabel,
@@ -1342,19 +1392,20 @@
         --bg-color: var(--vane-progress-ink, color-mix(in oklab, var(--app-bg-filled), var(--app-text) var(--vane-dark-mix)));
     }
 
-    /* Avatar: a --size square (20, 24, 32, 40, 48px), clipped to its shape. Initials are 37.5% of
-       the size and at least 10px, the fallback icon 60%, and the image covers the box. Its letters
+    /* Avatar: a --size square as tall as a Button of its size (24, 32, 36, 40, 48px), clipped to
+       its shape. Initials of up to three characters are 11 / 12 / 14 / 16 / 18px
+       (--vane-avatar-initials), the fallback icon 60%, and the image covers the box. Its letters
        are set in the sans font, like the other boxed components, not in the font of the page
        around it. A label of more than three characters (the "+1247" of a group, which sets
-       --vane-avatar-chars) is set smaller, in proportion to its length and without the 10px
-       floor, so it stays inside the circle. */
+       --vane-avatar-chars) is set smaller, in proportion to its length, so it stays inside the
+       circle. */
     .vane-avatar { font-family: var(--font-sans); }
-    .vane-avatar[data-size] { --br: calc(var(--size) * 0.25 * var(--br-scale)); font-size: max(calc(10px * clamp(0, 4 - var(--vane-avatar-chars, 1), 1)), calc(var(--size) * min(0.375, 1.25 / var(--vane-avatar-chars, 1)))); line-height: 1; }
-    .vane-avatar[data-size="xs"] { --size-unit: 5; }
-    .vane-avatar[data-size="sm"] { --size-unit: 6; }
-    .vane-avatar[data-size="md"] { --size-unit: 8; }
-    .vane-avatar[data-size="lg"] { --size-unit: 10; }
-    .vane-avatar[data-size="xl"] { --size-unit: 12; }
+    .vane-avatar[data-size] { --br: calc(var(--size) * 0.25 * var(--br-scale)); font-size: max(calc(var(--vane-avatar-initials) * clamp(0, 4 - var(--vane-avatar-chars, 1), 1)), calc(var(--size) * min(0.375, 1.25 / var(--vane-avatar-chars, 1)))); line-height: 1; }
+    .vane-avatar[data-size="xs"] { --size-unit: 6;  --vane-avatar-initials: calc(var(--fs-base) * 5.5); }
+    .vane-avatar[data-size="sm"] { --size-unit: 8;  --vane-avatar-initials: calc(var(--fs-base) * 6); }
+    .vane-avatar[data-size="md"] { --size-unit: 9;  --vane-avatar-initials: calc(var(--fs-base) * 7); }
+    .vane-avatar[data-size="lg"] { --size-unit: 10; --vane-avatar-initials: calc(var(--fs-base) * 8); }
+    .vane-avatar[data-size="xl"] { --size-unit: 12; --vane-avatar-initials: calc(var(--fs-base) * 9); }
     .vane-avatar-image { width: 100%; height: 100%; object-fit: cover; }
     .vane-avatar :where(svg:not([class*='size-'])) { width: 60%; height: 60%; }
 
@@ -1396,30 +1447,52 @@
     .vane-breadcrumb-chevron { scale: var(--vane-inline-sign, 1) 1; }
 
     /* Accordion: a Card split into rows. The summary and the content take the size from their own
-       data-size (the item hands the Accordion's down): inset 8/12/16/20/24px vertically and a
-       quarter more sideways, text 12/14/16/18/20px, so every one of them grows with the size.
+       data-size (the item hands the Accordion's down): inset 8/12/16/20/24px vertically at every
+       width, and sideways the inline padding of a Card of their size (SURFACE PADDING: 12 / 16 /
+       24 / 32 / 40px on a desktop, stepping down on a tablet and a phone with responsiveSizing),
+       text 12/14/16/18/20px, so every one of them grows with the size.
        The native marker goes (list-style for the engines that draw it, the pseudo-element for
        WebKit), the chevron is the item's own. */
-    .vane-accordion-item, .vane-accordion-summary, .vane-accordion-content { --aspect-ratio: 1.25; }
+    .vane-accordion-item { --aspect-ratio: 1.25; }
+    .vane-accordion-summary, .vane-accordion-content { --aspect-ratio: 1; }
     .vane-accordion-summary, .vane-accordion-content { --lh: var(--lh-base); }
     .vane-accordion-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-accordion-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
     .vane-accordion-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
     .vane-accordion-item[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
     .vane-accordion-item[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
-    .vane-accordion-summary[data-size="xs"], .vane-accordion-content[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 2; --gap-unit: 2; }
-    .vane-accordion-summary[data-size="sm"], .vane-accordion-content[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 3; --gap-unit: 2.5; }
-    .vane-accordion-summary[data-size="md"], .vane-accordion-content[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 4; --gap-unit: 3; }
-    .vane-accordion-summary[data-size="lg"], .vane-accordion-content[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 5; --gap-unit: 3.5; }
-    .vane-accordion-summary[data-size="xl"], .vane-accordion-content[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 6; --gap-unit: 4; }
+    .vane-accordion-summary[data-size="xs"], .vane-accordion-content[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --py-unit: 2; --gap-unit: 2; --px-unit: 3; }
+    .vane-accordion-summary[data-size="sm"], .vane-accordion-content[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --py-unit: 3; --gap-unit: 2.5; --px-unit: 4; }
+    .vane-accordion-summary[data-size="md"], .vane-accordion-content[data-size="md"] { --fs-unit: var(--fs-unit-md); --py-unit: 4; --gap-unit: 3; --px-unit: 6; }
+    .vane-accordion-summary[data-size="lg"], .vane-accordion-content[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --py-unit: 5; --gap-unit: 3.5; --px-unit: 8; }
+    .vane-accordion-summary[data-size="xl"], .vane-accordion-content[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 6; --gap-unit: 4; --px-unit: 10; }
+    /* The block inset is the same at every width; the inline inset is a Card's, which steps down. */
+    :is(.vane-accordion-summary, .vane-accordion-content)[data-size] {
+        --px: calc(var(--px-unit) * var(--spacing));
+        --px-unit-desktop: var(--px-unit);
+    }
+    :is(.vane-accordion-summary, .vane-accordion-content)[data-size="xs"] { --px-unit-tablet: 3; --px-unit-mobile: 2; }
+    :is(.vane-accordion-summary, .vane-accordion-content)[data-size="sm"] { --px-unit-tablet: 4; --px-unit-mobile: 3; }
+    :is(.vane-accordion-summary, .vane-accordion-content)[data-size="md"] { --px-unit-tablet: 5; --px-unit-mobile: 4; }
+    :is(.vane-accordion-summary, .vane-accordion-content)[data-size="lg"] { --px-unit-tablet: 6; --px-unit-mobile: 5; }
+    :is(.vane-accordion-summary, .vane-accordion-content)[data-size="xl"] { --px-unit-tablet: 8; --px-unit-mobile: 6; }
     /* The content sits under the summary, whose bottom inset already is the space between them:
-       it keeps the bottom inset only (a two-sided value, like a Card part's). */
-    .vane-accordion-content[data-size] { --py: 0px calc(var(--py-unit) * var(--spacing)); }
+       it keeps the bottom inset only (a two-sided value, like a Card part's), at every width. */
+    .vane-accordion-content[data-size] {
+        --py: 0px calc(var(--py-unit) * var(--spacing));
+        --py-desktop: var(--py); --py-tablet: var(--py); --py-mobile: var(--py);
+    }
     .vane-accordion-summary { list-style: none; user-select: none; }
     .vane-accordion-summary::-webkit-details-marker { display: none; }
     .vane-accordion-summary::marker { content: ""; }
     .vane-accordion-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-align: start; }
-    .vane-accordion-chevron :where(svg:not([class*='size-'])) { width: 1.25em; height: 1.25em; }
+    /* The chevron runs 16 / 18 / 20 / 22 / 24px with the summary's size, on the 2px grid. */
+    .vane-accordion-summary[data-size="xs"] { --vane-chevron-size: calc(var(--spacing) * 4); }
+    .vane-accordion-summary[data-size="sm"] { --vane-chevron-size: calc(var(--spacing) * 4.5); }
+    .vane-accordion-summary[data-size="md"] { --vane-chevron-size: calc(var(--spacing) * 5); }
+    .vane-accordion-summary[data-size="lg"] { --vane-chevron-size: calc(var(--spacing) * 5.5); }
+    .vane-accordion-summary[data-size="xl"] { --vane-chevron-size: calc(var(--spacing) * 6); }
+    .vane-accordion-chevron :where(svg:not([class*='size-'])) { width: var(--vane-chevron-size, 1.25em); height: var(--vane-chevron-size, 1.25em); }
     .vane-accordion-chevron { transition: transform var(--transition-duration, 200ms) var(--transition-timing, ease); }
     .vane-accordion-item[open] > .vane-accordion-summary > .vane-accordion-chevron { transform: rotate(180deg); }
     /* The dividers: a line between neighbouring items, in the Accordion's divider color (its
@@ -1499,6 +1572,14 @@
     /* On a fill a ghost control sets --vane-segment-ink, the fill's text color (FILL STEPS) */
     .vane-segmented-control-item { color: var(--vane-segment-ink, var(--color-text-secondary)); }
     .vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled)):hover { color: var(--vane-segment-ink, var(--color-text-primary)); }
+    /* Under the pointer and pressed, a segment that is not selected steps from the track in gray
+       (HOVER AND PRESSED STEPS); only its text changed before. */
+    .vane-segmented-control:not([aria-readonly="true"]) > .vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled), :has(> .vane-segmented-control-input:checked)):hover {
+        background-color: var(--bg-hover-color);
+    }
+    .vane-segmented-control:not([aria-readonly="true"]) > .vane-segmented-control-item:not([data-disabled="true"], :has(> :disabled), :has(> .vane-segmented-control-input:checked)):active {
+        background-color: var(--bg-active-color);
+    }
     /* The selected segment takes the surface and text of its appearance and variant: a raised
        white segment by default, the fill with `filled`, the active tint with `ghost`. */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:checked) {
@@ -1629,17 +1710,24 @@
             anchor-name: --vane-segment;
             background-color: transparent;
             box-shadow: none;
+            /* drops its hover or pressed tint at once while the indicator slides (below) */
+            --vane-segment-tint-fade: 0s;
         }
         /* The indicator slides to the next segment, and the lines between segments fade as it
-           passes; with reduced motion it moves at once. */
+           passes; with reduced motion it moves at once. The segment it slides to drops its hover or
+           pressed tint at once, which would otherwise fade out over the indicator sliding in under
+           it (the segment paints above the control's ::before): its duration class reads
+           --transition-duration, and the lines keep the control's duration. */
         @media (prefers-reduced-motion: no-preference) {
             .vane-segmented-control::before {
                 transition-property: top, right, bottom, left;
                 transition-duration: var(--transition-duration);
                 transition-timing-function: var(--transition-timing);
             }
+            .vane-segmented-control { --vane-segment-fade: var(--transition-duration); }
+            .vane-segmented-control-item { --transition-duration: var(--vane-segment-tint-fade, var(--vane-segment-fade)); }
             .vane-segmented-control-item + .vane-segmented-control-item::before {
-                transition: opacity var(--transition-duration) var(--transition-timing);
+                transition: opacity var(--vane-segment-fade) var(--transition-timing);
             }
         }
     }
@@ -1742,14 +1830,14 @@
         }
     }
 
-    /* Skeleton box: one line of text tall at its size (--min-h, 18 to 30px), with the corners of a
-       control of that size. The fill and the pulse are in the SKELETON rules below. */
+    /* Skeleton box: one line of a Text of its size tall (--min-h, 16 / 20 / 24 / 28 / 28px), with
+       the corners of a control of that size. The fill and the pulse are in the SKELETON rules below. */
     .vane-skeleton { --lh: 1.5; --py-unit: 0; --br-unit: 0.25; }
-    .vane-skeleton[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
-    .vane-skeleton[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
-    .vane-skeleton[data-size="md"] { --fs-unit: var(--fs-unit-md); }
-    .vane-skeleton[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
-    .vane-skeleton[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
+    .vane-skeleton[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); }
+    .vane-skeleton[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); }
+    .vane-skeleton[data-size="md"] { --fs-unit: var(--fs-unit-md); --lh: 1.5; }
+    .vane-skeleton[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --lh: calc(28 / 18); }
+    .vane-skeleton[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --lh: 1.4; }
 
     /* read-only: only the bits with no class equivalent — the cursor is in ReadOnlyClassMapper. A
        read-only field keeps its surface under the pointer: that rule follows the variant rules
@@ -1822,40 +1910,63 @@
             --vane-seed-border: color-mix(in oklab, oklch(from var(--vane-seed) 0.83 calc(c * 0.55) h), oklch(from var(--vane-seed) 0.48 calc(c * 0.7) h) var(--vane-dark-mix));
             --vane-seed-bg-quiet: color-mix(in oklab, var(--vane-seed-bg), var(--vane-seed-bg-hover) calc(50% - var(--vane-dark-mix) / 2));
             --vane-seed-filled: var(--vane-seed);
+            /* Filled text without contrast-color(): white below luminance 0.17913, near-black (0.0004)
+               from it up, the choice contrast-color() makes (white and black have the same contrast
+               there), at least 4.5:1 on every seed. The filled shades below read the same line: at 0.179 a
+               seed up to 0.17913 (#478417) took white text from contrast-color() and the lightening
+               shades of dark text, 3.35:1 pressed. */
+            --vane-seed-on: color(from var(--vane-seed) srgb-linear
+                clamp(0.0004, (0.17913 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+                clamp(0.0004, (0.17913 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
+                clamp(0.0004, (0.17913 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1));
+        }
+        /* The filled shades are read by a filled part alone (the filled variant, a filled NavLink or
+           MenuItem), so they are declared there: a page restyles every declaration of them on each
+           element that has one, seeded or not. */
+        :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="filled"] {
             /* Filled hover and pressed: shades of the seed (its linear RGB scaled, so the hue holds).
-               Under light text a shade only adds contrast. Under dark text (a seed of luminance 0.179 or
+               Under light text a shade only adds contrast. Under dark text (a seed of luminance 0.17913 or
                more, where the text turns dark) a shade stops at luminance 0.21 and 0.18, where dark text
                keeps 4.5:1. Two kinds of seed lighten instead, each step 1.1:1 past the one before (mixed
                towards white in linear light), as the near-black primary fill does: one under dark text
-               below luminance 0.23, too close to those stops for a step (#777777 lightened on hover and
+               below that line, too close to those stops for a step (#777777 lightened on hover and
                darkened when pressed, a step back towards rest), and one below 0.03, too dark for its shades
-               to differ (#0f172a pressed 1.03:1 past its hover) or to show on a dark page or Card. */
-            --vane-seed-filled-hover: color(from var(--vane-seed) srgb-linear
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * r * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (r + (0.1 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.005) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - r)))
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * g * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (g + (0.1 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.005) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - g)))
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * b * max(0.67, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.21 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (b + (0.1 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.005) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - b))));
-            --vane-seed-filled-active: color(from var(--vane-seed) srgb-linear
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * r * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (r + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - r)))
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * g * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (g + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - g)))
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * b * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (b + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - b))));
+               to differ (#0f172a pressed 1.03:1 past its hover) or to show on a dark page or Card. The
+               lightness steps (HOVER AND PRESSED STEPS) take the direction of these shades and their own
+               amount, so the flip sits where the full pressed step would take dark text under 4.5:1:
+               luminance 0.275 in the light scheme (0.08 pressed; #3b82f6, 0.235, went to 4.11:1) and 0.36
+               in the dark one (0.14 pressed). Each shade is written for both and mixed by
+               --vane-dark-mix (0% or 100%, so it is one of the two), as the item press below is.
+               The seed's luminance rides in as the alpha of the color each shade starts from, which
+               every formula reads as `alpha` (the shade itself is opaque): written out each time, the
+               three declarations were half as long again, and a page restyles each one on every
+               element with a status appearance, seeded or not. */
+            --vane-seed-filled-hover: color-mix(in srgb-linear, color(from color(from var(--vane-seed) srgb-linear r g b / calc(0.2126 * r + 0.7152 * g + 0.0722 * b)) srgb-linear
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * r * max(0.67, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.21 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * (r + (0.1 * alpha + 0.005) / max(1 - alpha, 0.001) * (1 - r)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * g * max(0.67, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.21 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * (g + (0.1 * alpha + 0.005) / max(1 - alpha, 0.001) * (1 - g)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * b * max(0.67, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.21 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * (b + (0.1 * alpha + 0.005) / max(1 - alpha, 0.001) * (1 - b))) / 1), color(from color(from var(--vane-seed) srgb-linear r g b / calc(0.2126 * r + 0.7152 * g + 0.0722 * b)) srgb-linear
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * r * max(0.67, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.21 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (r + (0.1 * alpha + 0.005) / max(1 - alpha, 0.001) * (1 - r)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * g * max(0.67, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.21 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (g + (0.1 * alpha + 0.005) / max(1 - alpha, 0.001) * (1 - g)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * b * max(0.67, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.21 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (b + (0.1 * alpha + 0.005) / max(1 - alpha, 0.001) * (1 - b))) / 1) var(--vane-dark-mix));
+            --vane-seed-filled-active: color-mix(in srgb-linear, color(from color(from var(--vane-seed) srgb-linear r g b / calc(0.2126 * r + 0.7152 * g + 0.0722 * b)) srgb-linear
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * r * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * (r + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - r)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * g * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * (g + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - g)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * b * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * (b + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - b))) / 1), color(from color(from var(--vane-seed) srgb-linear r g b / calc(0.2126 * r + 0.7152 * g + 0.0722 * b)) srgb-linear
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * r * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (r + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - r)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * g * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (g + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - g)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * b * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (b + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - b))) / 1) var(--vane-dark-mix));
             /* A filled NavLink or MenuItem that is not current paints no surface at rest, so its pressed
                step has to go on away from the page, past its hover step: darker in the light scheme,
                lighter in the dark one (the filled NavLink and MenuItem rules below). A seed that darkens
                takes its pressed shade on the light page and its rest color on the dark one, as the
                tokens do; a seed that lightens takes the reverse. */
-            --vane-seed-filled-item-press: color-mix(in oklab, color(from var(--vane-seed) srgb-linear
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * r * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * r)
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * g * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * g)
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * b * max(0.47, (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * 0.18 / max((0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001)) + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * b)), color(from var(--vane-seed) srgb-linear
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * r + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (r + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - r)))
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * g + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (g + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - g)))
-                calc((1 - (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))) * b + (clamp(0, (0.03 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) + (1 - clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * clamp(0, (0.23 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)) * (b + (0.21 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.0105) / max(1 - (0.2126 * r + 0.7152 * g + 0.0722 * b), 0.001) * (1 - b)))) var(--vane-dark-mix));
-            /* Filled text without contrast-color(): white below luminance 0.179, near-black (0.0004)
-               from it up, the choice contrast-color() makes, at least 4.5:1 on every seed. */
-            --vane-seed-on: color(from var(--vane-seed) srgb-linear
-                clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
-                clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)
-                clamp(0.0004, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1));
+            --vane-seed-filled-item-press: color-mix(in oklab, color(from color(from var(--vane-seed) srgb-linear r g b / calc(0.2126 * r + 0.7152 * g + 0.0722 * b)) srgb-linear
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * r * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * r)
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * g * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * g)
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * b * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * b) / 1), color(from color(from var(--vane-seed) srgb-linear r g b / calc(0.2126 * r + 0.7152 * g + 0.0722 * b)) srgb-linear
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * r + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (r + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - r)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * g + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (g + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - g)))
+                calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * b + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (b + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - b))) / 1) var(--vane-dark-mix));
         }
         @supports (color: contrast-color(red)) {
             :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
@@ -2006,8 +2117,11 @@
     [data-variant="outline"] {
         --text-color: var(--app-text);
         --bg-color: var(--app-bg);
-        --bg-hover-color: var(--app-bg-hover);
-        --bg-active-color: var(--app-bg-active);
+        --vane-rest: var(--app-bg);
+        --vane-hover-tint: var(--app-bg-hover);
+        --vane-press-tint: var(--app-bg-active);
+        --bg-hover-color: var(--vane-hover-tint);
+        --bg-active-color: var(--vane-press-tint);
         --border-color: var(--app-border);
         --ring-color: var(--app-border);
         --divider-color: var(--app-border);
@@ -2019,8 +2133,11 @@
     [data-variant="filled"] {
         --text-color: var(--app-text-filled);
         --bg-color: var(--app-bg-filled);
-        --bg-hover-color: var(--app-bg-hover-filled);
-        --bg-active-color: var(--app-bg-active-filled);
+        --vane-rest: var(--app-bg-filled);
+        --vane-hover-tint: var(--app-bg-hover-filled);
+        --vane-press-tint: var(--app-bg-active-filled);
+        --bg-hover-color: var(--vane-hover-tint);
+        --bg-active-color: var(--vane-press-tint);
         --border-color: transparent;
         --ring-color: transparent;
         --divider-color: var(--color-divider-filled);
@@ -2033,8 +2150,13 @@
     [data-variant="ghost"] {
         --text-color: var(--app-text);
         --bg-color: transparent;
-        --bg-hover-color: var(--app-bg-hover);
-        --bg-active-color: var(--app-bg-active);
+        /* a ghost paints nothing at rest: its steps start from the surface under it
+           (--vane-step-surface, WHERE THE HOVER STEPS START) */
+        --vane-rest: var(--vane-step-surface, var(--color-bg-primary));
+        --vane-hover-tint: var(--app-bg-hover);
+        --vane-press-tint: var(--app-bg-active);
+        --bg-hover-color: var(--vane-hover-tint);
+        --bg-active-color: var(--vane-press-tint);
         --border-color: transparent;
         --ring-color: transparent;
         --divider-color: var(--app-border);
@@ -2042,6 +2164,142 @@
         --accent-color: var(--app-bg);
         --checked-bg-color: var(--app-bg);
         --link-text: var(--color-text-link);
+    }
+
+    /* WHERE THE HOVER STEPS START. The variant rules give a part's rest color (--vane-rest: its own
+       surface; for a ghost, the surface under it) and the tints it took under the pointer and
+       pressed before (--vane-hover-tint, --vane-press-tint), from which HOVER AND PRESSED STEPS
+       (below) take the direction and the hue. The parts that paint nothing at rest step from the
+       surface under them as well: --vane-step-surface, the background of the nearest surface,
+       which each surface sets with --vane-skeleton-surface (the unlayered block below), else the
+       page. A fill beyond the two levels of the stop on a fill (fill, outline surface, fill,
+       outline surface, then a fill) hands on the step surface of the outline surface around it
+       instead: what sits in that fill keeps the colors it has in that outline surface (the FILL
+       STEPS do not reach it), so its selected and current surfaces (an active NavLink, a current or
+       selected MenuItem, an open submenu trigger or menu Button, a ghost SegmentedControl's
+       selected segment) and its steps are the ones it paints there, under its own text. Stepped
+       from that fill, they kept that text on a step of the fill (1.26 to 3.61:1, 7.26:1 or more
+       on their own tints in 1.15.1). */
+    :is(.vane-nav-link, .vane-menu-item)[data-variant="outline"],
+    .vane-modal-close[data-variant],
+    .vane-breadcrumb {
+        --vane-rest: var(--vane-step-surface, var(--color-bg-primary));
+    }
+    /* A segment that is not selected steps from the track (from the surface under a ghost control,
+       which has none), in gray. */
+    .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)) {
+        --vane-rest: var(--segmented-track);
+        --vane-hover-tint: var(--color-bg-hover-secondary);
+        --vane-press-tint: var(--color-bg-active-secondary);
+    }
+    .vane-segmented-control[data-variant="ghost"] > .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)) {
+        --vane-rest: var(--vane-step-surface, var(--color-bg-primary));
+    }
+    /* A row of a hoverable Table steps from the surface under it toward its own text. */
+    .vane-table-hoverable:not([data-variant="filled"]) > tbody:not([data-variant="filled"]) > tr {
+        --vane-rest: var(--vane-skeleton-surface, var(--color-bg-primary));
+        --vane-hover-tint: color-mix(in oklab, currentColor 8%, var(--vane-skeleton-surface, var(--color-bg-primary)));
+        --vane-press-tint: var(--vane-hover-tint);
+        --bg-hover-color: var(--vane-hover-tint);
+    }
+    /* An option of the open Select list steps from the list (outline and ghost lists in the
+       appearance's tint, a filled list in the fill's). */
+    .vane-select[data-variant] option {
+        --bg-hover-color: var(--vane-hover-tint);
+        --bg-active-color: var(--vane-press-tint);
+    }
+    .vane-select:is([data-variant="outline"], [data-variant="filled"]) option { --vane-rest: var(--select-list-bg); }
+    .vane-select[data-variant="ghost"] option { --vane-rest: var(--color-bg-raised, var(--color-bg-primary)); }
+    .vane-select:is([data-variant="outline"], [data-variant="ghost"]) option {
+        --vane-hover-tint: var(--app-bg-hover);
+        --vane-press-tint: var(--app-bg-active);
+    }
+
+    /* HOVER AND PRESSED STEPS. Every pressable part that tints under the pointer moves its
+       background one OKLCH lightness step from what it paints at rest: 0.045 hovered and 0.08
+       pressed in the light scheme, 0.08 and 0.14 in the dark one (--vane-dark-mix tells them
+       apart). It steps toward the tint it took before (--vane-hover-tint, --vane-press-tint), so
+       darker on the light page, lighter on the dark one, and on a fill the way the fill's own steps
+       went, in that tint's hue. The tints alone (the values above, which a browser without relative
+       colors keeps) stepped 0.02 to 0.15 by appearance, variant and scheme. --vane-rest is what the
+       part paints at rest (above). How: the rest color and the tint, as painted (clipped to sRGB),
+       give their lightness and the scheme to the three channels of one oklab color (l: rest / 2,
+       a: tint / 2, b: dark / 2), which gives the new lightness. The tint's chroma, scaled by how far
+       the new lightness sits from black or white against the tint's own (so the color stays inside
+       sRGB), rides in as the alpha of a gray mixed with 0.1% of the tint, which carries its hue. */
+    @supports (color: oklch(from light-dark(red, red) calc(l * 0.5) c h)) {
+        /* The steps take the place of the tints in --bg-hover-color and --bg-active-color, each
+           selector in a rule of its own, at the weight of the variant rule it replaces and after it,
+           so a state rule keeps winning by its weight or its place. A rule per selector, because a
+           build that copies a rule into a color-mix() fallback wraps a selector list in :is(), which
+           takes the weight of its heaviest selector (a read-only field tinted under the pointer). The
+           formula goes straight into the two colors: held in a variable of its own, which they read,
+           it was copied twice into every part, and a page of 8,000 controls took 1.3 times as long
+           to restyle. */
+        [data-variant] {
+            --bg-hover-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+            --bg-active-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+        }
+        .vane-breadcrumb {
+            --bg-hover-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+            --bg-active-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+        }
+        :is(.vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-appearance]:not([data-variant]) {
+            --bg-hover-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+            --bg-active-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+        }
+        .vane-table-cell:not([data-appearance]):not(.vane-table *) {
+            --bg-hover-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+            --bg-active-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+        }
+        .vane-select[data-variant] option {
+            --bg-hover-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+            --bg-active-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+        }
+        .vane-table-hoverable:not([data-variant="filled"]) > tbody:not([data-variant="filled"]) > tr {
+            --bg-hover-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
+        }
+        /* Text on a step. Where the step takes the text under 4.5:1 (light tertiary, success, info
+           and warning tints, the dark accent, tertiary, danger and info ones), the background keeps
+           its step and the text moves away from it, just far enough for 4.55:1, toward white or
+           black in linear light, so its luminance is exact; text that keeps 4.55:1 does not change.
+           The text color and the luminance of the background go into one color (a black with the
+           background's luminance as its alpha, mixed half and half into the text), which gives
+           both back. It weighs what the variant rules and a :hover weigh, so a rule after it that
+           sets a part's text (a filled NavLink, a selection tint) still wins. A read-only or outline
+           field takes no step, and keeps its text. */
+        :where(:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-input, .vane-textarea, .vane-select, a.vane-card[href], a.vane-chip[href], a.vane-badge[href]):not(:disabled, [data-disabled="true"], :is(.vane-input, .vane-textarea, .vane-select):is([data-readonly="true"], [data-variant="outline"]))):is([data-variant="outline"], [data-variant="ghost"]):hover {
+            --text-color: color(from color(from color-mix(in xyz-d65, color(from var(--app-text) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-hover-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
+        :where(:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-input, .vane-textarea, .vane-select, a.vane-card[href], a.vane-chip[href], a.vane-badge[href]):not(:disabled, [data-disabled="true"], :is(.vane-input, .vane-textarea, .vane-select):is([data-readonly="true"], [data-variant="outline"]))):is([data-variant="outline"], [data-variant="ghost"]):active {
+            --text-color: color(from color(from color-mix(in xyz-d65, color(from var(--app-text) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-active-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
+        :where(:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-input, .vane-textarea, .vane-select, a.vane-card[href], a.vane-chip[href], a.vane-badge[href]):not(:disabled, [data-disabled="true"], :is(.vane-input, .vane-textarea, .vane-select):is([data-readonly="true"], [data-variant="outline"])))[data-variant="filled"]:hover {
+            --text-color: color(from color(from color-mix(in xyz-d65, color(from var(--app-text-filled) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-hover-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
+        :where(:is(.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item, .vane-input, .vane-textarea, .vane-select, a.vane-card[href], a.vane-chip[href], a.vane-badge[href]):not(:disabled, [data-disabled="true"], :is(.vane-input, .vane-textarea, .vane-select):is([data-readonly="true"], [data-variant="outline"])))[data-variant="filled"]:active {
+            --text-color: color(from color(from color-mix(in xyz-d65, color(from var(--app-text-filled) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-active-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
+        /* An Accordion row sets no text color of its own: it takes its Accordion's. */
+        .vane-accordion { --vane-accordion-ink: var(--text-color); }
+        .vane-accordion-item:not([data-disabled="true"]) > .vane-accordion-summary:hover {
+            color: color(from color(from color-mix(in xyz-d65, color(from var(--vane-accordion-ink) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-hover-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
+        .vane-accordion-item:not([data-disabled="true"]) > .vane-accordion-summary:active {
+            color: color(from color(from color-mix(in xyz-d65, color(from var(--vane-accordion-ink) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-active-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
+        .vane-select option:not(:disabled):is(:hover, :focus) {
+            color: color(from color(from color-mix(in xyz-d65, color(from var(--text-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-hover-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
+        .vane-select option:not(:disabled):active {
+            color: color(from color(from color-mix(in xyz-d65, color(from var(--text-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-active-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
+        .vane-select[data-variant="ghost"] option:not(:disabled):is(:hover, :focus) {
+            color: color(from color(from color-mix(in xyz-d65, color(from var(--color-text-primary) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-hover-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
+        .vane-select[data-variant="ghost"] option:not(:disabled):active {
+            color: color(from color(from color-mix(in xyz-d65, color(from var(--color-text-primary) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1), color(from color(from var(--bg-active-color) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) xyz-d65 0 0 0 / y)) xyz-d65 calc(2 * alpha * x + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (0.95047 - 2 * alpha * x) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * x) calc(2 * alpha * y + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1 - 2 * alpha * y) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * y) calc(2 * alpha * z + clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1) * clamp(0, (4.55 * (2 * alpha - 0.95) - 0.05 - 2 * alpha * y) / (1.000001 - 2 * alpha * y), 1) * (1.08883 - 2 * alpha * z) - (1 - clamp(0, (2 * alpha * y - (2 * alpha - 1)) * 1000000, 1)) * clamp(0, (2 * alpha * y - ((2 * alpha - 0.95) / 4.55 - 0.05)) / (2 * alpha * y + 0.000001), 1) * 2 * alpha * z) / 1) srgb r g b);
+        }
     }
 
     /* STATES AFTER THE VARIANT. A disabled or read-only field keeps its surface under the pointer
@@ -2116,6 +2374,9 @@
     .vane-menu-item[data-variant="filled"]:not([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]) {
         --text-color: var(--app-text);
         --link-text: var(--color-text-link);
+        /* Under the pointer it paints the fill itself (its hover tint), not a step from it: at rest
+           it paints nothing, so the fill is the change (HOVER AND PRESSED STEPS do not apply). */
+        --bg-hover-color: var(--vane-hover-tint);
         /* Pressed, it paints a step further from the surface than its hover step. The fill's own
            pressed step runs on from its rest color, which the item does not paint, and can run back
            towards the surface: in the dark scheme every fill's steps darken towards the dark page,
@@ -2193,7 +2454,8 @@
        these steps already; an outline one, and a filled one that is not current, take them too.
        A disabled field keeps its surface (STATES AFTER THE VARIANT). */
     [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch)), :is(.vane-input, .vane-textarea, .vane-select):is([data-disabled="true"], :disabled)):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item):is([data-variant="outline"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item):is([data-variant="outline"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
+    [data-variant="filled"] .vane-breadcrumb[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
         --bg-hover-color: inherit;
         --bg-active-color: inherit;
     }
@@ -2232,6 +2494,10 @@
     /* The current page and a hovered link take the strong text color off a fill, the trail's own
        color on one (BreadcrumbItem reads --breadcrumb-strong-color). */
     .vane-breadcrumb-item { --breadcrumb-strong-color: var(--color-text-primary); }
+    /* A link in the trail steps its background from the surface under it, in gray, like any
+       control (HOVER AND PRESSED STEPS; on a fill, the fill's steps); only its text changed before. */
+    .vane-breadcrumb-item[href]:not([aria-current="page"], [aria-disabled="true"]):hover { background-color: var(--bg-hover-color); }
+    .vane-breadcrumb-item[href]:not([aria-current="page"], [aria-disabled="true"]):active { background-color: var(--bg-active-color); }
     [data-variant="filled"] .vane-breadcrumb .vane-breadcrumb-item:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) { --breadcrumb-strong-color: currentColor; }
 
     /* Row rules on a fill. A fill has no border color, so the cells that follow a filled Table,
@@ -2277,8 +2543,10 @@
         --ring-color: transparent;
         --border-color: transparent;
         --bg-color: var(--vane-seed-bg-quiet, color-mix(in oklab, var(--app-bg), var(--app-bg-hover) calc(100% - var(--vane-dark-mix))));
-        --bg-hover-color: var(--vane-seed-bg-hover, color-mix(in oklab, var(--app-bg-hover), var(--app-bg-active) calc(100% - var(--vane-dark-mix))));
-        --bg-active-color: var(--vane-seed-bg-active, color-mix(in oklab, var(--app-bg-active), var(--app-text) calc((100% - var(--vane-dark-mix)) * 0.06)));
+        /* the steps run from that tint (HOVER AND PRESSED STEPS), toward these */
+        --vane-rest: var(--vane-seed-bg-quiet, color-mix(in oklab, var(--app-bg), var(--app-bg-hover) calc(100% - var(--vane-dark-mix))));
+        --vane-hover-tint: var(--vane-seed-bg-hover, color-mix(in oklab, var(--app-bg-hover), var(--app-bg-active) calc(100% - var(--vane-dark-mix))));
+        --vane-press-tint: var(--vane-seed-bg-active, color-mix(in oklab, var(--app-bg-active), var(--app-text) calc((100% - var(--vane-dark-mix)) * 0.06)));
     }
     /* An outline Alert is a plain bordered strip on the raised surface. A status Alert keeps that strip
        and colors its leading icon and its title (the first Text of the message block); the Text after
@@ -2504,6 +2772,18 @@
         --vane-placeholder-mix: var(--vane-fill-placeholder-mix);
     }
     :is(.vane-input, .vane-textarea)::placeholder { color: var(--vane-placeholder-color); }
+    /* ONE FIELD BACKGROUND. An outline primary Input, Textarea or Select paints the field color,
+       --color-bg-form, which the box of a Checkbox or Radio and the track of an outline or ghost
+       Switch paint too, on the page, on a Card and in a Field. It painted the page color
+       (--color-bg-primary, through the variant rules): the two have the same value, but an app that
+       set one of them split its text fields from its toggles. A read-only field (the gray below),
+       a disabled one (the muted gray after this rule), a filled one (its fill) and a status
+       appearance (its tint) keep their own surfaces; the placeholder mixes toward whatever the
+       field paints. The open list of a Select stays a raised surface (--select-list-bg). */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="primary"][data-variant="outline"]:not([data-readonly="true"], :disabled) {
+        --bg-color: var(--color-bg-form);
+        --vane-rest: var(--color-bg-form);
+    }
     /* An outline field does not tint on hover or when pressed (its border and the focus ring say
        enough), and a disabled one sits on the muted gray. */
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"] { --bg-hover-color: var(--bg-color); --bg-active-color: var(--bg-color); }
@@ -2530,9 +2810,17 @@
         --ring-color: var(--vane-fill-ink, transparent);
     }
 
-    /* Checked/indeterminate + outline or ghost: the fill stays the page-colored --checked-bg-color,
-       so the border draws the box. It takes the appearance's text color, the color of the mark;
-       the fill color as border left a mark floating with no box around it. */
+    /* A checked outline or ghost toggle keeps the surface of its appearance (--checked-bg-color, the
+       variant rules), and in the primary appearance that is the field color the box or track paints
+       unchecked (ONE FIELD BACKGROUND, with the text fields): it was the page color, so an app that
+       set --color-bg-form or --color-bg-primary changed a primary toggle's box when it was checked. */
+    :is(.vane-checkbox, .vane-radio, .vane-switch)[data-appearance="primary"]:is([data-variant="outline"], [data-variant="ghost"]) {
+        --checked-bg-color: var(--color-bg-form);
+    }
+
+    /* Checked/indeterminate + outline or ghost: the fill stays the surface of its appearance
+       (--checked-bg-color), so the border draws the box. It takes the appearance's text color, the
+       color of the mark; the fill color as border left a mark floating with no box around it. */
     .vane-checkbox:is([data-variant="outline"], [data-variant="ghost"]):is(:checked, :indeterminate) {
         --border-color: var(--vane-fill-ink, var(--app-text));
         --ring-color: var(--vane-fill-ink, var(--app-text));
@@ -2579,9 +2867,9 @@
     }
     .vane-switch-wrapper[data-variant="filled"] > .vane-switch-thumb { box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 
-    /* Checked + outline or ghost: the track stays the page-colored --checked-bg-color, so its border
-       draws the track, in the appearance's text color like the thumb (as for Checkbox and Radio).
-       The fill color as border left the thumb as a lone dot with no track around it. */
+    /* Checked + outline or ghost: the track stays the surface of its appearance (--checked-bg-color),
+       so its border draws the track, in the appearance's text color like the thumb (as for Checkbox
+       and Radio). The fill color as border left the thumb as a lone dot with no track around it. */
     .vane-switch:is([data-variant="outline"], [data-variant="ghost"]):checked {
         --border-color: var(--vane-fill-ink, var(--app-text));
         --ring-color: var(--vane-fill-ink, var(--app-text));
@@ -2843,18 +3131,31 @@
    (PLACEHOLDERS). */
 [data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-skeleton-surface: var(--bg-color);
+    --vane-step-surface: var(--bg-color);
     --vane-skeleton-ink: var(--color-text-secondary);
     --vane-table-stripe: initial;
     --vane-table-hover: initial;
+    --vane-table-stripe-hover: initial;
     --vane-fill-ink: initial;
 }
 
 [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-skeleton-surface: var(--bg-color);
+    --vane-step-surface: var(--bg-color);
     --vane-skeleton-ink: var(--text-color);
     --vane-table-stripe: var(--bg-hover-color);
-    --vane-table-hover: var(--bg-active-color);
+    --vane-table-hover: var(--bg-hover-color);
+    --vane-table-stripe-hover: var(--bg-active-color);
     --vane-fill-ink: var(--text-color);
+}
+
+/* The surface the hover steps start from (--vane-step-surface, WHERE THE HOVER STEPS START) is that
+   same surface, but for a fill beyond the two levels of the stop on a fill (fill, outline surface,
+   fill, outline surface, then this fill): what sits in it keeps the colors it has in the outline
+   surface around it, so it steps from that surface too, and its selected and current surfaces
+   keep their own tint under their own text. */
+[data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
+    --vane-step-surface: inherit;
 }
 
 :is([data-skeleton], [data-skeleton] *) {
@@ -3112,9 +3413,10 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
        hence the second condition of this block. */
     .vane-select { overflow-clip-margin: content-box 0.25em; }
 
-    /* The list has the corners and inset of a Menu dropdown next to a Button of the field's size
-       (a sm field opens a list like the default Menu: 10px corners, 6px inset), and each option
-       the list's corners less that inset and the border, like a MenuItem in the Menu (concentric). */
+    /* The list has the corners of a Popup of the field's size (the one curve of every surface,
+       8 / 10 / 12 / 14 / 16px from xs to xl) and the inset of a Menu dropdown one size up (a sm
+       field: 10px corners, 6px inset, the inset of the default md Menu), and each option the list's
+       corners less that inset and the border, like a MenuItem in the Menu (concentric). */
     .vane-select[data-size="xs"] { --picker-br-unit: 2;   --picker-py-unit: 1.25; }
     .vane-select[data-size="sm"] { --picker-br-unit: 2.5; --picker-py-unit: 1.5;  }
     .vane-select[data-size="md"] { --picker-br-unit: 3;   --picker-py-unit: 1.75; }
@@ -3169,31 +3471,28 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
         background-color: var(--bg-hover-color);
         outline: none;
     }
-    /* An outline field does not tint on hover (its --bg-hover-color is its own surface, above), but
-       its list still marks the option under the pointer or keyboard focus with the appearance's hover
-       tint, like a Menu item. */
+    /* An outline field does not tint on hover (its --bg-hover-color is its own surface), but its
+       list still marks the option under the pointer or keyboard focus with the appearance's hover
+       tint, like a Menu item; with relative colors, the hover step from the list in that tint
+       (WHERE THE HOVER STEPS START), which each option computes for itself. */
     .vane-select[data-variant="outline"] option:not(:disabled):hover,
     .vane-select[data-variant="outline"] option:not(:disabled):focus {
         background-color: var(--app-bg-hover);
     }
-    /* A ghost field's list is the raised surface with the body text (above), so it takes the same
-       tint: on a fill the field's own --bg-hover-color is the fill's step (FILL STEPS), which is dark
-       on the ink fill, under the list's dark text. */
-    .vane-select[data-variant="ghost"] option:not(:disabled):hover,
-    .vane-select[data-variant="ghost"] option:not(:disabled):focus {
-        background-color: var(--app-bg-hover);
+    @supports (color: oklch(from light-dark(red, red) calc(l * 0.5) c h)) {
+        .vane-select[data-variant="outline"] option:not(:disabled):hover,
+        .vane-select[data-variant="outline"] option:not(:disabled):focus {
+            background-color: var(--bg-hover-color);
+        }
     }
-    /* Pressed, an option paints the pressed step, beyond its hover tint, like a MenuItem: it kept
-       the hover tint while pressed, so the press showed nothing. The same three lists as above: a
-       filled field's list takes the fill's pressed step, an outline or ghost field's list the
-       appearance's (an outline field's own --bg-active-color is its surface). After the hover and
-       focus rules, which it must outweigh; a disabled option paints neither. */
-    .vane-select option:not(:disabled):active {
+    /* Pressed, an option paints the pressed step, beyond its hover step, like a MenuItem. Every
+       list computes its own steps from the list's color (WHERE THE HOVER STEPS START): an outline
+       or ghost field's list in the appearance's tint (the field itself does not tint, or takes the
+       fill's steps on a fill), a filled field's in the fill's. After the hover and focus rules,
+       which it must outweigh; a disabled option paints neither. */
+    .vane-select option:not(:disabled):active,
+    .vane-select[data-variant="outline"] option:not(:disabled):active {
         background-color: var(--bg-active-color);
-    }
-    .vane-select[data-variant="outline"] option:not(:disabled):active,
-    .vane-select[data-variant="ghost"] option:not(:disabled):active {
-        background-color: var(--app-bg-active);
     }
     /* The option under keyboard focus also takes the focus ring, inside it: the tint alone was
        1.09:1 on the list, and forced colors leave out tints. The ring sits on the option, in the

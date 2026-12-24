@@ -7,4 +7,6 @@ export const accordionContentDefaults: Partial<AccordionContentProps> = {
   column: true,
   gap: true,
   padding: true,
+  // the inline inset steps down with the viewport like a Card's (rules.css)
+  responsiveSizing: true,
 };

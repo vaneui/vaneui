@@ -34,15 +34,15 @@ test.beforeEach(async ({ page, testPage }) => {
 });
 
 test.describe('Tooltip label scale', () => {
-  test('text sits 2px under a Button of the same size (10/12/12/12/14px)', async ({ page }) => {
+  test('text sits 2px under a Button of the same size, never under 11px (11/12/12/12/14px)', async ({ page }) => {
     const fontSizes: number[] = [];
     for (const size of sizes) {
       const tooltipFs = await getFontSize(page.locator(`[data-testid="tooltip-${size}"]`));
       const buttonFs = await getFontSize(page.locator(`[data-testid="tooltip-button-${size}"]`));
-      expect(tooltipFs).toBe(buttonFs - 2);
+      expect(tooltipFs).toBe(Math.max(11, buttonFs - 2));
       fontSizes.push(tooltipFs);
     }
-    expect(fontSizes).toEqual([10, 12, 12, 12, 14]);
+    expect(fontSizes).toEqual([11, 12, 12, 12, 14]);
   });
 
   test('padding and radius grow with size, padding twice as wide as tall', async ({ page }) => {
@@ -78,11 +78,13 @@ test.describe('Tooltip label scale', () => {
     expect(await px(tooltip, 'padding-top')).toBe(desktop);
   });
 
-  test('other popups keep inheriting their text from the page', async ({ page }) => {
-    const popup = page.locator('[data-testid="arrow-flip-popup"]');
-    const body = page.locator('body');
-    expect(await getStyle(popup, 'font-size')).toBe(await getStyle(body, 'font-size'));
-    expect(await getStyle(popup, 'line-height')).toBe(await getStyle(body, 'line-height'));
+  // A Popup is a panel like a Card: its own text reads at the panel scale (14px on a 20px line),
+  // not at the Tooltip's label scale and not at the page's 16px.
+  test('other popups set their text at the panel scale, not the Tooltip\'s', async ({ page }) => {
+    const text = page.locator('[data-testid="arrow-flip-popup"] .vane-text');
+    expect(await getStyle(text, 'font-size')).toBe('14px');
+    expect(await getStyle(text, 'line-height')).toBe('20px');
+    expect(await getStyle(text, 'font-size')).not.toBe(await getStyle(page.locator('[data-testid="tooltip-sm"]'), 'font-size'));
   });
 });
 

@@ -8,9 +8,10 @@ import type { SelectChevronTheme } from "./SelectChevronTheme";
 import { selectChevronDefaults } from "./selectChevronDefaults";
 
 // Decorative dropdown indicator: a themed element, so chevronElement is swappable via themeOverride.
+// Its svg is the icon of a Button of the field's size (--icon-size, set per data-size in rules.css).
 export const defaultSelectChevronTheme = new ComponentTheme<SelectChevronProps, SelectChevronTheme>(
   "span",
-  "vane-select-chevron inset-y-0 end-(--gap) [&>svg]:h-1/2 [&>svg]:w-auto",
+  "vane-select-chevron inset-y-0 end-(--gap) [&>svg]:size-(--icon-size)",
   {
     chevronElement: () =>
       <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">

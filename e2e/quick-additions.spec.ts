@@ -34,9 +34,10 @@ test.describe('Avatar', () => {
       expect(widths[i]).toBeGreaterThan(widths[i - 1]);
       expect(fonts[i]).toBeGreaterThanOrEqual(fonts[i - 1]);
     }
-    expect(widths).toEqual([20, 24, 32, 40, 48]);
-    // initials at 37.5% of the box, never under 10px
-    expect(fonts).toEqual([10, 10, 12, 15, 18]);
+    // as tall as a Button, an Input or a NavLink of the same size
+    expect(widths).toEqual([24, 32, 36, 40, 48]);
+    // one or two letters on the 2px grid, never under 11px
+    expect(fonts).toEqual([11, 12, 14, 16, 18]);
   });
 
   test('is a circle by default and takes a size-driven radius when rounded', async ({ page }) => {
@@ -214,7 +215,11 @@ test.describe('Input and Select sections', () => {
     expect(Math.abs(field.height - plain.height)).toBeLessThan(0.5);
     const icon = await box(sectionOf(input, 'start').locator('svg'));
     expect(Math.abs(icon.y + icon.height / 2 - (field.y + field.height / 2))).toBeLessThan(1);
-    expect(Math.abs(icon.height - await getFontSize(input))).toBeLessThan(1);
+    // the icon of a Button of the field's size (14 / 16 / 16 / 16 / 20px): 16px on the sm field,
+    // and on the lg one
+    expect(Math.abs(icon.height - 16)).toBeLessThan(1);
+    const lgIcon = await box(sectionOf(page.getByTestId('input-lg-start-icon'), 'start').locator('svg'));
+    expect(Math.abs(lgIcon.height - 16)).toBeLessThan(1);
   });
 
   test('start the text after a start section, however wide it is', async ({ page }) => {
@@ -369,7 +374,10 @@ test.describe('Table striped and hoverable', () => {
     const filledRow = page.getByTestId('table-striped-filled-row-3');
     await filledRow.hover();
     const filledHover = await rowTint(filledRow);
-    expect(filledHover.step).toBeGreaterThanOrEqual(plainHover.step);
+    // both rows take the one light hover step, 0.045 OKLCH L from what they rest on (+-0.006)
+    expect(Math.abs(plainHover.step - 0.045)).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(filledHover.step - 0.045)).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(filledHover.step - plainHover.step)).toBeLessThanOrEqual(0.006);
     expect(filledHover.contrast).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -385,7 +393,14 @@ test.describe('Table striped and hoverable', () => {
     const row = page.getByTestId('table-on-fill-row-3');
     await row.hover();
     const hover = await rowTint(row);
-    expect(hover.step).toBeGreaterThan(onFill.step);
+    const plainRow = page.getByTestId('table-striped-row-3');
+    await plainRow.hover();
+    const plainHover = await rowTint(plainRow);
+    // the fill's hover step is the one light hover step, 0.045 OKLCH L (+-0.006), so the row on the
+    // fill and the plain row on the page step the same, within that tolerance
+    expect(Math.abs(hover.step - 0.045)).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(plainHover.step - 0.045)).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(hover.step - plainHover.step)).toBeLessThanOrEqual(0.006);
     expect(hover.contrast).toBeGreaterThanOrEqual(4.5);
 
     // an outline Card inside the fill is a surface of its own: the plain tint again

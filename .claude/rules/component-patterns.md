@@ -114,7 +114,7 @@ Categories are defined in `src/components/ui/props/keys.ts`. Each component spec
 - **Stack**: md, flex, column, flexWrap, gap, padding, noBorder, noInsetRing, outline, sharp
 - **Section**: md, wFull, flex, column, itemsStart, gap, padding, noBorder, noInsetRing, noShadow, outline, sharp, responsiveSizing
 - **Badge**: sm, secondary (neutral default; color via success/danger/…), outline, pill, fontMedium
-- **Chip**: md, secondary (not primary!), outline, squircle, fontSans
+- **Chip**: md, secondary (not primary!), outline, squircle, fontSans, fontMedium
 - **NavLink**: sm, primary, outline, squircle, noBorder, noShadow, noInsetRing, wFull, textStart, focusVisible
 - **Link**: md, underline, fontSans, cursorPointer, inheritSize, wFit, focusVisible (link color by default; no appearance or variant default)
 - **Input**: sm, primary, outline, squircle, wFull, insetRing, focusVisible

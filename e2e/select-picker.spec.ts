@@ -30,6 +30,27 @@ async function optionsBox(page: Page, testid: string) {
   }, testid);
 }
 
+/** OKLCH lightness and chroma of a computed colour, converted in the page through sRGB. */
+async function oklchOf(page: Page, color: string): Promise<[number, number]> {
+  const [r, g, b] = await page.evaluate((color) => {
+    const probe = document.createElement('span');
+    probe.style.color = `color(from ${color} srgb r g b)`;
+    document.body.append(probe);
+    const m = getComputedStyle(probe).color.match(/color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)/)!;
+    probe.remove();
+    return [Number(m[1]), Number(m[2]), Number(m[3])];
+  }, color);
+  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [R, G, B] = [r, g, b].map(lin);
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return [L, Math.hypot(a, bb)];
+}
+
 test.describe('Select picker placement', () => {
   // UA try-order is most-block-size: it took the roomier side, not the first side that fits
   test('opens below the field when the list fits below', async ({ page }) => {
@@ -170,16 +191,17 @@ test.describe('Select picker appearance', () => {
     await select.locator('option[value="b"]').hover();
     const hovered = await optionBg('b');
     expect(hovered).not.toBe(list);
-    // the hover tint of the field's appearance (primary), the one a Menu item shows
-    const tint = await page.evaluate(() => {
-      const probe = document.createElement('div');
-      probe.style.backgroundColor = 'var(--color-bg-hover-primary)';
-      document.body.append(probe);
-      const color = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return color;
-    });
-    expect(hovered).toBe(tint);
+    // the hover step every pressable part takes, in the tint of the field's appearance (primary,
+    // so grey): 0.045 OKLCH lightness (+-0.006) darker than the list it sits on in the light
+    // scheme, as a Menu item under the pointer
+    const [listL] = await oklchOf(page, list);
+    await expect.poll(async () => {
+      const [L] = await oklchOf(page, await optionBg('b'));
+      return Math.round(Math.abs(listL - L - 0.045) * 1000) / 1000;
+    }, 'the hovered option is off the 0.045 step below the list by').toBeLessThanOrEqual(0.006);
+    const [L, chroma] = await oklchOf(page, await optionBg('b'));
+    expect(L, 'darker than the list').toBeLessThan(listL);
+    expect(chroma, 'grey, the tint of a primary field').toBeLessThan(0.02);
     await page.keyboard.press('Escape');
   });
 

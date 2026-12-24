@@ -19,7 +19,7 @@ import { usePortalContext, portalContextAttributes } from '../../utils/portalCon
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { pushEscapeHandler, ignoreEscape } from '../../utils/escapeStack';
 import { composeEventHandlers } from '../../utils/composeEventHandlers';
-import { ModalContext } from './ModalContext';
+import { ModalContext, MODAL_CLOSE_BUTTON_SIZE } from './ModalContext';
 import { ModalHeader } from './ModalHeader';
 import { ModalBody } from './ModalBody';
 import { ModalFooter } from './ModalFooter';
@@ -27,6 +27,8 @@ import { ModalCloseButton } from './ModalCloseButton';
 import { Row } from '../row/Row';
 import { Title } from '../typography/title/Title';
 import { getModalPart } from './modalParts';
+import { pickFirstTruthyKeyByCategory } from '../../utils/componentUtils';
+import type { SizeKey } from '../props';
 
 // Any ModalHeader/ModalBody/ModalFooter among the children switches Modal
 // from convenience mode (auto ModalBody wrapping) to compound mode (children
@@ -216,10 +218,25 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       }
     };
 
+    // The dialog's size, handed to its close buttons one step down: the size prop, else the
+    // theme's (a ThemeProvider default for modal.content, else the built-in md). Only the first two
+    // are chosen (md written out too), so only they beat a ThemeProvider default for
+    // modal.closeButton.
+    const contentTheme = theme?.modal.content ?? defaultModalContentTheme;
+    const ownSize = pickFirstTruthyKeyByCategory(props as Record<string, unknown>, {}, 'size') as SizeKey | undefined;
+    const modalSize = ownSize
+      ?? (pickFirstTruthyKeyByCategory({}, contentTheme.defaults as Record<string, unknown>, 'size') as SizeKey | undefined)
+      ?? 'md';
+    const closeButtonSizeChosen = ownSize !== undefined || contentTheme.setsDefault('size');
+    const closeButtonSize = useMemo(
+      () => ({ size: MODAL_CLOSE_BUTTON_SIZE[modalSize], chosen: closeButtonSizeChosen }),
+      [modalSize, closeButtonSizeChosen]
+    );
+
     // must run unconditionally before early return
     const contextValue = useMemo(
-      () => ({ onClose, titleId, bodyId, setTitleMounted, setBodyMounted, skeleton }),
-      [onClose, titleId, bodyId, skeleton]
+      () => ({ onClose, titleId, bodyId, setTitleMounted, setBodyMounted, skeleton, closeButtonSize }),
+      [onClose, titleId, bodyId, skeleton, closeButtonSize]
     );
 
     const isCompoundMode = containsModalSection(children);
@@ -314,7 +331,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
         {focusGuards && focusGuard('last')}
         <ThemedComponent
           ref={mergedRef}
-          theme={theme?.modal.content ?? defaultModalContentTheme}
+          theme={contentTheme}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleMounted ? titleId : undefined}

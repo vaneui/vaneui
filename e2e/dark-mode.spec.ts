@@ -24,13 +24,43 @@ const DARK_BG_PRIMARY = 'oklch(14.5% 0 0)';
  *  literal in the tokens.css dark block. */
 const DARK_BG_RAISED = 'oklch(20.5% 0 0)';
 
-/** Dark-scheme primary hover (neutral-800) and press (neutral 32%): one and two
- *  steps above a raised surface, so they show on a Card or in a menu. */
-const DARK_BG_HOVER = 'oklch(26.9% 0 0)';
-const DARK_BG_ACTIVE = 'oklch(32% 0 0)';
+/** The dark hover and pressed steps of the one scale: 0.08 and 0.14 lighter than the surface the
+ *  item rests on (OKLCH L, 0..1), within 0.006, so they show on a Card or in a menu. */
+const DARK_HOVER_STEP = 0.08;
+const DARK_PRESSED_STEP = 0.14;
+const STEP_TOLERANCE = 0.006;
 
-/** Dark-scheme field surface (neutral 17%): a step above the page, under the raised surface. */
-const DARK_BG_FORM = 'oklch(17% 0 0)';
+/** Dark-scheme field surface: the page color, which the text fields paint too. */
+const DARK_BG_FORM = DARK_BG_PRIMARY;
+
+/** OKLCH lightness (0..1) of the background an element shows: its own background over the
+ *  backgrounds of its ancestors, read as the engine resolves them. */
+async function shownLightness(locator: Locator): Promise<number> {
+  const rgb = await locator.evaluate((el) => {
+    const probe = document.createElement('div');
+    document.body.appendChild(probe);
+    const srgb = (color: string) => {
+      probe.style.color = `color(from ${color} srgb r g b / alpha)`;
+      const nums = getComputedStyle(probe).color.replace(/^color\(srgb\s*/, '').replace(/[()/]/g, ' ').trim().split(/\s+/).map(Number);
+      return [nums[0], nums[1], nums[2], nums.length > 3 ? nums[3] : 1];
+    };
+    const layers: number[][] = [];
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      const layer = srgb(getComputedStyle(node).backgroundColor);
+      if (layer[3] > 0) layers.push(layer);
+      if (layer[3] >= 1) break;
+    }
+    probe.remove();
+    let shown = [1, 1, 1];
+    for (const [r, g, b, a] of layers.reverse()) shown = [r * a + shown[0] * (1 - a), g * a + shown[1] * (1 - a), b * a + shown[2] * (1 - a)];
+    return shown;
+  });
+  const [r, g, b] = rgb.map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+}
 
 /** Dark-scheme overlay scrim — must match the --overlay-bg literal in the
  *  tokens.css dark block (stronger veil than the light 50% scrim). */
@@ -104,7 +134,7 @@ test.describe('Dark mode token flip', () => {
   test('unchecked Checkbox field flips to the dark form background (not white)', async ({ page }) => {
     const checkbox = page.locator('[data-testid="dm-dark-checkbox"]');
 
-    // bg-(--color-bg-form): white in light, neutral 17% in dark
+    // bg-(--color-bg-form): white in light, the page color in dark (as a text field paints it)
     expect(await getBg(checkbox)).not.toBe('rgb(255, 255, 255)');
     expect(await rendersAs(checkbox, 'background-color', DARK_BG_FORM)).toBe(true);
   });
@@ -158,18 +188,20 @@ test.describe('Raised surfaces in the dark scheme', () => {
 
   test('an outline Button steps lighter on hover and again on press', async ({ page }) => {
     const button = page.locator('[data-testid="dm-dark-page-button"]');
+    const rest = await shownLightness(button);
     await button.hover();
-    await expect.poll(() => rendersAs(button, 'background-color', DARK_BG_HOVER)).toBe(true);
+    await expect.poll(async () => Math.abs(await shownLightness(button) - (rest + DARK_HOVER_STEP))).toBeLessThanOrEqual(STEP_TOLERANCE);
     await page.mouse.down();
-    await expect.poll(() => rendersAs(button, 'background-color', DARK_BG_ACTIVE)).toBe(true);
+    await expect.poll(async () => Math.abs(await shownLightness(button) - (rest + DARK_PRESSED_STEP))).toBeLessThanOrEqual(STEP_TOLERANCE);
     await page.mouse.up();
   });
 
   test('a ghost Button hover shows on a raised Card', async ({ page }) => {
     const card = page.locator('[data-testid="dm-dark-page-card"]');
     const ghost = page.locator('[data-testid="dm-dark-page-ghost"]');
+    const rest = await shownLightness(card);
     await ghost.hover();
-    await expect.poll(() => rendersAs(ghost, 'background-color', DARK_BG_HOVER)).toBe(true);
+    await expect.poll(async () => Math.abs(await shownLightness(ghost) - (rest + DARK_HOVER_STEP))).toBeLessThanOrEqual(STEP_TOLERANCE);
     expect(await getBg(ghost)).not.toBe(await getBg(card));
   });
 });
@@ -337,8 +369,9 @@ test.describe('html-level dark mode (primary documented mode)', () => {
     await page.locator('[data-testid="dark-portal-menu-trigger"]').evaluate(el => el.scrollIntoView({ block: 'center' }));
     await item.hover();
 
-    // the hover was gray-900, the color the menu now has; it is gray-800
-    await expect.poll(() => rendersAs(item, 'background-color', DARK_BG_HOVER)).toBe(true);
+    // the hover was gray-900, the color the menu now has; it is the dark hover step above the menu
+    const rest = await shownLightness(popup);
+    await expect.poll(async () => Math.abs(await shownLightness(item) - (rest + DARK_HOVER_STEP))).toBeLessThanOrEqual(STEP_TOLERANCE);
     expect(await getBg(item)).not.toBe(await getBg(popup));
   });
 

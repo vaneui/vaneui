@@ -437,6 +437,16 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       !== pickFirstTruthyKeyByCategory(NO_PROPS, this.ownDefaults as Record<string, boolean>, category);
   }
 
+  /** Whether a ThemeProvider wrote a key of a category into this theme's defaults, also when it
+   *  wrote the key the theme was built with (`{ md: true }` on an md theme): the keys of the group it
+   *  turned off show it. hasCustomDefault sees only a change of the picked key. */
+  setsDefault(category: ComponentCategoryKey): boolean {
+    const own = this.ownDefaults as Record<string, boolean | undefined>;
+    const now = this.defaults as Record<string, boolean | undefined>;
+    return this.hasCustomDefault(category)
+      || (ComponentKeys[category] as readonly string[]).some(key => now[key] !== own[key]);
+  }
+
   getTag(props: P): React.ElementType {
     if (this.tagFunction) {
       return this.tagFunction(props, this.defaults);

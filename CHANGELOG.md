@@ -10,6 +10,131 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+### Changed
+
+Paddings, corners, sizes, line heights, icons, font weights and hover steps now follow one scale.
+Each entry below changes how components look. No component prop changes. The `accordion.summary`
+and `accordion.content` theme parts take one prop they did not take before, `responsiveSizing`,
+and have it on by default, so the summary and the content of an Accordion item render with
+`data-responsive` and the padding, gap and text classes for each width (see Surface padding). The
+other defaults that change are the size a `ModalCloseButton` takes inside a `Modal` and three font
+weights.
+
+- **Surface padding.** A `Card` and a `Modal`, and their parts (`CardHeader`, `CardBody`,
+  `CardFooter`, `ModalHeader`, `ModalBody`, `ModalFooter`), pad on one curve: 12 / 16 / 24 / 32 /
+  40px from `xs` to `xl` on a desktop, 12 / 16 / 20 / 24 / 32px on a tablet and 8 / 12 / 16 / 20 /
+  24px on a phone. Before, a Card padded 12 / 18 / 24 / 36 / 48px on a desktop and 12 / 16 / 20 /
+  28 / 36px on a tablet, and a Modal 8 / 16 / 24 / 32 / 40px, 8 / 12 / 20 / 24 / 32px and 6 / 10 /
+  16 / 20 / 24px. An `Alert` pads like a `Popup` of its size: 8 / 12 / 16 / 20 / 24px on a desktop,
+  8 / 10 / 12 / 16 / 20px on a tablet and 6 / 8 / 10 / 12 / 16px on a phone (it was 8 / 10 / 12 /
+  16 / 20px on a desktop and less below). An `Accordion` row (its summary and its content) takes a
+  Card's inline padding at every width; it was 10 / 15 / 20 / 25 / 30px at every width. Its block
+  padding (8 / 12 / 16 / 20 / 24px), its gap and its text size stay. For that the `accordion.summary`
+  and `accordion.content` theme parts take `responsiveSizing`, on by default (`responsiveSizing:
+  true` in their defaults files); `themeDefaults={{ accordion: { summary: { responsiveSizing:
+  false }, content: { responsiveSizing: false } } }}` keeps the desktop inline padding at every
+  width.
+- **Surface corners.** Every surface has the same corners, 8 / 10 / 12 / 14 / 16px from `xs` to
+  `xl` (times `--br-scale`, and a squircle times `--squircle-scale`). A `Popup` (and so a Menu
+  dropdown) had 6 / 8 / 10 / 12 / 14px and an `Alert` 6 / 8 / 9 / 10 / 12px. The open list of a
+  `Select` takes the corners of a Popup of the field's size (10px for the default `sm` field). The
+  items, options and media inside keep following their surface's corners. A `Tooltip` keeps its own.
+- **Panel text in a Popup and an Accordion.** Text in a `Popup` (not a `Tooltip`) and in an
+  `Accordion`'s content reads at the panel scale of a Card or Modal: an unsized `Text`, `List` or
+  `Blockquote` is 14px on a 20px line and a `Title` 18px at `md`, and text placed straight in them
+  is 14px on 20px. It was the page's 16px. The Accordion row keeps its size.
+- **Sizes on the control scale.** A `NavLink` and a `MenuItem` are as tall as a `Button` of their
+  size, 24 / 32 / 36 / 40 / 48px, with a Button's text: at `lg` 14px on a 20px line and at `xl`
+  16px on 24px (they were about 46 and 53px tall, with 18 and 20px text). An `Avatar` is 24 / 32 /
+  36 / 40 / 48px (it was 20 / 24 / 32 / 40 / 48px, so a default `md` Avatar grows from 32 to 36px),
+  with initials of up to three characters at 11 / 12 / 14 / 16 / 18px; a longer "+N" count still
+  shrinks to stay inside the circle, and `AvatarGroup` follows. A `Chip` is as tall as a `Badge`,
+  16 / 20 / 24 / 28 / 32px (it was 14 / 18 / 22 / 27 / 31px), with 11 / 12 / 14 / 16 / 18px text on
+  14 / 16 / 20 / 24 / 24px lines and a Badge's inline padding (6 / 8 / 10 / 12 / 14px). A
+  `MenuLabel` is set like the MenuItems it labels (12 / 14 / 14 / 14 / 16px on 16 / 20 / 20 / 20 /
+  24px lines) and is never taller than one; at `md` it was 16px on a 23px line over 14px items. A
+  `Skeleton` is one line of a `Text` of its size tall, 16 / 20 / 24 / 28 / 28px (it was 18 / 21 /
+  24 / 27 / 30px).
+- **No text under 11px.** The `xs` text of a `Badge`, a `Chip` and a `Tooltip`, and the `xs`
+  initials of an `Avatar`, are 11px; they were 10px. An `xs` Tooltip stays 22px tall (11px on a
+  14px line).
+- **Line heights on the 4px grid.** A `Label`, and a `Field`'s label, sets its text on 16 / 20 /
+  20 / 20 / 24px lines (17.14 / 20 / 20 / 20 / 22.86px before). Table cells (`Th`, `Td`,
+  `Caption`) set theirs on 16 / 20 / 24 / 28 / 28px lines, by the size of the table or the cell
+  (17.14 / 20 / 22.86 / 25.71 / 28.57px before). An `Alert`'s text is 12 / 14 / 14 / 16 / 18px (the
+  `sm` text was 13px) on 16 / 20 / 20 / 24 / 28px lines (it took the body line height), and a
+  `Text` in an Alert that follows its size takes the same line.
+- **Label and Field gap.** A `Field` puts 4 / 6 / 8 / 10 / 12px between its label and its control,
+  the gap of a `Label`; it was 6 / 8 / 10 / 12 / 14px. A form written with Labels lines up with one
+  written with Fields. The gap is the Field's own, between all of its parts, so the space above its
+  description and its error message shrinks by the same 2px. When a Field renders a `Checkbox` or
+  a `Switch` itself (`checkbox`, `switch`, or that `type`), the row that puts it beside its label
+  takes the same 4 / 6 / 8 / 10 / 12px between the control and the label (it was 6 / 8 / 10 / 12 /
+  14px) and sets the label on the Label's lines, 16 / 20 / 20 / 20 / 24px (17.14 / 20 / 20 / 20 /
+  22.86px before).
+- **ModalCloseButton follows its Modal.** Inside a `Modal`, a `ModalCloseButton` without a label is
+  square and one size below the dialog (`xs` for an `xs` or `sm` Modal, `sm` for `md`, `md` for
+  `lg`, `lg` for `xl`), with that size's icon. It was a 40 by 32px `sm` button in every Modal. Its
+  own size prop wins; a Modal size that was chosen (the prop, or a ThemeProvider default for
+  `modal.content`) wins over a ThemeProvider default for `modal.closeButton`, which wins over the
+  Modal's built-in `md`. A close button with a label keeps a Button's size.
+- **One icon size per control size.** The icon of a field (an `Input` or `Select` section icon, the
+  Select chevron, the error icon of a `Field`), a `NavLink`, a `MenuItem` and a `MenuLabel` is the
+  icon of a `Button` of its size, 14 / 16 / 16 / 16 / 20px. Before, a section icon was 12 / 14 /
+  14 / 14 / 16px, the chevron and the error icon 12 / 16 / 18 / 20 / 24px, and a NavLink or
+  MenuItem icon 12 / 14 / 14 / 18 / 20px. An `Alert`'s leading icon is 14 / 16 / 16 / 18 / 20px
+  (2px larger than its text; it was 8/7 of the text, 13.7 to 20.6px) and the `Accordion` chevron
+  16 / 18 / 20 / 22 / 24px (it was 1.25 times the text, 15 to 25px).
+- **One field color.** An outline `primary` `Input`, `Textarea` and `Select` (the default fields),
+  on the page, on a Card and in a `Field`, paint `--color-bg-form`, the color the box of a
+  `Checkbox` or `Radio` and the track of an outline or ghost `Switch` paint, so an app's value of
+  it reaches all of them together. They painted `--color-bg-primary`, the page color: an app that
+  set `--color-bg-primary` changed its text fields too, and now changes only the page and the
+  surfaces that take it (set `--color-bg-form` as well to keep the fields on the page color). A
+  checked outline or ghost `primary` toggle keeps `--color-bg-form` too (it took the page color
+  when checked). In the dark scheme `--color-bg-form` is the page color, neutral-950, so a
+  `Checkbox`, a `Radio` and a `Switch` track paint what the text fields paint; they painted a step
+  above the page, neutral 17%. Their edges keep 3:1. A read-only field (gray), a disabled one, a
+  filled one, a status appearance (its tint), a filled `Switch` and the open list of a `Select` (a
+  raised surface, like a Menu dropdown) keep their own colors.
+- **One font weight per role.** A `Chip`, an `IconButton` and a `MenuLabel` set their text at 500
+  (`fontMedium` in their defaults, so a weight prop or a ThemeProvider default still changes it),
+  like a Button, a Badge and a Label; they were 400.
+- **Hover and pressed steps.** Every pressable part that tints under the pointer moves its
+  background one OKLCH lightness step from what it paints at rest, in the hue of the tint it took
+  before and in the direction that tint went: 0.045 hovered and 0.08 pressed in the light scheme,
+  0.08 and 0.14 in the dark one. That covers a `Button` and an `IconButton` in every appearance and
+  variant, a `NavLink`, a `MenuItem`, a linked `Card`, `Chip` or `Badge`, the `Accordion` row, a
+  ghost or filled field, an option of the open `Select` list and the `ModalCloseButton`, on the
+  page, on a Card and on a fill (where a ghost part takes the fill's steps). Before, the tints were
+  fixed colors that moved 0.02 to 0.15 by appearance, variant and scheme. Where the step would take
+  the text under 4.5:1 (such as the light `tertiary`, `warning` and `info` tints and the dark
+  `accent`, `tertiary`, `danger` and `info` ones), the background keeps its step and the text moves
+  away from it just enough to keep 4.5:1. The states that paint a step (an active `NavLink`, a current or selected `MenuItem`, the
+  selected segment of a ghost `SegmentedControl`, the `glide` pill) paint the new steps too. In a
+  fill nested three levels deep (fill, outline Card, fill, outline Card, fill), what sits in it
+  keeps the colors it has in the outline Card around that fill, so a part steps from that Card's
+  surface, not from the fill: the selected and current surfaces there keep their own tint under
+  their own text, as before. A browser without relative colors keeps the tints.
+- **Breadcrumb and segment hover.** A linked `BreadcrumbItem` and a segment of a
+  `SegmentedControl` that is not selected now tint under the pointer and when pressed, a step from
+  what is under them (the track, for a segment); only their text changed before. Where the
+  selected surface slides between segments, the segment picked drops that tint at once, so it does
+  not fade out over the surface sliding in under it.
+- **Table row hover.** A row of a `hoverable` Table takes the hover step from the surface under it,
+  toward its text, and has no pressed step; it mixed 8% of its text over the surface, a step of
+  0.06 to 0.09. On a fill (a filled Table, or a filled Card around it) a hovered row paints the
+  fill's hover step, the same lightness step; it painted the fill's pressed step. A hovered stripe
+  of a `striped hoverable` Table on a fill paints the pressed step.
+- **Seeded hover and pressed steps.** A filled seed under dark text lightens on hover and press
+  below luminance 0.275 in the light scheme and 0.36 in the dark (it was 0.23 in both), and
+  darkens from there up, by the same lightness steps as every other part. With the longer steps a
+  seed just above 0.23 would have darkened too far for its text: `#3b82f6` (0.235) pressed was
+  4.11:1. A seed takes dark text from luminance 0.17913, where white and black text read the same
+  and `contrast-color()` turns; the shades turned at 0.179, so a seed between the two (`#478417`)
+  took white text and the shades of dark text, and its pressed shade was 3.35:1 (2.69:1 dark).
+  Every seed now keeps 4.5:1 at rest, hovered and pressed in both schemes.
+
 ## 1.15.1
 
 `2026-12-21`

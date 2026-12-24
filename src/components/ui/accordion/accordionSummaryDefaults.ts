@@ -8,6 +8,8 @@ export const accordionSummaryDefaults: Partial<AccordionSummaryProps> = {
   justifyBetween: true,
   gap: true,
   padding: true,
+  // the inline inset steps down with the viewport like a Card's (rules.css)
+  responsiveSizing: true,
   fontMedium: true,
   // the UI font like Button and NavLink, not the page's body font
   fontSans: true,

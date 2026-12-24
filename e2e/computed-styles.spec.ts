@@ -213,31 +213,32 @@ test.describe('Border width (--bw variable)', () => {
   });
 });
 
-// ── 7. Card gap is two thirds of padding across all sizes ──
+// ── 7. Card padding on the surface curve, gap on the 8px grid ──
 
-test.describe('Card gap-to-padding ratio', () => {
+test.describe('Card padding and gap', () => {
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
-  // Expected: gap = 2/3 of the padding, both multiplied by --spacing (4px).
-  // Padding follows the shared layout curve (.5/.75/1/1.5/2 × md=24px), the gap
-  // the 8px grid (8/12/16/24/32px).
-  const expected: Record<string, { gap: number; paddingTop: number }> = {
-    xs: { gap: 8, paddingTop: 12 },
-    sm: { gap: 12, paddingTop: 18 },
-    md: { gap: 16, paddingTop: 24 },
-    lg: { gap: 24, paddingTop: 36 },
-    xl: { gap: 32, paddingTop: 48 },
+  // At the default 1280px viewport (desktop) a Card pads on the surface curve it shares with a
+  // Modal, 12/16/24/32/40px (b-surfaces.spec.ts checks the tablet and phone steps), on both axes.
+  // Its gap stays on the 8px grid, 8/12/16/24/32px, below the padding at every size.
+  const expected: Record<string, { gap: number; padding: number }> = {
+    xs: { gap: 8, padding: 12 },
+    sm: { gap: 12, padding: 16 },
+    md: { gap: 16, padding: 24 },
+    lg: { gap: 24, padding: 32 },
+    xl: { gap: 32, padding: 40 },
   };
 
   for (const size of sizes) {
-    test(`Card ${size}: gap is two thirds of padding`, async ({ page }) => {
+    test(`Card ${size}: pads on the surface curve and keeps its gap`, async ({ page }) => {
       const card = page.locator(`[data-testid="card-gap-${size}"]`);
       const gap = parseFloat(await getStyle(card, 'row-gap'));
       const paddingTop = parseFloat(await getStyle(card, 'padding-top'));
+      const paddingLeft = parseFloat(await getStyle(card, 'padding-left'));
 
+      expect(paddingTop).toBe(expected[size].padding);
+      expect(paddingLeft).toBe(expected[size].padding);
       expect(gap).toBe(expected[size].gap);
-      expect(paddingTop).toBe(expected[size].paddingTop);
-      expect(gap).toBeCloseTo(paddingTop * 2 / 3, 5);
     });
   }
 });
@@ -414,12 +415,12 @@ test.describe('Inline element vertical trim', () => {
     expect(await getStyle(bordered, 'border-top-width')).toBe('1px');
   });
 
-  test('Chip runs a tighter line-height and padding than a status pill', async ({ page }) => {
+  test('Chip is as tall as a Badge: a 20px line and 2px block padding at md', async ({ page }) => {
     const chip = page.locator('[data-testid="chip-icon-md"]');
-    // py-unit 0.875 × 4px = 3.5px (was 5px)
-    expect(parseFloat(await getStyle(chip, 'padding-top'))).toBeCloseTo(3.5, 1);
-    // line-height 1.1 × 14px = 15.4px (was 1.2 → 16.8px)
-    expect(parseFloat(await getStyle(chip, 'line-height'))).toBeLessThan(16);
+    // 24px tall: 14px text on a 20px line (on the 4px grid), 2px above and below
+    expect(parseFloat(await getStyle(chip, 'padding-top'))).toBeCloseTo(2, 1);
+    expect(parseFloat(await getStyle(chip, 'line-height'))).toBeCloseTo(20, 1);
+    expect((await chip.boundingBox())!.height).toBeCloseTo(24, 1);
   });
 
   test('Mark padding is near-flush with the text (highlighter style)', async ({ page }) => {

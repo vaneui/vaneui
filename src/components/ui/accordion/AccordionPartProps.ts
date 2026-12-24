@@ -17,18 +17,19 @@ import type {
   FocusVisibleProps,
   FlexDirectionProps,
   ShrinkProps,
+  ResponsiveProps,
 } from "../props";
 
 type PartBase = BaseProps & SizeProps & HideProps & ItemsProps & JustifyProps & PositionProps & DisplayProps & OverflowProps;
 
 /** Props of the summary sub-theme (`<summary>`) */
-export type AccordionSummaryProps = PartBase & GapProps & PaddingProps & FontWeightProps & FontFamilyProps & CursorProps & TransitionProps & FocusVisibleProps & {
+export type AccordionSummaryProps = PartBase & GapProps & PaddingProps & ResponsiveProps & FontWeightProps & FontFamilyProps & CursorProps & TransitionProps & FocusVisibleProps & {
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;
 };
 
 /** Props of the content sub-theme */
-export type AccordionContentProps = PartBase & GapProps & PaddingProps & FlexDirectionProps & {
+export type AccordionContentProps = PartBase & GapProps & PaddingProps & ResponsiveProps & FlexDirectionProps & {
   /** Custom HTML tag or React component to render as */
   tag?: React.ElementType;
 };
