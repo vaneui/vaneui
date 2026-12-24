@@ -219,6 +219,30 @@ describe('what an app writes with the new names, and wrote with the old ones', (
     expect(<MyButton as="span" laptopHide track="save" />).toBeTruthy();
   });
 
+  it('an app\'s own props type can extend a field\'s and the HTML attributes, without their prefix', () => {
+    // @ts-expect-error the prefix of an Input is content, the one of the HTML attributes a string
+    interface Conflicting extends InputProps, React.InputHTMLAttributes<HTMLInputElement> { mask?: string }
+    interface MyInputProps extends InputProps, Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix'> { mask?: string }
+    interface MySelectProps extends SelectProps, Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'prefix'> { items?: string[] }
+    holds<Accepts<MyInputProps, 'prefix', React.ReactElement>>(true);
+    holds<Accepts<MySelectProps, 'prefix', React.ReactElement>>(true);
+    holds<Accepts<Conflicting, 'mask', string>>(true);
+    const MyInput = ({ mask, ...props }: MyInputProps) => <Input data-mask={mask} {...props} />;
+    expect(<MyInput mask="00-00" prefix={<svg />} maxLength={5} />).toBeTruthy();
+  });
+
+  it('attributes of an element can be spread on a Field without their radioGroup', () => {
+    const attributes: React.HTMLAttributes<HTMLElement> = { id: 'plan', title: 'Plan' };
+    const { radioGroup: _radioGroup, ...rest } = attributes;
+    const omitted: Omit<React.HTMLAttributes<HTMLElement>, 'radioGroup'> = attributes;
+    expect([
+      <Field key={1} label="Plan" {...rest} />,
+      <Field key={2} label="Plan" {...omitted} />,
+      // @ts-expect-error radioGroup is a string there, and on or off here
+      <Field key={3} label="Plan" {...attributes} />,
+    ]).toHaveLength(3);
+  });
+
   it('props typed as an element\'s attributes can still be spread on a component', () => {
     const forInput: React.InputHTMLAttributes<HTMLInputElement> = { placeholder: 'Name', color: 'red', prefix: 'og:' };
     const forAny: React.HTMLAttributes<HTMLElement> = { role: 'note', color: 'red', content: 'x', prefix: 'og:' };
