@@ -67,62 +67,53 @@ type KnownPaintedGap = {
   pressed?: Record<string, number>;
 };
 /** Three levels deep (fill > outline Card > fill > outline Card > fill) what sits in the innermost
- *  fill keeps the colors it has in an outline Card on the page. The stop that lets an outline surface
- *  on a fill start over, and a fill inside it hand its text color on again, is written out level by
- *  level in each rule of rules.css (`:not(:where(...))`) for two levels: its second clause (a fill,
- *  an outline surface, a fill, an outline surface, then anything) reaches into the third fill too.
- *  There the typography, a Link, a Label, a field's messages, a Breadcrumb, a Table, an outline
- *  NavLink or MenuItem and every ghost component but a toggle keep their own text on the fill (1.0
- *  to 4.18:1 at rest: an accent Text on the danger fill 1.43:1, a ghost Button 4.15:1) and their own
- *  tints under the pointer and pressed (1.1 to 4.42:1). Two levels (fill > outline Card > fill)
- *  hold. Measured 2026-12-19 on every light fill. Waiting on a decision: a stop that holds at any
- *  depth, or two levels as the documented limit. Pinned per fill and state at the lowest reading,
- *  and at the number of readings under 4.5:1 that a known gap covers in the mode (`count`): the gap
- *  may shrink, never grow. Re-measured 2026-12-19 on the code of fix set A (e52c8b48): 1158 to 1161
- *  readings at rest in each fill (lowest 1.05:1 on the success fill, 1.07:1 on the others), 51
- *  under the pointer and 51 pressed (lowest 1.1:1 on the ink fill, 2.53:1 on the secondary one,
- *  3.69 to 4.18:1 on the others; pressed as low as hover). Re-counted 2026-12-20 when the field
- *  recipes gained the read-only and invalid states (`readOnlyInvalid`, `readOnlyError`): 76 more
- *  readings at rest in each fill, all in those new cells (a Field's messages and the ghost fields,
- *  items this gap already named; with those cells taken out each fill reads within its earlier
- *  count), at or above the same floors; hover and pressed unchanged. Re-counted 2026-12-22 on the one
- *  scale for hover steps (c4037df0), floors kept: a part that paints nothing at rest (an outline
- *  NavLink or MenuItem, a ghost control or field, an Accordion row, a Breadcrumb link, a ghost
- *  segment) steps from the surface under it, which in the third fill is that fill, while its text
- *  keeps its own color: under the pointer and pressed 99 and 120 readings on the ink fill, 162 and
- *  243 on the secondary one, 180 and none on the success one, 54 and none on the info one, none on
- *  the others (51 and 51 each before; lowest 1.24, 3.05, 4.2 and 4.38:1, above the floors).
- *  The counts at rest stay those of 1.15.1, measured again 2026-12-24 on a build of 1.15.1
- *  (db127d8d) with these fixtures: 1235 on the ink fill, 1237 on the tertiary and danger fills, 1236
- *  on the warning one, 1234 on the others, the counts pinned before. c4037df0 also paints the
- *  selected surface of a ghost SegmentedControl, an active NavLink and a current MenuItem (outline
- *  and default variant) in the third fill as a step from that fill while the text keeps its own
- *  color, so 56 texts in each fill (72 on the ink and secondary fills: every appearance there, every
- *  one but the default and primary on the others) that read 7.26 to 16.91:1 in 1.15.1 read 1.26 to
- *  3.61:1 at rest, and they are the only readings the gap gained at rest. That is a regression, not
- *  part of this gap: the counts below leave no room for it, and "a selected segment, an active
- *  NavLink and a current MenuItem keep their text at 4.5:1" below names those texts.
- *  A later fix may move them: a pin is a ceiling on the count and a floor on the ratio, so a
- *  reading that improves keeps it valid, and a re-pin reads the new values from the `measured`
- *  annotation of each deep test. */
+ *  fill keeps the colors it has in the outline Card around that fill. The stop that lets an outline
+ *  surface on a fill start over, and a fill inside it hand its text color on again, is written out
+ *  level by level in each rule of rules.css (`:not(:where(...))`) for two levels: its second clause
+ *  (a fill, an outline surface, a fill, an outline surface, then anything) reaches into the third
+ *  fill too. Two levels (fill > outline Card > fill) hold.
+ *
+ *  At rest that is a gap: the typography, a Link, a Label, a field's messages, a Breadcrumb, a
+ *  Table, an outline NavLink or MenuItem and every ghost component but a toggle keep their own text
+ *  on the third fill (1.0 to 4.18:1: an accent Text on the danger fill 1.43:1, a ghost Button
+ *  4.15:1; measured 2026-12-19 on every light fill). Waiting on a decision: a stop that holds at any
+ *  depth, or two levels as the documented limit. Pinned per fill at the lowest reading (`floor`)
+ *  and at the number of readings under 4.5:1 the gap covers in the mode (`count`): the gap may
+ *  shrink, never grow. The counts are those of 1.15.1, measured 2026-12-24 on a build of 1.15.1
+ *  (db127d8d) with these fixtures and again on 62e2b44e, the same: 1235 on the ink fill, 1237 on
+ *  the tertiary and danger fills, 1236 on the warning one, 1234 on the others; lowest 1.05:1 on the
+ *  success fill, 1.07:1 on the others.
+ *
+ *  Under the pointer and pressed it is no gap: a part in the third fill steps from the surface of
+ *  the outline Card around that fill (the fill hands on that Card's step surface, rules.css), so it
+ *  paints the tint it paints in that Card, under its own text, and a selected or current surface
+ *  keeps its own tint (checked below). Measured 2026-12-24 on 62e2b44e: no reading under 4.5:1
+ *  hovered or pressed in any of the eight fills, where 1.15.1 had 51 and 51 in each (the counts
+ *  pinned before the one scale for hover steps; lowest 1.1:1 on the ink fill, 2.53:1 on the
+ *  secondary one, 3.69 to 4.18:1 on the others) and c4037df0, which stepped from the fill itself,
+ *  99 and 120 on the ink fill, 162 and 243 on the secondary one, 180 and none on the success one,
+ *  54 and none on the info one. So the gap covers the rest state only: a text under 4.5:1 hovered
+ *  or pressed in a third fill fails like any other, and b-hover.spec.ts ("In a fill nested three
+ *  levels deep") checks the steps themselves.
+ *  A later fix may move the rest readings: a pin is a ceiling on the count and a floor on the
+ *  ratio, so a reading that improves keeps it valid, and a re-pin reads the new values from the
+ *  `measured` annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
-const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin; hover: DeepPin; pressed: DeepPin }> = {
-  primary: { rest: { floor: 1.07, count: 1235 }, hover: { floor: 1.1, count: 99 }, pressed: { floor: 1.1, count: 120 } },
-  accent: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.77, count: 0 }, pressed: { floor: 3.77, count: 0 } },
-  secondary: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 2.53, count: 162 }, pressed: { floor: 2.53, count: 243 } },
-  tertiary: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.18, count: 0 }, pressed: { floor: 4.18, count: 0 } },
-  success: { rest: { floor: 1.05, count: 1234 }, hover: { floor: 3.69, count: 180 }, pressed: { floor: 3.69, count: 0 } },
-  danger: { rest: { floor: 1.07, count: 1237 }, hover: { floor: 4.15, count: 0 }, pressed: { floor: 4.15, count: 0 } },
-  warning: { rest: { floor: 1.07, count: 1236 }, hover: { floor: 3.94, count: 0 }, pressed: { floor: 3.94, count: 0 } },
-  info: { rest: { floor: 1.07, count: 1234 }, hover: { floor: 3.75, count: 54 }, pressed: { floor: 3.75, count: 0 } },
+const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin }> = {
+  primary: { rest: { floor: 1.07, count: 1235 } },
+  accent: { rest: { floor: 1.07, count: 1234 } },
+  secondary: { rest: { floor: 1.07, count: 1234 } },
+  tertiary: { rest: { floor: 1.07, count: 1237 } },
+  success: { rest: { floor: 1.05, count: 1234 } },
+  danger: { rest: { floor: 1.07, count: 1237 } },
+  warning: { rest: { floor: 1.07, count: 1236 } },
+  info: { rest: { floor: 1.07, count: 1234 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),
   items: DEEP_FILL_ITEMS,
   rest: { '*': pin.rest.floor },
-  hover: { '*': pin.hover.floor },
-  pressed: { '*': pin.pressed.floor },
 }));
 
 /** A filled Table's Caption takes the fill's text color but sits outside the table's box, on
@@ -529,15 +520,12 @@ test.describe('text on what is painted under it', () => {
         expect(counted.hover).toBeGreaterThan(2000);
         expect(counted.pressed).toBeGreaterThan(2000);
         expect(low).toEqual([]);
-        // the third level is a known gap (KNOWN_DEEP_FILL): it may cover fewer texts, never more
+        // the third level is a known gap at rest (KNOWN_DEEP_FILL): it may cover fewer texts, never
+        // more; under the pointer and pressed it covers none
         const pin = KNOWN_DEEP_FILL[fill];
         if (depth === 'deep' && pin) {
           expect({ rest: known.rest, hover: known.hover, pressed: known.pressed }, 'texts under 4.5:1 that a known gap covers, more than measured')
-            .toEqual({
-              rest: Math.min(known.rest, pin.rest.count),
-              hover: Math.min(known.hover, pin.hover.count),
-              pressed: Math.min(known.pressed, pin.pressed.count),
-            });
+            .toEqual({ rest: Math.min(known.rest, pin.rest.count), hover: 0, pressed: 0 });
         }
       });
     }

@@ -577,3 +577,85 @@ export function BHoverFixtures() {
     </section>
   );
 }
+
+// ── Part 3: a third nested fill ─────────────────────────────────────────────────────────────────
+
+/** The parts that paint nothing at rest, so they step from the surface under them: every ghost
+ *  kind, an outline NavLink and MenuItem, the close button of a Modal, a Breadcrumb link and the
+ *  segment of a ghost SegmentedControl that is not selected. */
+const B_DEEP_KINDS: ReadonlyArray<readonly [string, string, string, Draw]> = [
+  ...B_APPEARANCES.flatMap(appearance => [...B_HOVER_KINDS, ...B_FIELD_KINDS].map(([kind, draw]) => [appearance, 'ghost', kind, draw] as const)),
+  ...B_APPEARANCES.flatMap(appearance => B_HOVER_KINDS.filter(([kind]) => kind === 'navLink' || kind === 'menuItem').map(([kind, draw]) => [appearance, 'outline', kind, draw] as const)),
+  ...B_PLAIN_KINDS.filter(([kind]) => kind === 'modalClose' || kind === 'breadcrumb').map(([kind, draw]) => ['plain', 'plain', kind, draw] as const),
+  ['plain', 'plain', 'ghostSegment', (_f, id) => (
+    <SegmentedControl ghost aria-label={id} defaultValue="a">
+      <SegmentedControlItem value="a">List</SegmentedControlItem>
+      <SegmentedControlItem value="b" data-b-hover-control="">Board</SegmentedControlItem>
+    </SegmentedControl>
+  )],
+];
+
+function DeepCells({ scheme, surface }: { scheme: string; surface: string }) {
+  return (
+    <Row flexWrap itemsStart gapXs>
+      {B_DEEP_KINDS.map(([appearance, variant, kind, draw]) => {
+        const id = `bdf-${scheme}-${surface}-${appearance}-${variant}-${kind}`;
+        return (
+          <div
+            key={id}
+            data-b-hover-cell={id}
+            data-b-deep-scheme={scheme}
+            data-b-deep-surface={surface}
+            style={{ display: 'inline-flex', padding: 4 }}
+          >
+            {draw(appearance === 'plain' ? {} : { [appearance]: true, [variant]: true }, id)}
+          </div>
+        );
+      })}
+    </Row>
+  );
+}
+
+/** The appearance of the outer fills around a third fill, as in the catalogue's `deep-` modes: the
+ *  ink fill, or the accent fill around an ink one. */
+const deepOuterOf = (fill: string) => (fill === 'primary' ? 'accent' : 'primary');
+
+/**
+ * The parts that paint nothing at rest in a fill nested three levels deep (fill > outline Card >
+ * fill > outline Card > fill, the outer fills of another appearance), one such fill per appearance,
+ * in the light and the dark scheme, and the same parts in an outline Card on the page
+ * (`bdf-<scheme>-card-...`), their twins. The outline Card around each third fill is
+ * `bdf-<scheme>-<fill>-around`, the page Card `bdf-<scheme>-card-around`.
+ */
+export function BDeepFillHoverFixtures() {
+  if (!namedInUrl('BDeepFillHoverFixtures')) return <section data-testid="b-deep-fill-hover-section" />;
+  return (
+    <section data-testid="b-deep-fill-hover-section">
+      {(['light', 'dark'] as const).map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm>
+            <Card data-testid={`bdf-${scheme}-card-around`}><DeepCells scheme={scheme} surface="card" /></Card>
+          </Section>
+          {B_APPEARANCES.map(fill => {
+            const outer = { [deepOuterOf(fill)]: true, filled: true };
+            return (
+              <Section key={fill} primary sm>
+                <Card {...outer}>
+                  <Card>
+                    <Card {...outer}>
+                      <Card data-testid={`bdf-${scheme}-${fill}-around`}>
+                        <Card {...{ [fill]: true }} filled data-testid={`bdf-${scheme}-${fill}-fill`}>
+                          <DeepCells scheme={scheme} surface={fill} />
+                        </Card>
+                      </Card>
+                    </Card>
+                  </Card>
+                </Card>
+              </Section>
+            );
+          })}
+        </div>
+      ))}
+    </section>
+  );
+}

@@ -5,7 +5,8 @@ import { test, expect, type Locator, type Page } from './base';
 test.use({ sections: ['BHoverFixtures', 'SelectOptionStepFixtures'] });
 
 // Hover and pressed steps on one scale (fixtures: BHoverFixtures in e2e/fixtures/b-fixtures.tsx and
-// SelectOptionStepFixtures in e2e/fixtures/step-fixtures.tsx).
+// SelectOptionStepFixtures in e2e/fixtures/step-fixtures.tsx; for a fill nested three levels deep,
+// BDeepFillHoverFixtures in e2e/fixtures/b-fixtures.tsx, read by the last describe).
 //
 // Every pressable part that tints under the pointer moves its background the same OKLCH lightness
 // step from rest: in light 0.045 hovered and 0.08 pressed, in dark 0.08 and 0.14 (+-0.006), in the
@@ -460,5 +461,98 @@ test.describe('Under a real pointer', () => {
         await page.mouse.up();
       });
     }
+  }
+});
+
+// ── 18, 20, 21: in a third nested fill ──────────────────────────────────────────────────────────
+
+/** The appearances of the third fills (BDeepFillHoverFixtures): one fill of each. */
+const B_FILLS = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'];
+
+/** Runs in the page: the paint of the elements `bdf-<scheme>-<surface>-<part>` by surface, as
+ *  floating-point sRGB 0..1: the outline Card around each third fill and the outline Card on the
+ *  page that holds the twins (`card`) for `around`, the third fills for `fill`. */
+function surfacePaints({ scheme, part }: { scheme: string; part: string }): Record<string, number[]> {
+  const probe = document.createElement('span');
+  document.body.appendChild(probe);
+  const toSrgb = (color: string) => {
+    probe.style.color = `color(from ${color} srgb r g b / alpha)`;
+    const m = getComputedStyle(probe).color.match(/color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([-\d.e]+))?\)/)!;
+    return [Number(m[1]), Number(m[2]), Number(m[3])].map(v => Math.min(1, Math.max(0, v))).concat(m[4] === undefined ? 1 : Number(m[4]));
+  };
+  const over = (top: number[], under: number[]) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const out: Record<string, number[]> = {};
+  for (const card of Array.from(document.querySelectorAll(`[data-testid^="bdf-${scheme}-"][data-testid$="-${part}"]`))) {
+    const layers: number[][] = [];
+    for (let at: Element | null = card; at; at = at.parentElement) {
+      const bg = toSrgb(getComputedStyle(at).backgroundColor);
+      if (bg[3] > 0) layers.push(bg);
+      if (bg[3] >= 1) break;
+    }
+    const surface = card.getAttribute('data-testid')!.slice(`bdf-${scheme}-`.length, -`-${part}`.length);
+    out[surface] = layers.reverse().reduce((under, layer) => over(layer, under), [1, 1, 1, 1]).slice(0, 3);
+  }
+  probe.remove();
+  return out;
+}
+
+/** Hovered and pressed, the same paint and text color as the twin in an outline Card on the page. */
+function twinFailures(label: string, states: States, twin: States): string[] {
+  const off = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  const out: string[] = [];
+  for (const state of ['hover', 'pressed'] as const) {
+    const [read, own] = [states[state], twin[state]];
+    if (off(read.paint, own.paint) > 0.004) out.push(`${label} (${state}) paints ${hex(read.paint)}, ${hex(own.paint)} in an outline Card on the page`);
+    read.texts.forEach((t, i) => {
+      const o = own.texts[i];
+      if (o && off(t.ink, o.ink) > 0.004) out.push(`${label} (${state}) "${t.text}" is ${hex(t.ink)}, ${hex(o.ink)} in an outline Card on the page`);
+    });
+  }
+  return out;
+}
+
+// Past the two levels of the stop on a fill (fill > outline Card > fill > outline Card > fill), what
+// sits in the third fill keeps the colors it has in the outline Card around that fill, so a part
+// that paints nothing at rest (a ghost control or field, an outline NavLink or MenuItem, the close
+// button, a Breadcrumb link, a ghost segment) steps from that Card's surface, not from the fill:
+// hovered and pressed it paints the step it paints in an outline Card on the page, and its own text
+// keeps 4.5:1 on it. At rest such a part shows the fill through it under its own text, a gap known
+// since before 1.15.1 (KNOWN_DEEP_FILL in catalogue.spec.ts), so its text is read only hovered and
+// pressed here. Stepped from the fill (c4037df0), its text read as low as 1.25:1 under the pointer.
+test.describe('In a fill nested three levels deep', () => {
+  test.use({ sections: ['BDeepFillHoverFixtures'] });
+  test.describe.configure({ timeout: 180_000 });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`a part that paints nothing at rest steps from the outline Card around the fill, as in an outline Card on the page, with its text at 4.5:1 hovered and pressed (${scheme})`, async ({ page, testPage }) => {
+      await page.goto(testPage);
+      const reads = await readStates(page, `[data-b-deep-scheme="${scheme}"]`);
+      const around = await page.evaluate(surfacePaints, { scheme, part: 'around' });
+      expect(Object.keys(around).sort()).toEqual(['card', ...B_FILLS].sort());
+      // each third fill paints a surface of its own, apart from the Card around it
+      const fills = await page.evaluate(surfacePaints, { scheme, part: 'fill' });
+      expect(B_FILLS.filter(fill => !fills[fill] || ratio(fills[fill], around[fill]) < 1.2), 'third fills that do not stand apart from the Card around them').toEqual([]);
+      const failures: string[] = [];
+      for (const [id, states] of reads) {
+        const [, , surface, appearance, variant] = id.split('-');
+        const fromAround: States = { ...states, rest: { ...states.rest, paint: around[surface] } };
+        const dir = direction(scheme, appearance, variant);
+        failures.push(...stepFailures(id, scheme, dir, fromAround));
+        failures.push(...tintFailures(id, scheme, appearance, variant, states));
+        failures.push(...pressFailures(id, fromAround));
+        if (surface === 'card') {
+          failures.push(...textFailures(id, states));
+          continue;
+        }
+        failures.push(...textFailures(id, { ...states, rest: { ...states.rest, texts: [] } }));
+        const twin = reads.get(id.replace(`-${surface}-`, '-card-'));
+        if (!twin) failures.push(`${id}: no twin in an outline Card on the page`);
+        else failures.push(...twinFailures(id, states, twin));
+      }
+      // the page Card and 8 third fills, each with 8 appearances x (11 ghost kinds + an outline
+      // NavLink and MenuItem) + the close button, a Breadcrumb link and a ghost segment
+      expect(reads.size).toBe(9 * (8 * 13 + 3));
+      expect(failures).toEqual([]);
+    });
   }
 });
