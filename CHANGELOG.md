@@ -10,6 +10,10 @@ rather than on a fixed calendar.
 
 ## Unreleased
 
+## 1.16.0
+
+`2026-12-24`
+
 ### Changed
 
 Paddings, corners, sizes, line heights, icons, font weights and hover steps now follow one scale.
