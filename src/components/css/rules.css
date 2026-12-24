@@ -393,9 +393,11 @@
 
     /* The dropdown list is painted by the browser from the option's own colors; unset they are transparent + UA text. */
     /* Both inherit the field's resolved colors, so a filled Select gets a filled list. The list of a
-       primary outline field is a raised surface, like a Menu dropdown (--select-list-bg). */
+       primary outline field is a raised surface, like a Menu dropdown (--select-list-bg): the page
+       color in the light scheme, not the field color the field itself paints (ONE FIELD BACKGROUND),
+       so an app's --color-bg-form changes the field and leaves the list with the other popups. */
     .vane-select { --select-list-bg: var(--bg-color); }
-    .vane-select[data-appearance="primary"][data-variant="outline"] { --select-list-bg: var(--color-bg-raised, var(--bg-color)); }
+    .vane-select[data-appearance="primary"][data-variant="outline"] { --select-list-bg: var(--color-bg-raised, var(--color-bg-primary)); }
     .vane-select option, .vane-select optgroup {
         background-color: var(--select-list-bg);
         color: var(--text-color);
@@ -2770,6 +2772,18 @@
         --vane-placeholder-mix: var(--vane-fill-placeholder-mix);
     }
     :is(.vane-input, .vane-textarea)::placeholder { color: var(--vane-placeholder-color); }
+    /* ONE FIELD BACKGROUND. An outline primary Input, Textarea or Select paints the field color,
+       --color-bg-form, which the box of a Checkbox or Radio and the track of an outline or ghost
+       Switch paint too, on the page, on a Card and in a Field. It painted the page color
+       (--color-bg-primary, through the variant rules): the two have the same value, but an app that
+       set one of them split its text fields from its toggles. A read-only field (the gray below),
+       a disabled one (the muted gray after this rule), a filled one (its fill) and a status
+       appearance (its tint) keep their own surfaces; the placeholder mixes toward whatever the
+       field paints. The open list of a Select stays a raised surface (--select-list-bg). */
+    :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="primary"][data-variant="outline"]:not([data-readonly="true"], :disabled) {
+        --bg-color: var(--color-bg-form);
+        --vane-rest: var(--color-bg-form);
+    }
     /* An outline field does not tint on hover or when pressed (its border and the focus ring say
        enough), and a disabled one sits on the muted gray. */
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="outline"] { --bg-hover-color: var(--bg-color); --bg-active-color: var(--bg-color); }
@@ -2796,9 +2810,17 @@
         --ring-color: var(--vane-fill-ink, transparent);
     }
 
-    /* Checked/indeterminate + outline or ghost: the fill stays the page-colored --checked-bg-color,
-       so the border draws the box. It takes the appearance's text color, the color of the mark;
-       the fill color as border left a mark floating with no box around it. */
+    /* A checked outline or ghost toggle keeps the surface of its appearance (--checked-bg-color, the
+       variant rules), and in the primary appearance that is the field color the box or track paints
+       unchecked (ONE FIELD BACKGROUND, with the text fields): it was the page color, so an app that
+       set --color-bg-form or --color-bg-primary changed a primary toggle's box when it was checked. */
+    :is(.vane-checkbox, .vane-radio, .vane-switch)[data-appearance="primary"]:is([data-variant="outline"], [data-variant="ghost"]) {
+        --checked-bg-color: var(--color-bg-form);
+    }
+
+    /* Checked/indeterminate + outline or ghost: the fill stays the surface of its appearance
+       (--checked-bg-color), so the border draws the box. It takes the appearance's text color, the
+       color of the mark; the fill color as border left a mark floating with no box around it. */
     .vane-checkbox:is([data-variant="outline"], [data-variant="ghost"]):is(:checked, :indeterminate) {
         --border-color: var(--vane-fill-ink, var(--app-text));
         --ring-color: var(--vane-fill-ink, var(--app-text));
@@ -2845,9 +2867,9 @@
     }
     .vane-switch-wrapper[data-variant="filled"] > .vane-switch-thumb { box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 
-    /* Checked + outline or ghost: the track stays the page-colored --checked-bg-color, so its border
-       draws the track, in the appearance's text color like the thumb (as for Checkbox and Radio).
-       The fill color as border left the thumb as a lone dot with no track around it. */
+    /* Checked + outline or ghost: the track stays the surface of its appearance (--checked-bg-color),
+       so its border draws the track, in the appearance's text color like the thumb (as for Checkbox
+       and Radio). The fill color as border left the thumb as a lone dot with no track around it. */
     .vane-switch:is([data-variant="outline"], [data-variant="ghost"]):checked {
         --border-color: var(--vane-fill-ink, var(--app-text));
         --ring-color: var(--vane-fill-ink, var(--app-text));

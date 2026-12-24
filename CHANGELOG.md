@@ -13,8 +13,12 @@ rather than on a fixed calendar.
 ### Changed
 
 Paddings, corners, sizes, line heights, icons, font weights and hover steps now follow one scale.
-Each entry below changes how components look. No prop or rendered element changes; the defaults
-that change are the size a `ModalCloseButton` takes inside a `Modal` and three font weights.
+Each entry below changes how components look. No component prop changes. The `accordion.summary`
+and `accordion.content` theme parts take one prop they did not take before, `responsiveSizing`,
+and have it on by default, so the summary and the content of an Accordion item render with
+`data-responsive` and the padding, gap and text classes for each width (see Surface padding). The
+other defaults that change are the size a `ModalCloseButton` takes inside a `Modal` and three font
+weights.
 
 - **Surface padding.** A `Card` and a `Modal`, and their parts (`CardHeader`, `CardBody`,
   `CardFooter`, `ModalHeader`, `ModalBody`, `ModalFooter`), pad on one curve: 12 / 16 / 24 / 32 /
@@ -25,7 +29,11 @@ that change are the size a `ModalCloseButton` takes inside a `Modal` and three f
   8 / 10 / 12 / 16 / 20px on a tablet and 6 / 8 / 10 / 12 / 16px on a phone (it was 8 / 10 / 12 /
   16 / 20px on a desktop and less below). An `Accordion` row (its summary and its content) takes a
   Card's inline padding at every width; it was 10 / 15 / 20 / 25 / 30px at every width. Its block
-  padding (8 / 12 / 16 / 20 / 24px) stays.
+  padding (8 / 12 / 16 / 20 / 24px), its gap and its text size stay. For that the `accordion.summary`
+  and `accordion.content` theme parts take `responsiveSizing`, on by default (`responsiveSizing:
+  true` in their defaults files); `themeDefaults={{ accordion: { summary: { responsiveSizing:
+  false }, content: { responsiveSizing: false } } }}` keeps the desktop inline padding at every
+  width.
 - **Surface corners.** Every surface has the same corners, 8 / 10 / 12 / 14 / 16px from `xs` to
   `xl` (times `--br-scale`, and a squircle times `--squircle-scale`). A `Popup` (and so a Menu
   dropdown) had 6 / 8 / 10 / 12 / 14px and an `Alert` 6 / 8 / 9 / 10 / 12px. The open list of a
@@ -58,7 +66,12 @@ that change are the size a `ModalCloseButton` takes inside a `Modal` and three f
   `Text` in an Alert that follows its size takes the same line.
 - **Label and Field gap.** A `Field` puts 4 / 6 / 8 / 10 / 12px between its label and its control,
   the gap of a `Label`; it was 6 / 8 / 10 / 12 / 14px. A form written with Labels lines up with one
-  written with Fields.
+  written with Fields. The gap is the Field's own, between all of its parts, so the space above its
+  description and its error message shrinks by the same 2px. When a Field renders a `Checkbox` or
+  a `Switch` itself (`checkbox`, `switch`, or that `type`), the row that puts it beside its label
+  takes the same 4 / 6 / 8 / 10 / 12px between the control and the label (it was 6 / 8 / 10 / 12 /
+  14px) and sets the label on the Label's lines, 16 / 20 / 20 / 20 / 24px (17.14 / 20 / 20 / 20 /
+  22.86px before).
 - **ModalCloseButton follows its Modal.** Inside a `Modal`, a `ModalCloseButton` without a label is
   square and one size below the dialog (`xs` for an `xs` or `sm` Modal, `sm` for `md`, `md` for
   `lg`, `lg` for `xl`), with that size's icon. It was a 40 by 32px `sm` button in every Modal. Its
@@ -72,9 +85,18 @@ that change are the size a `ModalCloseButton` takes inside a `Modal` and three f
   MenuItem icon 12 / 14 / 14 / 18 / 20px. An `Alert`'s leading icon is 14 / 16 / 16 / 18 / 20px
   (2px larger than its text; it was 8/7 of the text, 13.7 to 20.6px) and the `Accordion` chevron
   16 / 18 / 20 / 22 / 24px (it was 1.25 times the text, 15 to 25px).
-- **One dark field color.** In the dark scheme a `Checkbox`, a `Radio` and the track of a `Switch`
-  paint the page color, as an `Input`, `Textarea` and `Select` do (`--color-bg-form` is
-  neutral-950 there). They painted a step above the page, neutral 17%. Their edges keep 3:1.
+- **One field color.** An outline `primary` `Input`, `Textarea` and `Select` (the default fields),
+  on the page, on a Card and in a `Field`, paint `--color-bg-form`, the color the box of a
+  `Checkbox` or `Radio` and the track of an outline or ghost `Switch` paint, so an app's value of
+  it reaches all of them together. They painted `--color-bg-primary`, the page color: an app that
+  set `--color-bg-primary` changed its text fields too, and now changes only the page and the
+  surfaces that take it (set `--color-bg-form` as well to keep the fields on the page color). A
+  checked outline or ghost `primary` toggle keeps `--color-bg-form` too (it took the page color
+  when checked). In the dark scheme `--color-bg-form` is the page color, neutral-950, so a
+  `Checkbox`, a `Radio` and a `Switch` track paint what the text fields paint; they painted a step
+  above the page, neutral 17%. Their edges keep 3:1. A read-only field (gray), a disabled one, a
+  filled one, a status appearance (its tint), a filled `Switch` and the open list of a `Select` (a
+  raised surface, like a Menu dropdown) keep their own colors.
 - **One font weight per role.** A `Chip`, an `IconButton` and a `MenuLabel` set their text at 500
   (`fontMedium` in their defaults, so a weight prop or a ThemeProvider default still changes it),
   like a Button, a Badge and a Label; they were 400.
