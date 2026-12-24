@@ -418,14 +418,16 @@ export function BSizeFixtures() {
 
       {/* field backgrounds: the text fields and the toggles off, on the page and on a Card; a
           read-only and a filled text field and a filled Switch paint surfaces of their own. (The
-          SegmentedControl track is the tertiary gray, not the field background.) */}
+          SegmentedControl track is the tertiary gray, not the field background.) A primary
+          outline or ghost Checkbox, Radio and Switch, off and on: checked, they keep the field
+          background too. The Select has a second option, so its list is a list. */}
       {(['light', 'dark'] as const).map(scheme => (
         <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
           <Section primary data-testid={`b-fieldbg-page-${scheme}`}>
             <Row flexWrap>
               <Input aria-label="Name" data-testid={`b-fieldbg-${scheme}-input`} />
               <Textarea aria-label="Notes" rows={1} data-testid={`b-fieldbg-${scheme}-textarea`} />
-              <Select aria-label="Plan" data-testid={`b-fieldbg-${scheme}-select`}><option>Team</option></Select>
+              <Select aria-label="Plan" data-testid={`b-fieldbg-${scheme}-select`}><option>Team</option><option>Business</option></Select>
               <Checkbox aria-label="Agree" data-testid={`b-fieldbg-${scheme}-checkbox`} />
               <Checkbox outline aria-label="Agree outline" data-testid={`b-fieldbg-${scheme}-checkbox-outline`} />
               <Checkbox ghost aria-label="Agree ghost" data-testid={`b-fieldbg-${scheme}-checkbox-ghost`} />
@@ -438,14 +440,38 @@ export function BSizeFixtures() {
               <Input readOnly aria-label="Workspace id" defaultValue="ws-2041" data-testid={`b-fieldbg-${scheme}-input-readonly`} />
               <Input filled aria-label="Name filled" data-testid={`b-fieldbg-${scheme}-input-filled`} />
             </Row>
+            <Row flexWrap>
+              {(['outline', 'ghost'] as const).flatMap(variant => [false, true].map(on => {
+                const key = `primary-${variant}${on ? '-checked' : ''}`;
+                const flags = { primary: true, [variant]: true };
+                return (
+                  <React.Fragment key={key}>
+                    <Checkbox {...flags} defaultChecked={on} aria-label={`Agree ${key}`} data-testid={`b-fieldbg-${scheme}-checkbox-${key}`} />
+                    <Radio {...flags} defaultChecked={on} aria-label={`Yes ${key}`} name={`b-radio-${key}-${scheme}`} value="y" data-testid={`b-fieldbg-${scheme}-radio-${key}`} />
+                    <Switch {...flags} defaultChecked={on} aria-label={`Notify ${key}`} data-testid={`b-fieldbg-${scheme}-switch-${key}`} />
+                  </React.Fragment>
+                );
+              }))}
+            </Row>
             <Card data-testid={`b-fieldbg-card-${scheme}`}>
               <Row flexWrap>
                 <Input aria-label="Name on a Card" data-testid={`b-fieldbg-${scheme}-card-input`} />
                 <Textarea aria-label="Notes on a Card" rows={1} data-testid={`b-fieldbg-${scheme}-card-textarea`} />
-                <Select aria-label="Plan on a Card" data-testid={`b-fieldbg-${scheme}-card-select`}><option>Team</option></Select>
+                <Select aria-label="Plan on a Card" data-testid={`b-fieldbg-${scheme}-card-select`}><option>Team</option><option>Business</option></Select>
                 <Checkbox aria-label="Agree on a Card" data-testid={`b-fieldbg-${scheme}-card-checkbox`} />
                 <Radio aria-label="Yes on a Card" name={`b-radio-c-${scheme}`} value="y" data-testid={`b-fieldbg-${scheme}-card-radio`} />
                 <Switch outline aria-label="Notify on a Card" data-testid={`b-fieldbg-${scheme}-card-switch-outline`} />
+                {(['outline', 'ghost'] as const).map(variant => {
+                  const key = `primary-${variant}-checked`;
+                  const flags = { primary: true, [variant]: true };
+                  return (
+                    <React.Fragment key={key}>
+                      <Checkbox {...flags} defaultChecked aria-label={`Agree on a Card ${key}`} data-testid={`b-fieldbg-${scheme}-card-checkbox-${key}`} />
+                      <Radio {...flags} defaultChecked aria-label={`Yes on a Card ${key}`} name={`b-radio-c-${key}-${scheme}`} value="y" data-testid={`b-fieldbg-${scheme}-card-radio-${key}`} />
+                      <Switch {...flags} defaultChecked aria-label={`Notify on a Card ${key}`} data-testid={`b-fieldbg-${scheme}-card-switch-${key}`} />
+                    </React.Fragment>
+                  );
+                })}
               </Row>
             </Card>
           </Section>

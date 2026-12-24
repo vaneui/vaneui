@@ -275,12 +275,20 @@ test.describe('One icon size per control size', () => {
 // ── 16. One dark field background ───────────────────────────────────────────────────────────────
 
 test.describe('One field background', () => {
+  /** A primary outline or ghost Checkbox, Radio and Switch, off and checked, on the page, and
+   *  checked on a Card: checked, they keep the field background they paint off (a checked toggle
+   *  of another appearance paints that appearance's tint). */
+  const PRIMARY_TOGGLES = ['checkbox', 'radio', 'switch'].flatMap(kind => ['outline', 'ghost'].flatMap(variant => [
+    `${kind}-primary-${variant}`, `${kind}-primary-${variant}-checked`, `card-${kind}-primary-${variant}-checked`,
+  ]));
   /** The fields and toggles that paint the field background: the outline primary text fields, the
    *  box of an unchecked Checkbox and Radio in every variant, the track of an outline or ghost
-   *  Switch (a filled one paints its own grey); on the page and on a Card. */
+   *  Switch (a filled one paints its own grey), and a primary outline or ghost toggle checked as
+   *  well as off; on the page and on a Card. */
   const FORM_FIELDS = [
     'input', 'textarea', 'select', 'checkbox', 'checkbox-outline', 'checkbox-ghost', 'radio', 'radio-outline', 'radio-ghost', 'switch-outline', 'switch-ghost',
     'card-input', 'card-textarea', 'card-select', 'card-checkbox', 'card-radio', 'card-switch-outline',
+    ...PRIMARY_TOGGLES,
   ];
 
   test('every field and toggle paints the page color in dark, and white in light', async ({ page }) => {
@@ -330,7 +338,45 @@ test.describe('One field background', () => {
     await page.addStyleTag({ content: declare(token, value) });
   };
 
-  test('an app\'s --color-bg-form reaches every text field and toggle together, in light and dark, and not the fields with surfaces of their own', async ({ page }) => {
+  // The open list of an outline primary Select is a raised surface, like a Menu dropdown and a
+  // Card (the page color in the light scheme, one step above the page in the dark one), not the
+  // field color the field paints: an app's --color-bg-form moves the field and leaves the list
+  // with the other raised surfaces, and an app's --color-bg-primary moves the list with them.
+  /** The Selects whose list is read: on the page and on a Card. */
+  const SELECTS = ['select', 'card-select'];
+  /** What the list of each Select paints, as 8-bit sRGB: an option that is not selected (what an
+   *  engine that draws the list itself paints it with too), and the list box itself
+   *  (`::picker(select)`) where the engine draws one: `appearance: base-select` with the
+   *  `overflow-clip-margin` its rules lean on, the condition of the block in rules.css. */
+  const lists = (page: Page) => page.evaluate((ids) => {
+    const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+    const rgb = (color: string) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)).join(','); };
+    const picker = CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box');
+    const out: Record<string, string> = {};
+    for (const id of ids) {
+      const select = document.querySelector(`[data-testid="${id}"]`) as HTMLSelectElement;
+      const option = Array.from(select.options).find(o => !o.selected)!;
+      out[`${id} option`] = rgb(getComputedStyle(option).backgroundColor);
+      if (picker) out[`${id} list`] = rgb(getComputedStyle(select, '::picker(select)').backgroundColor);
+    }
+    return out;
+  }, idsOf(SELECTS));
+  /** The raised surface of each scheme (its Card), for every part `lists` reads. */
+  const raisedFor = async (page: Page, read: Record<string, string>) => {
+    const cards = await backgrounds(page, SCHEMES.map(scheme => `b-fieldbg-card-${scheme}`));
+    return Object.fromEntries(Object.keys(read).map(part => [part, cards[`b-fieldbg-card-${SCHEMES.find(scheme => part.startsWith(`b-fieldbg-${scheme}-`))}`]]));
+  };
+
+  test('the open list of an outline primary Select is a raised surface, like a Menu dropdown: the page color in light, a step above the page in dark', async ({ page }) => {
+    const surfaces = await backgrounds(page, SCHEMES.flatMap(scheme => [`b-fieldbg-page-${scheme}`, `b-fieldbg-card-${scheme}`]));
+    // the premise: a raised surface is the page color in light and apart from it in dark
+    expect(surfaces['b-fieldbg-card-light'], 'a light Card paints the page color').toBe(surfaces['b-fieldbg-page-light']);
+    expect(surfaces['b-fieldbg-card-dark'], 'a dark Card is a step above the page').not.toBe(surfaces['b-fieldbg-page-dark']);
+    const read = await lists(page);
+    expect(read).toEqual(await raisedFor(page, read));
+  });
+
+  test('an app\'s --color-bg-form reaches every text field and toggle together, checked or not, in light and dark, and not the fields with surfaces of their own or the open list of a Select', async ({ page }) => {
     const ownBefore = await backgrounds(page, idsOf(OWN_SURFACES));
     await override(page, '--color-bg-form', FORM_VALUE);
     const want: Record<string, string> = {};
@@ -339,10 +385,12 @@ test.describe('One field background', () => {
       for (const k of FORM_FIELDS) want[`b-fieldbg-${scheme}-${k}`] = value;
     }
     expect.soft(await backgrounds(page, idsOf(FORM_FIELDS)), 'the fields and toggles that paint the field background').toEqual(want);
-    expect(await backgrounds(page, idsOf(OWN_SURFACES)), 'a read-only, a filled field and a filled Switch keep their own surfaces').toEqual(ownBefore);
+    expect.soft(await backgrounds(page, idsOf(OWN_SURFACES)), 'a read-only, a filled field and a filled Switch keep their own surfaces').toEqual(ownBefore);
+    const read = await lists(page);
+    expect(read, 'the open list of a Select stays a raised surface, like a Menu dropdown').toEqual(await raisedFor(page, read));
   });
 
-  test('an app\'s --color-bg-primary changes the page and a Card, and no text field or toggle', async ({ page }) => {
+  test('an app\'s --color-bg-primary changes the page, a Card and the open list of a Select, and no text field or toggle, checked or not', async ({ page }) => {
     const before = await backgrounds(page, idsOf([...FORM_FIELDS, ...OWN_SURFACES]));
     await override(page, '--color-bg-primary', PAGE_VALUE);
     // the value is in force: the page paints it, and a light Card (a dark Card is one step above)
@@ -352,7 +400,9 @@ test.describe('One field background', () => {
       'b-fieldbg-page-dark': await literal(page, PAGE_VALUE.dark),
       'b-fieldbg-card-light': await literal(page, PAGE_VALUE.light),
     });
-    expect(await backgrounds(page, idsOf([...FORM_FIELDS, ...OWN_SURFACES]))).toEqual(before);
+    expect.soft(await backgrounds(page, idsOf([...FORM_FIELDS, ...OWN_SURFACES])), 'the fields and toggles').toEqual(before);
+    const read = await lists(page);
+    expect(read, 'the open list of a Select moves with the raised surfaces, like a Menu dropdown').toEqual(await raisedFor(page, read));
   });
 
   test('the edges of the toggles keep 3:1 on the dark page and on their own background', async ({ page }) => {
@@ -374,7 +424,7 @@ test.describe('One field background', () => {
         }
       }
       return out;
-    }, ['checkbox', 'checkbox-outline', 'radio', 'radio-outline', 'switch-outline']);
+    }, ['checkbox', 'checkbox-outline', 'radio', 'radio-outline', 'switch-outline', ...PRIMARY_TOGGLES.filter(k => !k.startsWith('card-'))]);
     expect(low).toEqual([]);
   });
 });
