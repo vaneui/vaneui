@@ -50,6 +50,13 @@ Six props have clearer names. The old names still work, so you can switch at you
   `Omit<React.HTMLAttributes<HTMLElement>, 'radioGroup'>`.
 - If your props extend `InputProps` and React's input attributes, omit their `prefix`:
   `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix'>`. The same goes for `SelectProps`.
+- If the component you pass as `tag` has an `as` prop of its own, as some router links do, wrap it in
+  a component that sets that prop. VaneUI now reads `as` and does not pass it on.
+- If your props extend both ours and such a router link's, omit the link's `as`.
+- If code loops over `ComponentKeys`, skip the keys of `DeprecatedKeys`: the list now holds both names
+  of a renamed prop.
+- If a `themeOverride` rebuilds a component's `defaults` or `extraClasses`, use the new names there.
+  They win when both are set.
 
 ## 1.16.1
 

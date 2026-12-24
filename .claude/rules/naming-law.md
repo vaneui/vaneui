@@ -54,7 +54,7 @@ A renamed prop keeps its old name as a deprecated alias until the next major ver
 
 1. Put the new key right before the old one in its category in `ComponentKeys`, and the pair in `DeprecatedKeys` (`props/deprecatedKeys.ts`). Consumers build allow-lists from the first, lint rules and docs read the second.
 2. Keep the old prop in the types with `` /** @deprecated Use `newName`. The same prop under its old name. */ `` and no console warning.
-3. The new name wins when both are given, unless it is `undefined`. `false` and a provider's `themeDefaults`, `extraClasses` and `themeOverride` cross between the names, and a `themeOverride` or `useTheme()` reads the same value under both; the engine does that for every key in `DeprecatedKeys` (`withBothNames`).
+3. The new name wins when both are given, unless it is `undefined`. `false` and a provider's `themeDefaults`, `extraClasses` and `themeOverride` cross between the names, and a `themeOverride` or `useTheme()` reads the same value under both; the engine does that for every key in `DeprecatedKeys` (`withBothNames`). In a `themeOverride` that writes both names, the one whose value changed decides, and the new name when both did; values rebuilt without a spread (`structuredClone`, `Object.fromEntries`) carry no record of what was stored, so there the new name wins. Tell app code to write the new names only.
 4. In the class mapper, hold the class in the new field and make the old one an accessor of it, so an override of either reaches both.
 
 ## Adding a category
