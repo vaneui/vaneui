@@ -25,8 +25,11 @@ describe('resolveControl', () => {
     expect(resolveControl({ type: 'select', textarea: true }, {})?.key).toBe('select');
   });
 
-  it('should map radiogroup onto the radiogroup key', () => {
-    expect(resolveControl({ type: 'radiogroup' }, {})?.key).toBe('radiogroup');
+  // `radiogroup` is the deprecated spelling: the prop and the type both resolve to the new name
+  it.each([
+    { type: 'radioGroup' }, { type: 'radiogroup' }, { radioGroup: true }, { radiogroup: true }, { radioGroup: true, radiogroup: true },
+  ])('should map %j onto the radioGroup key', (props) => {
+    expect(resolveControl(props, {})?.key).toBe('radioGroup');
   });
 
   it('should mark checkbox and switch as inline', () => {
@@ -37,7 +40,7 @@ describe('resolveControl', () => {
 
   // hardcoded expectations, not derived from TYPE_TO_KEY itself, so a transposed
   // entry there (e.g. textarea: 'select') actually disagrees with this list
-  const CONTROL_KIND_TYPES = ['select', 'textarea', 'checkbox', 'switch', 'radiogroup'] as const;
+  const CONTROL_KIND_TYPES = ['select', 'textarea', 'checkbox', 'switch', 'radioGroup'] as const;
   it.each(CONTROL_KIND_TYPES)('should resolve type="%s" onto its own control key', (type) => {
     expect(resolveControl({ type }, {})?.key).toBe(type);
   });

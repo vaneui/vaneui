@@ -9,7 +9,7 @@ import * as VaneUI from '../../index';
 // MAP targets are validated separately by publint/attw in the publish gate.
 const EXPECTED_RUNTIME_EXPORTS = [
   'Accordion', 'AccordionItem', 'Alert', 'Avatar', 'AvatarGroup', 'Badge', 'Blockquote', 'Breadcrumb', 'BreadcrumbItem', 'Button', 'COMPONENT', 'Caption', 'Card', 'CardBody', 'CardFooter', 'CardHeader',
-  'Checkbox', 'Chip', 'Code', 'Col', 'ComponentCategories', 'ComponentKeys', 'Container',
+  'Checkbox', 'Chip', 'Code', 'Col', 'ComponentCategories', 'ComponentKeys', 'Container', 'DeprecatedKeys',
   'Divider', 'Grid2', 'Grid3', 'Grid4', 'Grid5', 'Grid6', 'Icon', 'IconButton', 'Img', 'Input',
   'Field', 'Kbd', 'Label', 'Link', 'List', 'ListItem', 'Mark', 'Menu', 'MenuItem', 'MenuLabel', 'Modal',
   'ModalBody', 'ModalCloseButton', 'ModalFooter', 'ModalHeader', 'NavLink', 'Overlay',

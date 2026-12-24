@@ -115,15 +115,21 @@ type AssertCategoriesCovered<P, C extends readonly ComponentCategoryKey[]> =
 // Reverse direction: a category-driven flag exposed on the Props type that is
 // NOT backed by one of the component's categories. Such a prop type-checks but
 // emits no class AND leaks to the DOM (omitKeys is derived from `categories`),
-// so it is a silent 3-layer mismatch. `Extract<keyof P, AllCategoryFlags>`
+// so it is a silent 3-layer mismatch. `ExposedFlags`
 // restricts the check to category-flag keys, so legitimate non-category props
 // (href, loading, active, HTML attrs) are ignored. Resolves to the offending
 // keys (compile error) or `true`.
+//
+// A flag is a key that takes `true`: `radioGroup` is a flag of Field and, on
+// every other component, a native attribute (`radioGroup?: string`).
 type AllCategoryFlags = (typeof ComponentKeys)[ComponentCategoryKey][number];
+type ExposedFlags<P> = {
+  [K in Extract<keyof P, AllCategoryFlags>]-?: true extends P[K] ? K : never;
+}[Extract<keyof P, AllCategoryFlags>];
 type AssertNoExtraCategoryFlags<P, C extends readonly ComponentCategoryKey[]> =
-  [Exclude<Extract<keyof P, AllCategoryFlags>, CategoryFlagKeys<C>>] extends [never]
+  [Exclude<ExposedFlags<P>, CategoryFlagKeys<C>>] extends [never]
     ? true
-    : Exclude<Extract<keyof P, AllCategoryFlags>, CategoryFlagKeys<C>>;
+    : Exclude<ExposedFlags<P>, CategoryFlagKeys<C>>;
 
 // each line fails to COMPILE (naming the missing keys) when a component's
 // categories declare a flag its Props type doesn't expose
