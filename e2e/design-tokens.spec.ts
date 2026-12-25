@@ -407,19 +407,28 @@ test.describe('elevation tokens are the shadows the components paint', () => {
       }
     });
 
-    // The tokens name what the components paint; they do not move it. At their default size a
-    // <Card shadow>, a Popup, a Menu dropdown and a Modal paint the md layout shadow, with the
-    // scheme's alphas (0.1 and 0.06 light, 0.4 and 0.25 dark), before and after the tokens exist.
-    test(`a <Card shadow>, a Popup, a Menu and a Modal still paint the md layout shadow ${ctx.label}`, async ({ page, testPage }) => {
+    // A <Card shadow> keeps the md layout shadow at its default size, with the scheme's alphas
+    // (0.1 and 0.06 light, 0.4 and 0.25 dark). The floating surfaces sit higher: a Popup and a Menu
+    // dropdown paint a deeper shadow than the Card, and a Modal a deeper one than both (offset and
+    // blur, elevation.spec.ts checks every size).
+    test(`a <Card shadow> paints the md layout shadow and the overlays paint deeper ones ${ctx.label}`, async ({ page, testPage }) => {
       await open(page, testPage, ctx.pageTheme);
       const [a, b] = ctx.scheme === 'light' ? ['0.1', '0.06'] : ['0.4', '0.25'];
       const md = [`rgba(0, 0, 0, ${a}) 0px 6px 12px -3px`, `rgba(0, 0, 0, ${b}) 0px 2px 4px -1px`];
       expect(paintedLayers(await painted(page, `tok-${ctx.region}-card-shadow`, 'box-shadow')), '<Card shadow>').toEqual(md);
+      const depth = (shadow: string) => {
+        const nums = paintedLayers(shadow).map(l => l.replace(/^(rgba?|oklch)\([^)]*\)\s*/, '').split(/\s+/).map(parseFloat));
+        return { offsetY: Math.max(0, ...nums.map(n => n[1])), blur: Math.max(0, ...nums.map(n => n[2])) };
+      };
+      const levels: Record<string, { offsetY: number; blur: number }> = { Card: depth(md.join(', ')) };
       for (const overlay of OVERLAYS) {
         const el = await openOverlay(page, ctx.region, overlay.trigger, overlay.el);
-        expect(paintedLayers(await getStyle(el, 'box-shadow')), `a ${overlay.name}`).toEqual(md);
+        levels[overlay.name] = depth(await getStyle(el, 'box-shadow'));
         await closeOverlay(page, ctx.region, overlay.el);
       }
+      const above = (top: string, under: string) => levels[top].offsetY > levels[under].offsetY && levels[top].blur > levels[under].blur;
+      expect({ popup: above('Popup', 'Card'), menu: above('Menu dropdown', 'Card'), modal: above('Modal', 'Popup') }, JSON.stringify(levels))
+        .toEqual({ popup: true, menu: true, modal: true });
     });
   }
 });

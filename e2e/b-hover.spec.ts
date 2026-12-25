@@ -41,15 +41,17 @@ type Surface = keyof typeof SURFACES;
 const schemeOf = (surface: string): Scheme => (surface === 'light' || surface === 'card' ? 'light' : 'dark');
 
 /** The hue (OKLCH, degrees) each colour appearance hovered to in 1.15.1: on a tint (outline and
- *  ghost) and on a fill. The neutral appearances are grey. Measured 2026-12-22 on this harness. */
-const HOVER_HUE: Record<Scheme, Record<'tint' | 'filled', Record<string, number>>> = {
+ *  ghost) and on a fill. The neutral appearances are grey. Measured 2026-12-22 on this harness.
+ *  Warning is left out: it moves from orange to an amber or yellow fill, so it reads apart from
+ *  danger (system-colors.spec.ts holds its hue); here its hover and pressed paints keep a tint. */
+const HOVER_HUE: Record<Scheme, Record<'tint' | 'filled', Record<string, number | undefined>>> = {
   light: {
-    tint: { accent: 255, success: 163, danger: 18, warning: 96, info: 204 },
-    filled: { accent: 264, success: 166, danger: 28, warning: 45, info: 224 },
+    tint: { accent: 255, success: 163, danger: 18, info: 204 },
+    filled: { accent: 264, success: 166, danger: 28, info: 224 },
   },
   dark: {
-    tint: { accent: 267, success: 169, danger: 26, warning: 46, info: 227 },
-    filled: { accent: 264, success: 166, danger: 27, warning: 45, info: 224 },
+    tint: { accent: 267, success: 169, danger: 26, info: 227 },
+    filled: { accent: 264, success: 166, danger: 27, info: 224 },
   },
 };
 const NEUTRAL = new Set(['primary', 'secondary', 'tertiary', 'plain']);
@@ -208,6 +210,10 @@ function tintFailures(label: string, scheme: Scheme, appearance: string, variant
       continue;
     }
     const want = HOVER_HUE[scheme][variant === 'filled' ? 'filled' : 'tint'][appearance];
+    if (want === undefined) {
+      if (chroma < GREY) out.push(`${label}: ${state} paints grey (chroma ${f3(chroma)}) where it was a tint`);
+      continue;
+    }
     if (chroma < GREY || hueGap(hue, want) > HUE_TOLERANCE) out.push(`${label}: ${state} paints hue ${hue.toFixed(0)} chroma ${f3(chroma)}, wants hue ${want} +-${HUE_TOLERANCE}`);
   }
   return out;

@@ -25,9 +25,27 @@ const UNSEEDED = JSON.parse(readFileSync(new URL('./seed-colors.unseeded.json', 
 const MOVED_BY_SCALE = (scheme: string, key: string) =>
   /(Hover|Active)$/.test(key) || (scheme === 'seed-dark' && key === 'checkboxBg');
 
+/** A color string of the snapshot with no hue to speak of (oklch chroma, oklab a/b, or an rgb gray). */
+function isGray(color: string | undefined): boolean {
+  if (!color) return false;
+  const n = color.match(/[-\d.]+/g)?.map(Number) ?? [];
+  if (/^oklch\(/.test(color)) return n[1] < 0.02;
+  if (/^oklab\(/.test(color)) return Math.hypot(n[1], n[2]) < 0.02;
+  if (/^rgba?\(/.test(color)) return n[0] === n[1] && n[1] === n[2];
+  return false;
+}
+
+/** The colors the system review moves on purpose, left out of the snapshot: every gray (they become
+ *  steps of the neutral ramp, neutralRamp.test.ts holds them), warning (an amber or yellow fill,
+ *  system-colors.spec.ts holds it) and the success and danger fills (apart for a reader with a
+ *  red-green deficiency, system-colors.spec.ts). Re-read the snapshot once those land. */
+const MOVED_BY_REVIEW = (scheme: string, part: string, key: string) =>
+  part === 'warning' || ((part === 'success' || part === 'danger') && /^(filled|checkbox)/.test(key))
+  || isGray(UNSEEDED[scheme]?.[part]?.[key]);
+
 function withoutMoved(palette: Record<string, Record<string, string>>, scheme: string) {
   return Object.fromEntries(Object.entries(palette).map(([part, reads]) => [
-    part, Object.fromEntries(Object.entries(reads).filter(([key]) => !MOVED_BY_SCALE(scheme, key))),
+    part, Object.fromEntries(Object.entries(reads).filter(([key]) => !MOVED_BY_SCALE(scheme, key) && !MOVED_BY_REVIEW(scheme, part, key))),
   ]));
 }
 

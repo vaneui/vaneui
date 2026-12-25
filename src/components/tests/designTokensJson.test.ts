@@ -197,6 +197,12 @@ function invalid(file: Group, type: string | undefined, value: Json): string | n
       }
       return null;
     }
+    case 'typography': {
+      if (!isObject(value)) return 'a typography token is an object';
+      return invalid(file, 'fontFamily', value.fontFamily) ?? invalid(file, 'dimension', value.fontSize)
+        ?? invalid(file, 'fontWeight', value.fontWeight) ?? invalid(file, 'dimension', value.letterSpacing)
+        ?? invalid(file, 'number', value.lineHeight);
+    }
     case 'transition': {
       if (!isObject(value)) return 'a transition is an object';
       return invalid(file, 'duration', value.duration) ?? invalid(file, 'duration', value.delay) ?? invalid(file, 'cubicBezier', value.timingFunction);
@@ -288,8 +294,10 @@ describe('tokens.json', () => {
 
   describe.each(SCHEMES)('the %s scheme', (scheme) => {
     it('holds every color of tokens.css with the value the stylesheet gives it', () => {
-      const names = [...themeTokens.keys()].filter(n => n.startsWith('color-'));
-      if (scheme === 'dark') names.push('color-bg-raised');
+      // the neutral ramp is exported once, as primitives (the block "the neutral ramp" below); the
+      // raised surface is in both schemes (an alias of bg-primary in the light one, which leaves it unset)
+      const names = [...themeTokens.keys()].filter(n => n.startsWith('color-') && !n.startsWith('color-neutral-'));
+      names.push('color-bg-raised');
       expect(names.length).toBeGreaterThan(80);
       // A value this test cannot read statically (a relative color, color-mix(), a seed with its
       // fallback) is only checked for presence and type here; the file has to resolve it itself.
@@ -301,7 +309,7 @@ describe('tokens.json', () => {
         if (token.type !== 'color') return [`${at.join('.')} is a ${token.type}`];
         let expected: Oklch;
         try {
-          expected = cssColor(cssValue(name, scheme));
+          expected = cssColor(cssValue(name === 'color-bg-raised' && scheme === 'light' ? 'color-bg-primary' : name, scheme));
         } catch {
           return [];
         }
@@ -337,26 +345,88 @@ describe('tokens.json', () => {
       expect(problems).toEqual([]);
     });
 
-    it('gives the elevation shadows with the alphas of the scheme', () => {
-      const [alpha, soft] = scheme === 'light' ? [0.1, 0.06] : [0.4, 0.25];
-      const expected = [
-        { offsetX: 0, offsetY: 6, blur: 12, spread: -3, alpha },
-        { offsetX: 0, offsetY: 2, blur: 4, spread: -1, alpha: soft },
-      ];
-      for (const name of ['raised', 'overlay', 'dialog']) {
+    // Elevation reads as height: a Popup or a Menu sits above a Card, a Modal above both. So the
+    // three shadows differ and rise from raised to overlay to dialog, in offset and in blur; raised
+    // stays the md layout shadow a <Card shadow> paints, and every layer is black at the scheme's
+    // alphas (the dark scheme's are stronger, or the shadow does not show on a dark page).
+    it('gives the elevation shadows, rising from raised to overlay to dialog', () => {
+      const px = (v: Json) => {
+        const r = resolveAlias(file, v).value as Group;
+        return r.unit === 'rem' ? Number(r.value) * 16 : Number(r.value);
+      };
+      const layersOf = (name: string) => {
         const token = tokenAt(file, `${scheme}.shadow.${name}`);
         expect({ name, type: token?.type }).toEqual({ name, type: 'shadow' });
         const value = resolveAlias(file, token!.value).value;
-        const layers = (Array.isArray(value) ? value : [value]) as Group[];
-        const px = (v: Json) => {
-          const r = resolveAlias(file, v).value as Group;
-          return r.unit === 'rem' ? Number(r.value) * 16 : Number(r.value);
-        };
-        expect({ name, layers: layers.map(l => ({ offsetX: px(l.offsetX), offsetY: px(l.offsetY), blur: px(l.blur), spread: px(l.spread), alpha: Math.round(colorOf(file, l.color).alpha * 100) / 100 })) })
-          .toEqual({ name, layers: expected });
-        for (const layer of layers) expect(colorOf(file, layer.color).l).toBeCloseTo(0, 3);
-      }
+        return ((Array.isArray(value) ? value : [value]) as Group[]).map(l => ({
+          offsetX: px(l.offsetX), offsetY: px(l.offsetY), blur: px(l.blur), spread: px(l.spread),
+          alpha: Math.round(colorOf(file, l.color).alpha * 100) / 100, l: colorOf(file, l.color).l,
+        }));
+      };
+      const [alpha, soft] = scheme === 'light' ? [0.1, 0.06] : [0.4, 0.25];
+      expect(layersOf('raised').map(({ l: _l, ...rest }) => rest)).toEqual([
+        { offsetX: 0, offsetY: 6, blur: 12, spread: -3, alpha },
+        { offsetX: 0, offsetY: 2, blur: 4, spread: -1, alpha: soft },
+      ]);
+      const depth = (name: string) => {
+        const layers = layersOf(name);
+        for (const layer of layers) expect(layer.l).toBeCloseTo(0, 3);
+        return { offsetY: Math.max(...layers.map(l => l.offsetY)), blur: Math.max(...layers.map(l => l.blur)) };
+      };
+      const [raised, overlay, dialog] = ['raised', 'overlay', 'dialog'].map(depth);
+      expect({ overlayOffset: overlay.offsetY > raised.offsetY, overlayBlur: overlay.blur > raised.blur })
+        .toEqual({ overlayOffset: true, overlayBlur: true });
+      expect({ dialogOffset: dialog.offsetY > overlay.offsetY, dialogBlur: dialog.blur > overlay.blur })
+        .toEqual({ dialogOffset: true, dialogBlur: true });
     });
+  });
+
+  it('gives the elevation shadows stronger alphas in the dark scheme than in the light one', () => {
+    for (const name of ['raised', 'overlay', 'dialog']) {
+      const maxAlpha = (scheme: Scheme) => {
+        const value = resolveAlias(file, tokenAt(file, `${scheme}.shadow.${name}`)!.value).value;
+        return Math.max(...((Array.isArray(value) ? value : [value]) as Group[]).map(l => colorOf(file, l.color).alpha));
+      };
+      expect({ name, darker: maxAlpha('dark') > maxAlpha('light') }).toEqual({ name, darker: true });
+    }
+  });
+
+  // A tool that reads one scheme finds every token it found in the other: the light scheme holds
+  // the raised surface too (the light page leaves it unset, so it is the page color, bg-primary).
+  it('holds the same color and shadow keys in the light and the dark scheme', () => {
+    const keys = (scheme: Scheme, group: string) => {
+      const g = isObject(file[scheme]) ? (file[scheme] as Group)[group] : undefined;
+      return isObject(g) ? Object.keys(g).filter(k => !k.startsWith('$')).sort() : [];
+    };
+    for (const group of ['color', 'shadow']) {
+      const light = keys('light', group);
+      const dark = keys('dark', group);
+      expect({ group, onlyLight: light.filter(k => !dark.includes(k)), onlyDark: dark.filter(k => !light.includes(k)) })
+        .toEqual({ group, onlyLight: [], onlyDark: [] });
+    }
+  });
+
+  it('gives light.color.bg-raised as an alias of light.color.bg-primary', () => {
+    expect(tokenAt(file, 'light.color.bg-raised')?.value).toBe('{light.color.bg-primary}');
+  });
+
+  // The hover and pressed tints are not what a browser with relative colors paints: there the
+  // components move their own background one lightness step (HOVER AND PRESSED STEPS in rules.css).
+  // A reader of the file has to be told, or they build hover states the components never show.
+  it('describes the hover and pressed tints as the fallback, and how the painted step is made', () => {
+    const problems = SCHEMES.flatMap(scheme => {
+      const group = isObject(file[scheme]) && isObject((file[scheme] as Group).color) ? (file[scheme] as Group).color as Group : {};
+      const names = Object.keys(group).filter(k => /^bg-(filled-)?(hover|active)(-|$)/.test(k));
+      if (names.length === 0) return [`${scheme}.color holds no hover or pressed token`];
+      return names.flatMap(name => {
+        const desc = isObject(group[name]) ? (group[name] as Group).$description : undefined;
+        if (typeof desc !== 'string' || !/fallback/i.test(desc) || !/lightness|step/i.test(desc)) {
+          return [`${scheme}.color.${name}: $description ${JSON.stringify(desc)} does not say it is the fallback and how the step is made`];
+        }
+        return [];
+      });
+    });
+    expect(problems).toEqual([]);
   });
 
   it('gives the motion tokens as durations and curves', () => {
@@ -397,6 +467,200 @@ describe('tokens.json', () => {
       expect({ name, type: token?.type, value: token && resolveAlias(file, token.value).value })
         .toEqual({ name, type: 'dimension', value: { value: rem, unit: 'rem' } });
     }
+  });
+});
+
+// ── the groups beyond color, shadow, motion and breakpoints ──────────────────────────────────
+//
+// What a design tool or a native app needs to draw a screen that matches the components: the type
+// scale, spacing, corners, control heights, stacking order, the disabled dimming, border and focus
+// ring widths. The values these tokens hold are compared with what the components paint in
+// e2e/token-export.spec.ts; here the file is read for their presence, type and order.
+//
+// Paths: typography.fontFamily.{sans,heading,mono}, typography.fontWeight.<name>,
+// typography.{text,title,section-title,page-title}.{xs..xl}.{desktop,tablet,mobile} (composite
+// typography tokens), spacing.base and spacing.<step>, radius.surface.{xs..xl},
+// radius.control.{xs..xl}, controlHeight.{xs..xl}, zIndex.<name> (one per --z-<name>),
+// opacity.disabled, borderWidth.default, focusRing.width.
+
+const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+const BREAKPOINTS = ['desktop', 'tablet', 'mobile'] as const;
+const TYPE_COMPONENTS = ['text', 'title', 'section-title', 'page-title'] as const;
+
+/** A dimension token's value in px (a rem is 16px), or NaN when it is no dimension. */
+function pxOf(at: string): number {
+  const token = tokenAt(file, at);
+  if (!token) return NaN;
+  const v = resolveAlias(file, token.value).value;
+  if (!isObject(v) || typeof v.value !== 'number') return NaN;
+  return v.unit === 'rem' ? v.value * 16 : v.unit === 'px' ? v.value : NaN;
+}
+const typeOf = (at: string) => tokenAt(file, at)?.type;
+
+describe('tokens.json: type, spacing, corners, heights, layers and widths', () => {
+  it('gives the font families of the sans, heading and mono text', () => {
+    expect(['sans', 'heading', 'mono'].map(n => [n, typeOf(`typography.fontFamily.${n}`)]))
+      .toEqual([['sans', 'fontFamily'], ['heading', 'fontFamily'], ['mono', 'fontFamily']]);
+  });
+
+  it('gives the font weights the components use, regular, medium and semibold among them', () => {
+    const group = isObject(file.typography) && isObject((file.typography as Group).fontWeight) ? (file.typography as Group).fontWeight as Group : {};
+    const weights = Object.keys(group).filter(k => !k.startsWith('$'))
+      .map(k => tokenAt(file, `typography.fontWeight.${k}`)).filter(t => t?.type === 'fontWeight')
+      .map(t => resolveAlias(file, t!.value).value);
+    expect(weights).toEqual(expect.arrayContaining([400, 500, 600]));
+  });
+
+  it('gives the size and line height of Text, Title, SectionTitle and PageTitle at every size and breakpoint', () => {
+    const problems = TYPE_COMPONENTS.flatMap(c => SIZES.flatMap(size => BREAKPOINTS.flatMap(bp => {
+      const at = `typography.${c}.${size}.${bp}`;
+      const token = tokenAt(file, at);
+      if (!token) return [`${at} is missing`];
+      if (token.type !== 'typography') return [`${at} is a ${token.type}, not a typography token`];
+      return [];
+    })));
+    expect(problems).toEqual([]);
+  });
+
+  it('runs each type scale up from xs to xl at every breakpoint', () => {
+    const problems = TYPE_COMPONENTS.flatMap(c => BREAKPOINTS.flatMap(bp => {
+      const sizes = SIZES.map(size => {
+        const token = tokenAt(file, `typography.${c}.${size}.${bp}`);
+        const v = token && resolveAlias(file, token.value).value;
+        const fs = isObject(v) ? resolveAlias(file, v.fontSize).value : undefined;
+        return isObject(fs) && typeof fs.value === 'number' ? (fs.unit === 'rem' ? fs.value * 16 : fs.value) : NaN;
+      });
+      const rises = sizes.every((v, i) => !Number.isNaN(v) && (i === 0 || v >= sizes[i - 1])) && sizes[4] > sizes[0];
+      return rises ? [] : [`typography.${c}.*.${bp}: ${sizes.join(' / ')}px`];
+    }));
+    expect(problems).toEqual([]);
+  });
+
+  it('gives the spacing base, 4px, and steps on it', () => {
+    expect(pxOf('spacing.base')).toBe(4);
+    const group = isObject(file.spacing) ? file.spacing as Group : {};
+    const steps = Object.keys(group).filter(k => !k.startsWith('$') && k !== 'base').map(k => pxOf(`spacing.${k}`));
+    expect(steps.length).toBeGreaterThanOrEqual(5);
+    expect(steps.filter(v => !(v > 0) || Math.abs(v / 4 - Math.round(v / 4)) > 1e-6)).toEqual([]);
+  });
+
+  it('gives the corner of a surface and of a control at every size, rising with the size', () => {
+    for (const kind of ['surface', 'control']) {
+      const values = SIZES.map(size => pxOf(`radius.${kind}.${size}`));
+      expect({ kind, all: values.every(v => v >= 0) }).toEqual({ kind, all: true });
+      expect({ kind, rising: values.every((v, i) => i === 0 || v >= values[i - 1]) && values[4] > values[0] }).toEqual({ kind, rising: true });
+    }
+  });
+
+  it('gives the height of a control at every size, rising with the size', () => {
+    const values = SIZES.map(size => pxOf(`controlHeight.${size}`));
+    expect(values.every((v, i) => v > 0 && (i === 0 || v > values[i - 1]))).toBe(true);
+  });
+
+  it('gives every z-index of tokens.css as a number with its value', () => {
+    // the names are read from tokens.css, never written out here: the Tailwind builds scan the
+    // repository and declare a theme variable whose name they find in a file
+    const zs = [...tokensCss.matchAll(/^\s*--z-([a-z0-9-]+):\s*([^;]+);/gm)].map(m => [m[1], Number(m[2])] as const);
+    expect(zs.length).toBeGreaterThan(0);
+    const problems = zs.flatMap(([name, value]) => {
+      const token = tokenAt(file, `zIndex.${name}`);
+      if (!token) return [`zIndex.${name} is missing`];
+      const v = resolveAlias(file, token.value).value;
+      return token.type === 'number' && v === value ? [] : [`zIndex.${name} is ${JSON.stringify(v)} (${token.type}), not ${value}`];
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it('gives the disabled opacity as a number with the value of --disabled-opacity', () => {
+    const css = themeTokens.get('disabled-opacity') ?? '';
+    const expected = /%$/.test(css) ? parseFloat(css) / 100 : parseFloat(css);
+    const token = tokenAt(file, 'opacity.disabled');
+    expect({ type: token?.type, value: token && resolveAlias(file, token.value).value }).toEqual({ type: 'number', value: expected });
+  });
+
+  it('gives the border width and the focus ring width as dimensions', () => {
+    expect({ border: pxOf('borderWidth.default') > 0, ring: pxOf('focusRing.width') > 0 }).toEqual({ border: true, ring: true });
+  });
+});
+
+// ── every public token of tokens.css is in the file ─────────────────────────────────────────
+//
+// A custom property tokens.css declares in an @theme block is public (a consumer's Tailwind build
+// turns it into utilities and an app can read it), so a reader of tokens.json finds it too: under
+// the path its group gives it (--color-*, --shadow-*, --transition-*, --breakpoint-*, --z-*), or
+// as a token whose `$extensions["com.vaneui"].css` names it. The ones below are the components'
+// internal units, no tokens a page reads.
+const INTERNAL = new Set([
+  'aspect-ratio', 'br-unit', 'fs-unit', 'gap-unit', 'lh', 'py-unit', 'size-unit', 'fs-em', 'fs-base',
+  'shadow-color', 'shadow-alpha', 'shadow-alpha-soft', 'max-height', 'modal-max-height',
+  ['transition', 'duration', 'regular'].join('-'), // the 250ms duration from before the motion set
+]);
+const isInternal = (name: string) => INTERNAL.has(name) || /^vane-/.test(name) || /^fs-unit-/.test(name);
+
+describe('tokens.json holds every public token of tokens.css', () => {
+  const themeBlocks = [...tokensCss.matchAll(/^@theme[^{]*\{([\s\S]*?)\n\}/gm)].map(m => m[1]);
+  const publicNames = [...new Set(themeBlocks.flatMap(b => [...b.matchAll(/^\s*--([a-z0-9-]+):/gm)].map(m => m[1])))].filter(n => !isInternal(n));
+
+  const marked = (name: string) => {
+    const walk = (group: Json): boolean => {
+      if (!isObject(group)) return false;
+      const ext = isObject(group.$extensions) ? (group.$extensions as Group)['com.vaneui'] : undefined;
+      if (isObject(ext) && ext.css === `--${name}`) return true;
+      return Object.entries(group).some(([k, v]) => !k.startsWith('$') && walk(v));
+    };
+    return walk(file);
+  };
+  const byPath = (name: string): boolean => {
+    const rest = (prefix: string) => name.slice(prefix.length);
+    if (name.startsWith('color-neutral-')) return tokensOf(file).some(t => !['light', 'dark'].includes(t.path[0]) && t.path.slice(-2).join('.') === `neutral.${rest('color-neutral-')}`);
+    if (name.startsWith('color-')) return SCHEMES.every(s => tokenAt(file, [s, 'color', rest('color-')]));
+    if (name.startsWith('shadow-')) return SCHEMES.every(s => tokenAt(file, [s, 'shadow', rest('shadow-')]));
+    if (name.startsWith('transition-')) return !!tokenAt(file, ['transition', rest('transition-')]);
+    if (name.startsWith('breakpoint-')) return !!tokenAt(file, ['breakpoint', rest('breakpoint-')]);
+    if (name.startsWith('z-')) return !!tokenAt(file, ['zIndex', rest('z-')]);
+    return false;
+  };
+
+  it('finds the public tokens of the @theme blocks', () => {
+    expect(publicNames.length).toBeGreaterThan(100);
+  });
+
+  it('exports each of them, under its group or marked with its CSS name', () => {
+    expect(publicNames.filter(name => !byPath(name) && !marked(name)).map(n => `--${n}`)).toEqual([]);
+  });
+});
+
+// ── the neutral ramp: primitives, and the grays as aliases of them ───────────────────────────
+describe('tokens.json gives the neutral ramp as primitives', () => {
+  const isNeutral = (t: Token) => !['light', 'dark'].includes(t.path[0]) && t.path.length >= 2 && t.path[t.path.length - 2] === 'neutral';
+
+  it('holds the eleven steps 50 to 950 outside the schemes, as colors', () => {
+    const steps = tokensOf(file).filter(isNeutral);
+    const names = steps.map(t => t.path[t.path.length - 1]);
+    expect(['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'].filter(s => !names.includes(s))).toEqual([]);
+    expect(steps.filter(t => t.type !== 'color').map(t => t.path.join('.'))).toEqual([]);
+  });
+
+  it('gives every gray of both schemes as an alias that ends at a step of the ramp', () => {
+    /** The paths an alias passes through on its way to a value. */
+    const chain = (value: Json, seen: string[] = []): string[] => {
+      const ref = typeof value === 'string' ? value.match(ALIAS) : null;
+      if (!ref || seen.includes(ref[1])) return seen;
+      const target = tokenAt(file, ref[1]);
+      return target ? chain(target.value, [...seen, ref[1]]) : [...seen, ref[1]];
+    };
+    const neutralPaths = new Set(tokensOf(file).filter(isNeutral).map(t => t.path.join('.')));
+    expect(neutralPaths.size).toBeGreaterThan(0);
+    let grays = 0;
+    const problems = tokensOf(file).filter(t => ['light', 'dark'].includes(t.path[0]) && t.path[1] === 'color' && t.type === 'color').flatMap(t => {
+      let c: Oklch;
+      try { c = colorOf(file, t.value); } catch { return []; }
+      if (c.c >= 0.002 || c.alpha < 1 || c.l >= 0.999 || c.l <= 0.001) return [];
+      grays++;
+      return chain(t.value).some(p => neutralPaths.has(p)) ? [] : [`${t.path.join('.')} is ${JSON.stringify(t.value)}, no alias of the ramp`];
+    });
+    expect(grays).toBeGreaterThan(20);
+    expect(problems).toEqual([]);
   });
 });
 
