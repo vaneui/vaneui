@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   DisplayProps,
@@ -22,6 +24,7 @@ import type {
 } from "../props";
 
 export type IconProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   DisplayProps &
@@ -40,6 +43,4 @@ export type IconProps = BaseProps &
   ShrinkProps &
   TransitionProps &
   TransparentProps &
-  Omit<React.HTMLAttributes<HTMLSpanElement>, 'className' | 'children'> & {
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.HTMLAttributes<HTMLSpanElement>>;

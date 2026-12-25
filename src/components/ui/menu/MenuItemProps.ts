@@ -2,6 +2,8 @@ import type React from 'react';
 import type {
   InheritSizeProps,
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -41,6 +43,7 @@ import type {
  * MenuItem component props
  */
 export type MenuItemProps = BaseProps &
+  AsProps &
   SizeProps &
   InheritSizeProps &
   HideProps &
@@ -76,12 +79,10 @@ export type MenuItemProps = BaseProps &
   WordBreakProps &
   WidthProps &
   HeightProps &
-  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children'> &
-  Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {
+  CleanHTMLProps<React.ButtonHTMLAttributes<HTMLButtonElement>> &
+  Partial<CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>>> & {
   /** URL to navigate to (renders as anchor tag) */
   href?: string;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
   /** Override the menu-level closeOnItemClick for this item */
   closeMenuOnClick?: boolean;
 };

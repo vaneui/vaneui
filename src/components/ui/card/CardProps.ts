@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   TextAlignProps,
   SizeProps,
   HideProps,
@@ -42,6 +44,7 @@ import type {
 
 /** Card component props */
 export type CardProps = BaseProps &
+  AsProps &
   TextAlignProps &
   SizeProps &
   HideProps &
@@ -79,10 +82,8 @@ export type CardProps = BaseProps &
   FontVariantNumericProps &
   HeightProps &
   CursorProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> &
-  Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {
-  /** URL to navigate to (renders component as anchor tag when used with tag="a") */
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> &
+  Partial<CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>>> & {
+  /** URL to navigate to; the card then renders as a link (`<a>`) */
   href?: string;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

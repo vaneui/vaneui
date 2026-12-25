@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   DisplayProps,
@@ -26,6 +28,7 @@ import type {
  * Use `transparent` to suppress the scrim, `blur` for a backdrop blur.
  */
 export type OverlayProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   DisplayProps &
@@ -39,7 +42,7 @@ export type OverlayProps = BaseProps &
   PointerEventsProps &
   WidthProps &
   HeightProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> & {
     /** Whether overlay is visible (default: true) */
     open?: boolean;
     /** Called when overlay background is clicked */
@@ -57,6 +60,4 @@ export type OverlayProps = BaseProps &
     onEnterComplete?: () => void;
     /** Called when exit transition completes */
     onExitComplete?: () => void;
-    /** Custom HTML tag to render as */
-    tag?: React.ElementType;
   };

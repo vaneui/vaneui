@@ -1,5 +1,5 @@
 import type React from 'react';
-import { ComponentKeys } from "../props";
+import type { ComponentKeys, DeprecatedKey } from "../props";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { Input } from "../input/Input";
 import { Textarea } from "../textarea/Textarea";
@@ -8,7 +8,7 @@ import { Checkbox } from "../checkbox/Checkbox";
 import { Switch } from "../switch/Switch";
 import { RadioGroup } from "../radio/RadioGroup";
 
-export type ControlKey = typeof ComponentKeys.control[number];
+export type ControlKey = Exclude<typeof ComponentKeys.control[number], DeprecatedKey>;
 
 export type FieldControlDescriptor = {
   Component: React.ElementType;
@@ -20,7 +20,7 @@ export const FIELD_CONTROLS: Record<ControlKey, FieldControlDescriptor> = {
   textInput: { Component: Input, layout: 'stacked', inputType: 'text' },
   textarea: { Component: Textarea, layout: 'stacked' },
   select: { Component: Select, layout: 'stacked' },
-  radiogroup: { Component: RadioGroup, layout: 'stacked' },
+  radioGroup: { Component: RadioGroup, layout: 'stacked' },
   checkbox: { Component: Checkbox, layout: 'inline' },
   switch: { Component: Switch, layout: 'inline' },
 };
@@ -31,7 +31,8 @@ const TYPE_TO_KEY: Record<string, ControlKey> = {
   textarea: 'textarea',
   checkbox: 'checkbox',
   switch: 'switch',
-  radiogroup: 'radiogroup',
+  radioGroup: 'radioGroup',
+  radiogroup: 'radioGroup', // the old spelling
 };
 
 export function resolveControl(

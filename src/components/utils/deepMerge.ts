@@ -1,9 +1,15 @@
 import { DeepPartial } from "./deepPartial";
-import { ComponentKeys } from "../ui/props";
+import { ComponentKeys, canonicalKey, withBothNames } from "../ui/props";
 
 const isObject = (item: unknown): item is Record<string, unknown> => {
   return item !== null && typeof item === 'object' && !Array.isArray(item);
 };
+
+/** Shallow copy that keeps the prototype, so a ComponentTheme or mapper instance stays one. */
+export const copyNode = <T extends object>(node: T): T =>
+  Array.isArray(node)
+    ? ([...node] as unknown as T)
+    : Object.assign(Object.create(Object.getPrototypeOf(node)), node);
 
 export const deepMerge = <T extends object>(
   target: T,
@@ -32,10 +38,12 @@ export const deepMerge = <T extends object>(
         );
       }
       else if (isObject(targetValue) && isObject(sourceValue)) {
-        output[key] = deepMerge(
+        // extra classes, or the fields of a class mapper: both take a renamed prop under either name
+        const merged = deepMerge(
           targetValue,
-          sourceValue as DeepPartial<typeof targetValue>
+          withBothNames(sourceValue) as DeepPartial<typeof targetValue>
         );
+        output[key] = key === 'extraClasses' ? withBothNames(merged) : merged;
       }
       else {
         output[key] = sourceValue;
@@ -82,9 +90,10 @@ const findGroup = (key: string) => keyToGroup.get(key);
 
 export const mergeDefaults = (
   baseDefaults: Record<string, boolean>,
-  overrideDefaults: Record<string, boolean>
+  overrides: Record<string, boolean>
 ): Record<string, boolean> => {
   const finalDefaults = {...baseDefaults};
+  const overrideDefaults = withBothNames(overrides);
 
   for (const key in overrideDefaults) {
     if (Object.prototype.hasOwnProperty.call(overrideDefaults, key)) {
@@ -95,7 +104,7 @@ export const mergeDefaults = (
         const group = findGroup(key);
         if (group) {
           group.forEach(groupKey => {
-            if (groupKey !== key) {
+            if (canonicalKey(groupKey) !== canonicalKey(key)) {
               finalDefaults[groupKey] = false;
             }
           });
@@ -106,39 +115,57 @@ export const mergeDefaults = (
     }
   }
 
-  return finalDefaults;
+  return withBothNames(finalDefaults);
 };
-type DefaultsNode = { defaults: Record<string, boolean> };
 
-/* The component themes in a theme tree (a node with `defaults`, `base` and `themes`). A component
-   theme holds no other one, so the walk stops there. */
-const collectComponentThemes = (node: unknown, found: DefaultsNode[] = []): DefaultsNode[] => {
-  if (!isObject(node)) return found;
-  if (isObject(node.defaults) && 'base' in node && 'themes' in node) {
-    found.push(node as DefaultsNode);
-    return found;
+type ComponentThemeNode = { defaults: Record<string, boolean>; extraClasses: Record<string, string> };
+
+/* The tree with every component theme in it (a node with `defaults`, `base` and `themes`) replaced by
+   what `change` returns for it. The parents of a replaced one are copied, never written to. A
+   component theme holds no other one, so the walk stops there. */
+const mapComponentThemes = <T>(tree: T, change: (node: ComponentThemeNode) => ComponentThemeNode): T => {
+  if (!isObject(tree)) return tree;
+  if (isObject(tree.defaults) && 'base' in tree && 'themes' in tree) {
+    return change(tree as unknown as ComponentThemeNode) as T;
   }
-  for (const key in node) collectComponentThemes(node[key], found);
-  return found;
+  let copy: Record<string, unknown> | undefined;
+  for (const key in tree) {
+    const child = tree[key];
+    const changed = mapComponentThemes(child, change);
+    if (changed !== child) (copy ??= copyNode(tree))[key] = changed;
+  }
+  return (copy ?? tree) as T;
 };
 
 /** Copies of every component theme's defaults, taken before a `themeOverride` callback runs. */
-export const snapshotDefaults = (tree: object): Map<object, Record<string, boolean>> =>
-  new Map(collectComponentThemes(tree).map(node => [node, { ...node.defaults }]));
+export const snapshotDefaults = (tree: object): Map<object, Record<string, boolean>> => {
+  const before = new Map<object, Record<string, boolean>>();
+  mapComponentThemes(tree, node => {
+    before.set(node, { ...node.defaults });
+    return node;
+  });
+  return before;
+};
 
 /**
  * A `themeOverride` may replace a node's defaults with a spread (`{ ...defaults, lg: true }`) or edit
  * them in place. The old key of the group (`sm`) stays true next to the new one, and the canonical
  * key order then picked the old one, so `lg`, `ghost` or `danger` did nothing. A key the override
  * turned on wins over the keys of its group that were on before, as in `themeDefaults`.
+ * A renamed key it changed under one name, in the defaults or the extra classes, changes under both.
+ *
+ * Returns the theme. A node that changes is copied, never written to: the override may have frozen the
+ * theme it returned, or built the node itself and use it elsewhere.
  */
-export const resolveOverriddenDefaults = (tree: object, before: Map<object, Record<string, boolean>>): void => {
-  for (const node of collectComponentThemes(tree)) {
+export const resolveOverriddenDefaults = <T extends object>(theme: T, before: Map<object, Record<string, boolean>>): T =>
+  mapComponentThemes(theme, node => {
+    let defaults = withBothNames(node.defaults);
+    const extraClasses = withBothNames(node.extraClasses);
     const old = before.get(node);
-    if (!old) continue;
-    const defaults = node.defaults;
-    const turnedOn = Object.keys(defaults).filter(key => defaults[key] === true && old[key] !== true);
-    if (turnedOn.length === 0) continue;
-    node.defaults = mergeDefaults(defaults, Object.fromEntries(turnedOn.map(key => [key, true])));
-  }
-};
+    const turnedOn = old ? Object.keys(defaults).filter(key => defaults[key] === true && old[key] !== true) : [];
+    if (turnedOn.length > 0) {
+      defaults = mergeDefaults(defaults, Object.fromEntries(turnedOn.map(key => [key, true])));
+    }
+    if (defaults === node.defaults && extraClasses === node.extraClasses) return node;
+    return Object.assign(copyNode(node), { defaults, extraClasses });
+  });

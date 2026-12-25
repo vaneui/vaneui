@@ -1,6 +1,8 @@
 import React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   FontWeightProps,
   FontStyleProps,
   TextDecorationProps,
@@ -35,6 +37,7 @@ import type {
 
 /** List component props */
 export type ListProps = BaseProps &
+  AsProps &
   FontWeightProps &
   FontStyleProps &
   TextDecorationProps &
@@ -65,7 +68,4 @@ export type ListProps = BaseProps &
   InheritSizeProps &
   InheritColorProps &
   InheritBgProps &
-  Omit<React.HTMLAttributes<HTMLElement>, 'className' | 'children'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.HTMLAttributes<HTMLElement>>;

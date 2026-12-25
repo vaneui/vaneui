@@ -51,7 +51,7 @@ function SeedColors() {
       </Text>
       <Row flexWrap>
         {SEEDS.map(s => (
-          <Chip key={s} filled={s === seed} onClick={() => setSeed(s)} tag="button" type="button">
+          <Chip key={s} filled={s === seed} onClick={() => setSeed(s)} as="button" type="button">
             {s}
           </Chip>
         ))}
@@ -163,8 +163,8 @@ function Autosize() {
       </Row>
       <Row flexWrap>
         <Input autosize placeholder="Type a tag" />
-        <Input autosize aria-label="Weight" endSection="kg" defaultValue="72" />
-        <Input autosize aria-label="Site" startSection="https://" defaultValue="vaneui.com" />
+        <Input autosize aria-label="Weight" suffix="kg" defaultValue="72" />
+        <Input autosize aria-label="Site" prefix="https://" defaultValue="vaneui.com" />
       </Row>
     </Card>
   );

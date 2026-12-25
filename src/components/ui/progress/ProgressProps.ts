@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   AppearanceProps,
   ShapeProps,
@@ -42,6 +44,7 @@ export type ProgressValueProps =
 
 /** Progress component props */
 export type ProgressProps = Omit<BaseProps, 'children'> &
+  AsProps &
   SizeProps &
   AppearanceProps &
   ShapeProps &
@@ -51,10 +54,8 @@ export type ProgressProps = Omit<BaseProps, 'children'> &
   FlexProps &
   HideProps &
   MarginProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> &
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> &
   ProgressValueProps & {
   /** Upper bound of the range (default 100) */
   max?: number;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

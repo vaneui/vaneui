@@ -4,7 +4,7 @@ import type { FontSizeClassMapper, GapClassMapper } from "../theme/size";
 import type { PointerEventsClassMapper, WhitespaceClassMapper } from "../theme/layout";
 import type { FontFamilyClassMapper, FontWeightClassMapper } from "../theme/typography";
 
-/** Theme interface for the input section element (startSection / endSection) */
+/** Theme interface for the input section element (prefix / suffix) */
 export interface InputSectionTheme extends BaseComponentTheme {
   size: {
     text: FontSizeClassMapper;

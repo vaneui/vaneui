@@ -27,7 +27,7 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
     useDisabledInputClickGuard(inputRef);
     const {
       value, disabled: ownDisabled, checked, defaultChecked, name, required, onChange, onClick,
-      className, style, tag, children, ...other
+      className, style, as, tag, children, ...other
     } = props;
 
     const themeProps: Record<string, unknown> = {};
@@ -73,7 +73,7 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
       : defaultChecked ?? (group?.defaultValue !== undefined ? group.defaultValue === value : undefined);
 
     return (
-      <ThemedComponent theme={itemTheme} tag={tag} className={className} {...themeProps}>
+      <ThemedComponent theme={itemTheme} as={as} tag={tag} className={className} {...themeProps}>
         <input
           ref={mergedInputRef}
           type="radio"

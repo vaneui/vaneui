@@ -8,7 +8,7 @@ import { INPUT_SECTION_CATEGORIES } from "./InputSectionCategories";
 import type { InputSectionTheme } from "./InputSectionTheme";
 import { inputSectionDefaults } from "./inputSectionDefaults";
 
-// The startSection / endSection slot of Input and Select: an icon, a unit or prefix, or a
+// The prefix / suffix slot of Input and Select: an icon, a unit or prefix, or a
 // small button, overlaid on the field's edge. It takes the field's resolved size and the
 // field's size ramp (rules.css), so its inset and text size track the field. The field
 // reserves the measured width of the section (see the unlayered block in rules.css). Its text

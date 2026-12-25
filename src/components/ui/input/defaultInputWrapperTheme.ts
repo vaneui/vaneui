@@ -14,7 +14,7 @@ import { inputWrapperDefaults } from "./inputWrapperDefaults";
 // Input renders this element while valid too, so the <input> keeps its DOM node
 // when the validity flips; there it takes the display category's `contents` key
 // and generates no box, so the defaults below only show in the error state.
-// With a startSection or endSection it is always a box: it then takes the field's width,
+// With a prefix or suffix it is always a box: it then takes the field's width,
 // visibility, className and sizing style, like the Select wrapper.
 export const defaultInputWrapperTheme = new ComponentTheme<InputWrapperProps, InputWrapperTheme>(
   "span",

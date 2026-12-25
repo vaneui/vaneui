@@ -316,17 +316,18 @@ export type AppearanceCategoryKey = typeof APPEARANCE_CATEGORY[number];
 /** Type for all component category keys */
 export type ComponentCategoryKey = typeof COMPONENT_PROPS_CATEGORY[number];
 
-/** Component property keys mapping categories to their available values */
+/** Component property keys mapping categories to their available values. A renamed key is listed under
+ *  both names, the new one first (DeprecatedKeys in deprecatedKeys.ts maps the old names to the new). */
 export const ComponentKeys = {
   /** Color appearance options */
   appearance: ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info', 'inheritAppearance'] as const,
   /** Border visibility: composable side toggles (borderT+borderL apply both) + noBorder reset. borderStart/borderEnd are logical (inline-start/end, RTL-aware). */
   border: ['border', 'borderT', 'borderB', 'borderL', 'borderR', 'borderX', 'borderY', 'borderStart', 'borderEnd', 'noBorder'] as const,
   /** Breakpoint below which Row/Stack stacks into a column (desktop-first: that tier and below).
-      Widest-first so combining several resolves to the widest = their union (desktopStack ⊃ tabletStack ⊃ mobileStack). */
-  breakpoint: ['desktopStack', 'tabletStack', 'mobileStack'] as const,
+      Widest-first so combining several resolves to the widest = their union (laptopStack ⊃ tabletStack ⊃ mobileStack). */
+  breakpoint: ['laptopStack', 'desktopStack', 'tabletStack', 'mobileStack'] as const,
   /** Which form control a Field renders itself; absent means the control is passed as a child */
-  control: ['textInput', 'textarea', 'select', 'checkbox', 'switch', 'radiogroup'] as const,
+  control: ['textInput', 'textarea', 'select', 'checkbox', 'switch', 'radioGroup', 'radiogroup'] as const,
   /** CSS display property values for element layout behavior */
   display: ['inline', 'block', 'inlineBlock', 'flex', 'inlineFlex', 'grid', 'inlineGrid', 'contents', 'table', 'tableCell', 'hidden'] as const,
   /** Flex direction: row (horizontal), column (vertical), or reversed variants */
@@ -340,9 +341,9 @@ export const ComponentKeys = {
   /** Spacing between flex/grid items: gap (follows the component size), a fixed step gapXs-gapXl, or noGap (disabled) */
   gap: ['gap', 'gapXs', 'gapSm', 'gapMd', 'gapLg', 'gapXl', 'noGap'] as const,
   /** Hide elements at specific breakpoint sizes. Widest-first so combining several resolves to the widest = their union. */
-  hide: ['desktopHide', 'tabletHide', 'mobileHide'] as const,
+  hide: ['laptopHide', 'desktopHide', 'tabletHide', 'mobileHide'] as const,
   /** Show elements only below a breakpoint, the reverse of hide. Widest-first, like hide. */
-  show: ['desktopShow', 'tabletShow', 'mobileShow'] as const,
+  show: ['laptopShow', 'desktopShow', 'tabletShow', 'mobileShow'] as const,
   /** Cross-axis alignment for flex items (align-items) */
   items: ['itemsStart', 'itemsEnd', 'itemsCenter', 'itemsBaseline', 'itemsStretch'] as const,
   /** Per-item cross-axis alignment, overriding the parent's align-items (align-self) */
@@ -391,7 +392,7 @@ export const ComponentKeys = {
   /** Style variant: filled (solid background), outline (border only), or ghost (minimal chrome) */
   variant: ['filled', 'outline', 'ghost'] as const,
   /** Flex item wrapping behavior: wrap, no-wrap, or wrap-reverse */
-  wrap: ['flexWrap', 'flexNoWrap', 'flexWrapReverse'] as const,
+  wrap: ['flexWrap', 'flexNowrap', 'flexNoWrap', 'flexWrapReverse'] as const,
   /** Flex-grow/shrink shorthand: flex1 (1 1 0%), flexAuto (1 1 auto), or flexNone (none) */
   flex: ['flex1', 'flexAuto', 'flexNone'] as const,
   /** Flex-shrink override: noShrink (= shrink-0) prevents the item from shrinking below its content size */
@@ -421,7 +422,7 @@ export const ComponentKeys = {
   /** Minimum height of a box: minHDvh makes it at least as tall as the visible viewport (min-h-dvh) */
   minH: ['minHDvh'] as const,
   /** Full width below a breakpoint, on top of the base width. Widest-first, like hide. */
-  responsiveWidth: ['desktopWFull', 'tabletWFull', 'mobileWFull'] as const,
+  responsiveWidth: ['laptopWFull', 'desktopWFull', 'tabletWFull', 'mobileWFull'] as const,
   /** Truncate control for text overflow */
   truncate: ['truncate', 'lineClamp2', 'lineClamp3', 'lineClamp4', 'lineClamp5', 'noTruncate'] as const,
   /** Form validation state: invalid (layers danger border/ring over any appearance) */
@@ -542,7 +543,7 @@ export type AlignSelfKey = typeof ComponentKeys.alignSelf[number];
 export type JustifySelfKey = typeof ComponentKeys.justifySelf[number];
 /** Flex justify-content keys for main-axis alignment */
 export type JustifyKey = typeof ComponentKeys.justify[number];
-/** Flex wrap keys: flexWrap, flexNoWrap, flexWrapReverse */
+/** Flex wrap keys: flexWrap, flexNowrap, flexWrapReverse */
 export type WrapKey = typeof ComponentKeys.wrap[number];
 /** Flex grow/shrink shorthand keys: flex1, flexAuto, flexNone */
 export type FlexKey = typeof ComponentKeys.flex[number];

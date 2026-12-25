@@ -1,6 +1,8 @@
 import React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -39,7 +41,7 @@ import type {
  * Grid uses CSS `display: grid`, so several props that exist on Container
  * are intentionally NOT included because they have no effect on a grid
  * container or are not wired up in `gridSubThemes`:
- *   - `BreakpointProps` (mobileStack/tabletStack/desktopStack) — applies
+ *   - `BreakpointProps` (mobileStack/tabletStack/laptopStack) — applies
  *     `flex-direction: column`, ignored by grid layout.
  *   - `ShadowProps` / `RingProps` — `gridSubThemes` has no shadow/ring
  *     mappers.
@@ -48,6 +50,7 @@ import type {
  * If you need any of the above, wrap the Grid in a Card/Section instead.
  */
 export type GridProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -78,7 +81,4 @@ export type GridProps = BaseProps &
   FontVariantNumericProps &
   GridColumnsProps &
   HeightProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>>;

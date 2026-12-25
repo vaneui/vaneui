@@ -1,6 +1,8 @@
 import React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   FontWeightProps,
   FontStyleProps,
   TextDecorationProps,
@@ -44,6 +46,7 @@ import type {
  * highlighted-text effect, use the `Mark` component.
  */
 export type TypographyProps = BaseProps &
+  AsProps &
   // category-backed inherit dimensions only (TYPOGRAPHY_CATEGORIES has
   // inheritSize + inheritColor) — typing the full InheritProps here made
   // inheritBg/inheritBorder dead props that leaked toward the DOM
@@ -78,12 +81,10 @@ export type TypographyProps = BaseProps &
   TextWrapProps &
   FlexProps &
   ShrinkProps &
-  Omit<React.HTMLAttributes<HTMLSpanElement>, 'className' | 'children'> &
-  Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {
+  CleanHTMLProps<React.HTMLAttributes<HTMLSpanElement>> &
+  Partial<CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>>> & {
   /** URL to navigate to (renders component as anchor tag) */
   href?: string;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };
 
 /**

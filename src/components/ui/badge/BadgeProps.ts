@@ -2,6 +2,8 @@ import type React from 'react';
 import type {
   InheritSizeProps,
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -42,6 +44,7 @@ import type {
 
 /** Badge component props */
 export type BadgeProps = BaseProps &
+  AsProps &
   SizeProps &
   InheritSizeProps &
   HideProps &
@@ -80,10 +83,8 @@ export type BadgeProps = BaseProps &
   HeightProps &
   DisabledProps &
   DotProps &
-  Omit<React.HTMLAttributes<HTMLSpanElement>, 'className' | 'children'> &
-  Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {
+  CleanHTMLProps<React.HTMLAttributes<HTMLSpanElement>> &
+  Partial<CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>>> & {
   /** URL to navigate to (renders component as anchor tag) */
   href?: string;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

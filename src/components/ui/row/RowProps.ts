@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -44,6 +46,7 @@ import type {
 
 /** Row component props */
 export type RowProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -83,10 +86,8 @@ export type RowProps = BaseProps &
   FontVariantNumericProps &
   DividedProps &
   HeightProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> &
-  Partial<Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>> & {
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> &
+  Partial<CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>>> & {
   /** URL to navigate to (renders component as anchor tag) */
   href?: string;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

@@ -16,7 +16,7 @@ export type BlockquoteProps = TypographyProps & BorderProps & {
 export const Blockquote = forwardRef<HTMLQuoteElement, BlockquoteProps>(
   function Blockquote({ children, ...rest }, ref) {
     const theme = useTheme();
-    warnSemanticTagOverride('Blockquote', rest.tag, ['blockquote']);
+    warnSemanticTagOverride('Blockquote', rest, ['blockquote']);
     const { cite } = rest;
     // the source line is a themed <cite> (see defaultBlockquoteCiteTheme) — no
     // raw CSS literals; muted color, spacing and font all come from the theme

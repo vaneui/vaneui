@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -19,6 +20,7 @@ import type { CleanHTMLProps } from "../props/baseProps";
 
 /** Skeleton component props */
 export type SkeletonProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -32,7 +34,4 @@ export type SkeletonProps = BaseProps &
   HeightProps &
   AspectProps &
   MarginProps &
-  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>>;

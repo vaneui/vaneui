@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   AppearanceProps,
   VariantProps,
@@ -10,12 +12,10 @@ import type {
 
 /** Caption component props */
 export type CaptionProps = BaseProps &
+  AsProps &
   SizeProps &
   AppearanceProps &
   VariantProps &
   TextAlignProps &
   ResponsiveProps &
-  Omit<React.HTMLAttributes<HTMLTableCaptionElement>, 'className' | 'children'> & {
-    /** Custom HTML tag to render as */
-    tag?: React.ElementType;
-  };
+  CleanHTMLProps<React.HTMLAttributes<HTMLTableCaptionElement>>;

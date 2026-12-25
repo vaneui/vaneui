@@ -330,7 +330,7 @@ function referenceTheme(base: ThemeProps, options: ProviderOptions): ThemeProps 
     const clone = deepClone(theme);
     const before = snapshotDefaults(clone);
     theme = options.themeOverride(clone);
-    resolveOverriddenDefaults(theme, before);
+    theme = resolveOverriddenDefaults(theme, before);
   }
   if (options.themeDefaults !== undefined) applyInPlace(theme, options.themeDefaults, 'defaults');
   if (options.extraClasses !== undefined) applyInPlace(theme, options.extraClasses, 'extraClasses');

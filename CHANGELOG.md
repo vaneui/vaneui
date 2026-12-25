@@ -10,6 +10,59 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+Six props have clearer names. The old names still work, so you can switch at your own pace.
+
+### Added
+
+- `as` sets the element a component renders: `<Card as="article">`, or your router's link in
+  `<Button as={RouterLink} href="/docs">`.
+- `Input`, `Field`: `prefix` and `suffix` put an icon, some text or a button inside the field.
+  `Select` takes `prefix`.
+- `laptopHide`, `laptopShow`, `laptopStack` and `laptopWFull` act on laptops and smaller screens,
+  below 1280px.
+- `PopupTrigger`: `content` is what the popup shows, as on `Tooltip`.
+- `flexNowrap` keeps items on one line, and `radioGroup` (or `type="radioGroup"`) makes a `Field` a
+  group of radio buttons.
+- `DeprecatedKeys` lists the renamed on/off props with their new names, for lint rules and tools.
+
+### Changed
+
+- TypeScript rejects `color`, `content` and `prefix` on components where they had no visible effect.
+  For a color, write a prop such as `danger` or `success`.
+- `Td`, `Th`: TypeScript rejects the HTML attribute `align`, and `valign` on `Td`. Write `textRight`
+  or `alignMiddle`.
+
+### Deprecated
+
+- `tag`: use `as`.
+- `startSection` and `endSection`: use `prefix` and `suffix`.
+- `desktopHide`, `desktopShow`, `desktopStack` and `desktopWFull`: use the `laptop` names. The old
+  ones never applied on a desktop.
+- `popup` on `PopupTrigger`: use `content`.
+- `flexNoWrap`: use `flexNowrap`.
+- `radiogroup` on `Field`: use `radioGroup`.
+
+### Fixed
+
+- `ThemeProvider`: a `themeOverride` may return a frozen theme. Turning a default on in one threw an
+  error.
+
+### Upgrading
+
+- If you render Markdown with `@vaneui/md`, update it too. It checks which element a `vaneui` code
+  block may render, and older versions check `tag` but not `as`.
+- If you spread `React.HTMLAttributes` on a `Field`, omit their `radioGroup`:
+  `Omit<React.HTMLAttributes<HTMLElement>, 'radioGroup'>`.
+- If your props extend `InputProps` and React's input attributes, omit their `prefix`:
+  `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix'>`. The same goes for `SelectProps`.
+- If the component you pass as `tag` has an `as` prop of its own, as some router links do, wrap it in
+  a component that sets that prop. VaneUI now reads `as` and does not pass it on.
+- If your props extend both ours and such a router link's, omit the link's `as`.
+- `ComponentKeys` lists both names of a renamed prop. Keep both in a list of allowed props, skip the
+  keys of `DeprecatedKeys` in a list you show, and turn a key into its new name before you compare it.
+- If a `themeOverride` rebuilds a component's `defaults` or `extraClasses`, write only the new names
+  there. Turn a default off with `false` instead of deleting it.
+
 ## 1.16.1
 
 `2026-12-24`

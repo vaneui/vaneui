@@ -6,7 +6,9 @@ export interface PopupTriggerProps {
   /** The trigger element (must accept ref) */
   children: React.ReactElement;
   /** Content to render inside the popup */
-  popup: React.ReactNode;
+  content?: React.ReactNode;
+  /** @deprecated Use `content`. It does the same, and `content` wins when both are given. */
+  popup?: React.ReactNode;
   /** Controlled open state */
   open?: boolean;
   /** Initial open state for uncontrolled mode (default: false) */

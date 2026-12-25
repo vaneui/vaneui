@@ -59,7 +59,7 @@ export function AnchorEffectsShowcase() {
           bars and focus rings stay on the links.
         </Text>
         <Row itemsStart flexWrap>
-          <Col tag="nav" aria-label="Settings" noGap glide style={{ width: 220 }}>
+          <Col as="nav" aria-label="Settings" noGap glide style={{ width: 220 }}>
             {PAGES.map(name => (
               <NavLink key={name} href={`#${name}`} active={page === name}
                 onClick={event => { event.preventDefault(); setPage(name); }}>
@@ -68,7 +68,7 @@ export function AnchorEffectsShowcase() {
             ))}
             <NavLink href="#danger" danger>Delete workspace</NavLink>
           </Col>
-          <Col tag="nav" aria-label="Guides" noGap glide style={{ width: 220 }}>
+          <Col as="nav" aria-label="Guides" noGap glide style={{ width: 220 }}>
             {PAGES.map(name => (
               <NavLink key={name} href={`#${name}`} indicatorStart ghost secondary={page !== name} active={page === name}
                 onClick={event => { event.preventDefault(); setPage(name); }}>
@@ -77,7 +77,7 @@ export function AnchorEffectsShowcase() {
             ))}
           </Col>
         </Row>
-        <Row tag="nav" aria-label="Repository" noGap borderB glide>
+        <Row as="nav" aria-label="Repository" noGap borderB glide>
           {TABS.map(name => (
             <NavLink key={name} href={`#${name}`} indicatorBottom ghost sharp wFit secondary={tab !== name} active={tab === name}
               onClick={event => { event.preventDefault(); setTab(name); }}>

@@ -21,7 +21,7 @@ You are a component auditor for the VaneUI library. Check components against the
 - [ ] Default props defined in `{component}Defaults.ts`
 - [ ] Boolean props do not leak to DOM (filtered by component config)
 - [ ] `href` triggers tag switch where appropriate (Button, Card)
-- [ ] `tag` prop supported for custom element rendering
+- [ ] `as` prop supported for custom element rendering (`tag`, its old name, comes with it)
 
 ## Theme Audit
 - [ ] Theme covers all relevant categories (size, appearance, variant, shape as needed)

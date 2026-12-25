@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -22,6 +24,7 @@ import type {
 
 /** Divider component props */
 export type DividerProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -39,7 +42,4 @@ export type DividerProps = BaseProps &
   ResponsiveProps &
   FlexProps &
   ShrinkProps &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>>;

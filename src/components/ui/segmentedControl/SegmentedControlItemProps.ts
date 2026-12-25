@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -48,9 +49,11 @@ export type SegmentedControlItemProps = BaseProps &
   TransitionProps &
   WhitespaceProps &
   DisabledProps &
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'className' | 'children' | 'type' | 'value'> & {
+  CleanHTMLProps<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'value'> & {
   /** Value the control reports when this segment is selected */
   value: string;
-  /** Custom HTML tag or React component to render the segment as (a `<label>` by default) */
+  /** HTML element or React component to render the segment as (a `<label>` by default) */
+  as?: React.ElementType;
+  /** @deprecated Use `as`. It renders the same, and `as` wins when both are given. */
   tag?: React.ElementType;
 };

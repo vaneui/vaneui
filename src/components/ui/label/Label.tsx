@@ -25,7 +25,7 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
       () => withLabelSizeDefault(labelThemeBase, fieldSize, enclosing.chosen),
       [labelThemeBase, fieldSize, enclosing.chosen]
     );
-    warnSemanticTagOverride('Label', props.tag, ['label']);
+    warnSemanticTagOverride('Label', props, ['label']);
 
     // propagate resolved size to nested Input/Checkbox via LabelSizeContext —
     // a scalar value, so no theme fork and no memo needed (context compares

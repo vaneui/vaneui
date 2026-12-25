@@ -1,29 +1,35 @@
 import {
+  CanonicalKeys,
   ComponentKeys,
   ComponentCategoryKey,
+  DeprecatedKey,
+  readKey,
 } from '../ui/props';
 
+/** The key a category resolves to: the first one the props turn on, else the first default that is on
+ *  and that no prop turns off. A renamed key is read under both names and returned as the new one. */
 export function pickFirstTruthyKeyByCategory<T extends ComponentCategoryKey>(
   props: Record<string, unknown>,
   defaults: Record<string, unknown>,
   category: T
-): typeof ComponentKeys[T][number] | undefined {
-  const keys = ComponentKeys[category];
+): Exclude<typeof ComponentKeys[T][number], DeprecatedKey> | undefined {
+  type Key = Exclude<typeof ComponentKeys[T][number], DeprecatedKey>;
+  const keys = CanonicalKeys[category];
 
   const falsyKeys: string[] = [];
 
   for (const k of keys) {
-    const p = props[k];
+    const p = readKey(props, k);
     if (p === true)
-      return k as typeof ComponentKeys[T][number];
+      return k as Key;
     if (p === false)
       falsyKeys.push(k);
   }
 
   for (const k of keys) {
-    const d = defaults[k];
+    const d = readKey(defaults, k);
     if (d === true && !falsyKeys.includes(k))
-      return k as typeof ComponentKeys[T][number];
+      return k as Key;
   }
 
   return undefined;

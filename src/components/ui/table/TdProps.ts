@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   AppearanceProps,
   VariantProps,
@@ -16,6 +18,7 @@ import type {
 
 /** Td (table data cell) component props */
 export type TdProps = BaseProps &
+  AsProps &
   SizeProps &
   AppearanceProps &
   VariantProps &
@@ -27,7 +30,5 @@ export type TdProps = BaseProps &
   ResponsiveProps &
   VerticalAlignProps &
   FontVariantNumericProps &
-  Omit<React.TdHTMLAttributes<HTMLTableCellElement>, 'className' | 'children'> & {
-    /** Custom HTML tag to render as */
-    tag?: React.ElementType;
-  };
+  // `align` and `valign` are obsolete and lose to the cell's own classes: textRight, alignMiddle
+  CleanHTMLProps<React.TdHTMLAttributes<HTMLTableCellElement>, 'align' | 'valign'>;

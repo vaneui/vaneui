@@ -1,6 +1,6 @@
-import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   AppearanceProps,
   VariantProps,
   ShapeProps,
@@ -11,12 +11,10 @@ import type {
 
 /** Props for the Progress fill sub-theme (the bar inside the track) */
 export type ProgressFillProps = BaseProps &
+  AsProps &
   AppearanceProps &
   VariantProps &
   ShapeProps &
   TransitionProps &
   WidthProps &
-  HeightProps & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  HeightProps;

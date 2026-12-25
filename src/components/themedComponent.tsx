@@ -1,7 +1,9 @@
 import React, { forwardRef } from "react";
 import { INERT_PROPS } from "./utils/inertProps";
 import { ComponentTheme } from "./ui/theme/common";
-type ComponentProps = { className?: string; children?: React.ReactNode; tag?: React.ElementType; };
+import type { AsProps } from "./ui/props";
+
+type ComponentProps = AsProps & { className?: string; children?: React.ReactNode; };
 
 export type ThemedComponentProps<P extends ComponentProps, T extends object> = P & {
   theme: ComponentTheme<P, T>;

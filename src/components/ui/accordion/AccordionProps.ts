@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -26,6 +27,7 @@ import type { CleanHTMLProps } from "../props/baseProps";
 
 /** Accordion component props */
 export type AccordionProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -49,6 +51,4 @@ export type AccordionProps = BaseProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLElement>> & {
   /** Group name the items share, so the browser keeps one open (the `name` of `<details>`). Generated when omitted; ignored with `multiple` */
   name?: string;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

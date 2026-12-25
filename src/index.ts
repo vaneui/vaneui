@@ -63,6 +63,7 @@ export {
   type ShapeKey,
   type VariantKey,
 } from "./components/ui/props/keys";
+export { DeprecatedKeys } from "./components/ui/props/deprecatedKeys";
 
 export { ThemeProvider } from './components/ThemeProvider';
 export { defaultTheme } from './components/defaultTheme';

@@ -171,8 +171,11 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       "tabletStack": {
         "description": "Stack into a column at tablet width and below (max-tablet: 64rem)"
       },
+      "laptopStack": {
+        "description": "Stack into a column at laptop width and below, below 1280px (max-desktop: 80rem)"
+      },
       "desktopStack": {
-        "description": "Stack into a column at desktop width and below (max-desktop: 80rem)"
+        "description": "Deprecated. Use `laptopStack`. The same prop under its old name."
       }
     }
   },
@@ -195,8 +198,11 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       "switch": {
         "description": "Render a switch, laid out inline with its label"
       },
-      "radiogroup": {
+      "radioGroup": {
         "description": "Render a radio group; pass the radios as children"
+      },
+      "radiogroup": {
+        "description": "Deprecated. Use `radioGroup`. The same prop under its old name."
       }
     }
   },
@@ -483,8 +489,11 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       "tabletHide": {
         "description": "Hide element on tablet devices and below (max-tablet: 64rem)"
       },
+      "laptopHide": {
+        "description": "Hide element on laptop devices and below, below 1280px (max-desktop: 80rem)"
+      },
       "desktopHide": {
-        "description": "Hide element on desktop devices and below (max-desktop: 80rem)"
+        "description": "Deprecated. Use `laptopHide`. The same prop under its old name."
       }
     }
   },
@@ -972,8 +981,11 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       "tabletWFull": {
         "description": "Set width to 100% on tablet and below, below 1024px (max-tablet: 64rem)"
       },
+      "laptopWFull": {
+        "description": "Set width to 100% on laptop and below, below 1280px (max-desktop: 80rem)"
+      },
       "desktopWFull": {
-        "description": "Set width to 100% on desktop and below, below 1280px (max-desktop: 80rem)"
+        "description": "Deprecated. Use `laptopWFull`. The same prop under its old name."
       }
     }
   },
@@ -1080,8 +1092,11 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       "tabletShow": {
         "description": "Show element only on tablet and below, below 1024px (hidden from 64rem up)"
       },
+      "laptopShow": {
+        "description": "Show element only on laptop and below, below 1280px (hidden from 80rem up)"
+      },
       "desktopShow": {
-        "description": "Show element only on desktop and below, below 1280px (hidden from 80rem up)"
+        "description": "Deprecated. Use `laptopShow`. The same prop under its old name."
       }
     }
   },
@@ -1395,8 +1410,11 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       "flexWrap": {
         "description": "Allow flex items to wrap to new lines when container is too narrow"
       },
-      "flexNoWrap": {
+      "flexNowrap": {
         "description": "Force flex items to stay on single line (may overflow)"
+      },
+      "flexNoWrap": {
+        "description": "Deprecated. Use `flexNowrap`. The same prop under its old name."
       },
       "flexWrapReverse": {
         "description": "Wrap flex items in reverse order (last items wrap first)"

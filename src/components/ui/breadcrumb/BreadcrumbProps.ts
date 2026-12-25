@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -28,6 +29,7 @@ export interface DeprecatedBreadcrumbVariantProps {
 
 /** Breadcrumb component props */
 export type BreadcrumbProps = BaseProps &
+  AsProps &
   SizeProps &
   HideProps &
   ItemsProps &
@@ -43,6 +45,4 @@ export type BreadcrumbProps = BaseProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLElement>> & {
   /** Drawn between items instead of the chevron, such as "/" */
   separator?: React.ReactNode;
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
 };

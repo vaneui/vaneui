@@ -193,6 +193,20 @@ In a Tailwind v4 build they are utilities too: `bg-surface-raised`, `text-ink-se
 
 **`@vaneui/ui/tokens.json`:** the same tokens in the Design Tokens (DTCG) format, for design tools and token pipelines: `light.color.*` and `dark.color.*`, `light.shadow.*` and `dark.shadow.*`, `transition.*` and `breakpoint.*`. The role tokens are aliases (`{dark.color.bg-raised}`) of the colors they name.
 
+## Renamed Props
+
+Write the new name. The old one still works, on the component and in a `ThemeProvider`, and is marked
+`@deprecated`; when both are given the new name wins.
+
+| Old name | New name | Where |
+|----------|----------|-------|
+| `tag` | `as` | every component that renders an element of your choice |
+| `startSection`, `endSection` | `prefix`, `suffix` | `Input` and `Field`; `Select` takes `prefix` only |
+| `popup` | `content` | `PopupTrigger` |
+| `desktopHide`, `desktopShow`, `desktopStack`, `desktopWFull` | `laptopHide`, `laptopShow`, `laptopStack`, `laptopWFull` | everywhere; they act below 1280px |
+| `flexNoWrap` | `flexNowrap` | everywhere |
+| `radiogroup`, `type="radiogroup"` | `radioGroup`, `type="radioGroup"` | `Field` |
+
 ## Component Selection Guide
 
 | Need | Component | Notes |
@@ -224,9 +238,9 @@ In a Tailwind v4 build they are utilities too: `bg-surface-raised`, `text-ink-se
 | Keyboard shortcut | `Kbd` | A flat gray key in the UI font; `border` adds an edge, `fontMono` the monospace font |
 | Text highlight | `Mark` | Background highlight, defaults to warning (yellow) |
 | Quoted content | `Blockquote` | Left border accent, inherits parent appearance |
-| Text input | `Input` | Renders `<input>`, all HTML input attrs. `startSection` / `endSection` put an icon, prefix, unit or button inside the field |
+| Text input | `Input` | Renders `<input>`, all HTML input attrs. `prefix` / `suffix` put an icon, some text, a unit or a button inside the field |
 | Toggle | `Checkbox` | Custom styled, use inside `Label` |
-| Form field (label + help + error) | `Field` | Owns the id, points the label at the control, links help/error with `aria-describedby`. Can render its own control via `type` or one of `textInput`/`textarea`/`select`/`checkbox`/`switch`/`radiogroup`, or wrap one passed as a child. An `error` also marks the control invalid |
+| Form field (label + help + error) | `Field` | Owns the id, points the label at the control, links help/error with `aria-describedby`. Can render its own control via `type` or one of `textInput`/`textarea`/`select`/`checkbox`/`switch`/`radioGroup`, or wrap one passed as a child. An `error` also marks the control invalid |
 | Inline status message | `Alert` | Live region: `role="alert"`, or `role="status"` with `polite` |
 | Busy indicator | `Spinner` | `role="status"`; give it an `aria-label` |
 | Progress | `Progress` | `role="progressbar"` with `value` (and `max`, 100 by default), or `indeterminate` for work of unknown length; give it an `aria-label`. `scrollProgress` makes it a decorative page-scroll indicator instead. The fill takes the appearance color (its text color in the dark scheme, and the fill's text color on a filled surface); restyle it with `themeDefaults={{ progress: { fill: {...} } }}` |
@@ -295,9 +309,9 @@ In a Tailwind v4 build they are utilities too: `bg-surface-raised`, `text-ink-se
 `Button` and `IconButton` set no `type`, so inside a `<form>` the browser treats each one as a
 submit button: a click, or Enter in a field, submits the form. Pass `type="button"` on every
 button that does not submit (Cancel, Add row, a toggle) and `type="submit"` on the one that does.
-A `<fieldset disabled>` around controls gives them the look of their `disabled` prop: dimmed once, in the color they have while on, with a not-allowed cursor over the control and over the `Label` or `Field` label around it. That includes a `Chip`, `Badge` or `Code` rendered as a `<button>` (`tag="button"`). A click does nothing and nothing tints under the pointer; a disabled link (`href` with `disabled`) renders without its `href`. A click event dispatched from script (`dispatchEvent`, or `fireEvent.click` in a test) does nothing either, by the prop or by the fieldset: the component runs no `onClick` (an `Input`, `Textarea` or `Select` too, so a `PopupTrigger` or `Menu` around one stays closed), and a `Checkbox`, `Radio`, `Switch` or segment does not change and runs no `onChange`. A control in the fieldset's first `<legend>` stays on. This covers VaneUI's own controls: a plain `<input>`, `<button>` or `<select>` of yours is left to the browser and React.
+A `<fieldset disabled>` around controls gives them the look of their `disabled` prop: dimmed once, in the color they have while on, with a not-allowed cursor over the control and over the `Label` or `Field` label around it. That includes a `Chip`, `Badge` or `Code` rendered as a `<button>` (`as="button"`). A click does nothing and nothing tints under the pointer; a disabled link (`href` with `disabled`) renders without its `href`. A click event dispatched from script (`dispatchEvent`, or `fireEvent.click` in a test) does nothing either, by the prop or by the fieldset: the component runs no `onClick` (an `Input`, `Textarea` or `Select` too, so a `PopupTrigger` or `Menu` around one stays closed), and a `Checkbox`, `Radio`, `Switch` or segment does not change and runs no `onChange`. A control in the fieldset's first `<legend>` stays on. This covers VaneUI's own controls: a plain `<input>`, `<button>` or `<select>` of yours is left to the browser and React.
 
-A disabled or loading `Button`, `IconButton`, `NavLink` or `MenuItem`, and a disabled `Chip`, `Badge`, `Code`, `Kbd`, `Mark` or `ModalCloseButton`, still takes pointer events: it shows `not-allowed`, and a `Tooltip` around it opens on hover, so it can say why the action is off. A `cursor*` prop of its own (`cursorWait` on a loading Button) wins over `not-allowed`. Nothing tints under the pointer or when pressed, and its `onClick` does not run, also when `tag` renders an element that cannot be disabled natively (a `<span>`, a `<div>`, a component of yours). A `Tooltip` around a disabled `Checkbox`, `Radio` or `Switch` opens on hover too, by its prop or under a `<fieldset disabled>`: the input keeps the pointer and shows `not-allowed`. A disabled `Link` takes no hover step and, without `href`, runs no `onClick`; a disabled `AccordionItem` runs no `onClick` from a click on its row. A loading Button let the pointer through to the page before (`pointer-events: none`). Its `onClick` does not run, but `onPointerDown` and `onPointerEnter` handlers on a disabled `<button>` do (checked in Chrome 148 and Chromium 158; other engines were not checked and may run them too), so do not hang an action on them.
+A disabled or loading `Button`, `IconButton`, `NavLink` or `MenuItem`, and a disabled `Chip`, `Badge`, `Code`, `Kbd`, `Mark` or `ModalCloseButton`, still takes pointer events: it shows `not-allowed`, and a `Tooltip` around it opens on hover, so it can say why the action is off. A `cursor*` prop of its own (`cursorWait` on a loading Button) wins over `not-allowed`. Nothing tints under the pointer or when pressed, and its `onClick` does not run, also when `as` renders an element that cannot be disabled natively (a `<span>`, a `<div>`, a component of yours). A `Tooltip` around a disabled `Checkbox`, `Radio` or `Switch` opens on hover too, by its prop or under a `<fieldset disabled>`: the input keeps the pointer and shows `not-allowed`. A disabled `Link` takes no hover step and, without `href`, runs no `onClick`; a disabled `AccordionItem` runs no `onClick` from a click on its row. A loading Button let the pointer through to the page before (`pointer-events: none`). Its `onClick` does not run, but `onPointerDown` and `onPointerEnter` handlers on a disabled `<button>` do (checked in Chrome 148 and Chromium 158; other engines were not checked and may run them too), so do not hang an action on them.
 
 ```tsx
 <Tooltip content="Add a payment method first">
@@ -330,22 +344,22 @@ In a `Row` of Fields where only some have help or error text, use `<Row itemsSta
 
 ### Field sections
 
-`startSection` and `endSection` put content inside an `Input`: an icon, a prefix, a unit or a
+`prefix` and `suffix` put content inside an `Input`: an icon, some text, a unit or a
 button. The field reserves the section's measured width, and the section follows the field's
-size and font. `Select` takes `startSection` only (its end holds the chevron), and `Field` passes both to
+size and font. `Select` takes `prefix` only (its end holds the chevron), and `Field` passes both to
 the control it renders. A section ignores the pointer, so a click on an icon focuses the field;
 a button or link in a section stays clickable.
 
 ```tsx
-<Input aria-label="Search" startSection={<Search />} placeholder="Search docs" />
-<Input aria-label="Site" startSection="https://" />
-<Input aria-label="Weight" type="number" endSection="kg" />
-<Field type="url" label="Homepage" startSection="https://" />
+<Input aria-label="Search" prefix={<Search />} placeholder="Search docs" />
+<Input aria-label="Site" prefix="https://" />
+<Input aria-label="Weight" type="number" suffix="kg" />
+<Field type="url" label="Homepage" prefix="https://" />
 ```
 
 With a section, or while `invalid` (the error icon sits in the same wrapper), `className`, the width props, the flex props (`flex1`, `flexAuto`, `flexNone`,
 `noShrink`) and the sizing part of `style` (width, margin, flex) apply to the wrapper around the
-field, as on `Select`, so `<Input flex1 startSection={...}>` in a `Row` grows like a plain field.
+field, as on `Select`, so `<Input flex1 prefix={...}>` in a `Row` grows like a plain field.
 
 `<Textarea autosize>` grows with its text and has no resize handle; `rows` sets the height it
 starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default is `resizeY`.
@@ -552,15 +566,15 @@ text tall at its size; aspect props, a height or a class set its shape.
 import NextLink from 'next/link'; // your router's link component
 
 <Breadcrumb>
-  <BreadcrumbItem href="/" tag={NextLink}>Home</BreadcrumbItem>
-  <BreadcrumbItem href="/docs" tag={NextLink}>Docs</BreadcrumbItem>
+  <BreadcrumbItem href="/" as={NextLink}>Home</BreadcrumbItem>
+  <BreadcrumbItem href="/docs" as={NextLink}>Docs</BreadcrumbItem>
   <BreadcrumbItem>Button</BreadcrumbItem>
 </Breadcrumb>
 ```
 
-`tag` takes a router's link component for client-side navigation. VaneUI's own `Link` is not
+`as` takes a router's link component for client-side navigation. VaneUI's own `Link` is not
 meant here: it brings the link color and underline, and the item would no longer read as part of
-the trail. Without `tag` an item with `href` renders a plain `<a>`.
+the trail. Without `as` an item with `href` renders a plain `<a>`.
 
 A long item wraps onto more lines, so the trail fits a phone screen, and the separator before it
 stays on its first line; `whitespaceNowrap` on an item keeps it on one line. A Breadcrumb has no variant (it paints no surface): `filled`, `outline` and
@@ -689,11 +703,11 @@ a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Gri
 
 `divided` on `Row`, `Col` and `Stack` draws a 1px line in the divider color between the
 children, in place of the gap (the Grids draw lines around every cell). The children bring their
-own padding. A row that stacks (`mobileStack`, `tabletStack`, `desktopStack`) turns its lines
+own padding. A row that stacks (`mobileStack`, `tabletStack`, `laptopStack`) turns its lines
 horizontal below that width (in your own Tailwind build this needs the `@vaneui/ui/tokens` import,
 like the stack props themselves). The line goes on every child after the first in the markup, so a
 hidden first child (`mobileHide`) leaves a line at the top, and a wrapping row or Stack draws one at
-the start of each new line; give a Stack `flexNoWrap` when its items may wrap.
+the start of each new line; give a Stack `flexNowrap` when its items may wrap.
 
 ```tsx
 <Col divided>
@@ -746,7 +760,7 @@ the last line of a paragraph.
 
 `srOnly` on a `Checkbox`, `Radio` or `Switch` hides the whole control and keeps its input in the
 tab order, for a choice drawn by something else, such as a colour swatch: put the control in the
-label that draws it (`<Col tag="label" cursorPointer>`), and give the label an outline on
+label that draws it (`<Col as="label" cursorPointer>`), and give the label an outline on
 `:has(:checked)` and `:has(:focus-visible)` so the choice and the focus still show.
 
 `alignSelfCenter` (and the other `alignSelf*` props) on an `Input`, `Select` or `Textarea` places
@@ -782,7 +796,7 @@ page scroll, not the moment the component sticks.
 `scrollFade` on `Col`, `Stack`, `Row`, `Card`, `ModalBody` or `Popup` fades the edges of a scroll
 box where more content is scrolled away (`--scroll-fade-size`, 1.5rem). The box needs a height and
 overflow (`overflowYAuto`, or `overflowXAuto` on a `Row`, which fades along the inline axis); a
-`Stack` wraps by default, so add `flexNoWrap`. A box that does not overflow does not fade. Menu
+`Stack` wraps by default, so add `flexNowrap`. A box that does not overflow does not fade. Menu
 dropdowns fade by default. The fade masks the surface too, so the page shows through at a faded
 edge of a `Card`; its border, shadow and focus outline stay.
 
@@ -818,12 +832,15 @@ hash) anywhere, so a sentence with code fits a phone's column. Each line keeps t
 corners. `whitespaceNowrap` keeps a short snippet on one line. In a table cell a token keeps its
 whole width, so a column of prop names or keys is as wide as its longest one.
 
-### Custom tag rendering
+### Rendering another element
+
+`as` sets the element a component renders: a tag name, or a component of yours such as a router's
+link. `PopupTrigger` and `ModalCloseButton` do not take it.
 
 ```tsx
-<Stack tag="nav">...</Stack>
-<Row tag="header">...</Row>
-<Card tag="article">...</Card>
+<Stack as="nav">...</Stack>
+<Row as="header">...</Row>
+<Card as="article">...</Card>
 ```
 
 ### External links
@@ -883,7 +900,7 @@ tint each link would paint itself. Rails, bars and focus rings stay on the links
 are direct children take part. Browsers without CSS anchor positioning show the links' own tints.
 
 ```tsx
-<Col tag="nav" aria-label="Settings" noGap glide>
+<Col as="nav" aria-label="Settings" noGap glide>
   <NavLink href="/profile" active>Profile</NavLink>
   <NavLink href="/billing">Billing</NavLink>
 </Col>
@@ -947,10 +964,10 @@ Shift+Enter in a new window.
 
 `Popup` positions itself against its anchor via one of 12 `place*` props: `placeTop`, `placeBottom`, `placeLeft`, `placeRight` plus each side's `*Start`/`*End` alignment (`placeTopStart`, `placeTopEnd`, `placeBottomStart`, `placeBottomEnd`, `placeLeftStart`, `placeLeftEnd`, `placeRightStart`, `placeRightEnd`).
 
-`PopupTrigger` owns the anchor and the open state, so the placement goes in `popupProps`:
+`PopupTrigger` takes what the popup shows as `content`. It owns the anchor and the open state, so the placement goes in `popupProps`:
 
 ```tsx
-<PopupTrigger popup={<Text>Saved filters</Text>} popupProps={{ placeBottomStart: true }}>
+<PopupTrigger content={<Text>Saved filters</Text>} popupProps={{ placeBottomStart: true }}>
   <Button>Filters</Button>
 </PopupTrigger>
 ```
@@ -984,7 +1001,7 @@ reach it: put it inside an `IconButton` or `Button` instead.
   <MenuItem>Profile</MenuItem>
 </Menu>
 
-<PopupTrigger triggerOnFocus popup={<Text>Recent searches</Text>}>
+<PopupTrigger triggerOnFocus content={<Text>Recent searches</Text>}>
   <Input aria-label="Search" />
 </PopupTrigger>
 ```
@@ -1062,8 +1079,8 @@ in. Prefer `Col` over `Stack` inside an already padded `Card` when you want no s
   <Text>Desktop only sidebar</Text>
 </Col>
 
-{/* Hide below desktop (< 1280px): shown only on wide screens */}
-<Row desktopHide>
+{/* Hide on a laptop and below (< 1280px): shown only on wide screens */}
+<Row laptopHide>
   <Text>Wide-screen toolbar</Text>
 </Row>
 
@@ -1074,7 +1091,7 @@ in. Prefer `Col` over `Stack` inside an already padded `Card` when you want no s
 <Button mobileWFull>Get started</Button>
 ```
 
-Breakpoints stack/hide **below** the width (exclusive): mobile < 768px, tablet < 1024px, desktop < 1280px. The boundary pixel itself (768/1024/1280) is the larger tier. `*Show` is the reverse of `*Hide`: the element shows only below the width and is hidden from it up. `*WFull` makes a component full width below the width and keeps its base width (`wFit` on a Button) above it. Hide and show are separate categories, so `mobileHide tabletShow` shows only between 768 and 1024px. Combining several `*Stack`, `*Hide`, `*Show` or `*WFull` props of one kind resolves to the widest = their union.
+Breakpoints stack/hide **below** the width (exclusive): mobile < 768px, tablet < 1024px, laptop < 1280px. The boundary pixel itself (768/1024/1280) is the larger tier. In your own Tailwind classes the 1280px step is the `desktop` breakpoint (`desktop:` from it up, `max-desktop:` below it). `*Show` is the reverse of `*Hide`: the element shows only below the width and is hidden from it up. `*WFull` makes a component full width below the width and keeps its base width (`wFit` on a Button) above it. Hide and show are separate categories, so `mobileHide tabletShow` shows only between 768 and 1024px. Combining several `*Stack`, `*Hide`, `*Show` or `*WFull` props of one kind resolves to the widest = their union.
 
 `*Stack` only affects **row-direction** components. It emits `flex-col`, so on `Col`/`Stack`/`Container`/`Section` (already column) it is a no-op — use it on `Row`.
 
@@ -1305,18 +1322,18 @@ Button, IconButton, Badge, Chip, MenuItem, MenuLabel, SegmentedControlItem, Aler
   <Button>Documentation</Button>
 </Link>
 
-// RIGHT - Button supports href and tag props
-<Button href="/docs" tag={Link}>Documentation</Button>
+// RIGHT - Button supports href and as props
+<Button href="/docs" as={Link}>Documentation</Button>
 
 // RIGHT - or use NavLink for sidebar/header navigation
-<NavLink href="/docs" tag={Link}>Documentation</NavLink>
+<NavLink href="/docs" as={Link}>Documentation</NavLink>
 ```
 
 ### Don't use Text or span as anchor — use Link
 
 ```tsx
 // WRONG - Text is not a link component
-<Text tag="a" href="/about">About</Text>
+<Text as="a" href="/about">About</Text>
 <span><a href="/about">About</a></span>
 
 // RIGHT - Link component with proper semantics and theming
@@ -1327,13 +1344,13 @@ Button, IconButton, Badge, Chip, MenuItem, MenuLabel, SegmentedControlItem, Aler
 
 ```tsx
 // WRONG - Button is for actions, not navigation
-<Button sm noShadow noInsetRing sharp justifyStart tag={Link} href="/settings"
+<Button sm noShadow noInsetRing sharp justifyStart as={Link} href="/settings"
         className="w-full border-l-2">
   Settings
 </Button>
 
 // RIGHT - NavLink is purpose-built for navigation
-<NavLink href="/settings" tag={Link} active={isCurrentPage}>
+<NavLink href="/settings" as={Link} active={isCurrentPage}>
   <Settings size={16} /> Settings
 </NavLink>
 ```

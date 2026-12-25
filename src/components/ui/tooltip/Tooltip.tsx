@@ -89,7 +89,7 @@ export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
     return (
       <ThemeProvider themeDefaults={childThemeDefaults}>
         <PopupTrigger
-          popup={label}
+          content={label}
           triggerOnHover
           triggerOnFocus
           open={open}

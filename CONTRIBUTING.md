@@ -281,7 +281,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
 
   getComponentConfig(props: P): { className: string; tag: ElementType; attrs: Record<string, string> } {
     // Returns final className, resolved tag, and data attributes
-    // Tag is determined by: tagFunction(props) > props.tag > this.tag (default)
+    // Tag is determined by: props.as (or its old name, props.tag) > tagFunction(props) > this.tag (default)
     // Attributes include: data-vane-type, data-size, data-appearance, data-variant
   }
 }
@@ -434,7 +434,7 @@ This pattern ensures:
 1. **Define props interface** in `src/components/ui/{component}/{Component}Props.ts`:
    ```typescript
    export interface MyComponentProps extends ComponentProps {
-     // Component inherits size, appearance, variant, className, tag, etc.
+     // Component inherits size, appearance, variant, className, as, etc.
    }
    ```
 

@@ -1,6 +1,8 @@
 import type React from 'react';
 import type {
   BaseProps,
+  AsProps,
+  CleanHTMLProps,
   SizeProps,
   HideProps,
   ItemsProps,
@@ -41,6 +43,7 @@ import type {
 
 /** Mark component props */
 export type MarkProps = BaseProps &
+  AsProps &
   InheritSizeProps &
   SizeProps &
   HideProps &
@@ -78,7 +81,4 @@ export type MarkProps = BaseProps &
   HeightProps &
   DisabledProps &
   ScrollHighlightProps &
-  Omit<React.HTMLAttributes<HTMLElement>, 'className' | 'children'> & {
-  /** Custom HTML tag or React component to render as */
-  tag?: React.ElementType;
-};
+  CleanHTMLProps<React.HTMLAttributes<HTMLElement>>;
