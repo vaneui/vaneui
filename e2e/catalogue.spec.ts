@@ -154,12 +154,51 @@ const cellOf = async (page: Page, target: string) =>
 
 const APPEARANCE_NAMES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'];
 
+/** A `<caption>` is drawn outside its table's box: the browser paints the table's background on
+ *  the table grid only, and the caption sits on the surface around the table (a filled Table on the
+ *  light page shows its caption on white above the dark grid). Hit-testing and the element's box
+ *  still count the caption inside the `<table>`, so axe takes the table's fill for the caption's
+ *  background (it read the caption of the default filled Table, #0a0a0a on the white page, as
+ *  "on #171717"). This paints under each caption in the scope what the browser draws there: the
+ *  caption's own background over the backgrounds of its ancestors but its own table (a table it is
+ *  nested in counts), on the white canvas. The caption's color is left as it is, so axe then reads
+ *  that color on the surface a reader sees it on, and a caption that does not reach 4.5:1 there
+ *  still fails. */
+async function paintCaptionGround(page: Page, scope: string) {
+  const painted = await page.evaluate((scope) => {
+    type Rgba = [number, number, number, number];
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const captions = Array.from(document.querySelectorAll<HTMLElement>(`${scope} caption`));
+    for (const caption of captions) {
+      const chain: Element[] = [];
+      for (let n: Element | null = caption; n; n = n.parentElement) if (n !== caption.parentElement) chain.unshift(n);
+      const ground = chain.reduce<Rgba>((under, n) => over(toRgba(getComputedStyle(n).backgroundColor), under), [255, 255, 255, 1]);
+      caption.style.setProperty('background-color', `rgb(${ground.slice(0, 3).map(Math.round).join(', ')})`, 'important');
+    }
+    return captions.length;
+  }, scope);
+  return painted;
+}
+
 test.describe('text contrast', () => {
   test.describe.configure({ timeout: 180_000 });
   const FILLS = APPEARANCE_NAMES.map(a => `fill-${a}`);
   for (const mode of ['light', 'dark', 'raised', ...FILLS]) {
     test(`every component's text reaches 4.5:1 (${mode})`, async ({ page, testPage }) => {
       await open(page, testPage, mode);
+      // every Table entry has a caption: axe reads each on the surface it is drawn on
+      expect(await paintCaptionGround(page, `[data-testid="cat-page-${mode}"]`), 'captions').toBeGreaterThanOrEqual(27);
       const results = await new AxeBuilder({ page })
         .include(`[data-testid="cat-page-${mode}"]`)
         // WCAG 1.4.3 leaves out the text of an inactive component
@@ -1189,7 +1228,12 @@ async function readPrint(page: Page, scope: string): Promise<PrintRead> {
     };
     const under = (el: Element | null): Rgba => {
       const layers: Rgba[] = [];
+      // a <caption> is drawn outside its table's box, on the surface around the table (paper
+      // under a filled Table): the table's own background is not under it, a table it is nested
+      // in is
+      const outside = el?.closest('caption')?.parentElement;
       for (let node = el; node; node = node.parentElement) {
+        if (node === outside) continue;
         // a SegmentedControl draws its selected surface as its own ::before, above its track and
         // under the checked segment
         if (node.classList.contains('vane-segmented-control') && el?.closest('.vane-segmented-control-item:has(> :checked)')) {
