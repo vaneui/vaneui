@@ -10,6 +10,30 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+### Added
+
+- `@vaneui/ui/tokens.json` adds the type scale, spacing, corners, control heights, z-index, the
+  disabled opacity and the border and focus ring widths, with the same keys in both schemes.
+- The neutral ramp `--color-neutral-50` to `--color-neutral-950`, with six tuned steps. Every gray
+  of the library is one of them, and `tokens.json` gives the grays as aliases of them.
+- `--z-overlay`, `--z-modal` and `--z-popup` are in the built stylesheets, so a page can read them.
+
+### Changed
+
+- A filled `warning` is light amber under dark text (it was dark orange). Its text, tint and ring
+  lean toward yellow, so it reads apart from `danger`, also with red-green color blindness.
+- On the light page and on a warning fill, a checked warning toggle, a warning `Progress` and the
+  fields draw darker edges, so they show. A light `--seed-*` gets the same field lines.
+- Filled `danger` in the dark scheme is the red of the light scheme (it was a darker red), and the
+  light danger tint is a little stronger.
+- Secondary text is a step stronger in both schemes and tertiary text moved to about where secondary
+  was, so the two read as two levels. Placeholders follow the secondary text.
+- A `Popup`, a Menu dropdown, a `Tooltip` and the open `Select` list cast the popup shadow, and a
+  `Modal` the deeper modal shadow, at every size. `<Card shadow>` is unchanged.
+- Field and toggle edges, and the off track of a filled `Switch`, are neutral-500 in the light
+  scheme (a little darker than before). The toggle edge is neutral-500 in the dark scheme too.
+- `Code` and `Kbd` text is never under 11px (an `xs` Code in body text was 10px).
+
 ## 1.17.0
 
 `2026-12-25`
