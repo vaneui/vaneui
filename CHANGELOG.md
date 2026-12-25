@@ -10,6 +10,10 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.17.0
+
+`2026-12-25`
+
 Six props have clearer names. The old names still work, so you can switch at your own pace.
 
 ### Added
@@ -49,8 +53,8 @@ Six props have clearer names. The old names still work, so you can switch at you
 
 ### Upgrading
 
-- If you render Markdown with `@vaneui/md`, update it too. It checks which element a `vaneui` code
-  block may render, and older versions check `tag` but not `as`.
+- If you render Markdown with `@vaneui/md`, update it to 1.7.2 or later. It checks which element a
+  `vaneui` code block may render, and older versions check `tag` but not `as`.
 - If you spread `React.HTMLAttributes` on a `Field`, omit their `radioGroup`:
   `Omit<React.HTMLAttributes<HTMLElement>, 'radioGroup'>`.
 - If your props extend `InputProps` and React's input attributes, omit their `prefix`:
