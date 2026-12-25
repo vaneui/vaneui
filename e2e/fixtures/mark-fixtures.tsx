@@ -3,6 +3,9 @@ import {
   Badge,
   Caption,
   Card,
+  Col,
+  Divider,
+  MenuItem,
   NavLink,
   Row,
   Section,
@@ -22,8 +25,8 @@ import { namedInUrl } from './sections';
  * caption of a Table on every surface (table-caption.spec.ts).
  *
  * The four surfaces of the 3:1 checks: the light page, a light Card, the dark page and a dark
- * Card (a primary Section in a `data-theme` region, and a Card on it), and for the Badge dot a
- * filled Card of every appearance in both schemes. Both sections draw only when `?sections=` names
+ * Card (a primary Section in a `data-theme` region, and a Card on it), and a filled Card of every
+ * appearance in both schemes. Both sections draw only when `?sections=` names
  * them (`namedInUrl`).
  */
 export const MARK_APPEARANCES = ['_', 'primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
@@ -34,15 +37,44 @@ export const MARK_SURFACES = ['light-page', 'light-card', 'dark-page', 'dark-car
 export const MARK_SCHEMES = ['light', 'dark'] as const;
 /** The NavLink indicators: the bar of a squircle item and the edge of a sharp one. */
 export const NAV_INDICATORS = ['start', 'bottom', 'start-sharp', 'bottom-sharp'] as const;
+/** The states a NavLink or MenuItem shows by painting itself (its fill, or the tint of an outline
+ *  item): the current page (`active`, `aria-current="page"`), a selected item (`aria-selected`), an
+ *  open submenu (`aria-expanded`), and the pill of a `glide` Col resting on the current link. */
+export const CURRENT_KINDS = ['nav-current', 'nav-selected', 'nav-glide', 'menu-current', 'menu-selected', 'menu-open'] as const;
+/** The variants whose current item paints a surface: an outline item its tint, a filled one its
+ *  fill. A ghost item shows the current page by its weight. */
+export const CURRENT_VARIANTS = ['outline', 'filled'] as const;
 
 type Look = Record<string, boolean>;
 const lookOf = (appearance: string, variant: string): Look =>
   appearance === '_' ? { [variant]: true } : { [appearance]: true, [variant]: true };
 
+/** A current, selected or open NavLink and MenuItem of one look (CURRENT_KINDS). */
+function CurrentItems({ id, look, lookKey }: { id: string; look: Look; lookKey: string }) {
+  const cur = (kind: string) => `mark-${id}-cur-${kind}-${lookKey}`;
+  return (
+    <>
+      <NavLink {...look} href="#mark" active wFit data-testid={cur('nav-current')}>Team</NavLink>
+      <NavLink {...look} href="#mark" aria-selected="true" wFit data-testid={cur('nav-selected')}>Team</NavLink>
+      <Col glide noGap wFit>
+        <NavLink {...look} href="#mark" active data-testid={cur('nav-glide')}>Team</NavLink>
+        <NavLink {...look} href="#mark-other">Docs</NavLink>
+      </Col>
+      <Col role="menu" aria-label={`Menu ${id} ${lookKey}`} noGap wFit>
+        <MenuItem {...look} href="#mark" aria-current="page" data-testid={cur('menu-current')}>Team</MenuItem>
+        <MenuItem {...look} aria-selected="true" data-testid={cur('menu-selected')}>Team</MenuItem>
+        <MenuItem {...look} aria-haspopup="menu" aria-expanded="true" data-testid={cur('menu-open')}>Team</MenuItem>
+      </Col>
+    </>
+  );
+}
+
 /** Every mark on one surface, in every appearance and variant. */
 function MarkSet({ id, onFill }: { id: string; onFill?: boolean }) {
   return (
     <>
+      {/* a Divider on this surface, whose line the rail of a sharp indicatorStart item follows */}
+      <Divider data-testid={`mark-${id}-divider`} />
       {MARK_VARIANTS.map(variant => (
         <Row key={variant} flexWrap>
           {MARK_APPEARANCES.map(appearance => {
@@ -54,19 +86,18 @@ function MarkSet({ id, onFill }: { id: string; onFill?: boolean }) {
                 <Badge {...look} dot aria-label={`Pending ${key}`} data-testid={`mark-${id}-dot-${key}`} />
                 {/* a dot before the text */}
                 <Badge {...look} dot data-testid={`mark-${id}-lead-${key}`}>Online</Badge>
-                {!onFill && (
-                  <>
-                    <Spinner {...look} aria-label={`Loading ${key}`} data-testid={`mark-${id}-spinner-${key}`} />
-                    <NavLink {...look} href="#mark" active indicatorStart wFit data-testid={`mark-${id}-nav-start-${key}`}>Team</NavLink>
-                    <NavLink {...look} href="#mark" active indicatorBottom wFit data-testid={`mark-${id}-nav-bottom-${key}`}>Team</NavLink>
-                    <NavLink {...look} href="#mark" active indicatorStart sharp wFit data-testid={`mark-${id}-nav-start-sharp-${key}`}>Team</NavLink>
-                    <NavLink {...look} href="#mark" active indicatorBottom sharp wFit data-testid={`mark-${id}-nav-bottom-sharp-${key}`}>Team</NavLink>
-                    <SegmentedControl {...look} aria-label={`View ${key}`} defaultValue="list" name={`mark-${id}-seg-${key}`} data-testid={`mark-${id}-seg-${key}`}>
-                      <SegmentedControlItem value="list" data-testid={`mark-${id}-seg-${key}-on`}>List</SegmentedControlItem>
-                      <SegmentedControlItem value="grid" data-testid={`mark-${id}-seg-${key}-off`}>Grid</SegmentedControlItem>
-                    </SegmentedControl>
-                  </>
-                )}
+                {/* the indicator of an active item, and the rail of a sharp indicatorStart item that is not */}
+                <NavLink {...look} href="#mark" active indicatorStart wFit data-testid={`mark-${id}-nav-start-${key}`}>Team</NavLink>
+                <NavLink {...look} href="#mark" active indicatorBottom wFit data-testid={`mark-${id}-nav-bottom-${key}`}>Team</NavLink>
+                <NavLink {...look} href="#mark" active indicatorStart sharp wFit data-testid={`mark-${id}-nav-start-sharp-${key}`}>Team</NavLink>
+                <NavLink {...look} href="#mark" active indicatorBottom sharp wFit data-testid={`mark-${id}-nav-bottom-sharp-${key}`}>Team</NavLink>
+                <NavLink {...look} href="#mark-other" indicatorStart sharp wFit data-testid={`mark-${id}-rail-${key}`}>Docs</NavLink>
+                <SegmentedControl {...look} aria-label={`View ${key}`} defaultValue="list" name={`mark-${id}-seg-${key}`} data-testid={`mark-${id}-seg-${key}`}>
+                  <SegmentedControlItem value="list" data-testid={`mark-${id}-seg-${key}-on`}>List</SegmentedControlItem>
+                  <SegmentedControlItem value="grid" data-testid={`mark-${id}-seg-${key}-off`}>Grid</SegmentedControlItem>
+                </SegmentedControl>
+                {(CURRENT_VARIANTS as readonly string[]).includes(variant) && <CurrentItems id={id} look={look} lookKey={key} />}
+                {!onFill && <Spinner {...look} aria-label={`Loading ${key}`} data-testid={`mark-${id}-spinner-${key}`} />}
               </React.Fragment>
             );
           })}
@@ -76,8 +107,8 @@ function MarkSet({ id, onFill }: { id: string; onFill?: boolean }) {
   );
 }
 
-/** The status marks on the light page, a light Card, the dark page and a dark Card, and the Badge
- *  dots in a filled Card of every appearance in both schemes. */
+/** The status marks on the light page, a light Card, the dark page and a dark Card, and in a
+ *  filled Card of every appearance in both schemes (all but the Spinner). */
 export function StatusMarkFixtures() {
   if (!namedInUrl('StatusMarkFixtures')) return <section data-testid="status-mark-section" />;
   return (
