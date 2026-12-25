@@ -578,6 +578,14 @@
     .vane-table-caption[data-size="md"] { --fs-unit: var(--fs-unit-md); --cell-lh: 1.5; }
     .vane-table-caption[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --cell-lh: calc(28 / 18); }
     .vane-table-caption[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --cell-lh: 1.4; }
+    /* A caption renders outside the table's box, on the surface around it (the page, a Card, a fill
+       around the table). A filled Table's caption takes the text color of that surface, as a Text
+       there does: the element that holds the Table hands its own text color down, and the table's
+       fill and appearance do not reach the caption. It took the fill's text color, 1.04:1 for the
+       default filled Table on the light page. An outline or ghost Table's caption keeps the Table's
+       text color, which reads on the same surface. */
+    :has(> .vane-table[data-variant="filled"]) { --vane-caption-ink: var(--text-color); }
+    .vane-table[data-variant="filled"] > .vane-table-caption { --text-color: var(--vane-caption-ink); }
 
     /* Grid columns (GridColumnsClassMapper). Each GridN sets its count; `noCollapse` keeps it at
        every width with --vane-grid-all, and `autoFit` lays out --vane-grid-fit: columns at least
@@ -2007,6 +2015,11 @@
         --vane-danger-ink: var(--vane-seed-danger-ink, var(--color-text-danger));
     }
     .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
+    /* The indicator of a filled NavLink sits on the item's own fill, where the accent mark read 1.1
+       to 2.74:1 (1.39:1 on the accent fill): it takes the item's text color, which reads on that
+       fill, as the mark of a checked toggle does on its box. An outline or ghost item keeps the
+       accent mark, on the surface around it or its own tint. */
+    .vane-nav-link[data-variant="filled"] { --vane-accent-mark: var(--text-color); }
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
             /* the danger appearance's text color, as --vane-seed-text derives it */
@@ -2935,6 +2948,21 @@
        dark scheme, where the box stands out on its own), so the box shows where it is. */
     :is(.vane-checkbox:is(:checked, :indeterminate), .vane-radio:checked, .vane-switch:checked)[data-variant="filled"][data-appearance="warning"] {
         --border-color: var(--vane-fill-ink, var(--app-focus));
+        --ring-color: var(--vane-fill-ink, var(--app-focus));
+    }
+
+    /* BADGE DOT EDGE. A Badge with a dot and no text shows its status by the dot alone, so the dot
+       reaches 3:1 on what it sits on, as a checked toggle's box does: its inset ring (the dot's
+       edge, 1px) is transparent where the dot shows on its own. On a fill it is the fill's text
+       color, as the toggle edges there: a filled dot of the fill's own appearance was the fill's
+       color, and an outline dot (its text color) 1.06 to 2.97:1 on most fills. Off a fill a filled
+       warning dot, an amber dot 1.45:1 on the light page, takes the warning ring color, as the
+       checked warning toggle above (the amber itself in the dark scheme, where the dot stands out on
+       its own). The dot keeps its own color inside the edge. */
+    .vane-badge-dot:empty[data-variant] {
+        --ring-color: var(--vane-fill-ink, transparent);
+    }
+    .vane-badge-dot:empty[data-variant="filled"][data-appearance="warning"] {
         --ring-color: var(--vane-fill-ink, var(--app-focus));
     }
 

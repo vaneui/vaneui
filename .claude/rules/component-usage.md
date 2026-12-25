@@ -128,6 +128,8 @@ A rule under `[data-theme="dark"]` alone does not reach a `"system"` page that i
 
 **Print and forced colors:** in print, `data-theme="dark"` and `"system"` resolve to the light scheme, and checked toggles, Progress, the selected segment, the Badge dot, Divider and filled components print their backgrounds. In forced colors (a Windows contrast theme) the library draws edges, focus and selected, current or pressed items again in system colors.
 
+**More contrast:** when the system asks for more contrast (`prefers-contrast: more`), secondary and tertiary text are a step stronger in both schemes, each still a level apart from the one above it (secondary is neutral-300 in the dark scheme), and the edges of surfaces, fields and toggles and the off track of a filled `Switch` reach 3:1 against the page.
+
 **Custom themes:** consumers can re-declare any `--color-*` token under their own selectors:
 
 ```css
@@ -503,6 +505,11 @@ A status dot before the text, or a dot on its own:
 <Badge danger dot aria-label="Offline" />
 ```
 
+A dot on its own carries the status alone, so it reaches 3:1 on what it sits on: where its color
+would not show there, it draws a 1px edge, as a checked toggle does. On a filled surface the edge is
+the fill's text color, and on the light page a filled `warning` dot (amber) gets one in the warning
+ring color. The dot keeps its own color inside the edge.
+
 ### Avatars
 
 ```tsx
@@ -874,7 +881,7 @@ NavLink is `wFull` so sidebar items fill the column. In a horizontal nav or tab 
 </Row>
 ```
 
-To mark the current item with a line instead of only a tint, add `indicatorStart` or `indicatorBottom`. The mark shows when `active` or `aria-selected="true"`, in the accent mark color, and the text does not move. Its shape follows the item's shape:
+To mark the current item with a line instead of only a tint, add `indicatorStart` or `indicatorBottom`. The mark shows when `active` or `aria-selected="true"`, in the accent mark color (on a `filled` item, which paints its fill under the mark, in the item's own text color), and the text does not move. Its shape follows the item's shape:
 
 - On a rounded, pill or squircle item (the default is `squircle`) the mark is a straight bar inside the item: `indicatorStart` draws a 3px bar half the item's height, 4px in from the start edge; `indicatorBottom` a 2px bar under the label, 2px above the bottom edge. Inactive items show nothing.
 - On a `sharp` item the line sits on the edge: `indicatorStart` is a 1px rail in the divider color along the start edge that turns into a 2px accent mark, `indicatorBottom` a 2px accent bar on the bottom edge. Use it for a docs sidebar rail or a tab bar on a border.
@@ -1162,7 +1169,7 @@ On a filled surface (a filled `Card`, `Section`, `Alert`) the fill decides the c
 - **Keeps its colors:** an outline or filled `Button`, `IconButton`, `Badge` (and its dot), `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, `SegmentedControl`, `Accordion` or field; a filled `NavLink` or `MenuItem` while it is current, selected or open; filled typography; the box or track of a checked `Checkbox`, `Radio` or `Switch`; the open list of a `Select`.
 - **Takes the fill's text color:** what paints no surface of its own, whatever its appearance: the typography, `Link`, `Label`, a `Field`'s messages, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled.
 - **Takes the fill's text, hover and pressed colors:** any `ghost` component but a `Checkbox`, `Radio` or `Switch` (`Button`, `IconButton`, `Badge`, `Chip`, `Card`, `Mark`, a field, `Accordion`, `SegmentedControl`), and an outline `NavLink` or `MenuItem` (a filled one too while it is not current, selected or open). Under the pointer, pressed, selected or current it paints the fill's own steps, the colors a filled `Button` of the fill's appearance paints, so its text stays readable and its appearance does not show: `<Button ghost danger>Delete</Button>` and `<Button ghost>Cancel</Button>` look the same there, at rest, hovered, pressed and focused. A ghost `Accordion` keeps its dividers in its appearance's border color. For a destructive or colored action on a fill, use a component with a surface of its own: an outline or filled `Button` keeps its colors.
-- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder`, the edges of a `Checkbox`, `Radio` or `Switch`, the line of a read-only or filled field (and of an outline field in the dark scheme) are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. A focus line or ring drawn on the control takes the color that reads on what it is drawn on: an outline field's line (on the field) and a segment's ring (on the track of an outline or filled `SegmentedControl`) keep the appearance's focus color; a filled field's line is its own text color, on its own fill; a ghost field's line and the ring of a ghost `SegmentedControl` sit on the fill and take the fill's text color, as does the halo around a ghost, filled or invalid field (a focused invalid field keeps its danger line, and its halo is at full strength). A `--focus-color` set on a field or segment itself still wins. A `NavLink` indicator does not follow the fill: its mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance, as everywhere else, and the rail of a `sharp` `indicatorStart` item is its divider color.
+- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder`, the edges of a `Checkbox`, `Radio` or `Switch`, the line of a read-only or filled field (and of an outline field in the dark scheme) are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. A focus line or ring drawn on the control takes the color that reads on what it is drawn on: an outline field's line (on the field) and a segment's ring (on the track of an outline or filled `SegmentedControl`) keep the appearance's focus color; a filled field's line is its own text color, on its own fill; a ghost field's line and the ring of a ghost `SegmentedControl` sit on the fill and take the fill's text color, as does the halo around a ghost, filled or invalid field (a focused invalid field keeps its danger line, and its halo is at full strength). A `--focus-color` set on a field or segment itself still wins. A `NavLink` indicator does not follow the fill: its mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance, as everywhere else, and the rail of a `sharp` `indicatorStart` item is its divider color; on a `filled` NavLink, which paints a fill of its own under the mark, the mark is the item's own text color, on the page too. A `Badge` with a dot and no text draws a 1px edge around the dot in the fill's text color.
 
 A surface that paints its own background inside the fill (an outline `Card` or `Alert`, a `Popup` rendered in place) starts over: what sits in it keeps its own colors, as in a `Card` on the page, and a fill inside it hands its text color on again. That holds two levels deep (a fill, an outline `Card`, a fill, an outline `Card`). A third fill inside those does not hand its text color on: the text and the ghost components in it keep their own appearance's colors, which can fall under 4.5:1 (an accent `Text` on the danger fill is 1.43:1), while focus rings, toggle edges and `Progress` still follow it. Do not nest fills more than two deep inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to one that reads on it.
 
@@ -1182,7 +1189,7 @@ Controls whether colors are applied as background fill or as border/text only.
 
 `outline` is the default for most components. Exceptions: `Checkbox`, `Radio`, `Switch` and `Tooltip` default to `filled`, and `Link` has no variant default (it renders as a link).
 
-An appearance or variant on `Table` reaches its rows and cells, so set it once on the table: `<Table success>` colors the row rules and the header text, `<Table filled>` fills the table, its text follows the fill and its row rules take the divider color of a fill. A cell with its own appearance (`<Td danger>`) keeps it.
+An appearance or variant on `Table` reaches its rows and cells, so set it once on the table: `<Table success>` colors the row rules and the header text, `<Table filled>` fills the table, its text follows the fill and its row rules take the divider color of a fill. A cell with its own appearance (`<Td danger>`) keeps it. A `Caption` renders outside the table's box, on what the table sits on, so the caption of a filled Table takes the text color of that surface (the page, a Card, a fill around the table), as a `Text` there would; the caption of an outline or ghost Table takes the Table's text color.
 
 ## Shape Props
 

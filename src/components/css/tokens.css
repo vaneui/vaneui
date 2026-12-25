@@ -710,11 +710,12 @@
 
 /* ============================================================================
    MORE CONTRAST: when the system asks for more contrast (prefers-contrast:
-   more), secondary and tertiary text are darker (lighter in the dark scheme)
-   and the borders of surfaces, fields and the off Switch track reach 3:1
-   against the page. The same selectors as the scheme pairs above, after
-   them, so the pairs give way; :root and :host carry the light values for
-   pages without data-theme. */
+   more), secondary and tertiary text are darker (lighter in the dark scheme),
+   each still a level apart from the one above it (1.25:1 at least: in the dark
+   scheme neutral-200 secondary text read as primary, 1.21:1), and the borders
+   of surfaces, fields and the off Switch track reach 3:1 against the page.
+   The same selectors as the scheme pairs above, after them, so the pairs give
+   way; :root and :host carry the light values for pages without data-theme. */
 @media (prefers-contrast: more) {
     :root,
     :host {
@@ -737,7 +738,7 @@
     :root[data-theme="system"],
     [data-theme="system"],
     :host([data-theme="system"]) {
-        --color-text-secondary: light-dark(oklch(37.1% 0 0), oklch(92.2% 0 0)); /* neutral-700 / neutral-200 */
+        --color-text-secondary: light-dark(oklch(37.1% 0 0), oklch(87% 0 0)); /* neutral-700 / neutral-300 */
         --color-text-tertiary: light-dark(oklch(43.9% 0 0), oklch(80% 0 0)); /* neutral-600 / neutral-325 */
         --color-border-primary: light-dark(oklch(55.6% 0 0), oklch(55.6% 0 0)); /* neutral-500 / neutral-500 */
         --color-border-secondary: light-dark(oklch(55.6% 0 0), oklch(55.6% 0 0)); /* neutral-500 / neutral-500 */

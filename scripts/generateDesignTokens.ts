@@ -592,7 +592,15 @@ const dimension = (value: number): Json => ({ value: round(value, 3), unit: "px"
 const cssName = (name: string): Group => ({ "com.vaneui": { css: `--${name}` } });
 
 const SIZES = ["xs", "sm", "md", "lg", "xl"] as const;
-const BREAKPOINTS = ["desktop", "tablet", "mobile"] as const;
+/** The tiers of the type scale by screen width, each with the suffix of its rules.css units
+ *  (`--fs-unit-desktop` and the others) and the widths it covers. The widest is `base`, not
+ *  `desktop`: it starts at 1024px, below the 1280px `desktop` breakpoint of the same file. */
+const BREAKPOINTS = ["base", "tablet", "mobile"] as const;
+const TIER: Record<typeof BREAKPOINTS[number], { css: string; widths: string }> = {
+  base: { css: "desktop", widths: "1024px and up" },
+  tablet: { css: "tablet", widths: "768 to 1023px" },
+  mobile: { css: "mobile", widths: "below 768px" },
+};
 
 /** A size rule of a component on top of its base rule, as the cascade applies them. */
 function sizedDecls(base: string, size: string): Map<string, string> {
@@ -641,11 +649,12 @@ function typeScale(cls: string, defaults: Record<string, unknown>): Group {
     const decls = sizedDecls(`.${cls}`, size);
     const sizeGroup: Group = {};
     for (const bp of BREAKPOINTS) {
-      const unit = (responsive ? decls.get(`fs-unit-${bp}`) : undefined) ?? decls.get("fs-unit");
+      const unit = (responsive ? decls.get(`fs-unit-${TIER[bp].css}`) : undefined) ?? decls.get("fs-unit");
       if (unit === undefined) throw new Error(`rules.css: .${cls}[data-size="${size}"] sets no font size`);
       const fontSize = num(unit, decls) * px("var(--fs-base)", decls);
       const ls = evaluate(tracking ? palette.get(tracking)! : decls.get("ls") ?? "0em", decls);
       sizeGroup[bp] = {
+        $description: `On screens ${TIER[bp].widths}.`,
         $value: {
           fontFamily: `{typography.fontFamily.${family}}`,
           fontSize: dimension(fontSize),
@@ -668,7 +677,7 @@ function typographyGroup(): Group {
     ["page-title", "vane-page-title", pageTitleDefaults],
   ];
   const group: Group = {
-    $description: "The type scale of Text, Title, SectionTitle and PageTitle on a page, per size and breakpoint (desktop from 1024px, tablet from 768px, mobile below it); in a Card, a Modal or a Popup a Title and an unsized Text read a step smaller.",
+    $description: "The type scale of Text, Title, SectionTitle and PageTitle on a page, per size and screen width (base on screens 1024px and up, tablet 768 to 1023px, mobile below 768px); in a Card, a Modal or a Popup a Title and an unsized Text read a step smaller.",
     fontFamily: fontFamilies(),
     fontWeight: fontWeights(),
     lineHeight: { base: { $type: "number", $value: round(num(theme.get("lh-base")!), 4), $description: "The line height of UI text (20 / 14).", $extensions: cssName("lh-base") } },
@@ -719,7 +728,7 @@ function radiusGroup(): Group {
     surface,
     control,
     base: { $value: length(palette.get(parseVar(theme.get("br-base")!)?.name ?? "") ?? theme.get("br-base")!), $description: "The unit a radius multiplies.", $extensions: cssName("br-base") },
-    scale: { $type: "number", $value: num(theme.get("br-scale")!), $description: "Multiplies every corner radius (0 square, 2 twice as round); pill and sharp keep their shape.", $extensions: cssName("br-scale") },
+    scale: { $type: "number", $value: num(theme.get("br-scale")!), $description: "Multiplies every corner radius; pill and sharp keep their shape. A control's squircle already reaches half its height at 1, so above about 0.84 the scale changes no control: above 1 it rounds the surfaces only (2 makes them twice as round), below 1 it sharpens everything (0 is square).", $extensions: cssName("br-scale") },
     squircleScale: { $type: "number", $value: num(theme.get("squircle-scale")!), $description: "A squircle corner's radius as a multiple of the rounded one, where corner-shape is supported.", $extensions: cssName("squircle-scale") },
   };
 }
