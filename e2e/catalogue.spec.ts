@@ -79,36 +79,40 @@ type KnownPaintedGap = {
  *  4.15:1; measured 2026-12-19 on every light fill). Waiting on a decision: a stop that holds at any
  *  depth, or two levels as the documented limit. Pinned per fill at the lowest reading (`floor`)
  *  and at the number of readings under 4.5:1 the gap covers in the mode (`count`): the gap may
- *  shrink, never grow. The counts are those of 1.15.1, measured 2026-12-24 on a build of 1.15.1
- *  (db127d8d) with these fixtures and again on 62e2b44e, the same: 1235 on the ink fill, 1237 on
- *  the tertiary and danger fills, 1236 on the warning one, 1234 on the others; lowest 1.05:1 on the
- *  success fill, 1.07:1 on the others.
+ *  shrink, never grow. Measured 2026-12-25 on 499d1393: 1228 on the ink fill, 1229 on the
+ *  tertiary and danger fills, 449 on the warning one, 1227 on the others; lowest 1.0:1 on every
+ *  fill. 1.15.1 had 1234 to 1237 (1236 on the warning fill) and a lowest of 1.05:1 on the success
+ *  fill, 1.07:1 on the others (measured 2026-12-24 on db127d8d and 62e2b44e). The floor fell
+ *  because the light secondary text is now the secondary fill's own gray (neutral-600, where the
+ *  text was 51%): the description of a secondary filled Field reads 1.0:1 on its fill in every
+ *  third fill, and on the secondary third fill every secondary text does too. The warning count
+ *  fell because that fill is now amber under dark text, where most text kept dark reads.
  *
  *  Under the pointer and pressed it is no gap: a part in the third fill steps from the surface of
  *  the outline Card around that fill (the fill hands on that Card's step surface, rules.css), so it
  *  paints the tint it paints in that Card, under its own text, and a selected or current surface
- *  keeps its own tint (checked below). Measured 2026-12-24 on 62e2b44e: no reading under 4.5:1
- *  hovered or pressed in any of the eight fills, where 1.15.1 had 51 and 51 in each (the counts
- *  pinned before the one scale for hover steps; lowest 1.1:1 on the ink fill, 2.53:1 on the
- *  secondary one, 3.69 to 4.18:1 on the others) and c4037df0, which stepped from the fill itself,
- *  99 and 120 on the ink fill, 162 and 243 on the secondary one, 180 and none on the success one,
- *  54 and none on the info one. So the gap covers the rest state only: a text under 4.5:1 hovered
- *  or pressed in a third fill fails like any other, and b-hover.spec.ts ("In a fill nested three
- *  levels deep") checks the steps themselves.
+ *  keeps its own tint (checked below). Measured 2026-12-24 on 62e2b44e and 2026-12-25 on
+ *  499d1393: no reading under 4.5:1 hovered or pressed in any of the eight fills, where 1.15.1 had
+ *  51 and 51 in each (the counts pinned before the one scale for hover steps; lowest 1.1:1 on the
+ *  ink fill, 2.53:1 on the secondary one, 3.69 to 4.18:1 on the others) and c4037df0, which stepped
+ *  from the fill itself, 99 and 120 on the ink fill, 162 and 243 on the secondary one, 180 and
+ *  none on the success one, 54 and none on the info one. So the gap covers the rest state only: a
+ *  text under 4.5:1 hovered or pressed in a third fill fails like any other, and b-hover.spec.ts
+ *  ("In a fill nested three levels deep") checks the steps themselves.
  *  A later fix may move the rest readings: a pin is a ceiling on the count and a floor on the
  *  ratio, so a reading that improves keeps it valid, and a re-pin reads the new values from the
  *  `measured` annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin }> = {
-  primary: { rest: { floor: 1.07, count: 1235 } },
-  accent: { rest: { floor: 1.07, count: 1234 } },
-  secondary: { rest: { floor: 1.07, count: 1234 } },
-  tertiary: { rest: { floor: 1.07, count: 1237 } },
-  success: { rest: { floor: 1.05, count: 1234 } },
-  danger: { rest: { floor: 1.07, count: 1237 } },
-  warning: { rest: { floor: 1.07, count: 1236 } },
-  info: { rest: { floor: 1.07, count: 1234 } },
+  primary: { rest: { floor: 1.0, count: 1228 } },
+  accent: { rest: { floor: 1.0, count: 1227 } },
+  secondary: { rest: { floor: 1.0, count: 1227 } },
+  tertiary: { rest: { floor: 1.0, count: 1229 } },
+  success: { rest: { floor: 1.0, count: 1227 } },
+  danger: { rest: { floor: 1.0, count: 1229 } },
+  warning: { rest: { floor: 1.0, count: 449 } },
+  info: { rest: { floor: 1.0, count: 1227 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),
@@ -120,27 +124,50 @@ const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).
  *  the page or the Card around it. axe reads the table's fill under it and passes it. Waiting on a
  *  decision: paint the caption with the table, or give it the text color of the surface it sits
  *  on. Pinned per mode and appearance (`_`: the default) at the lowest reading, measured
- *  2026-12-19; a cell not listed reads 4.5:1 or more. Where a pin is 1.0 the caption is drawn in
- *  the color of the surface under it (a white caption on the white page, a dark one on the dark
- *  Card), the lowest a ratio can be, so that cell cannot get worse; the other pins can. */
+ *  2026-12-25 on 499d1393 (first 2026-12-19); a cell not listed reads 4.5:1 or more. Where a pin
+ *  is 1.0 the caption is drawn in the color of the surface under it (a white caption on the white
+ *  page, a dark one on the dark Card), the lowest a ratio can be, so that cell cannot get worse;
+ *  the other pins can.
+ *
+ *  499d1393 moved three groups. The filled warning Table is amber under dark text now, so its
+ *  dark caption reads 4.5:1 or more on the white page and on the light primary fill of the dark
+ *  scheme (it was 1.11 and 1.13:1, no pin now), and lower on the dark page (1.32:1), a dark Card
+ *  and the ink fill (1.2:1) and the other fills (1.92 to 3.16:1; it was 4.26 and 4.28:1 on the
+ *  tertiary and danger fills, 4.5:1 or more on the others). In a warning fill the light captions
+ *  of the other filled Tables sit on that amber (1.27 to 1.45:1; 4.43 and 4.49:1 or more before),
+ *  while the dark default one of the dark scheme reads 4.5:1 or more there (it was 3.56:1, no pin
+ *  now). The dark danger fill is the light one's red-600 now (it was red-700), so its captions
+ *  read as on the light danger fill (4.2 to 4.25:1) and its default one rose from 2.79 to 3.76:1;
+ *  the dark secondary fill one ramp step lighter (neutral-550) took its default one from 2.85 to
+ *  3.03:1. */
 const KNOWN_CAPTION: Record<string, Record<string, number>> = {
-  light: { _: 1.04, primary: 1.04, secondary: 1.04, tertiary: 1.04, accent: 1.0, danger: 1.0, info: 1.12, success: 1.14, warning: 1.11 },
-  dark: { _: 1.1, primary: 1.1 },
-  raised: { _: 1.0, primary: 1.0 },
-  'fill-danger': { info: 4.25, success: 4.2, warning: 4.28 },
-  'fill-tertiary': { info: 4.23, success: 4.17, warning: 4.26 },
-  'fill-warning': { info: 4.49, success: 4.43 },
-  'refill-danger': { info: 4.25, success: 4.2, warning: 4.28 },
-  'refill-tertiary': { info: 4.23, success: 4.17, warning: 4.26 },
-  'refill-warning': { info: 4.49, success: 4.43 },
-  'fill-dark-primary': { accent: 1.26, danger: 1.26, info: 1.12, secondary: 1.21, success: 1.11, tertiary: 1.21, warning: 1.13 },
-  'fill-dark-accent': { _: 3.42, primary: 3.42 },
-  'fill-dark-secondary': { _: 2.85, primary: 2.85 },
-  'fill-dark-tertiary': { _: 3.78, primary: 3.78, info: 4.23, success: 4.17, warning: 4.26 },
-  'fill-dark-success': { _: 3.34, primary: 3.34 },
-  'fill-dark-danger': { _: 2.79, primary: 2.79 },
-  'fill-dark-warning': { _: 3.56, primary: 3.56, info: 4.49, success: 4.43 },
-  'fill-dark-info': { _: 3.4, primary: 3.4 },
+  light: { _: 1.04, primary: 1.04, secondary: 1.04, tertiary: 1.04, accent: 1.0, danger: 1.0, info: 1.12, success: 1.14 },
+  dark: { _: 1.1, primary: 1.1, warning: 1.32 },
+  raised: { _: 1.0, primary: 1.0, warning: 1.2 },
+  'fill-primary': { warning: 1.2 },
+  'fill-accent': { warning: 2.86 },
+  'fill-secondary': { warning: 1.92 },
+  'fill-tertiary': { info: 4.23, success: 4.17, warning: 3.16 },
+  'fill-success': { warning: 2.8 },
+  'fill-danger': { info: 4.25, success: 4.2, warning: 3.14 },
+  'fill-warning': { _: 1.39, primary: 1.39, accent: 1.45, secondary: 1.39, tertiary: 1.39, danger: 1.45, info: 1.29, success: 1.27 },
+  'fill-info': { warning: 2.84 },
+  'refill-primary': { warning: 1.2 },
+  'refill-accent': { warning: 2.86 },
+  'refill-secondary': { warning: 1.92 },
+  'refill-tertiary': { info: 4.23, success: 4.17, warning: 3.16 },
+  'refill-success': { warning: 2.8 },
+  'refill-danger': { info: 4.25, success: 4.2, warning: 3.14 },
+  'refill-warning': { _: 1.39, primary: 1.39, accent: 1.45, secondary: 1.39, tertiary: 1.39, danger: 1.45, info: 1.29, success: 1.27 },
+  'refill-info': { warning: 2.84 },
+  'fill-dark-primary': { accent: 1.26, danger: 1.26, info: 1.12, secondary: 1.21, success: 1.11, tertiary: 1.21 },
+  'fill-dark-accent': { _: 3.42, primary: 3.42, warning: 2.86 },
+  'fill-dark-secondary': { _: 3.03, primary: 3.03, warning: 2.53 },
+  'fill-dark-tertiary': { _: 3.78, primary: 3.78, info: 4.23, success: 4.17, warning: 3.16 },
+  'fill-dark-success': { _: 3.34, primary: 3.34, warning: 2.8 },
+  'fill-dark-danger': { _: 3.76, primary: 3.76, info: 4.25, success: 4.2, warning: 3.14 },
+  'fill-dark-warning': { accent: 1.45, secondary: 1.39, tertiary: 1.39, danger: 1.45, info: 1.29, success: 1.27 },
+  'fill-dark-info': { _: 3.4, primary: 3.4, warning: 2.84 },
 };
 const KNOWN_CAPTION_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_CAPTION).map(([mode, rest]) => ({
   modes: new RegExp(`^${mode}$`),
