@@ -58,6 +58,7 @@ function ColorSet({ region }: { region: string }) {
         <Text tertiary data-testid={t('ink-tertiary')}>Tertiary text</Text>
       </Row>
       <Card data-testid={t('card')}>
+        <Text primary data-testid={t('card-ink-primary')}>Primary text on a Card</Text>
         <Text secondary data-testid={t('card-ink-secondary')}>Secondary text on a Card</Text>
         <Text tertiary data-testid={t('card-ink-tertiary')}>Tertiary text on a Card</Text>
       </Card>

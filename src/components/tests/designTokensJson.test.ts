@@ -478,13 +478,16 @@ describe('tokens.json', () => {
 // e2e/token-export.spec.ts; here the file is read for their presence, type and order.
 //
 // Paths: typography.fontFamily.{sans,heading,mono}, typography.fontWeight.<name>,
-// typography.{text,title,section-title,page-title}.{xs..xl}.{desktop,tablet,mobile} (composite
-// typography tokens), spacing.base and spacing.<step>, radius.surface.{xs..xl},
+// typography.{text,title,section-title,page-title}.{xs..xl}.{base,tablet,mobile} (composite
+// typography tokens; `base` from 1024px up, `tablet` 768 to 1023px, `mobile` below 768px: the
+// tiers were named `desktop`, `tablet` and `mobile`, and `desktop` read as 1280px and up, where
+// the `desktop` breakpoint starts, while the tier starts at 1024px), spacing.base and spacing.<step>, radius.surface.{xs..xl},
 // radius.control.{xs..xl}, controlHeight.{xs..xl}, zIndex.<name> (one per --z-<name>),
 // opacity.disabled, borderWidth.default, focusRing.width.
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
-const BREAKPOINTS = ['desktop', 'tablet', 'mobile'] as const;
+/** The type scale's tiers by screen width (base: 1024px and up). */
+const BREAKPOINTS = ['base', 'tablet', 'mobile'] as const;
 const TYPE_COMPONENTS = ['text', 'title', 'section-title', 'page-title'] as const;
 
 /** A dimension token's value in px (a rem is 16px), or NaN when it is no dimension. */
@@ -496,6 +499,12 @@ function pxOf(at: string): number {
   return v.unit === 'rem' ? v.value * 16 : v.unit === 'px' ? v.value : NaN;
 }
 const typeOf = (at: string) => tokenAt(file, at)?.type;
+/** The `$description` of the token or group at a dotted path ('' when it has none). */
+function descriptionAt(at: string): string {
+  let node: Json | undefined = file;
+  for (const part of at.split('.')) node = isObject(node) ? (node as Group)[part] : undefined;
+  return isObject(node) && typeof (node as Group).$description === 'string' ? (node as Group).$description as string : '';
+}
 
 describe('tokens.json: type, spacing, corners, heights, layers and widths', () => {
   it('gives the font families of the sans, heading and mono text', () => {
@@ -520,6 +529,46 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
       return [];
     })));
     expect(problems).toEqual([]);
+  });
+
+  it('names the tiers of the type scale base, tablet and mobile, and no tier desktop', () => {
+    const problems = TYPE_COMPONENTS.flatMap(c => SIZES.flatMap(size => {
+      const group = isObject(file.typography) && isObject((file.typography as Group)[c]) && isObject(((file.typography as Group)[c] as Group)[size])
+        ? ((file.typography as Group)[c] as Group)[size] as Group : {};
+      const tiers = Object.keys(group).filter(k => !k.startsWith('$'));
+      return tiers.join(',') === BREAKPOINTS.join(',') ? [] : [`typography.${c}.${size}: ${tiers.join(', ') || 'no tiers'}`];
+    }));
+    expect(problems).toEqual([]);
+  });
+
+  it('says the width range of each tier in its description, and pairs no desktop with 1024px', () => {
+    /** what each tier's description must hold: the widths it starts and ends at */
+    const RANGE: Record<typeof BREAKPOINTS[number], RegExp[]> = {
+      base: [/1024\s*px/, /\b(and|or) (up|wider|above)\b|\bup\b|\bfrom 1024/i],
+      tablet: [/768/, /1023\s*px|below 1024\s*px|under 1024\s*px|up to 1023/i],
+      mobile: [/768\s*px/, /\b(below|under|narrower than|up to 767)\b/i],
+    };
+    const problems = TYPE_COMPONENTS.flatMap(c => SIZES.flatMap(size => BREAKPOINTS.flatMap(bp => {
+      const at = `typography.${c}.${size}.${bp}`;
+      const desc = descriptionAt(at);
+      const misses = RANGE[bp].filter(re => !re.test(desc));
+      return misses.length ? [`${at}: $description ${JSON.stringify(desc)} does not give its width range`] : [];
+    })));
+    expect(problems).toEqual([]);
+    expect(descriptionAt('typography')).not.toMatch(/desktop[^.;)]*1024|1024[^.;)]*desktop/i);
+  });
+
+  it('says in the description of radius.scale what the scale changes: no control above about 0.84, the surfaces only above 1, everything below 1', () => {
+    const desc = descriptionAt('radius.scale');
+    expect({
+      'no control changes above about 0.84': /0\.84/.test(desc) && /control/i.test(desc),
+      'above 1 rounds the surfaces only': /(above|over|more than|past) 1\b/i.test(desc) && /surface/i.test(desc),
+      'below 1 sharpens everything': /(below|under|less than) 1\b/i.test(desc) && /sharpen/i.test(desc),
+    }).toEqual({
+      'no control changes above about 0.84': true,
+      'above 1 rounds the surfaces only': true,
+      'below 1 sharpens everything': true,
+    });
   });
 
   it('runs each type scale up from xs to xl at every breakpoint', () => {

@@ -16,6 +16,9 @@ test.use({ sections: ['SystemColorFixtures'] });
 //   pair of success, danger and warning by 10 at least, every pair of the five by 8.
 // - Secondary and tertiary text are two levels, 1.25:1 apart at least, and each keeps 4.5:1 where
 //   it is painted (the page, a Card, its own tint, a linked Card under the pointer and pressed).
+//   Primary and secondary text are two levels too, 1.25:1 apart at least (system review, round 2:
+//   under more contrast in the dark scheme the secondary text was neutral-200, 1.21:1 from the
+//   primary, and read as primary).
 // - No text under 11px: the smallest Code, Kbd and Mark included.
 //
 // Each check runs in a light and a dark data-theme region, with and without prefers-contrast: more.
@@ -166,7 +169,7 @@ for (const mode of MODES) {
       }
     });
 
-    test.describe(`secondary and tertiary text are two levels ${where}`, () => {
+    test.describe(`primary, secondary and tertiary text are three levels ${where}`, () => {
       test.beforeEach(async ({ page, testPage }) => openPage(page, testPage, mode));
 
       for (const [surface, sec, ter] of [
@@ -180,6 +183,18 @@ for (const mode of MODES) {
             .toEqual({ secondary: true, tertiary: true });
           expect(contrast(s.fg, s.bg)).toBeGreaterThan(contrast(t.fg, t.bg));
           expect(round(lumRatio(s.fg, t.fg))).toBeGreaterThanOrEqual(1.25);
+        });
+      }
+
+      for (const [surface, pri, sec] of [
+        ['on the page', 'ink-primary', 'ink-secondary'],
+        ['on a Card', 'card-ink-primary', 'card-ink-secondary'],
+      ] as const) {
+        test(`${surface}: primary and secondary 1.25:1 apart, primary the stronger`, async ({ page }) => {
+          const p = await readPaint(page, `sys-${region}-${pri}`);
+          const s = await readPaint(page, `sys-${region}-${sec}`);
+          expect(contrast(p.fg, p.bg)).toBeGreaterThan(contrast(s.fg, s.bg));
+          expect(round(lumRatio(p.fg, s.fg))).toBeGreaterThanOrEqual(1.25);
         });
       }
 

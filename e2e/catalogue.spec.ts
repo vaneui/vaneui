@@ -120,68 +120,11 @@ const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).
   rest: { '*': pin.rest.floor },
 }));
 
-/** A filled Table's Caption takes the fill's text color but sits outside the table's box, on
- *  the page or the Card around it. axe reads the table's fill under it and passes it. Waiting on a
- *  decision: paint the caption with the table, or give it the text color of the surface it sits
- *  on. Pinned per mode and appearance (`_`: the default) at the lowest reading, measured
- *  2026-12-25 on 499d1393 (first 2026-12-19); a cell not listed reads 4.5:1 or more. Where a pin
- *  is 1.0 the caption is drawn in the color of the surface under it (a white caption on the white
- *  page, a dark one on the dark Card), the lowest a ratio can be, so that cell cannot get worse;
- *  the other pins can.
- *
- *  499d1393 moved three groups. The filled warning Table is amber under dark text now, so its
- *  dark caption reads 4.5:1 or more on the white page and on the light primary fill of the dark
- *  scheme (it was 1.11 and 1.13:1, no pin now), and lower on the dark page (1.32:1), a dark Card
- *  and the ink fill (1.2:1) and the other fills (1.92 to 3.16:1; it was 4.26 and 4.28:1 on the
- *  tertiary and danger fills, 4.5:1 or more on the others). In a warning fill the light captions
- *  of the other filled Tables sit on that amber (1.27 to 1.45:1; 4.43 and 4.49:1 or more before),
- *  while the dark default one of the dark scheme reads 4.5:1 or more there (it was 3.56:1, no pin
- *  now). The dark danger fill is the light one's red-600 now (it was red-700), so its captions
- *  read as on the light danger fill (4.2 to 4.25:1) and its default one rose from 2.79 to 3.76:1;
- *  the dark secondary fill one ramp step lighter (neutral-550) took its default one from 2.85 to
- *  3.03:1. */
-const KNOWN_CAPTION: Record<string, Record<string, number>> = {
-  light: { _: 1.04, primary: 1.04, secondary: 1.04, tertiary: 1.04, accent: 1.0, danger: 1.0, info: 1.12, success: 1.14 },
-  dark: { _: 1.1, primary: 1.1, warning: 1.32 },
-  raised: { _: 1.0, primary: 1.0, warning: 1.2 },
-  'fill-primary': { warning: 1.2 },
-  'fill-accent': { warning: 2.86 },
-  'fill-secondary': { warning: 1.92 },
-  'fill-tertiary': { info: 4.23, success: 4.17, warning: 3.16 },
-  'fill-success': { warning: 2.8 },
-  'fill-danger': { info: 4.25, success: 4.2, warning: 3.14 },
-  'fill-warning': { _: 1.39, primary: 1.39, accent: 1.45, secondary: 1.39, tertiary: 1.39, danger: 1.45, info: 1.29, success: 1.27 },
-  'fill-info': { warning: 2.84 },
-  'refill-primary': { warning: 1.2 },
-  'refill-accent': { warning: 2.86 },
-  'refill-secondary': { warning: 1.92 },
-  'refill-tertiary': { info: 4.23, success: 4.17, warning: 3.16 },
-  'refill-success': { warning: 2.8 },
-  'refill-danger': { info: 4.25, success: 4.2, warning: 3.14 },
-  'refill-warning': { _: 1.39, primary: 1.39, accent: 1.45, secondary: 1.39, tertiary: 1.39, danger: 1.45, info: 1.29, success: 1.27 },
-  'refill-info': { warning: 2.84 },
-  'fill-dark-primary': { accent: 1.26, danger: 1.26, info: 1.12, secondary: 1.21, success: 1.11, tertiary: 1.21 },
-  'fill-dark-accent': { _: 3.42, primary: 3.42, warning: 2.86 },
-  'fill-dark-secondary': { _: 3.03, primary: 3.03, warning: 2.53 },
-  'fill-dark-tertiary': { _: 3.78, primary: 3.78, info: 4.23, success: 4.17, warning: 3.16 },
-  'fill-dark-success': { _: 3.34, primary: 3.34, warning: 2.8 },
-  'fill-dark-danger': { _: 3.76, primary: 3.76, info: 4.25, success: 4.2, warning: 3.14 },
-  'fill-dark-warning': { accent: 1.45, secondary: 1.39, tertiary: 1.39, danger: 1.45, info: 1.29, success: 1.27 },
-  'fill-dark-info': { _: 3.4, primary: 3.4, warning: 2.84 },
-};
-const KNOWN_CAPTION_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_CAPTION).map(([mode, rest]) => ({
-  modes: new RegExp(`^${mode}$`),
-  items: /^table--filled$/,
-  part: 'vane-table-caption',
-  rest,
-}));
-
 /** No hover or pressed tint is pinned: an interactive item keeps its text at 4.5:1 under the
  *  pointer and pressed, in every appearance and variant, on the page, a dark Card and every fill
  *  (the maintainer's decision, 2026-12-19, which ended the tint-step gaps of 1.13.2). */
 const KNOWN_PAINTED_GAPS: KnownPaintedGap[] = [
   ...KNOWN_DEEP_FILL_GAPS,
-  ...KNOWN_CAPTION_GAPS,
 ];
 
 /** The pinned ratio for a reading, if a known gap covers it. */
@@ -458,13 +401,18 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
   const counted: Record<string, number> = {};
   /** readings under 4.5:1 that a known gap covers, per state, and the lowest of them */
   const known: Record<string, number> = { rest: 0, hover: 0, pressed: 0 };
+  /** the texts read at rest, per component part (`vane-table-caption`) */
+  const parts: Record<string, number> = {};
   const knownFloor: Record<string, number> = {};
   const atRest = new Map<string, number>();
   const note = (state: 'rest' | 'hover' | 'pressed', reads: PaintedRead[]) => {
     counted[state] = (counted[state] ?? 0) + reads.length;
     for (const r of reads) {
       const key = `${r.cell} "${r.text}"`;
-      if (state === 'rest') atRest.set(key, r.ratio);
+      if (state === 'rest') {
+        atRest.set(key, r.ratio);
+        parts[r.part] = (parts[r.part] ?? 0) + 1;
+      }
       // a text the pointer does not change is reported once, at rest
       else if (atRest.get(key) === r.ratio) continue;
       if (r.ratio >= 4.5) continue;
@@ -495,7 +443,7 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
     }
     await cdp.detach();
   }
-  return { low, counted, known, knownFloor };
+  return { low, counted, known, knownFloor, parts };
 }
 
 test.describe('text on what is painted under it', () => {
@@ -512,6 +460,24 @@ test.describe('text on what is painted under it', () => {
       // every segment label of every enabled entry: 9 appearances x 4 variants x 4 states x 2 labels
       expect(counted.rest).toBeGreaterThanOrEqual(288);
       expect(low).toEqual([]);
+    });
+  }
+
+  // A Table's caption renders outside the table's box, on the surface around it, so a filled
+  // Table's caption takes the text color of that surface, as a Text there reads (the system review,
+  // round 2). It took the fill's text color, 1.0 to 4.25:1 on the page, a dark Card and the fills
+  // (KNOWN_CAPTION pinned it until 2026-12-25; table-caption.spec.ts checks the colors themselves).
+  // Every caption of every Table entry, at rest, on the page, a dark Card, every fill and a fill in
+  // a fill (refill-*). Three levels deep a caption is part of KNOWN_DEEP_FILL with every Table text.
+  for (const mode of [...PAINTED_MODES, ...APPEARANCE_NAMES.map(a => `refill-${a}`)]) {
+    test(`every Table caption reaches 4.5:1 on the surface it sits on (${mode})`, async ({ page, testPage }) => {
+      await open(page, testPage, mode);
+      await compactCells(page, mode);
+      const captions = await page.evaluate(() => Array.from(document.querySelectorAll('[data-cat="table"]:not([data-cat-state="disabled"]) caption')).length);
+      const { low, parts } = await readTints(page, mode, { only: '[data-cat="table"]', states: ['rest'] });
+      expect(captions).toBeGreaterThanOrEqual(27);
+      expect(parts['vane-table-caption'] ?? 0, 'captions read').toBeGreaterThanOrEqual(captions);
+      expect(low.filter(line => line.includes(' vane-table-caption: '))).toEqual([]);
     });
   }
 

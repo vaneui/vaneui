@@ -57,9 +57,15 @@ const TYPE = [
   { component: 'section-title', id: 'section-title' },
   { component: 'page-title', id: 'page-title' },
 ] as const;
+/** The type scale's tiers and widths inside each, at its ends too: `base` from 1024px up, `tablet`
+ *  768 to 1023px, `mobile` below 768px (the first was `desktop`, which read as 1280px and up). */
 const BREAKPOINTS = [
-  { name: 'desktop', width: 1280 },
+  { name: 'base', width: 1280 },
+  { name: 'base', width: 1024 },
+  { name: 'tablet', width: 1023 },
   { name: 'tablet', width: 900 },
+  { name: 'tablet', width: 768 },
+  { name: 'mobile', width: 767 },
   { name: 'mobile', width: 375 },
 ] as const;
 
