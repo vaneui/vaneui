@@ -90,6 +90,8 @@ import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures 
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
+import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './system-fixtures';
+import { CaptionSurfaceFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
@@ -2208,7 +2210,7 @@ const TOGGLE_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'succe
 function CheckedToggleFixtures() {
   return (
     <>
-      {(['light', 'dark', 'raised'] as const).map((scheme) => {
+      {(['light', 'card', 'dark', 'raised'] as const).map((scheme) => {
         const toggles = TOGGLE_VARIANTS.map((variant) => (
           <Row key={variant} flexWrap>
             {TOGGLE_APPEARANCES.map((appearance) => {
@@ -2230,8 +2232,8 @@ function CheckedToggleFixtures() {
           </Row>
         ));
         return (
-          <div key={scheme} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
-            {scheme === 'raised'
+          <div key={scheme} {...(scheme === 'light' || scheme === 'card' ? undefined : { 'data-theme': 'dark' })}>
+            {scheme === 'raised' || scheme === 'card'
               ? <Card data-testid={`checked-toggle-page-${scheme}`}>{toggles}</Card>
               : <Section primary sm data-testid={`checked-toggle-page-${scheme}`}>{toggles}</Section>}
           </div>
@@ -4555,6 +4557,12 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <PopupEdgeFixtures />
         <DesignTokenFixtures />
         <SystemSchemeFixtures />
+        <SystemColorFixtures />
+        <ElevationFixtures />
+        <TokenExportFixtures />
+        <StatusMarkFixtures />
+        <CaptionSurfaceFixtures />
+        <WarningSegmentFixtures />
         <TextRoleFixtures />
         <PropNameFixtures />
 

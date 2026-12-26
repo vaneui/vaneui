@@ -10,6 +10,44 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+Warning turns amber, secondary text stands apart from tertiary, popups and dialogs cast the shadow
+of their layer, the grays form one ramp, and `tokens.json` grows.
+
+### Added
+
+- `@vaneui/ui/tokens.json` adds the type scale, spacing, corners, control heights, z-index,
+  opacity, border, focus ring and overlay values.
+- The built stylesheets hold the neutral ramp, `--color-neutral-50` to `--color-neutral-950`, and
+  `--z-overlay`, `--z-modal` and `--z-popup`.
+
+### Changed
+
+- `warning` is amber, apart from `danger` also with red-green color blindness: light amber under
+  dark text when filled, amber-brown text otherwise.
+- Warning's light focus ring and dark border and tints are more yellow; a warning `Progress` takes
+  its ring's color.
+- A filled `warning` that alone shows a state draws an edge: a checked toggle, a selected segment, a
+  current `NavLink` or `MenuItem`, a dot-only `Badge`, and on a fill any dot-only `Badge`.
+- Fields filled `warning` or on its fill draw a dark edge, as with a light `--seed-*`.
+- Dark filled `danger` is the light scheme's red, the light danger tint a little stronger.
+- Secondary text is a step stronger, tertiary about where secondary was; placeholders follow
+  secondary.
+- With more contrast, secondary and tertiary text, borders, field and toggle edges, the light
+  segment divider and a `Switch`'s light off track are stronger, the dark divider softer.
+- Light field and toggle edges, a `Switch`'s off track and the segment divider are darker; dark
+  layout borders and pressed secondary moved a step.
+- Popups, menus, tooltips and the open `Select` list share one shadow, a `Modal` a deeper one.
+- A filled `Table`'s caption takes the text color of what it sits on.
+- A `NavLink`'s indicator follows a filled item's text and the fill it sits on.
+- `Code` and `Kbd` text is never under 11px.
+
+### Upgrading
+
+- In `tokens.json`, 64 grays of `light.color` and `dark.color` are aliases such as
+  `{palette.neutral.950}`. If your pipeline reads their `$value` as a color, resolve aliases first.
+- `light.color` in `tokens.json` gains `bg-raised`, an alias of the page color, so both schemes have
+  the same keys.
+
 ## 1.17.0
 
 `2026-12-25`

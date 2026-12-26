@@ -367,11 +367,15 @@ test.describe('html-level dark mode (primary documented mode)', () => {
     await enableHtmlDark(page);
     // the menu is fixed to its trigger at the end of the page: bring the trigger into view first
     await page.locator('[data-testid="dark-portal-menu-trigger"]').evaluate(el => el.scrollIntoView({ block: 'center' }));
-    await item.hover();
 
-    // the hover was gray-900, the color the menu now has; it is the dark hover step above the menu
+    // the hover was gray-900, the color the menu now has; it is the dark hover step above the menu.
+    // The menu follows its trigger a frame after the scroll, so a hover in that frame can scroll the
+    // page again and leave the pointer off the item: hover again on every read.
     const rest = await shownLightness(popup);
-    await expect.poll(async () => Math.abs(await shownLightness(item) - (rest + DARK_HOVER_STEP))).toBeLessThanOrEqual(STEP_TOLERANCE);
+    await expect.poll(async () => {
+      await item.hover();
+      return Math.abs(await shownLightness(item) - (rest + DARK_HOVER_STEP));
+    }).toBeLessThanOrEqual(STEP_TOLERANCE);
     expect(await getBg(item)).not.toBe(await getBg(popup));
   });
 

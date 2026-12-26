@@ -79,36 +79,40 @@ type KnownPaintedGap = {
  *  4.15:1; measured 2026-12-19 on every light fill). Waiting on a decision: a stop that holds at any
  *  depth, or two levels as the documented limit. Pinned per fill at the lowest reading (`floor`)
  *  and at the number of readings under 4.5:1 the gap covers in the mode (`count`): the gap may
- *  shrink, never grow. The counts are those of 1.15.1, measured 2026-12-24 on a build of 1.15.1
- *  (db127d8d) with these fixtures and again on 62e2b44e, the same: 1235 on the ink fill, 1237 on
- *  the tertiary and danger fills, 1236 on the warning one, 1234 on the others; lowest 1.05:1 on the
- *  success fill, 1.07:1 on the others.
+ *  shrink, never grow. Measured 2026-12-25 on 499d1393: 1228 on the ink fill, 1229 on the
+ *  tertiary and danger fills, 449 on the warning one, 1227 on the others; lowest 1.0:1 on every
+ *  fill. 1.15.1 had 1234 to 1237 (1236 on the warning fill) and a lowest of 1.05:1 on the success
+ *  fill, 1.07:1 on the others (measured 2026-12-24 on db127d8d and 62e2b44e). The floor fell
+ *  because the light secondary text is now the secondary fill's own gray (neutral-600, where the
+ *  text was 51%): the description of a secondary filled Field reads 1.0:1 on its fill in every
+ *  third fill, and on the secondary third fill every secondary text does too. The warning count
+ *  fell because that fill is now amber under dark text, where most text kept dark reads.
  *
  *  Under the pointer and pressed it is no gap: a part in the third fill steps from the surface of
  *  the outline Card around that fill (the fill hands on that Card's step surface, rules.css), so it
  *  paints the tint it paints in that Card, under its own text, and a selected or current surface
- *  keeps its own tint (checked below). Measured 2026-12-24 on 62e2b44e: no reading under 4.5:1
- *  hovered or pressed in any of the eight fills, where 1.15.1 had 51 and 51 in each (the counts
- *  pinned before the one scale for hover steps; lowest 1.1:1 on the ink fill, 2.53:1 on the
- *  secondary one, 3.69 to 4.18:1 on the others) and c4037df0, which stepped from the fill itself,
- *  99 and 120 on the ink fill, 162 and 243 on the secondary one, 180 and none on the success one,
- *  54 and none on the info one. So the gap covers the rest state only: a text under 4.5:1 hovered
- *  or pressed in a third fill fails like any other, and b-hover.spec.ts ("In a fill nested three
- *  levels deep") checks the steps themselves.
+ *  keeps its own tint (checked below). Measured 2026-12-24 on 62e2b44e and 2026-12-25 on
+ *  499d1393: no reading under 4.5:1 hovered or pressed in any of the eight fills, where 1.15.1 had
+ *  51 and 51 in each (the counts pinned before the one scale for hover steps; lowest 1.1:1 on the
+ *  ink fill, 2.53:1 on the secondary one, 3.69 to 4.18:1 on the others) and c4037df0, which stepped
+ *  from the fill itself, 99 and 120 on the ink fill, 162 and 243 on the secondary one, 180 and
+ *  none on the success one, 54 and none on the info one. So the gap covers the rest state only: a
+ *  text under 4.5:1 hovered or pressed in a third fill fails like any other, and b-hover.spec.ts
+ *  ("In a fill nested three levels deep") checks the steps themselves.
  *  A later fix may move the rest readings: a pin is a ceiling on the count and a floor on the
  *  ratio, so a reading that improves keeps it valid, and a re-pin reads the new values from the
  *  `measured` annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin }> = {
-  primary: { rest: { floor: 1.07, count: 1235 } },
-  accent: { rest: { floor: 1.07, count: 1234 } },
-  secondary: { rest: { floor: 1.07, count: 1234 } },
-  tertiary: { rest: { floor: 1.07, count: 1237 } },
-  success: { rest: { floor: 1.05, count: 1234 } },
-  danger: { rest: { floor: 1.07, count: 1237 } },
-  warning: { rest: { floor: 1.07, count: 1236 } },
-  info: { rest: { floor: 1.07, count: 1234 } },
+  primary: { rest: { floor: 1.0, count: 1228 } },
+  accent: { rest: { floor: 1.0, count: 1227 } },
+  secondary: { rest: { floor: 1.0, count: 1227 } },
+  tertiary: { rest: { floor: 1.0, count: 1229 } },
+  success: { rest: { floor: 1.0, count: 1227 } },
+  danger: { rest: { floor: 1.0, count: 1229 } },
+  warning: { rest: { floor: 1.0, count: 449 } },
+  info: { rest: { floor: 1.0, count: 1227 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),
@@ -116,45 +120,11 @@ const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).
   rest: { '*': pin.rest.floor },
 }));
 
-/** A filled Table's Caption takes the fill's text color but sits outside the table's box, on
- *  the page or the Card around it. axe reads the table's fill under it and passes it. Waiting on a
- *  decision: paint the caption with the table, or give it the text color of the surface it sits
- *  on. Pinned per mode and appearance (`_`: the default) at the lowest reading, measured
- *  2026-12-19; a cell not listed reads 4.5:1 or more. Where a pin is 1.0 the caption is drawn in
- *  the color of the surface under it (a white caption on the white page, a dark one on the dark
- *  Card), the lowest a ratio can be, so that cell cannot get worse; the other pins can. */
-const KNOWN_CAPTION: Record<string, Record<string, number>> = {
-  light: { _: 1.04, primary: 1.04, secondary: 1.04, tertiary: 1.04, accent: 1.0, danger: 1.0, info: 1.12, success: 1.14, warning: 1.11 },
-  dark: { _: 1.1, primary: 1.1 },
-  raised: { _: 1.0, primary: 1.0 },
-  'fill-danger': { info: 4.25, success: 4.2, warning: 4.28 },
-  'fill-tertiary': { info: 4.23, success: 4.17, warning: 4.26 },
-  'fill-warning': { info: 4.49, success: 4.43 },
-  'refill-danger': { info: 4.25, success: 4.2, warning: 4.28 },
-  'refill-tertiary': { info: 4.23, success: 4.17, warning: 4.26 },
-  'refill-warning': { info: 4.49, success: 4.43 },
-  'fill-dark-primary': { accent: 1.26, danger: 1.26, info: 1.12, secondary: 1.21, success: 1.11, tertiary: 1.21, warning: 1.13 },
-  'fill-dark-accent': { _: 3.42, primary: 3.42 },
-  'fill-dark-secondary': { _: 2.85, primary: 2.85 },
-  'fill-dark-tertiary': { _: 3.78, primary: 3.78, info: 4.23, success: 4.17, warning: 4.26 },
-  'fill-dark-success': { _: 3.34, primary: 3.34 },
-  'fill-dark-danger': { _: 2.79, primary: 2.79 },
-  'fill-dark-warning': { _: 3.56, primary: 3.56, info: 4.49, success: 4.43 },
-  'fill-dark-info': { _: 3.4, primary: 3.4 },
-};
-const KNOWN_CAPTION_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_CAPTION).map(([mode, rest]) => ({
-  modes: new RegExp(`^${mode}$`),
-  items: /^table--filled$/,
-  part: 'vane-table-caption',
-  rest,
-}));
-
 /** No hover or pressed tint is pinned: an interactive item keeps its text at 4.5:1 under the
  *  pointer and pressed, in every appearance and variant, on the page, a dark Card and every fill
  *  (the maintainer's decision, 2026-12-19, which ended the tint-step gaps of 1.13.2). */
 const KNOWN_PAINTED_GAPS: KnownPaintedGap[] = [
   ...KNOWN_DEEP_FILL_GAPS,
-  ...KNOWN_CAPTION_GAPS,
 ];
 
 /** The pinned ratio for a reading, if a known gap covers it. */
@@ -184,12 +154,51 @@ const cellOf = async (page: Page, target: string) =>
 
 const APPEARANCE_NAMES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'];
 
+/** A `<caption>` is drawn outside its table's box: the browser paints the table's background on
+ *  the table grid only, and the caption sits on the surface around the table (a filled Table on the
+ *  light page shows its caption on white above the dark grid). Hit-testing and the element's box
+ *  still count the caption inside the `<table>`, so axe takes the table's fill for the caption's
+ *  background (it read the caption of the default filled Table, #0a0a0a on the white page, as
+ *  "on #171717"). This paints under each caption in the scope what the browser draws there: the
+ *  caption's own background over the backgrounds of its ancestors but its own table (a table it is
+ *  nested in counts), on the white canvas. The caption's color is left as it is, so axe then reads
+ *  that color on the surface a reader sees it on, and a caption that does not reach 4.5:1 there
+ *  still fails. */
+async function paintCaptionGround(page: Page, scope: string) {
+  const painted = await page.evaluate((scope) => {
+    type Rgba = [number, number, number, number];
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const captions = Array.from(document.querySelectorAll<HTMLElement>(`${scope} caption`));
+    for (const caption of captions) {
+      const chain: Element[] = [];
+      for (let n: Element | null = caption; n; n = n.parentElement) if (n !== caption.parentElement) chain.unshift(n);
+      const ground = chain.reduce<Rgba>((under, n) => over(toRgba(getComputedStyle(n).backgroundColor), under), [255, 255, 255, 1]);
+      caption.style.setProperty('background-color', `rgb(${ground.slice(0, 3).map(Math.round).join(', ')})`, 'important');
+    }
+    return captions.length;
+  }, scope);
+  return painted;
+}
+
 test.describe('text contrast', () => {
   test.describe.configure({ timeout: 180_000 });
   const FILLS = APPEARANCE_NAMES.map(a => `fill-${a}`);
   for (const mode of ['light', 'dark', 'raised', ...FILLS]) {
     test(`every component's text reaches 4.5:1 (${mode})`, async ({ page, testPage }) => {
       await open(page, testPage, mode);
+      // every Table entry has a caption: axe reads each on the surface it is drawn on
+      expect(await paintCaptionGround(page, `[data-testid="cat-page-${mode}"]`), 'captions').toBeGreaterThanOrEqual(27);
       const results = await new AxeBuilder({ page })
         .include(`[data-testid="cat-page-${mode}"]`)
         // WCAG 1.4.3 leaves out the text of an inactive component
@@ -431,13 +440,18 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
   const counted: Record<string, number> = {};
   /** readings under 4.5:1 that a known gap covers, per state, and the lowest of them */
   const known: Record<string, number> = { rest: 0, hover: 0, pressed: 0 };
+  /** the texts read at rest, per component part (`vane-table-caption`) */
+  const parts: Record<string, number> = {};
   const knownFloor: Record<string, number> = {};
   const atRest = new Map<string, number>();
   const note = (state: 'rest' | 'hover' | 'pressed', reads: PaintedRead[]) => {
     counted[state] = (counted[state] ?? 0) + reads.length;
     for (const r of reads) {
       const key = `${r.cell} "${r.text}"`;
-      if (state === 'rest') atRest.set(key, r.ratio);
+      if (state === 'rest') {
+        atRest.set(key, r.ratio);
+        parts[r.part] = (parts[r.part] ?? 0) + 1;
+      }
       // a text the pointer does not change is reported once, at rest
       else if (atRest.get(key) === r.ratio) continue;
       if (r.ratio >= 4.5) continue;
@@ -468,7 +482,7 @@ async function readTints(page: Page, mode: string, { only, states = ['rest', 'ho
     }
     await cdp.detach();
   }
-  return { low, counted, known, knownFloor };
+  return { low, counted, known, knownFloor, parts };
 }
 
 test.describe('text on what is painted under it', () => {
@@ -485,6 +499,24 @@ test.describe('text on what is painted under it', () => {
       // every segment label of every enabled entry: 9 appearances x 4 variants x 4 states x 2 labels
       expect(counted.rest).toBeGreaterThanOrEqual(288);
       expect(low).toEqual([]);
+    });
+  }
+
+  // A Table's caption renders outside the table's box, on the surface around it, so a filled
+  // Table's caption takes the text color of that surface, as a Text there reads (the system review,
+  // round 2). It took the fill's text color, 1.0 to 4.25:1 on the page, a dark Card and the fills
+  // (KNOWN_CAPTION pinned it until 2026-12-25; table-caption.spec.ts checks the colors themselves).
+  // Every caption of every Table entry, at rest, on the page, a dark Card, every fill and a fill in
+  // a fill (refill-*). Three levels deep a caption is part of KNOWN_DEEP_FILL with every Table text.
+  for (const mode of [...PAINTED_MODES, ...APPEARANCE_NAMES.map(a => `refill-${a}`)]) {
+    test(`every Table caption reaches 4.5:1 on the surface it sits on (${mode})`, async ({ page, testPage }) => {
+      await open(page, testPage, mode);
+      await compactCells(page, mode);
+      const captions = await page.evaluate(() => Array.from(document.querySelectorAll('[data-cat="table"]:not([data-cat-state="disabled"]) caption')).length);
+      const { low, parts } = await readTints(page, mode, { only: '[data-cat="table"]', states: ['rest'] });
+      expect(captions).toBeGreaterThanOrEqual(27);
+      expect(parts['vane-table-caption'] ?? 0, 'captions read').toBeGreaterThanOrEqual(captions);
+      expect(low.filter(line => line.includes(' vane-table-caption: '))).toEqual([]);
     });
   }
 
@@ -1196,7 +1228,12 @@ async function readPrint(page: Page, scope: string): Promise<PrintRead> {
     };
     const under = (el: Element | null): Rgba => {
       const layers: Rgba[] = [];
+      // a <caption> is drawn outside its table's box, on the surface around the table (paper
+      // under a filled Table): the table's own background is not under it, a table it is nested
+      // in is
+      const outside = el?.closest('caption')?.parentElement;
       for (let node = el; node; node = node.parentElement) {
+        if (node === outside) continue;
         // a SegmentedControl draws its selected surface as its own ::before, above its track and
         // under the checked segment
         if (node.classList.contains('vane-segmented-control') && el?.closest('.vane-segmented-control-item:has(> :checked)')) {
