@@ -10,6 +10,13 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+### Changed
+
+- An outline `Alert` is a tint of its color with a border of that color, and gray when no color is
+  set, so it no longer looks like a `Card`. Its corners are tighter, 8px at `md`.
+- On a gray `Alert` in the light scheme, a secondary `Button`, a `Badge`, `Code` and other gray parts
+  are a slightly darker gray, so they still show.
+
 ## 1.18.0
 
 `2026-12-26`

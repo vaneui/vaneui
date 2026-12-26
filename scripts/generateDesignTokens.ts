@@ -715,7 +715,7 @@ const controlHeight = (size: string) => {
 };
 
 function radiusGroup(): Group {
-  const surface: Group = { $description: "The corner of a surface (Card, Modal, Popup, Alert) at the rounded shape." };
+  const surface: Group = { $description: "The corner of a surface (Card, Modal, Popup, Accordion) at the rounded shape. An Alert has its own, tighter one." };
   const control: Group = { $description: "The corner of a control (Button, IconButton, the fields) at the rounded shape: a quarter of its height." };
   for (const size of SIZES) {
     const layout = new Map([...declsOf("[data-size]"), ...declsOf(`[data-vane-type="layout"][data-size="${size}"]`)]);
