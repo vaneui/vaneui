@@ -505,10 +505,10 @@ A status dot before the text, or a dot on its own:
 <Badge danger dot aria-label="Offline" />
 ```
 
-A dot on its own carries the status alone, so it reaches 3:1 on what it sits on: where its color
-would not show there, it draws a 1px edge, as a checked toggle does. On a filled surface the edge is
-the fill's text color, and on the light page a filled `warning` dot (amber) gets one in the warning
-ring color. The dot keeps its own color inside the edge.
+A dot on its own carries the status alone, so it reaches 3:1 on what it sits on. On a filled
+surface it draws a 1px edge in the fill's text color, whatever its appearance, as a checked toggle
+does there; off a fill a filled `warning` dot (amber) draws one in the warning ring color. The dot
+keeps its own color inside the edge.
 
 ### Avatars
 
