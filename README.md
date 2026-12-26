@@ -109,7 +109,7 @@ Every component is exported from `@vaneui/ui`. Each name links to its docs page.
 
 Props shared by many components, such as layout and typography props, are on [Common Props](https://vaneui.com/docs/reference/common-props).
 
-Per-component entry points such as `@vaneui/ui/button` and `@vaneui/ui/card` are also available for bundlers that do not fully tree-shake barrel exports. `@vaneui/ui/tokens.json` holds the design tokens (the neutral ramp, colors in both schemes, shadows, motion, breakpoints, the type scale, spacing, corners, control heights, z-index and the disabled, border and focus ring values) in the Design Tokens (DTCG) format, for design tools and token pipelines.
+Per-component entry points such as `@vaneui/ui/button` and `@vaneui/ui/card` are also available for bundlers that do not fully tree-shake barrel exports. `@vaneui/ui/tokens.json` holds the design tokens (the neutral ramp, colors in both schemes, shadows, motion, breakpoints, the type scale, spacing, corners, control heights, z-index, the overlay scrim and Modal widths, and the disabled, border and focus ring values) in the Design Tokens (DTCG) format, for design tools and token pipelines. Every gray of the schemes is an alias of a step of the ramp, such as `{palette.neutral.950}`, which a pipeline resolves to the color.
 
 ## Theming
 

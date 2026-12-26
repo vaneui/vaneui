@@ -321,6 +321,21 @@
     --disabled-opacity: 50%;
 }
 
+/* THE NEUTRAL RAMP ON THE PAGE. tokens.json publishes every step of the ramp, so an app may read any
+   of them (a gray of its own between two of the library's). A build declares a variable of @theme
+   only where a rule reads it, as STACKING LAYERS in rules.css does for the z-index tokens, and the
+   grays read only some steps: the scheme pairs write their values out, so the tuned steps that only
+   the dark scheme gives (325, 400, 475, 775) were in neither stylesheet. This rule reads every step,
+   so both builds declare the whole ramp on the root, whatever the grays read. Nothing reads the
+   variable it sets. */
+:where(:root, :host) {
+    --vane-neutral-ramp: var(--color-neutral-50) var(--color-neutral-100) var(--color-neutral-150)
+        var(--color-neutral-200) var(--color-neutral-300) var(--color-neutral-325) var(--color-neutral-400)
+        var(--color-neutral-475) var(--color-neutral-500) var(--color-neutral-550) var(--color-neutral-600)
+        var(--color-neutral-700) var(--color-neutral-750) var(--color-neutral-775) var(--color-neutral-800)
+        var(--color-neutral-900) var(--color-neutral-950);
+}
+
 /* Page tokens: role colors, the chart palette, elevation and motion, for a page's own elements. No
    component reads them (the components' own duration and curve, --transition-duration and
    --transition-timing, are in the first @theme block, as before). This block only names them for
