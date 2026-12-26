@@ -140,6 +140,77 @@ export async function getSegmentSurface(segment: Locator): Promise<{ bg: string;
   });
 }
 
+/** For every selected segment whose radio `selector` matches (a `data-testid` ending in `-on`, with
+ *  a segment that is not selected in the same control whose radio's id ends in `-off`): the best
+ *  contrast (two decimals) of what draws the selected surface (its background, a border, a crisp
+ *  box-shadow layer of 1px at least) against the segment that is not selected, each composited
+ *  over the control and every background under it (the track; for a ghost control, which has no
+ *  track, the surface around it). The surface is the control's sliding ::before where the segment
+ *  is its anchor (as getSegmentSurface), else the segment's own `<label>`; so the read is the same
+ *  with and without anchor positioning, and it depends on computed colors only. A color the canvas
+ *  cannot read fails the call rather than reading as transparent. Keyed by the radio's id without
+ *  `-on`. Shared by status-marks.spec.ts and warning-segments.spec.ts. */
+export async function segmentContrast(page: Page, selector: string): Promise<Record<string, number>> {
+  return page.evaluate((selector) => {
+    type Rgba = [number, number, number, number];
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const UNSET = '#010203';
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = UNSET;
+      ctx.fillStyle = color;
+      if (ctx.fillStyle === UNSET && !/^(#010203|rgba?\(1, 2, 3[,)])/i.test(color)) throw new Error(`the canvas cannot read the color "${color}"`);
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const luminance = (c: Rgba) => {
+      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const groundOf = (el: Element | null) => {
+      const chain: Element[] = [];
+      for (let n = el; n; n = n.parentElement) chain.unshift(n);
+      return chain.reduce<Rgba>((under, n) => over(toRgba(getComputedStyle(n).backgroundColor), under), [255, 255, 255, 1]);
+    };
+    const COLOR = /(?:rgba?|oklch|oklab|lab|lch|color|hsla?)\([^()]*\)/g;
+    const edges = (s: CSSStyleDeclaration) => {
+      const out: string[] = [];
+      for (const side of ['top', 'right', 'bottom', 'left']) {
+        if (parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !['none', 'hidden'].includes(s.getPropertyValue(`border-${side}-style`))) out.push(s.getPropertyValue(`border-${side}-color`));
+      }
+      if (s.boxShadow !== 'none') {
+        for (const layer of s.boxShadow.split(/,(?![^()]*\))/)) {
+          const color = layer.match(COLOR)?.[0];
+          const [x = 0, y = 0, , spread = 0] = layer.replace(COLOR, '').match(/-?[\d.]+px/g)?.map(parseFloat) ?? [];
+          if (color && (Math.abs(x) >= 1 || Math.abs(y) >= 1 || spread >= 1)) out.push(color);
+        }
+      }
+      return out;
+    };
+    const out: Record<string, number> = {};
+    for (const on of Array.from(document.querySelectorAll<HTMLInputElement>(selector))) {
+      const control = on.closest('.vane-segmented-control')!;
+      const onLabel = on.closest('label')!;
+      const off = control.querySelector('input[data-testid$="-off"]')!.closest('label')!;
+      const track = groundOf(control);
+      const sliding = getComputedStyle(onLabel).getPropertyValue('anchor-name').trim() === '--vane-segment';
+      const s = sliding ? getComputedStyle(control, '::before') : getComputedStyle(onLabel);
+      const beside = over(toRgba(getComputedStyle(off).backgroundColor), track);
+      const paints = [s.backgroundColor, ...edges(s)].map(toRgba).filter(c => c[3] > 0).map(c => over(c, track));
+      out[on.dataset.testid!.replace(/-on$/, '')] = Math.round(Math.max(1, ...paints.map(p => contrast(p, beside))) * 100) / 100;
+    }
+    return out;
+  }, selector);
+}
+
 /** Scrolls a control into view and returns the middle of its box, where a person points at it.
  *  Fixtures sit below the first viewport, and a pointer moved to a point past the viewport's edge
  *  hovers nothing (so every check made under it passes): the point is checked to be on screen. */

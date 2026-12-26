@@ -53,11 +53,12 @@ type TestOptions = { harnessPage: string };
 // text-roles compares the role props with the props they stand for; system-scheme follows the
 // operating system's scheme under data-theme="system". relative-color-supports checks that
 // every @supports condition that asks for relative colors passes in each build, so the colors it
-// guards are not dropped by the way a pipeline writes the condition.
+// guards are not dropped by the way a pipeline writes the condition. warning-segments reads the
+// edge of a selected filled warning segment, which WARNING STATES in rules.css gives each build.
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix|design-tokens|text-roles|system-scheme|relative-color-supports|b-surfaces|b-sizes|b-hover|system-colors|elevation|token-export|status-marks|table-caption)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix|design-tokens|text-roles|system-scheme|relative-color-supports|b-surfaces|b-sizes|b-hover|system-colors|elevation|token-export|status-marks|table-caption|warning-segments)\.spec\.ts$/;
 
 // Specs that ALSO run against the stylesheet as a Next.js app ships it: the Tailwind-consumer
 // output passed through lightningcss with Next.js's default browser targets
@@ -102,9 +103,14 @@ const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme)\.spec\.ts$/;
 //                       paint a hovered control transparent. Its real-pointer
 //                       tests run everywhere; the tests that force states
 //                       through the DevTools protocol skip off Chromium
+//   warning-segments  — the selected filled warning segment holds 3:1 by its
+//                       edge; without anchor positioning the segment paints
+//                       its surface itself (the rule's second selector), with
+//                       it the control's sliding ::before does. Color reads
+//                       only, no layout
 // CSS-pipeline specs (resolved colors/sizes/contrast/css-noise) stay
 // Chromium-only: they validate the stylesheet build, not engine behavior.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover|warning-segments)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',

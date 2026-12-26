@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './base';
+import { test, expect, segmentContrast, type Page } from './base';
 import { CURRENT_KINDS, MARK_APPEARANCES, MARK_FILLS, MARK_SCHEMES, MARK_SURFACES, MARK_VARIANTS, NAV_INDICATORS } from './fixtures/mark-fixtures';
 
 // The fixture sections this spec reads (see `sections` in ./base).
@@ -39,6 +39,9 @@ test.use({ sections: ['StatusMarkFixtures'] });
 //   stands out more) in most looks: pinned below (KNOWN_SEGMENT), waiting on a decision about the
 //   selected segment's look. The current tint of an outline NavLink or MenuItem (1.12 to 1.62:1) and
 //   the current fill of the other appearances in the dark scheme are older gaps, pinned below.
+// - a selected filled warning segment in a ghost control, one with its own look (which paints its
+//   surface itself, as every selected segment does without anchor positioning) and the filled
+//   warning control, in every engine: warning-segments.spec.ts.
 // - other states that a fill or tint could carry, looked at for the amber: an open Button or
 //   IconButton (`aria-expanded`) moves its own fill one hover step in every appearance, a step and
 //   not the fill against the page, and the open menu shows too; a pressed toggle (`aria-pressed`)
@@ -385,68 +388,6 @@ const KNOWN_SEGMENT: Record<string, Record<string, number>> = {
   'dark-page': { 'outline-_': 1.44, 'outline-primary': 1.44, 'outline-accent': 2.22, 'outline-secondary': 1.31, 'outline-tertiary': 1.23, 'outline-success': 2.82, 'outline-danger': 2.36, 'outline-info': 2.87, 'ghost-_': 1.38, 'ghost-primary': 1.38, 'ghost-accent': 1.35, 'ghost-secondary': 1.38, 'ghost-tertiary': 1.38, 'ghost-success': 1.41, 'ghost-danger': 1.32, 'ghost-warning': 1.36, 'ghost-info': 1.4, 'filled-accent': 2.88, 'filled-secondary': 2.56, 'filled-success': 2.82, 'filled-info': 2.87 },
   'dark-card': { 'outline-_': 1.44, 'outline-primary': 1.44, 'outline-accent': 2.22, 'outline-secondary': 1.31, 'outline-tertiary': 1.23, 'outline-success': 2.82, 'outline-danger': 2.36, 'outline-info': 2.87, 'ghost-_': 1.55, 'ghost-primary': 1.55, 'ghost-accent': 1.52, 'ghost-secondary': 1.55, 'ghost-tertiary': 1.55, 'ghost-success': 1.62, 'ghost-danger': 1.48, 'ghost-warning': 1.51, 'ghost-info': 1.57, 'filled-accent': 2.88, 'filled-secondary': 2.56, 'filled-success': 2.82, 'filled-info': 2.87 },
 };
-
-/** Runs in the page: per SegmentedControl whose selected segment's radio `selector` matches (ids
- *  ending in `-on`), the best of the selected surface's fill and its edges (a border, a crisp
- *  shadow) against the segment beside it that is not selected, composited over the track. */
-async function segmentContrast(page: Page, selector: string) {
-  return page.evaluate((selector) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    const toRgba = (color: string): Rgba => {
-      ctx.clearRect(0, 0, 1, 1);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, 1, 1);
-      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
-      return [r, g, b, a / 255];
-    };
-    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
-    const luminance = (c: Rgba) => {
-      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const contrast = (a: Rgba, b: Rgba) => {
-      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-      return (hi + 0.05) / (lo + 0.05);
-    };
-    const groundOf = (el: Element | null) => {
-      const chain: Element[] = [];
-      for (let n = el; n; n = n.parentElement) chain.unshift(n);
-      return chain.reduce<Rgba>((under, n) => over(toRgba(getComputedStyle(n).backgroundColor), under), [255, 255, 255, 1]);
-    };
-    const COLOR = /(?:rgba?|oklch|oklab|lab|lch|color|hsla?)\([^()]*\)/g;
-    const edges = (s: CSSStyleDeclaration) => {
-      const out: string[] = [];
-      for (const side of ['top', 'right', 'bottom', 'left']) {
-        if (parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !['none', 'hidden'].includes(s.getPropertyValue(`border-${side}-style`))) out.push(s.getPropertyValue(`border-${side}-color`));
-      }
-      if (s.boxShadow !== 'none') {
-        for (const layer of s.boxShadow.split(/,(?![^()]*\))/)) {
-          const color = layer.match(COLOR)?.[0];
-          const [x = 0, y = 0, , spread = 0] = layer.replace(COLOR, '').match(/-?[\d.]+px/g)?.map(parseFloat) ?? [];
-          if (color && (Math.abs(x) >= 1 || Math.abs(y) >= 1 || spread >= 1)) out.push(color);
-        }
-      }
-      return out;
-    };
-    const out: Record<string, number> = {};
-    for (const on of Array.from(document.querySelectorAll<HTMLInputElement>(selector))) {
-      const control = on.closest('.vane-segmented-control')!;
-      const onLabel = on.closest('label')!;
-      const off = control.querySelector('input[data-testid$="-off"]')!.closest('label')!;
-      const track = groundOf(control);
-      const slide = getComputedStyle(control, '::before');
-      const sliding = slide.content !== 'none' && toRgba(slide.backgroundColor)[3] > 0;
-      const s = sliding ? slide : getComputedStyle(onLabel);
-      const beside = over(toRgba(getComputedStyle(off).backgroundColor), track);
-      const paints = [s.backgroundColor, ...edges(s)].map(toRgba).filter(c => c[3] > 0).map(c => over(c, track));
-      out[on.dataset.testid!.replace(/-on$/, '')] = Math.round(Math.max(1, ...paints.map(p => contrast(p, beside))) * 100) / 100;
-    }
-    return out;
-  }, selector);
-}
 
 test.describe('the selected segment of a SegmentedControl', () => {
   test('stands apart from the segment that is not selected at 3:1, or no less than measured where the gap is known, on the four surfaces', async ({ page }) => {

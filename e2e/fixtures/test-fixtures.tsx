@@ -91,7 +91,7 @@ import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
 import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './system-fixtures';
-import { CaptionSurfaceFixtures, StatusMarkFixtures } from './mark-fixtures';
+import { CaptionSurfaceFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
@@ -4562,6 +4562,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <TokenExportFixtures />
         <StatusMarkFixtures />
         <CaptionSurfaceFixtures />
+        <WarningSegmentFixtures />
         <TextRoleFixtures />
         <PropNameFixtures />
 

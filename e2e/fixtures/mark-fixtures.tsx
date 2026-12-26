@@ -134,6 +134,62 @@ export function StatusMarkFixtures() {
   );
 }
 
+/** The selected segments that paint a filled warning surface (warning-segments.spec.ts), by what
+ *  draws it: a filled warning segment in a ghost control, which has no track (`in-ghost`); a filled
+ *  warning segment with its own look in an outline and in a filled control, which paints its
+ *  surface itself in every engine (`own-in-outline`, `own-in-filled`); and a filled warning control,
+ *  whose sliding indicator draws it with anchor positioning and the segment itself without
+ *  (`filled-warning`). */
+export const WARNING_SEGMENT_LOOKS = ['in-ghost', 'own-in-outline', 'own-in-filled', 'filled-warning'] as const;
+const WARNING_SEGMENT_PROPS: Record<(typeof WARNING_SEGMENT_LOOKS)[number], { control: Look; item: Look }> = {
+  'in-ghost': { control: { ghost: true }, item: { warning: true, filled: true } },
+  'own-in-outline': { control: {}, item: { warning: true, filled: true } },
+  'own-in-filled': { control: { filled: true }, item: { warning: true, filled: true } },
+  'filled-warning': { control: { warning: true, filled: true }, item: {} },
+};
+
+/** One SegmentedControl of each WARNING_SEGMENT_LOOKS, its first segment selected. */
+function WarningSegmentSet({ id }: { id: string }) {
+  return (
+    <Row flexWrap>
+      {WARNING_SEGMENT_LOOKS.map(look => (
+        <SegmentedControl key={look} {...WARNING_SEGMENT_PROPS[look].control} aria-label={`View ${id} ${look}`} defaultValue="list" name={`wseg-${id}-${look}`} data-testid={`wseg-${id}-${look}`}>
+          <SegmentedControlItem {...WARNING_SEGMENT_PROPS[look].item} value="list" data-testid={`wseg-${id}-${look}-on`}>List</SegmentedControlItem>
+          <SegmentedControlItem value="grid" data-testid={`wseg-${id}-${look}-off`}>Grid</SegmentedControlItem>
+        </SegmentedControl>
+      ))}
+    </Row>
+  );
+}
+
+/** The selected filled warning segments on the four surfaces (the light and dark page, a light and
+ *  a dark Card) and in a filled Card of every appearance in both schemes. Drawn only when
+ *  `?sections=` names it, like the status marks. */
+export function WarningSegmentFixtures() {
+  if (!namedInUrl('WarningSegmentFixtures')) return <section data-testid="warning-segment-section" />;
+  return (
+    <section data-testid="warning-segment-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {MARK_SCHEMES.map(scheme => (
+        <div key={scheme} data-theme={scheme}>
+          <Section primary sm data-testid={`wseg-surface-${scheme}-page`}>
+            <WarningSegmentSet id={`${scheme}-page`} />
+            <Card data-testid={`wseg-surface-${scheme}-card`}>
+              <WarningSegmentSet id={`${scheme}-card`} />
+            </Card>
+            <Row flexWrap itemsStart>
+              {MARK_FILLS.map(fill => (
+                <Card key={fill} {...{ [fill]: true }} filled data-testid={`wseg-surface-${scheme}-fill-${fill}`}>
+                  <WarningSegmentSet id={`${scheme}-fill-${fill}`} />
+                </Card>
+              ))}
+            </Row>
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 /** One Table with a caption, and next to it the Text a caption on the same surface reads like. */
 function CaptionSet({ id }: { id: string }) {
   return (
