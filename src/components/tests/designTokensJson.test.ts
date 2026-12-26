@@ -558,6 +558,13 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
     expect(descriptionAt('typography')).not.toMatch(/desktop[^.;)]*1024|1024[^.;)]*desktop/i);
   });
 
+  it('does not say in the description of radius.surface that an Alert takes a Card\'s corner', () => {
+    // an Alert has a tighter corner than a Card of its size; naming it is fine as the exception
+    const desc = descriptionAt('radius.surface');
+    expect(desc).toMatch(/\bCard\b/);
+    if (/\bAlert\b/.test(desc)) expect(desc).toMatch(/\b(except|but|own|tighter|smaller|not)\b/i);
+  });
+
   it('says in the description of radius.scale what the scale changes: no control above about 0.84, the surfaces only above 1, everything below 1', () => {
     const desc = descriptionAt('radius.scale');
     expect({

@@ -169,6 +169,7 @@ function edgeControls(scheme: Scheme): Record<string, React.ReactNode> {
     'progress': <Progress aria-label={n('edge progress')} value={0} data-fc-target />,
     'card': <Card data-fc-target><Text>Card</Text></Card>,
     'alert': <Alert data-fc-target><Text>Saved</Text></Alert>,
+    'alert-danger': <Alert danger data-fc-target><Text>Not saved</Text></Alert>,
   };
 }
 

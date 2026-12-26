@@ -94,6 +94,7 @@ import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './s
 import { CaptionSurfaceFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
+import { AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
 import { BSurfaceFixtures, BSizeFixtures, BHoverFixtures, BPointerHoverFixtures, BDeepFillHoverFixtures } from './b-fixtures';
 
@@ -4565,6 +4566,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <WarningSegmentFixtures />
         <TextRoleFixtures />
         <PropNameFixtures />
+        <AlertTintFixtures />
+        <AlertPartFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 
