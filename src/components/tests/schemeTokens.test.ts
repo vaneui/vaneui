@@ -26,9 +26,12 @@ const rule = (selectors: string[]) =>
 
 const themeTokens = declarations(themeBlock);
 const palette = declarations(paletteCss);
-const resolve = (value?: string) => {
+// A var() is followed to tokens.css's own @theme first (the neutral ramp lives there), then to the
+// Tailwind palette.
+const resolve = (value?: string, depth = 0): string | undefined => {
   const ref = value?.match(/^var\(--([a-z0-9-]+)\)$/);
-  return ref ? palette.get(ref[1]) : value;
+  if (!ref || depth > 8) return value;
+  return resolve(themeTokens.get(ref[1]) ?? palette.get(ref[1]), depth + 1);
 };
 
 describe('dark and light scheme tokens', () => {

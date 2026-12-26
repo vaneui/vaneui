@@ -14,20 +14,17 @@ test.use({ sections: ['CheckedToggleFixtures', 'FillToggleFixtures', 'ProgressCo
 
 const MIN_CONTRAST = 3;
 
-// `raised` is a Card on the dark page: one step lighter than the page since 1.8.2
-const SCHEMES = ['light', 'dark', 'raised'] as const;
-const SURFACE = { light: 'light page', dark: 'dark page', raised: 'dark Card' } as const;
+// `card` is a Card on the light page, `raised` a Card on the dark page (one step lighter than the
+// page since 1.8.2): the four surfaces of status-marks.spec.ts
+const SCHEMES = ['light', 'card', 'dark', 'raised'] as const;
+const SURFACE = { light: 'light page', card: 'light Card', dark: 'dark page', raised: 'dark Card' } as const;
 const VARIANTS = ['filled', 'outline', 'ghost'] as const;
 const APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 const KINDS = ['checkbox', 'indeterminate', 'radio', 'switch'] as const;
 
-// `filled` is the default look and older than this spec. Two fills sit under 3:1 on a dark Card
-// (neutral-900, as on a gray panel): the secondary and danger fills. They are pinned here so they
-// cannot get worse unnoticed.
-const KNOWN_LOW_BOX_CONTRAST: Record<string, number> = {
-  'raised-filled-secondary': 2.8,
-  'raised-filled-danger': 2.7,
-};
+// The secondary and danger fills sat under 3:1 on a dark Card (2.8 and 2.7:1) and were pinned
+// here; they read 3.03 and 3.76:1 since the system review (measured 2026-12-25 on 1f9c88f6), so
+// every box is held to 3:1 again.
 
 type Measured = {
   /** how many overlay marks are visible (the check, the dash, the dot or the thumb): exactly one */
@@ -132,11 +129,10 @@ for (const scheme of SCHEMES) {
         const measured = await measureToggles(page);
         const tooFaint: string[] = [];
         for (const appearance of APPEARANCES) {
-          const minimum = KNOWN_LOW_BOX_CONTRAST[`${scheme}-${variant}-${appearance}`] ?? MIN_CONTRAST;
           for (const kind of KINDS) {
             const id = `${kind}-${scheme}-${variant}-${appearance}`;
             const { boxVsPage } = measured[id];
-            if (boxVsPage < minimum) tooFaint.push(`${id}: ${boxVsPage.toFixed(2)}`);
+            if (boxVsPage < MIN_CONTRAST) tooFaint.push(`${id}: ${boxVsPage.toFixed(2)}`);
           }
         }
         expect(tooFaint).toEqual([]);

@@ -13,8 +13,12 @@ const SEEDED = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 
 /** The computed colours of every swatch without a seed: the appearance tokens as the stylesheet
  *  resolves them. Read again from collectPalette when a token changes on purpose: the light warning
- *  focus at amber-700 (3:1 on gray surfaces), and on 2026-12-19 the text, hover and pressed steps
- *  that keep text at 4.5:1 (light status outline pressed: the hover tint mixed 6% toward the text). */
+ *  focus at amber-700 (3:1 on gray surfaces), on 2026-12-19 the text, hover and pressed steps
+ *  that keep text at 4.5:1 (light status outline pressed: the hover tint mixed 6% toward the text),
+ *  and on 2026-12-25 (1f9c88f6, the same in both pipelines) the entries the system review moved:
+ *  the grays (steps of the neutral ramp), warning (an amber fill under dark text) and the success
+ *  and danger fills (apart for a reader with a red-green deficiency). Every entry is compared but
+ *  those MOVED_BY_SCALE names: 147 in the light scheme, 139 in the dark. */
 const UNSEEDED = JSON.parse(readFileSync(new URL('./seed-colors.unseeded.json', import.meta.url), 'utf8'));
 
 /** The entries the one scale for hover and pressed steps moves on purpose (every hover and pressed
@@ -184,6 +188,9 @@ test.beforeEach(async ({ page, testPage }) => {
 
 test.describe('without a seed', () => {
   test('every colour is the one the stylesheet gave before seeds, in both schemes', async ({ page }) => {
+    // every entry of the snapshot but the hover and pressed steps (and the dark field background)
+    const entries = (id: string) => Object.values(withoutMoved(UNSEEDED[id], id)).reduce((n, reads) => n + Object.keys(reads).length, 0);
+    expect({ light: entries('seed-light'), dark: entries('seed-dark') }).toEqual({ light: 147, dark: 139 });
     for (const id of ['seed-light', 'seed-dark']) {
       expect(paletteDiff(withoutMoved(await collectPalette(page, id), id), withoutMoved(UNSEEDED[id], id))).toEqual([]);
     }

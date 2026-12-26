@@ -158,7 +158,8 @@
 
     /* --min-h: single-line control border-box height, so icon-only Buttons/IconButton match text Buttons per size. --br = that height * --br-unit.
        Every radius formula in this file is multiplied by --br-scale (tokens.css, 1 by default), so one
-       value makes the whole library sharper (0) or rounder (2). pill and sharp are not scaled. */
+       value makes the whole library sharper (0) or its surfaces rounder (2: a control's squircle is
+       already at half its height at 1). pill and sharp are not scaled. */
     [data-vane-type="ui"][data-size] {
         --min-h: calc((var(--fs-unit) * 0.5 * var(--lh) + 2 * var(--py-unit)) * var(--spacing));
         --br: calc(var(--min-h) * var(--br-unit) * var(--br-scale));
@@ -177,6 +178,21 @@
     [data-vane-type="layout"][data-size="md"] { --br-unit: 3;   --gap-unit: 4; --py-unit: 4; --shadow-base: var(--shadow-layout-md); }
     [data-vane-type="layout"][data-size="lg"] { --br-unit: 3.5; --gap-unit: 6; --py-unit: 6; --shadow-base: var(--shadow-layout-lg); }
     [data-vane-type="layout"][data-size="xl"] { --br-unit: 4;   --gap-unit: 8; --py-unit: 8; --shadow-base: var(--shadow-layout-xl); }
+
+    /* LAYER SHADOWS. What floats over the page casts the shadow of its layer at every size, deeper
+       than the md layout shadow of a <Card shadow> (--shadow-raised): a Popup, and so a Menu dropdown
+       and a Tooltip, the popup shadow (--shadow-overlay), a Modal the modal shadow (--shadow-dialog).
+       The open list of a Select takes the popup shadow in its picker rule. They cast the layout shadow
+       of their size before, the same as a Card's. A Card keeps the shadow of its size. */
+    .vane-popup[data-size] { --shadow-base: var(--shadow-popup); }
+    .vane-modal[data-size] { --shadow-base: var(--shadow-modal); }
+
+    /* STACKING LAYERS. Script gives an open overlay its place in the stacking order (--z-index,
+       inline), from the base of its layer (utils/stackingContext.ts reads --z-overlay, --z-modal and
+       --z-popup on the root). Until it does, in the server markup, an overlay sits at that base. */
+    .vane-overlay { --z-index: var(--z-overlay); }
+    .vane-overlay:has(> .vane-modal) { --z-index: var(--z-modal); }
+    .vane-popup { --z-index: var(--z-popup); }
 
     /* SQUIRCLE — the `squircle` shape (vane-squircle rounded-(--br-squircle)), the default shape of
        every component that is not a pill. Without corner-shape it is the rounded radius. With it the
@@ -263,6 +279,9 @@
     .vane-code[data-size="md"] { --fs-unit: 7; --py-unit: 0.5; }
     .vane-code[data-size="lg"] { --fs-unit: 8; --py-unit: 0.625; }
     .vane-code[data-size="xl"] { --fs-unit: 9; --py-unit: 0.75; }
+    /* No code or key text under 11px, the floor of the inline family: an xs Code in 16px text was
+       10px, and a small one in 14px panel text smaller still. Its padding follows its own size. */
+    :is(.vane-code, .vane-kbd)[data-size] { --fs: max(11px, calc(var(--fs-unit) * var(--fs-base))); }
     /* Inline code wraps with the sentence around it: at its spaces, and a token longer than the
        line (a key, a hash) anywhere. Every line keeps the padding and the corners. `whitespaceNowrap`
        keeps it on one line, and a word-break prop (a utility) wins over the overflow-wrap here. */
@@ -559,6 +578,14 @@
     .vane-table-caption[data-size="md"] { --fs-unit: var(--fs-unit-md); --cell-lh: 1.5; }
     .vane-table-caption[data-size="lg"] { --fs-unit: var(--fs-unit-lg); --cell-lh: calc(28 / 18); }
     .vane-table-caption[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --cell-lh: 1.4; }
+    /* A caption renders outside the table's box, on the surface around it (the page, a Card, a fill
+       around the table). A filled Table's caption takes the text color of that surface, as a Text
+       there does: the element that holds the Table hands its own text color down, and the table's
+       fill and appearance do not reach the caption. It took the fill's text color, 1.04:1 for the
+       default filled Table on the light page. An outline or ghost Table's caption keeps the Table's
+       text color, which reads on the same surface. */
+    :has(> .vane-table[data-variant="filled"]) { --vane-caption-ink: var(--text-color); }
+    .vane-table[data-variant="filled"] > .vane-table-caption { --text-color: var(--vane-caption-ink); }
 
     /* Grid columns (GridColumnsClassMapper). Each GridN sets its count; `noCollapse` keeps it at
        every width with --vane-grid-all, and `autoFit` lays out --vane-grid-fit: columns at least
@@ -980,7 +1007,8 @@
     /* NAVLINK INDICATOR BARS. On a rounded, pill or squircle NavLink an edge shadow would bend with
        the corner into a crescent, so the mark of an active or selected item is a straight bar inside
        it (IndicatorClassMapper adds the marker class; a sharp item keeps the edge shadows), in the
-       accent mark color, as a background image so the text does not move and a glide pill stays
+       accent mark color (--vane-accent-mark: the fill's text color on a fill, a filled item's own
+       text color), as a background image so the text does not move and a glide pill stays
        under it. indicatorStart: 3px wide and half the item's height, 4px in from the start edge (the
        right one in RTL text). indicatorBottom: 2px tall under the label, as wide as the label box,
        2px above the bottom edge. Neither draws a rail on an inactive item. */
@@ -1390,6 +1418,11 @@
     }
     .vane-progress-fill[data-variant="filled"] {
         --bg-color: var(--vane-progress-ink, color-mix(in oklab, var(--app-bg-filled), var(--app-text) var(--vane-dark-mix)));
+    }
+    /* The amber warning fill is 1.4:1 on the track and 1.7:1 on the light page, so a warning value
+       there takes the warning ring color (3.9:1 on the track, 4.9:1 on white); a seed keeps its fill. */
+    .vane-progress-fill[data-variant="filled"][data-appearance="warning"] {
+        --bg-color: var(--vane-progress-ink, color-mix(in oklab, var(--vane-seed-filled, var(--app-focus)), var(--app-text) var(--vane-dark-mix)));
     }
 
     /* Avatar: a --size square as tall as a Button of its size (24, 32, 36, 40, 48px), clipped to
@@ -1982,7 +2015,16 @@
     :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
         --vane-danger-ink: var(--vane-seed-danger-ink, var(--color-text-danger));
     }
-    .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
+    /* On a fill (--vane-fill-ink set) an outline or ghost item's indicator is the fill's text color,
+       as the focus ring, the toggle edges and Progress there: the accent mark read 1.0 to 2.74:1 on
+       the fills (1.0:1 on the accent fill). The rail of a sharp indicatorStart item is the line a
+       Divider draws on that fill (--vane-fill-divider), not its own appearance's border color. */
+    .vane-nav-link { --vane-accent-mark: var(--vane-fill-ink, var(--vane-seed-accent-mark, var(--color-focus-accent))); }
+    .vane-nav-link:is([data-variant="outline"], [data-variant="ghost"]) { --divider-color: var(--vane-fill-divider, var(--app-border)); }
+    /* The indicator of a filled NavLink sits on the item's own fill, where the accent mark read 1.1
+       to 2.74:1 (1.39:1 on the accent fill): it takes the item's text color, which reads on that
+       fill, as the mark of a checked toggle does on its box, on the page and on a fill alike. */
+    .vane-nav-link[data-variant="filled"] { --vane-accent-mark: var(--text-color); }
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
             /* the danger appearance's text color, as --vane-seed-text derives it */
@@ -2417,13 +2459,14 @@
        focus ring around a control is the fill's text color (FOCUS RING ON A FILL), so a ghost
        danger Button looks like a ghost primary one. What paints a surface of its own keeps its
        appearance: an outline or filled Button, Badge, Chip or field, a current filled NavLink or
-       MenuItem, the box or track of a checked toggle. A ghost Accordion's dividers and the NavLink
-       indicator bars (always the accent mark color) keep their colors too. A focus line or ring
-       drawn on the control takes the color that reads on what it is drawn on: an outline field's
-       line and a segment's ring on the control's track keep the appearance's focus color, a filled
-       field's line is its own text color, and a ghost field's line and a ghost SegmentedControl's
-       ring, which sit on the fill, are the fill's text color like any ring around a control, as is
-       the halo of a focused invalid field (FIELD FOCUS below, the segment ring above).
+       MenuItem, the box or track of a checked toggle. A ghost Accordion's dividers keep their colors
+       too; a NavLink's indicator is the fill's text color there (the accent mark rules). A focus
+       line or ring drawn on the control takes the color that reads on what it is drawn on: an
+       outline field's line and a segment's ring on the control's track keep the appearance's focus
+       color, a filled field's line is its own text color, and a ghost field's line and a ghost
+       SegmentedControl's ring, which sit on the fill, are the fill's text color like any ring
+       around a control, as is the halo of a focused invalid field (FIELD FOCUS below, the segment
+       ring above).
        A surface that paints its own background inside the fill (an outline Card, CardBody or Alert,
        a Popup or Menu rendered in place) starts over, as the focus ring does: what sits in it keeps
        its own colors, as on the page. Each rule here and below carries that stop as
@@ -2639,6 +2682,24 @@
     :where([data-variant="filled"]) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
         --ring-color: color-mix(in oklab, var(--app-focus), var(--vane-fill-ink, var(--app-focus)) var(--vane-dark-mix));
     }
+    /* A fill under dark text (the warning fill, a light seed) is a light fill in the light scheme too:
+       the white field and its line stood at 1.47:1 and 2.4:1 on the warning fill. On such a fill an
+       outline field draws its line in the fill's text color, as in the dark scheme. The fill's text
+       is dark below a lightness of 0.5: --vane-fill-ink-dark is that text color there and transparent
+       on any other fill (and invalid off a fill), and a mix that gives the field's own line 1% picks
+       it: 99% the fill's text where it is opaque, the field's line alone where it is transparent.
+       A browser without relative colors keeps the field's line. */
+    @supports (color: oklch(from light-dark(red, red) l c h / clamp(0, (0.5 - l) * 1000, 1))) {
+        :is(.vane-input, .vane-select, .vane-textarea) {
+            --vane-fill-ink-dark: oklch(from var(--vane-fill-ink) l c h / clamp(0, (0.5 - l) * 1000, 1));
+        }
+        :where([data-variant="filled"]) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="outline"] {
+            --ring-color: color-mix(in oklab, oklab(from color-mix(in oklab, var(--color-border-form) 1%, var(--vane-fill-ink-dark, transparent)) l a b / 1), var(--vane-fill-ink, var(--color-border-form)) var(--vane-dark-mix));
+        }
+        :where([data-variant="filled"]) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
+            --ring-color: color-mix(in oklab, oklab(from color-mix(in oklab, var(--app-focus) 1%, var(--vane-fill-ink-dark, transparent)) l a b / 1), var(--vane-fill-ink, var(--app-focus)) var(--vane-dark-mix));
+        }
+    }
     /* A filled field draws a line as well. On a fill it is the fill's text color, as for a read-only
        field and the toggles: a filled field of the fill's own appearance, or of one as dark, melted
        into it (1.0 to 1.65:1 on the light fills, 1.0 to 1.35:1 on the dark ones). In the dark scheme
@@ -2647,6 +2708,14 @@
        a filled field is dark enough to show itself and draws none (transparent, as before). */
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"] {
         --ring-color: var(--vane-fill-ink, color-mix(in oklab, color-mix(in oklab, var(--text-color) 80%, var(--bg-color)) var(--vane-dark-mix), transparent));
+    }
+    /* Off a fill in the light scheme a filled field with dark text (warning, a light seed) is a light
+       field, which its background does not show on the light page (the warning field was 1.47:1):
+       it draws its own text color, which a relative color keeps only where it is dark. */
+    @supports (color: oklch(from light-dark(red, red) l c h / clamp(0, (0.5 - l) * 1000, 1))) {
+        :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"] {
+            --ring-color: var(--vane-fill-ink, color-mix(in oklab, color-mix(in oklab, var(--text-color) 80%, var(--bg-color)) var(--vane-dark-mix), oklch(from var(--text-color) l c h / clamp(0, (0.5 - l) * 1000, 1))));
+        }
     }
     /* The danger line of an invalid filled field is the danger color mixed into its own text color,
        so it reads on the field's fill: in the danger color it measured 1.07 to 2.45:1 on the field
@@ -2676,7 +2745,12 @@
     @supports (color: oklch(from light-dark(red, red) max(l, round(l, 1)) 0 0)) {
         :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
             --vane-danger-tone: color-mix(in oklab, oklch(from var(--text-color) max(l, round(l, 1)) 0 0) 65%, var(--vane-seed-danger-ink, var(--color-text-danger)));
-            --vane-danger-ink: color-mix(in oklab, color-mix(in oklab, var(--text-color) 80%, var(--vane-seed-danger-ink, var(--color-text-danger))), var(--vane-danger-tone) var(--vane-dark-mix));
+            /* in the light scheme a field with dark text (warning) takes 40% danger: a fifth was 20
+               apart from its valid line, its own text color; the mix that gives the light-text line 1%
+               picks the stronger one where it is dark */
+            --vane-danger-mild: color-mix(in oklab, var(--text-color) 80%, var(--vane-seed-danger-ink, var(--color-text-danger)));
+            --vane-danger-strong: oklch(from color-mix(in oklab, var(--text-color) 60%, var(--vane-seed-danger-ink, var(--color-text-danger))) l c h / clamp(0, (0.5 - l) * 1000, 1));
+            --vane-danger-ink: color-mix(in oklab, oklab(from color-mix(in oklab, var(--vane-danger-mild) 1%, var(--vane-danger-strong)) l a b / 1), var(--vane-danger-tone) var(--vane-dark-mix));
         }
         /* --vane-danger-tone-on-fill reads --vane-fill-ink with no fallback, so it is invalid off a
            fill, where the danger field takes its own text color. */
@@ -2873,6 +2947,55 @@
     .vane-switch:is([data-variant="outline"], [data-variant="ghost"]):checked {
         --border-color: var(--vane-fill-ink, var(--app-text));
         --ring-color: var(--vane-fill-ink, var(--app-text));
+    }
+
+    /* THE WARNING EDGE. The filled warning appearance is an amber, 1.7:1 on the light page, so where
+       its fill alone shows a state it takes a 1px edge in --vane-warning-edge: the warning ring color
+       (4.9:1 on white; the amber itself in the dark scheme, where the fill stands out on its own),
+       and on a fill the fill's text color, as every edge there. It draws the box of a checked toggle
+       (below), the dot of a dot-only Badge (BADGE DOT EDGE), the current, selected or open item of a
+       filled NavLink or MenuItem and the selected segment of a filled SegmentedControl (WARNING
+       STATES, after the variant rules). */
+    [data-appearance="warning"][data-variant="filled"] { --vane-warning-edge: var(--vane-fill-ink, var(--app-focus)); }
+
+    /* A checked filled warning toggle is an amber box under a dark mark: its edge is the warning
+       edge, so the box shows where it is. */
+    :is(.vane-checkbox:is(:checked, :indeterminate), .vane-radio:checked, .vane-switch:checked)[data-variant="filled"][data-appearance="warning"] {
+        --border-color: var(--vane-warning-edge);
+        --ring-color: var(--vane-warning-edge);
+    }
+
+    /* BADGE DOT EDGE. A Badge with a dot and no text shows its status by the dot alone, so the dot
+       reaches 3:1 on what it sits on, as a checked toggle's box does: its inset ring (the dot's
+       edge, 1px) is transparent where the dot shows on its own. On a fill it is the fill's text
+       color, as the toggle edges there: a filled dot of the fill's own appearance was the fill's
+       color, and an outline dot (its text color) 1.06 to 2.97:1 on most fills. Off a fill a filled
+       warning dot, an amber dot 1.45:1 on the light page, takes the warning edge (THE WARNING EDGE),
+       as the checked warning toggle above. The dot keeps its own color inside the edge. */
+    .vane-badge-dot:empty[data-variant] {
+        --ring-color: var(--vane-fill-ink, transparent);
+    }
+    .vane-badge-dot:empty[data-variant="filled"][data-appearance="warning"] {
+        --ring-color: var(--vane-warning-edge);
+    }
+
+    /* WARNING STATES. A filled NavLink or MenuItem paints its fill only on the item that is current,
+       selected or open, and a filled SegmentedControl shows the selected segment by its surface: in
+       warning an amber that read 1.33 to 1.93:1 on the light page, so it takes the warning edge
+       (THE WARNING EDGE). The item's edge stays on the item in a glide Row or Col, as its rails and
+       bars do. A selected segment sits on the control's own track, not on the fill around it, so it
+       keeps the ring color there too (as the segment's focus ring), but in a ghost control, which
+       has no track. A sharp NavLink with an indicator draws its rail or bar instead, in its text
+       color, which reads on its fill. */
+    :is(.vane-nav-link:is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]), .vane-menu-item:is([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]))[data-variant="filled"][data-appearance="warning"] {
+        box-shadow: inset 0 0 0 1px var(--vane-warning-edge);
+    }
+    .vane-segmented-control[data-variant="filled"][data-appearance="warning"]::before,
+    .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)[data-variant="filled"][data-appearance="warning"] {
+        --border-color: var(--app-focus);
+    }
+    .vane-segmented-control[data-variant="ghost"] > .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)[data-variant="filled"][data-appearance="warning"] {
+        --border-color: var(--vane-warning-edge);
     }
 
     /* A field the user has left invalid (:user-invalid: a required field emptied, a value of the
@@ -3126,7 +3249,8 @@
    hover and pressed steps (a tint hardly shows on a mid or saturated fill), on any other surface
    none, so the rows take a tint of their text color.
    And they tell a toggle or a Progress whether it sits on a fill: --vane-fill-ink is the fill's
-   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL). A
+   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL), and
+   --vane-fill-divider the line a Divider draws there (the rail of a sharp NavLink). A
    ghost field mixes its placeholder toward --vane-skeleton-surface, the surface it sits on
    (PLACEHOLDERS). */
 [data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
@@ -3137,6 +3261,7 @@
     --vane-table-hover: initial;
     --vane-table-stripe-hover: initial;
     --vane-fill-ink: initial;
+    --vane-fill-divider: initial;
 }
 
 [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
@@ -3147,6 +3272,7 @@
     --vane-table-hover: var(--bg-hover-color);
     --vane-table-stripe-hover: var(--bg-active-color);
     --vane-fill-ink: var(--text-color);
+    --vane-fill-divider: var(--divider-color);
 }
 
 /* The surface the hover steps start from (--vane-step-surface, WHERE THE HOVER STEPS START) is that
@@ -3442,7 +3568,7 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
         color: var(--text-color);
         border: 1px solid var(--border-color);
         border-radius: var(--vane-picker-br);
-        box-shadow: var(--shadow-base);
+        box-shadow: var(--shadow-popup);
         padding: var(--vane-picker-pad);
         /* both edges: the flipped-up position anchors the picker's bottom to the field */
         margin-block: calc(var(--gap) * 0.5);
