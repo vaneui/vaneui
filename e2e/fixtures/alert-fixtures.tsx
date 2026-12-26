@@ -18,6 +18,7 @@ import {
   Kbd,
   Link,
   MenuItem,
+  ModalCloseButton,
   NavLink,
   Popup,
   Radio,
@@ -143,7 +144,8 @@ function GrayParts({ id }: { id: string }) {
 }
 
 /** What paints nothing at rest and steps from the surface it sits on: the ghost buttons (one in the
- *  appearance `own`) and a NavLink. */
+ *  appearance `own`), a NavLink, a ModalCloseButton in each of its looks (outline and transparent,
+ *  one in `own`, and ghost) and a ghost SegmentedControl, the default one and an amber one. */
 function FollowParts({ id, own }: { id: string; own: string }) {
   const k = (part: string) => at(`${id}/${part}`);
   return (
@@ -152,6 +154,19 @@ function FollowParts({ id, own }: { id: string; own: string }) {
       <Button ghost {...on(own)} {...k('ghostOwn')}>Undo</Button>
       <IconButton ghost aria-label="Dismiss" {...k('ghostIcon')}><CloseIcon /></IconButton>
       <NavLink href="#alert" wFit {...k('navLink')}>History</NavLink>
+      <ModalCloseButton {...k('close')} />
+      <ModalCloseButton primary {...k('closePrimary')} />
+      <ModalCloseButton warning {...k('closeWarning')} />
+      <ModalCloseButton {...on(own)} {...k('closeOwn')} />
+      <ModalCloseButton ghost {...k('closeGhost')} />
+      <SegmentedControl ghost aria-label={`${id} range`} defaultValue="month">
+        <SegmentedControlItem value="week" {...k('ghostSegment')}>Week</SegmentedControlItem>
+        <SegmentedControlItem value="month">Month</SegmentedControlItem>
+      </SegmentedControl>
+      <SegmentedControl ghost warning aria-label={`${id} layout`} defaultValue="list">
+        <SegmentedControlItem value="grid" {...k('warningSegment')}>Grid</SegmentedControlItem>
+        <SegmentedControlItem value="list">List</SegmentedControlItem>
+      </SegmentedControl>
     </>
   );
 }

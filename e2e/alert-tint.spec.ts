@@ -50,9 +50,12 @@ const ON_NEUTRAL = ['gray-primary', 'gray-secondary', 'gray-tertiary', 'gray-nes
 /** The gray parts on every outline Alert: those, and the status Alerts. */
 const ON_ALERTS = [...ON_NEUTRAL, ...STATUS.map(a => `gray-${a}`)];
 /** What paints nothing at rest and steps from the surface under it: ghost Buttons (primary, and in
- *  the Alert's appearance), a ghost IconButton and a NavLink, and on the Alert itself a MenuItem and
- *  a Breadcrumb link too. */
-const FOLLOWERS = ['ghost', 'ghostOwn', 'ghostIcon', 'navLink'] as const;
+ *  the Alert's appearance), a ghost IconButton, a NavLink, a ModalCloseButton (primary, its default,
+ *  amber, in the Alert's appearance and ghost) and the segments of a ghost SegmentedControl (the
+ *  default one and an amber one), and on the Alert itself a MenuItem and a Breadcrumb link too. */
+const CLOSES = ['close', 'closePrimary', 'closeWarning', 'closeOwn', 'closeGhost'] as const;
+const GHOST_SEGMENTS = ['ghostSegment', 'warningSegment'] as const;
+const FOLLOWERS = ['ghost', 'ghostOwn', 'ghostIcon', 'navLink', ...CLOSES, ...GHOST_SEGMENTS] as const;
 const FOLLOWERS_ON_ALERT = [...FOLLOWERS, 'menuItem', 'crumb'] as const;
 /** The toggles, which show where they are by an edge when they are off. */
 const TOGGLES = ['checkbox', 'radio', 'switch'];
@@ -82,6 +85,9 @@ const SAME_HUE = 15;
 /** The hover and pressed steps in OKLCH lightness, as in b-hover.spec.ts. */
 const STEP = { light: { hover: 0.045, pressed: 0.08 }, dark: { hover: 0.08, pressed: 0.14 } } as const;
 const STEP_TOLERANCE = 0.006;
+/** These take at least that step: a ModalCloseButton in a status color shows a tint of it under the
+ *  pointer, further from the surface than a gray step. */
+const AT_LEAST_THE_STEP = ['closeWarning', 'closeOwn'];
 
 // ── reading the page ────────────────────────────────────────────────────────────────────────────
 
@@ -153,7 +159,7 @@ function readParts({ scope, keys }: { scope: string; keys: string }): Reads {
     if (!wanted.test(key)) continue;
     // a segment is painted by its label, a table row by its cells
     let box: Element = el;
-    if (key.endsWith('/segment')) box = el.closest('label') ?? el;
+    if (/segment$/i.test(key)) box = el.closest('label') ?? el;
     if (key.endsWith('/row')) box = el.querySelector('td') ?? el;
     const style = getComputedStyle(box);
     const own = toRgba(style.backgroundColor);
@@ -213,16 +219,18 @@ async function withoutRelativeColors(page: Page): Promise<{ count: number }> {
 const read = (page: Page, region?: string, keys = ''): Promise<Reads> => page.evaluate(readParts, { scope: region ? `[data-at-region="${region}"]` : '', keys });
 
 /** Reads the parts whose keys match `keys` in each of the states (pseudo-classes), which are forced
- *  with the DevTools protocol (this spec runs in Chromium only) on every part whose key ends in one
+ *  with the DevTools protocol (this spec runs in Chromium only) on each of them whose key ends in one
  *  of `parts`, and on the label around a segment. */
 async function readForced(page: Page, parts: readonly string[], keys: string, states: string[][]): Promise<Reads[]> {
-  await page.evaluate((parts) => {
+  await page.evaluate(({ parts, keys }) => {
+    const wanted = new RegExp(keys);
     for (const el of Array.from(document.querySelectorAll('[data-at]'))) {
-      if (!parts.includes(el.getAttribute('data-at')!.split('/')[2])) continue;
+      const key = el.getAttribute('data-at')!;
+      if (!wanted.test(key) || !parts.includes(key.split('/')[2])) continue;
       el.setAttribute('data-at-point', '');
       if (el.matches('input')) el.closest('label')?.setAttribute('data-at-point', '');
     }
-  }, [...parts]);
+  }, { parts: [...parts], keys });
   const cdp: CDPSession = await page.context().newCDPSession(page);
   await cdp.send('DOM.enable');
   await cdp.send('CSS.enable');
@@ -287,6 +295,13 @@ function differences(a: Read, b: Read): string[] {
 /** The parts of a gray set that do not look like their counterparts in another set. */
 const unlike = (reads: Reads, set: string, reference: string, parts: readonly string[] = GRAY_PARTS) =>
   parts.flatMap(part => differences(reads[`${set}/${part}`], reads[`${reference}/${part}`]).map(d => `${set}/${part}: ${d} as in ${reference}`));
+
+/** Where the ghost SegmentedControls of a set, under the pointer, are not gray, or not the same gray:
+ *  a segment that is not selected steps in gray whatever the control's appearance. */
+const tintedSegments = (reads: Reads, set: string) => [
+  ...GHOST_SEGMENTS.filter(part => hue(reads[`${set}/${part}`].paint) !== null).map(part => `${set}/${part}: ${hex(reads[`${set}/${part}`].paint)} is not gray`),
+  ...differences(reads[`${set}/warningSegment`], reads[`${set}/ghostSegment`]).map(d => `${set}/warningSegment: ${d} as in the default control`),
+];
 
 /** Texts under 4.5:1 and icons under 3:1 in the Alerts of a region. */
 function faintTexts(reads: Reads, region: string, appearances: readonly string[]): string[] {
@@ -690,8 +705,9 @@ test.describe('what sits on an outline Alert', () => {
   // These parts paint nothing at rest and take their hover and pressed steps from the surface under
   // them, toward a tint of their own. On the gray of a neutral Alert the default ghost Button's tint
   // is that same gray, and on the danger tint it is the lighter of the two, so stepping toward it
-  // gives no hover at all, or one that lightens and has no room left when pressed.
-  test('a ghost Button, a NavLink, a MenuItem, a Breadcrumb link and a hoverable row step from the Alert\'s own surface', async ({ page, testPage }) => {
+  // gives no hover at all, or one that lightens and has no room left when pressed. A primary
+  // ModalCloseButton did the same.
+  test('a ghost Button or SegmentedControl, a ModalCloseButton, a NavLink, a MenuItem, a Breadcrumb link and a hoverable row step from the Alert\'s own surface', async ({ page, testPage }) => {
     await open(page, testPage);
     const { rest, hover, pressed } = await readStates(page, [...FOLLOWERS_ON_ALERT, 'row'], '/follow-');
     const wrong = REGION_IDS.flatMap(region => APPEARANCES.flatMap(a => {
@@ -702,26 +718,29 @@ test.describe('what sits on an outline Alert', () => {
       const dir = scheme === 'light' ? -1 : 1;
       // a table row is not pressable, so it takes the hover step only
       const states = [...FOLLOWERS_ON_ALERT.flatMap(part => [[part, 'hover', hover], [part, 'pressed', pressed]] as const), ['row', 'hover', hover] as const];
-      return states.flatMap(([part, state, reads]) => {
+      const tinted = Object.entries({ hover, pressed }).flatMap(([state, reads]) => tintedSegments(reads, set).map(line => `${state} ${line}`));
+      return tinted.concat(states.flatMap(([part, state, reads]) => {
         const step = L(reads, part) - from;
+        const beyond = dir * step - STEP[scheme][state];
         const { ink, paint } = reads[`${set}/${part}`];
         const text = contrast(ink, paint);
         return [
-          ...(Math.abs(step - dir * STEP[scheme][state]) <= STEP_TOLERANCE ? [] : [`${set}/${part}: ${state} steps ${step.toFixed(3)} from ${hex(rest[`${set}/alert`].paint)}, wants ${dir * STEP[scheme][state]}`]),
+          ...((AT_LEAST_THE_STEP.includes(part) ? beyond : -Math.abs(beyond)) >= -STEP_TOLERANCE ? [] : [`${set}/${part}: ${state} steps ${step.toFixed(3)} from ${hex(rest[`${set}/alert`].paint)}, wants ${dir * STEP[scheme][state]}`]),
           ...(text >= TEXT ? [] : [`${set}/${part}: ${state} text ${f(text)}:1`]),
         ];
-      });
+      }));
     }));
     expect(wrong).toEqual([]);
   });
 
   // Regression guard: what makes the steps work on the Alert's surface stays with that surface.
   test('in a surface inside an Alert the hover and pressed steps start over', async ({ page, testPage }) => {
+    test.slow(); // three reads of the parts in every surface, in and outside an Alert
     await open(page, testPage);
     const states = await readStates(page, [...PRESSABLE, ...FOLLOWERS], '/(inAlert-|outside-|followIn-|followOut-)');
     const wrong = Object.entries(states).flatMap(([state, reads]) => REGION_IDS.flatMap(region => [
-      // the ghost buttons and the NavLink in a Card, in an Alert of every appearance, and the gray
-      // parts in one in an Alert of every status
+      // what follows the surface in a Card, in an Alert of every appearance, and the gray parts in
+      // one in an Alert of every status
       ...APPEARANCES.flatMap(a => unlike(reads, `${region}/followIn-${a}`, `${region}/followOut-${a}`, FOLLOWERS)),
       ...STATUS.flatMap(a => unlike(reads, `${region}/followIn-${a}`, `${region}/outside-card`, PRESSABLE)),
       // they and the gray parts in every surface, in a neutral Alert
@@ -762,7 +781,7 @@ test.describe('what sits on an outline Alert', () => {
     // one engine without them behaves as another: the prebuilt stylesheet stands for the builds
     test.skip(({ harnessPage }) => harnessPage !== '/test.html', 'the rules are the same in every build');
 
-    test('a hover and a further pressed step show on every Alert, with readable text', async ({ page, testPage }) => {
+    test('a hover and a further pressed step show on every Alert, with readable text, and start over in a Card in it', async ({ page, testPage }) => {
       const stylesheets = await withoutRelativeColors(page);
       await open(page, testPage);
       expect(stylesheets.count, 'stylesheets rewritten').toBeGreaterThan(0);
@@ -794,14 +813,14 @@ test.describe('what sits on an outline Alert', () => {
         document.querySelector('[data-at-region="light"]')!.appendChild(el);
       }).then(() => read(page, 'light', '^probe/')).then(reads => reads['probe/tint/token'].paint);
 
-      const parts = [['follow', 'ghost'], ['follow', 'ghostOwn'], ['follow', 'navLink'], ['follow', 'menuItem'], ['follow', 'crumb'], ['gray', 'button'], ['gray', 'segment']] as const;
-      const { rest, hover, pressed } = await readStates(page, parts.map(([, part]) => part), `/(follow|followOut|gray)-(region|${APPEARANCES.join('|')})/`);
+      const parts = [...FOLLOWERS_ON_ALERT.map(part => ['follow', part] as const), ['gray', 'button'], ['gray', 'segment']] as const;
+      const { rest, hover, pressed } = await readStates(page, parts.map(([, part]) => part), `/(follow|followIn|followOut|gray)-(region|${APPEARANCES.join('|')})/`);
       expect(distance(hover['light/follow-region/ghost'].paint, tint), 'a ghost Button hovers to its tint on the page').toBeLessThanOrEqual(SAME);
 
       const wrong = REGION_IDS.flatMap(region => APPEARANCES.flatMap(a => parts.flatMap(([set, part]) => {
         const key = `${region}/${set}-${a}/${part}`;
-        // the part where there is no Alert around it; the ghost Button in this color is in a Card
-        const outside = part === 'ghostOwn' ? `${region}/followOut-${a}/${part}` : `${region}/${set}-region/${part}`;
+        // the part where there is no Alert around it; the buttons in this color are in a Card
+        const outside = part.endsWith('Own') ? `${region}/followOut-${a}/${part}` : `${region}/${set}-region/${part}`;
         const alert = rest[`${region}/${set}-${a}/alert`].paint;
         const [r, h, p] = [rest, hover, pressed].map(reads => reads[key]);
         // a step is at least what the part takes there in this browser, where that is under APART
@@ -812,11 +831,17 @@ test.describe('what sits on an outline Alert', () => {
           ['rest to hover', r.paint, h.paint, step(rest, hover)],
           ['hover to pressed', h.paint, p.paint, step(hover, pressed)],
         ];
+        const dir = schemeOf(region) === 'light' ? -1 : 1;
         return [
           ...steps.filter(([, from, to, want]) => distance(from, to) < want).map(([what, from, to, want]) => `${key}: ${what} ${hex(from)} to ${hex(to)}, ${f(distance(from, to))} apart, wants ${f(want)}`),
+          ...steps.filter(([what, from, to]) => what !== 'rest to hover' && dir * (lab(to)[0] - lab(from)[0]) <= 0).map(([what, from, to]) => `${key}: ${what} ${hex(from)} to ${hex(to)} is not ${dir < 0 ? 'darker' : 'lighter'}`),
           ...([['hover', h], ['pressed', p]] as const).filter(([, { ink, paint }]) => contrast(ink, paint) < TEXT).map(([state, { ink, paint }]) => `${key}: ${state} text ${f(contrast(ink, paint))}:1`),
         ];
-      })));
+      }))).concat(Object.entries({ hover, pressed }).flatMap(([state, reads]) => REGION_IDS.flatMap(region => APPEARANCES.flatMap(a => [
+        ...tintedSegments(reads, `${region}/follow-${a}`),
+        // a Card in the Alert, next to the same Card outside
+        ...unlike(reads, `${region}/followIn-${a}`, `${region}/followOut-${a}`, FOLLOWERS),
+      ])).map(line => `${state} ${line}`)));
       expect(wrong).toEqual([]);
     });
   });
