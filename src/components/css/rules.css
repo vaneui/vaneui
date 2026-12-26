@@ -1551,8 +1551,8 @@
        with a Button's corners. A segment has the Button's text size and the rest of that height. Its
        corners are the track's less the track's padding, so the two curves run parallel. */
     /* The track is the tertiary gray (gray-100, gray-800 in the dark scheme), one step above a raised
-       surface, so it shows on the page, on a Card and on a gray panel alike (on a gray Alert, a step
-       more: ON AN OUTLINE ALERT). */
+       surface, so it shows on the page, on a Card and on a gray panel alike (on an outline Alert, a
+       step more in the light scheme: ON AN OUTLINE ALERT). */
     .vane-segmented-control {
         --lh: calc(20 / 14); --aspect-ratio: 1; --br-unit: 0.25;
         --segmented-track: var(--vane-alert-gray, var(--color-bg-tertiary));
@@ -2152,6 +2152,16 @@
         --app-border: var(--vane-seed-border, var(--color-border-info));
         --app-focus: var(--vane-seed-focus, var(--color-focus-info));
     }
+    /* With more contrast (MORE CONTRAST in tokens.css) a status surface draws its border, and the ring
+       and dividers in that color, in its focus color: 3:1 on the page and on a Card in both schemes,
+       seeded or not, where its border color, a light divider, falls to 1.44:1. A Divider or Table line
+       straight on a fill takes the fill's text color, as the edges there do: on a fill of its own
+       appearance the focus color is the fill. The neutral borders change by their tokens. */
+    @media (prefers-contrast: more) {
+        [data-vane-type="layout"]:is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"]) {
+            --app-border: var(--vane-fill-ink, var(--app-focus));
+        }
+    }
     /* AXIS 2: VARIANT — maps --app-* palette to final consumer variables */
     /* A table row or section has no variant of its own (it follows its Table), so one that sets
        an appearance and no variant paints it as outline, like the Table and its cells do. A
@@ -2595,9 +2605,10 @@
         --vane-press-tint: var(--vane-seed-bg-active, color-mix(in oklab, var(--app-bg-active), var(--app-text) calc((100% - var(--vane-dark-mix)) * 0.06)));
     }
     /* An outline Alert paints the tint of its appearance inside its border, so it does not read as one
-       more Card. The neutral appearances share a light gray. In the dark scheme the tint goes half way
-       to the raised surface: an outline Button, Badge or Chip of the Alert's own color paints the full
-       tint there, and would not show on it. What sits on the tint: ON AN OUTLINE ALERT, below. */
+       more Card. The neutral appearances share a light gray. In the dark scheme it is 40% of the tint on
+       the raised surface: an outline Button, Badge or Chip of the Alert's own color paints the full
+       tint there, and would not show on it, and the focus halos that reach 3:1 on the page reach it on
+       40% as well. What sits on the tint: ON AN OUTLINE ALERT, below. */
     .vane-alert[data-variant="outline"]:is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]) {
         --app-bg: var(--color-bg-tertiary);
         --app-border: var(--color-border-primary);
@@ -2607,7 +2618,7 @@
        text, so the status still shows. */
     .vane-alert[data-variant="outline"] {
         --text-color: var(--color-text-primary);
-        --bg-color: color-mix(in oklab, var(--app-bg), var(--color-bg-raised, var(--app-bg)) calc(var(--vane-dark-mix) * 0.5));
+        --bg-color: color-mix(in oklab, var(--app-bg), var(--color-bg-raised, var(--app-bg)) calc(var(--vane-dark-mix) * 0.6));
     }
     .vane-alert[data-variant="outline"] > svg { color: var(--app-text); }
     .vane-alert[data-variant="outline"]:not(:has(> svg, > .vane-icon, > .vane-col, > .vane-stack)) { --text-color: var(--app-text); }
@@ -2624,18 +2635,24 @@
        outline Alert hands its content the variables below (set in the unlayered block near SKELETON),
        and a surface inside it unsets them, so what sits in that surface looks as it does elsewhere:
        - --vane-alert-gray: the parts that paint the light gray themselves (a secondary Button, a
-         Badge, a Chip, Code, Kbd...) take one gray more on a neutral Alert, which has that gray;
-       - --vane-alert-toggle: the off track of a filled Switch, lighter in the dark scheme, for 3:1;
-       - --vane-alert-step: a hover step goes toward the part's hover tint, and that tint can be the
-         Alert's own gray (a ghost Button: no hover) or lighter than the Alert (a hover that goes the
-         wrong way). There it goes toward the pressed tint, which is past both. */
-    .vane-alert[data-variant="outline"] :is([data-variant="ghost"], .vane-breadcrumb),
-    .vane-alert[data-variant="outline"] :is(.vane-nav-link, .vane-menu-item)[data-variant="outline"],
+         Badge, a Chip, Code, Kbd...) take one gray more in the light scheme, where a neutral Alert is
+         that gray and the other tints are as light;
+       - --vane-alert-lift: how much white goes into the fills that alone show a state in the dark
+         scheme (an off Switch, a checked toggle, a dot), for 3:1 (THE LIFT, after the toggle rules);
+       - --vane-alert-step: a hover step goes toward the part's hover tint, and a browser without
+         relative colors paints that tint. In the light scheme the hover tint of a primary part is the
+         Alert's own gray, that of a gray part its rest color, and the amber one is lighter than the
+         danger tint. These parts hover to their pressed tint there, and press 6% further toward their
+         text. The others keep their tints, which show, with no room in some for a step more. */
+    .vane-alert[data-variant="outline"] :is([data-variant="ghost"], .vane-breadcrumb, .vane-nav-link[data-variant="outline"], .vane-menu-item[data-variant="outline"])[data-appearance="primary"],
+    .vane-alert[data-variant="outline"][data-appearance="danger"] :is([data-variant="ghost"], .vane-breadcrumb, .vane-nav-link[data-variant="outline"], .vane-menu-item[data-variant="outline"])[data-appearance="warning"],
     .vane-alert[data-variant="outline"] :is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip)[data-appearance="secondary"][data-variant="outline"] {
         --vane-hover-tint: color-mix(in oklab, var(--app-bg-hover), var(--app-bg-active) var(--vane-alert-step, 0%));
+        --vane-press-tint: color-mix(in oklab, var(--app-bg-active), var(--app-text) calc(var(--vane-alert-step, 0%) * 0.06));
     }
     .vane-alert[data-variant="outline"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)) {
         --vane-hover-tint: color-mix(in oklab, var(--color-bg-hover-secondary), var(--color-bg-active-secondary) var(--vane-alert-step, 0%));
+        --vane-press-tint: color-mix(in oklab, var(--color-bg-active-secondary), var(--color-text-primary) calc(var(--vane-alert-step, 0%) * 0.06));
     }
     /* Kbd and Avatar: a flat gray key and a gray circle, with the key's text secondary. */
     .vane-kbd[data-appearance="secondary"][data-variant="outline"] {
@@ -2960,7 +2977,14 @@
     .vane-switch-wrapper { --vane-switch-knob: var(--color-border-toggle); }
     .vane-switch[data-variant="filled"] { --vane-switch-track: var(--color-bg-toggle); }
     .vane-switch-wrapper[data-variant="filled"] { --vane-switch-knob: var(--color-bg-toggle-knob); }
-    .vane-alert[data-variant="outline"] .vane-switch[data-variant="filled"] { --vane-switch-track: var(--vane-alert-toggle, var(--color-bg-toggle)); }
+    /* THE LIFT. On a dark outline Alert the off track, the box or track of a checked toggle and a dot
+       with no text are a little lighter (--vane-alert-lift, ON AN OUTLINE ALERT): their mid tones reach
+       3:1 on the page and on a Card, not on its tint. */
+    .vane-alert[data-variant="outline"] :is(.vane-checkbox, .vane-radio, .vane-switch, .vane-badge-dot:empty)[data-variant="filled"] {
+        --vane-switch-track: color-mix(in oklab, var(--color-bg-toggle), white var(--vane-alert-lift, 0%));
+        --checked-bg-color: color-mix(in oklab, var(--app-bg-filled), white var(--vane-alert-lift, 0%));
+        --bg-color: var(--checked-bg-color);
+    }
     .vane-switch[data-variant="filled"]:not(:checked) {
         --border-color: var(--vane-fill-ink, transparent);
         --ring-color: var(--vane-fill-ink, transparent);
@@ -3289,7 +3313,7 @@
     --vane-fill-ink: initial;
     --vane-fill-divider: initial;
     --vane-alert-gray: initial;
-    --vane-alert-toggle: initial;
+    --vane-alert-lift: initial;
     --vane-alert-step: initial;
 }
 
@@ -3303,18 +3327,16 @@
     --vane-fill-ink: var(--text-color);
     --vane-fill-divider: var(--divider-color);
     --vane-alert-gray: initial;
-    --vane-alert-toggle: initial;
+    --vane-alert-lift: initial;
     --vane-alert-step: initial;
 }
 
 /* ON AN OUTLINE ALERT (above): what it hands its content. As heavy as the surface rule, which
    unsets these on the Alert itself, and after it. */
 .vane-alert[data-vane-type="layout"][data-variant="outline"][class~="bg-(--bg-color)"] {
-    --vane-alert-toggle: color-mix(in oklab, var(--color-bg-toggle), white calc(var(--vane-dark-mix) * 0.1));
-    --vane-alert-step: 100%;
-}
-.vane-alert[data-vane-type="layout"][data-variant="outline"][class~="bg-(--bg-color)"]:is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]) {
     --vane-alert-gray: color-mix(in oklab, var(--color-bg-hover-secondary), var(--color-bg-tertiary) var(--vane-dark-mix));
+    --vane-alert-lift: calc(var(--vane-dark-mix) * 0.1);
+    --vane-alert-step: calc(100% - var(--vane-dark-mix));
 }
 
 /* The surface the hover steps start from (--vane-step-surface, WHERE THE HOVER STEPS START) is that
@@ -3581,10 +3603,10 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
        hence the second condition of this block. */
     .vane-select { overflow-clip-margin: content-box 0.25em; }
 
-    /* The list has the corners of a Popup of the field's size (the one curve of every surface,
-       8 / 10 / 12 / 14 / 16px from xs to xl) and the inset of a Menu dropdown one size up (a sm
-       field: 10px corners, 6px inset, the inset of the default md Menu), and each option the list's
-       corners less that inset and the border, like a MenuItem in the Menu (concentric). */
+    /* The list has the corners of a Popup of the field's size (SURFACE RADIUS, 8 / 10 / 12 / 14 /
+       16px from xs to xl) and the inset of a Menu dropdown one size up (a sm field: 10px corners, 6px
+       inset, the inset of the default md Menu), and each option the list's corners less that inset
+       and the border, like a MenuItem in the Menu (concentric). */
     .vane-select[data-size="xs"] { --picker-br-unit: 2;   --picker-py-unit: 1.25; }
     .vane-select[data-size="sm"] { --picker-br-unit: 2.5; --picker-py-unit: 1.5;  }
     .vane-select[data-size="md"] { --picker-br-unit: 3;   --picker-py-unit: 1.75; }
