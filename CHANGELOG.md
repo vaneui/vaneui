@@ -12,32 +12,33 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ### Added
 
-- `@vaneui/ui/tokens.json` adds the type scale (`base`, `tablet` and `mobile` tiers, each with its
-  widths), spacing, corners, control heights, z-index, opacity and border widths.
-- The neutral ramp `--color-neutral-50` to `--color-neutral-950`, with six tuned steps. Every gray
-  of the library is one of them.
+- `@vaneui/ui/tokens.json` adds the type scale, spacing, corners, control heights, z-index, opacity
+  and border widths.
+- The neutral ramp `--color-neutral-50` to `--color-neutral-950`, of which every gray is a step.
 - `--z-overlay`, `--z-modal` and `--z-popup` are in the built stylesheets.
 
 ### Changed
 
-- A filled `warning` is light amber under dark text (it was dark orange) and leans toward yellow,
-  apart from `danger` also with red-green color blindness.
-- On the light page and a warning fill, a checked warning toggle, a warning `Progress` and fields
-  draw darker edges, as do fields under a light `--seed-*`.
-- Filled `danger` in the dark scheme is the light scheme's red, and the light danger tint is a
-  little stronger.
-- Secondary text is a step stronger and tertiary text sits about where secondary was: two clear
-  levels. Placeholders follow secondary text.
-- With more contrast, secondary and tertiary text are a step stronger, dark secondary text is
-  neutral-300, and field and toggle edges are neutral-600 in light and neutral-400 in dark.
-- Popups, Menu dropdowns, Tooltips and the open `Select` list cast the popup shadow, a `Modal` a
+- `warning` moves from orange to amber, apart from `danger` also with red-green color blindness:
+  light amber under dark text when filled, amber-brown text in outline and ghost.
+- Warning borders and focus rings are yellow-700, the dark warning tint yellow-950.
+- Where a filled `warning` alone shows a state, it draws an edge: a checked toggle, a dot-only
+  `Badge` (also on any fill), a selected segment, a current `NavLink` or `MenuItem`.
+- A warning `Progress` and fields draw darker edges on light surfaces, as do fields under a light
+  `--seed-*`.
+- Dark filled `danger` is the light scheme's red; the light danger tint is a little stronger.
+- Secondary text is a step stronger, tertiary text about where secondary was, and placeholders
+  follow secondary text.
+- With more contrast, secondary and tertiary text are a step stronger (dark secondary is
+  neutral-300), field and toggle edges neutral-600 in light and neutral-400 in dark.
+- Popups, Menus, Tooltips and the open `Select` list cast the popup shadow, a `Modal` a
   deeper one, at every size.
-- Field and toggle edges and a filled `Switch`'s off track are neutral-500 in light, and toggle
-  edges in dark too.
+- Field and toggle edges and a filled `Switch`'s off track are neutral-500 in light, toggle edges
+  in dark too.
+- Dark layout borders, the dark pressed secondary and the light segment divider moved a step.
 - A filled `Table`'s caption takes the text color of what it sits on.
-- A dot-only `Badge` draws an edge where the dot would not show: on a fill and, on the light page,
-  around a filled `warning` dot.
-- A filled `NavLink`'s indicator takes the item's text color.
+- A `NavLink`'s indicator is the item's text color on a filled item, the fill's text and divider
+  colors on a fill.
 - `Code` and `Kbd` text is never under 11px.
 
 ## 1.17.0

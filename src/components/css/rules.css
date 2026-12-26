@@ -1007,7 +1007,8 @@
     /* NAVLINK INDICATOR BARS. On a rounded, pill or squircle NavLink an edge shadow would bend with
        the corner into a crescent, so the mark of an active or selected item is a straight bar inside
        it (IndicatorClassMapper adds the marker class; a sharp item keeps the edge shadows), in the
-       accent mark color, as a background image so the text does not move and a glide pill stays
+       accent mark color (--vane-accent-mark: the fill's text color on a fill, a filled item's own
+       text color), as a background image so the text does not move and a glide pill stays
        under it. indicatorStart: 3px wide and half the item's height, 4px in from the start edge (the
        right one in RTL text). indicatorBottom: 2px tall under the label, as wide as the label box,
        2px above the bottom edge. Neither draws a rail on an inactive item. */
@@ -2014,11 +2015,15 @@
     :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
         --vane-danger-ink: var(--vane-seed-danger-ink, var(--color-text-danger));
     }
-    .vane-nav-link { --vane-accent-mark: var(--vane-seed-accent-mark, var(--color-focus-accent)); }
+    /* On a fill (--vane-fill-ink set) an outline or ghost item's indicator is the fill's text color,
+       as the focus ring, the toggle edges and Progress there: the accent mark read 1.0 to 2.74:1 on
+       the fills (1.0:1 on the accent fill). The rail of a sharp indicatorStart item is the line a
+       Divider draws on that fill (--vane-fill-divider), not its own appearance's border color. */
+    .vane-nav-link { --vane-accent-mark: var(--vane-fill-ink, var(--vane-seed-accent-mark, var(--color-focus-accent))); }
+    .vane-nav-link:is([data-variant="outline"], [data-variant="ghost"]) { --divider-color: var(--vane-fill-divider, var(--app-border)); }
     /* The indicator of a filled NavLink sits on the item's own fill, where the accent mark read 1.1
        to 2.74:1 (1.39:1 on the accent fill): it takes the item's text color, which reads on that
-       fill, as the mark of a checked toggle does on its box. An outline or ghost item keeps the
-       accent mark, on the surface around it or its own tint. */
+       fill, as the mark of a checked toggle does on its box, on the page and on a fill alike. */
     .vane-nav-link[data-variant="filled"] { --vane-accent-mark: var(--text-color); }
     @supports (color: oklch(from red calc(l * 0.5) c h)) {
         :is([data-status="error"], :user-invalid, .vane-input-error-icon, .vane-select-chevron, .vane-segmented-control) {
@@ -2454,13 +2459,14 @@
        focus ring around a control is the fill's text color (FOCUS RING ON A FILL), so a ghost
        danger Button looks like a ghost primary one. What paints a surface of its own keeps its
        appearance: an outline or filled Button, Badge, Chip or field, a current filled NavLink or
-       MenuItem, the box or track of a checked toggle. A ghost Accordion's dividers and the NavLink
-       indicator bars (always the accent mark color) keep their colors too. A focus line or ring
-       drawn on the control takes the color that reads on what it is drawn on: an outline field's
-       line and a segment's ring on the control's track keep the appearance's focus color, a filled
-       field's line is its own text color, and a ghost field's line and a ghost SegmentedControl's
-       ring, which sit on the fill, are the fill's text color like any ring around a control, as is
-       the halo of a focused invalid field (FIELD FOCUS below, the segment ring above).
+       MenuItem, the box or track of a checked toggle. A ghost Accordion's dividers keep their colors
+       too; a NavLink's indicator is the fill's text color there (the accent mark rules). A focus
+       line or ring drawn on the control takes the color that reads on what it is drawn on: an
+       outline field's line and a segment's ring on the control's track keep the appearance's focus
+       color, a filled field's line is its own text color, and a ghost field's line and a ghost
+       SegmentedControl's ring, which sit on the fill, are the fill's text color like any ring
+       around a control, as is the halo of a focused invalid field (FIELD FOCUS below, the segment
+       ring above).
        A surface that paints its own background inside the fill (an outline Card, CardBody or Alert,
        a Popup or Menu rendered in place) starts over, as the focus ring does: what sits in it keeps
        its own colors, as on the page. Each rule here and below carries that stop as
@@ -2943,12 +2949,20 @@
         --ring-color: var(--vane-fill-ink, var(--app-text));
     }
 
-    /* A checked filled warning toggle is an amber box under a dark mark, and the amber is 1.7:1 on
-       the light page: its edge takes the warning ring color (4.9:1 on white; the amber itself in the
-       dark scheme, where the box stands out on its own), so the box shows where it is. */
+    /* THE WARNING EDGE. The filled warning appearance is an amber, 1.7:1 on the light page, so where
+       its fill alone shows a state it takes a 1px edge in --vane-warning-edge: the warning ring color
+       (4.9:1 on white; the amber itself in the dark scheme, where the fill stands out on its own),
+       and on a fill the fill's text color, as every edge there. It draws the box of a checked toggle
+       (below), the dot of a dot-only Badge (BADGE DOT EDGE), the current, selected or open item of a
+       filled NavLink or MenuItem and the selected segment of a filled SegmentedControl (WARNING
+       STATES, after the variant rules). */
+    [data-appearance="warning"][data-variant="filled"] { --vane-warning-edge: var(--vane-fill-ink, var(--app-focus)); }
+
+    /* A checked filled warning toggle is an amber box under a dark mark: its edge is the warning
+       edge, so the box shows where it is. */
     :is(.vane-checkbox:is(:checked, :indeterminate), .vane-radio:checked, .vane-switch:checked)[data-variant="filled"][data-appearance="warning"] {
-        --border-color: var(--vane-fill-ink, var(--app-focus));
-        --ring-color: var(--vane-fill-ink, var(--app-focus));
+        --border-color: var(--vane-warning-edge);
+        --ring-color: var(--vane-warning-edge);
     }
 
     /* BADGE DOT EDGE. A Badge with a dot and no text shows its status by the dot alone, so the dot
@@ -2956,14 +2970,32 @@
        edge, 1px) is transparent where the dot shows on its own. On a fill it is the fill's text
        color, as the toggle edges there: a filled dot of the fill's own appearance was the fill's
        color, and an outline dot (its text color) 1.06 to 2.97:1 on most fills. Off a fill a filled
-       warning dot, an amber dot 1.45:1 on the light page, takes the warning ring color, as the
-       checked warning toggle above (the amber itself in the dark scheme, where the dot stands out on
-       its own). The dot keeps its own color inside the edge. */
+       warning dot, an amber dot 1.45:1 on the light page, takes the warning edge (THE WARNING EDGE),
+       as the checked warning toggle above. The dot keeps its own color inside the edge. */
     .vane-badge-dot:empty[data-variant] {
         --ring-color: var(--vane-fill-ink, transparent);
     }
     .vane-badge-dot:empty[data-variant="filled"][data-appearance="warning"] {
-        --ring-color: var(--vane-fill-ink, var(--app-focus));
+        --ring-color: var(--vane-warning-edge);
+    }
+
+    /* WARNING STATES. A filled NavLink or MenuItem paints its fill only on the item that is current,
+       selected or open, and a filled SegmentedControl shows the selected segment by its surface: in
+       warning an amber that read 1.33 to 1.93:1 on the light page, so it takes the warning edge
+       (THE WARNING EDGE). The item's edge stays on the item in a glide Row or Col, as its rails and
+       bars do. A selected segment sits on the control's own track, not on the fill around it, so it
+       keeps the ring color there too (as the segment's focus ring), but in a ghost control, which
+       has no track. A sharp NavLink with an indicator draws its rail or bar instead, in its text
+       color, which reads on its fill. */
+    :is(.vane-nav-link:is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]), .vane-menu-item:is([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"]))[data-variant="filled"][data-appearance="warning"] {
+        box-shadow: inset 0 0 0 1px var(--vane-warning-edge);
+    }
+    .vane-segmented-control[data-variant="filled"][data-appearance="warning"]::before,
+    .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)[data-variant="filled"][data-appearance="warning"] {
+        --border-color: var(--app-focus);
+    }
+    .vane-segmented-control[data-variant="ghost"] > .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)[data-variant="filled"][data-appearance="warning"] {
+        --border-color: var(--vane-warning-edge);
     }
 
     /* A field the user has left invalid (:user-invalid: a required field emptied, a value of the
@@ -3217,7 +3249,8 @@
    hover and pressed steps (a tint hardly shows on a mid or saturated fill), on any other surface
    none, so the rows take a tint of their text color.
    And they tell a toggle or a Progress whether it sits on a fill: --vane-fill-ink is the fill's
-   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL). A
+   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL), and
+   --vane-fill-divider the line a Divider draws there (the rail of a sharp NavLink). A
    ghost field mixes its placeholder toward --vane-skeleton-surface, the surface it sits on
    (PLACEHOLDERS). */
 [data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
@@ -3228,6 +3261,7 @@
     --vane-table-hover: initial;
     --vane-table-stripe-hover: initial;
     --vane-fill-ink: initial;
+    --vane-fill-divider: initial;
 }
 
 [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
@@ -3238,6 +3272,7 @@
     --vane-table-hover: var(--bg-hover-color);
     --vane-table-stripe-hover: var(--bg-active-color);
     --vane-fill-ink: var(--text-color);
+    --vane-fill-divider: var(--divider-color);
 }
 
 /* The surface the hover steps start from (--vane-step-surface, WHERE THE HOVER STEPS START) is that
