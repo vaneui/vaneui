@@ -5,6 +5,8 @@ import {
   Alert,
   Avatar,
   Badge,
+  Breadcrumb,
+  BreadcrumbItem,
   Button,
   Card,
   Checkbox,
@@ -15,6 +17,7 @@ import {
   Input,
   Kbd,
   Link,
+  MenuItem,
   NavLink,
   Popup,
   Radio,
@@ -153,31 +156,45 @@ function FollowParts({ id, own }: { id: string; own: string }) {
   );
 }
 
+/** The others that do: a MenuItem and a Breadcrumb link. */
+function FollowNavParts({ id }: { id: string }) {
+  const k = (part: string) => at(`${id}/${part}`);
+  return (
+    <>
+      <Col role="menu" aria-label={`${id} actions`} noGap><MenuItem {...k('menuItem')}>Rename</MenuItem></Col>
+      <Breadcrumb aria-label={`${id} trail`}>
+        <BreadcrumbItem href="#alert" {...k('crumb')}>Invoices</BreadcrumbItem>
+        <BreadcrumbItem>July</BreadcrumbItem>
+      </Breadcrumb>
+    </>
+  );
+}
+
 /** What a surface inside an Alert holds: the gray parts and the ones that step from the surface. */
 const SurfaceParts = ({ id }: { id: string }) => <Row flexWrap><GrayParts id={id} /><FollowParts id={id} own="danger" /></Row>;
 
-/** A Popup rendered in place, open from the start, with those parts in it. */
-function InPlacePopup({ id }: { id: string }) {
+/** A Popup rendered in place, open from the start. */
+function InPlacePopup({ id, children }: { id: string; children: React.ReactNode }) {
   const anchorRef = useRef<HTMLSpanElement>(null);
   return (
     <>
       <span ref={anchorRef}>Popup</span>
       <Popup open noAnimation portal={false} anchorRef={anchorRef} aria-label={`${id} filters`}>
-        <SurfaceParts id={id} />
+        {children}
       </Popup>
     </>
   );
 }
 
-/** The surfaces that paint a background of their own, each around those parts. */
-const SURFACES: Record<string, (id: string) => React.ReactNode> = {
-  card: id => <Card sm><SurfaceParts id={id} /></Card>,
-  dangerCard: id => <Card sm danger><SurfaceParts id={id} /></Card>,
-  filledCard: id => <Card sm filled><SurfaceParts id={id} /></Card>,
-  successFilledCard: id => <Card sm success filled><SurfaceParts id={id} /></Card>,
-  section: id => <Section primary xs><SurfaceParts id={id} /></Section>,
-  accordion: id => <Accordion><AccordionItem title="Seats" defaultOpen><SurfaceParts id={id} /></AccordionItem></Accordion>,
-  infoAlert: id => <Alert info><SurfaceParts id={id} /></Alert>,
+/** The surfaces that paint a background of their own, each around some content. */
+const SURFACES: Record<string, (content: React.ReactNode) => React.ReactNode> = {
+  card: content => <Card sm>{content}</Card>,
+  dangerCard: content => <Card sm danger>{content}</Card>,
+  filledCard: content => <Card sm filled>{content}</Card>,
+  successFilledCard: content => <Card sm success filled>{content}</Card>,
+  section: content => <Section primary xs>{content}</Section>,
+  accordion: content => <Accordion><AccordionItem title="Seats" defaultOpen>{content}</AccordionItem></Accordion>,
+  infoAlert: content => <Alert info>{content}</Alert>,
 };
 
 /** The gray parts on a region's own surface, in Alerts of each kind, one wrapper deeper, and on the
@@ -219,8 +236,8 @@ function GraySets({ region }: { region: Region }) {
       </Card>
       {Object.entries(SURFACES).map(([name, surface]) => (
         <React.Fragment key={name}>
-          <Alert><Col wFull>{surface(id(`inAlert-${name}`))}</Col></Alert>
-          <Col>{surface(id(`outside-${name}`))}</Col>
+          <Alert><Col wFull>{surface(<SurfaceParts id={id(`inAlert-${name}`)} />)}</Col></Alert>
+          <Col>{surface(<SurfaceParts id={id(`outside-${name}`)} />)}</Col>
         </React.Fragment>
       ))}
     </Col>
@@ -228,19 +245,21 @@ function GraySets({ region }: { region: Region }) {
 }
 
 /** What reads the surface it sits on, in an Alert: the parts above, a hoverable row and a loading
- *  placeholder; and a Card in that Alert with the parts in it, next to the same Card outside. */
+ *  placeholder; and a Card in that Alert with the parts in it, next to the same Card outside. The
+ *  Card in a status Alert holds the gray parts too (GraySets has every surface in a neutral one). */
 function FollowSet({ region, appearance }: { region: Region; appearance: string }) {
   const id = `${region}/follow-${appearance}`;
-  const card = (set: string) => <Card sm><Row flexWrap><FollowParts id={`${region}/${set}-${appearance}`} own={appearance} /></Row></Card>;
+  const gray = (STATUS as readonly string[]).includes(appearance);
+  const card = (set: string, more?: React.ReactNode) => <Card sm><Row flexWrap>{more}<FollowParts id={`${region}/${set}-${appearance}`} own={appearance} /></Row></Card>;
   return (
     <>
       <Alert {...on(appearance)} {...at(`${id}/alert`)}>
         <Col>
-          <Row flexWrap><FollowParts id={id} own={appearance} /></Row>
+          <Row flexWrap><FollowParts id={id} own={appearance} /><FollowNavParts id={id} /></Row>
           <Table hoverable><Tbody><Tr {...at(`${id}/row`)}><Td>Team</Td><Td>12 seats</Td></Tr></Tbody></Table>
           <Text secondary {...at(`${id}/secondary`)}>Prices exclude tax</Text>
           <Text skeleton {...at(`${id}/skeleton`)}>Loading the new price</Text>
-          {card('followIn')}
+          {card('followIn', gray && <GrayParts id={`${region}/followIn-${appearance}`} />)}
         </Col>
       </Alert>
       {card('followOut')}
@@ -262,6 +281,38 @@ function EdgeControls({ id }: { id: string }) {
     </Row>
   );
 }
+
+/** The colors a state mark takes: the gray one and the statuses, but the amber one, which has an
+ *  edge of its own. */
+const MARK_COLORS = ['secondary', ...STATUS.filter(s => s !== 'warning')] as const;
+
+/** What shows a state by its fill alone, in each of those colors: a checked Checkbox, Radio and
+ *  Switch and a Badge that is only a dot. */
+function StateMarks({ id, colors = MARK_COLORS }: { id: string; colors?: readonly string[] }) {
+  return (
+    <Row flexWrap>
+      {colors.map(color => {
+        const [c, label] = [on(color), `${id} ${color}`];
+        const k = (part: string) => at(`${id}/${color}-${part}`);
+        return (
+          <React.Fragment key={color}>
+            <Checkbox {...c} defaultChecked aria-label={`${label} box`} {...k('checkbox')} />
+            <Radio {...c} defaultChecked name={`${label} radio`} aria-label={`${label} radio`} {...k('radio')} />
+            <Switch {...c} defaultChecked aria-label={`${label} switch`} {...k('switch')} />
+            <Badge {...c} filled dot aria-label={`${label} dot`} {...k('dot')} />
+          </React.Fragment>
+        );
+      })}
+    </Row>
+  );
+}
+
+/** An outline field of each status. */
+const StatusFields = ({ id }: { id: string }) => (
+  <Row flexWrap>
+    {STATUS.map(s => <Input key={s} {...on(s)} aria-label={`${id} ${s} seats`} {...at(`${id}/${s}-field`)} />)}
+  </Row>
+);
 
 /** The scheme of an island: the other one. */
 const otherThan = (region: Region): Scheme => (schemeOf(region) === 'light' ? 'dark' : 'light');
@@ -319,8 +370,8 @@ export function AlertTintFixtures() {
 
 /**
  * What sits on an outline Alert, in the same four regions: the components that paint the neutral
- * Alert's gray themselves, on it, on the surfaces inside it and on islands of the other scheme, and
- * the parts that step from the surface under them.
+ * gray themselves, on it, on the surfaces inside it and on islands of the other scheme, and the
+ * parts that step from the surface under them.
  */
 export function AlertPartFixtures() {
   return (
@@ -329,13 +380,50 @@ export function AlertPartFixtures() {
         {region => (
           <>
             <GraySets region={region} />
+            <Row flexWrap><FollowParts id={`${region}/follow-region`} own="danger" /><FollowNavParts id={`${region}/follow-region`} /></Row>
             {APPEARANCES.map(a => <FollowSet key={a} region={region} appearance={a} />)}
             {isPage(region) && (
               <>
                 <div data-theme={otherThan(region)}><Alert flexWrap><GrayParts id={`${region}/island-wrapper`} /></Alert></div>
                 <Alert flexWrap data-theme={otherThan(region)}><GrayParts id={`${region}/island-self`} /></Alert>
-                <Alert><InPlacePopup id={`${region}/inAlert-popup`} /></Alert>
+                <Alert><InPlacePopup id={`${region}/inAlert-popup`}><SurfaceParts id={`${region}/inAlert-popup`} /></InPlacePopup></Alert>
               </>
+            )}
+          </>
+        )}
+      </Regions>
+    </section>
+  );
+}
+
+/**
+ * What shows a state by its color on an outline Alert, in the same four regions: checked toggles,
+ * dots and fields to focus on an Alert of every appearance, and the marks on the surfaces inside a
+ * neutral and a status Alert next to the same surfaces outside. A section of its own, so the tests
+ * of the two above do not pay for it.
+ */
+export function AlertMarkFixtures() {
+  // every color on a Card, a gray and a seedable one on the other surfaces
+  const marks = (id: string, surface: string) => <StateMarks id={id} colors={surface === 'card' ? undefined : ['secondary', 'accent']} />;
+  return (
+    <section data-testid="alert-marks-section">
+      <Regions name="AlertMarkFixtures">
+        {region => (
+          <>
+            <StatusFields id={`${region}/marks-region`} />
+            {APPEARANCES.map(a => (
+              <Alert key={a} {...on(a)} {...at(`${region}/marks-${a}/alert`)}>
+                <Col><StateMarks id={`${region}/marks-${a}`} /><StatusFields id={`${region}/marks-${a}`} /></Col>
+              </Alert>
+            ))}
+            {Object.entries(SURFACES).map(([name, surface]) => (
+              <React.Fragment key={name}>
+                {(['primary', 'danger'] as const).map(a => <Alert key={a} {...on(a)}><Col wFull>{surface(marks(`${region}/marksIn-${a}-${name}`, name))}</Col></Alert>)}
+                <Col>{surface(marks(`${region}/marksOut-${name}`, name))}</Col>
+              </React.Fragment>
+            ))}
+            {isPage(region) && (
+              <Alert danger><InPlacePopup id={`${region}/marksIn-popup`}>{marks(`${region}/marksIn-popup`, 'popup')}</InPlacePopup></Alert>
             )}
           </>
         )}

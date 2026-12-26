@@ -1,17 +1,20 @@
 import type { CDPSession } from '@playwright/test';
 import { test, expect, type Page } from './base';
-import { contrast, distance, oklab, simulate, type Rgba } from './color-vision';
+import { contrast, distance, hue, oklab, simulate, type Rgba } from './color-vision';
 
-// The outline Alert, the default variant, on a tint of its own (fixtures: AlertTintFixtures and
-// AlertPartFixtures in e2e/fixtures/alert-fixtures.tsx; each describe names the one it reads).
+// The outline Alert, the default variant, on a tint of its own (fixtures: AlertTintFixtures,
+// AlertPartFixtures and AlertMarkFixtures in e2e/fixtures/alert-fixtures.tsx; each describe names
+// the one it reads).
 // An Alert with a Card's surface, border and corner read as one more Card, so an outline Alert
 // paints a surface of its own:
 //
-// - a status appearance paints its tint in the light scheme, and in the dark one the color half way
-//   (OKLab) from that tint to the raised surface, so that its own outline Button, Badge and Chip,
-//   which paint the full tint there, still show on it;
-// - the neutral appearances share a light gray, half way to the raised surface in the dark scheme;
-// - the components that paint that same gray as their surface take one step more on it, in light.
+// - a status appearance paints its tint in the light scheme, and in the dark one a mix (OKLab) of 40%
+//   of that tint and 60% of the raised surface, so that its own outline Button, Badge and Chip,
+//   which paint the full tint there, still show on it, and so do a focused field and a toggle;
+// - the neutral appearances share a light gray, mixed the same way in the dark scheme;
+// - the components that paint that same gray as their surface take one step more on every Alert, in
+//   light: on the accent tint, as light as the gray, they were gone too;
+// - what shows a state by its fill alone (a checked toggle, a dot) keeps 3:1 on the dark tints.
 //
 // The corner is tighter than a Card's in every variant: a filled Alert next to an outline one has
 // the same corner. A filled and a ghost Alert keep everything else they had.
@@ -44,14 +47,20 @@ const GRAY_TEXTS = [...GRAY_PARTS.filter(part => !part.startsWith('segmented')),
 /** The gray parts on a neutral Alert: directly, one and two wrappers deeper, in a ghost Card (which
  *  paints nothing), and with the Alert itself on another surface. */
 const ON_NEUTRAL = ['gray-primary', 'gray-secondary', 'gray-tertiary', 'gray-nested', 'gray-deep', 'gray-ghostCard', 'gray-inDanger', 'gray-inFill'] as const;
-/** The gray parts on the status Alerts, where they keep their gray. */
-const ON_STATUS = STATUS.map(a => `gray-${a}`);
+/** The gray parts on every outline Alert: those, and the status Alerts. */
+const ON_ALERTS = [...ON_NEUTRAL, ...STATUS.map(a => `gray-${a}`)];
 /** What paints nothing at rest and steps from the surface under it: ghost Buttons (primary, and in
- *  the Alert's appearance), a ghost IconButton and a NavLink. */
+ *  the Alert's appearance), a ghost IconButton and a NavLink, and on the Alert itself a MenuItem and
+ *  a Breadcrumb link too. */
 const FOLLOWERS = ['ghost', 'ghostOwn', 'ghostIcon', 'navLink'] as const;
+const FOLLOWERS_ON_ALERT = [...FOLLOWERS, 'menuItem', 'crumb'] as const;
 /** The toggles, which show where they are by an edge when they are off. */
 const TOGGLES = ['checkbox', 'radio', 'switch'];
-/** The surfaces inside a neutral Alert that start over. */
+/** What shows a state by its fill alone, and the colors it takes there: the gray and the statuses,
+ *  but the amber one, which has an edge of its own. */
+const MARKS = [...TOGGLES, 'dot'];
+const MARK_COLORS = ['secondary', 'accent', 'success', 'danger', 'info'] as const;
+/** The surfaces inside an Alert that start over. */
 const SURFACES = ['card', 'dangerCard', 'filledCard', 'successFilledCard', 'section', 'accordion', 'infoAlert'] as const;
 
 /** The parts of an Alert with a message. */
@@ -68,6 +77,8 @@ const GRAPHIC = 3;
 const APART = 1.8;
 /** Two reads of one color: rounding only. */
 const SAME = 0.3;
+/** How far a hue may turn, in degrees, and still read as the color of the status. */
+const SAME_HUE = 15;
 /** The hover and pressed steps in OKLCH lightness, as in b-hover.spec.ts. */
 const STEP = { light: { hover: 0.045, pressed: 0.08 }, dark: { hover: 0.08, pressed: 0.14 } } as const;
 const STEP_TOLERANCE = 0.006;
@@ -93,6 +104,10 @@ type Read = {
   radius: number;
   /** The line a placeholder draws through its text. */
   strike: Rgba;
+  /** The check, the dot or the knob of a checked toggle over its paint, or null without one. */
+  mark: Rgba | null;
+  /** The halo of a focused field over what is around it, or null without one. */
+  halo: Rgba | null;
 };
 type Reads = Record<string, Read>;
 
@@ -143,17 +158,29 @@ function readParts({ scope, keys }: { scope: string; keys: string }): Reads {
     const style = getComputedStyle(box);
     const own = toRgba(style.backgroundColor);
     const paint = paintAt(box);
-    const inset = style.boxShadow.split(/,(?![^(]*\))/).map(s => s.trim()).find(s => /\binset\b/.test(s) && /0px 0px 0px [\d.]+px/.test(s));
+    const under = paintAt(box.parentElement);
+    // the crisp lines of the box-shadow: one drawn inside the box (a ring) and one outside (a halo)
+    const lines = style.boxShadow.split(/,(?![^(]*\))/).map(s => s.trim()).filter(s => /0px 0px 0px (?!0px)[\d.]+px/.test(s));
+    const line = (inside: boolean, on: number[]) => {
+      const found = lines.find(s => /\binset\b/.test(s) === inside);
+      return found ? over(toRgba(found.replace(/\binset\b/, '').replace(/(?:-?[\d.]+px\s*)+$/, '').trim()), on) : null;
+    };
+    // the marks of a toggle are the spans next to its input: the one that shows is its state
+    const sign = el.matches('input[type="checkbox"], input[type="radio"]')
+      ? Array.from(el.parentElement!.querySelectorAll(':scope > span')).find(span => getComputedStyle(span).visibility === 'visible') : undefined;
+    const signStyle = sign && getComputedStyle(sign);
     out[key] = {
       surface: toLab(own[3] >= 255 ? style.backgroundColor : `rgb(${paint.slice(0, 3).join(' ')})`),
       paint,
-      under: paintAt(box.parentElement),
+      under,
       painted: own[3] > 0,
       ink: over(toRgba(style.color), paint),
       border: parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== 'none' ? over(toRgba(style.borderTopColor), paint) : null,
-      ring: inset ? over(toRgba(inset.replace(/\binset\b/, '').replace(/(?:-?[\d.]+px\s*)+$/, '').trim()), paint) : null,
+      ring: line(true, paint),
       radius: parseFloat(style.borderTopLeftRadius),
       strike: over(toRgba(style.textDecorationColor), paint),
+      mark: signStyle ? over(toRgba(sign!.classList.contains('vane-switch-thumb') ? signStyle.backgroundColor : signStyle.color), paint) : null,
+      halo: line(false, under),
     };
   }
   probe.remove();
@@ -168,12 +195,27 @@ async function open(page: Page, testPage: string) {
   await page.waitForSelector('[data-at="raised/region/card"]');
   await page.addStyleTag({ content: STILL });
 }
+/** Serves the page its stylesheets as a browser without relative colors reads them: every
+ *  `oklch(from ...)` and the like becomes a function no browser knows, so the conditions that ask for
+ *  one are false and a declaration that uses one without asking is dropped. Call it before `open`. */
+async function withoutRelativeColors(page: Page): Promise<{ count: number }> {
+  const seen = { count: 0 };
+  await page.route('**/*.css', async route => {
+    const response = await route.fetch();
+    const css = await response.text();
+    const plain = css.replace(/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(\s*from\s/gi, '$1(no-from ');
+    if (plain !== css) seen.count++;
+    await route.fulfill({ response, body: plain });
+  });
+  return seen;
+}
 /** Reads the parts of one region, or of all, whose keys match `keys` (all by default). */
 const read = (page: Page, region?: string, keys = ''): Promise<Reads> => page.evaluate(readParts, { scope: region ? `[data-at-region="${region}"]` : '', keys });
 
-/** Reads a region at rest, hovered and pressed: the states are forced with the DevTools protocol
- *  (this spec runs in Chromium only) on every part whose key ends in one of `parts`, and on the label around a segment. */
-async function readStates(page: Page, parts: readonly string[], keys: string): Promise<{ rest: Reads; hover: Reads; pressed: Reads }> {
+/** Reads the parts whose keys match `keys` in each of the states (pseudo-classes), which are forced
+ *  with the DevTools protocol (this spec runs in Chromium only) on every part whose key ends in one
+ *  of `parts`, and on the label around a segment. */
+async function readForced(page: Page, parts: readonly string[], keys: string, states: string[][]): Promise<Reads[]> {
   await page.evaluate((parts) => {
     for (const el of Array.from(document.querySelectorAll('[data-at]'))) {
       if (!parts.includes(el.getAttribute('data-at')!.split('/')[2])) continue;
@@ -187,14 +229,18 @@ async function readStates(page: Page, parts: readonly string[], keys: string): P
   const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
   const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-at-point]' });
   const force = (forcedPseudoClasses: string[]) => Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses })));
-  await force([]);
-  const rest = await read(page, undefined, keys);
-  await force(['hover']);
-  const hover = await read(page, undefined, keys);
-  await force(['hover', 'active']);
-  const pressed = await read(page, undefined, keys);
+  const reads: Reads[] = [];
+  for (const state of states) {
+    await force(state);
+    reads.push(await read(page, undefined, keys));
+  }
   await force([]);
   await cdp.detach();
+  return reads;
+}
+/** Reads parts at rest, hovered and pressed. */
+async function readStates(page: Page, parts: readonly string[], keys: string): Promise<{ rest: Reads; hover: Reads; pressed: Reads }> {
+  const [rest, hover, pressed] = await readForced(page, parts, keys, [[], ['hover'], ['hover', 'active']]);
   return { rest, hover, pressed };
 }
 
@@ -208,11 +254,11 @@ const hex = (c: Rgba | null) => (c ? '#' + c.slice(0, 3).map(v => Math.round(v).
 const f = (n: number) => n.toFixed(2);
 
 /** The surface an outline Alert paints, from what the region's Cards paint: the full tint (the Card
- *  of the appearance; the tertiary one is the neutral gray) in light, half way to the raised
+ *  of the appearance; the tertiary one is the neutral gray) in light, 60% of the way to the raised
  *  surface (the primary Card) in dark. */
 function surfaceOf(reads: Reads, region: string, appearance: string): Lab {
   const tint = reads[`${region}/${isNeutral(appearance) ? 'tertiary' : appearance}-card/card`].surface;
-  return schemeOf(region) === 'light' ? tint : mix(tint, reads[`${region}/primary-card/card`].surface, 0.5);
+  return schemeOf(region) === 'light' ? tint : mix(tint, reads[`${region}/primary-card/card`].surface, 0.6);
 }
 /** What an Alert paints when that is not `want`, or nothing. */
 function offSurface(label: string, alert: Read, want: Lab): string[] {
@@ -229,9 +275,9 @@ function corners(label: string, { card, ...alerts }: Record<'outline' | 'filled'
   ]);
 }
 
-/** What differs between two parts: their surface, text, border or ring. */
+/** What differs between two parts: their surface, text, border, ring or mark. */
 function differences(a: Read, b: Read): string[] {
-  return (['paint', 'ink', 'border', 'ring'] as const).flatMap(what => {
+  return (['paint', 'ink', 'border', 'ring', 'mark'] as const).flatMap(what => {
     const [x, y] = [a[what], b[what]];
     if (!x && !y) return [];
     return x && y && distance(x, y) <= SAME ? [] : [`${what} ${hex(x)}, not ${hex(y)}`];
@@ -266,16 +312,33 @@ function lostControls(reads: Reads, region: string, appearances: readonly string
   }));
 }
 
-/** How far the edge of a field or an unchecked toggle stands out: the better of its line and its
- *  fill, against what is around it. */
+/** The degrees between two hues. */
+const turn = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+/** How far the edge of a field, a toggle or a dot stands out: the better of its line and its fill,
+ *  against what is around it. */
 const edge = (part: Read) => Math.max(contrast(part.paint, part.under), ...[part.border, part.ring].map(line => (line ? contrast(line, part.under) : 1)));
+
+/** The border of an outline Alert, and the ring of one with an inset ring instead, where they are
+ *  under 3:1 against what is around the Alert. */
+function faintEdges(reads: Reads, region: string, a: string): string[] {
+  return ([['border', reads[`${region}/${a}-message/alert`]], ['ring', reads[`${region}/${a}-ring/alert`]]] as const).flatMap(([line, alert]) => {
+    const r = contrast(alert[line]!, alert.under);
+    return r >= GRAPHIC ? [] : [`${region}/${a}: ${line} ${f(r)}:1 (${hex(alert[line])} on ${hex(alert.under)}), wants ${GRAPHIC}:1`];
+  });
+}
+
+/** Seeds the statuses, each with the color given for it. */
+const seedStatuses = (page: Page, seedOf: (status: string, index: number) => string) => page.evaluate(seeds => {
+  for (const [a, seed] of seeds) document.documentElement.style.setProperty(`--seed-${a}`, seed);
+}, STATUS.map((a, i) => [a, seedOf(a, i)]));
 
 test.describe('the outline Alert', () => {
   test.use({ sections: ['AlertTintFixtures'] });
 
   // ── the surface ─────────────────────────────────────────────────────────────────────────────────
 
-  test('a status Alert paints its tint in light, and half way to the raised surface in dark', async ({ page, testPage }) => {
+  test('a status Alert paints its tint in light, and 40% of it on the raised surface in dark', async ({ page, testPage }) => {
     await open(page, testPage);
     const reads = await read(page);
     const wrong = REGION_IDS.flatMap(region => STATUS.flatMap(a => ['message', 'plain'].flatMap(set =>
@@ -283,7 +346,7 @@ test.describe('the outline Alert', () => {
     expect(wrong).toEqual([]);
   });
 
-  test('the neutral Alerts share the light gray, half way to the raised surface in dark', async ({ page, testPage }) => {
+  test('the neutral Alerts share the light gray, and 40% of it on the raised surface in dark', async ({ page, testPage }) => {
     await open(page, testPage);
     const reads = await read(page);
     const wrong = REGION_IDS.flatMap(region => NEUTRAL.flatMap(a =>
@@ -401,9 +464,7 @@ test.describe('the outline Alert', () => {
     await open(page, testPage);
     const wrong: string[] = [];
     for (const seed of SEEDS) {
-      await page.evaluate((seed) => {
-        for (const a of ['accent', 'success', 'danger', 'warning', 'info']) document.documentElement.style.setProperty(`--seed-${a}`, seed);
-      }, seed);
+      await seedStatuses(page, () => seed);
       const reads = await read(page, undefined, '-(message|plain|tertiary|card)/');
       wrong.push(...REGION_IDS.flatMap(region => [
         ...STATUS.flatMap(a => offSurface(`${region}/${a}`, reads[`${region}/${a}-message/alert`], surfaceOf(reads, region, a))),
@@ -495,21 +556,47 @@ test.describe('the outline Alert', () => {
     expect(wrong).toEqual([]);
   });
 
-  test('with more contrast the border stands out, 3:1 on a neutral Alert', async ({ page, testPage }) => {
-    await page.emulateMedia({ contrast: 'more' });
+  // The edge of a surface reaches 3:1 when the system asks for more contrast, as the docs promise;
+  // the other bordered surfaces are in design-defaults.spec.ts ("more contrast").
+  test('with more contrast the border of every Alert reaches 3:1 on the page and on a Card, in the color of its status', async ({ page, testPage }) => {
     await open(page, testPage);
+    const normal = await read(page, undefined, '-message/alert');
+    await page.emulateMedia({ contrast: 'more' });
     const reads = await read(page);
     const wrong = REGION_IDS.flatMap(region => APPEARANCES.flatMap(a => {
       const alert = reads[`${region}/${a}-message/alert`];
-      const around = contrast(alert.border!, alert.under);
-      // a status border has what the border of a Card of that status has here
-      const card = reads[`${region}/${a}-card/card`];
-      const want = isNeutral(a) ? GRAPHIC : contrast(card.border!, card.under) - 0.02;
+      // the hues the status has here: its border without more contrast, and its text
+      const own = [normal[`${region}/${a}-message/alert`].border!, reads[`${region}/${a}-message/title`].ink].map(hue).filter(h => h !== null);
+      const is = hue(alert.border!);
       return [
-        ...(around >= want ? [] : [`${region}/${a}: border ${f(around)}:1 against ${REGIONS[region]}, wants ${f(want)}`]),
+        ...faintEdges(reads, region, a),
+        ...(isNeutral(a) || (is !== null && own.some(h => turn(is, h) <= SAME_HUE)) ? []
+          : [`${region}/${a}: border ${hex(alert.border)} has hue ${is?.toFixed(0) ?? 'none'}, the status ${own.map(h => h.toFixed(0)).join(' and ')}`]),
         ...offSurface(`${region}/${a}`, alert, surfaceOf(reads, region, a)),
       ];
     })).concat(REGION_IDS.flatMap(region => faintTexts(reads, region, APPEARANCES)));
+    expect(wrong).toEqual([]);
+  });
+
+  test('with more contrast a seeded border reaches 3:1 too, in the hue of its seed', async ({ page, testPage }) => {
+    await page.emulateMedia({ contrast: 'more' });
+    await open(page, testPage);
+    const wrong: string[] = [];
+    // every seed on one status, five at a time
+    for (let first = 0; first < SEEDS.length; first += STATUS.length) {
+      const seedOf = (_: string, i: number) => SEEDS[(first + i) % SEEDS.length];
+      await seedStatuses(page, seedOf);
+      const reads = await read(page, undefined, '-(message|ring|filled)/(alert|title)$');
+      wrong.push(...REGION_IDS.flatMap(region => STATUS.flatMap((a, i) => {
+        // a filled Alert paints the seed itself; a seed that is nearly gray has no hue to keep
+        const own = [reads[`${region}/${a}-filled/alert`].paint, reads[`${region}/${a}-message/title`].ink].map(hue).filter(h => h !== null);
+        const is = hue(reads[`${region}/${a}-message/alert`].border!);
+        return [
+          ...faintEdges(reads, region, a),
+          ...(is === null || !own.length || own.some(h => turn(is, h) <= SAME_HUE) ? [] : [`${region}/${a}: border of hue ${is.toFixed(0)}, the seed ${own.map(h => h.toFixed(0)).join(' and ')}`]),
+        ].map(line => `${seedOf(a, i)} ${line}`);
+      })));
+    }
     expect(wrong).toEqual([]);
   });
 });
@@ -517,12 +604,14 @@ test.describe('the outline Alert', () => {
 test.describe('what sits on an outline Alert', () => {
   test.use({ sections: ['AlertPartFixtures'] });
 
-  // ── the gray parts on a gray Alert ──────────────────────────────────────────────────────────────
+  // ── the gray parts ──────────────────────────────────────────────────────────────────────────────
 
-  test('the gray components show on a neutral Alert, at any depth', async ({ page, testPage }) => {
+  // The page's gray is the surface of a light neutral Alert, and as light as the accent tint
+  // (#f5f5f5 on #eff6ff, a contrast of 1.00): a secondary Button, which has no border, was not there.
+  test('the gray components show on every Alert, at any depth', async ({ page, testPage }) => {
     await open(page, testPage);
-    const reads = await read(page);
-    const lost = REGION_IDS.flatMap(region => [...ON_NEUTRAL.map(set => [set, set, GRAY_PARTS] as const), ['gray-text', 'gray-nested', ['kbd', 'code']] as const].flatMap(([set, alertSet, parts]) => {
+    const reads = await read(page, undefined, '/gray-');
+    const lost = REGION_IDS.flatMap(region => [...ON_ALERTS.map(set => [set, set, GRAY_PARTS] as const), ['gray-text', 'gray-nested', ['kbd', 'code']] as const].flatMap(([set, alertSet, parts]) => {
       const alert = reads[`${region}/${alertSet}/alert`].paint;
       const gone = (parts as readonly string[]).filter(part => distance(reads[`${region}/${set}/${part}`].paint, alert) < APART);
       return gone.length ? [`${region}/${set}, on ${hex(alert)}: ${gone.map(part => `${part} ${hex(reads[`${region}/${set}/${part}`].paint)}`).join(', ')}`] : [];
@@ -530,7 +619,7 @@ test.describe('what sits on an outline Alert', () => {
     expect(lost).toEqual([]);
   });
 
-  test('there they paint one gray step more in light, and keep their gray in dark', async ({ page, testPage }) => {
+  test('on every Alert they paint one gray step more in light, and keep their gray in dark', async ({ page, testPage }) => {
     await open(page, testPage);
     // the step is the token a secondary Button used to hover to (gray-150), read where the light page is
     const step = await page.evaluate(() => {
@@ -538,9 +627,9 @@ test.describe('what sits on an outline Alert', () => {
       el.dataset.at = 'probe/step/token';
       el.style.backgroundColor = 'var(--color-bg-hover-secondary)';
       document.querySelector('[data-at-region="light"]')!.appendChild(el);
-    }).then(() => read(page, 'light')).then(reads => reads['probe/step/token'].paint);
-    const reads = await read(page);
-    const wrong = REGION_IDS.flatMap(region => ON_NEUTRAL.flatMap(set => {
+    }).then(() => read(page, 'light', '^probe/')).then(reads => reads['probe/step/token'].paint);
+    const reads = await read(page, undefined, '/gray-');
+    const wrong = REGION_IDS.flatMap(region => ON_ALERTS.flatMap(set => {
       const want = (part: string) => (schemeOf(region) === 'light' ? step : reads[`${region}/gray-region/${part}`].paint);
       const off = GRAY_PARTS.filter(part => distance(reads[`${region}/${set}/${part}`].paint, want(part)) > SAME);
       return off.length ? [`${region}/${set}: ${off.map(part => `${part} ${hex(reads[`${region}/${set}/${part}`].paint)}, not ${hex(want(part))}`).join('; ')}`] : [];
@@ -551,7 +640,7 @@ test.describe('what sits on an outline Alert', () => {
   test('hovered and pressed, they step on from their gray on every Alert, with readable text', async ({ page, testPage }) => {
     await open(page, testPage);
     const { rest, hover, pressed } = await readStates(page, PRESSABLE, '/gray-');
-    const wrong = REGION_IDS.flatMap(region => [...ON_NEUTRAL, ...ON_STATUS].flatMap(set => PRESSABLE.flatMap(part => {
+    const wrong = REGION_IDS.flatMap(region => ON_ALERTS.flatMap(set => PRESSABLE.flatMap(part => {
       const key = `${region}/${set}/${part}`;
       const alert = rest[`${region}/${set}/alert`].paint;
       const scheme = schemeOf(region);
@@ -572,8 +661,8 @@ test.describe('what sits on an outline Alert', () => {
 
   test('their text keeps 4.5:1 on that gray', async ({ page, testPage }) => {
     await open(page, testPage);
-    const reads = await read(page);
-    const faint = REGION_IDS.flatMap(region => ON_NEUTRAL.flatMap(set => GRAY_TEXTS.flatMap(part => {
+    const reads = await read(page, undefined, '/gray-');
+    const faint = REGION_IDS.flatMap(region => ON_ALERTS.flatMap(set => GRAY_TEXTS.flatMap(part => {
       const { ink, paint } = reads[`${region}/${set}/${part}`];
       const r = contrast(ink, paint);
       return r >= TEXT ? [] : [`${region}/${set}/${part}: ${f(r)}:1`];
@@ -581,23 +670,19 @@ test.describe('what sits on an outline Alert', () => {
     expect(faint).toEqual([]);
   });
 
-  // Regression guard: the step belongs to the gray of the neutral Alert, not to what is inside it.
-  test('a surface inside a neutral Alert starts over', async ({ page, testPage }) => {
+  // Regression guard: the step belongs to the Alert's own surface, not to what is inside it.
+  test('a surface inside an Alert starts over', async ({ page, testPage }) => {
     await open(page, testPage);
     const reads = await read(page);
+    const parts = [...GRAY_PARTS, 'segment'];
     const wrong = REGION_IDS.flatMap(region => [
-      ...SURFACES.flatMap(surface => unlike(reads, `${region}/inAlert-${surface}`, `${region}/outside-${surface}`, [...GRAY_PARTS, 'segment'])),
+      ...SURFACES.flatMap(surface => unlike(reads, `${region}/inAlert-${surface}`, `${region}/outside-${surface}`, parts)),
       // a Popup rendered in place paints the raised surface, like the primary Card
-      ...(region === 'light' || region === 'dark' ? unlike(reads, `${region}/inAlert-popup`, `${region}/outside-card`, [...GRAY_PARTS, 'segment']) : []),
+      ...(region === 'light' || region === 'dark' ? unlike(reads, `${region}/inAlert-popup`, `${region}/outside-card`, parts) : []),
+      // a Card in an Alert of every status
+      ...STATUS.flatMap(a => unlike(reads, `${region}/followIn-${a}`, `${region}/outside-card`, parts)),
     ]);
     expect(wrong).toEqual([]);
-  });
-
-  // Regression guard.
-  test('on a status Alert the gray components stay as they are on the page', async ({ page, testPage }) => {
-    await open(page, testPage);
-    const reads = await read(page);
-    expect(REGION_IDS.flatMap(region => ON_STATUS.flatMap(set => unlike(reads, `${region}/${set}`, `${region}/gray-region`)))).toEqual([]);
   });
 
   // ── what follows the surface ────────────────────────────────────────────────────────────────────
@@ -606,9 +691,9 @@ test.describe('what sits on an outline Alert', () => {
   // them, toward a tint of their own. On the gray of a neutral Alert the default ghost Button's tint
   // is that same gray, and on the danger tint it is the lighter of the two, so stepping toward it
   // gives no hover at all, or one that lightens and has no room left when pressed.
-  test('a ghost Button, a NavLink and a hoverable row step from the Alert\'s own surface', async ({ page, testPage }) => {
+  test('a ghost Button, a NavLink, a MenuItem, a Breadcrumb link and a hoverable row step from the Alert\'s own surface', async ({ page, testPage }) => {
     await open(page, testPage);
-    const { rest, hover, pressed } = await readStates(page, [...FOLLOWERS, 'row'], '/follow-');
+    const { rest, hover, pressed } = await readStates(page, [...FOLLOWERS_ON_ALERT, 'row'], '/follow-');
     const wrong = REGION_IDS.flatMap(region => APPEARANCES.flatMap(a => {
       const set = `${region}/follow-${a}`;
       const scheme = schemeOf(region);
@@ -616,7 +701,7 @@ test.describe('what sits on an outline Alert', () => {
       const from = L(rest, 'alert');
       const dir = scheme === 'light' ? -1 : 1;
       // a table row is not pressable, so it takes the hover step only
-      const states = [...FOLLOWERS.flatMap(part => [[part, 'hover', hover], [part, 'pressed', pressed]] as const), ['row', 'hover', hover] as const];
+      const states = [...FOLLOWERS_ON_ALERT.flatMap(part => [[part, 'hover', hover], [part, 'pressed', pressed]] as const), ['row', 'hover', hover] as const];
       return states.flatMap(([part, state, reads]) => {
         const step = L(reads, part) - from;
         const { ink, paint } = reads[`${set}/${part}`];
@@ -635,8 +720,10 @@ test.describe('what sits on an outline Alert', () => {
     await open(page, testPage);
     const states = await readStates(page, [...PRESSABLE, ...FOLLOWERS], '/(inAlert-|outside-|followIn-|followOut-)');
     const wrong = Object.entries(states).flatMap(([state, reads]) => REGION_IDS.flatMap(region => [
-      // the ghost buttons and the NavLink in a Card, in an Alert of every appearance
+      // the ghost buttons and the NavLink in a Card, in an Alert of every appearance, and the gray
+      // parts in one in an Alert of every status
       ...APPEARANCES.flatMap(a => unlike(reads, `${region}/followIn-${a}`, `${region}/followOut-${a}`, FOLLOWERS)),
+      ...STATUS.flatMap(a => unlike(reads, `${region}/followIn-${a}`, `${region}/outside-card`, PRESSABLE)),
       // they and the gray parts in every surface, in a neutral Alert
       ...SURFACES.flatMap(surface => unlike(reads, `${region}/inAlert-${surface}`, `${region}/outside-${surface}`, [...PRESSABLE, ...FOLLOWERS])),
       ...(region === 'light' || region === 'dark' ? unlike(reads, `${region}/inAlert-popup`, `${region}/outside-card`, [...PRESSABLE, ...FOLLOWERS]) : []),
@@ -663,4 +750,135 @@ test.describe('what sits on an outline Alert', () => {
       expect(['wrapper', 'self'].flatMap(place => unlike(reads, `${region}/island-${place}`, `${other}/gray-primary`, [...GRAY_PARTS, 'segment']))).toEqual([]);
     });
   }
+
+  // ── browsers without relative colors ────────────────────────────────────────────────────────────
+
+  // There a part paints its hover and pressed tints as they are, not a step from its surface (before
+  // Chrome 119, Safari 16.4 and Firefox 128). The hover tint of a primary ghost Button is the gray of
+  // a light neutral Alert, so the Alert has to give both states a color of their own. The tints of a
+  // ghost Button in the Alert's own color show on it as they are, with no room for a step beyond the
+  // pressed one: its text is close to 4.5:1 there.
+  test.describe('without relative colors', () => {
+    // one engine without them behaves as another: the prebuilt stylesheet stands for the builds
+    test.skip(({ harnessPage }) => harnessPage !== '/test.html', 'the rules are the same in every build');
+
+    test('a hover and a further pressed step show on every Alert, with readable text', async ({ page, testPage }) => {
+      const stylesheets = await withoutRelativeColors(page);
+      await open(page, testPage);
+      expect(stylesheets.count, 'stylesheets rewritten').toBeGreaterThan(0);
+      // the rewrite took effect: no relative color is left in the page's rules, and each condition
+      // that asks for one is false
+      const { left, asked, met } = await page.evaluate(() => {
+        const found = { left: [] as string[], asked: 0, met: [] as string[] };
+        const walk = (rules: CSSRuleList) => {
+          for (const rule of Array.from(rules)) {
+            if (rule instanceof CSSSupportsRule && /\(no-from /.test(rule.conditionText)) {
+              found.asked++;
+              if (/^\(color: ?[a-z]+\(no-from /.test(rule.conditionText) && CSS.supports(rule.conditionText)) found.met.push(rule.conditionText);
+            }
+            if (rule instanceof CSSGroupingRule || rule instanceof CSSStyleRule) walk(rule.cssRules);
+            if (rule instanceof CSSStyleRule && /[a-z]\(\s*from\s/i.test(rule.style.cssText)) found.left.push(rule.selectorText);
+          }
+        };
+        for (const sheet of Array.from(document.styleSheets)) walk(sheet.cssRules);
+        return found;
+      });
+      expect(left, 'rules that still use a relative color').toEqual([]);
+      expect(asked, 'conditions that ask for one').toBeGreaterThanOrEqual(5);
+      expect(met, 'conditions that are still true').toEqual([]);
+      // and a ghost Button on the page paints its hover tint as it is
+      const tint = await page.evaluate(() => {
+        const el = document.createElement('div');
+        el.dataset.at = 'probe/tint/token';
+        el.style.backgroundColor = 'var(--color-bg-hover-primary)';
+        document.querySelector('[data-at-region="light"]')!.appendChild(el);
+      }).then(() => read(page, 'light', '^probe/')).then(reads => reads['probe/tint/token'].paint);
+
+      const parts = [['follow', 'ghost'], ['follow', 'ghostOwn'], ['follow', 'navLink'], ['follow', 'menuItem'], ['follow', 'crumb'], ['gray', 'button'], ['gray', 'segment']] as const;
+      const { rest, hover, pressed } = await readStates(page, parts.map(([, part]) => part), `/(follow|followOut|gray)-(region|${APPEARANCES.join('|')})/`);
+      expect(distance(hover['light/follow-region/ghost'].paint, tint), 'a ghost Button hovers to its tint on the page').toBeLessThanOrEqual(SAME);
+
+      const wrong = REGION_IDS.flatMap(region => APPEARANCES.flatMap(a => parts.flatMap(([set, part]) => {
+        const key = `${region}/${set}-${a}/${part}`;
+        // the part where there is no Alert around it; the ghost Button in this color is in a Card
+        const outside = part === 'ghostOwn' ? `${region}/followOut-${a}/${part}` : `${region}/${set}-region/${part}`;
+        const alert = rest[`${region}/${set}-${a}/alert`].paint;
+        const [r, h, p] = [rest, hover, pressed].map(reads => reads[key]);
+        // a step is at least what the part takes there in this browser, where that is under APART
+        const step = (from: Reads, to: Reads) => Math.min(APART, distance(from[outside].paint, to[outside].paint) - 0.02);
+        const steps: [string, Rgba, Rgba, number][] = [
+          ['hover on the Alert', alert, h.paint, APART],
+          ['pressed on the Alert', alert, p.paint, APART],
+          ['rest to hover', r.paint, h.paint, step(rest, hover)],
+          ['hover to pressed', h.paint, p.paint, step(hover, pressed)],
+        ];
+        return [
+          ...steps.filter(([, from, to, want]) => distance(from, to) < want).map(([what, from, to, want]) => `${key}: ${what} ${hex(from)} to ${hex(to)}, ${f(distance(from, to))} apart, wants ${f(want)}`),
+          ...([['hover', h], ['pressed', p]] as const).filter(([, { ink, paint }]) => contrast(ink, paint) < TEXT).map(([state, { ink, paint }]) => `${key}: ${state} text ${f(contrast(ink, paint))}:1`),
+        ];
+      })));
+      expect(wrong).toEqual([]);
+    });
+  });
+});
+
+test.describe('what shows a state on an outline Alert', () => {
+  test.use({ sections: ['AlertMarkFixtures'] });
+
+  // A checked box or track and a dot show their state by a fill. The dark fills are mid tones that
+  // keep 3:1 on the page and on a Card; the tint of an Alert is lighter than both (2.67 to 2.89:1 for
+  // a gray toggle on a half tint). The light tints are guarded here too.
+  test('a checked toggle and a dot reach 3:1 on every Alert, and the check or knob 3:1 on its fill, with an accent seed too', async ({ page, testPage }) => {
+    await open(page, testPage);
+    const wrong: string[] = [];
+    for (const seed of ['', '#7c3aed']) {
+      await page.evaluate(seed => document.documentElement.style.setProperty('--seed-accent', seed), seed);
+      const reads = await read(page, undefined, '/marks-');
+      wrong.push(...REGION_IDS.flatMap(region => APPEARANCES.flatMap(a => MARK_COLORS.flatMap(color => MARKS.flatMap(part => {
+        const key = `${region}/marks-${a}/${color}-${part}`;
+        const { paint, under, mark } = reads[key];
+        const shows = edge(reads[key]);
+        return [
+          ...(shows >= GRAPHIC ? [] : [`${key}: ${f(shows)}:1 (${hex(paint)} on ${hex(under)})`]),
+          ...(part === 'dot' || (mark && contrast(mark, paint) >= GRAPHIC) ? [] : [`${key}: its mark ${mark ? `is ${f(contrast(mark, paint))}:1 (${hex(mark)} on ${hex(paint)})` : 'is not there'}`]),
+        ].map(line => (seed ? `seed ${seed} ${line}` : line));
+      })))));
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  // Regression guard: what lifts a fill on the Alert's surface stays with that surface.
+  test('in a surface inside an Alert a checked toggle and a dot start over', async ({ page, testPage }) => {
+    await open(page, testPage);
+    const reads = await read(page, undefined, '/marks(In|Out)-');
+    const marks = (colors: readonly string[]) => colors.flatMap(color => MARKS.map(part => `${color}-${part}`));
+    const few = marks(['secondary', 'accent']);
+    const wrong = REGION_IDS.flatMap(region => [
+      ...SURFACES.flatMap(surface => ['primary', 'danger'].flatMap(a =>
+        unlike(reads, `${region}/marksIn-${a}-${surface}`, `${region}/marksOut-${surface}`, surface === 'card' ? marks(MARK_COLORS) : few))),
+      ...(region === 'light' || region === 'dark' ? unlike(reads, `${region}/marksIn-popup`, `${region}/marksOut-card`, few) : []),
+    ]);
+    expect(wrong).toEqual([]);
+  });
+
+  // The halo is the focus color at half strength over the surface around the field. A green, amber or
+  // cyan one reaches 3:1 on the dark page and on a Card (3.17:1 and more), so it does on an Alert.
+  // The blue and the red one do not anywhere in the dark scheme (2.62 and 2.44:1 on the page): there
+  // the field's line shows the focus, on the field's own background (focus-ring-contrast.spec.ts).
+  test('a focused field shows on every dark Alert: by its halo where it does on the page, else by its line', async ({ page, testPage }) => {
+    await open(page, testPage);
+    const [focused] = await readForced(page, STATUS.map(s => `${s}-field`), '/marks-', [['focus', 'focus-visible']]);
+    const halo = (key: string) => (focused[key].halo ? contrast(focused[key].halo, focused[key].under) : 0);
+    const byHalo = STATUS.filter(s => halo(`dark/marks-region/${s}-field`) >= GRAPHIC);
+    expect(byHalo).toEqual(expect.arrayContaining(['success', 'warning', 'info']));
+    const wrong = ['dark', 'raised'].flatMap(region => APPEARANCES.flatMap(a => STATUS.flatMap(s => {
+      const key = `${region}/marks-${a}/${s}-field`;
+      const { ring, paint, under } = focused[key];
+      const [what, r, colors] = byHalo.includes(s)
+        ? ['halo', halo(key), `${hex(focused[key].halo)} on ${hex(under)}`]
+        : ['line', ring ? contrast(ring, paint) : 0, `${hex(ring)} on ${hex(paint)}`];
+      return r >= GRAPHIC ? [] : [`${key}: ${what} ${f(r)}:1 (${colors})`];
+    })));
+    expect(wrong).toEqual([]);
+  });
 });

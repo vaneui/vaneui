@@ -19,7 +19,7 @@ const SEEDED = ['accent', 'success', 'danger', 'warning', 'info'] as const;
  *  the grays (steps of the neutral ramp), warning (an amber fill under dark text) and the success
  *  and danger fills (apart for a reader with a red-green deficiency). On 2026-12-26 the outline Alert
  *  went back to a tint, and alertBg and alertBorder alone moved with it: the tint of its appearance
- *  (the tertiary gray for a neutral one), half way to the raised surface in the dark scheme, and the
+ *  (the tertiary gray for a neutral one), 40% of it on the raised surface in the dark scheme, and the
  *  border of its appearance, as the browser resolves those tokens. Every entry is compared but those
  *  MOVED_BY_SCALE names: 147 in the light scheme, 139 in the dark. */
 const UNSEEDED = JSON.parse(readFileSync(new URL('./seed-colors.unseeded.json', import.meta.url), 'utf8'));
@@ -265,11 +265,11 @@ test.describe('a seed on :root', () => {
     // the dark steps of the one scale: 0.08 lighter hovered, 0.14 pressed (OKLCH L, +-0.006)
     expect(Math.abs(steps[1] - (steps[0] + 0.08))).toBeLessThanOrEqual(0.006);
     expect(Math.abs(steps[2] - (steps[0] + 0.14))).toBeLessThanOrEqual(0.006);
-    // an outline Alert paints half way from that tint to the raised surface, in the hue of the seed,
-    // with the border of the tint
+    // an outline Alert paints 40% of that tint on the raised surface, in the hue of the seed, with the
+    // border of the tint
     const raised = lch(await stateColor(card, '--color-bg-raised'))[0];
     const [alertL, , alertH] = lch(await getBg(alert));
-    expect(alertL).toBeCloseTo((steps[0] + raised) / 2, 2);
+    expect(alertL).toBeCloseTo(steps[0] * 0.4 + raised * 0.6, 2);
     expect(hueDistance(alertH, lch(VIOLET)[2])).toBeLessThan(1);
     for (const surface of [card, alert]) expect(lch(await getStyle(surface, 'border-top-color'))[0]).toBeCloseTo(0.48, 2);
     expect(lch(await stateColor(outline, '--focus-color'))[0]).toBeGreaterThanOrEqual(0.7195);

@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from './base';
+import { contrast, hue, type Rgba } from './color-vision';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({
@@ -13,7 +14,8 @@ test.use({
 //   stops at the line the control sits on, so it adds nothing to a scroll box).
 // - A focused text field draws its border in the focus color with a halo, an invalid one in the
 //   danger color, instead of an outline outside the border; `noFocusVisible` turns both off.
-// - With prefers-contrast: more, secondary and tertiary text reach 7:1 and surface borders 3:1.
+// - With prefers-contrast: more, secondary and tertiary text reach 7:1 and surface borders 3:1, in
+//   every appearance and with seed colors.
 // - An outline status Alert shows its status: in its icon and title, or in the text of a plain message.
 
 /**
@@ -216,6 +218,74 @@ test.describe('more contrast', () => {
     const more = await contrastOf(page, 'text-secondary', 'bg-primary');
     expect(more.root).toBeGreaterThan(normal.root);
     expect(more.dark).toBeGreaterThan(normal.dark);
+  });
+});
+
+// A Card, an Accordion, a Popup and a Modal, and a Section or a layout box with `border`, draw their
+// edge in the border color of their appearance. With more contrast only the neutral border color got
+// stronger: a status Card's border read 1.44 to 1.92:1 on the light page and, in blue, 2.62 to 2.90:1
+// in the dark scheme. The Alert, which has more surfaces to sit on, is in alert-tint.spec.ts.
+test.describe('more contrast on the outline surfaces', () => {
+  test.use({ sections: ['SurfaceBorderFixtures'] });
+
+  const STATUS = ['accent', 'success', 'danger', 'warning', 'info'] as const;
+  /** A seed for each status that leaves its border the least room: bright, near white, dark. */
+  const SEEDS = { accent: '#facc15', success: '#f8fafc', danger: '#0f172a', warning: '#10b981', info: '#7c3aed' };
+
+  type Edge = { border: Rgba; text: Rgba; width: number };
+  /** The border and text color of every surface, by `<scheme>/<appearance>/<surface>`, and what the
+   *  page and a primary Card paint in each scheme. */
+  const edges = (page: Page) => page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const rgba = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+    };
+    const paint = (id: string) => rgba(getComputedStyle(document.querySelector(`[data-testid="surface-border-${id}"]`)!).backgroundColor);
+    return {
+      surfaces: Object.fromEntries(Array.from(document.querySelectorAll<HTMLElement>('[data-edge]')).map(el => {
+        const style = getComputedStyle(el);
+        return [el.dataset.edge!, { border: rgba(style.borderTopColor), text: rgba(style.color), width: parseFloat(style.borderTopWidth) }];
+      })) as Record<string, Edge>,
+      around: Object.fromEntries(['light', 'dark'].map(scheme => [scheme, { page: paint(`${scheme}-page`), card: paint(`${scheme}-card`) }])) as Record<string, Record<'page' | 'card', Rgba>>,
+    };
+  });
+  const turn = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+  test('every border reaches 3:1 on the page and on a Card, light and dark, in the color of its status', async ({ page, testPage }) => {
+    await page.goto(testPage);
+    await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' });
+    const normal = await edges(page);
+    await page.emulateMedia({ contrast: 'more' });
+    const more = await edges(page);
+    await page.evaluate(seeds => {
+      for (const [a, seed] of Object.entries(seeds)) document.documentElement.style.setProperty(`--seed-${a}`, seed);
+    }, SEEDS);
+    const seeded = await edges(page);
+    // ten surfaces in eight appearances and two schemes, each with a border
+    expect(Object.keys(more.surfaces)).toHaveLength(10 * 8 * 2);
+    expect(Object.entries(more.surfaces).filter(([, { width }]) => !(width > 0)).map(([key]) => key)).toEqual([]);
+
+    const wrong: string[] = [];
+    for (const [look, { surfaces, around }] of Object.entries({ 'more contrast': more, seeded })) {
+      for (const [key, { border, text }] of Object.entries(surfaces)) {
+        const [scheme, appearance] = key.split('/');
+        if (look === 'seeded' && !(appearance in SEEDS)) continue;
+        for (const [name, surface] of Object.entries(around[scheme])) {
+          const r = contrast(border, surface);
+          if (r < 3) wrong.push(`${look} ${key}: ${r.toFixed(2)}:1 on the ${name}`);
+        }
+        if (look === 'seeded' || !(STATUS as readonly string[]).includes(appearance)) continue;
+        // the hues the status has here: its border without more contrast, and its text
+        const [is, own] = [hue(border), [normal.surfaces[key].border, text].map(hue).filter(h => h !== null)];
+        if (is === null || !own.some(h => turn(is, h) <= 15)) wrong.push(`${look} ${key}: hue ${is?.toFixed(0) ?? 'none'}, not ${own.map(h => h.toFixed(0)).join(' or ')}`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });
 
