@@ -481,8 +481,18 @@ const BORDERED_SURFACES: Record<string, (look: EdgeProps, label: string) => Reac
   grid: look => <Grid2 xs border {...look}><Text>Seats</Text><Text>Plans</Text></Grid2>,
 };
 
+/** What draws a line in the color of its appearance straight on a filled Card: a Divider, the row
+ *  line of a Table and the border of an outline Card. `line` marks the element that draws it. */
+const LINES_ON_A_FILL: Record<string, (look: EdgeProps, line: EdgeProps) => React.ReactNode> = {
+  divider: (look, line) => <Divider {...look} {...line} />,
+  table: (look, line) => <Table {...look}><Tbody><Tr><Td {...line}>Seats</Td></Tr></Tbody></Table>,
+  card: (look, line) => <Card xs {...look} {...line}><Text>Seats</Text></Card>,
+};
+const STATUS = ['accent', 'success', 'danger', 'warning', 'info'] as const;
+
 /**
- * The borders of the outline surfaces in every appearance, on the light and the dark page.
+ * The borders of the outline surfaces in every appearance, on the light and the dark page, and the
+ * lines of the status ones straight on a filled Card of every appearance.
  * `design-defaults.spec.ts` reads them with `prefers-contrast: more`. Drawn only for that spec: the
  * open dialogs cover the page.
  */
@@ -499,6 +509,15 @@ export function SurfaceBorderFixtures() {
               ))}
             </Row>
           ))}
+          <Row flexWrap itemsStart>
+            {APPEARANCES.map(fill => (
+              <Card key={fill} xs {...{ [fill]: true }} filled>
+                {STATUS.map(a => Object.entries(LINES_ON_A_FILL).map(([name, draw]) => (
+                  <React.Fragment key={`${a} ${name}`}>{draw({ [a]: true }, { 'data-fill-line': `${scheme}/${fill}/${a}/${name}` })}</React.Fragment>
+                )))}
+              </Card>
+            ))}
+          </Row>
         </Page>
       ))}
     </section>

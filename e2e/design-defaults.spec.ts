@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from './base';
-import { contrast, hue, type Rgba } from './color-vision';
+import { contrast, hue, over, type Rgba } from './color-vision';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({
@@ -284,6 +284,53 @@ test.describe('more contrast on the outline surfaces', () => {
         const [is, own] = [hue(border), [normal.surfaces[key].border, text].map(hue).filter(h => h !== null)];
         if (is === null || !own.some(h => turn(is, h) <= 15)) wrong.push(`${look} ${key}: hue ${is?.toFixed(0) ?? 'none'}, not ${own.map(h => h.toFixed(0)).join(' or ')}`);
       }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  // The focus color is a mid tone that a fill can match: in it an accent Divider or Table line on an
+  // accent Card is the fill's own blue, 1.00:1. A Divider and a row line have the fill on both sides.
+  // A Card's border has the fill outside and the Card's own surface inside, so its edge shows when the
+  // border stands out from one of them. The fill alone would not hold: the border of an accent Card on
+  // the accent fill is 1.00:1 on that fill in the light scheme, and 4.82:1 on the Card's own surface.
+  test('a status Divider, Table line and Card border show straight on a filled Card, light and dark', async ({ page, testPage }) => {
+    await page.emulateMedia({ contrast: 'more' });
+    await page.goto(testPage);
+    await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' });
+    const lines = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      const rgba = (color: string) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+      };
+      return Array.from(document.querySelectorAll<HTMLElement>('[data-fill-line]')).map(el => {
+        const key = el.dataset.fillLine!;
+        const style = getComputedStyle(el);
+        // what is painted under the element, from the page up
+        const under: number[][] = [];
+        for (let n = el.parentElement; n; n = n.parentElement) under.unshift(rgba(getComputedStyle(n).backgroundColor));
+        // a Divider is its background; a cell and a Card draw a border on theirs
+        const [color, width, inside] = key.endsWith('/divider') ? [style.backgroundColor, style.height, 'transparent']
+          : key.endsWith('/table') ? [style.borderBottomColor, style.borderBottomWidth, style.backgroundColor]
+          : [style.borderTopColor, style.borderTopWidth, style.backgroundColor];
+        return { key, color: rgba(color), width: parseFloat(width), inside: rgba(inside), under };
+      });
+    });
+    // three lines in five status appearances on eight fills in two schemes, each drawn
+    expect(lines).toHaveLength(3 * STATUS.length * 8 * 2);
+    expect(lines.filter(({ width }) => !(width > 0)).map(({ key }) => key)).toEqual([]);
+
+    const wrong: string[] = [];
+    for (const { key, color, inside, under } of lines) {
+      const fill = under.reduce((below, layer) => over(layer, below), [255, 255, 255, 255]);
+      const surface = over(inside, fill);
+      const line = over(color, surface);
+      const [r, own] = [contrast(line, fill), contrast(line, surface)];
+      if (Math.max(r, own) < 3) wrong.push(`${key}: ${r.toFixed(2)}:1 on the fill${key.endsWith('/card') ? `, ${own.toFixed(2)}:1 on the Card's own surface` : ''}`);
     }
     expect(wrong).toEqual([]);
   });
