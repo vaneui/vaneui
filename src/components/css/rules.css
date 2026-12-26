@@ -2643,9 +2643,11 @@
          relative colors paints that tint. In the light scheme the hover tint of a primary part is the
          Alert's own gray, that of a gray part its rest color, and the amber one is lighter than the
          danger tint. These parts hover to their pressed tint there, and press 6% further toward their
-         text. The others keep their tints, which show, with no room in some for a step more. */
-    .vane-alert[data-variant="outline"] :is([data-variant="ghost"], .vane-breadcrumb, .vane-nav-link[data-variant="outline"], .vane-menu-item[data-variant="outline"])[data-appearance="primary"],
-    .vane-alert[data-variant="outline"][data-appearance="danger"] :is([data-variant="ghost"], .vane-breadcrumb, .vane-nav-link[data-variant="outline"], .vane-menu-item[data-variant="outline"])[data-appearance="warning"],
+         text. The others keep their tints, which show, with no room in some for a step more. Two
+         ghost parts have tints of their own (WHERE THE HOVER STEPS START) and are left out: a segment
+         that is not selected, gray in every appearance (the rule after this one), and a Table row. */
+    .vane-alert[data-variant="outline"] :is([data-variant="ghost"]:not(:where(.vane-table-row, .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)))), .vane-breadcrumb, .vane-nav-link[data-variant="outline"], .vane-menu-item[data-variant="outline"], .vane-modal-close[data-variant="outline"])[data-appearance="primary"],
+    .vane-alert[data-variant="outline"][data-appearance="danger"] :is([data-variant="ghost"]:not(:where(.vane-table-row, .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)))), .vane-breadcrumb, .vane-nav-link[data-variant="outline"], .vane-menu-item[data-variant="outline"])[data-appearance="warning"],
     .vane-alert[data-variant="outline"] :is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip)[data-appearance="secondary"][data-variant="outline"] {
         --vane-hover-tint: color-mix(in oklab, var(--app-bg-hover), var(--app-bg-active) var(--vane-alert-step, 0%));
         --vane-press-tint: color-mix(in oklab, var(--app-bg-active), var(--app-text) calc(var(--vane-alert-step, 0%) * 0.06));
