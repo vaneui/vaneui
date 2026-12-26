@@ -10,6 +10,10 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.18.0
+
+`2026-12-26`
+
 Warning turns amber, secondary text stands apart from tertiary, popups and dialogs cast the shadow
 of their layer, the grays form one ramp, and `tokens.json` grows.
 
