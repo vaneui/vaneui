@@ -1,8 +1,10 @@
 import '@testing-library/jest-dom';
 import { useRef } from 'react';
+import type { CSSProperties } from 'react';
 import { render, act } from '@testing-library/react';
 
 import { Popup, ThemeProvider, defaultTheme } from '../../index';
+import type { PopupProps } from '../../index';
 import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
@@ -15,6 +17,13 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 const frames = async (n: number) => {
   for (let i = 0; i < n; i++) await nextFrame();
 };
+
+/** Something changes, and the next frames are drawn: the popup may be placed again in the event itself or
+ *  in a frame after it. */
+const change = (what: () => void) => act(async () => {
+  what();
+  await frames(2);
+});
 
 describe('Popup without CSS anchor positioning', () => {
   const rects: Record<string, { top: number; left: number; width: number; height: number }> = {};
@@ -53,7 +62,7 @@ describe('Popup without CSS anchor positioning', () => {
     (globalThis as { ResizeObserver?: unknown }).ResizeObserver = originalResizeObserver;
   });
 
-  function Harness({ placeTop = false }: { placeTop?: boolean }) {
+  function Harness({ placeTop = false, ...props }: { placeTop?: boolean } & Partial<PopupProps>) {
     const ref = useRef<HTMLButtonElement>(null);
     return (
       <ThemeProvider theme={defaultTheme}>
@@ -68,6 +77,7 @@ describe('Popup without CSS anchor positioning', () => {
           noAnimation
           closeOnClickOutside={false}
           data-testid="pop"
+          {...props}
         >
           <span data-testid="content">Details</span>
         </Popup>
@@ -102,26 +112,22 @@ describe('Popup without CSS anchor positioning', () => {
     expect(popup()).toHaveAttribute('data-placement', 'bottom-start');
   });
 
-  it('should follow the window when it is resized and the anchor when the page scrolls', () => {
+  it('should follow the window when it is resized and the anchor when the page scrolls', async () => {
     render(<Harness />);
     Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 400 });
-    act(() => {
-      window.dispatchEvent(new Event('resize'));
-    });
+    await change(() => window.dispatchEvent(new Event('resize')));
     expect(popup().style.maxHeight).toBe('266px');
 
     rects.anchor = { ...rects.anchor, top: 200 };
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
+    await change(() => window.dispatchEvent(new Event('scroll')));
     expect(popup().style.top).toBe('234px');
   });
 
-  it('should keep a top-placed popup on its anchor when its content grows', () => {
+  it('should keep a top-placed popup on its anchor when its content grows', async () => {
     const { getByTestId } = render(<Harness placeTop />);
     expect(popup().style.top).toBe('56px'); // anchor top 100 - offset 4 - height 40
 
-    act(() => {
+    await change(() => {
       rects.pop = { ...rects.pop, height: 80 };
       getByTestId('content').textContent = 'Details with a much longer description';
       resizeCallbacks.forEach(callback => callback());
@@ -151,5 +157,121 @@ describe('Popup without CSS anchor positioning', () => {
       await frames(10);
     });
     expect(measured).toBe(settled);
+  });
+
+  // A height limit of its own (clampHeight, a class or a style) holds next to the room beside the anchor:
+  // the smaller of the two is how tall the popup may get, above and below its anchor as beside it.
+  describe('with a height limit of its own', () => {
+    /** As tall as the content of the popup would make it. */
+    const CONTENT = 1000;
+    const computed = window.getComputedStyle;
+
+    /** The px of a length, as a browser resolves it (jsdom gives it as it is written): a number of px, a
+     *  variable with one, or the smallest of a few. Any other value is no limit. */
+    const px = (length: string, element: Element): number => {
+      const smallest = /^min\((.*)\)$/.exec(length);
+      if (smallest) return Math.min(...smallest[1].split(/,(?![^(]*\))/).map((part) => px(part.trim(), element)));
+      const variable = /^var\((--[\w-]+)\)$/.exec(length);
+      if (variable) return px(computed(element).getPropertyValue(variable[1]).trim(), element);
+      return /^[\d.]+px$/.test(length) ? parseFloat(length) : Infinity;
+    };
+    /** As tall as the browser draws the popup: its content, up to the max-height that applies to it. */
+    const heightOf = (element: HTMLElement) => Math.min(CONTENT, px(computed(element).maxHeight, element));
+
+    beforeEach(() => {
+      jest.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+        const style = computed(element, pseudo);
+        const limit = px(style.maxHeight, element);
+        return new Proxy(style, {
+          get(target, name) {
+            if (name === 'maxHeight') return limit === Infinity ? 'none' : `${limit}px`;
+            const value = Reflect.get(target, name);
+            return typeof value === 'function' ? value.bind(target) : value;
+          },
+        });
+      });
+      Object.defineProperty(rects.pop, 'height', { configurable: true, enumerable: true, get: () => heightOf(popup()) });
+      for (const [name, of] of [['offsetHeight', heightOf], ['clientHeight', heightOf], ['scrollHeight', () => CONTENT]] as const) {
+        Object.defineProperty(HTMLElement.prototype, name, {
+          configurable: true,
+          get(this: HTMLElement) {
+            const own = document.body.querySelector<HTMLElement>('[data-testid="pop"]');
+            return own?.contains(this) ? of(own) : 0;
+          },
+        });
+      }
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+      for (const name of ['offsetHeight', 'clientHeight', 'scrollHeight']) {
+        delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
+      }
+    });
+
+    const LIMITS: [string, (limit: number) => Partial<PopupProps>][] = [
+      ['clampHeight', (limit) => ({ clampHeight: true, style: { '--max-height': `${limit}px` } as CSSProperties })],
+      ['a style', (limit) => ({ style: { maxHeight: limit } })],
+      ['a class', () => ({ className: 'own-limit' })],
+    ];
+    const open = (own: (limit: number) => Partial<PopupProps>, limit: number, place: Partial<PopupProps> = {}) => render(
+      <>
+        <style>{`.own-limit { max-height: ${limit}px; } .max-h-\\(--max-height\\) { max-height: var(--max-height); }`}</style>
+        <Harness {...own(limit)} {...place} />
+      </>,
+    );
+    const box = () => {
+      const top = parseFloat(popup().style.top);
+      return { top, bottom: top + heightOf(popup()) };
+    };
+
+    describe.each(LIMITS)('set by %s', (_, own) => {
+      it.each([[320, 320], [700, 634]])('should be as tall as the smaller of its %ipx limit and the room under its anchor', async (limit, height) => {
+        open(own, limit);
+        await change(() => {});
+        // anchor bottom 130 + offset 4; the window ends at 768
+        expect(box()).toEqual({ top: 134, bottom: 134 + height });
+        expect(popup()).toHaveAttribute('data-placement', 'bottom-start');
+      });
+
+      it.each([[320, 320], [700, 596]])('should be as tall as the smaller of its %ipx limit and the room over its anchor', async (limit, height) => {
+        rects.anchor = { ...rects.anchor, top: 600 };
+        open(own, limit, { placeTopStart: true, placeBottomStart: false });
+        await change(() => {});
+        // anchor top 600 - offset 4
+        expect(box()).toEqual({ top: 596 - height, bottom: 596 });
+        expect(popup()).toHaveAttribute('data-placement', 'top-start');
+      });
+
+      it('should be as tall as the smaller of the two as the window shrinks and grows back', async () => {
+        open(own, 320);
+        const heights: number[] = [];
+        for (const height of [400, 300, 768]) {
+          await change(() => {
+            Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: height });
+            window.dispatchEvent(new Event('resize'));
+          });
+          heights.push(box().bottom - 134);
+        }
+        expect(heights).toEqual([266, 166, 320]);
+      });
+
+      it('should be no taller than its limit beside its anchor', async () => {
+        open(own, 320, { placeRightStart: true, placeBottomStart: false });
+        await change(() => {});
+        expect(box()).toEqual({ top: 100, bottom: 420 });
+      });
+    });
+
+    it('should take a new limit while it is open', async () => {
+      const at = (maxHeight: number) => <Harness style={{ maxHeight }} />;
+      const { rerender } = render(at(320));
+      const heights: number[] = [];
+      for (const limit of [320, 200, 700]) {
+        await change(() => rerender(at(limit)));
+        await change(() => window.dispatchEvent(new Event('resize')));
+        heights.push(box().bottom - box().top);
+      }
+      expect(heights).toEqual([320, 200, 634]);
+    });
   });
 });

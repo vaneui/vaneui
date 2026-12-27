@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { render, fireEvent, act, screen } from '@testing-library/react';
 
 import { Popup, Text, ThemeProvider, defaultTheme, type PopupProps } from '../../index';
@@ -45,7 +45,7 @@ const FRAME = 6;
      or not, as in rules.css. It draws the popup at 95% around its centre: its bounding box shows
      that, its layout sizes (offsetWidth, the computed width) do not.
    - The first layout after a style change runs the position options from the first one, where the
-     popup is as tall as its content unless its own style (or its scroll box's) caps it. The scroll box
+     popup is as tall as its content unless a max-height of its own (or its scroll box's) caps it. The scroll box
      then has less to scroll, or nothing, and its scrollTop is cut to that. Any read of a box or of
      scrollTop makes that layout, and so does every frame. A scroll of the list is a style change of
      its own (the scroll fade). */
@@ -57,6 +57,7 @@ let laidOut: string | null = null;
 let observers: { callback: () => void; targets: Set<Element> }[] = [];
 
 const popupNow = () => document.querySelector<HTMLElement>('[data-testid="popup"]');
+const computedStyle = window.getComputedStyle.bind(window);
 const isScrollBox = (el: Element) => el.classList.contains('vane-popup-scroll');
 const px = (value: string) => (value.endsWith('px') ? parseFloat(value) : NaN);
 const styleBox = ({ style }: HTMLElement): Box =>
@@ -74,7 +75,7 @@ function layOut() {
   const style = popup.style.cssText + box.style.cssText;
   if (style === laidOut) return;
   laidOut = style;
-  const caps = [px(popup.style.height) - FRAME, px(popup.style.maxHeight) - FRAME, px(box.style.height), px(box.style.maxHeight)];
+  const caps = [px(popup.style.height) - FRAME, px(computedStyle(popup).maxHeight) - FRAME, px(box.style.height), px(box.style.maxHeight)];
   const tallest = Math.min(contentHeight, ...caps.filter((cap) => !Number.isNaN(cap)));
   scrollTop = Math.min(scrollTop, contentHeight - tallest);
 }
@@ -129,9 +130,8 @@ beforeEach(() => {
       return this === popupNow() ? layoutBox(this)[side] : 0;
     }));
   }
-  const computed = window.getComputedStyle.bind(window);
   spies.push(jest.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
-    const style = computed(el, pseudo);
+    const style = computedStyle(el, pseudo);
     if (el !== popupNow()) return style;
     layOut();
     const { width, height } = layoutBox(el as HTMLElement);
@@ -181,17 +181,31 @@ afterEach(() => {
   expect(logged).toEqual([]);
 });
 
-function Anchored({ text = 'Action number 1', ...props }: { text?: string } & Partial<PopupProps>) {
+function Anchored({ text = 'Action number 1', children, ...props }: { text?: string } & Partial<PopupProps>) {
   const anchorRef = useRef<HTMLButtonElement>(null);
   return (
     <>
       <button ref={anchorRef} data-testid="anchor">Actions</button>
       <Popup anchorRef={anchorRef} open placeBottomStart noAnimation aria-label="Actions" data-testid="popup" {...props}>
         <Text data-testid="text">{text}</Text>
+        {children}
       </Popup>
     </>
   );
 }
+
+// A height limit of a popup's own, given in each of the three ways. jsdom has no stylesheet of the
+// library, so the class of `clampHeight` gets its rule here, as a class of an app's does.
+const OWN_LIMIT = 400;
+const OWN_LIMITS: [string, Partial<PopupProps>][] = [
+  ['its clampHeight', { clampHeight: true }],
+  ['a max-height in its style', { style: { maxHeight: OWN_LIMIT } }],
+  ['a max-height from a class', { className: 'app-limit' }],
+];
+const limitRules = document.createElement('style');
+limitRules.textContent = `.max-h-\\(--max-height\\), .app-limit { max-height: ${OWN_LIMIT}px; }`;
+beforeAll(() => { document.head.append(limitRules); });
+afterAll(() => { limitRules.remove(); });
 
 const isPinned = (popup: HTMLElement) => popup.style.getPropertyValue('position-try-fallbacks') === 'none';
 const scrollBoxOf = (popup: HTMLElement) => popup.querySelector<HTMLElement>('.vane-popup-scroll')!;
@@ -293,6 +307,56 @@ describe('Popup: a capped popup keeps the box the browser gave it', () => {
       render(wrap(<Anchored noAnimation={noAnimation} style={{ maxHeight: 200 }} />));
       throughOpening();
     });
+
+    it.each(OWN_LIMITS)('should leave a popup that is as tall as %s to the browser', (_, limit) => {
+      boxes.popup = { ...placedBox, height: OWN_LIMIT };
+      render(wrap(<Anchored noAnimation={noAnimation} {...limit} />));
+      throughOpening();
+    });
+
+    // the room is less than its own limit, so it is the room that makes the list scroll
+    it.each(OWN_LIMITS)('should hold a popup that the room makes shorter than %s', (_, limit) => {
+      render(wrap(<Anchored noAnimation={noAnimation} {...limit} />));
+      frames(32);
+      expectHeldIn(screen.getByTestId('popup'), placedBox);
+      frames(400);
+      expectHeldIn(screen.getByTestId('popup'), placedBox);
+    });
+  });
+
+  // under the uncapped option such a list still scrolls, but not as far: the last rows went out of view
+  it.each(OWN_LIMITS)('should keep the end of the list in view when the room makes it shorter than %s', (_, limit) => {
+    render(wrap(<Anchored noAnimation={false} {...limit} />));
+    const popup = screen.getByTestId('popup');
+    frames(32);
+    const end = contentHeight - (placedBox.height - FRAME);
+    scrollList(popup, end);
+    frames();
+    expect(scrollBoxOf(popup).scrollTop).toBe(end);
+    frames(400);
+    expect(popup).toHaveAttribute('data-state', 'entered');
+    expect(scrollBoxOf(popup).scrollTop).toBe(end);
+  });
+
+  it.each(OWN_LIMITS)('should let go of it when the room grows past %s, and hold it when it shrinks again', (_, limit) => {
+    render(wrap(<Anchored {...limit} />));
+    const popup = screen.getByTestId('popup');
+    frames();
+    scrollList(popup, 60);
+    frames();
+
+    boxes.popup = { ...placedBox, height: OWN_LIMIT };
+    act(() => { fireEvent(window, new Event('resize')); });
+    frames();
+    expect(isPinned(popup)).toBe(false);
+    expect(scrollBoxOf(popup).scrollTop).toBe(60);
+
+    const shorter = { ...placedBox, height: 300 };
+    boxes.popup = shorter;
+    act(() => { fireEvent(window, new Event('resize')); });
+    frames();
+    expectHeldIn(popup, shorter);
+    expect(scrollBoxOf(popup).scrollTop).toBe(60);
   });
 });
 
@@ -397,6 +461,25 @@ describe('Popup: a capped popup keeps its scroll position when it is placed agai
     expect(scrollBoxOf(popup).scrollTop).toBe(60);
   });
 
+  // with a limit of its own the uncapped option still leaves something to scroll, so the end of the list
+  // is what gets lost
+  it.each(changes)('should keep it at the end of a list with a limit of its own when %s', (_, change) => {
+    const limit = { style: { maxHeight: OWN_LIMIT } };
+    ({ rerender } = render(wrap(<Anchored {...limit} />)));
+    const popup = screen.getByTestId('popup');
+    frames();
+    const end = contentHeight - (next.height - FRAME);
+    scrollList(popup, end);
+    frames();
+    expectHeldIn(popup, placedBox);
+    const rerenderPlain = rerender;
+    rerender = () => rerenderPlain(wrap(<Anchored text="Action number 1 and one more" {...limit} />));
+    change();
+    frames();
+    expectHeldIn(popup, next);
+    expect(scrollBoxOf(popup).scrollTop).toBe(end);
+  });
+
   // the list still coasts from a flick, or scrolls under one finger while the page moves
   it.each(changes)('should keep a scroll made in the same frame in which %s', (_, change) => {
     const popup = openAndScroll();
@@ -405,6 +488,98 @@ describe('Popup: a capped popup keeps its scroll position when it is placed agai
     frames();
     expectHeldIn(popup, next);
     expect(scrollBoxOf(popup).scrollTop).toBe(120);
+  });
+});
+
+// An app tells the charts on the page to measure themselves again by sending `resize` (or `scroll`) to the
+// window from an effect, after it has changed the layout. React cannot render in the middle of an effect:
+// a popup that let itself go and measured there logged an error ("flushSync was called from inside a
+// lifecycle method"), which the check after each test catches.
+describe('Popup: an app that sends the window an event from an effect', () => {
+  type Remeasure = { type: 'resize' | 'scroll'; layout: boolean; when: unknown };
+  /** The app's own component: it sends the event each time `when` changes to something. */
+  function Remeasures({ type, layout, when }: Remeasure) {
+    const send = () => { if (when) window.dispatchEvent(new Event(type)); };
+    useEffect(() => { if (!layout) send(); }, [when]);
+    useLayoutEffect(() => { if (layout) send(); }, [when]);
+    return null;
+  }
+  const EFFECTS = (['resize', 'scroll'] as const).flatMap((type) => [
+    [type, 'useEffect', { type, layout: false }], [type, 'useLayoutEffect', { type, layout: true }],
+  ] as const);
+  const next = { ...placedBox, top: 296, height: 371 };
+
+  describe.each(EFFECTS)('%s from %s', (_type, _hook, how) => {
+    // before the popup in the page, after it, and among the popup's own content: effects run in that order
+    const app = (when: unknown, props: Partial<PopupProps> = {}) => wrap(
+      <>
+        <Remeasures {...how} when={when} />
+        <Anchored {...props}>
+          <Remeasures {...how} when={when} />
+        </Anchored>
+        <Remeasures {...how} when={when} />
+      </>
+    );
+
+    it('should place an open popup again and keep its scroll position', () => {
+      const { rerender } = render(app(null));
+      const popup = screen.getByTestId('popup');
+      frames();
+      scrollList(popup, 60);
+      frames();
+      expectHeldIn(popup, placedBox);
+
+      // a panel over the anchor closed in this commit
+      boxes = { anchor: { ...anchorBox, top: 260 }, popup: next };
+      rerender(app('closed'));
+      frames();
+      expectHeldIn(popup, next);
+      expect(scrollBoxOf(popup).scrollTop).toBe(60);
+      expect(popup).toHaveAttribute('data-placement', 'bottom-start');
+    });
+
+    it('should leave an open popup where it is, at its scroll position, when nothing moved', () => {
+      const { rerender } = render(app(null));
+      const popup = screen.getByTestId('popup');
+      frames();
+      scrollList(popup, 60);
+      frames();
+      for (const when of ['once', 'twice', 'and again']) {
+        rerender(app(when));
+        frames();
+        expectHeldIn(popup, placedBox);
+        expect(scrollBoxOf(popup).scrollTop).toBe(60);
+      }
+    });
+
+    it.each([['without its open animation', true], ['with its open animation', false]])('should hold a popup that opens in the same commit, %s', (_, noAnimation) => {
+      const { rerender } = render(app(null, { open: false, noAnimation }));
+      expect(popupNow()).toBeNull();
+
+      rerender(app('open', { open: true, noAnimation }));
+      frames();
+      const popup = screen.getByTestId('popup');
+      expectHeldIn(popup, placedBox);
+      scrollList(popup, 60);
+      frames(400);
+      expectHeldIn(popup, placedBox);
+      expect(scrollBoxOf(popup).scrollTop).toBe(60);
+    });
+
+    it('should hold a popup that is open from the first render', () => {
+      render(app('first'));
+      frames();
+      expectHeldIn(screen.getByTestId('popup'), placedBox);
+    });
+
+    it('should leave nothing running when the popup closes in that commit', () => {
+      const { rerender } = render(app(null));
+      frames(400);
+      rerender(app('closed', { open: false }));
+      frames(400);
+      expect(popupNow()).toBeNull();
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 });
 

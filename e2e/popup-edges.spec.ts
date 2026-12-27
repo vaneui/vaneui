@@ -240,8 +240,10 @@ test.describe('A popup with a width of its own', () => {
 // an animation that is cut off) and each time the page scrolled, the window resized or a row arrived.
 // Chromium drops no scroll position, but it draws an anchored box in its new place one frame after the
 // page scrolled: measured before that, the popup was held where it had been, over its trigger.
-// Three popups on triggers in the page: a menu above its trigger and a menu beside it, open over 600
-// and 50ms, and a plain popup of links at the default duration.
+// Popups on triggers in the page: a menu above its trigger and a menu beside it, open over 600 and 50ms,
+// a plain popup of links at the default duration, and two menus with a limit of their own (320px), which
+// the room beside the trigger is smaller than: with a limit, the uncapped option still leaves something to
+// scroll, so WebKit cut a scroll position near the end of the list and kept one near its start.
 test.describe('A popup that scrolls inside', () => {
   test.use({ sections: ['PopupScrollFixtures'], viewport: { width: 1000, height: 480 } });
 
@@ -273,7 +275,7 @@ test.describe('A popup that scrolls inside', () => {
   // three times: now and then WebKit does send the animationend of the shortest animation
   const OPENINGS = ['first', 'second', 'third'];
 
-  for (const id of ['menu', 'side', 'plain'] as const) {
+  for (const id of ['menu', 'side', 'plain', 'clamped'] as const) {
     test(`${id}: a scroll made as it opens stays while the pointer moves over its rows, during the open animation and after it`, async ({ page }) => {
       const { popup, trigger, scroll } = partsOf(page, id);
       await placeTrigger(page, id);
@@ -388,7 +390,7 @@ test.describe('A popup that scrolls inside', () => {
     });
   }
 
-  for (const id of ['menu', 'side'] as const) {
+  for (const id of ['menu', 'side', 'clamped', 'limited'] as const) {
     test(`${id}: the item a key moves focus to is in view, while the menu opens and after it`, async ({ page }) => {
       const { popup, trigger } = partsOf(page, id);
       await placeTrigger(page, id);
@@ -427,6 +429,72 @@ test.describe('A popup that scrolls inside', () => {
       expect(outOfView, 'the item with focus is in view').toEqual([]);
     });
   }
+
+  // The limit is 320px. In the short window the room beside the trigger is less, in the tall one more: there
+  // the limit alone makes the menu scroll.
+  for (const id of ['clamped', 'limited'] as const) {
+    for (const [height, less] of [[480, 'less'], [900, 'more']] as const) {
+      test(`${id}: with ${less} room than its own limit, its last item stays in view when it is opened with ArrowUp, after End and while the pointer moves over its rows`, async ({ page }) => {
+        await page.setViewportSize({ width: 1000, height });
+        const { popup, trigger, scroll } = partsOf(page, id);
+        await placeTrigger(page, id);
+        const wrong: string[] = [];
+        const last = popup.getByRole('menuitem').last();
+        const check = async (when: string) => {
+          await frames(page);
+          if (!(await isInView(last))) wrong.push(when);
+        };
+        for (const opening of OPENINGS) {
+          await trigger.focus();
+          await page.keyboard.press('ArrowUp');
+          await expect(last).toBeFocused();
+          await check(`${opening} opening, ArrowUp on the trigger`);
+          await expect(popup).toHaveAttribute('data-state', 'entered');
+          await check(`${opening} opening, open`);
+          await page.keyboard.press('Home');
+          await page.keyboard.press('End');
+          await expect(last).toBeFocused();
+          await check(`${opening} opening, End`);
+          const p = await boxOf(popup);
+          for (const up of [60, 100]) {
+            await page.mouse.move(p.left + 40, p.bottom - up);
+            await check(`${opening} opening, the pointer over the row ${up}px above its end`);
+          }
+          // it is as tall as its limit or the room, whichever is less, and 4px from its trigger
+          const t = await boxOf(trigger);
+          const room = Math.max(t.top, height - t.bottom) - 4;
+          expect.soft(Math.abs(p.height - Math.min(320, room)), `its height (${p.height}) is the smaller of 320 and ${room}`).toBeLessThanOrEqual(1);
+          expect.soft(misplaced(p, t, 'placeBottomStart', await viewportOf(page)), `${opening} opening`).toEqual([]);
+          expect.soft(await scroll.evaluate((el) => el.scrollHeight > el.clientHeight + 1), 'it scrolls inside').toBe(true);
+          await page.mouse.move(1, 1);
+          await page.keyboard.press('Escape');
+          await expect(popup).toHaveCount(0);
+        }
+        expect(wrong, 'the last item is out of view').toEqual([]);
+      });
+    }
+
+    // the room grows past the limit, which stops it from then on, and shrinks again
+    test(`${id}: its list stays where it is as the window grows past its own limit and back`, async ({ page }) => {
+      const { popup, trigger, scroll } = partsOf(page, id);
+      await placeTrigger(page, id);
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(popup).toHaveAttribute('data-state', 'entered');
+      await scrollDown(scroll);
+      for (const height of [900, 480]) {
+        await page.setViewportSize({ width: 1000, height });
+        await page.waitForFunction((px) => window.innerHeight === px, height);
+        await frames(page, 6);
+        const t = await boxOf(trigger);
+        const p = await boxOf(popup);
+        const room = Math.max(t.top, height - t.bottom) - 4;
+        expect.soft(Math.abs(p.height - Math.min(320, room)), `window ${height}px tall: its height (${p.height}) is the smaller of 320 and ${room}`).toBeLessThanOrEqual(1);
+        expect.soft(misplaced(p, t, 'placeBottomStart', await viewportOf(page)), `window ${height}px tall`).toEqual([]);
+        expect.soft(isDown(await scroll.evaluate((el) => el.scrollTop)), `window ${height}px tall: its list is where it was scrolled to`).toBe(true);
+      }
+    });
+  }
 });
 
 // On a scrolled page WebKit places a popup one page scroll away from its trigger when the trigger sits in
@@ -446,26 +514,93 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     ['placeBottomStart', { right: 8, top: 220 }], ['placeTopEnd', { left: 8, top: 220 }],
   ];
 
+  type Bar = {
+    at: Record<string, number>;
+    kind?: 'popup' | 'menu' | 'tooltip';
+    place?: string;
+    rows?: number;
+    limit?: { by: 'clampHeight' | 'style' | 'class'; max: number };
+  };
+  const barParts = (page: Page) => ({ trigger: page.getByTestId('beside-bar-trigger'), popup: page.getByTestId('beside-bar-popup') });
+  /** Moves the bar, opens what it holds from the keyboard and waits until that has its place. */
+  const openBar = async (page: Page, bar: Bar) => {
+    const { trigger, popup } = barParts(page);
+    await page.evaluate((detail) => { window.dispatchEvent(new CustomEvent('fixture:bar', { detail })); }, bar);
+    await frames(page);
+    // a tooltip opens on focus from the keyboard, the others on Enter
+    await page.keyboard.press('Shift');
+    await trigger.focus();
+    if (bar.kind !== 'tooltip') await page.keyboard.press('Enter');
+    await expect(popup).toBeVisible();
+    await frames(page, 4);
+    return { trigger: await boxOf(trigger), popup: await boxOf(popup) };
+  };
+  const closeBar = async (page: Page) => {
+    await page.keyboard.press('Escape');
+    await expect(barParts(page).popup).toHaveCount(0);
+  };
+  const barName = ({ kind = 'popup', place, at }: Bar) => `${kind} ${place ?? ''}, trigger at ${Object.entries(at).join(' ')}`;
+  /** Gives the page a size and a direction and scrolls it. */
+  const scrollPage = async (page: Page, { width, height, dir = 'ltr', x, y }: { width: number; height?: number; dir?: 'ltr' | 'rtl'; x: number; y: number }) => {
+    const size = await page.evaluate((to) => {
+      document.documentElement.dir = to.dir;
+      document.body.style.minWidth = `${to.width}px`;
+      if (to.height) Object.assign(document.getElementById('root')!.style, { height: `${to.height}px`, overflow: 'hidden' });
+      window.scrollTo(to.x, to.y);
+      const { scrollWidth, scrollHeight } = document.documentElement;
+      return { width: scrollWidth, height: to.height && scrollHeight };
+    }, { width, height, dir, x, y });
+    expect(size, 'the size of the page').toEqual({ width, height });
+    await expect.poll(() => page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([x, y]);
+  };
+
   for (const [direction, x, y] of [['down by 300px', 0, 300], ['sideways by 300px', 300, 0], ['down by 60px', 0, 60]] as const) {
     test(`a popup on a button in a fixed bar opens beside it on a page scrolled ${direction}`, async ({ page }) => {
-      await page.evaluate(([left, top]) => { document.body.style.minWidth = '3000px'; window.scrollTo(left, top); }, [x, y]);
-      await expect.poll(() => page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([x, y]);
+      await scrollPage(page, { width: 3000, x, y });
       const view = await viewportOf(page);
-      const trigger = page.getByTestId('beside-bar-trigger');
-      const popup = page.getByTestId('beside-bar-popup');
       const wrong: string[] = [];
       for (const [place, at] of [...SIDES.map((side) => [side, middle] as const), ...CORNERS]) {
-        await page.evaluate((detail) => { window.dispatchEvent(new CustomEvent('fixture:bar', { detail })); }, { place, at });
-        await frames(page);
-        await trigger.focus();
-        await page.keyboard.press('Enter');
-        await expect(popup).toBeVisible();
-        await frames(page, 4);
-        wrong.push(...misplaced(await boxOf(popup), await boxOf(trigger), place, view).map((what) => `${place}, trigger at ${Object.entries(at).join(' ')}: ${what}`));
-        await page.keyboard.press('Escape');
-        await expect(popup).toHaveCount(0);
+        const { popup, trigger } = await openBar(page, { place, at });
+        wrong.push(...misplaced(popup, trigger, place, view).map((what) => `${barName({ place, at })}: ${what}`));
+        await closeBar(page);
       }
       expect(wrong).toEqual([]);
+    });
+  }
+
+  // The room WebKit gives such a popup differs by axis: the window's on one and the page's on the other,
+  // once the page is only a little larger than the window that way. And a right-to-left page reaches to the
+  // left of where it starts, to negative scroll offsets. Both sent popups off the screen, or left them 300px
+  // from their trigger, the ones with no placement of their own (under the trigger) and tooltips too.
+  const PAGES: [string, { width: number; height: number }, Parameters<typeof scrollPage>[1], Record<string, number>[]][] = [
+    ['a little wider than the window and scrolled down', { width: 375, height: 667 }, { width: 385, x: 0, y: 700 }, [{ right: 16, bottom: 16 }, { left: 16, bottom: 16 }, { right: 16, top: 16 }]],
+    ['a little wider than the window and scrolled down and to its end', { width: 375, height: 667 }, { width: 385, x: 10, y: 700 }, [{ right: 16, bottom: 16 }, { left: 16, top: 300 }]],
+    ['a little taller than the window and scrolled sideways', { width: 1000, height: 480 }, { width: 3000, height: 490, x: 300, y: 0 }, [{ right: 16, bottom: 16 }, { left: 16, bottom: 16 }]],
+    ['that runs right to left and is scrolled sideways', { width: 1000, height: 480 }, { width: 3000, dir: 'rtl', x: -300, y: 0 }, [{ left: 8, top: 220 }, { left: 100, top: 220 }, { right: 16, bottom: 16 }]],
+    ['that runs right to left, is a little wider than the window and scrolled down and to its end', { width: 375, height: 667 }, { width: 385, dir: 'rtl', x: -10, y: 700 }, [{ right: 16, bottom: 16 }, { left: 16, top: 300 }]],
+  ];
+  for (const [what, viewport, size, spots] of PAGES) {
+    test.describe(`on a page ${what}`, () => {
+      test.use({ viewport });
+
+      test('a popup or tooltip on a button in a fixed bar opens beside it, near every edge', async ({ page }) => {
+        await scrollPage(page, size);
+        const view = await viewportOf(page);
+        const wrong: string[] = [];
+        const bars = spots.flatMap((at): Bar[] => [{ at }, { kind: 'tooltip', at }, ...SIDES.map((place) => ({ place, at }))]);
+        for (const bar of bars) {
+          const { popup, trigger } = await openBar(page, bar);
+          const place = bar.place ?? (bar.kind === 'tooltip' ? 'placeTop' : 'placeBottom');
+          // one centred beside its trigger that has no room on that side is kept in the window by the browser,
+          // over its trigger
+          const over = /^place(Left|Right)$/.test(place) && popup.left < trigger.right && popup.right > trigger.left;
+          wrong.push(...misplaced(popup, trigger, place, view)
+            .filter((mistake) => !over || mistake.startsWith('out of'))
+            .map((mistake) => `${barName(bar)}: ${mistake}`));
+          await closeBar(page);
+        }
+        expect(wrong).toEqual([]);
+      });
     });
   }
 
@@ -550,6 +685,73 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       expect.soft(await isInView(last), 'its last row stays in view').toBe(true);
     });
   }
+
+  // A popup placed by script above or below its trigger was as tall as the room there, whatever its own limit
+  // said: a menu held to 320px filled an 856px room. The browser places the others: they are the control.
+  // 200px is less than any room here, 600px more than some; a popup of links has a limit by its size too,
+  // which only clampHeight moves.
+  const LIMITS = {
+    menu: [{ by: 'clampHeight', max: 200 }, { by: 'clampHeight', max: 600 }, { by: 'style', max: 200 }, { by: 'style', max: 600 }, { by: 'class', max: 200 }],
+    popup: [{ by: 'clampHeight', max: 200 }, { by: 'clampHeight', max: 600 }, { by: 'style', max: 200 }, { by: 'class', max: 200 }],
+  } as const;
+  const LIMIT_SPOTS: [string, Record<string, number>][] = [
+    ['placeBottomStart', { left: 400, top: 60 }], ['placeBottomEnd', { left: 400, top: 420 }],
+    ['placeTopStart', { left: 400, bottom: 60 }], ['placeTopEnd', { left: 400, top: 460 }],
+    ['placeRightStart', { left: 400, top: 60 }],
+  ];
+  const expectOwnLimitKept = async (page: Page, kind: 'menu' | 'popup') => {
+    const view = await viewportOf(page);
+    const wrong: string[] = [];
+    for (const [place, at] of LIMIT_SPOTS) {
+      for (const limit of LIMITS[kind]) {
+        const { popup, trigger } = await openBar(page, { kind, place, at, limit, rows: 40 });
+        const name = `${place}, trigger at ${Object.entries(at).join(' ')}, ${limit.max}px by ${limit.by}`;
+        // the smaller of its limit and the room on the side it takes: the one asked for, or the roomier one
+        const rooms = /Top|Bottom/.test(place) ? [trigger.top - 4, view.height - trigger.bottom - 4] : [trigger.bottom, view.height - trigger.top];
+        const height = Math.min(limit.max, Math.max(...rooms));
+        if (Math.abs(popup.height - height) > 1) wrong.push(`${name}: ${Math.round(popup.height)}px tall, not ${Math.round(height)}px`);
+        wrong.push(...misplaced(popup, trigger, place, view).map((what) => `${name}: ${what}`));
+        // and its last row can be reached
+        const { popup: opened } = barParts(page);
+        const last = opened.locator('.vane-popup-scroll button').last();
+        if (kind === 'menu') await page.keyboard.press('End');
+        else await opened.locator('.vane-popup-scroll').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+        await frames(page);
+        if (!(await isInView(last))) wrong.push(`${name}: its last row is out of view`);
+        await closeBar(page);
+      }
+    }
+    expect(wrong).toEqual([]);
+  };
+
+  test.describe('with a height limit of its own', () => {
+    test.use({ viewport: { width: 1000, height: 900 } });
+
+    for (const kind of ['menu', 'popup'] as const) {
+      for (const y of [0, 300]) {
+        test(`a long ${kind} is as tall as its limit or the room beside its trigger, whichever is less (page scrolled by ${y}px)`, async ({ page }) => {
+          await scrollPage(page, { width: 1000, x: 0, y });
+          await expectOwnLimitKept(page, kind);
+        });
+      }
+
+      // The same script places every popup in a browser without anchor positioning (before Safari 26 and
+      // Firefox 147): the check Popup.tsx makes is answered as one of those does.
+      test(`a long ${kind} is as tall as its limit or the room beside its trigger, whichever is less, without anchor positioning`, async ({ page, testPage }) => {
+        await page.addInitScript(() => {
+          const supports = CSS.supports.bind(CSS) as (...args: string[]) => boolean;
+          CSS.supports = (...args: string[]) => !/position-area/.test(args[0]) && supports(...args);
+        });
+        await page.goto(testPage);
+        await page.waitForSelector('[data-testid="popup-beside-section"]', { state: 'attached' });
+        const { popup } = await openBar(page, { place: 'placeBottomStart', at: { left: 400, top: 60 } });
+        expect(popup.height).toBeGreaterThan(50);
+        expect(await barParts(page).popup.evaluate((el) => el.style.getPropertyValue('position-area')), 'the script places it').toBe('');
+        await closeBar(page);
+        await expectOwnLimitKept(page, kind);
+      });
+    }
+  });
 });
 
 // The same for a long menu that is open while the page scrolls under it, there and back.
