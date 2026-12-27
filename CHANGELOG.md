@@ -10,6 +10,13 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.19.0
+
+`2026-12-27`
+
+An `Alert` is tinted in its color, or gray with no color set, so a message no longer looks like one
+more `Card`.
+
 ### Changed
 
 - An outline `Alert` is a tint of its color with a border of that color, and gray when no color is
