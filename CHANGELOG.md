@@ -16,6 +16,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
   page scrolls, the window resizes or its rows change.
 - `Menu` and `Popup`: a long list stays beside its trigger when the page scrolls, and takes less room
   when only a few rows are left.
+- `Menu` and `Popup`: on a scrolled page in Safari a submenu opens beside its item, and one longer than
+  the window stays inside it.
 
 ## 1.18.0
 
