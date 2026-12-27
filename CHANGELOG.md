@@ -19,6 +19,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 - `Menu` and `Popup`: on a scrolled page in Safari a submenu opens beside its item, and one longer than
   the window stays inside it.
 - `Menu` and `Popup`: a long list stays within its `clampHeight` or your own `maxHeight` in every browser.
+- `Menu` and `Popup`: one that opens beside its trigger stays on the screen in Safari when neither side
+  has room for it.
 
 ## 1.19.0
 
