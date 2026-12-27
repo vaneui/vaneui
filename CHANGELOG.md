@@ -10,6 +10,13 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+### Fixed
+
+- `Menu` and `Popup`: a long list keeps its scroll position in Safari while it opens, and when the
+  page scrolls, the window resizes or its rows change.
+- `Menu` and `Popup`: a long list stays beside its trigger when the page scrolls, and takes less room
+  when only a few rows are left.
+
 ## 1.18.0
 
 `2026-12-26`
