@@ -7,8 +7,9 @@ test.use({ sections: ['BSurfaceFixtures', 'form-controls-section'] });
 // - the padding of a Card and a Modal, and of their parts, on one curve at every width;
 // - an Alert padded like a Popup;
 // - the rows of an Accordion inset like a Card;
-// - one corner curve for every surface (Card, Modal, Accordion, Popup and the Menu dropdown, Alert,
-//   the Select's open list), the Tooltip keeping its own;
+// - one corner curve for the surfaces (Card, Modal, Accordion, Popup and the Menu dropdown, the
+//   Select's open list), a tighter one for an Alert of any variant, which sits among Cards and in
+//   them and must not read as one more (alert-tint.spec.ts), the Tooltip keeping its own;
 // - the panel scale of a Card or Modal (14px text on a 20px line, an 18px Title) in a Popup and in
 //   an Accordion's content too.
 // Each value is the one on the scale, and each relation (an Alert like a Popup, an Accordion row like
@@ -39,6 +40,9 @@ const ACCORDION_BLOCK = [8, 12, 16, 20, 24];
 
 /** The corner radius of every surface drawn `rounded`, at `--br-scale: 1`. */
 const SURFACE_RADIUS = [8, 10, 12, 14, 16];
+
+/** An Alert's own, in every variant, tighter than a Card's at every size. */
+const ALERT_RADIUS = [6, 7, 8, 10, 12];
 
 /** The Tooltip's own rounded radius (a label, not a surface): 1.15.1's, kept. */
 const TOOLTIP_RADIUS = [5, 6, 8, 9, 11];
@@ -145,17 +149,17 @@ for (const [width, viewportWidth] of Object.entries(WIDTHS) as [Width, number][]
 // ── 4. Corners ──────────────────────────────────────────────────────────────────────────────────
 
 test.describe('One corner curve for every surface', () => {
-  test('a rounded Card, Popup, Alert and Accordion run 8 to 16px over their sizes', async ({ page }) => {
+  test('a rounded Card, Popup and Accordion run 8 to 16px over their sizes, an Alert 6 to 12px', async ({ page }) => {
     const radius = (id: string) => bySize(s => px(byId(page, `${id}-${s}`), 'border-top-left-radius').then(round));
     expect({
       card: await radius('b-r-card'),
       popup: await radius('b-r-popup'),
       alert: await radius('b-r-alert'),
       accordion: await radius('b-r-acc'),
-    }).toEqual({ card: SURFACE_RADIUS, popup: SURFACE_RADIUS, alert: SURFACE_RADIUS, accordion: SURFACE_RADIUS });
+    }).toEqual({ card: SURFACE_RADIUS, popup: SURFACE_RADIUS, alert: ALERT_RADIUS, accordion: SURFACE_RADIUS });
   });
 
-  test('a Popup, a Menu dropdown, an Alert and a Modal draw the corners of a Card of their size', async ({ page }) => {
+  test('a Popup, a Menu dropdown and a Modal draw the corners of a Card of their size, an Alert tighter ones', async ({ page }) => {
     const radius = (locator: Locator) => px(locator, 'border-top-left-radius').then(round);
     const card = await bySize(s => radius(byId(page, `b-card-${s}`)));
     const factor = await squircleFactor(page);
@@ -163,16 +167,21 @@ test.describe('One corner curve for every surface', () => {
     expect({
       popup: await bySize(s => radius(byId(page, `b-popup-${s}`))),
       menu: await bySize(async s => radius(await dropdownOf(page, s))),
-      alert: await bySize(s => radius(byId(page, `b-alert-${s}`))),
       modal: await bySize(s => radius(byId(page, `b-modal-${s}`))),
-    }).toEqual({ popup: card, menu: card, alert: card, modal: card });
+    }).toEqual({ popup: card, menu: card, modal: card });
+    // an Alert with a title and one with a plain message alike
+    for (const id of ['b-alert', 'b-alert-msg']) {
+      const alert = await bySize(s => radius(byId(page, `${id}-${s}`)));
+      expect(alert, id).toEqual(ALERT_RADIUS.map(r => round(r * factor)));
+      expect(alert.filter((r, i) => r >= card[i]), `${id}: corners as round as a Card's`).toEqual([]);
+    }
   });
 
   test('--br-scale scales the new Popup and Alert corners too', async ({ page }) => {
     await page.getByTestId('b-surface-section').evaluate(el => el.style.setProperty('--br-scale', '0.5'));
     const radius = (id: string) => bySize(s => px(byId(page, `${id}-${s}`), 'border-top-left-radius').then(round));
-    const half = SURFACE_RADIUS.map(r => r / 2);
-    expect({ popup: await radius('b-r-popup'), alert: await radius('b-r-alert') }).toEqual({ popup: half, alert: half });
+    expect({ popup: await radius('b-r-popup'), alert: await radius('b-r-alert') })
+      .toEqual({ popup: SURFACE_RADIUS.map(r => r / 2), alert: ALERT_RADIUS.map(r => r / 2) });
   });
 
   test('the items of a Menu dropdown stay concentric with it', async ({ page }) => {

@@ -278,7 +278,7 @@ describe('outline Alert status cue', () => {
     expect(ruleBody(rulesCss, plain)).toMatch(/--text-color:\s*var\(--app-text\)/);
   });
 
-  it('keeps the strip neutral and colors the icon and the title when the Alert has them', () => {
+  it('keeps the message neutral and colors the icon and the title when the Alert has them', () => {
     expect(ruleBody(rulesCss, ['.vane-alert[data-variant="outline"]'])).toMatch(/--text-color:\s*var\(--color-text-primary\)/);
     expect(ruleBody(rulesCss, ['.vane-alert[data-variant="outline"] > svg'])).toMatch(/color:\s*var\(--app-text\)/);
     expect(ruleBody(rulesCss, ['.vane-alert[data-variant="outline"] > :is(.vane-col, .vane-stack) > .vane-text:first-child'])).toMatch(/--text-color:\s*var\(--app-text\)/);

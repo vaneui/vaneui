@@ -17,8 +17,11 @@ const SEEDED = ['accent', 'success', 'danger', 'warning', 'info'] as const;
  *  that keep text at 4.5:1 (light status outline pressed: the hover tint mixed 6% toward the text),
  *  and on 2026-12-25 (1f9c88f6, the same in both pipelines) the entries the system review moved:
  *  the grays (steps of the neutral ramp), warning (an amber fill under dark text) and the success
- *  and danger fills (apart for a reader with a red-green deficiency). Every entry is compared but
- *  those MOVED_BY_SCALE names: 147 in the light scheme, 139 in the dark. */
+ *  and danger fills (apart for a reader with a red-green deficiency). On 2026-12-26 the outline Alert
+ *  went back to a tint, and alertBg and alertBorder alone moved with it: the tint of its appearance
+ *  (the tertiary gray for a neutral one), 40% of it on the raised surface in the dark scheme, and the
+ *  border of its appearance, as the browser resolves those tokens. Every entry is compared but those
+ *  MOVED_BY_SCALE names: 147 in the light scheme, 139 in the dark. */
 const UNSEEDED = JSON.parse(readFileSync(new URL('./seed-colors.unseeded.json', import.meta.url), 'utf8'));
 
 /** The entries the one scale for hover and pressed steps moves on purpose (every hover and pressed
@@ -83,7 +86,9 @@ async function collectPalette(page: Page, id: string) {
 }
 
 /** The entries of two palettes whose colours differ. Numbers in a colour may differ by 1e-5:
- *  Chromium builds round the last digit of a computed oklab() value differently. */
+ *  Chromium builds round the last digit of a computed oklab() value differently. One opaque colour
+ *  written in two notations (a mix computes to oklab(), the token it equals to oklch() or rgb())
+ *  is the same colour. */
 function paletteDiff(actual: Record<string, unknown>, expected: Record<string, unknown>, path = ''): string[] {
   const out: string[] = [];
   for (const key of new Set([...Object.keys(actual), ...Object.keys(expected)])) {
@@ -99,7 +104,12 @@ function paletteDiff(actual: Record<string, unknown>, expected: Record<string, u
 
 function sameColor(a: string, b: string): boolean {
   const num = /-?\d*\.?\d+(?:e-?\d+)?/gi;
-  if (a.replace(num, '#') !== b.replace(num, '#')) return false;
+  if (a.replace(num, '#') !== b.replace(num, '#')) {
+    const opaque = /^(?:rgb|oklch|oklab|color)\([^()/]*\)$/;
+    if (!opaque.test(a) || !opaque.test(b)) return false;
+    const [x, y] = [linear(a), linear(b)];
+    return x.every((v, i) => Math.abs(v - y[i]) <= 1e-4);
+  }
   const an = a.match(num) ?? [], bn = b.match(num) ?? [];
   return an.every((n, i) => Math.abs(Number(n) - Number(bn[i])) <= 1e-5);
 }
@@ -223,14 +233,21 @@ test.describe('a seed on :root', () => {
     expect(textL).toBeCloseTo(0.5, 2);
     expect(hueDistance(textH, seed[2])).toBeLessThan(1);
 
-    // an outline Alert is a neutral strip since 1.10, so the tint is read off an outline Card
-    const alert = byId(page, 'seed-light-accent-tint');
-    const [bgL, , bgH] = lch(await getBg(alert));
+    // the tint, on an outline Card and on an outline Alert alike
+    const card = byId(page, 'seed-light-accent-tint');
+    const [bgL, , bgH] = lch(await getBg(card));
     expect(bgL).toBeCloseTo(0.97, 2);
     expect(hueDistance(bgH, seed[2])).toBeLessThan(1);
-    expect(lch(await getStyle(alert, 'border-top-color'))[0]).toBeCloseTo(0.83, 2);
+    expect(lch(await getStyle(card, 'border-top-color'))[0]).toBeCloseTo(0.83, 2);
+    const alert = byId(page, 'seed-light-accent-alert');
+    const [alertL, , alertH] = lch(await getBg(alert));
+    expect(alertL).toBeCloseTo(0.97, 2);
+    expect(hueDistance(alertH, seed[2])).toBeLessThan(1);
+    const [edgeL, , edgeH] = lch(await getStyle(alert, 'border-top-color'));
+    expect(edgeL).toBeCloseTo(0.83, 2);
+    expect(hueDistance(edgeH, seed[2])).toBeLessThan(1);
     // the light steps of the one scale: 0.045 darker hovered, 0.08 pressed (OKLCH L, +-0.006)
-    const [hover, active] = await stateColors(alert, ['--bg-hover-color', '--bg-active-color']);
+    const [hover, active] = await stateColors(card, ['--bg-hover-color', '--bg-active-color']);
     expect(Math.abs(lch(hover)[0] - (bgL - 0.045))).toBeLessThanOrEqual(0.006);
     expect(Math.abs(lch(active)[0] - (bgL - 0.08))).toBeLessThanOrEqual(0.006);
     // the seed is darker than 0.6, so the focus ring is the seed itself
@@ -239,15 +256,22 @@ test.describe('a seed on :root', () => {
 
   test('derives the dark palette as well', async ({ page }) => {
     const outline = byId(page, 'seed-dark-accent-outline');
-    const alert = byId(page, 'seed-dark-accent-tint');
+    const card = byId(page, 'seed-dark-accent-tint');
+    const alert = byId(page, 'seed-dark-accent-alert');
     expect(await getBg(byId(page, 'seed-dark-accent-filled'))).toBe(VIOLET);
     expect(lch(await getColor(outline))[0]).toBeGreaterThanOrEqual(0.7795);
-    const steps = (await stateColors(alert, ['--bg-color', '--bg-hover-color', '--bg-active-color'])).map(c => lch(c)[0]);
+    const steps = (await stateColors(card, ['--bg-color', '--bg-hover-color', '--bg-active-color'])).map(c => lch(c)[0]);
     expect(steps[0]).toBeCloseTo(0.27, 2);
     // the dark steps of the one scale: 0.08 lighter hovered, 0.14 pressed (OKLCH L, +-0.006)
     expect(Math.abs(steps[1] - (steps[0] + 0.08))).toBeLessThanOrEqual(0.006);
     expect(Math.abs(steps[2] - (steps[0] + 0.14))).toBeLessThanOrEqual(0.006);
-    expect(lch(await getStyle(alert, 'border-top-color'))[0]).toBeCloseTo(0.48, 2);
+    // an outline Alert paints 40% of that tint on the raised surface, in the hue of the seed, with the
+    // border of the tint
+    const raised = lch(await stateColor(card, '--color-bg-raised'))[0];
+    const [alertL, , alertH] = lch(await getBg(alert));
+    expect(alertL).toBeCloseTo(steps[0] * 0.4 + raised * 0.6, 2);
+    expect(hueDistance(alertH, lch(VIOLET)[2])).toBeLessThan(1);
+    for (const surface of [card, alert]) expect(lch(await getStyle(surface, 'border-top-color'))[0]).toBeCloseTo(0.48, 2);
     expect(lch(await stateColor(outline, '--focus-color'))[0]).toBeGreaterThanOrEqual(0.7195);
   });
 

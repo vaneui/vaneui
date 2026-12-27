@@ -61,15 +61,15 @@ test.describe('Alert', () => {
     expect(await padX(alert)).toBe(10);
   });
 
-  // text one step below body text on the 4px line grid, the rounded radius of a surface of its size
-  // (squircle by default, at the squircle factor where the browser draws one), the padding of a
-  // Popup of its size, and an icon 2px larger than the text
+  // text one step below body text on the 4px line grid, a rounded radius of its own, tighter than a
+  // Card's of its size (squircle by default, at the squircle factor where the browser draws one),
+  // the padding of a Popup of its size, and an icon 2px larger than the text
   const SIZES = {
-    xs: { fs: 12, line: 16, radius: 8, gap: 6, pad: 8, icon: 14 },
-    sm: { fs: 14, line: 20, radius: 10, gap: 6, pad: 12, icon: 16 },
-    md: { fs: 14, line: 20, radius: 12, gap: 8, pad: 16, icon: 16 },
-    lg: { fs: 16, line: 24, radius: 14, gap: 12, pad: 20, icon: 18 },
-    xl: { fs: 18, line: 28, radius: 16, gap: 16, pad: 24, icon: 20 },
+    xs: { fs: 12, line: 16, radius: 6, gap: 6, pad: 8, icon: 14 },
+    sm: { fs: 14, line: 20, radius: 7, gap: 6, pad: 12, icon: 16 },
+    md: { fs: 14, line: 20, radius: 8, gap: 8, pad: 16, icon: 16 },
+    lg: { fs: 16, line: 24, radius: 10, gap: 12, pad: 20, icon: 18 },
+    xl: { fs: 18, line: 28, radius: 12, gap: 16, pad: 24, icon: 20 },
   } as const;
 
   for (const [size, want] of Object.entries(SIZES)) {

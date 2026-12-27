@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Accordion,
   AccordionItem,
@@ -12,8 +12,10 @@ import {
   Checkbox,
   Chip,
   Col,
+  Container,
   Divider,
   Field,
+  Grid2,
   IconButton,
   Input,
   Label,
@@ -24,6 +26,7 @@ import {
   ModalBody,
   ModalHeader,
   NavLink,
+  Popup,
   PopupTrigger,
   Progress,
   Radio,
@@ -34,6 +37,7 @@ import {
   Select,
   Skeleton,
   Spinner,
+  Stack,
   Switch,
   Table,
   Tbody,
@@ -169,6 +173,7 @@ function edgeControls(scheme: Scheme): Record<string, React.ReactNode> {
     'progress': <Progress aria-label={n('edge progress')} value={0} data-fc-target />,
     'card': <Card data-fc-target><Text>Card</Text></Card>,
     'alert': <Alert data-fc-target><Text>Saved</Text></Alert>,
+    'alert-danger': <Alert danger data-fc-target><Text>Not saved</Text></Alert>,
   };
 }
 
@@ -439,6 +444,81 @@ export function ProgressContrastFixtures() {
             </Row>
           </Section>
         </div>
+      ))}
+    </section>
+  );
+}
+
+type EdgeProps = Record<string, unknown>;
+
+/** A Popup rendered in place, open from the start. */
+function OpenPopup({ label, ...look }: { label: string } & EdgeProps) {
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  return (
+    <>
+      <span ref={anchorRef}>Filters</span>
+      <Popup open noAnimation portal={false} anchorRef={anchorRef} aria-label={label} {...look}><Text>Seats</Text></Popup>
+    </>
+  );
+}
+
+/** Every outline surface that draws a border in the color of its appearance, by name: the ones that
+ *  draw it by default and the layout boxes with `border`. The Alert is in alert-fixtures.tsx. */
+const BORDERED_SURFACES: Record<string, (look: EdgeProps, label: string) => React.ReactNode> = {
+  card: look => <Card xs {...look}><Text>Seats</Text></Card>,
+  accordion: look => <Accordion xs {...look}><AccordionItem title="Seats"><Text>Twelve</Text></AccordionItem></Accordion>,
+  popup: (look, label) => <OpenPopup label={`${label} popup`} {...look} />,
+  modal: (look, label) => (
+    <Modal open noAnimation portal={false} border focusTrap={false} scrollLock={false} inertBackground={false} aria-label={`${label} dialog`} {...look}>
+      <ModalBody><Text>Seats</Text></ModalBody>
+    </Modal>
+  ),
+  section: look => <Section xs border {...look}><Text>Seats</Text></Section>,
+  container: look => <Container xs border {...look}><Text>Seats</Text></Container>,
+  stack: look => <Stack xs border {...look}><Text>Seats</Text></Stack>,
+  col: look => <Col xs border {...look}><Text>Seats</Text></Col>,
+  row: look => <Row xs border {...look}><Text>Seats</Text></Row>,
+  grid: look => <Grid2 xs border {...look}><Text>Seats</Text><Text>Plans</Text></Grid2>,
+};
+
+/** What draws a line in the color of its appearance straight on a filled Card: a Divider, the row
+ *  line of a Table and the border of an outline Card. `line` marks the element that draws it. */
+const LINES_ON_A_FILL: Record<string, (look: EdgeProps, line: EdgeProps) => React.ReactNode> = {
+  divider: (look, line) => <Divider {...look} {...line} />,
+  table: (look, line) => <Table {...look}><Tbody><Tr><Td {...line}>Seats</Td></Tr></Tbody></Table>,
+  card: (look, line) => <Card xs {...look} {...line}><Text>Seats</Text></Card>,
+};
+const STATUS = ['accent', 'success', 'danger', 'warning', 'info'] as const;
+
+/**
+ * The borders of the outline surfaces in every appearance, on the light and the dark page, and the
+ * lines of the status ones straight on a filled Card of every appearance.
+ * `design-defaults.spec.ts` reads them with `prefers-contrast: more`. Drawn only for that spec: the
+ * open dialogs cover the page.
+ */
+export function SurfaceBorderFixtures() {
+  return (
+    <section data-testid="surface-border-section">
+      {namedInUrl('SurfaceBorderFixtures') && SCHEMES.map(scheme => (
+        <Page key={scheme} scheme={scheme} testid={`surface-border-${scheme}-page`}>
+          <Card xs data-testid={`surface-border-${scheme}-card`}><Text>Card</Text></Card>
+          {APPEARANCES.map(a => (
+            <Row key={a} flexWrap>
+              {Object.entries(BORDERED_SURFACES).map(([name, draw]) => (
+                <React.Fragment key={name}>{draw({ [a]: true, 'data-edge': `${scheme}/${a}/${name}` }, `${scheme} ${a}`)}</React.Fragment>
+              ))}
+            </Row>
+          ))}
+          <Row flexWrap itemsStart>
+            {APPEARANCES.map(fill => (
+              <Card key={fill} xs {...{ [fill]: true }} filled>
+                {STATUS.map(a => Object.entries(LINES_ON_A_FILL).map(([name, draw]) => (
+                  <React.Fragment key={`${a} ${name}`}>{draw({ [a]: true }, { 'data-fill-line': `${scheme}/${fill}/${a}/${name}` })}</React.Fragment>
+                )))}
+              </Card>
+            ))}
+          </Row>
+        </Page>
       ))}
     </section>
   );

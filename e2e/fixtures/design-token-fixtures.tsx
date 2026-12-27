@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  Alert,
   Button,
   Card,
   Checkbox,
@@ -120,6 +121,9 @@ function SchemeProbeSet({ id }: { id: string }) {
       </Row>
       <Divider />
       <Card shadow><Text>Card copy</Text></Card>
+      {/* an Alert's surface mixes two tokens by the scheme, and the gray on it follows the scheme too */}
+      <Alert danger><Col><Text>Alert title</Text><Text>Alert copy</Text></Col></Alert>
+      <Alert><Text>Neutral alert</Text><Button secondary>Dismiss</Button></Alert>
       <Section primary sm><Text>Section copy</Text></Section>
       {/* native controls the page did not style: the browser paints them in the scheme's system colors */}
       <Row flexWrap>

@@ -55,10 +55,12 @@ type TestOptions = { harnessPage: string };
 // every @supports condition that asks for relative colors passes in each build, so the colors it
 // guards are not dropped by the way a pipeline writes the condition. warning-segments reads the
 // edge of a selected filled warning segment, which WARNING STATES in rules.css gives each build.
+// alert-tint mixes the Alert's dark surface from two tokens by the scheme switch, and a build that
+// writes a fallback for the mix or its variables would paint another color.
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix|design-tokens|text-roles|system-scheme|relative-color-supports|b-surfaces|b-sizes|b-hover|system-colors|elevation|token-export|status-marks|table-caption|warning-segments)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix|design-tokens|text-roles|system-scheme|relative-color-supports|b-surfaces|b-sizes|b-hover|system-colors|elevation|token-export|status-marks|table-caption|warning-segments|alert-tint)\.spec\.ts$/;
 
 // Specs that ALSO run against the stylesheet as a Next.js app ships it: the Tailwind-consumer
 // output passed through lightningcss with Next.js's default browser targets
@@ -68,8 +70,9 @@ const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|ch
 // whose lang is another language. A spec belongs here when what it checks depends on how the
 // rules are written, not only on which utilities exist: direction now; add a spec when a rule it
 // covers uses a selector or function newer than those targets. system-scheme: light-dark() pairs
-// and the scheme rules, which lightningcss lowers for those targets.
-const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme)\.spec\.ts$/;
+// and the scheme rules, which lightningcss lowers for those targets. alert-tint: the Alert's
+// surface is a color-mix() of token pairs, which it lowers too.
+const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme|alert-tint)\.spec\.ts$/;
 
 // Behavior-critical specs that ALSO run on Firefox and WebKit. These cover
 // component mechanics where engines genuinely differ — most importantly the

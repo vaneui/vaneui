@@ -102,8 +102,8 @@ export function ScaleShowcase() {
         <Title>Surfaces on one curve</Title>
         <Text sm secondary>
           Cards pad 12 / 16 / 24 / 32 / 40px (less on a tablet and a phone); an Alert pads like a
-          Popup; every surface has 8 / 10 / 12 / 14 / 16px corners; text in an Accordion reads at the
-          panel scale.
+          Popup; a surface has 8 / 10 / 12 / 14 / 16px corners, an Alert tighter ones, 6 / 7 / 8 / 10
+          / 12px; text in an Accordion reads at the panel scale.
         </Text>
         <Row itemsStart flexWrap>
           {SIZES.map(size => (
@@ -114,7 +114,7 @@ export function ScaleShowcase() {
         </Row>
         <Col>
           <Alert info>
-            <Text>An Alert pads like a Popup of its size and takes the corners of every surface.</Text>
+            <Text>An Alert pads like a Popup of its size, and its corners are tighter than a Card's.</Text>
           </Alert>
           <Accordion>
             <AccordionItem title="Accordion rows take a Card's inline inset" defaultOpen>
