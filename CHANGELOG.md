@@ -12,15 +12,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ### Fixed
 
-- `Menu` and `Popup`: a long list keeps its scroll position in Safari while it opens, and when the
-  page scrolls, the window resizes or its rows change.
-- `Menu` and `Popup`: a long list stays beside its trigger when the page scrolls, and takes less room
-  when only a few rows are left.
-- `Menu` and `Popup`: on a scrolled page in Safari a submenu opens beside its item, and one longer than
-  the window stays inside it.
-- `Menu` and `Popup`: a long list stays within its `clampHeight` or your own `maxHeight` in every browser.
-- `Menu` and `Popup`: one that opens beside its trigger stays on the screen in Safari when neither side
-  has room for it.
+- `Menu` and `Popup`: a long list stays beside its trigger, fits the window and keeps its scroll position
+  while the page moves. In Safari a submenu opens beside its item on a scrolled page.
 
 ## 1.19.0
 
