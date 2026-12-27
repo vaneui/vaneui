@@ -39,6 +39,8 @@ stylesheet holds only what the components use.
 
 - The editor's descriptions of `primary`, `secondary`, `tertiary`, `accent`, `inheritAppearance`
   and the `NavLink` indicators say what they look like.
+- `tokens.json` no longer says every padding and gap is a step of `spacing.base`: a control's side
+  padding follows its height.
 
 ### Upgrading
 

@@ -784,7 +784,7 @@ function spacingGroup(): Group {
   const unit = px(base);
   const group: Group = {
     $type: "dimension",
-    $description: "The spacing base every padding, gap and size multiplies, and steps of it named by the multiplier, as the spacing utilities are (4 is 16px).",
+    $description: `The spacing base (${unit}px) and steps of it named by the multiplier, as the spacing utilities are (4 is ${4 * unit}px). Most paddings and gaps are the base times a step or a half step; the side padding of a control follows its height and can fall between the steps, and a few sizes, such as the box of a Checkbox, are off them.`,
     base: { $value: length(base), $extensions: cssName("spacing") },
   };
   for (const n of [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24]) group[String(n)] = { $value: dimension(n * unit) };
