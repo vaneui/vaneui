@@ -88,7 +88,7 @@ import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContras
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures } from './focus-ring-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
-import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, PopupScrollFixtures, DisabledPointerFixtures } from './context-fixtures';
+import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, PopupScrollFixtures, PopupBesideFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
 import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './system-fixtures';
 import { CaptionSurfaceFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
@@ -4556,6 +4556,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <SchemeFixtures />
         <PopupEdgeFixtures />
         <PopupScrollFixtures />
+        <PopupBesideFixtures />
         <DesignTokenFixtures />
         <SystemSchemeFixtures />
         <SystemColorFixtures />

@@ -683,3 +683,41 @@ export function PopupScrollFixtures() {
     </section>
   );
 }
+
+/** Popups whose trigger sits in another fixed box, for a page that is scrolled (popup-edges.spec.ts):
+ *  two submenus of a short menu, one that fits the window and one longer than it, and a popup of links
+ *  on a button in a fixed bar. The window event `fixture:bar` moves the bar to a place on the screen and
+ *  gives the popup its placement and its number of rows; each time it is a new popup, which knows
+ *  nothing of the last one. */
+type Bar = { place: string; at: React.CSSProperties; rows?: number };
+
+export function PopupBesideFixtures() {
+  const [bar, setBar] = useState<Bar>({ place: 'placeTopEnd', at: { right: 8, bottom: 8 } });
+  useEffect(() => {
+    const onBar = (event: Event) => setBar((event as CustomEvent<Bar>).detail);
+    window.addEventListener('fixture:bar', onBar);
+    return () => window.removeEventListener('fixture:bar', onBar);
+  }, []);
+  return (
+    <section data-testid="popup-beside-section">
+      <Menu trigger={<Button data-testid="beside-menu-trigger">File</Button>}>
+        <MenuItem>Rename</MenuItem>
+        <Menu data-testid="beside-short-submenu" trigger={<MenuItem data-testid="beside-short-trigger">Open recent</MenuItem>}>
+          {['Budget', 'Roadmap', 'Zoning plan'].map(label => <MenuItem key={label}>{label}</MenuItem>)}
+        </Menu>
+        <Menu data-testid="beside-long-submenu" trigger={<MenuItem data-testid="beside-long-trigger">Move to</MenuItem>}>
+          {Array.from({ length: 30 }, (_, i) => <MenuItem key={i}>Folder {i + 1}</MenuItem>)}
+        </Menu>
+      </Menu>
+      <div style={{ position: 'fixed', ...bar.at, zIndex: 1 }}>
+        <PopupTrigger
+          key={JSON.stringify(bar)}
+          popupProps={{ [bar.place]: true, noAnimation: true, 'data-testid': 'beside-bar-popup' } as Record<string, unknown>}
+          content={<Col noGap>{Array.from({ length: bar.rows ?? 3 }, (_, i) => <NavLink key={i}>Saved filter {i + 1}</NavLink>)}</Col>}
+        >
+          <Button data-testid="beside-bar-trigger">Filters</Button>
+        </PopupTrigger>
+      </div>
+    </section>
+  );
+}

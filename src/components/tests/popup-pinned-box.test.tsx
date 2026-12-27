@@ -89,6 +89,7 @@ const frames = (ms = 50) => {
 };
 
 const spies: jest.SpyInstance[] = [];
+let errorSpy: jest.SpyInstance;
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -101,6 +102,7 @@ beforeEach(() => {
   scrollTop = 0;
   laidOut = null;
   observers = [];
+  errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
   (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
     private readonly observer: { callback: () => void; targets: Set<Element> };
     constructor(callback: () => void) {
@@ -171,6 +173,12 @@ afterEach(() => {
   spies.splice(0).forEach((spy) => spy.mockRestore());
   delete (HTMLElement.prototype as { getAnimations?: unknown }).getAnimations;
   jest.useRealTimers();
+  // The popup is let go and held again in the middle of a scroll or a resize: React warns in the
+  // console when such an update is made in the wrong place (flushSync in an effect). None may come
+  // from any test here: they open, scroll, resize and close it.
+  const logged = errorSpy.mock.calls.map(([message]) => String(message));
+  errorSpy.mockRestore();
+  expect(logged).toEqual([]);
 });
 
 function Anchored({ text = 'Action number 1', ...props }: { text?: string } & Partial<PopupProps>) {
