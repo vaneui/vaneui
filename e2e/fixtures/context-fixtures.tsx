@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Accordion,
   AccordionItem,
@@ -628,6 +628,58 @@ export function PopupEdgeFixtures() {
           ))}
         </Menu>
       </div>
+    </section>
+  );
+}
+
+/** Popups that scroll inside themselves, on triggers in the page, so the popup has to move when the
+ *  page scrolls (popup-edges.spec.ts). A menu above or below its trigger, a menu beside it and a plain
+ *  popup of links; one opens over 600ms and one over 50ms, longer and shorter than any default. The
+ *  window event `fixture:rows` changes their rows while they are open: `add` adds one at the end, as
+ *  rows that arrive late do, and `few` leaves the first three, as a filter does. */
+const SCROLL_CASES = [
+  { id: 'menu', popupProps: { placeBottomStart: true, transitionDuration: 600 }, rows: 30 },
+  { id: 'side', popupProps: { placeRightStart: true, transitionDuration: 50 }, rows: 30 },
+  { id: 'plain', popupProps: { placeBottomStart: true }, rows: 10 },
+] as const;
+
+export function PopupScrollFixtures() {
+  const [added, setAdded] = useState(0);
+  const [few, setFew] = useState(false);
+  useEffect(() => {
+    const onRows = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === 'few') setFew(true);
+      else setAdded(count => count + 1);
+    };
+    window.addEventListener('fixture:rows', onRows);
+    return () => window.removeEventListener('fixture:rows', onRows);
+  }, []);
+  return (
+    <section data-testid="popup-scroll-section">
+      <Row>
+        {SCROLL_CASES.map(({ id, popupProps, rows }) => {
+          const labels = [
+            ...Array.from({ length: rows - 1 }, (_, i) => `Saved filter ${i + 1}`),
+            'Zoom to fit',
+            ...Array.from({ length: added }, (_, i) => `Added filter ${i + 1}`),
+          ].slice(0, few ? 3 : undefined);
+          const props = { ...popupProps, 'data-testid': `scroll-${id}-popup` };
+          const trigger = <Button data-testid={`scroll-${id}-trigger`}>Saved filters</Button>;
+          return id === 'plain' ? (
+            <PopupTrigger
+              key={id}
+              popupProps={props}
+              content={<Col noGap>{labels.map(label => <NavLink key={label}>{label}</NavLink>)}</Col>}
+            >
+              {trigger}
+            </PopupTrigger>
+          ) : (
+            <Menu key={id} {...props} trigger={trigger}>
+              {labels.map(label => <MenuItem key={label}>{label}</MenuItem>)}
+            </Menu>
+          );
+        })}
+      </Row>
     </section>
   );
 }

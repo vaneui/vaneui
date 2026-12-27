@@ -74,7 +74,8 @@ describe('Popup: a browser that shifts the popup by the page scroll', () => {
     boxes = { anchor: anchorBox, popup: { ...placedBox, top: placedBox.top - 1000 } };
     render(wrap(<Anchored />));
     const popup = screen.getByTestId('popup');
-    expect(popup.style.getPropertyValue('position-area')).not.toBe('');
+    // the browser was asked to place it: the anchor has the name a popup on the CSS path is tied to
+    expect(screen.getByTestId('anchor').style.getPropertyValue('anchor-name')).not.toBe('');
 
     act(() => { jest.advanceTimersByTime(50); });
 

@@ -197,6 +197,8 @@ test.describe('Menu near a screen edge', () => {
       expect(m.bottom).toBeLessThanOrEqual(view.height + 0.5);
       // above its trigger, the only side with room: the trigger stays uncovered
       expect(m.bottom).toBeLessThanOrEqual(t.top + 0.5);
+      // and data-placement says so, also where the open animation is cut off without an animationend (WebKit)
+      await expect(menu).toHaveAttribute('data-placement', 'top-end');
       await expect(page.locator('[data-testid="edge-corner-last"]')).toBeInViewport({ ratio: 1 });
     });
   }
