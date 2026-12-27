@@ -12,7 +12,9 @@ test.use({ sections: ['FocusTransitionFixtures'] });
 // - focused from the keyboard, its outline, its halo and every other box-shadow around it read the
 //   same at the first frame as after every transition has finished, and no transition runs on them;
 // - its colors still fade: it transitions background-color (the ones that paint one) and never
-//   the outline color or `all`; a text field never its box-shadow, which draws its focus.
+//   the outline color or `all`; a text field never its box-shadow, which draws its focus. Read on
+//   every part of the component (a segment paints its label, the radio inside it is hidden), where
+//   a property fades only with a duration above 0s (a Checkbox fades nothing at all).
 
 const SCHEMES = ['light', 'dark'] as const;
 const FOCUS_PROPERTIES = /^(outline|outline-color|outline-width|outline-offset|outline-style|box-shadow|all)$/;
@@ -71,18 +73,30 @@ for (const scheme of SCHEMES) {
   test(`colors still fade, the focus ring does not: what each component transitions (${scheme})`, async ({ page, testPage }) => {
     await page.goto(testPage);
     await page.waitForSelector(`[data-focus-transition="${scheme}/button"]`);
-    const props = await page.evaluate((root) => Array.from(document.querySelectorAll<HTMLElement>(`[data-focus-transition^="${root}/"]`)).map((el) => {
-      // the element the transition sits on: the marked one, or the first inside it with a duration
-      const candidates = [el, ...Array.from(el.querySelectorAll<HTMLElement>('*'))];
-      const withDuration = candidates.find((node) => getComputedStyle(node).transitionDuration.split(',').some((d) => parseFloat(d) > 0)) ?? el;
-      const s = getComputedStyle(withDuration);
-      return { kind: el.dataset.focusTransition!.split('/')[1], properties: s.transitionProperty.split(',').map((p) => p.trim()), duration: s.transitionDuration };
+    const components = await page.evaluate((root) => Array.from(document.querySelectorAll<HTMLElement>(`[data-focus-transition^="${root}/"]`)).map((el) => {
+      // the component the mark is on, and every part of it: the mark lands on the element that takes
+      // the rest of the props, which is not always the one that paints (a segment's radio is hidden
+      // inside the label that paints it; an AccordionItem's row is the summary inside it)
+      const component = el.closest<HTMLElement>('[data-vane-type]') ?? el;
+      const parts = [component, ...Array.from(component.querySelectorAll<HTMLElement>('*'))];
+      /** What fades on a part: each listed property with a duration above 0s (the durations repeat
+       *  over the list, as CSS pairs them). A part with no duration fades nothing, whatever its list. */
+      const faded = (node: HTMLElement) => {
+        const s = getComputedStyle(node);
+        const properties = s.transitionProperty.split(',').map((p) => p.trim());
+        const durations = s.transitionDuration.split(',').map((d) => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000));
+        return properties.filter((_, i) => durations[i % durations.length] > 0);
+      };
+      return { kind: el.dataset.focusTransition!.split('/')[1], parts: parts.map((node) => ({ part: `${node.tagName.toLowerCase()}${node.classList[0] ? `.${node.classList[0]}` : ''}`, faded: faded(node) })) };
     }), scheme);
 
-    expect(props.length).toBeGreaterThanOrEqual(22);
-    const problems = props.flatMap(({ kind, properties }) => [
-      ...properties.filter((p) => FOCUS_PROPERTIES.test(p) && (p !== 'box-shadow' || FIELDS.includes(kind))).map((p) => `${kind} transitions ${p}`),
-      ...(PAINTS.includes(kind) && !properties.some((p) => p === 'background-color' || p === 'all') ? [`${kind} no longer fades its background-color (${properties.join(', ')})`] : []),
+    expect(components.length).toBeGreaterThanOrEqual(22);
+    const problems = components.flatMap(({ kind, parts }) => [
+      ...parts.flatMap(({ part, faded }) => faded
+        .filter((p) => FOCUS_PROPERTIES.test(p) && (p !== 'box-shadow' || FIELDS.includes(kind)))
+        .map((p) => `${kind} (${part}) transitions ${p}`)),
+      ...(PAINTS.includes(kind) && !parts.some(({ faded }) => faded.some((p) => p === 'background-color' || p === 'all'))
+        ? [`${kind} no longer fades its background-color (${parts.map(({ part, faded }) => `${part}: ${faded.join(', ') || 'nothing'}`).join('; ')})`] : []),
     ]);
     expect(problems).toEqual([]);
   });

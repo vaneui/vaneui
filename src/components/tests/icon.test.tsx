@@ -7,7 +7,7 @@ import {
   ThemeProvider,
   defaultTheme
 } from '../../index';
-import { FONT_SIZE_CLASS } from './utils/classAssertions';
+import { FONT_SIZE_CLASS, focusRingFadeProblems } from './utils/classAssertions';
 
 const TestSvg = () => (
   <svg data-testid="test-svg" viewBox="0 0 24 24">
@@ -395,14 +395,14 @@ describe('Icon Component Tests', () => {
       expect(icon).toHaveClass('transition-none');
     });
 
-    it('emits transition when transition is set', () => {
+    it('fades its colors when transition is set, and never the outline of a focus ring', () => {
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
           <Icon transition><TestSvg /></Icon>
         </ThemeProvider>
       );
-      const icon = container.querySelector('span');
-      expect(icon).toHaveClass('transition');
+      const icon = container.querySelector('span')!;
+      expect(focusRingFadeProblems(icon)).toEqual([]);
     });
   });
 

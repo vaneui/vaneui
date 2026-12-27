@@ -1,4 +1,4 @@
-import { test, expect, getSvgWidth, type Locator } from './base';
+import { test, expect, getSvgWidth, getFontSize, type Locator } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({
@@ -39,16 +39,21 @@ test.describe('Badge icon sizing', () => {
     expect(width).toBeCloseTo(height, 0);
   });
 
-  test('SVG width follows the Badge text: xs < sm = md < lg = xl', async ({ page }) => {
-    // Badge text is 10 / 12 / 12 / 14 / 14px, so the icon steps with it
+  test('SVG width is the Badge text size, and grows at every size', async ({ page }) => {
+    // the icon sits in the label as one more letter: as wide as the text is tall, so it steps with it
     const sizes: number[] = [];
+    const apart: string[] = [];
     for (const size of ['xs', 'sm', 'md', 'lg', 'xl'] as const) {
-      sizes.push(await getSvgWidth(page.locator(`[data-testid="badge-icon-${size}"]`)));
+      const badge = page.locator(`[data-testid="badge-icon-${size}"]`);
+      const icon = await getSvgWidth(badge);
+      const text = await getFontSize(badge);
+      if (Math.abs(icon - text) > 0.05) apart.push(`${size}: icon ${icon}px, text ${text}px`);
+      sizes.push(icon);
     }
-    expect(sizes[1]).toBeGreaterThan(sizes[0]);
-    expect(sizes[2]).toBeCloseTo(sizes[1], 1);
-    expect(sizes[3]).toBeGreaterThan(sizes[2]);
-    expect(sizes[4]).toBeCloseTo(sizes[3], 1);
+    expect(apart).toEqual([]);
+    for (let i = 1; i < sizes.length; i++) {
+      expect(sizes[i], `Badge ${['xs','sm','md','lg','xl'][i]} > ${['xs','sm','md','lg','xl'][i-1]}`).toBeGreaterThan(sizes[i - 1]);
+    }
   });
 });
 

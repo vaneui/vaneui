@@ -627,6 +627,19 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
     expect(steps.filter(v => !(v > 0) || Math.abs(v / 4 - Math.round(v / 4)) > 1e-6)).toEqual([]);
   });
 
+  it('does not say in the description of spacing that every padding, gap or size is a step of the base', () => {
+    // most paddings and gaps are steps of it, but not all: a control's side padding follows its
+    // height, and a Checkbox (15px at sm) or a Tooltip's text are off the 4px steps. A reader who
+    // builds a matching part from the steps alone would miss those, so the claim may say "most".
+    const desc = descriptionAt('spacing');
+    expect(desc).not.toBe('');
+    // "every padding, gap and size", "all paddings", "each gap" (but not "at every size")
+    const universal = desc.match(/(?<!\b(?:at|in|for)\s)\b(?:every|all|each|any)\s+(?:of\s+)?(?:the\s+)?(?:paddings?|gaps?|sizes?)\b/i);
+    expect(universal?.[0] ?? null).toBeNull();
+    // a padding or gap named without a quantifier ("the base paddings and gaps multiply") claims it of all of them too
+    if (/\b(?:paddings?|gaps?)\b/i.test(desc)) expect(desc).toMatch(/\b(?:most|many|some|usually|except|but|not)\b/i);
+  });
+
   it('gives the corner of a surface and of a control at every size, rising with the size', () => {
     for (const kind of ['surface', 'control']) {
       const values = SIZES.map(size => pxOf(`radius.${kind}.${size}`));

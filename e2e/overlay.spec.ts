@@ -105,11 +105,31 @@ test.describe('Overlay: z-index', () => {
 
 test.describe('Overlay: custom alignment', () => {
   test('itemsStart + justifyStart aligns content to top-left', async ({ page }) => {
-    const overlay = page.locator('[data-testid="overlay-aligned"]');
-    const alignItems = await getStyle(overlay, 'align-items');
-    const justifyContent = await getStyle(overlay, 'justify-content');
-    expect(alignItems).toBe('flex-start');
-    expect(justifyContent).toBe('flex-start');
+    // read where the content is drawn, not how the engine names the alignment: Chromium 158 gives
+    // `align-items: flex-start` back as "flow-start", older releases as "flex-start"
+    const placed = await page.locator('[data-testid="overlay-aligned"]').evaluate((overlay) => {
+      const content = overlay.querySelector<HTMLElement>('[data-testid="overlay-aligned-content"]')!;
+      const s = getComputedStyle(overlay);
+      const o = overlay.getBoundingClientRect();
+      const c = content.getBoundingClientRect();
+      // the overlay's content box: inside its border and padding
+      const box = {
+        left: o.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft),
+        top: o.top + parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop),
+        right: o.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight),
+        bottom: o.bottom - parseFloat(s.borderBottomWidth) - parseFloat(s.paddingBottom),
+      };
+      const round = (n: number) => Math.round(n * 10) / 10 + 0; // + 0 turns -0 into 0
+      return {
+        // in the top-left corner of the overlay
+        fromLeft: round(c.left - box.left),
+        fromTop: round(c.top - box.top),
+        // at its own size, not stretched along either side nor centred
+        fillsWidth: c.width >= box.right - box.left - 1,
+        fillsHeight: c.height >= box.bottom - box.top - 1,
+      };
+    });
+    expect(placed).toEqual({ fromLeft: 0, fromTop: 0, fillsWidth: false, fillsHeight: false });
   });
 });
 
