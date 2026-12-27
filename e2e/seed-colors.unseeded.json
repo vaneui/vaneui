@@ -21,7 +21,7 @@
    "badgeBg": "rgb(255, 255, 255)",
    "badgeBorder": "oklch(0.145 0 0)",
    "alertColor": "oklch(0.145 0 0)",
-   "alertBg": "rgb(255, 255, 255)",
+   "alertBg": "oklch(0.97 0 0)",
    "alertBorder": "oklch(0.922 0 0)",
    "checkboxBg": "oklch(0.205 0 0)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
@@ -47,7 +47,7 @@
    "badgeBg": "oklch(0.97 0 0)",
    "badgeBorder": "oklch(0.145 0 0)",
    "alertColor": "oklch(0.439 0 0)",
-   "alertBg": "rgb(255, 255, 255)",
+   "alertBg": "oklch(0.97 0 0)",
    "alertBorder": "oklch(0.922 0 0)",
    "checkboxBg": "oklch(0.439 0 0)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
@@ -73,7 +73,7 @@
    "badgeBg": "oklch(0.97 0 0)",
    "badgeBorder": "oklch(0.504 0 0)",
    "alertColor": "oklch(0.504 0 0)",
-   "alertBg": "rgb(255, 255, 255)",
+   "alertBg": "oklch(0.97 0 0)",
    "alertBorder": "oklch(0.922 0 0)",
    "checkboxBg": "oklch(0.556 0 0)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
@@ -99,8 +99,8 @@
    "badgeBg": "oklab(0.932 -0.00796619 -0.0309926)",
    "badgeBorder": "oklch(0.478 0.243 264.376)",
    "alertColor": "oklch(0.478 0.243 264.376)",
-   "alertBg": "rgb(255, 255, 255)",
-   "alertBorder": "oklch(0.922 0 0)",
+   "alertBg": "oklch(0.97 0.014 254.604)",
+   "alertBorder": "oklch(0.809 0.105 251.813)",
    "checkboxBg": "oklch(0.546 0.245 262.881)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
   },
@@ -125,8 +125,8 @@
    "badgeBg": "oklab(0.95 -0.0497414 0.0151591)",
    "badgeBorder": "oklch(0.462 0.118 165.612)",
    "alertColor": "oklch(0.462 0.118 165.612)",
-   "alertBg": "rgb(255, 255, 255)",
-   "alertBorder": "oklch(0.922 0 0)",
+   "alertBg": "oklch(0.979 0.021 166.113)",
+   "alertBorder": "oklch(0.845 0.143 164.978)",
    "checkboxBg": "oklch(0.508 0.118 165.612)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
   },
@@ -151,8 +151,8 @@
    "badgeBg": "oklab(0.936 0.0304823 0.0097381)",
    "badgeBorder": "oklch(0.462 0.213 27.518)",
    "alertColor": "oklch(0.462 0.213 27.518)",
-   "alertBg": "rgb(255, 255, 255)",
-   "alertBorder": "oklch(0.922 0 0)",
+   "alertBg": "oklch(0.96 0.025 17.38)",
+   "alertBorder": "oklch(0.808 0.114 19.571)",
    "checkboxBg": "oklch(0.577 0.245 27.325)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
   },
@@ -177,8 +177,8 @@
    "badgeBg": "oklab(0.962 -0.00577481 0.0587167)",
    "badgeBorder": "oklch(0.46 0.114 61.907)",
    "alertColor": "oklch(0.46 0.114 61.907)",
-   "alertBg": "rgb(255, 255, 255)",
-   "alertBorder": "oklch(0.922 0 0)",
+   "alertBg": "oklch(0.987 0.022 95.277)",
+   "alertBorder": "oklch(0.879 0.169 91.605)",
    "checkboxBg": "oklch(0.879 0.169 91.605)",
    "checkboxBorder": "oklch(0.554 0.135 66.442)"
   },
@@ -203,8 +203,8 @@
    "badgeBg": "oklab(0.956 -0.0413027 -0.017863)",
    "badgeBorder": "oklch(0.477 0.105 223.128)",
    "alertColor": "oklch(0.477 0.105 223.128)",
-   "alertBg": "rgb(255, 255, 255)",
-   "alertBorder": "oklch(0.922 0 0)",
+   "alertBg": "oklch(0.984 0.019 200.873)",
+   "alertBorder": "oklch(0.865 0.127 207.078)",
    "checkboxBg": "oklch(0.52 0.105 223.128)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
   },
@@ -236,7 +236,7 @@
    "badgeBg": "oklch(0.145 0 0)",
    "badgeBorder": "oklch(0.985 0 0)",
    "alertColor": "oklch(0.985 0 0)",
-   "alertBg": "oklch(0.205 0 0)",
+   "alertBg": "oklab(0.2306 0 0)",
    "alertBorder": "oklch(0.269 0 0)",
    "checkboxBg": "oklch(0.922 0 0)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
@@ -262,7 +262,7 @@
    "badgeBg": "oklch(0.269 0 0)",
    "badgeBorder": "oklch(0.985 0 0)",
    "alertColor": "oklch(0.8 0 0)",
-   "alertBg": "oklch(0.205 0 0)",
+   "alertBg": "oklab(0.2306 0 0)",
    "alertBorder": "oklch(0.269 0 0)",
    "checkboxBg": "oklch(0.49 0 0)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
@@ -288,7 +288,7 @@
    "badgeBg": "oklch(0.269 0 0)",
    "badgeBorder": "oklch(0.708 0 0)",
    "alertColor": "oklch(0.708 0 0)",
-   "alertBg": "oklch(0.205 0 0)",
+   "alertBg": "oklab(0.2306 0 0)",
    "alertBorder": "oklch(0.269 0 0)",
    "checkboxBg": "oklch(0.556 0 0)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
@@ -314,8 +314,8 @@
    "badgeBg": "oklab(0.282 -0.00327904 -0.0909409)",
    "badgeBorder": "oklch(0.707 0.165 254.624)",
    "alertColor": "oklch(0.707 0.165 254.624)",
-   "alertBg": "oklch(0.205 0 0)",
-   "alertBorder": "oklch(0.269 0 0)",
+   "alertBg": "oklab(0.2358 -0.00131162 -0.0363764)",
+   "alertBorder": "oklch(0.488 0.243 264.376)",
    "checkboxBg": "oklch(0.546 0.245 262.881)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
   },
@@ -340,8 +340,8 @@
    "badgeBg": "oklab(0.262 -0.0505697 0.00661094)",
    "badgeBorder": "oklch(0.765 0.177 163.223)",
    "alertColor": "oklch(0.765 0.177 163.223)",
-   "alertBg": "oklch(0.205 0 0)",
-   "alertBorder": "oklch(0.269 0 0)",
+   "alertBg": "oklab(0.2278 -0.0202279 0.00264438)",
+   "alertBorder": "oklch(0.508 0.118 165.612)",
    "checkboxBg": "oklch(0.508 0.118 165.612)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
   },
@@ -366,8 +366,8 @@
    "badgeBg": "oklab(0.258 0.0826595 0.0403907)",
    "badgeBorder": "oklch(0.704 0.191 22.216)",
    "alertColor": "oklch(0.704 0.191 22.216)",
-   "alertBg": "oklch(0.205 0 0)",
-   "alertBorder": "oklch(0.269 0 0)",
+   "alertBg": "oklab(0.2262 0.0330638 0.0161563)",
+   "alertBorder": "oklch(0.505 0.213 27.518)",
    "checkboxBg": "oklch(0.505 0.213 27.518)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
   },
@@ -392,8 +392,8 @@
    "badgeBg": "oklab(0.286 0.0389679 0.0532682)",
    "badgeBorder": "oklch(0.828 0.189 84.429)",
    "alertColor": "oklch(0.828 0.189 84.429)",
-   "alertBg": "oklch(0.205 0 0)",
-   "alertBorder": "oklch(0.269 0 0)",
+   "alertBg": "oklab(0.2374 0.0155872 0.0213073)",
+   "alertBorder": "oklch(0.554 0.135 66.442)",
    "checkboxBg": "oklch(0.555 0.163 48.998)",
    "checkboxBorder": "oklch(0.828 0.189 84.429)"
   },
@@ -418,8 +418,8 @@
    "badgeBg": "oklab(0.302 -0.036224 -0.0427063)",
    "badgeBorder": "oklch(0.789 0.154 211.53)",
    "alertColor": "oklch(0.789 0.154 211.53)",
-   "alertBg": "oklch(0.205 0 0)",
-   "alertBorder": "oklch(0.269 0 0)",
+   "alertBg": "oklab(0.2438 -0.0144896 -0.0170825)",
+   "alertBorder": "oklch(0.52 0.105 223.128)",
    "checkboxBg": "oklch(0.52 0.105 223.128)",
    "checkboxBorder": "rgba(0, 0, 0, 0)"
   },

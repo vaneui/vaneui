@@ -19,6 +19,26 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 - `Menu` and `Popup`: on a scrolled page in Safari a submenu opens beside its item, and one longer than
   the window stays inside it.
 
+## 1.19.0
+
+`2026-12-27`
+
+An `Alert` is tinted in its color, or gray with no color set, so a message no longer looks like one
+more `Card`.
+
+### Changed
+
+- An outline `Alert` is a tint of its color with a border of that color, and gray when no color is
+  set, so it no longer looks like a `Card`.
+- Every `Alert`, filled and ghost too, has tighter corners, 8px at `md`.
+- On an outline `Alert` in the light scheme, a secondary `Button`, a `Badge`, `Code` and other gray
+  parts are a slightly darker gray, so they still show.
+
+### Fixed
+
+- With more contrast, a `Card`, `Alert`, `Accordion` or other surface in a status color has a strong
+  border, also with a `--seed-*` color.
+
 ## 1.18.0
 
 `2026-12-26`

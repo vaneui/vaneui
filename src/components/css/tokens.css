@@ -728,7 +728,9 @@
    more), secondary and tertiary text are darker (lighter in the dark scheme),
    each still a level apart from the one above it (1.25:1 at least: in the dark
    scheme neutral-200 secondary text read as primary, 1.21:1), and the borders
-   of surfaces, fields and the off Switch track reach 3:1 against the page.
+   of surfaces, fields and the off Switch track reach 3:1 against the page (a
+   surface in a status color draws its focus color, a rule after the palettes
+   in rules.css).
    The same selectors as the scheme pairs above, after them, so the pairs give
    way; :root and :host carry the light values for pages without data-theme. */
 @media (prefers-contrast: more) {

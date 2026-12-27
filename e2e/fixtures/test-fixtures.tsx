@@ -84,7 +84,7 @@ import { PhoneFixtures, ContentStressFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
 import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
 import { TriggerAriaFixtures } from './trigger-fixtures';
-import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures } from './preference-fixtures';
+import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures } from './focus-ring-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
@@ -94,6 +94,7 @@ import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './s
 import { CaptionSurfaceFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
+import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
 import { BSurfaceFixtures, BSizeFixtures, BHoverFixtures, BPointerHoverFixtures, BDeepFillHoverFixtures } from './b-fixtures';
 
@@ -4538,6 +4539,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <PrintFixtures />
         <FillToggleFixtures />
         <ProgressContrastFixtures />
+        <SurfaceBorderFixtures />
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />
@@ -4567,6 +4569,9 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <WarningSegmentFixtures />
         <TextRoleFixtures />
         <PropNameFixtures />
+        <AlertTintFixtures />
+        <AlertPartFixtures />
+        <AlertMarkFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 
