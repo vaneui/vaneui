@@ -1,7 +1,7 @@
 import { ComponentTheme, interactiveClassMappers, bgActiveAppearance } from "../theme/common";
 import type { TextareaProps } from "./TextareaProps";
 import { StatusClassMapper, DisabledVisualClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
-import { ResizeClassMapper, AutosizeClassMapper, FieldFocusVisibleClassMapper, AlignSelfClassMapper } from "../theme/layout";
+import { ResizeClassMapper, AutosizeClassMapper, FieldFocusVisibleClassMapper, FieldTransitionClassMapper, AlignSelfClassMapper } from "../theme/layout";
 import { TEXTAREA_CATEGORIES } from "./TextareaCategories";
 import type { TextareaTheme } from "./TextareaTheme";
 import { textareaDefaults } from "./textareaDefaults";
@@ -28,6 +28,8 @@ export const defaultTextareaTheme = new ComponentTheme<TextareaProps, TextareaTh
       alignSelf: new AlignSelfClassMapper(),
       resize: new ResizeClassMapper(),
       focusVisible: new FieldFocusVisibleClassMapper(),
+      // the colors fade, the box-shadows that draw the focus line and halo do not
+      transition: new FieldTransitionClassMapper(),
       autosize: new AutosizeClassMapper(),
     },
   },

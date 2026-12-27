@@ -243,14 +243,15 @@
     .vane-icon :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
 
     /* Inline-annotation family (Badge/Chip/Code/Kbd/Mark): font one step below body text, and none under 11px.
-       Badge: 16 / 20 / 24 / 28 / 32px tall, 11px text on 14px lines at xs, 12px text with 16px lines at sm
-       and md, inset 6 / 8 / 10 / 12 / 14px at the sides. */
-    .vane-badge { --lh: calc(16 / 12); --py-unit: 1; --aspect-ratio: 2.5; --br-unit: 0.25; }
+       Badge: 16 / 20 / 24 / 28 / 32px tall, inset 6 / 8 / 10 / 12 / 14px at the sides, its text set like a
+       Chip of its height: 11 / 12 / 14 / 16 / 18px on 14 / 16 / 20 / 24 / 24px lines (md set 12px like sm,
+       and xl 14px like lg). */
+    .vane-badge { --lh: calc(20 / 14); --py-unit: 0.5; --aspect-ratio: 5; --br-unit: 0.25; }
     .vane-badge[data-size="xs"] { --fs-unit: 5.5; --lh: calc(14 / 11); --py-unit: 0.25; --aspect-ratio: 6;   --gap-unit: 0.75; }
     .vane-badge[data-size="sm"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 0.5;  --aspect-ratio: 4;   --gap-unit: 1; }
-    .vane-badge[data-size="md"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1;    --aspect-ratio: 2.5; --gap-unit: 1; }
-    .vane-badge[data-size="lg"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 1;    --aspect-ratio: 3;   --gap-unit: 1.5; }
-    .vane-badge[data-size="xl"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 1.5;  --aspect-ratio: calc(7 / 3); --gap-unit: 1.5; }
+    .vane-badge[data-size="md"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 0.5;  --aspect-ratio: 5;   --gap-unit: 1; }
+    .vane-badge[data-size="lg"] { --fs-unit: 8; --lh: 1.5;           --py-unit: 0.5;  --aspect-ratio: 6;   --gap-unit: 1.5; }
+    .vane-badge[data-size="xl"] { --fs-unit: 9; --lh: calc(24 / 18); --py-unit: 1;    --aspect-ratio: 3.5; --gap-unit: 1.5; }
 
     /* Chip: as tall as a Badge of its size (16 / 20 / 24 / 28 / 32px) and inset like one at the sides
        (6 / 8 / 10 / 12 / 14px), its text 11 / 12 / 14 / 16 / 18px on 14 / 16 / 20 / 24 / 24px lines. */
@@ -432,10 +433,11 @@
     /* Fades toward the list's own surface; 70% matches the contrast the pinned token gave. */
     .vane-select option:disabled { color: color-mix(in oklab, var(--text-color) 70%, var(--select-list-bg)); }
 
-    /* Checkbox height = size-unit * spacing. xs lifted off 12px (too small) to 14px; sm and md 16px. */
+    /* Checkbox height = size-unit * spacing: 14 / 15 / 16 / 18 / 20px, every size a step of its own
+       (sm and md were both 16px). xs lifted off 12px (too small) to 14px. */
     .vane-checkbox[data-size] { --br-unit: 0.25; --br: calc(var(--size-unit) * var(--br-unit) * var(--spacing) * var(--br-scale)); }
     .vane-checkbox[data-size="xs"] { --size-unit: 3.5; }
-    .vane-checkbox[data-size="sm"] { --size-unit: 4; }
+    .vane-checkbox[data-size="sm"] { --size-unit: 3.75; }
     .vane-checkbox[data-size="md"] { --size-unit: 4; }
     .vane-checkbox[data-size="lg"] { --size-unit: 4.5; }
     .vane-checkbox[data-size="xl"] { --size-unit: 5; }
@@ -443,7 +445,7 @@
     /* Radio: same size ramp as the checkbox. Circular by default, so --br only applies when a consumer opts into `rounded`. */
     .vane-radio[data-size] { --br-unit: 0.25; --br: calc(var(--size-unit) * var(--br-unit) * var(--spacing) * var(--br-scale)); }
     .vane-radio[data-size="xs"] { --size-unit: 3.5; }
-    .vane-radio[data-size="sm"] { --size-unit: 4; }
+    .vane-radio[data-size="sm"] { --size-unit: 3.75; }
     .vane-radio[data-size="md"] { --size-unit: 4; }
     .vane-radio[data-size="lg"] { --size-unit: 4.5; }
     .vane-radio[data-size="xl"] { --size-unit: 5; }
@@ -557,10 +559,18 @@
     .vane-table { line-height: var(--lh-base); }
 
     /* No cell size default: un-sized cells carry no [data-size] and follow the table/row cascade; an explicit size (below) overrides. */
-    .vane-table-cell { --aspect-ratio: 1.5; --py-unit: var(--tbl-py-unit, 2.5); --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --py: calc(var(--py-unit) * var(--spacing)); --px: calc(var(--aspect-ratio) * var(--py-unit) * var(--spacing)); --fs: calc(var(--fs-unit) * var(--fs-base)); --cell-lh: var(--tbl-lh, 1.5); line-height: var(--cell-lh); }
+    .vane-table-cell { --aspect-ratio: 1.5; --py-unit: var(--tbl-py-unit, 2.5); --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --py: calc(var(--py-unit) * var(--spacing)); --vane-cell-pb: calc(var(--py) - var(--vane-cell-trim, 0px)); --px: calc(var(--aspect-ratio) * var(--py-unit) * var(--spacing)); --fs: calc(var(--fs-unit) * var(--fs-base)); --cell-lh: var(--tbl-lh, 1.5); line-height: var(--cell-lh); }
     .vane-table-cell[data-size] { --aspect-ratio: 1.5; }
     /* A header cell is a quarter taller (10px above and below at sm), so the header row stands apart. */
     .vane-table-head .vane-table-cell { --py: calc(var(--py-unit) * 1.25 * var(--spacing)); }
+    /* A collapsed table draws each line half inside the cells on either side of it. A cell of the
+       first row has no line above it (in a table with no top border of its own), so its bottom line
+       alone made it half a pixel taller than its padding and text (31.5px for an xs header cell),
+       and every row below it started between two pixels. That cell gives the half back from its
+       bottom padding (--vane-cell-pb, its pb- class); the top padding stays --py. */
+    .vane-table:not([class*="border-t-"], [class*="border-y-"], [class~="border-[length:var(--bw)]"]) > :is(.vane-table-head, .vane-table-body, .vane-table-foot):not(:is(.vane-table-head, .vane-table-body, .vane-table-foot) ~ *) > .vane-table-row:first-child > .vane-table-cell[class*="border-b-"]:not([class*="border-t-"], [class*="border-y-"], [class~="border-[length:var(--bw)]"]) {
+        --vane-cell-trim: calc(var(--bw) / 2);
+    }
     /* Vertical alignment of cell content: alignTop/alignMiddle/alignBottom/alignBaseline set --vane-cell-align on a
        Table, a section, a row or a cell, and the nearest one wins. A nested table starts at the top again. */
     .vane-table { --vane-cell-align: top; }
@@ -763,14 +773,14 @@
     .vane-stack[data-size="xl"] { --py-unit: 8; --py-unit-desktop: 8; --py-unit-tablet: 6;   --py-unit-mobile: 4; }
     /* Alert is a message strip, not a panel: text one step below body text, 12 / 14 / 14 / 16 /
        18px on lines of 16 / 20 / 20 / 24 / 28px (the 4px grid), a leading icon 2px larger than the
-       text, the padding of a Popup of its size (16px at md, ramping down with the viewport), an 8px
-       gap at md and corners of its own, 6 / 7 / 8 / 10 / 12px, tighter than a Card's at every size:
+       text, the padding of a Popup of its size (16px at md, ramping down with the viewport), a gap of
+       4 / 6 / 8 / 12 / 16px (xs and sm were both 6px) and corners of its own, 6 / 7 / 8 / 10 / 12px, tighter than a Card's at every size:
        an Alert sits among Cards and in them, and is not one more. */
     .vane-alert {
         --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 2; --gap-unit: 2; --icon-size: calc(var(--fs) + 2px);
         --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3; --py-unit-mobile: 2.5;
     }
-    .vane-alert[data-size="xs"] { --fs-unit: 6; --alert-lh: calc(16 / 12); --br-unit: 1.5;  --gap-unit: 1.5; --py-unit: 2; --py-unit-desktop: 2; --py-unit-tablet: 2;   --py-unit-mobile: 1.5; }
+    .vane-alert[data-size="xs"] { --fs-unit: 6; --alert-lh: calc(16 / 12); --br-unit: 1.5;  --gap-unit: 1;   --py-unit: 2; --py-unit-desktop: 2; --py-unit-tablet: 2;   --py-unit-mobile: 1.5; }
     .vane-alert[data-size="sm"] { --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 1.75; --gap-unit: 1.5; --py-unit: 3; --py-unit-desktop: 3; --py-unit-tablet: 2.5; --py-unit-mobile: 2; }
     .vane-alert[data-size="md"] { --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 2;    --gap-unit: 2;   --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3;   --py-unit-mobile: 2.5; }
     .vane-alert[data-size="lg"] { --fs-unit: 8; --alert-lh: 1.5;           --br-unit: 2.5;  --gap-unit: 3;   --py-unit: 5; --py-unit-desktop: 5; --py-unit-tablet: 4;   --py-unit-mobile: 3; }
@@ -866,17 +876,24 @@
        desktop), so a settings or dashboard screen is not led by a landing-page heading. lg and xl
        are the hero sizes (PageTitle 48 and 60px), for a landing page that asks for them. */
 
-    /* Title */
+    /* Title: 14 / 16 / 18 / 20 / 24px from xs to xl on a desktop, 22px at xl on a tablet, and
+       14 / 15 / 16 / 18 / 20px on a phone, larger at every step at every width (sm and md were both
+       16px on a phone). Its lines are whole pixels on the 4px grid at every width: 20 / 24 / 28 / 28
+       / 32px, 28px at xl on a tablet, 20 / 20 / 24 / 24 / 28px on a phone (one ratio per size gave
+       24.89 and 25.2px lines there). --lh-tablet and --lh-mobile hold the line of the smaller
+       screens, which a responsive Title takes below 1024 and 768px (after the Title rules). */
     .vane-title {
-        --lh: calc(28 / 18);
+        --lh: calc(28 / 18); --lh-tablet: calc(28 / 18); --lh-mobile: 1.5;
         --fs-unit-desktop: 9; --fs-unit-tablet: 9; --fs-unit-mobile: 8;
         --ls: var(--ls-base);
     }
-    .vane-title[data-size="xs"] { --fs-unit-desktop: 7;  --fs-unit-tablet: 7;  --fs-unit-mobile: 7;  --lh: calc(20 / 14); }
-    .vane-title[data-size="sm"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 8;  --lh: 1.5; }
-    .vane-title[data-size="md"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;  --lh: calc(28 / 18); }
-    .vane-title[data-size="lg"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4; }
-    .vane-title[data-size="xl"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10; --lh: calc(32 / 24); }
+    .vane-title[data-size="xs"] { --fs-unit-desktop: 7;  --fs-unit-tablet: 7;  --fs-unit-mobile: 7;   --lh: calc(20 / 14); --lh-tablet: calc(20 / 14); --lh-mobile: calc(20 / 14); }
+    .vane-title[data-size="sm"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 7.5; --lh: 1.5;           --lh-tablet: 1.5;           --lh-mobile: calc(20 / 15); }
+    .vane-title[data-size="md"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;   --lh: calc(28 / 18); --lh-tablet: calc(28 / 18); --lh-mobile: 1.5; }
+    .vane-title[data-size="lg"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;   --lh: 1.4;           --lh-tablet: 1.4;           --lh-mobile: calc(24 / 18); }
+    .vane-title[data-size="xl"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10;  --lh: calc(32 / 24); --lh-tablet: calc(28 / 22); --lh-mobile: 1.4; }
+    @media (width < 64rem) { .vane-title[data-responsive] { --lh: var(--lh-tablet); } }
+    @media (width < 48rem) { .vane-title[data-responsive] { --lh: var(--lh-mobile); } }
 
     /* SectionTitle */
     .vane-section-title {
@@ -1132,16 +1149,17 @@
     .vane-popup[data-menu-dropdown].vane-squircle > .vane-popup-scroll > .vane-menu-item.vane-squircle { --br: var(--vane-menu-item-br); }
     .vane-popup[data-menu-dropdown].vane-squircle > .vane-popup-scroll > .vane-menu-item.vane-squircle { --br-squircle: var(--vane-menu-item-br-squircle); }
 
-    /* Tooltip: a label, not a panel. Text 2px under a Button's of the same size, never under 11px
-       (11/12/12/12/14px) on 14/16/16/16/20px lines, Button's padding ramp and radius, so a tooltip is
-       2 to 4px shorter than that Button (22px at xs); no viewport ramp, and a width cap so long hints wrap.
+    /* Tooltip: a label, not a panel. Text 11 / 12 / 13 / 14 / 15px, larger at every step (sm, md and lg
+       were all 12px), never under 11px, on 14 / 16 / 16 / 20 / 20px lines, about Button's padding ramp
+       and radius, so a tooltip is 2 to 4px shorter than a Button of its size (22px at xs); no viewport
+       ramp, and a width cap so long hints wrap.
        Text size is set here, not by a theme mapper; the other popups take the panel scale (above). */
     .vane-popup[data-tooltip] { --lh: 1.4; --aspect-ratio: 2; font-size: var(--fs); line-height: var(--lh); max-width: min(var(--tooltip-max-w), calc(100vw - 1rem)); }
     .vane-popup[data-tooltip][data-size="xs"] { --fs-unit: 5.5; --lh: calc(14 / 11); --py-unit: 1;   --py-unit-desktop: 1;   --py-unit-tablet: 1;   --py-unit-mobile: 1;   --br-unit: 1.25; --tooltip-max-w: 16rem; }
     .vane-popup[data-tooltip][data-size="sm"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1.5; --py-unit-desktop: 1.5; --py-unit-tablet: 1.5; --py-unit-mobile: 1.5; --br-unit: 1.5;  --tooltip-max-w: 20rem; }
-    .vane-popup[data-tooltip][data-size="md"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 2;   --py-unit-desktop: 2;   --py-unit-tablet: 2;   --py-unit-mobile: 2;   --br-unit: 2;    --tooltip-max-w: 24rem; }
-    .vane-popup[data-tooltip][data-size="lg"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 2.5; --py-unit-desktop: 2.5; --py-unit-tablet: 2.5; --py-unit-mobile: 2.5; --br-unit: 2.25; --tooltip-max-w: 28rem; }
-    .vane-popup[data-tooltip][data-size="xl"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3;   --py-unit-mobile: 3;   --br-unit: 2.75; --tooltip-max-w: 32rem; }
+    .vane-popup[data-tooltip][data-size="md"] { --fs-unit: 6.5; --lh: calc(16 / 13); --py-unit: 2;   --py-unit-desktop: 2;   --py-unit-tablet: 2;   --py-unit-mobile: 2;   --br-unit: 2;    --tooltip-max-w: 24rem; }
+    .vane-popup[data-tooltip][data-size="lg"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 2.25; --py-unit-desktop: 2.25; --py-unit-tablet: 2.25; --py-unit-mobile: 2.25; --br-unit: 2.25; --tooltip-max-w: 28rem; }
+    .vane-popup[data-tooltip][data-size="xl"] { --fs-unit: 7.5; --lh: calc(20 / 15); --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3;   --py-unit-mobile: 3;   --br-unit: 2.75; --tooltip-max-w: 32rem; }
 
     /* ANIMATIONS — driven by data-state from useTransition */
 
@@ -1382,12 +1400,13 @@
     [data-loading="true"] {
         position: relative;
     }
-    /* Ring is 1em square, so the size prop reaches it through --fs. */
-    .vane-spinner[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
-    .vane-spinner[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
-    .vane-spinner[data-size="md"] { --fs-unit: var(--fs-unit-md); }
-    .vane-spinner[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
-    .vane-spinner[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
+    /* Ring is 1em square, so the size prop reaches it through --fs: 12 / 14 / 16 / 20 / 24px, whole
+       pixels at every step (it followed the text sizes, 18 and 20px at lg and xl). */
+    .vane-spinner[data-size="xs"] { --fs-unit: 6; }
+    .vane-spinner[data-size="sm"] { --fs-unit: 7; }
+    .vane-spinner[data-size="md"] { --fs-unit: 8; }
+    .vane-spinner[data-size="lg"] { --fs-unit: 10; }
+    .vane-spinner[data-size="xl"] { --fs-unit: 12; }
     /* Button's loading state renders this same Spinner, so there is one ring in the library.
        The 2px floor is load-bearing: browsers floor border-width to whole pixels, so a bare
        0.125em paints a 1px hairline at xs and sm. */
@@ -1417,6 +1436,16 @@
         --vane-progress-ink: var(--vane-fill-ink);
         --vane-progress-on-fill: color-mix(in oklab, var(--vane-fill-ink) 20%, transparent);
         --vane-progress-track: var(--vane-progress-on-fill, var(--color-border-primary));
+    }
+    /* With more contrast (MORE CONTRAST in tokens.css) that neutral border turns 3:1 on the page and
+       met the value at 1.0 to 2.75:1. There the track is a light gray (the gray an outline Alert
+       hands its parts, --vane-alert-gray, when it sits in one) with a 1px edge in the border, under
+       the value, which reaches 3:1 on the page and a Card; on a fill the edge is the fill's text. */
+    @media (prefers-contrast: more) {
+        .vane-progress {
+            --vane-progress-track: var(--vane-progress-on-fill, var(--vane-alert-gray, var(--color-bg-tertiary)));
+            box-shadow: inset 0 0 0 1px var(--vane-fill-ink, var(--color-border-primary));
+        }
     }
     .vane-progress-fill[data-variant="filled"] {
         --bg-color: var(--vane-progress-ink, color-mix(in oklab, var(--app-bg-filled), var(--app-text) var(--vane-dark-mix)));
@@ -2459,14 +2488,30 @@
         }
     }
 
+    /* FILLED TYPOGRAPHY. `filled` gave a Text, Title, SectionTitle, PageTitle or Blockquote the
+       text color of a fill of its appearance and no fill under it: light text on the light page
+       (1.0 to 1.14:1), dark text on the dark page. It paints that fill behind its text now, the one
+       a filled Card of the appearance paints (a filled ListItem did already). A Label, List or
+       MenuLabel keeps no surface, so `filled` there is the text color of its appearance on what it
+       sits on, as outline is (on a fill, the fill's text color, below). Typography that only sits
+       in a filled Card keeps its own variant and paints nothing. */
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote)[data-variant="filled"] {
+        background-color: var(--bg-color);
+    }
+    :is(.vane-list, .vane-menu-label, .vane-label)[data-variant="filled"] {
+        --text-color: var(--app-text);
+    }
     /* On a fill, whatever paints no surface of its own takes the nearest surface's text color, in
        every appearance. An appearance's text color is tuned for the page: on a fill of a near color
        it fell to 1.0 to 3.6:1 (accent text on the ink fill, primary text on it, success text on the
        success fill). This covers the typography, a Link, a Label, a Breadcrumb trail, a
        Blockquote's cite line, a MenuLabel, a Table that is not filled itself, anything ghost but a
        toggle (a checked one paints its own box, which its mark must stand out from), and an
-       outline or ghost NavLink or MenuItem (a filled one at rest too). Filled typography is the text
-       color of its own fill, so it keeps it.
+       outline or ghost NavLink or MenuItem (a filled one at rest too). Filled typography paints its
+       own fill (FILLED TYPOGRAPHY, above) and keeps the text color of it, as a filled ListItem does;
+       a filled Label, List or MenuLabel paints none, so on a fill it takes the fill's text color too
+       (also below the two levels of the stop: kept at its own fill's text there, it read on no fill
+       but its own), and so does the cite line of a filled Blockquote, on the quote's own fill.
        Their appearance does not show on the fill: the ghost components and those NavLinks and
        MenuItems also paint the fill's own hover and pressed steps (FILL STEPS, below), and every
        focus ring around a control is the fill's text color (FOCUS RING ON A FILL), so a ghost
@@ -2491,6 +2536,9 @@
        toggle edges and Progress read --vane-ring-on-fill and --vane-fill-ink, which follow the
        fill at any depth. */
     [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label)[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
+    [data-variant="filled"] :is(.vane-list, .vane-menu-label, .vane-label)[data-variant="filled"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
+    [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) :is(.vane-list, .vane-menu-label, .vane-label)[data-variant="filled"],
+    .vane-blockquote[data-variant="filled"] .vane-blockquote-cite:not([data-variant="filled"]),
     [data-variant="filled"] .vane-table[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch))):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item)[data-appearance]:is([data-variant="outline"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
@@ -3126,8 +3174,11 @@
 }
 
 /* FIELD FOCUS — unlayered, like the rule above. A focused text field draws its border in the focus
-   color with a 3px halo, instead of an outline 2px outside its border (a double frame on every
-   click). Only a field with `focusVisible` (the default) carries the vane-field-focus marker, so
+   color with a 3px halo at full strength, instead of an outline 2px outside its border (a double
+   frame on every click). An outline field already draws a 3:1 line at rest, so its focus shows by
+   the halo, which stands 3:1 from the surface around the field: at half strength it was 1.9 to
+   2.6:1 there, and the line only turned from gray to the focus color (1.23:1). Only a field with
+   `focusVisible` (the default) carries the vane-field-focus marker, so
    `noFocusVisible` turns the ring off: no layered class could beat this rule. The color is
    --focus-color, which each field declares where its focus reads (THE FOCUS COLOR OF A FIELD OR
    SEGMENT, in the components layer) and a --focus-color set on the field overrides: an outline
@@ -3137,16 +3188,16 @@
    1.0:1 on the accent fill). */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);
+    box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px var(--focus-color);
 }
 /* A filled field draws its line on its own fill, in its own text color, which is made to read on
    that fill (on a read-only field, the gray surface and its text). The focus color is a mid tone a
-   fill can match: the line measured 1.0:1 on an accent field, and its half-strength halo 1.8 to
-   2.6:1 on the page. The halo sits on the surface around the field, as a ring drawn there. A valid
-   filled field leaves --focus-color unset, so these are its fallbacks; one set on the field draws
-   both. */
+   fill can match: the line measured 1.0:1 on an accent field, and a half-strength halo 1.8 to
+   2.6:1 on the page. The halo sits on the surface around the field, as a ring drawn there, at full
+   strength. A valid filled field leaves --focus-color unset, so these are its fallbacks; one set on
+   the field draws both. */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus[data-variant="filled"]:focus-visible {
-    box-shadow: inset 0 0 0 1px var(--focus-color, var(--text-color)), 0 0 0 3px color-mix(in oklab, var(--focus-color, var(--vane-ring-on-fill, var(--app-focus))) 50%, transparent);
+    box-shadow: inset 0 0 0 1px var(--focus-color, var(--text-color)), 0 0 0 3px var(--focus-color, var(--vane-ring-on-fill, var(--app-focus)));
 }
 /* An invalid field keeps its danger line when focused, so the line does not show the focus; the
    halo does, drawn on the surface around the field in the color of a ring drawn there

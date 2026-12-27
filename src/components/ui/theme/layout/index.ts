@@ -18,7 +18,7 @@ export { PointerEventsClassMapper } from './pointerEventsClassMapper';
 export { PositionClassMapper } from './positionClassMapper';
 export { RadiusClassMapper } from './radiusClassMapper';
 export { RingClassMapper } from './ringClassMapper';
-export { TransitionClassMapper } from './transitionClassMapper';
+export { TransitionClassMapper, FieldTransitionClassMapper } from './transitionClassMapper';
 export { WhitespaceClassMapper } from './whitespaceClassMapper';
 export { WordBreakClassMapper } from './wordBreakClassMapper';
 export { MaxHeightClassMapper } from './maxHeightClassMapper';

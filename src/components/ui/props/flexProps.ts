@@ -3,7 +3,7 @@
  * distributes free space along its parent's main axis.
  *
  * These map to Tailwind's `flex` shorthand utilities and are mutually
- * exclusive — only one value is active at a time.
+ * exclusive: only one value is active at a time.
  */
 
 export interface FlexProps {

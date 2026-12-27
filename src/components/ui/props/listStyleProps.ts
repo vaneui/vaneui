@@ -5,16 +5,16 @@
  * (listDisc → listDecimal → listCircle → listSquare → listLowerAlpha → listLowerRoman).
  */
 export interface ListStyleProps {
-  /** Filled bullet — default for unordered lists — emits list-disc */
+  /** Filled bullet, the default for unordered lists (emits list-disc) */
   listDisc?: boolean;
-  /** Arabic numerals — default for ordered lists — emits list-decimal */
+  /** Arabic numerals, the default for ordered lists (emits list-decimal) */
   listDecimal?: boolean;
-  /** Hollow circle — typically 2nd-depth unordered marker — emits list-[circle] */
+  /** Hollow circle, the usual marker of a second-level unordered list (emits list-[circle]) */
   listCircle?: boolean;
-  /** Filled square — typically 3rd-depth unordered marker — emits list-[square] */
+  /** Filled square, the usual marker of a third-level unordered list (emits list-[square]) */
   listSquare?: boolean;
-  /** Lowercase letters a, b, c — typically 2nd-depth ordered marker — emits list-[lower-alpha] */
+  /** Lowercase letters a, b, c, the usual marker of a second-level ordered list (emits list-[lower-alpha]) */
   listLowerAlpha?: boolean;
-  /** Lowercase roman i, ii, iii — typically 3rd-depth ordered marker — emits list-[lower-roman] */
+  /** Lowercase roman numerals i, ii, iii, the usual marker of a third-level ordered list (emits list-[lower-roman]) */
   listLowerRoman?: boolean;
 }

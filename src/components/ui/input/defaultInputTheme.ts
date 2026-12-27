@@ -1,7 +1,7 @@
 import { ComponentTheme, interactiveClassMappers, bgActiveAppearance } from "../theme/common";
 import type { InputProps } from "./InputProps";
 import { StatusClassMapper, DisabledVisualClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
-import { AutosizeClassMapper, AutosizeWidthClassMapper, FieldFocusVisibleClassMapper, AlignSelfClassMapper } from "../theme/layout";
+import { AutosizeClassMapper, AutosizeWidthClassMapper, FieldFocusVisibleClassMapper, FieldTransitionClassMapper, AlignSelfClassMapper } from "../theme/layout";
 import { INPUT_CATEGORIES } from "./InputCategories";
 import type { InputTheme } from "./InputTheme";
 import { inputDefaults } from "./inputDefaults";
@@ -24,6 +24,8 @@ export const defaultInputTheme = new ComponentTheme<InputProps, InputTheme>(
       alignSelf: new AlignSelfClassMapper(),
       width: new AutosizeWidthClassMapper(),
       focusVisible: new FieldFocusVisibleClassMapper(),
+      // the colors fade, the box-shadows that draw the focus line and halo do not
+      transition: new FieldTransitionClassMapper(),
       autosize: new AutosizeClassMapper(),
     },
   },

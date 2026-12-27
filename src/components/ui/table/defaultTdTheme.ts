@@ -3,7 +3,7 @@ import type { TdProps } from "./TdProps";
 import type { TdTheme } from "./TdTheme";
 import { TD_CATEGORIES } from "./TdCategories";
 import { tdDefaults } from "./tdDefaults";
-import { PxClassMapper, PyClassMapper, FontSizeClassMapper } from "../theme/size";
+import { PxClassMapper, TableCellPyClassMapper, FontSizeClassMapper } from "../theme/size";
 import { BorderClassMapper, WidthClassMapper, HeightClassMapper, VerticalAlignClassMapper } from "../theme/layout";
 import { TextAlignClassMapper, FontVariantNumericClassMapper } from "../theme/typography";
 
@@ -13,7 +13,7 @@ export const defaultTdTheme = new ComponentTheme<TdProps, TdTheme>(
   {
     size: {
       px: new PxClassMapper(),
-      py: new PyClassMapper(),
+      py: new TableCellPyClassMapper(),
       fontSize: new FontSizeClassMapper(),
     },
     appearance: {

@@ -6,7 +6,26 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "./css/generated-scoped-preflight.css" layer(base);
-@import "tailwindcss/utilities.css" layer(utilities);
+/* The utilities of the library's own components and no others: the scan reads the component
+   source, not the repository, so a class only a test, a fixture, the playground or a doc names
+   adds no weight to `@vaneui/ui/css`. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./**/*.{ts,tsx}";
+@source not "./tests";
+
+/* A bare `transition` runs on the components' duration and curve, not on Tailwind's 150ms. */
+@theme {
+    --default-transition-duration: var(--transition-duration);
+    --default-transition-timing-function: var(--transition-timing);
+}
 
 @import "./css/tokens.css" layer(theme);
 @import "./css/rules.css";
+
+/* The breakpoints are tokens an app may read (tokens.json names them), so this sheet declares them
+   on the root: a build declares a variable of @theme only where a rule reads it, and this rule reads
+   them. Nothing reads the variable it sets. @vaneui/ui/vars leaves them to the app's own build,
+   which @vaneui/ui/tokens registers them with. */
+@layer theme {
+    :where(:root, :host) { --vane-breakpoints: var(--breakpoint-mobile) var(--breakpoint-tablet) var(--breakpoint-desktop); }
+}

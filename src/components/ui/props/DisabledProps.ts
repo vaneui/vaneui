@@ -4,6 +4,6 @@
  */
 
 export interface DisabledProps {
-  /** Disable the component — reduces opacity, changes cursor to not-allowed, and prevents interaction */
+  /** Disable the component: it is dimmed, shows a not-allowed cursor and takes no clicks */
   disabled?: boolean;
 }

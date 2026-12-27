@@ -6,8 +6,8 @@
  * multi-line text under the first character). Mutually exclusive.
  */
 export interface ListPositionProps {
-  /** Place list markers inside the content area — emits list-inside */
+  /** Place list markers inside the content area (emits list-inside) */
   listInside?: boolean;
-  /** Hang list markers outside the content area — emits list-outside */
+  /** Hang list markers outside the content area (emits list-outside) */
   listOutside?: boolean;
 }

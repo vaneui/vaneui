@@ -10,6 +10,43 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+Focus shows at once and in full, filled text paints its fill, sizes step apart, and the prebuilt
+stylesheet holds only what the components use.
+
+### Added
+
+- `tokens.json` adds the more contrast colors, the shadow color and alphas, the font size steps,
+  container widths, a `Card`'s padding and the serif font; motion and breakpoints name their CSS
+  variable.
+
+### Changed
+
+- A focused field's halo is at full strength, so it shows on any surface.
+- A focus ring is there at once: no transition fades the outline, or a field's focus line and halo.
+- A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
+  `filled` `Label`, `List` or `MenuLabel` takes the text color of what it sits on.
+- With more contrast, a `Progress` track is gray with an edge, so the track and its value stand out.
+- Sizes step apart: a `Checkbox` or `Radio` at `sm`, the gap of an `Alert` at `xs`, `Tooltip` text
+  from `md` up and a `Spinner` at `lg` and `xl`.
+- A `Badge` sets its text like a `Chip` of its height, larger from `md` up.
+- On a phone a `Title` at `sm` is smaller than at `md`, and `Title` lines and the first row of a
+  `Table` are whole pixels.
+- `--color-chart-2` to `--color-chart-4` follow the new palette of `@vaneui/charts`.
+- `@vaneui/ui/css` holds only the utilities the components use, so it is smaller, and a bare
+  `transition` class in it runs on the components' timing.
+
+### Fixed
+
+- The editor's descriptions of `primary`, `secondary`, `tertiary`, `accent`, `inheritAppearance`
+  and the `NavLink` indicators say what they look like.
+
+### Upgrading
+
+- In `tokens.json`, `overlay.background` is now `overlay.background.light` and
+  `overlay.background.dark`.
+- With `@vaneui/ui/css`, a Tailwind class in `className` that worked only because the sheet happened
+  to hold it may stop working: use your own Tailwind build or `style`.
+
 ## 1.19.0
 
 `2026-12-27`
@@ -46,8 +83,8 @@ of their layer, the grays form one ramp, and `tokens.json` grows.
 
 ### Changed
 
-- `warning` is amber, apart from `danger` also with red-green color blindness: light amber under
-  dark text when filled, amber-brown text otherwise.
+- `warning` and `danger` are apart when filled; as text they stay close for red-green color
+  blindness: pair them with a word or icon.
 - Warning's light focus ring and dark border and tints are more yellow; a warning `Progress` takes
   its ring's color.
 - A filled `warning` that alone shows a state draws an edge: a checked toggle, a selected segment, a

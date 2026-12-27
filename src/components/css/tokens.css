@@ -193,9 +193,9 @@
        variable whose value holds color-mix() over a var(), it removes the last declaration of the
        block in its place. */
     --vane-chart-1: #155dfc;
-    --vane-chart-2: #ff6900;
-    --vane-chart-3: #00bba7;
-    --vane-chart-4: #fe9a00;
+    --vane-chart-2: #f54900;
+    --vane-chart-3: #009689;
+    --vane-chart-4: #bb4d00;
     --vane-chart-5: #f6339a;
     --vane-chart-6: #00a63e;
     --vane-chart-7: #7f22fe;
@@ -334,6 +334,14 @@
         var(--color-neutral-475) var(--color-neutral-500) var(--color-neutral-550) var(--color-neutral-600)
         var(--color-neutral-700) var(--color-neutral-750) var(--color-neutral-775) var(--color-neutral-800)
         var(--color-neutral-900) var(--color-neutral-950);
+}
+
+/* A color tokens.json publishes that no component reads: the filled link text. A build that scans
+   only the library's source (the prebuilt one) never finds its name, so without a reader it was in
+   the scheme pairs alone and held no value on a page without data-theme. This rule reads it, so
+   every build declares it on the root. Nothing reads the variable it sets. */
+:where(:root, :host) {
+    --vane-unread-colors: var(--color-text-filled-link);
 }
 
 /* Page tokens: role colors, the chart palette, elevation and motion, for a page's own elements. No
@@ -620,9 +628,9 @@
 
     /* Chart palette (@vaneui/charts), read by --color-chart-1 to 8 (PAGE TOKENS below) */
     --vane-chart-1: light-dark(#155dfc, #2b7fff); /* blue-600 / blue-500 */
-    --vane-chart-2: light-dark(#ff6900, #f54900); /* orange-500 / orange-600 */
-    --vane-chart-3: light-dark(#00bba7, #009689); /* teal-500 / teal-600 */
-    --vane-chart-4: light-dark(#fe9a00, #e17100); /* amber-500 / amber-600 */
+    --vane-chart-2: light-dark(#f54900, #f54900); /* orange-600 / orange-600 */
+    --vane-chart-3: light-dark(#009689, #00bba7); /* teal-600 / teal-500 */
+    --vane-chart-4: light-dark(#bb4d00, #fe9a00); /* amber-700 / amber-500 */
     --vane-chart-5: light-dark(#f6339a, #f6339a); /* pink-500 / pink-500 */
     --vane-chart-6: light-dark(#00a63e, #00a63e); /* green-600 / green-600 */
     --vane-chart-7: light-dark(#7f22fe, #8e51ff); /* violet-600 / violet-500 */

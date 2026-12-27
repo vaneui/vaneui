@@ -387,7 +387,7 @@ The `laptop*` props act below 1280px, the `desktop` breakpoint of Tailwind. Thei
 
 | Prop | Tailwind Class |
 |------|---------------|
-| `transition` | `transition duration-(--transition-duration) ease-(--transition-timing)` |
+| `transition` | `transition-[color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,translate,scale,rotate,filter,backdrop-filter] duration-(--transition-duration) ease-(--transition-timing)` (Tailwind's `transition` list without `outline-color`, so a focus ring shows at once; Input, Textarea and Select also leave out `box-shadow`, their focus) |
 | `noTransition` | `transition-none` |
 | `backdropBlur` | `backdrop-blur-(--overlay-blur)` |
 | `noBackdropBlur` | (removes blur) |
