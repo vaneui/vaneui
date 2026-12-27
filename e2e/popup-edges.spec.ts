@@ -946,6 +946,40 @@ test.describe('A popup that scrolls inside', () => {
       });
     }
 
+    // The page scrolls and its trigger stays where it is, in a header that sticks to the top of the window. Tied to
+    // such a trigger, the list went with the page in Firefox, out of the window. (By the wheel: Firefox moved no list
+    // when a script called `scrollBy`.)
+    test('items: it stays under a trigger that sticks to the top of the window, and its list where it was scrolled to, as the page scrolls', async ({ page }) => {
+      const { popup, trigger, scroll } = partsOf(page, 'items');
+      await page.addStyleTag({ content: '[data-testid="popup-scroll-section"] { height: 2000px; }' });
+      await trigger.evaluate((el) => { Object.assign(el.closest<HTMLElement>('.vane-row')!.style, { position: 'sticky', top: '8px' }); });
+      // over the page, away from the list
+      await page.mouse.move(980, 200);
+      const wrong: string[] = [];
+      for (const [by, turns] of [[300, 1], [100, 3], [50, 6], [-100, 3]]) {
+        const name = `the wheel turned by ${turns} x ${by}px`;
+        // it sticks from here on: the page goes on from where the last round left it
+        await openAt(page, 'items', 8);
+        wrong.push(...(await wrongAt(page, 'items')).map((what) => `${name}, as it opened: ${what}`));
+        await scrollDown(scroll);
+        await frames(page, 6);
+        const [from, before] = [await page.evaluate(() => window.scrollY), await boxOf(trigger)];
+        for (let i = 0; i < turns; i++) {
+          await page.mouse.wheel(0, by);
+          await page.waitForTimeout(30);
+        }
+        await expect.poll(() => page.evaluate(() => window.scrollY), `${name}: the page scrolled`).toBe(from + by * turns);
+        await frames(page, 12);
+        expect(await boxOf(trigger), `${name}: its trigger stays where it is`).toEqual(before);
+        wrong.push(...(await wrongAt(page, 'items')).map((what) => `${name}: ${what}`));
+        const at = await scroll.evaluate((el) => el.scrollTop);
+        if (!isDown(at)) wrong.push(`${name}: its list went from ${DOWN}px to ${at}px`);
+        await page.keyboard.press('Escape');
+        await expect(popup).toHaveCount(0);
+      }
+      expect(wrong).toEqual([]);
+    });
+
     // The list goes out of the window with its trigger, where it has more room than it needs, and comes back.
     for (const id of ['items', 'side']) {
       test(`${id}: it leaves the window with its trigger and is beside it, inside the window, when that comes back`, async ({ page }) => {
