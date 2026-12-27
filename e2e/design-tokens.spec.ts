@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
 import { test, expect, getStyle, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
@@ -118,10 +120,18 @@ const ROLE_TOKENS: { token: string; el: string; property: string; part?: 'placeh
   { token: '--color-on-selected', el: 'checkbox-on', property: 'color', part: 'next', what: "a checked Checkbox's mark" },
 ];
 
-// The chart palette of @vaneui/charts (`--vane-chart-c1` to `c8`), light and dark side.
+// The chart palette of @vaneui/charts (`--vane-chart-1` to `8`), light and dark side, as tokens.css
+// gives it: the light side in its first @theme block, the dark side in the scheme pair. Read here,
+// not copied, so the check is that the page tokens are the palette, whatever its colors.
+const tokensCss = readFileSync(fileURLToPath(new URL('../src/components/css/tokens.css', import.meta.url)), 'utf8');
+const chartSide = (n: number, scheme: 'light' | 'dark') => {
+  if (scheme === 'light') return tokensCss.match(new RegExp(`^\\s*--vane-chart-${n}:\\s*([^;]+);`, 'm'))?.[1].trim() ?? '';
+  const pair = tokensCss.match(new RegExp(`^\\s*--vane-chart-${n}:\\s*light-dark\\((.+),\\s*(.+)\\);`, 'm'));
+  return pair?.[2].trim() ?? '';
+};
 const CHART_PALETTE: Record<'light' | 'dark', string[]> = {
-  light: ['#155dfc', '#ff6900', '#00bba7', '#fe9a00', '#f6339a', '#00a63e', '#7f22fe', '#e7000b'],
-  dark: ['#2b7fff', '#f54900', '#009689', '#e17100', '#f6339a', '#00a63e', '#8e51ff', '#fb2c36'],
+  light: [1, 2, 3, 4, 5, 6, 7, 8].map(n => chartSide(n, 'light')),
+  dark: [1, 2, 3, 4, 5, 6, 7, 8].map(n => chartSide(n, 'dark')),
 };
 
 // The overlays: which token names the surface and the shadow each paints at its default size.

@@ -44,6 +44,7 @@ import {
   SegmentedControlItem,
   Select,
   Skeleton,
+  Spinner,
   Switch,
   Table,
   Tbody,
@@ -325,6 +326,10 @@ export function BSizeFixtures() {
             </SegmentedControl>
             <Kbd {...sized(size)} data-testid={`b-kbd-${size}`}>K</Kbd>
             <Code {...sized(size)} data-testid={`b-code-${size}`}>npm i</Code>
+            <Checkbox {...sized(size)} aria-label={`Agree ${size}`} data-testid={`b-checkbox-${size}`} />
+            <Radio {...sized(size)} aria-label={`Yes ${size}`} name={`b-radio-size-${size}`} value="y" data-testid={`b-radio-${size}`} />
+            <Spinner {...sized(size)} aria-label={`Loading ${size}`} data-testid={`b-spinner-${size}`} />
+            <Title {...sized(size)} data-testid={`b-title-${size}`}>Plans {size}</Title>
           </Row>
         ))}
 

@@ -138,6 +138,38 @@ test('radius.surface is the corner of a rounded Card, radius.control of a rounde
   expect(problems).toEqual([]);
 });
 
+// surfacePadding: what a Card pads at each size, in the tier of the screen's width (base from 1024px
+// up, tablet 768 to 1023px, mobile below 768px), the edges of each tier included
+for (const bp of BREAKPOINTS) {
+  test(`surfacePadding is the padding of a Card at each size, ${bp.name} (${bp.width}px)`, async ({ page, testPage }) => {
+    await open(page, testPage, bp.width);
+    const problems: string[] = [];
+    for (const size of SIZES) {
+      const at = `surfacePadding.${size}.${bp.name}`;
+      const token = px(value(at));
+      const painted = await page.locator(`[data-testid="tx-card-${size}"]`).evaluate(el => {
+        const s = getComputedStyle(el);
+        return { block: parseFloat(s.paddingTop), inline: parseFloat(s.paddingLeft) };
+      });
+      if (!(Math.abs(token - painted.block) <= 0.5) || !(Math.abs(token - painted.inline) <= 0.5)) {
+        problems.push(`${at} ${token}px, a Card pads ${painted.block}px by ${painted.inline}px`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+}
+
+test('containerWidth is the max-width of a Container at each size', async ({ page, testPage }) => {
+  await open(page, testPage);
+  const problems: string[] = [];
+  for (const size of SIZES) {
+    const max = parseFloat(await getStyle(page.locator(`[data-testid="tx-container-${size}"]`), 'max-width'));
+    const token = px(value(`containerWidth.${size}`));
+    if (!(Math.abs(token - max) <= 0.5)) problems.push(`containerWidth.${size} ${token}px, a Container ${max}px`);
+  }
+  expect(problems).toEqual([]);
+});
+
 test('opacity.disabled, borderWidth.default and focusRing.width are what the components paint', async ({ page, testPage }) => {
   await open(page, testPage);
   const disabled = Number(await getStyle(page.locator('[data-testid="tx-button-disabled"]'), 'opacity'));
@@ -272,6 +304,8 @@ function cssNameOf(path: string[], token: Group): string | undefined {
   if (group === 'palette' && sub === 'neutral' && path.length === 3) return `--color-neutral-${key}`;
   if ((group === 'light' || group === 'dark') && (sub === 'color' || sub === 'shadow') && path.length === 3) return `--${sub}-${key}`;
   if ((group === 'transition' || group === 'breakpoint') && path.length === 2) return `--${group}-${sub}`;
+  // the more-contrast tier: the same --color-* the scheme groups name, as they are under prefers-contrast: more
+  if (group === 'moreContrast' && (sub === 'light' || sub === 'dark') && key === 'color' && path.length === 4) return `--color-${path[3]}`;
   return undefined;
 }
 
@@ -283,6 +317,7 @@ const NO_PROPERTY: { group: string; reason: string }[] = [
   { group: 'spacing', reason: 'a step of the spacing base (spacing.base, which names its custom property), named by its multiplier as the spacing utilities are: no custom property holds the step' },
   { group: 'radius.surface', reason: 'the corner a surface paints at each size, worked out from rules.css: no custom property holds it' },
   { group: 'radius.control', reason: 'the corner a control paints at each size, worked out from rules.css: no custom property holds it' },
+  { group: 'surfacePadding', reason: 'the padding a Card or a Modal paints at each size and screen width, worked out from rules.css: no custom property holds it' },
   { group: 'controlHeight', reason: 'the height a control paints at each size, worked out from rules.css: no custom property holds it' },
   { group: 'borderWidth', reason: 'the width rules.css draws borders with, an internal unit of the components, not a token of tokens.css' },
   { group: 'focusRing', reason: 'the outline width and offset of the focus-visible classes: no custom property holds them' },
@@ -309,9 +344,10 @@ function namedProperties(): { named: Map<string, Named>; unnamed: string[] } {
       if (!css) { unnamed.push(path.join('.')); return; }
       const entry = named.get(css) ?? { paths: [], schemes: new Set<SchemeName>(), aliasIn: new Set<SchemeName>() };
       entry.paths.push(path.join('.'));
-      if (path[0] === 'light' || path[0] === 'dark') {
-        entry.schemes.add(path[0]);
-        if (typeof node.$value === 'string' && ALIAS.test(node.$value)) entry.aliasIn.add(path[0]);
+      const scheme = path[0] === 'moreContrast' ? path[1] : path[0];
+      if (scheme === 'light' || scheme === 'dark') {
+        entry.schemes.add(scheme);
+        if (typeof node.$value === 'string' && ALIAS.test(node.$value)) entry.aliasIn.add(scheme);
       }
       named.set(css, entry);
       return;

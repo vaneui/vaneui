@@ -342,4 +342,96 @@ test.describe('Progress on every surface', () => {
     ]);
     expect(tooFaint).toEqual([]);
   });
+
+  // When the system asks for more contrast, the edges of surfaces, fields and toggles reach 3:1, but
+  // a Progress kept its light track: the bar was the value on a track that hardly stands out from
+  // the page, so a reader who asked for more contrast could not tell an empty bar from no bar, nor
+  // where a nearly full one ends. Under `prefers-contrast: more`, in both schemes and every
+  // appearance: the value against the track 3:1 on every surface, and the track against the page
+  // and a Card 3:1, by its own color or by an edge of at least 1px (a border, an outline or an
+  // inset shadow) that reaches 3:1 there.
+  test('with more contrast the value meets the track at 3:1, and the track shows on the page and a Card at 3:1', async ({ page }) => {
+    await page.emulateMedia({ contrast: 'more' });
+    const measured = await page.evaluate(() => {
+      // the track fades to its new color like any background: read it where it settles
+      document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      type Rgba = [number, number, number, number];
+      const toRgba = (color: string): Rgba => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+        return [r, g, b, a / 255];
+      };
+      const over = (top: Rgba, under: Rgba): Rgba => [
+        top[0] * top[3] + under[0] * (1 - top[3]),
+        top[1] * top[3] + under[1] * (1 - top[3]),
+        top[2] * top[3] + under[2] * (1 - top[3]),
+        1,
+      ];
+      const luminance = (color: Rgba) => {
+        const [r, g, b] = color.slice(0, 3).map((channel) => {
+          const c = channel / 255;
+          return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a: Rgba, b: Rgba) => {
+        const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return Math.round(((lighter + 0.05) / (darker + 0.05)) * 100) / 100;
+      };
+      /** the layers of a computed box-shadow, split at the commas outside a color function */
+      const layers = (value: string) => {
+        const out: string[] = [];
+        let depth = 0, start = 0;
+        for (let i = 0; i < value.length; i++) {
+          if (value[i] === '(') depth++;
+          else if (value[i] === ')') depth--;
+          else if (value[i] === ',' && depth === 0) { out.push(value.slice(start, i).trim()); start = i + 1; }
+        }
+        out.push(value.slice(start).trim());
+        return out.filter((layer) => layer && layer !== 'none');
+      };
+      /** the colors of the edges the track draws, 1px or wider: its border, its outline, a shadow with a spread */
+      const edges = (s: CSSStyleDeclaration): string[] => [
+        ...(s.borderTopStyle !== 'none' && parseFloat(s.borderTopWidth) >= 1 ? [s.borderTopColor] : []),
+        ...(s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 1 ? [s.outlineColor] : []),
+        ...layers(s.boxShadow).flatMap((layer) => {
+          const color = layer.match(/^(rgba?|oklch|oklab|lab|lch|color)\([^)]*\)|^#[0-9a-f]+/i)?.[0];
+          const lengths = layer.replace(color ?? '', '').match(/-?[\d.]+px/g)?.map(parseFloat) ?? [];
+          const spread = lengths[3] ?? 0;
+          return color && spread >= 1 ? [color] : [];
+        }),
+      ];
+      const out: Record<string, { fillVsTrack: number; trackVsSurface: number; edgeVsSurface: number }> = {};
+      for (const bar of Array.from(document.querySelectorAll<HTMLElement>('.vane-progress[data-testid^="progress-contrast-"]'))) {
+        const id = bar.dataset.testid!.replace('progress-contrast-', '');
+        const holder = bar.closest('[data-testid^="progress-contrast-surface-"]')!;
+        const surface = toRgba(getComputedStyle(holder).backgroundColor);
+        const style = getComputedStyle(bar);
+        const track = over(toRgba(style.backgroundColor), surface);
+        const fill = over(toRgba(getComputedStyle(bar.querySelector('.vane-progress-fill')!).backgroundColor), track);
+        const edgeContrasts = edges(style).map((color) => contrast(over(toRgba(color), surface), surface));
+        out[id] = {
+          fillVsTrack: contrast(fill, track),
+          trackVsSurface: contrast(track, surface),
+          edgeVsSurface: edgeContrasts.length ? Math.max(...edgeContrasts) : 1,
+        };
+      }
+      return out;
+    });
+    expect(Object.keys(measured).length).toBe(2 * 10 * 9);
+    const tooFaint = Object.entries(measured).flatMap(([id, m]) => {
+      const onPageOrCard = /^(light|dark)-(page|card)-/.test(id);
+      return [
+        ...(m.fillVsTrack < MIN_CONTRAST ? [`${id}: value on the track ${m.fillVsTrack}`] : []),
+        ...(onPageOrCard && Math.max(m.trackVsSurface, m.edgeVsSurface) < MIN_CONTRAST
+          ? [`${id}: track on its surface ${m.trackVsSurface}, edge ${m.edgeVsSurface}`] : []),
+      ];
+    });
+    expect(tooFaint).toEqual([]);
+  });
 });

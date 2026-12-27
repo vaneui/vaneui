@@ -335,12 +335,12 @@ test.describe('Radio', () => {
     expect(isPill, `border-radius "${radius}" must resolve to a circle for a ${b.width}px box`).toBe(true);
   });
 
-  test('box runs 14 / 16 / 16 / 18 / 20px xs→xl, like the Checkbox', async ({ page }) => {
+  test('box runs 14 / 15 / 16 / 18 / 20px xs→xl, like the Checkbox: every size a step of its own', async ({ page }) => {
     const widths: number[] = [];
     for (const size of SIZES) {
       widths.push((await box(page.locator(`[data-testid="radio-${size}"]`))).width);
     }
-    expect(widths).toEqual([14, 16, 16, 18, 20]);
+    expect(widths).toEqual([14, 15, 16, 18, 20]);
   });
 });
 

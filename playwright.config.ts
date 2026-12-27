@@ -56,11 +56,13 @@ type TestOptions = { harnessPage: string };
 // guards are not dropped by the way a pipeline writes the condition. warning-segments reads the
 // edge of a selected filled warning segment, which WARNING STATES in rules.css gives each build.
 // alert-tint mixes the Alert's dark surface from two tokens by the scheme switch, and a build that
-// writes a fallback for the mix or its variables would paint another color.
+// writes a fallback for the mix or its variables would paint another color. focus-transition reads
+// the property list each build compiles the components' transition class to (a consumer's Tailwind
+// writes its own), and filled-typography the fill each build gives a filled Text or Title.
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix|design-tokens|text-roles|system-scheme|relative-color-supports|b-surfaces|b-sizes|b-hover|system-colors|elevation|token-export|status-marks|table-caption|warning-segments|alert-tint)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix|design-tokens|text-roles|system-scheme|relative-color-supports|b-surfaces|b-sizes|b-hover|system-colors|elevation|token-export|status-marks|table-caption|warning-segments|alert-tint|focus-transition|filled-typography)\.spec\.ts$/;
 
 // Specs that ALSO run against the stylesheet as a Next.js app ships it: the Tailwind-consumer
 // output passed through lightningcss with Next.js's default browser targets

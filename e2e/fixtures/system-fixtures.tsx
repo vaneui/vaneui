@@ -5,6 +5,7 @@ import {
   Card,
   Code,
   Col,
+  Container,
   Kbd,
   Mark,
   Menu,
@@ -192,6 +193,9 @@ export function TokenExportFixtures() {
       <Row flexWrap itemsStart>
         {SIZES.map(s => <Button key={s} {...size(s)} rounded data-testid={`tx-button-rounded-${s}`}>Rounded {s}</Button>)}
       </Row>
+      <Col>
+        {SIZES.map(s => <Container key={s} {...size(s)} data-testid={`tx-container-${s}`}><Text>Container {s}</Text></Container>)}
+      </Col>
       <Row>
         <Button disabled data-testid="tx-button-disabled">Disabled</Button>
         <Button data-testid="tx-button-focus">Focus me</Button>

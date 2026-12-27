@@ -10,12 +10,17 @@ import {
   Card,
   Checkbox,
   Chip,
+  Code,
   Col,
   IconButton,
   Input,
+  Kbd,
   Label,
   Link,
+  Mark,
+  MenuItem,
   NavLink,
+  Progress,
   Radio,
   Row,
   Section,
@@ -407,6 +412,123 @@ export function CustomFocusColorFixtures() {
               </Card>
             </Col>
           </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/**
+ * Every valid text field, toggle and segment in each variant and appearance, each marked
+ * `data-valid-ring="<surface>/<control>-<variant>-<appearance>"` (focus-ring-contrast.spec.ts, focus
+ * on a valid field): an outline field already draws a 3:1 line at rest, so its focus has to change
+ * its look by 3:1 too, not only turn the line blue. The surfaces are the page, a Card and a Col in
+ * a Card (one wrapper deeper), on the light page, the dark page and a dark Card.
+ */
+function ValidFieldRings({ at }: { at: string }) {
+  const mark = (control: string, variant: string, appearance: string) => ({ 'data-valid-ring': `${at}/${control}-${variant}-${appearance}` });
+  return (
+    <Row flexWrap>
+      {FIELD_VARIANTS.flatMap((variant) => FIELD_APPEARANCES.map((appearance) => {
+        const look = { [variant]: true, ...(appearance === 'default' ? {} : { [appearance]: true }) };
+        return (
+          <Row key={`${variant}-${appearance}`} flexWrap>
+            <Input aria-label="Name" defaultValue="Ada" wFit {...look} {...mark('input', variant, appearance)} />
+            <Textarea aria-label="Note" defaultValue="Hello" rows={1} wFit {...look} {...mark('textarea', variant, appearance)} />
+            <Select aria-label="Plan" {...look} {...mark('select', variant, appearance)}><option>Free</option><option>Team</option></Select>
+            {variant !== 'ghost' && (
+              <>
+                <Checkbox aria-label="Notify" {...look} {...mark('checkbox', variant, appearance)} />
+                <Radio aria-label="Daily" name={`${at}-valid-${variant}-${appearance}`} {...look} {...mark('radio', variant, appearance)} />
+                <Switch aria-label="Sync" {...look} {...mark('switch', variant, appearance)} />
+              </>
+            )}
+            <SegmentedControl aria-label="View" defaultValue="grid" {...look}>
+              <SegmentedControlItem value="list" {...mark('segment', variant, appearance)}>List</SegmentedControlItem>
+              <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+            </SegmentedControl>
+          </Row>
+        );
+      }))}
+    </Row>
+  );
+}
+
+/** Focus on valid fields and toggles (see ValidFieldRings); drawn only when `?sections=` names it. */
+export function ValidFieldFocusFixtures() {
+  const named = namedInUrl('ValidFieldFocusFixtures');
+  return (
+    <section data-testid="valid-focus-section">
+      {named && SCHEMES.map((scheme) => {
+        const surfaces = (
+          <Col>
+            <ValidFieldRings at={`${scheme}-page`} />
+            <Card><ValidFieldRings at={`${scheme}-card`} /></Card>
+            <Card><Col><ValidFieldRings at={`${scheme}-nested`} /></Col></Card>
+          </Col>
+        );
+        return (
+          <div key={scheme} data-testid={`valid-focus-${scheme}`} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
+            <Section primary sm>{scheme === 'raised' ? <Card>{surfaces}</Card> : surfaces}</Section>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+/**
+ * One of each component whose theme gives it a transition, focusable where it can be, marked
+ * `data-focus-transition="<scheme>/<kind>"` (focus-transition.spec.ts): the focus ring shows at
+ * once, while the colors still fade.
+ */
+function FocusTransitionControls({ at }: { at: string }) {
+  const mark = (kind: string) => ({ 'data-focus-transition': `${at}/${kind}` });
+  return (
+    <Row flexWrap>
+      <Button {...mark('button')}>Save</Button>
+      <Button filled {...mark('button-filled')}>Save</Button>
+      <Button ghost {...mark('button-ghost')}>Save</Button>
+      <IconButton aria-label="Edit" {...mark('icon-button')}>+</IconButton>
+      <NavLink href="#focus-transition" wFit {...mark('nav-link')}>Billing</NavLink>
+      <Col role="menu" aria-label="Actions" noGap style={{ width: 160 }}>
+        <MenuItem {...mark('menu-item')}>Rename</MenuItem>
+      </Col>
+      <Chip href="#focus-transition" {...mark('chip')}>Filter</Chip>
+      <Badge href="#focus-transition" {...mark('badge')}>New</Badge>
+      <Code href="#focus-transition" {...mark('code')}>npm i</Code>
+      <Kbd {...mark('kbd')}>K</Kbd>
+      <Mark {...mark('mark')}>marked</Mark>
+      <Breadcrumb>
+        <BreadcrumbItem href="#focus-transition" {...mark('breadcrumb-item')}>Docs</BreadcrumbItem>
+        <BreadcrumbItem>Page</BreadcrumbItem>
+      </Breadcrumb>
+      <Input aria-label="Name" defaultValue="Ada" wFit {...mark('input')} />
+      <Input filled aria-label="Name" defaultValue="Ada" wFit {...mark('input-filled')} />
+      <Textarea aria-label="Note" rows={1} wFit {...mark('textarea')} />
+      <Select aria-label="Plan" {...mark('select')}><option>Free</option><option>Team</option></Select>
+      <Checkbox aria-label="Notify" {...mark('checkbox')} />
+      <Radio aria-label="Daily" name={`${at}-transition-radio`} {...mark('radio')} />
+      <Switch aria-label="Sync" {...mark('switch')} />
+      <SegmentedControl aria-label="View" defaultValue="grid">
+        <SegmentedControlItem value="list" {...mark('segment')}>List</SegmentedControlItem>
+        <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+      </SegmentedControl>
+      <Accordion>
+        <AccordionItem title="Plan" {...mark('accordion-summary')}><Text>Free</Text></AccordionItem>
+      </Accordion>
+      <Progress value={40} aria-label="Upload" style={{ width: 120 }} {...mark('progress')} />
+    </Row>
+  );
+}
+
+export function FocusTransitionFixtures() {
+  if (!namedInUrl('FocusTransitionFixtures')) return <section data-testid="focus-transition-section" />;
+  return (
+    <section data-testid="focus-transition-section">
+      {(['light', 'dark'] as const).map((scheme) => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm><FocusTransitionControls at={scheme} /></Section>
         </div>
       ))}
     </section>

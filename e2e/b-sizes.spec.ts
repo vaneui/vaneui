@@ -461,3 +461,71 @@ test.describe('One font weight per role', () => {
     });
   });
 });
+
+// ── Five sizes, five steps ──────────────────────────────────────────────────────────────────────
+//
+// A size prop a reader moves from one step to the next changes what they see: two sizes that paint
+// the same box, gap or text are one size under two names, and a step of half a pixel is drawn
+// blurred or rounded differently by each engine. So each of these runs up at every step, in whole
+// pixels where the box is drawn on its own, on a desktop and on a phone.
+
+const rising = (xs: number[]) => xs.every((x, i) => i === 0 || x > xs[i - 1]);
+const whole = (n: number) => Math.abs(n - Math.round(n)) < 0.02;
+
+for (const viewport of [1280, 375]) {
+  test.describe(`Five sizes, five steps (${viewport}px)`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: viewport, height: 900 });
+      // settle the transitions; the Spinner turns for ever, and an endless animation cannot finish
+      await page.evaluate(() => document.getAnimations().forEach(a => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); }));
+    });
+
+    test('a Checkbox and a Radio box run 14 / 15 / 16 / 18 / 20px, square', async ({ page }) => {
+      const box = (id: string) => bySize(async s => {
+        const b = (await byId(page, `${id}-${s}`).boundingBox())!;
+        return `${round(b.width)}x${round(b.height)}`;
+      });
+      const want = ['14x14', '15x15', '16x16', '18x18', '20x20'];
+      expect({ checkbox: await box('b-checkbox'), radio: await box('b-radio') }).toEqual({ checkbox: want, radio: want });
+    });
+
+    test('a Badge sets its text like a Chip of its height: 11 / 12 / 14 / 16 / 18px', async ({ page }) => {
+      const badge = await bySize(s => fontSize(byId(page, `b-badge-${s}`)));
+      const chip = await bySize(s => fontSize(byId(page, `b-chiptext-${s}`)));
+      expect({ badge, chip }).toEqual({ badge: [11, 12, 14, 16, 18], chip: [11, 12, 14, 16, 18] });
+    });
+
+    test('an Alert widens the gap between its icon and its message at every step, in whole pixels', async ({ page }) => {
+      const gap = await bySize(s => px(byId(page, `b-alert-${s}`), 'column-gap'));
+      expect({ gap, rising: rising(gap), whole: gap.every(whole) }).toEqual({ gap, rising: true, whole: true });
+    });
+
+    test('a Tooltip sets its text larger at every step', async ({ page }) => {
+      const font = await bySize(s => fontSize(byId(page, `b-tooltip-${s}`)));
+      expect({ font, rising: rising(font) }).toEqual({ font, rising: true });
+    });
+
+    test('a Spinner is 12 / 14 / 16 / 20 / 24px, in whole pixels', async ({ page }) => {
+      // its laid-out size: the box on screen grows and shrinks as the turning Spinner rotates
+      const spinner = await bySize(async s => `${round(await px(byId(page, `b-spinner-${s}`), 'width'))}x${round(await px(byId(page, `b-spinner-${s}`), 'height'))}`);
+      expect(spinner).toEqual(['12x12', '14x14', '16x16', '20x20', '24x24']);
+    });
+
+    test('a table cell is a whole number of pixels tall at every size, by the table\'s size and by its own', async ({ page }) => {
+      const heights = {
+        td: await bySize(s => height(byId(page, `b-td-${s}`))),
+        th: await bySize(s => height(byId(page, `b-th-${s}`))),
+        cellSize: await bySize(s => height(byId(page, `b-tdsize-${s}`))),
+      };
+      const fractional = Object.entries(heights).flatMap(([kind, hs]) => hs.map((h, i) => ({ kind, size: SIZES[i], h })).filter(x => !whole(x.h)));
+      expect(fractional).toEqual([]);
+    });
+
+    test('a Title sets its lines in whole pixels on the 4px grid, and its text larger at every step', async ({ page }) => {
+      const line = await bySize(s => lineHeight(byId(page, `b-title-${s}`)));
+      const font = await bySize(s => fontSize(byId(page, `b-title-${s}`)));
+      expect({ line, onGrid: line.every(l => whole(l) && Math.round(l) % 4 === 0), font, rising: rising(font) })
+        .toEqual({ line, onGrid: true, font, rising: true });
+    });
+  });
+}
