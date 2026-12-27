@@ -467,30 +467,21 @@ describe('Popup: a page a little larger than its window, or one that runs right 
     expect(taken).toEqual([]);
   }, 30_000);
 
-  // On a phone a popup often has room on neither side of its anchor: the browsers push it into the window on
+  // On a phone a popup beside its anchor often has room on neither side: the browsers push it into the window on
   // the side asked for, over its anchor. It has no gap to its anchor there and looked like a shifted one, which
-  // the script then placed off the side of the screen.
+  // the script then placed off the side of the screen. (No browser does that above or below an anchor: a popup
+  // too tall for the room there is as tall as the room.)
   describe('with room for the popup on neither side of its anchor', () => {
     const phone = { width: 375, height: 500 };
-    const within = (start: number, length: number, room: number) => Math.max(0, Math.min(start, room - length));
-    /** Where Chromium and Firefox put it on every page, and WebKit on one that is not scrolled (measured). */
-    const pushedIn = (place: string, anchor: Box, size: { width: number; height: number }): Box => {
-      const [, side, align] = /^place(Top|Bottom|Left|Right)(Start|End)?$/.exec(place)!;
-      const level = (start: number, length: number, own: number) =>
-        align === 'Start' ? start : align === 'End' ? start + length - own : start + (length - own) / 2;
-      return side === 'Left' || side === 'Right'
-        ? { ...size, left: side === 'Left' ? 0 : phone.width - size.width, top: within(level(anchor.top, anchor.height, size.height), size.height, phone.height) }
-        : { ...size, top: side === 'Top' ? 0 : phone.height - size.height, left: within(level(anchor.left, anchor.width, size.width), size.width, phone.width) };
-    };
-    // a wide popup beside its anchor, and a tall one above or below it
     const BESIDE = { width: 262, height: 118 };
-    const TALL = { width: 200, height: 346 };
-    const CASES = [
-      ...SIDES.filter((place) => /Left|Right/.test(place)).flatMap((place) => [[94, 200], [140, 200], [94, 460], [140, 8]]
-        .map(([left, top]) => ({ place, size: BESIDE, anchor: { left, top, width: 65.33, height: 32 } }))),
-      ...SIDES.filter((place) => /Top|Bottom/.test(place)).flatMap((place) => [[140, 200], [140, 280], [16, 240]]
-        .map(([left, top]) => ({ place, size: TALL, anchor: { left, top, width: 65.33, height: 32 } }))),
-    ];
+    /** Where Chromium and Firefox put it on every page, and WebKit on one that is not scrolled (measured). */
+    const pushedIn = (place: string, anchor: Box): Box => {
+      const [, side, align] = /^place(Left|Right)(Start|End)?$/.exec(place)!;
+      const level = align === 'Start' ? anchor.top : align === 'End' ? anchor.top + anchor.height - BESIDE.height : anchor.top + (anchor.height - BESIDE.height) / 2;
+      return { ...BESIDE, left: side === 'Left' ? 0 : phone.width - BESIDE.width, top: Math.max(0, Math.min(level, phone.height - BESIDE.height)) };
+    };
+    const CASES = SIDES.filter((place) => /Left|Right/.test(place)).flatMap((place) => [[94, 200], [140, 200], [94, 460], [140, 8]]
+      .map(([left, top]) => ({ place, anchor: { left, top, width: 65.33, height: 32 } })));
     const nameOf = ({ place, anchor }: { place: string; anchor: Box }) => `${place}, anchor at ${anchor.left}, ${anchor.top}`;
 
     const PAGES: [string, PageBox, (readonly [number, number])[]][] = [
@@ -502,9 +493,9 @@ describe('Popup: a page a little larger than its window, or one that runs right 
     it.each(PAGES)('should leave a popup that the browser pushed into the window where it is, on a page %s', (_, page, offsets) => {
       setPage(page);
       const taken: string[] = [];
-      for (const { place, size, anchor } of CASES) {
+      for (const { place, anchor } of CASES) {
         setScroll(0, 0);
-        boxes = { anchor, popup: pushedIn(place, anchor, size) };
+        boxes = { anchor, popup: pushedIn(place, anchor) };
         const popup = open(place);
         scrollThrough(offsets);
         if (isPlacedByScript(popup)) taken.push(nameOf({ place, anchor }));
@@ -537,12 +528,42 @@ describe('Popup: a page a little larger than its window, or one that runs right 
         const popup = open(place);
         // placed by script, or left where it was when that is its place
         const at = isPlacedByScript(popup) ? { left: parseFloat(popup.style.left), top: parseFloat(popup.style.top) } : boxes.popup;
-        const want = pushedIn(place, anchor, BESIDE);
+        const want = pushedIn(place, anchor);
         if (Math.abs(at.left - want.left) > 1 || Math.abs(at.top - want.top) > 1) wrong.push(`${place}: at ${at.left}, ${at.top}, not ${want.left}, ${want.top}`);
         cleanup();
       });
       expect(wrong).toEqual([]);
     });
+  });
+});
+
+// A menu too tall for the room above and below its trigger is as tall as the room on the side with more. WebKit
+// works that out for the trigger one page scroll higher than it is, when that is in a fixed header: under a trigger
+// at 14px, with the page scrolled by 20px, the list started 20px too high and ran to the window's bottom edge. It
+// lay over its trigger like a popup that was pushed into the window for want of room, and was left there.
+describe('Popup: a tall popup that lies over its trigger on a page scrolled a little', () => {
+  const VIEW = { width: 1024, height: 768 };
+  const PLACES = ['Bottom', 'Top'].flatMap((side) => ['Start', '', 'End'].map((align) => `place${side}${align}`));
+
+  it.each(PLACES)('should be placed under its trigger, as tall as the room there: %s', (place) => {
+    const wrong: string[] = [];
+    for (const trigger of [14, 25, 100]) {
+      const under = trigger + 32 + 4;
+      for (const scroll of [3, 10, 20, 40, 60, 100]) {
+        const top = under - scroll;
+        setScroll(0, scroll);
+        const anchor = { top: trigger, left: 400, width: 80, height: 32 };
+        const left = place.endsWith('Start') ? 400 : place.endsWith('End') ? 280 : 340;
+        boxes = { anchor, popup: { top, left, width: 200, height: VIEW.height - top } };
+        render(wrap(<Anchored place={{ [place]: true }} />));
+        settle();
+        const { style } = screen.getByTestId('popup');
+        const at = style.top === '' ? 'left where the browser put it' : [style.top, style.left, style.maxHeight].join(' ');
+        if (at !== `${under}px ${left}px ${VIEW.height - under}px`) wrong.push(`trigger at ${trigger}, scrolled by ${scroll}: ${at}`);
+        cleanup();
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });
 

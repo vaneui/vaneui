@@ -320,6 +320,21 @@ describe('Popup without CSS anchor positioning', () => {
       });
     });
 
+    // it hangs down from its anchor's top edge or stands on its bottom edge, as the browsers with anchor
+    // positioning have it: filling the window, it was no longer level with its anchor
+    it.each([
+      ['placeRightStart', 100, 100, 768], ['placeRightEnd', 100, 100, 768],
+      ['placeRightStart', 600, 0, 630], ['placeLeftEnd', 600, 0, 630],
+    ])('should be as tall as the room from its anchor edge on, %s with the anchor at %i', async (place, anchorTop, top, bottom) => {
+      rects.anchor = { ...rects.anchor, top: anchorTop, left: 500 };
+      for (const own of [{}, { style: { maxHeight: 700 } }]) {
+        const { unmount } = render(<Harness {...own} placeBottomStart={false} {...{ [place]: true }} />);
+        await change(() => {});
+        expect(box()).toEqual({ top, bottom });
+        unmount();
+      }
+    });
+
     it('should take a new limit while it is open', async () => {
       const at = (maxHeight: number) => <Harness style={{ maxHeight }} />;
       const { rerender } = render(at(320));
