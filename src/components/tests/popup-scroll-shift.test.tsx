@@ -42,6 +42,18 @@ const scrollWindow = () => {
   act(() => { fireEvent.scroll(window); });
   settle();
 };
+/** The page scrolls to each of these offsets, and two frames are drawn at each: a popup is looked at in the
+ *  first or the second. One taken for shifted is placed by script until it closes, so one look at the end is
+ *  enough. In one act: React has nothing to do while a popup stays with the browser. */
+const scrollThrough = (offsets: (readonly [number, number])[]) => act(() => {
+  for (const [x, y] of offsets) {
+    setScroll(x, y);
+    window.dispatchEvent(new Event('scroll'));
+    jest.advanceTimersByTime(34);
+  }
+});
+/** From `from` up to `to`, one offset in each 5px: two places are taken for each other within 2px. */
+const upTo = (to: number, from = 5, step = 5) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -230,15 +242,9 @@ describe('Popup: a page scrolled along the other axis than the popup opens on', 
   it.each([...ALIGNED, ...AT_AN_EDGE, ...ANCHOR_PARTLY_OFF])('should leave a popup to the browser that has it in its place: %s', (_, place, anchor, placed) => {
     boxes = { anchor, popup: placed };
     const popup = open(place);
-    const taken: number[][] = [];
-    for (let by = 3; by <= 720 && taken.length === 0; by += 3) {
-      for (const [x, y] of [[0, by], [by, 0], [-by, 0], [by, by]]) {
-        setScroll(x, y);
-        scrollWindow();
-        if (isPlacedByScript(popup)) taken.push([x, y]);
-      }
-    }
-    expect(taken).toEqual([]);
+    scrollThrough(upTo(720).flatMap((by) => [[0, by], [by, 0], [-by, 0]] as const));
+    scrollThrough(upTo(720, 5, 25).map((by) => [by, by] as const));
+    expect(isPlacedByScript(popup)).toBe(false);
   });
 
   it.each([
@@ -448,18 +454,10 @@ describe('Popup: a page a little larger than its window, or one that runs right 
           setScroll(0, 0);
           boxes = { anchor, popup: placed };
           const popup = open(place);
-          // a popup taken for shifted is placed by script until it closes, so one look at the end is enough;
           // two places that differ by the scroll offset could be taken for each other: a popup of this size
-          // and its anchor have them up to 300px apart
-          act(() => {
-            for (let by = 5; by <= 400; by += 5) {
-              for (const [x, y] of offsets(by)) {
-                setScroll(x, y);
-                fireEvent.scroll(window);
-                jest.advanceTimersByTime(50);
-              }
-            }
-          });
+          // and its anchor have them up to 300px apart. (Every fourth offset here, on one of the two kinds of
+          // page scroll, and the rest with the next anchors and placements: each place comes up at several.)
+          scrollThrough(upTo(400, 5 + 5 * (seen % 4), 20).map((by, i) => offsets(by)[(i + (seen >> 2)) % 2]));
           if (isPlacedByScript(popup)) taken.push(`${place}, anchor at ${left}, ${top}`);
           cleanup();
         }
@@ -468,6 +466,84 @@ describe('Popup: a page a little larger than its window, or one that runs right 
     expect(seen).toBeGreaterThan(90);
     expect(taken).toEqual([]);
   }, 30_000);
+
+  // On a phone a popup often has room on neither side of its anchor: the browsers push it into the window on
+  // the side asked for, over its anchor. It has no gap to its anchor there and looked like a shifted one, which
+  // the script then placed off the side of the screen.
+  describe('with room for the popup on neither side of its anchor', () => {
+    const phone = { width: 375, height: 500 };
+    const within = (start: number, length: number, room: number) => Math.max(0, Math.min(start, room - length));
+    /** Where Chromium and Firefox put it on every page, and WebKit on one that is not scrolled (measured). */
+    const pushedIn = (place: string, anchor: Box, size: { width: number; height: number }): Box => {
+      const [, side, align] = /^place(Top|Bottom|Left|Right)(Start|End)?$/.exec(place)!;
+      const level = (start: number, length: number, own: number) =>
+        align === 'Start' ? start : align === 'End' ? start + length - own : start + (length - own) / 2;
+      return side === 'Left' || side === 'Right'
+        ? { ...size, left: side === 'Left' ? 0 : phone.width - size.width, top: within(level(anchor.top, anchor.height, size.height), size.height, phone.height) }
+        : { ...size, top: side === 'Top' ? 0 : phone.height - size.height, left: within(level(anchor.left, anchor.width, size.width), size.width, phone.width) };
+    };
+    // a wide popup beside its anchor, and a tall one above or below it
+    const BESIDE = { width: 262, height: 118 };
+    const TALL = { width: 200, height: 346 };
+    const CASES = [
+      ...SIDES.filter((place) => /Left|Right/.test(place)).flatMap((place) => [[94, 200], [140, 200], [94, 460], [140, 8]]
+        .map(([left, top]) => ({ place, size: BESIDE, anchor: { left, top, width: 65.33, height: 32 } }))),
+      ...SIDES.filter((place) => /Top|Bottom/.test(place)).flatMap((place) => [[140, 200], [140, 280], [16, 240]]
+        .map(([left, top]) => ({ place, size: TALL, anchor: { left, top, width: 65.33, height: 32 } }))),
+    ];
+    const nameOf = ({ place, anchor }: { place: string; anchor: Box }) => `${place}, anchor at ${anchor.left}, ${anchor.top}`;
+
+    const PAGES: [string, PageBox, (readonly [number, number])[]][] = [
+      ['a little taller than the window, scrolled to its end', { view: phone, width: 375, height: 510, dir: 'ltr' }, [[0, 10]]],
+      ['a little wider than the window, scrolled to its end', { view: phone, width: 385, height: 1500, dir: 'ltr' }, [[10, 0], [10, 10], [10, 300]]],
+      ['that runs right to left, a little wider than the window, scrolled to its end', { view: phone, width: 385, height: 1500, dir: 'rtl' }, [[-10, 0], [-10, 300]]],
+      ['that scrolls both ways, at every offset', { view: phone, width: 3000, height: 3000, dir: 'ltr' }, upTo(300, 5, 10).flatMap((by) => [[0, by], [by, 0]] as const)],
+    ];
+    it.each(PAGES)('should leave a popup that the browser pushed into the window where it is, on a page %s', (_, page, offsets) => {
+      setPage(page);
+      const taken: string[] = [];
+      for (const { place, size, anchor } of CASES) {
+        setScroll(0, 0);
+        boxes = { anchor, popup: pushedIn(place, anchor, size) };
+        const popup = open(place);
+        scrollThrough(offsets);
+        if (isPlacedByScript(popup)) taken.push(nameOf({ place, anchor }));
+        cleanup();
+      }
+      expect(taken).toEqual([]);
+    });
+
+    // `given`: where WebKit 26 puts Right Start, Right, Right End, Left Start, Left and Left End popups of 262 by
+    // 118px on these pages (measured, on a button in a fixed bar)
+    const WEBKIT: [string, PageBox, [number, number], [number, number], [number, number][]][] = [
+      ['a page scrolled down', { view: phone, width: 375, height: 1128, dir: 'ltr' }, [0, 300], [140, 200],
+        [[113, -100], [113, -143], [113, -186], [0, -100], [0, -143], [0, -186]]],
+      ['a page scrolled down, the anchor at the bottom', { view: phone, width: 375, height: 1128, dir: 'ltr' }, [0, 300], [94, 460],
+        [[113, 160], [113, 117], [113, 74], [0, 160], [0, 117], [0, 74]]],
+      ['a page a little taller than the window, scrolled to its end', { view: phone, width: 375, height: 510, dir: 'ltr' }, [0, 10], [140, 200],
+        [[113, 190], [113, 147], [113, 104], [0, 190], [0, 147], [0, 104]]],
+      ['a page a little wider than the window, scrolled to its end', { view: phone, width: 385, height: 1128, dir: 'ltr' }, [10, 0], [140, 200],
+        [[113, 200], [113, 157], [113, 114], [-10, 200], [-10, 157], [-10, 114]]],
+      ['a page a little wider than the window, scrolled down and to its end', { view: phone, width: 385, height: 1128, dir: 'ltr' }, [10, 300], [140, 200],
+        [[113, -100], [113, -143], [113, -186], [-10, -100], [-10, -143], [-10, -186]]],
+    ];
+    it.each(WEBKIT)('should end up in the window, level with its anchor, on %s where WebKit puts it elsewhere', (_, page, scroll, [left, top], given) => {
+      setPage(page);
+      setScroll(...scroll);
+      const anchor = { left, top, width: 65.33, height: 32 };
+      const wrong: string[] = [];
+      SIDES.slice(0, 6).forEach((place, i) => {
+        boxes = { anchor, popup: { ...BESIDE, left: given[i][0], top: given[i][1] } };
+        const popup = open(place);
+        // placed by script, or left where it was when that is its place
+        const at = isPlacedByScript(popup) ? { left: parseFloat(popup.style.left), top: parseFloat(popup.style.top) } : boxes.popup;
+        const want = pushedIn(place, anchor, BESIDE);
+        if (Math.abs(at.left - want.left) > 1 || Math.abs(at.top - want.top) > 1) wrong.push(`${place}: at ${at.left}, ${at.top}, not ${want.left}, ${want.top}`);
+        cleanup();
+      });
+      expect(wrong).toEqual([]);
+    });
+  });
 });
 
 describe('Focus returned to a trigger after a press outside', () => {

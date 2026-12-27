@@ -12,8 +12,9 @@ import { resetEscapeStack } from '../utils/escapeStack';
 // inside the popup (an item's hover or focus, the scroll fade), so the scroll box stopped
 // overflowing and lost its scroll position: a long menu jumped back to its top and End focused an
 // item out of view. From the first frames on, also while the open animation runs, a capped popup
-// keeps the box the browser gave it, with no options left to run, and it is placed again when the
-// page scrolls, the window resizes or its content changes size, with its scroll position kept.
+// keeps the box the browser gave it, with no options left to run, and it is placed again when its
+// anchor moved, the window or its content changed size or its own limit changed, with its scroll
+// position kept. Nothing else lets go of it: letting go stops a list that is still scrolling.
 // The browser side of this is in e2e/popup-edges.spec.ts ("A popup that scrolls inside").
 // jsdom has no CSS.supports and no layout: the anchor path is switched on for this file (the check is
 // made once and remembered) and the engine below stands in for the layout.
@@ -48,17 +49,23 @@ const FRAME = 6;
      popup is as tall as its content unless a max-height of its own (or its scroll box's) caps it. The scroll box
      then has less to scroll, or nothing, and its scrollTop is cut to that. Any read of a box or of
      scrollTop makes that layout, and so does every frame. A scroll of the list is a style change of
-     its own (the scroll fade). */
+     its own (the scroll fade).
+   - Chromium and Firefox keep the option they are on, and the scrollTop with it: `cutsScroll` is off. */
 let boxes: Record<string, Box> = {};
 let contentHeight = 515;
 let animation: 'running' | 'finished' | 'none' = 'running';
 let scrollTop = 0;
 let laidOut: string | null = null;
+let cutsScroll = true;
+// what the popup, not the reader, wrote to the scrollTop of its list
+let written: number[] = [];
 let observers: { callback: () => void; targets: Set<Element> }[] = [];
 
 const popupNow = () => document.querySelector<HTMLElement>('[data-testid="popup"]');
 const computedStyle = window.getComputedStyle.bind(window);
 const isScrollBox = (el: Element) => el.classList.contains('vane-popup-scroll');
+/** The first thing in the scroll box, which stands for all of its content. */
+const isContent = (el: Element) => el.parentElement !== null && isScrollBox(el.parentElement) && !el.previousElementSibling;
 const px = (value: string) => (value.endsWith('px') ? parseFloat(value) : NaN);
 const styleBox = ({ style }: HTMLElement): Box =>
   ({ top: px(style.top), left: px(style.left), width: px(style.width), height: px(style.height) });
@@ -66,6 +73,8 @@ const layoutBox = (popup: HTMLElement): Box => {
   const own = styleBox(popup);
   return Object.values(own).some(Number.isNaN) ? boxes.popup : own;
 };
+// the popup's scroll box holds content taller than itself
+const scrollBoxHeight = () => layoutBox(popupNow()!).height - FRAME;
 const isAnimating = (popup: HTMLElement) => animation === 'running' && popup.dataset.state === 'entering';
 
 function layOut() {
@@ -73,9 +82,9 @@ function layOut() {
   const box = popup?.querySelector<HTMLElement>('.vane-popup-scroll');
   if (!popup || !box) return;
   const style = popup.style.cssText + box.style.cssText;
-  if (style === laidOut) return;
+  if (style === laidOut || !cutsScroll) return;
   laidOut = style;
-  const caps = [px(popup.style.height) - FRAME, px(computedStyle(popup).maxHeight) - FRAME, px(box.style.height), px(box.style.maxHeight)];
+  const caps = [px(popup.style.height) - FRAME, px(computedStyle(popup).maxHeight) - FRAME, px(box.style.height), px(computedStyle(box).maxHeight)];
   const tallest = Math.min(contentHeight, ...caps.filter((cap) => !Number.isNaN(cap)));
   scrollTop = Math.min(scrollTop, contentHeight - tallest);
 }
@@ -88,6 +97,14 @@ const frames = (ms = 50) => {
     layOut();
   }
 };
+
+/** The window as large as this. */
+const setWindow = (width: number, height: number) => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: height });
+};
+const originalWindow = [window.innerWidth, window.innerHeight] as const;
+afterAll(() => setWindow(...originalWindow));
 
 const spies: jest.SpyInstance[] = [];
 let errorSpy: jest.SpyInstance;
@@ -102,7 +119,10 @@ beforeEach(() => {
   animation = 'running';
   scrollTop = 0;
   laidOut = null;
+  cutsScroll = true;
+  written = [];
   observers = [];
+  setWindow(1024, 667);
   errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
   (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
     private readonly observer: { callback: () => void; targets: Set<Element> };
@@ -118,6 +138,7 @@ beforeEach(() => {
   spies.push(jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     layOut();
     const id = this.getAttribute('data-testid') ?? '';
+    if (isContent(this)) return rect({ top: layoutBox(popupNow()!).top - scrollTop, left: 0, width: 0, height: contentHeight });
     if (id !== 'popup') return rect(boxes[id] ?? { top: 0, left: 0, width: 0, height: 0 });
     const { top, left, width, height } = layoutBox(this);
     const scale = isAnimating(this) ? 0.95 : 1;
@@ -127,11 +148,13 @@ beforeEach(() => {
   for (const [property, side] of Object.entries(layoutSizes) as [keyof typeof layoutSizes, keyof Box][]) {
     spies.push(jest.spyOn(HTMLElement.prototype, property, 'get').mockImplementation(function (this: HTMLElement) {
       layOut();
+      if (property === 'offsetHeight' && isContent(this)) return contentHeight;
       return this === popupNow() ? layoutBox(this)[side] : 0;
     }));
   }
   spies.push(jest.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
     const style = computedStyle(el, pseudo);
+    if (popupNow() && isScrollBox(el)) style.setProperty('height', `${scrollBoxHeight()}px`);
     if (el !== popupNow()) return style;
     layOut();
     const { width, height } = layoutBox(el as HTMLElement);
@@ -140,15 +163,13 @@ beforeEach(() => {
     style.setProperty('transform', isAnimating(el as HTMLElement) ? 'matrix(0.95, 0, 0, 0.95, 0, 0)' : 'none');
     return style;
   }));
-  // the popup's scroll box holds content taller than itself
-  const scrollBoxHeight = () => layoutBox(popupNow()!).height - FRAME;
   spies.push(jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
     layOut();
     return isScrollBox(this) ? Math.max(contentHeight, scrollBoxHeight()) : 0;
   }));
   spies.push(jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
     layOut();
-    return isScrollBox(this) ? scrollBoxHeight() : 0;
+    return isScrollBox(this) ? scrollBoxHeight() : this === document.documentElement ? window.innerHeight : 0;
   }));
   spies.push(jest.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (this: Element) {
     layOut();
@@ -157,6 +178,7 @@ beforeEach(() => {
   spies.push(jest.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation(function (this: Element, value: number) {
     layOut();
     if (!isScrollBox(this)) return;
+    written.push(value);
     scrollTop = Math.max(0, Math.min(value, contentHeight - scrollBoxHeight()));
     laidOut = null;
   }));
@@ -228,9 +250,30 @@ const contentResized = () => {
 
 /** Someone scrolls the popup's own list. */
 const scrollList = (popup: HTMLElement, to: number) => act(() => {
+  const before = written.length;
   scrollBoxOf(popup).scrollTop = to;
+  written.splice(before);
   fireEvent.scroll(scrollBoxOf(popup));
 });
+
+/** The window takes another size and says so. */
+const resizeWindow = (width: number, height: number) => {
+  setWindow(width, height);
+  act(() => { fireEvent(window, new Event('resize')); });
+};
+
+/** Watches a held popup, and returns how often its style was one that does not hold it, also when that lasted
+ *  no longer than a measurement. */
+const watchHold = (popup: HTMLElement) => {
+  const styles: string[] = [];
+  const note = (records: MutationRecord[]) => styles.push(...records.map(({ oldValue }) => oldValue ?? ''));
+  const observer = new MutationObserver(note);
+  observer.observe(popup, { attributeFilter: ['style'], attributeOldValue: true });
+  return () => {
+    note(observer.takeRecords());
+    return [...styles, popup.getAttribute('style') ?? ''].filter((style) => !/position-try-fallbacks:\s*none/.test(style)).length;
+  };
+};
 
 describe('Popup: a capped popup keeps the box the browser gave it', () => {
   it('should hold a popup that scrolls inside at the place and size it was given', () => {
@@ -251,7 +294,7 @@ describe('Popup: a capped popup keeps the box the browser gave it', () => {
     expectHeldIn(popup, placedBox);
   });
 
-  it('should let the browser place it again when the page scrolls or the window resizes', () => {
+  it('should let the browser place it again when its anchor scrolls with the page or the window resizes', () => {
     render(wrap(<Anchored />));
     const popup = screen.getByTestId('popup');
     frames();
@@ -267,7 +310,7 @@ describe('Popup: a capped popup keeps the box the browser gave it', () => {
     // a shorter window leaves less room under it
     const shorter = { ...higher, height: 400 };
     boxes.popup = shorter;
-    act(() => { fireEvent(window, new Event('resize')); });
+    resizeWindow(1024, 636);
     frames();
     expectHeldIn(popup, shorter);
   });
@@ -346,14 +389,14 @@ describe('Popup: a capped popup keeps the box the browser gave it', () => {
     frames();
 
     boxes.popup = { ...placedBox, height: OWN_LIMIT };
-    act(() => { fireEvent(window, new Event('resize')); });
+    resizeWindow(1024, 900);
     frames();
     expect(isPinned(popup)).toBe(false);
     expect(scrollBoxOf(popup).scrollTop).toBe(60);
 
     const shorter = { ...placedBox, height: 300 };
     boxes.popup = shorter;
-    act(() => { fireEvent(window, new Event('resize')); });
+    resizeWindow(1024, 636);
     frames();
     expectHeldIn(popup, shorter);
     expect(scrollBoxOf(popup).scrollTop).toBe(60);
@@ -432,7 +475,7 @@ describe('Popup: a capped popup keeps its scroll position when it is placed agai
     }],
     ['the window resizes', () => {
       boxes.popup = next;
-      act(() => { fireEvent(window, new Event('resize')); });
+      resizeWindow(1024, 707);
     }],
     ['its content grows', () => {
       contentHeight = 700;
@@ -488,6 +531,189 @@ describe('Popup: a capped popup keeps its scroll position when it is placed agai
     frames();
     expectHeldIn(popup, next);
     expect(scrollBoxOf(popup).scrollTop).toBe(120);
+  });
+
+  // A write to the list's scrollTop ends a smooth scroll and a wheel turn that are still on their way, in every
+  // browser: the last items stayed out of view. Only WebKit loses the position, and never at the top.
+  it.each(changes)('should not write it in a browser that keeps it, when %s', (_, change) => {
+    cutsScroll = false;
+    const popup = openAndScroll();
+    change();
+    frames(400);
+    expectHeldIn(popup, next);
+    expect(scrollBoxOf(popup).scrollTop).toBe(60);
+    expect(written).toEqual([]);
+  });
+
+  it.each(changes)('should not write it for a list at its top when %s', (_, change) => {
+    ({ rerender } = render(wrap(<Anchored />)));
+    const popup = screen.getByTestId('popup');
+    frames();
+    expectHeldIn(popup, placedBox);
+    change();
+    frames(400);
+    expectHeldIn(popup, next);
+    expect(written).toEqual([]);
+  });
+
+  it.each([['that keeps it', false], ['that cuts it', true]])('should not write it as the popup opens, in a browser %s', (_, cuts) => {
+    cutsScroll = cuts;
+    render(wrap(<Anchored noAnimation={false} />));
+    frames(16);
+    animationEvent('animationstart');
+    frames(400);
+    expect(screen.getByTestId('popup')).toHaveAttribute('data-state', 'entered');
+    animationEvent('animationcancel');
+    frames();
+    expectHeldIn(screen.getByTestId('popup'), placedBox);
+    expect(written).toEqual([]);
+  });
+});
+
+// Letting go of a popup, however short, makes the browser lay its list out again: a list that was still
+// scrolling (End on a page with `scroll-behavior: smooth`, a turn of the wheel) stopped there. It was let go
+// when its opening ended and at every scroll and resize on the page.
+describe('Popup: a capped popup is let go only when its place may be another one', () => {
+  const next = { ...placedBox, top: 296, height: 371 };
+  let rerender: ReturnType<typeof render>['rerender'];
+  const openAndScroll = (props: Partial<PopupProps> = {}) => {
+    ({ rerender } = render(wrap(<><Anchored {...props} /><div data-testid="feed" /></>)));
+    const popup = screen.getByTestId('popup');
+    frames();
+    scrollList(popup, 60);
+    frames();
+    expectHeldIn(popup, placedBox);
+    written = [];
+    return popup;
+  };
+  const moveAnchor = (box: Partial<Box>) => { boxes.anchor = { ...anchorBox, ...box }; };
+  const pageScrolls = () => act(() => { fireEvent.scroll(window); });
+
+  const NOTHING: [string, () => void][] = [
+    ['the page scrolls and its anchor stays, as in a fixed header', pageScrolls],
+    ['another box on the page scrolls', () => act(() => { fireEvent.scroll(screen.getByTestId('feed')); })],
+    ['an app sends a resize and the window is as large as before', () => act(() => { fireEvent(window, new Event('resize')); })],
+    ['a row changes and its content is as tall as before', () => {
+      rerender(wrap(<><Anchored text="Action number 2" /><div data-testid="feed" /></>));
+      contentResized();
+    }],
+    ['its own list scrolls', () => scrollList(popupNow()!, 60)],
+  ];
+  it.each(NOTHING)('should not be let go when %s', (_, happens) => {
+    const popup = openAndScroll();
+    const timesLetGo = watchHold(popup);
+    for (let i = 0; i < 3; i++) {
+      happens();
+      frames(100);
+    }
+    expect(timesLetGo()).toBe(0);
+    expect(written).toEqual([]);
+    expectHeldIn(popup, placedBox);
+    expect(scrollBoxOf(popup).scrollTop).toBe(60);
+  });
+
+  it.each([
+    [50, 'animationend'], [200, 'animationend'], [1000, 'animationend'],
+    [50, 'animationcancel'], [200, 'animationcancel'], [1000, 'animationcancel'],
+  ])('should not be let go when its %dms opening ends with an %s', (transitionDuration, event) => {
+    render(wrap(<Anchored noAnimation={false} transitionDuration={transitionDuration} />));
+    const popup = screen.getByTestId('popup');
+    frames(16);
+    animationEvent('animationstart');
+    frames(16);
+    expectHeldIn(popup, placedBox);
+    const timesLetGo = watchHold(popup);
+    scrollList(popup, 60);
+    if (event === 'animationend') {
+      frames(transitionDuration - 32);
+      animation = 'finished';
+      animationEvent(event);
+      frames(200);
+    } else {
+      frames(transitionDuration);
+      animationEvent(event);
+      frames(200);
+    }
+    expect(popup).toHaveAttribute('data-state', 'entered');
+    expect(timesLetGo()).toBe(0);
+    expect(written).toEqual([]);
+    expectHeldIn(popup, placedBox);
+    expect(scrollBoxOf(popup).scrollTop).toBe(60);
+  });
+
+  // the other way round: each thing that decides its place, on its own, has it placed again
+  const CHANGES: [string, () => void][] = [
+    ['its anchor moved down the page', () => { moveAnchor({ top: 260 }); pageScrolls(); }],
+    ['its anchor moved along the page', () => { moveAnchor({ left: 120 }); pageScrolls(); }],
+    ['its anchor became taller', () => { moveAnchor({ height: 48 }); pageScrolls(); }],
+    ['its anchor became wider', () => { moveAnchor({ width: 120 }); pageScrolls(); }],
+    ['the window became taller', () => resizeWindow(1024, 707)],
+    ['the window became narrower', () => resizeWindow(800, 667)],
+    ['its content became taller', () => { contentHeight = 600; contentResized(); }],
+    ['its content became shorter', () => { contentHeight = 480; contentResized(); }],
+  ];
+  it.each(CHANGES)('should be placed again when %s, and then be left alone', (_, change) => {
+    const popup = openAndScroll();
+    boxes.popup = next;
+    change();
+    frames(100);
+    expectHeldIn(popup, next);
+    expect(scrollBoxOf(popup).scrollTop).toBe(60);
+
+    const timesLetGo = watchHold(popup);
+    written = [];
+    pageScrolls();
+    frames(100);
+    expect(timesLetGo()).toBe(0);
+    expect(written).toEqual([]);
+  });
+
+  it('should be placed again when its anchor goes back to where it was', () => {
+    const popup = openAndScroll();
+    moveAnchor({ top: 260 });
+    boxes.popup = next;
+    pageScrolls();
+    frames(100);
+    expectHeldIn(popup, next);
+    moveAnchor({});
+    boxes.popup = placedBox;
+    pageScrolls();
+    frames(100);
+    expectHeldIn(popup, placedBox);
+  });
+
+  it('should be let go when a limit of its own became the shorter one', () => {
+    const popup = openAndScroll({ style: { maxHeight: OWN_LIMIT } });
+    rerender(wrap(<><Anchored style={{ maxHeight: 200 }} /><div data-testid="feed" /></>));
+    boxes.popup = { ...placedBox, height: 200 };
+    act(() => { fireEvent(window, new Event('resize')); });
+    frames(100);
+    expect(isPinned(popup)).toBe(false);
+  });
+
+  // A plain popup is taller than its content box may be (20rem, a rule of the library): its list scrolls with
+  // room left on the screen. It was taken for one with a limit of its own and left to the browser, and Chromium
+  // left it behind when the page scrolled its anchor away.
+  it('should hold a popup whose scroll box is as tall as the library lets it be, and place it again', () => {
+    const rule = document.createElement('style');
+    rule.textContent = '.vane-popup-scroll { max-height: 320px; }';
+    document.head.append(rule);
+    try {
+      const own = { ...placedBox, height: 320 + FRAME };
+      boxes.popup = own;
+      render(wrap(<Anchored />));
+      const popup = screen.getByTestId('popup');
+      frames();
+      expectHeldIn(popup, own);
+
+      moveAnchor({ top: 260 });
+      boxes.popup = { ...own, top: 296 };
+      pageScrolls();
+      frames(100);
+      expectHeldIn(popup, { ...own, top: 296 });
+    } finally {
+      rule.remove();
+    }
   });
 });
 

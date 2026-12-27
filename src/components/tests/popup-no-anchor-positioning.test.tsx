@@ -112,6 +112,64 @@ describe('Popup without CSS anchor positioning', () => {
     expect(popup()).toHaveAttribute('data-placement', 'bottom-start');
   });
 
+  // on a phone: a popup beside its anchor ran off the side of the screen when neither side had room for it
+  describe('beside its anchor on a phone', () => {
+    const originalInnerWidth = window.innerWidth;
+    const setWidth = (value: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value });
+    beforeEach(() => {
+      setWidth(375);
+      rects.anchor = { top: 300, left: 140, width: 70, height: 32 };
+      rects.pop = { top: 0, left: 0, width: 262, height: 118 };
+    });
+    afterEach(() => setWidth(originalInnerWidth));
+    const PLACES = ['Right', 'Left'].flatMap((side) => ['Start', '', 'End'].map((align) => `place${side}${align}`));
+    const openAt = (place: string) => render(<Harness placeBottomStart={false} {...{ [place]: true }} />);
+    const at = () => [parseFloat(popup().style.left), parseFloat(popup().style.top)];
+    const levelOf = (place: string) => (place.endsWith('Start') ? 300 : place.endsWith('End') ? 214 : 257);
+
+    it.each(PLACES)('%s: should be kept in the window, over its anchor, when neither side has room for it', async (place) => {
+      openAt(place);
+      await change(() => {});
+      // where the browsers with anchor positioning put it
+      expect(at()).toEqual([place.startsWith('placeLeft') ? 0 : 113, levelOf(place)]);
+    });
+
+    it.each(PLACES)('%s: should be kept in the window as its anchor moves and the window gets narrower', async (place) => {
+      openAt(place);
+      await change(() => {
+        setWidth(320);
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(at()).toEqual([place.startsWith('placeLeft') ? 0 : 58, levelOf(place)]);
+      await change(() => {
+        rects.anchor = { ...rects.anchor, left: 100, top: 320 };
+        window.dispatchEvent(new Event('scroll'));
+      });
+      expect(at()).toEqual([place.startsWith('placeLeft') ? 0 : 58, levelOf(place) + 20]);
+    });
+
+    it('should take the side that has room for it, whichever side was asked for', async () => {
+      rects.pop = { ...rects.pop, width: 120 };
+      openAt('placeRightStart');
+      await change(() => {});
+      expect(at()).toEqual([214, 300]);
+      expect(popup()).toHaveAttribute('data-placement', 'right-start');
+      await change(() => {
+        rects.anchor = { ...rects.anchor, left: 200 };
+        window.dispatchEvent(new Event('scroll'));
+      });
+      expect(at()).toEqual([76, 300]);
+      expect(popup()).toHaveAttribute('data-placement', 'left-start');
+    });
+
+    it('should start at the edge of a window that is narrower than itself', async () => {
+      rects.pop = { ...rects.pop, width: 400 };
+      openAt('placeRightStart');
+      await change(() => {});
+      expect(at()[0]).toBe(0);
+    });
+  });
+
   it('should follow the window when it is resized and the anchor when the page scrolls', async () => {
     render(<Harness />);
     Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 400 });
