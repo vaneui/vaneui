@@ -87,12 +87,12 @@ import { TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
-import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures, NestedFilledPartFixtures } from './filled-typography-fixtures';
+import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures, NestedFilledPartFixtures, FilledPartLinkFixtures, BesideFillFixtures } from './filled-typography-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
 import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './system-fixtures';
-import { CaptionSurfaceFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
+import { CaptionSurfaceFixtures, FilledTableCaptionFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
 import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
@@ -4544,6 +4544,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <FilledPartFixtures />
         <NestedFilledPartFixtures />
         <FilledListFixtures />
+        <FilledPartLinkFixtures />
+        <BesideFillFixtures />
         <SurfaceBorderFixtures />
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />
@@ -4571,6 +4573,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <TokenExportFixtures />
         <StatusMarkFixtures />
         <CaptionSurfaceFixtures />
+        <FilledTableCaptionFixtures />
         <WarningSegmentFixtures />
         <TextRoleFixtures />
         <PropNameFixtures />

@@ -97,7 +97,7 @@ const near = (a: number[], b: number[], tolerance = 3) => a.every((channel, i) =
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   // the last surface of whichever section the test draws
-  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"], [data-testid="nested-part-dark-info.deep"]');
+  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"], [data-testid="nested-part-dark-info.deep"], [data-testid="part-link-dark-fill-warning"], [data-testid="beside-dark-fill-info"]');
 });
 
 for (const scheme of SCHEMES) {
@@ -609,6 +609,232 @@ test.describe('a List that paints its own background', () => {
       // 10 surfaces x 8 appearances x (straight + one Col deeper)
       expect(readings).toHaveLength(10 * 8 * 2);
       expect(listProblems(readings, cardFills)).toEqual([]);
+    });
+  }
+});
+
+// ── A Link in a filled part ─────────────────────────────────────────────────────────────────────
+//
+// A filled Label, List, MenuLabel or Caption paints nothing, so a plain Link in it has the color a
+// Link has in an outline one of the same appearance beside it (fixtures/filled-typography-
+// fixtures.tsx, FilledPartLinkFixtures). `filled` handed the Link the fill's text color through
+// --link-text, with no fill under it: a Link in `<Label danger filled>`, `<MenuLabel filled>` or
+// `<Caption filled>` was white on the light page (1.0:1) and near-black on the dark one. So, in the
+// light and the dark scheme, on the page, a Card and a filled accent and warning Card, in four
+// appearances (none, accent, danger, warning), with the Link straight in the part and one span
+// deeper, each Link in a filled part:
+// - has the color of the Link in the outline part beside it;
+// - reads 4.5:1 on what it sits on wherever that one does. Where the outline one does not (its
+//   count goes in the `outline under 4.5:1` annotation), the filled one is held to its color.
+
+/** Every Link of FilledPartLinkFixtures in a scheme: its color as rgba bytes and its contrast on
+ *  what is drawn under it (a caption's without its table's background: it is drawn outside the
+ *  table's box). */
+async function readPartLinks(page: import('@playwright/test').Page, scheme: string) {
+  return page.evaluate((scheme) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    type Rgba = [number, number, number, number];
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const luminance = (c: Rgba) => {
+      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    };
+    document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
+    return Array.from(document.querySelectorAll<HTMLElement>(`[data-part-link^="${scheme}-"]`)).map((link) => {
+      const caption = link.closest('caption');
+      const chain: Element[] = [];
+      for (let n: Element | null = link; n; n = n.parentElement) if (!(caption && n === caption.parentElement)) chain.unshift(n);
+      const ground = chain.reduce<Rgba>((under, n) => over(toRgba(getComputedStyle(n).backgroundColor), under), [255, 255, 255, 1]);
+      const ink = over(toRgba(getComputedStyle(link).color), ground);
+      return { id: link.dataset.partLink!, ink: ink.slice(0, 3).map(Math.round), contrast: contrast(ink, ground) };
+    });
+  }, scheme);
+}
+
+test.describe('a Link in a filled part', () => {
+  test.use({ sections: ['FilledPartLinkFixtures'] });
+
+  for (const scheme of SCHEMES) {
+    test(`a plain Link in a filled Label, List, MenuLabel or Caption has the color of a Link in an outline one beside it, and reads where that one does (${scheme})`, async ({ page }) => {
+      const links = new Map((await readPartLinks(page, scheme)).map(r => [r.id, r]));
+      // 4 surfaces x 4 appearances x 4 parts x 2 variants x (straight + one span deeper)
+      expect(links.size).toBe(4 * 4 * 4 * 2 * 2);
+      const problems: string[] = [];
+      let outlineLow = 0;
+      let filled = 0;
+      for (const [id, r] of links) {
+        if (!/\/\w+-filled-/.test(id)) continue;
+        filled++;
+        const twinId = id.replace('-filled-', '-outline-');
+        const twin = links.get(twinId);
+        if (!twin) { problems.push(`${id}: no Link in an outline part beside it`); continue; }
+        if (!near(r.ink, twin.ink, 2)) problems.push(`${id}: rgb(${r.ink.join(', ')}) at ${r.contrast}:1, in the outline part rgb(${twin.ink.join(', ')}) at ${twin.contrast}:1`);
+        if (twin.contrast < MIN_TEXT) outlineLow++;
+        else if (r.contrast < MIN_TEXT) problems.push(`${id}: ${r.contrast}:1, in the outline part ${twin.contrast}:1`);
+      }
+      test.info().annotations.push({ type: 'outline under 4.5:1', description: String(outlineLow) });
+      expect(filled).toBe(links.size / 2);
+      expect(problems).toEqual([]);
+    });
+  }
+});
+
+// ── Drawn beside a fill ─────────────────────────────────────────────────────────────────────────
+//
+// A part can belong to a filled component in its markup and be drawn outside the box that
+// component fills (fixtures/filled-typography-fixtures.tsx, BesideFillFixtures). The fill's text
+// color reaching it is the mistake a filled Table's caption made (table-caption.spec.ts). Here:
+// - the marker of a filled ListItem: the item paints its fill, and the bullet or number is drawn
+//   outside it, in the List's indent, on what holds the List. It took the item's text color, the
+//   fill's, so the marker of `<ListItem danger filled>` was white on the light page. A bullet reads
+//   3:1 and a number 4.5:1 on what is drawn under it, in every appearance, on the page, a Card and
+//   every filled Card, in the light and the dark scheme;
+// - the description and the error of a Field that renders a filled control, and the text of a
+//   Label around a filled Input, are drawn outside the control: they have the color of the same
+//   messages and text beside an outline control of the appearance, and read 4.5:1 wherever those
+//   do. These hold already (the Field hands `filled` to its control, and a Label's text is no part
+//   of the Input); they are checked so that they keep holding.
+
+/** The markers of the filled ListItems of BesideFillFixtures in a scheme, each with its contrast on
+ *  what is drawn under it: the backgrounds that hold the List, not the item's own fill. */
+async function readBesideMarkers(page: import('@playwright/test').Page, scheme: string) {
+  return page.evaluate((scheme) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    type Rgba = [number, number, number, number];
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const luminance = (c: Rgba) => {
+      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    };
+    return Array.from(document.querySelectorAll<HTMLElement>(`[data-beside-marker^="${scheme}-"]`)).map((li) => {
+      const chain: Element[] = [];
+      for (let n: Element | null = li.parentElement; n; n = n.parentElement) chain.unshift(n);
+      const ground = chain.reduce<Rgba>((under, n) => over(toRgba(getComputedStyle(n).backgroundColor), under), [255, 255, 255, 1]);
+      const marker = getComputedStyle(li, '::marker');
+      const style = getComputedStyle(li);
+      return {
+        id: li.dataset.besideMarker!,
+        type: style.listStyleType,
+        outside: style.listStylePosition === 'outside',
+        paints: toRgba(style.backgroundColor)[3] > 0,
+        contrast: contrast(over(toRgba(marker.color), ground), ground),
+        marker: marker.color,
+      };
+    });
+  }, scheme);
+}
+
+/** The text of the Field messages and Label texts of BesideFillFixtures in a scheme, by id
+ *  (`<data-beside-field or -label>#<part>`), with its color as rgba bytes and its contrast on what
+ *  is drawn under it. */
+async function readBesideTexts(page: import('@playwright/test').Page, scheme: string) {
+  return page.evaluate((scheme) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    type Rgba = [number, number, number, number];
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const luminance = (c: Rgba) => {
+      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    };
+    const read = (id: string, el: Element) => {
+      const chain: Element[] = [];
+      for (let n: Element | null = el; n; n = n.parentElement) chain.unshift(n);
+      const ground = chain.reduce<Rgba>((under, n) => over(toRgba(getComputedStyle(n).backgroundColor), under), [255, 255, 255, 1]);
+      const ink = over(toRgba(getComputedStyle(el).color), ground);
+      return { id, ink: ink.slice(0, 3).map(Math.round), contrast: contrast(ink, ground) };
+    };
+    const out: { id: string; ink: number[]; contrast: number }[] = [];
+    for (const field of Array.from(document.querySelectorAll<HTMLElement>(`[data-beside-field^="${scheme}-"]`))) {
+      for (const [part, selector] of [['label', '.vane-label'], ['description', '.vane-field-description'], ['error', '.vane-field-error']]) {
+        const el = field.querySelector(selector);
+        if (el) out.push(read(`${field.dataset.besideField}#${part}`, el));
+      }
+    }
+    for (const label of Array.from(document.querySelectorAll<HTMLElement>(`[data-beside-label^="${scheme}-"]`))) {
+      const el = label.querySelector('.vane-label-text');
+      if (el) out.push(read(`${label.dataset.besideLabel}#text`, el));
+    }
+    return out;
+  }, scheme);
+}
+
+test.describe('drawn beside a fill', () => {
+  test.use({ sections: ['BesideFillFixtures'] });
+
+  for (const scheme of SCHEMES) {
+    test(`the marker of a filled ListItem, drawn outside its fill, reads on what holds the List: a bullet 3:1, a number 4.5:1 (${scheme})`, async ({ page }) => {
+      const markers = await readBesideMarkers(page, scheme);
+      // 10 surfaces x 9 appearances x (bullets + numbers)
+      expect(markers).toHaveLength(10 * 9 * 2);
+      const problems = markers.flatMap((m) => {
+        const out: string[] = [];
+        // what makes this case: a fill on the item and its marker outside it. An item with no
+        // appearance of its own (`_`) inherits none here and paints nothing; its marker is checked all
+        // the same
+        if (!m.paints && !/\/_-/.test(m.id)) out.push(`${m.id}: the filled item paints no fill`);
+        if (!m.outside) out.push(`${m.id}: the marker is not drawn outside the item`);
+        const min = m.type === 'decimal' ? MIN_TEXT : MIN_RING;
+        if (m.contrast < min) out.push(`${m.id}: ${m.type} marker ${m.marker} at ${m.contrast}:1`);
+        return out;
+      });
+      expect(problems).toEqual([]);
+    });
+
+    test(`the messages of a Field around a filled control and the text of a Label around a filled Input have the color they have beside an outline control, and read where those do (${scheme})`, async ({ page }) => {
+      const texts = new Map((await readBesideTexts(page, scheme)).map(r => [r.id, r]));
+      // 10 surfaces x 9 appearances x 2 variants x (a Field's label, description and error + a Label's text)
+      expect(texts.size).toBe(10 * 9 * 2 * 4);
+      const problems: string[] = [];
+      for (const [id, r] of texts) {
+        if (!/\/filled-/.test(id)) continue;
+        const twin = texts.get(id.replace('/filled-', '/outline-'));
+        if (!twin) { problems.push(`${id}: nothing beside an outline control`); continue; }
+        if (!near(r.ink, twin.ink, 2)) problems.push(`${id}: rgb(${r.ink.join(', ')}), beside an outline control rgb(${twin.ink.join(', ')})`);
+        if (twin.contrast >= MIN_TEXT && r.contrast < MIN_TEXT) problems.push(`${id}: ${r.contrast}:1, beside an outline control ${twin.contrast}:1`);
+      }
+      expect(problems).toEqual([]);
     });
   }
 });

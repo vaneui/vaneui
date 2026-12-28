@@ -73,9 +73,17 @@ type KnownPaintedGap = {
  *  4.15:1; measured 2026-12-19 on every light fill). Waiting on a decision: a stop that holds at any
  *  depth, or two levels as the documented limit. Pinned per fill at the lowest reading (`floor`)
  *  and at the number of readings under 4.5:1 the gap covers in the mode (`count`): the gap may
- *  shrink, never grow. Measured 2026-12-25 on 499d1393: 1228 on the ink fill, 1229 on the
- *  tertiary and danger fills, 449 on the warning one, 1227 on the others; lowest 1.0:1 on every
- *  fill. 1.15.1 had 1234 to 1237 (1236 on the warning fill) and a lowest of 1.05:1 on the success
+ *  shrink, never grow. Measured 2026-12-28 on 67bb7d0e: 1259 on every fill but the warning one,
+ *  453 on that; lowest 1.0:1 on every fill. 67bb7d0e grew them by 33 (12 on the warning fill) and
+ *  by nothing else: a filled Label, List and MenuLabel, which paint no fill, now stop in the third
+ *  fill as an outline one does (the documented two-level stop), where they took the fill's text
+ *  before. The new readings are exactly the filled cells of the deep catalogue, each under 4.5:1 on
+ *  that fill: `list--<appearance>--filled` (8 appearances x 2 items), `label--<appearance>--filled`
+ *  (8) and `menuLabel--{_,<appearance>}--filled` (9); on the warning fill only the tertiary,
+ *  success and info ones (4 x 3). Read by diffing the readings under the rules.css of 417033d3 and
+ *  of 67bb7d0e: none went away. Before it every fill read 1226 and the warning one 441; the pins
+ *  were 1227 to 1229 and 449 (measured 2026-12-25 on 499d1393, loose by one to three, eight on
+ *  the warning fill). 1.15.1 had 1234 to 1237 (1236 on the warning fill) and a lowest of 1.05:1 on the success
  *  fill, 1.07:1 on the others (measured 2026-12-24 on db127d8d and 62e2b44e). The floor fell
  *  because the light secondary text is now the secondary fill's own gray (neutral-600, where the
  *  text was 51%): the description of a secondary filled Field reads 1.0:1 on its fill in every
@@ -98,15 +106,17 @@ type KnownPaintedGap = {
  *  `measured` annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
+// 1226 + 33 filled Label, List and MenuLabel cells that keep the two-level stop since 67bb7d0e
+// (441 + 12 on the warning fill); see the comment above
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin }> = {
-  primary: { rest: { floor: 1.0, count: 1228 } },
-  accent: { rest: { floor: 1.0, count: 1227 } },
-  secondary: { rest: { floor: 1.0, count: 1227 } },
-  tertiary: { rest: { floor: 1.0, count: 1229 } },
-  success: { rest: { floor: 1.0, count: 1227 } },
-  danger: { rest: { floor: 1.0, count: 1229 } },
-  warning: { rest: { floor: 1.0, count: 449 } },
-  info: { rest: { floor: 1.0, count: 1227 } },
+  primary: { rest: { floor: 1.0, count: 1259 } },
+  accent: { rest: { floor: 1.0, count: 1259 } },
+  secondary: { rest: { floor: 1.0, count: 1259 } },
+  tertiary: { rest: { floor: 1.0, count: 1259 } },
+  success: { rest: { floor: 1.0, count: 1259 } },
+  danger: { rest: { floor: 1.0, count: 1259 } },
+  warning: { rest: { floor: 1.0, count: 453 } },
+  info: { rest: { floor: 1.0, count: 1259 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),

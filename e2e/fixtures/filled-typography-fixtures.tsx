@@ -5,7 +5,10 @@ import {
   Caption,
   Card,
   Col,
+  Field,
+  Input,
   Label,
+  Link,
   List,
   ListItem,
   MenuLabel,
@@ -405,6 +408,157 @@ export function FilledListFixtures() {
             {APPEARANCES.map(appearance => (
               <Card key={appearance} {...{ [appearance]: true }} filled data-testid={`painted-list-${scheme}-fill-${appearance}`}>
                 <PaintedListSet where={`${scheme}-fill-${appearance}`} />
+              </Card>
+            ))}
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// ── A Link in a filled part that paints nothing ─────────────────────────────────────────────────
+
+/** The surfaces a Link in a part is read on: the page, a Card on it, and two filled Cards, one
+ *  under light text (accent) and one under dark text (the amber warning fill). */
+export const LINK_SURFACES = ['page', 'card', 'fill-accent', 'fill-warning'] as const;
+/** The appearances the parts are drawn in (`_`: none). */
+export const LINK_APPEARANCES = ['_', 'accent', 'danger', 'warning'] as const;
+
+/** The parts that paint no surface of their own given `filled` and hold a sentence a Link sits in,
+ *  by kind: `mark` goes on the part, `link` is the Link (or the span around it, `-span`). */
+const LINK_PARTS: Record<string, (look: Look, mark: Record<string, string>, link: React.ReactNode) => React.ReactNode> = {
+  label: (look, mark, link) => <Label {...look} {...mark}>Accept the {link}</Label>,
+  list: (look, mark, link) => <List {...look} {...mark}><ListItem>Read the {link}</ListItem></List>,
+  menuLabel: (look, mark, link) => <Col role="menu" aria-label="Billing" noGap wFit><MenuLabel {...look} {...mark}>Billing, {link}</MenuLabel></Col>,
+  caption: (look, mark, link) => (
+    <Table wFit>
+      <Caption {...look} {...mark}>Q3 revenue, {link}</Caption>
+      <Tbody><Tr><Td>Halcyon</Td><Td>$120</Td></Tr></Tbody>
+    </Table>
+  ),
+};
+
+/** Every part of LINK_PARTS in every appearance of LINK_APPEARANCES, filled and outline side by
+ *  side, each holding a plain Link marked `data-part-link="<scheme>-<surface>/<kind>-<variant>-<appearance>"`,
+ *  and the same with the Link one span deeper (`-span`). */
+function PartLinkSet({ where }: { where: string }) {
+  return (
+    <Row flexWrap itemsStart>
+      {LINK_APPEARANCES.flatMap(appearance => Object.entries(LINK_PARTS).flatMap(([kind, draw]) => (['filled', 'outline'] as const).flatMap(variant => ['', '-span'].map(depth => {
+        const id = `${where}/${kind}-${variant}-${appearance}${depth}`;
+        const look: Look = appearance === '_' ? { [variant]: true } : { [variant]: true, [appearance]: true };
+        const link = <Link href={`#${id}`} data-part-link={id}>terms</Link>;
+        return (
+          <React.Fragment key={id}>
+            {draw(look, { 'data-link-part': id }, depth ? <span>the {link}</span> : link)}
+          </React.Fragment>
+        );
+      }))))}
+    </Row>
+  );
+}
+
+/**
+ * A plain Link inside a filled Label, List, MenuLabel or Caption (filled-typography.spec.ts, "a
+ * Link in a filled part"). These parts paint nothing, so a Link in a filled one has the color it
+ * has in an outline one of the same appearance beside it. In the light and the dark scheme, on
+ * the page (`part-link-<scheme>-page`, a primary Section), a Card on it (`-card`), and a filled
+ * accent and warning Card (`-fill-accent`, `-fill-warning`). Drawn only when `?sections=` names it.
+ */
+export function FilledPartLinkFixtures() {
+  if (!namedInUrl('FilledPartLinkFixtures')) return <section data-testid="filled-part-link-section" />;
+  return (
+    <section data-testid="filled-part-link-section">
+      {SCHEMES.map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm data-testid={`part-link-${scheme}-page`}>
+            <PartLinkSet where={`${scheme}-page`} />
+            <Card data-testid={`part-link-${scheme}-card`}>
+              <PartLinkSet where={`${scheme}-card`} />
+            </Card>
+            <Card accent filled data-testid={`part-link-${scheme}-fill-accent`}>
+              <PartLinkSet where={`${scheme}-fill-accent`} />
+            </Card>
+            <Card warning filled data-testid={`part-link-${scheme}-fill-warning`}>
+              <PartLinkSet where={`${scheme}-fill-warning`} />
+            </Card>
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// ── Parts drawn beside the fill they belong to ──────────────────────────────────────────────────
+
+/** The appearances of the parts beside a fill (`_`: none). */
+export const BESIDE_APPEARANCES = ['_', ...APPEARANCES] as const;
+/** The surfaces of a scheme: its page, a Card on it, and a filled Card of each appearance. */
+export const BESIDE_SURFACES = ['page', 'card', ...APPEARANCES.map(a => `fill-${a}`)] as const;
+
+/** On one surface, for each appearance:
+ *  - a filled ListItem first in a List with bullets and in one with numbers, marked
+ *    `data-beside-marker="<scheme>-<surface>/<appearance>-<disc|decimal>"`: the item paints its
+ *    fill, and its marker is drawn outside it, in the List's indent;
+ *  - a Field that renders a filled control and one that renders an outline control, with a
+ *    description and an error, marked `data-beside-field="<scheme>-<surface>/<filled|outline>-<appearance>"`:
+ *    the messages are drawn outside the control;
+ *  - a Label around a filled Input and one around an outline Input, marked
+ *    `data-beside-label="<scheme>-<surface>/<filled|outline>-<appearance>"`: its text is drawn
+ *    outside the control. */
+function BesideSet({ where }: { where: string }) {
+  const lookOf = (appearance: string, variant: string): Look => appearance === '_' ? { [variant]: true } : { [variant]: true, [appearance]: true };
+  return (
+    <Col>
+      <Row flexWrap itemsStart>
+        {BESIDE_APPEARANCES.flatMap(appearance => (['disc', 'decimal'] as const).map(type => (
+          <List key={`${appearance}-${type}`} {...(type === 'decimal' ? { listDecimal: true } : undefined)}>
+            <ListItem {...lookOf(appearance, 'filled')} data-beside-marker={`${where}/${appearance}-${type}`}>Overdue invoice</ListItem>
+            <ListItem>Paid invoice</ListItem>
+          </List>
+        )))}
+      </Row>
+      <Row flexWrap itemsStart>
+        {BESIDE_APPEARANCES.flatMap(appearance => (['filled', 'outline'] as const).map(variant => (
+          <Col key={`${appearance}-${variant}`} wFit data-beside-field={`${where}/${variant}-${appearance}`}>
+            <Field type="email" {...lookOf(appearance, variant)} label="Email" description="We never share it" error="Enter an address" />
+          </Col>
+        )))}
+      </Row>
+      <Row flexWrap itemsStart>
+        {BESIDE_APPEARANCES.flatMap(appearance => (['filled', 'outline'] as const).map(variant => (
+          <Label key={`${appearance}-${variant}`} data-beside-label={`${where}/${variant}-${appearance}`}>
+            Workspace name
+            <Input {...lookOf(appearance, variant)} defaultValue="Halcyon" />
+          </Label>
+        )))}
+      </Row>
+    </Col>
+  );
+}
+
+/**
+ * Parts that belong to a filled component in its markup and are drawn outside the box it fills
+ * (filled-typography.spec.ts, "drawn beside a fill"): the marker of a filled ListItem, the messages
+ * of a Field around a filled control, and the text of a Label around one. In the light and the
+ * dark scheme, on the page (`beside-<scheme>-page`, a primary Section), a Card on it (`-card`) and a
+ * filled Card of each appearance (`-fill-<appearance>`). Drawn only when `?sections=` names it.
+ */
+export function BesideFillFixtures() {
+  if (!namedInUrl('BesideFillFixtures')) return <section data-testid="beside-fill-section" />;
+  return (
+    <section data-testid="beside-fill-section">
+      {SCHEMES.map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm data-testid={`beside-${scheme}-page`}>
+            <BesideSet where={`${scheme}-page`} />
+            <Card data-testid={`beside-${scheme}-card`}>
+              <BesideSet where={`${scheme}-card`} />
+            </Card>
+            {APPEARANCES.map(appearance => (
+              <Card key={appearance} {...{ [appearance]: true }} filled data-testid={`beside-${scheme}-fill-${appearance}`}>
+                <BesideSet where={`${scheme}-fill-${appearance}`} />
               </Card>
             ))}
           </Section>
