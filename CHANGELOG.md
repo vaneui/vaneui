@@ -47,8 +47,8 @@ smaller.
 
 - In `tokens.json`, `overlay.background` is now `overlay.background.light` and
   `overlay.background.dark`.
-- With `@vaneui/ui/css`, a Tailwind class in `className` that worked only because the sheet happened
-  to hold it may stop working: use your own Tailwind build or `style`.
+- With `@vaneui/ui/css`, a Tailwind class in `className` or `extraClasses` that worked only because
+  the sheet happened to hold it may stop working: use your own Tailwind build or `style`.
 
 ## 1.19.0
 

@@ -391,7 +391,7 @@ An outline field's line reaches 3:1 against the page, a Card and the field's own
 <Input aria-label="Name" className="[--focus-color:#7c3aed]" />
 ```
 
-A `className` goes to the wrapper of a `Select`, and of an `Input` with a section or while invalid, where it does not reach the field: give those the `style` form. In forced colors a focused field draws a Highlight outline instead.
+The class form needs your own Tailwind build (Option B), since the prebuilt stylesheet does not hold it. A `className` goes to the wrapper of a `Select`, and of an `Input` with a section or while invalid, where it does not reach the field: give those the `style` form. In forced colors a focused field draws a Highlight outline instead.
 
 `Field` can also render the control itself — name a `type` or a control boolean and drop the child:
 
@@ -496,7 +496,7 @@ An empty string for `error` or `description` means no message, so `error={errors
 
 A `Text`, `Col`, `Stack` or `Row` placed directly in an Alert takes the free width, so the Button after it sits at the end edge. Wrap a bare-text message in `Text` when an action follows it. `itemsCenter` centres the action on a short message; leave it out when the Alert has a leading icon and a message of several lines, so the icon stays on the first line. For a long message, put the buttons in the `Col`, under the text.
 
-Alert text is one step below body text (12 / 14 / 14 / 16 / 18px on 16 / 20 / 20 / 24 / 28px lines, 14px at `md`), and its radius (6 / 7 / 8 / 10 / 12px, tighter than a Card's), padding (a Popup's, 16px at `md`), gap and a leading icon (2px larger than the text) follow the size prop. A `Text` that carries the message, on its own, in that `Col` or in `Col`, `Stack` and `Row` wrappers, a `<form>` or a `<fieldset>` inside it (at any depth, such as a `Col` of title and description above a `Row` of buttons), follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). Every size of `Text` there takes a line on the 4px grid, no shorter than its text, and none is under 11px: in a `md` Alert they are 11 / 12 / 14 / 16 / 18px from `xs` to `xl` on 16 / 16 / 20 / 24 / 28px lines, and `<Text xs>` and `<Text sm>` are both 11px in an `xs` Alert. An outline Alert with a status appearance (`danger`, `success`, ...) is a tint of the status color with a border of that color: its leading icon and its title (the first `Text` of a `Col` or `Stack` in the message) take the status color, and the `Text` after the title is secondary text. Without a status it is gray. Gray parts on any outline Alert (a `secondary` Button, a `Badge`, a `Chip`, `Code`, `Kbd`) paint a slightly darker gray in the light scheme, and in the dark scheme a checked toggle, a `Switch` that is off and a filled dot are a little lighter, so they still show. A component other than those wrappers (a `Card`, a `Button`) keeps its own text. A status Alert with neither an icon nor a `Col` (a plain message) takes the status color for its text. A `filled` Alert paints the whole strip in the status color. A plain `<svg>` icon is sized by the Alert; give it a `size-*` class to set your own.
+Alert text is one step below body text (12 / 14 / 14 / 16 / 18px on 16 / 20 / 20 / 24 / 28px lines, 14px at `md`), and its radius (6 / 7 / 8 / 10 / 12px, tighter than a Card's), padding (a Popup's, 16px at `md`), gap and a leading icon (2px larger than the text) follow the size prop. A `Text` that carries the message, on its own, in that `Col` or in `Col`, `Stack` and `Row` wrappers, a `<form>` or a `<fieldset>` inside it (at any depth, such as a `Col` of title and description above a `Row` of buttons), follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). Every size of `Text` there takes a line on the 4px grid, no shorter than its text, and none is under 11px: in a `md` Alert they are 11 / 12 / 14 / 16 / 18px from `xs` to `xl` on 16 / 16 / 20 / 24 / 28px lines, and `<Text xs>` and `<Text sm>` are both 11px in an `xs` Alert. An outline Alert with a status appearance (`danger`, `success`, ...) is a tint of the status color with a border of that color: its leading icon and its title (the first `Text` of a `Col` or `Stack` in the message) take the status color, and the `Text` after the title is secondary text. Without a status it is gray. Gray parts on any outline Alert (a `secondary` Button, a `Badge`, a `Chip`, `Code`, `Kbd`) paint a slightly darker gray in the light scheme, and in the dark scheme a checked toggle, a `Switch` that is off and a filled dot are a little lighter, so they still show. A component other than those wrappers (a `Card`, a `Button`) keeps its own text. A status Alert with neither an icon nor a `Col` (a plain message) takes the status color for its text. A `filled` Alert paints the whole strip in the status color. A plain `<svg>` icon is sized by the Alert; to set your own, give it a `width` and `height` in `style`, or a `size-*` class in your own Tailwind build.
 
 A status dot before the text, or a dot on its own:
 
@@ -562,11 +562,12 @@ the dialog's initial focus (`initialFocus`, or its first control) runs again, un
 moved focus since.
 
 `Skeleton` is a box for an area with no component of its own. It is full width and one line of
-text tall at its size; aspect props, a height or a class set its shape.
+text tall at its size; aspect props, a width or height in `style`, or a class from your own
+Tailwind build set its shape.
 
 ```tsx
 <Skeleton aspectVideo />                      {/* a chart or a video */}
-<Skeleton lg className="w-1/2" />
+<Skeleton lg style={{ width: '50%' }} />
 ```
 
 ### Breadcrumb
@@ -784,8 +785,8 @@ script. A browser without them renders the component as it does without the prop
 ```tsx
 <Text>Read the <Mark scrollHighlight>part that matters</Mark> first.</Text>
 <Progress scrollProgress xs sharp style={{ position: 'fixed', top: 0, left: 0, right: 0 }} />
-<Row sticky primary scrollShadow className="z-10">Header</Row>
-<Col scrollFade overflowYAuto className="h-64">{items}</Col>
+<Row sticky primary scrollShadow style={{ zIndex: 10 }}>Header</Row>
+<Col scrollFade overflowYAuto style={{ height: '16rem' }}>{items}</Col>
 ```
 
 `scrollHighlight` on `Mark` sweeps the highlight in from the start of the line as the mark
@@ -1424,7 +1425,7 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 <Col noMargin>Reset margin</Col>
 ```
 
-`marginT`/`marginB` cover top/bottom individually and **compose** — `marginT marginB` applies both (or use `marginY`); `noMargin` resets all sides and wins. Border side toggles compose the same way (`borderT borderL` applies both; `noBorder` resets and wins). `Link` is inline, so its vertical margins are ignored by CSS (only `marginX` takes effect). For the **inline sides** (`ml-4`/`mr-4`) or an **exact value**, use `className`.
+`marginT`/`marginB` cover top/bottom individually and **compose** — `marginT marginB` applies both (or use `marginY`); `noMargin` resets all sides and wins. Border side toggles compose the same way (`borderT borderL` applies both; `noBorder` resets and wins). `Link` is inline, so its vertical margins are ignored by CSS (only `marginX` takes effect). For the **inline sides** or an **exact value**, use `style` (`style={{ marginLeft: '1rem' }}`), or a class (`ml-4`/`mr-4`) in your own Tailwind build.
 
 ## Full-width children (Container / Section)
 
@@ -1438,13 +1439,13 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 
 ## className Usage
 
-`className` is for things VaneUI props don't cover (width, height, custom positioning, etc.):
+`className` and `style` are for things VaneUI props don't cover (width, height, custom positioning, etc.). With the prebuilt `@vaneui/ui/css` a class works only when a VaneUI component uses it too, so give other values in `style`, or use your own Tailwind build (Option B):
 
 ```tsx
 <Card className="w-full">Full-width card</Card>
-<Input className="w-64" placeholder="Fixed width" />
+<Input style={{ width: '16rem' }} placeholder="Fixed width" />
 <Container className="max-w-3xl">Narrow container</Container>
-<Row sticky primary className="z-10">Sticky header</Row>  {/* sticks at top: 0 (set --sticky-top to clear a fixed bar); primary paints a surface so content doesn't show through */}
+<Row sticky primary style={{ zIndex: 10 }}>Sticky header</Row>  {/* sticks at top: 0 (set --sticky-top to clear a fixed bar); primary paints a surface so content doesn't show through */}
 ```
 
-User `className` always wins over theme classes via `twMerge`. That holds at every width: a responsive component (`Section`, `Card`, `Stack`, `Container`, `Alert`, `Modal`, `Popup`, the titles) repeats its padding, gap and font size for tablet and mobile, and a class that overrides one of those values replaces all three, so `<Section className="py-8">` keeps `py-8` on a phone, and so does a `py-8` given through the ThemeProvider's `extraClasses`. Override the whole value (`py-*`, `px-*`, `p-*`, `gap-*`, a font-size class): a one-sided class such as `pt-*` or `gap-x-*` still gives way to the theme below 1024px. Explicit responsive props (`mobileStack`, `tabletHide`, `mobileWFull`) and the Grid column collapse are not overridden by a class without a breakpoint.
+User `className` always wins over theme classes via `twMerge`. That holds at every width: a responsive component (`Section`, `Card`, `Stack`, `Container`, `Alert`, `Modal`, `Popup`, the titles) repeats its padding, gap and font size for tablet and mobile, and a class that overrides one of those values replaces all three, so in your own Tailwind build `<Section className="py-8">` keeps `py-8` on a phone, and so does a `py-8` given through the ThemeProvider's `extraClasses`. Override the whole value (`py-*`, `px-*`, `p-*`, `gap-*`, a font-size class): a one-sided class such as `pt-*` or `gap-x-*` still gives way to the theme below 1024px. Explicit responsive props (`mobileStack`, `tabletHide`, `mobileWFull`) and the Grid column collapse are not overridden by a class without a breakpoint.

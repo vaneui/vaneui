@@ -471,7 +471,7 @@ Actual pixel gap = `gap-unit × spacing`. The value of `spacing` depends on wher
 
 ### Escape hatches
 
-Asymmetric padding (`px-*` only, `py-*` only) has no VaneUI prop — `className="px-[14px]"` / `className="py-[20px]"` is acceptable. The same applies when a design genuinely requires a pixel value no size prop can hit (e.g., matching a third-party embed's exact dimensions); in that case, prefer a Tailwind scale class (`gap-14`) over an arbitrary value (`gap-[56px]`) so it at least participates in the spacing scale.
+Asymmetric padding (`px-*` only, `py-*` only) has no VaneUI prop — `className="px-[14px]"` / `className="py-[20px]"` is acceptable. The same applies when a design genuinely requires a pixel value no size prop can hit (e.g., matching a third-party embed's exact dimensions); in that case, prefer a Tailwind scale class (`gap-14`) over an arbitrary value (`gap-[56px]`) so it at least participates in the spacing scale. Such a class needs the consumer's own Tailwind build; with the prebuilt `@vaneui/ui/css` give the value in `style` (`style={{ paddingInline: '14px' }}`).
 
 ---
 
@@ -486,3 +486,5 @@ Asymmetric padding (`px-*` only, `py-*` only) has no VaneUI prop — `className=
 - Gradients, backgrounds beyond appearance system
 - Hover/focus variants not covered by component state
 - Accessibility utilities without a prop (`srOnly` covers the typography, Label, Checkbox, Radio and Switch)
+
+These classes need the consumer's own Tailwind build. The prebuilt `@vaneui/ui/css` holds only the classes VaneUI's components use, so with it a width, an offset or a margin goes in `style` instead (`style={{ width: '16rem' }}`, `style={{ zIndex: 10 }}`).
