@@ -1,4 +1,5 @@
 import { test, expect } from './base';
+import { CONTENT_APPEARANCES, CONTENT_SURFACES, ITEM_CONTENT, PART_CONTENT } from './fixtures/filled-typography-fixtures';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['FilledTypographyFixtures'] });
@@ -97,7 +98,7 @@ const near = (a: number[], b: number[], tolerance = 3) => a.every((channel, i) =
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   // the last surface of whichever section the test draws
-  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"], [data-testid="nested-part-dark-info.deep"], [data-testid="part-link-dark-fill-warning"], [data-testid="beside-dark-fill-info"]');
+  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"], [data-testid="nested-part-dark-info.deep"], [data-testid="part-link-dark-fill-warning"], [data-testid="beside-dark-fill-info"], [data-testid="in-part-dark-painted"]');
 });
 
 for (const scheme of SCHEMES) {
@@ -837,4 +838,318 @@ test.describe('drawn beside a fill', () => {
       expect(problems).toEqual([]);
     });
   }
+});
+
+// ── What sits in a filled part that paints nothing ──────────────────────────────────────────────
+//
+// A filled Label, List (keeping its `transparent` default), MenuLabel or Caption paints no surface
+// of its own, but it still carries `data-variant="filled"`, and the rules that give what sits on a
+// fill the fill's treatment are keyed to any filled element around it: ON A FILL (a Text or Link
+// with an appearance takes the text color around it), FILL STEPS (a ghost component takes the
+// hover and pressed steps of the filled element around it) and, for a Caption, which is a layout
+// part, FOCUS RING ON A FILL and --vane-fill-ink (rings, toggle edges, a dot's edge and a Progress
+// value in the part's own fill text). So `<Label danger filled>` gave an accent Link in it the
+// label's danger color, and a filled Caption handed its content the ring and edges of a fill it
+// does not paint. A NavLink or MenuItem at rest paints no surface either. Such a part paints
+// nothing, so what sits in a filled one has to look as it does in the outline one of the same
+// appearance beside it (fixtures/filled-typography-fixtures.tsx, FilledPartContentFixtures). In
+// the light and the dark scheme, on the page, a Card and a filled accent, warning and primary
+// Card, in four appearances (none, accent, danger, warning), straight in the part and one span
+// deeper:
+// - a Text and a Link, with an appearance of their own and without, have the color they have in
+//   the outline part and read 4.5:1 where those do;
+// - a ghost Button (default and danger) has the text and background it has in the outline part,
+//   at rest, hovered and pressed, and its text reads 4.5:1 on them where that one's does;
+// - a Link and a ghost Button draw the focus ring they draw in the outline part, at 3:1 where
+//   that one's is;
+// - a Checkbox (unchecked and checked) and a Switch draw the edge and box they draw there, a
+//   dot-only Badge (outline success and filled warning) its dot and edge, a Progress its value and
+//   track, and each shows 3:1 on what it sits on where that one does;
+// - in a NavLink and a MenuItem at rest, filled and outline, the same for a Text and a dot; under
+//   the pointer and pressed a filled one paints its fill, and a Text in it reads 4.5:1 on that.
+// A Label, a List or a ListItem with no appearance of its own carries no variant (`<Label filled>`
+// renders no `data-variant`), so it is drawn as a control that holds today.
+// The same mistake one variant over: an outline part with an appearance paints nothing either, but
+// it declares the variables of its own appearance and variant (--bg-hover-color, --link-text),
+// which the ON A FILL and FILL STEPS rules take with `inherit` or as a fallback from the nearest
+// element that declares them. On a fill a plain Link in `<Label danger>` was the blue link color
+// on the accent fill (1.0:1), its focus ring too, and a ghost Button in it hovered painted the
+// danger tint under the fill's white text (1.2 to 1.5:1). What has an appearance of its own (and
+// a plain Link) does not take the part's colors in either variant, so in a part that paints
+// nothing, filled or outline, it looks as it does straight on the same surface, at rest, hovered,
+// pressed and focused, and reads where that one does.
+// A ListItem with an appearance given `filled` paints its fill, so what sits in it is on a real
+// fill and takes the fill's treatment: a ghost Button there has the item's text color, and it and
+// a Link read 4.5:1 on the item's fill.
+
+/** The colors a child of a part is drawn in, each as rgb bytes composited over what is under it,
+ *  by property (`ink`, `bg`, `edge`, `ring`, `value`, `track`), and the contrast a reader needs it
+ *  to reach (`ratio`): text on what is drawn under it, a toggle's edge or box, a dot or its edge on
+ *  the ground, a Progress value on its track. */
+type ChildPaint = { id: string; colors: Record<string, number[]>; ratio: number; min: number };
+
+/** Every child of FilledPartContentFixtures (`data-in-part`) or the painted ListItem
+ *  (`data-in-painted`) in a scheme whose id matches `filter` (a regular expression source). With
+ *  `ring`, the focus ring of each Link and Button: focused one by one by script after a key press
+ *  (so it shows as with Tab), read on what is under it. */
+async function readContent(page: import('@playwright/test').Page, scheme: string, { attribute = 'data-in-part', filter = '', ring = false } = {}) {
+  if (ring) await page.keyboard.press('Shift');
+  return page.evaluate(({ scheme, attribute, filter, ring }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    type Rgba = [number, number, number, number];
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const luminance = (c: Rgba) => {
+      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    };
+    const rgb = (c: Rgba) => c.slice(0, 3).map(Math.round);
+    /** what is drawn under `el` (without its own background): the backgrounds of its ancestors,
+     *  but a caption's table (a caption is drawn outside the table's box) */
+    const groundOf = (el: Element): Rgba => {
+      const caption = el.closest('caption');
+      const chain: Element[] = [];
+      for (let n = el.parentElement; n; n = n.parentElement) if (!(caption && n === caption.parentElement)) chain.unshift(n);
+      return chain.reduce<Rgba>((under, n) => over(toRgba(getComputedStyle(n).backgroundColor), under), [255, 255, 255, 1]);
+    };
+    /** the colors of a box-shadow, outermost layer first, without the transparent ones */
+    const shadowColors = (shadow: string) => (shadow.match(/(rgba?|oklch|oklab|color|lab|lch|hsla?)\([^)]*\)/g) ?? []).map(toRgba).filter(c => c[3] > 0);
+    document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
+    const out: { id: string; colors: Record<string, number[]>; ratio: number; min: number }[] = [];
+    const pattern = new RegExp(filter);
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(`[${attribute}^="${scheme}"]`))) {
+      const id = el.getAttribute(attribute)!;
+      if (!pattern.test(id)) continue;
+      const child = id.split('#')[1];
+      const ground = groundOf(el);
+      const style = getComputedStyle(el);
+      if (ring) {
+        if (!/^(link|button)/.test(child)) continue;
+        el.focus();
+        if (document.activeElement !== el || !el.matches(':focus-visible')) { out.push({ id, colors: {}, ratio: 0, min: 3 }); continue; }
+        el.getAnimations().forEach(a => a.finish());
+        const focused = getComputedStyle(el);
+        const color = focused.outlineStyle === 'none' || parseFloat(focused.outlineWidth) === 0 ? toRgba('transparent') : toRgba(focused.outlineColor);
+        const shown = over(color, ground);
+        out.push({ id, colors: { ring: rgb(shown) }, ratio: contrast(shown, ground), min: 3 });
+        el.blur();
+        continue;
+      }
+      if (/^(text|link)/.test(child)) {
+        const ink = over(toRgba(style.color), ground);
+        out.push({ id, colors: { ink: rgb(ink) }, ratio: contrast(ink, ground), min: 4.5 });
+      } else if (child.startsWith('button')) {
+        const bg = over(toRgba(style.backgroundColor), ground);
+        const ink = over(toRgba(style.color), bg);
+        out.push({ id, colors: { ink: rgb(ink), bg: rgb(bg) }, ratio: contrast(ink, bg), min: 4.5 });
+      } else if (/^(checkbox|switch)/.test(child)) {
+        const bg = over(toRgba(style.backgroundColor), ground);
+        const edge = over(toRgba(style.borderTopColor), ground);
+        out.push({ id, colors: { bg: rgb(bg), edge: rgb(edge) }, ratio: Math.max(contrast(bg, ground), contrast(edge, ground)), min: 3 });
+      } else if (child.startsWith('dot')) {
+        const bg = over(toRgba(style.backgroundColor), ground);
+        const edges = shadowColors(style.boxShadow).map(c => over(c, ground));
+        const edge = edges[edges.length - 1] ?? ground;
+        out.push({ id, colors: { bg: rgb(bg), edge: rgb(edge) }, ratio: Math.max(contrast(bg, ground), ...edges.map(e => contrast(e, ground))), min: 3 });
+      } else if (child === 'progress') {
+        const track = over(toRgba(style.backgroundColor), ground);
+        const fill = el.querySelector<HTMLElement>('.vane-progress-fill');
+        const value = fill ? over(toRgba(getComputedStyle(fill).backgroundColor), track) : track;
+        const edges = shadowColors(style.boxShadow).map(c => rgb(over(c, ground)));
+        out.push({ id, colors: { value: rgb(value), track: rgb(track), ...(edges.length ? { trackEdge: edges[edges.length - 1] } : {}) }, ratio: contrast(value, track), min: 3 });
+      }
+    }
+    (document.activeElement as HTMLElement | null)?.blur();
+    return out;
+  }, { scheme, attribute, filter, ring }) as Promise<ChildPaint[]>;
+}
+
+const paintOf = (r: ChildPaint) => Object.entries(r.colors).map(([k, c]) => `${k} rgb(${c.join(', ')})`).join(', ');
+
+/** What differs between each child of a filled part and the same child of the outline part beside
+ *  it: a color more than 2 per channel apart, or a ratio under the minimum where the outline one
+ *  reaches it. Returns the problems and the number of outline children under their minimum. */
+function againstTwins(readings: ChildPaint[], state = '') {
+  const byId = new Map(readings.map(r => [r.id, r]));
+  const problems: string[] = [];
+  let outlineLow = 0;
+  let compared = 0;
+  for (const [id, r] of byId) {
+    if (!/\/\w+-filled-/.test(id)) continue;
+    const twin = byId.get(id.replace('-filled-', '-outline-'));
+    if (!twin) { problems.push(`${id}: nothing in an outline part beside it`); continue; }
+    compared++;
+    const keys = new Set([...Object.keys(r.colors), ...Object.keys(twin.colors)]);
+    const differs = [...keys].some(k => !r.colors[k] || !twin.colors[k] || !near(r.colors[k], twin.colors[k], 2));
+    if (differs) problems.push(`${id}${state}: ${paintOf(r)} at ${r.ratio}:1, in the outline part ${paintOf(twin)} at ${twin.ratio}:1`);
+    if (twin.ratio < twin.min) outlineLow++;
+    else if (r.ratio < r.min) problems.push(`${id}${state}: ${r.ratio}:1, in the outline part ${twin.ratio}:1`);
+  }
+  return { problems, outlineLow, compared };
+}
+
+/** What differs between each child with an appearance of its own (and each plain Link) in a part,
+ *  filled or outline, and the same child straight on the same surface, in no part: a color more
+ *  than 2 per channel apart, or a ratio under the minimum where that one reaches it. */
+function againstBeside(readings: ChildPaint[], state = '') {
+  const byId = new Map(readings.map(r => [r.id, r]));
+  const problems: string[] = [];
+  let compared = 0;
+  for (const [id, r] of byId) {
+    const [surface, rest] = id.split('/');
+    const child = rest.split('#')[1];
+    if (rest.startsWith('beside#') || child === 'text') continue;
+    const beside = byId.get(`${surface}/beside#${child}`);
+    if (!beside) { problems.push(`${id}: nothing beside the parts`); continue; }
+    compared++;
+    const keys = new Set([...Object.keys(r.colors), ...Object.keys(beside.colors)]);
+    const differs = [...keys].some(k => !r.colors[k] || !beside.colors[k] || !near(r.colors[k], beside.colors[k], 2));
+    if (differs) problems.push(`${id}${state}: ${paintOf(r)} at ${r.ratio}:1, straight on the surface ${paintOf(beside)} at ${beside.ratio}:1`);
+    else if (beside.ratio >= beside.min && r.ratio < r.min) problems.push(`${id}${state}: ${r.ratio}:1, straight on the surface ${beside.ratio}:1`);
+  }
+  return { problems, compared };
+}
+
+/** Parts in a scheme: 5 surfaces x (4 parts x 4 appearances + the ListItem with none) x 2 variants x
+ *  (straight + one span deeper). Items: 5 surfaces x 2 items x 4 appearances x 2 variants. */
+const PART_LOOKS = CONTENT_SURFACES.length * (4 * CONTENT_APPEARANCES.length + 1) * 2 * 2;
+const ITEM_LOOKS = CONTENT_SURFACES.length * 2 * CONTENT_APPEARANCES.length * 2;
+
+test.describe('what sits in a filled part', () => {
+  test.use({ sections: ['FilledPartContentFixtures'] });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' });
+  });
+
+  for (const scheme of SCHEMES) {
+    test(`a Text, a Link, a ghost Button, a Checkbox, a Switch, a dot and a Progress in a filled Label, List, MenuLabel, Caption or ListItem look as they do in an outline one beside it, and read where those do (${scheme})`, async ({ page }) => {
+      const readings = await readContent(page, scheme, { filter: '/(label|list|menuLabel|caption|listItem)-' });
+      expect(readings).toHaveLength(PART_LOOKS * PART_CONTENT.length);
+      const { problems, outlineLow, compared } = againstTwins(readings);
+      test.info().annotations.push({ type: 'outline under its minimum', description: String(outlineLow) });
+      expect(compared).toBe(readings.length / 2);
+      expect(problems).toEqual([]);
+    });
+
+    test(`a ghost Button in a filled Label, List, MenuLabel, Caption or ListItem paints the hover and pressed steps it paints in an outline one beside it, and its text reads 4.5:1 on them (${scheme})`, async ({ page }) => {
+      // the hover and pressed states, forced on every ghost Button of the scheme at once
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `[data-in-part^="${scheme}-"][data-in-part*="#button"]:not([data-in-part*="/beside#"])` });
+      expect(nodeIds).toHaveLength(PART_LOOKS * 2);
+      const problems: string[] = [];
+      for (const [state, classes] of [['hovered', ['hover']], ['pressed', ['hover', 'active']]] as const) {
+        await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [...classes] })));
+        const readings = await readContent(page, scheme, { filter: '/(label|list|menuLabel|caption|listItem)-.*#button' });
+        expect(readings).toHaveLength(PART_LOOKS * 2);
+        problems.push(...againstTwins(readings, ` ${state}`).problems);
+      }
+      await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] })));
+      await cdp.detach();
+      expect(problems).toEqual([]);
+    });
+
+    test(`a Link and a ghost Button in a filled Label, List, MenuLabel, Caption or ListItem draw the focus ring they draw in an outline one beside it, at 3:1 where that one is (${scheme})`, async ({ page }) => {
+      const rings = await readContent(page, scheme, { filter: '/(label|list|menuLabel|caption|listItem)-', ring: true });
+      // two Links and two Buttons in each part
+      expect(rings).toHaveLength(PART_LOOKS * 4);
+      expect(rings.filter(r => !r.colors.ring).map(r => r.id), 'controls that took no visible keyboard focus').toEqual([]);
+      const { problems, outlineLow } = againstTwins(rings);
+      test.info().annotations.push({ type: 'outline ring under 3:1', description: String(outlineLow) });
+      expect(problems).toEqual([]);
+    });
+
+    // The same mistake one variant over (above): the outline parts too, against the same child
+    // straight on the surface.
+    test(`what has an appearance of its own, and a plain Link, in a Label, List, MenuLabel, Caption or ListItem that paints nothing, filled or outline, looks as it does straight on the surface, and reads where that does (${scheme})`, async ({ page }) => {
+      const readings = await readContent(page, scheme, { filter: '/(label|list|menuLabel|caption|listItem|beside)[-#]' });
+      expect(readings).toHaveLength((PART_LOOKS + CONTENT_SURFACES.length) * PART_CONTENT.length);
+      const problems = againstBeside(readings).problems;
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `[data-in-part^="${scheme}-"][data-in-part*="#button"]:not([data-in-part*="/navLink-"], [data-in-part*="/menuItem-"])` });
+      expect(nodeIds).toHaveLength((PART_LOOKS + CONTENT_SURFACES.length) * 2);
+      for (const [state, classes] of [['hovered', ['hover']], ['pressed', ['hover', 'active']]] as const) {
+        await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [...classes] })));
+        problems.push(...againstBeside(await readContent(page, scheme, { filter: '#button' }), ` ${state}`).problems);
+      }
+      await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] })));
+      await cdp.detach();
+      const rings = await readContent(page, scheme, { filter: '/(label|list|menuLabel|caption|listItem|beside)[-#]', ring: true });
+      expect(rings.filter(r => !r.colors.ring).map(r => r.id), 'controls that took no visible keyboard focus').toEqual([]);
+      problems.push(...againstBeside(rings, ' focused').problems);
+      expect(problems).toEqual([]);
+    });
+
+    test(`a Text and a dot in a filled NavLink or MenuItem at rest look as they do in an outline one, and read where those do (${scheme})`, async ({ page }) => {
+      const readings = await readContent(page, scheme, { filter: '/(navLink|menuItem)-' });
+      expect(readings).toHaveLength(ITEM_LOOKS * ITEM_CONTENT.length);
+      const { problems, outlineLow } = againstTwins(readings);
+      test.info().annotations.push({ type: 'outline under its minimum', description: String(outlineLow) });
+      expect(problems).toEqual([]);
+    });
+
+    // Under the pointer and pressed a filled NavLink or MenuItem paints its fill's steps and takes
+    // the fill's text with it, so a Text in it, with an appearance of its own or none, is on a fill
+    // then and reads on it (it does today: a fix for the item at rest must keep this).
+    test(`a Text in a filled NavLink or MenuItem reads on the fill it paints under the pointer and pressed (${scheme})`, async ({ page }) => {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `:is(.vane-nav-link, .vane-menu-item):has([data-in-part^="${scheme}-"])` });
+      expect(nodeIds).toHaveLength(ITEM_LOOKS);
+      const problems: string[] = [];
+      for (const [state, classes] of [['hovered', ['hover']], ['pressed', ['hover', 'active']]] as const) {
+        await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [...classes] })));
+        const readings = await readContent(page, scheme, { filter: '/(navLink|menuItem)-filled-.*#text' });
+        expect(readings).toHaveLength(ITEM_LOOKS / 2 * 2);
+        for (const r of readings) if (r.ratio < r.min) problems.push(`${r.id} ${state}: ${paintOf(r)} at ${r.ratio}:1`);
+      }
+      await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] })));
+      await cdp.detach();
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test('a ghost Button and a Link in a filled ListItem that paints its fill take the fill\'s text color and read 4.5:1 on it, in both schemes', async ({ page }) => {
+    const problems: string[] = [];
+    for (const scheme of SCHEMES) {
+      const item = page.locator(`[data-in-painted-item="${scheme}"]`);
+      const { paints, ink } = await item.evaluate((el) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+        const bytes = (color: string) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = 'rgba(0, 0, 0, 0)'; ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data); };
+        const style = getComputedStyle(el);
+        return { paints: bytes(style.backgroundColor)[3] === 255, ink: bytes(style.color).slice(0, 3) };
+      });
+      expect(paints, `the filled danger ListItem paints its fill (${scheme})`).toBe(true);
+      const readings = await readContent(page, scheme, { attribute: 'data-in-painted' });
+      expect(readings).toHaveLength(2);
+      for (const r of readings) {
+        if (r.ratio < r.min) problems.push(`${r.id}: ${paintOf(r)} at ${r.ratio}:1 on the item's fill`);
+        if (r.id.endsWith('#button') && !near(r.colors.ink, ink, 2)) problems.push(`${r.id}: text rgb(${r.colors.ink.join(', ')}), the item's rgb(${ink.join(', ')})`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
 });

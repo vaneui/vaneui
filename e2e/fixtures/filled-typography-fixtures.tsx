@@ -1,9 +1,11 @@
 import React from 'react';
 import {
+  Badge,
   Blockquote,
   Button,
   Caption,
   Card,
+  Checkbox,
   Col,
   Field,
   Input,
@@ -11,12 +13,16 @@ import {
   Link,
   List,
   ListItem,
+  MenuItem,
   MenuLabel,
+  NavLink,
   PageTitle,
+  Progress,
   Row,
   Section,
   SectionTitle,
   Spinner,
+  Switch,
   Table,
   Tbody,
   Td,
@@ -561,6 +567,136 @@ export function BesideFillFixtures() {
                 <BesideSet where={`${scheme}-fill-${appearance}`} />
               </Card>
             ))}
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// ── What sits in a filled part that paints nothing ──────────────────────────────────────────────
+
+/** The surfaces the content of a part is read on: the page, a Card on it, and three filled Cards:
+ *  one under light text (accent), the amber warning fill under dark text, and the ink one (primary:
+ *  near-black under white text in the light scheme, near-white under dark text in the dark one). */
+export const CONTENT_SURFACES = ['page', 'card', 'fill-accent', 'fill-warning', 'fill-primary'] as const;
+/** The appearances the parts are drawn in (`_`: none). */
+export const CONTENT_APPEARANCES = ['_', 'accent', 'danger', 'warning'] as const;
+
+/** What a part holds, each child marked `data-in-part="<id>#<child>"`: a Text with no appearance
+ *  and one with its own, a plain Link and one with its own appearance, a ghost Button with the
+ *  default appearance and a danger one, an unchecked and a checked Checkbox, a Switch, a dot-only
+ *  Badge (outline success, and the filled warning one, which draws an edge off a fill too) and a
+ *  Progress. */
+export const PART_CONTENT = ['text', 'text-danger', 'link', 'link-accent', 'button', 'button-danger', 'checkbox', 'checkbox-checked', 'switch', 'dot', 'dot-warning', 'progress'] as const;
+/** What a NavLink or MenuItem holds: the passive children of PART_CONTENT, which sit in a link or
+ *  a button. */
+export const ITEM_CONTENT = ['text', 'text-danger', 'dot', 'dot-warning'] as const;
+
+function PartContent({ id, only }: { id: string; only?: readonly string[] }) {
+  const mark = (child: string) => ({ 'data-in-part': `${id}#${child}` });
+  const all: Record<string, React.ReactNode> = {
+    text: <Text as="span" {...mark('text')}>Due today</Text>,
+    'text-danger': <Text as="span" danger {...mark('text-danger')}>Overdue</Text>,
+    link: <Link href={`#${id}-link`} {...mark('link')}>terms</Link>,
+    'link-accent': <Link href={`#${id}-link-accent`} accent {...mark('link-accent')}>policy</Link>,
+    button: <Button ghost type="button" {...mark('button')}>Edit</Button>,
+    'button-danger': <Button ghost danger type="button" {...mark('button-danger')}>Remove</Button>,
+    checkbox: <Checkbox aria-label="Include" {...mark('checkbox')} />,
+    'checkbox-checked': <Checkbox aria-label="Included" defaultChecked {...mark('checkbox-checked')} />,
+    switch: <Switch aria-label="Notify" {...mark('switch')} />,
+    dot: <Badge dot success aria-label="Online" {...mark('dot')} />,
+    'dot-warning': <Badge dot warning filled aria-label="Away" {...mark('dot-warning')} />,
+    progress: <Progress value={60} aria-label="Uploaded" {...mark('progress')} />,
+  };
+  return <>{(only ?? PART_CONTENT).map(child => <React.Fragment key={child}>{all[child]}</React.Fragment>)}</>;
+}
+
+/** The parts that paint no surface of their own given `filled`, by kind, each holding `content`:
+ *  a Label, a List that keeps its `transparent` default, a MenuLabel, a Table's Caption, and a
+ *  ListItem with no appearance of its own (it inherits none, so it paints nothing). A Label, List
+ *  or ListItem with no appearance renders no `data-variant` at all: those looks are controls. */
+const CONTENT_PARTS: Record<string, (look: Look, content: React.ReactNode) => React.ReactNode> = {
+  label: (look, content) => <Label {...look}>{content}</Label>,
+  list: (look, content) => <List {...look}><ListItem>{content}</ListItem></List>,
+  menuLabel: (look, content) => <Col role="menu" aria-label="Billing" noGap wFit><MenuLabel {...look}>{content}</MenuLabel></Col>,
+  caption: (look, content) => (
+    <Table wFit>
+      <Caption {...look}>{content}</Caption>
+      <Tbody><Tr><Td>Halcyon</Td><Td>$120</Td></Tr></Tbody>
+    </Table>
+  ),
+  listItem: (look, content) => <List><ListItem {...look}>{content}</ListItem></List>,
+};
+
+/** A NavLink and a MenuItem at rest (not current, selected or open): a filled one paints no surface
+ *  there either. */
+const CONTENT_ITEMS: Record<string, (look: Look, id: string, content: React.ReactNode) => React.ReactNode> = {
+  navLink: (look, id, content) => <Col noGap wFit><NavLink {...look} href={`#${id}`}>Inbox {content}</NavLink></Col>,
+  menuItem: (look, id, content) => <Col role="menu" aria-label="Actions" noGap wFit><MenuItem {...look} href={`#${id}`}>Archive {content}</MenuItem></Col>,
+};
+
+/** On one surface: PART_CONTENT straight on it, in no part (`data-in-part="<scheme>-<surface>/beside#<child>"`);
+ *  every part of CONTENT_PARTS in every appearance of CONTENT_APPEARANCES (the ListItem in none),
+ *  filled and outline side by side, each holding PART_CONTENT straight in it and, in a copy, one
+ *  `<span>` deeper (`-span`); and a NavLink and a MenuItem of each look holding ITEM_CONTENT. A
+ *  child in a part is marked `data-in-part="<scheme>-<surface>/<kind>-<variant>-<appearance>[-span]#<child>"`. */
+function PartContentSet({ where }: { where: string }) {
+  const lookOf = (variant: string, appearance: string): Look => appearance === '_' ? { [variant]: true } : { [variant]: true, [appearance]: true };
+  return (
+    <Col>
+      {/* the same content straight on the surface, in no part */}
+      <Row flexWrap><PartContent id={`${where}/beside`} /></Row>
+      <Row flexWrap itemsStart>
+        {Object.entries(CONTENT_PARTS).flatMap(([kind, draw]) => (kind === 'listItem' ? ['_'] : CONTENT_APPEARANCES).flatMap(appearance => (['filled', 'outline'] as const).flatMap(variant => ['', '-span'].map(depth => {
+          const id = `${where}/${kind}-${variant}-${appearance}${depth}`;
+          const content = <PartContent id={id} />;
+          return <React.Fragment key={id}>{draw(lookOf(variant, appearance), depth ? <span>{content}</span> : content)}</React.Fragment>;
+        }))))}
+      </Row>
+      <Row flexWrap itemsStart>
+        {Object.entries(CONTENT_ITEMS).flatMap(([kind, draw]) => CONTENT_APPEARANCES.flatMap(appearance => (['filled', 'outline'] as const).map(variant => {
+          const id = `${where}/${kind}-${variant}-${appearance}`;
+          return <React.Fragment key={id}>{draw(lookOf(variant, appearance), id, <PartContent id={id} only={ITEM_CONTENT} />)}</React.Fragment>;
+        })))}
+      </Row>
+    </Col>
+  );
+}
+
+/**
+ * What sits in a filled part that paints no surface of its own (filled-typography.spec.ts, "what
+ * sits in a filled part"): a Label, a List that keeps its `transparent` default, a MenuLabel, a
+ * Table's Caption and a ListItem with no appearance, and a NavLink and a MenuItem at rest. Such a
+ * part paints nothing, so what sits in a filled one must look as it does in the outline one of the
+ * same appearance beside it. In the light and the dark scheme, on the page (`in-part-<scheme>-page`,
+ * a primary Section), a Card on it (`-card`), and a filled accent, warning and primary Card
+ * (`-fill-<appearance>`). Next to them (`in-part-<scheme>-painted`, on the page) a ListItem with an
+ * appearance given `filled`, which paints its fill: what sits in it is on a real fill, marked
+ * `data-in-painted="<scheme>#<child>"`. Drawn only when `?sections=` names it.
+ */
+export function FilledPartContentFixtures() {
+  if (!namedInUrl('FilledPartContentFixtures')) return <section data-testid="filled-part-content-section" />;
+  return (
+    <section data-testid="filled-part-content-section">
+      {SCHEMES.map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm data-testid={`in-part-${scheme}-page`}>
+            <PartContentSet where={`${scheme}-page`} />
+            <Card data-testid={`in-part-${scheme}-card`}>
+              <PartContentSet where={`${scheme}-card`} />
+            </Card>
+            {(['accent', 'warning', 'primary'] as const).map(appearance => (
+              <Card key={appearance} {...{ [appearance]: true }} filled data-testid={`in-part-${scheme}-fill-${appearance}`}>
+                <PartContentSet where={`${scheme}-fill-${appearance}`} />
+              </Card>
+            ))}
+            <List data-testid={`in-part-${scheme}-painted`}>
+              <ListItem danger filled data-in-painted-item={scheme}>
+                Overdue: <Link href={`#painted-${scheme}`} data-in-painted={`${scheme}#link`}>pay now</Link>{' '}
+                <Button ghost type="button" data-in-painted={`${scheme}#button`}>Remind me</Button>
+              </ListItem>
+            </List>
           </Section>
         </div>
       ))}

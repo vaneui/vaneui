@@ -87,7 +87,7 @@ import { TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
-import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures, NestedFilledPartFixtures, FilledPartLinkFixtures, BesideFillFixtures } from './filled-typography-fixtures';
+import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures, NestedFilledPartFixtures, FilledPartLinkFixtures, BesideFillFixtures, FilledPartContentFixtures } from './filled-typography-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
@@ -4546,6 +4546,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <FilledListFixtures />
         <FilledPartLinkFixtures />
         <BesideFillFixtures />
+        <FilledPartContentFixtures />
         <SurfaceBorderFixtures />
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />
