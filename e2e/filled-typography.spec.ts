@@ -94,7 +94,7 @@ const near = (a: number[], b: number[], tolerance = 3) => a.every((channel, i) =
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   // the last surface of whichever section the test draws
-  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"]');
+  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"]');
 });
 
 for (const scheme of SCHEMES) {
@@ -343,3 +343,163 @@ async function readInks(page: import('@playwright/test').Page, scheme: string) {
       });
   }, scheme);
 }
+
+// ── A List that paints its own background ───────────────────────────────────────────────────────
+//
+// A List is transparent by default, but clearing that (`<List danger filled transparent={false}>`,
+// as listDefaults documents it, or a provider default `list: { transparent: false }`) paints its
+// appearance's background behind the whole list: the fill of a filled List, the tint of an outline
+// one (fixtures/filled-typography-fixtures.tsx, FilledListFixtures). FILLED TYPOGRAPHY gave every
+// filled List the text color of its appearance on what it sits on, which is right for a List that
+// paints nothing, and drew danger text on the danger fill when it paints the fill (in 1.19.0 it drew
+// the fill's own text color there). And on a filled Card the List takes the Card's text color, which
+// reads on the Card's fill, not on a fill or tint of the List's own. A reader needs the text of the
+// List to read on what the List paints under it, whatever it sits on, so, in the light and the dark
+// scheme, on the page, a Card and each of the eight filled Cards, straight on the surface and one
+// Col deeper:
+// - a filled List with an appearance paints the fill a filled Card of that appearance paints;
+// - its text (a plain item, an item beside its icon, a Text inside an item) reads 4.5:1 on what is
+//   drawn under it, the numbers of an ordered list 4.5:1 and the bullets and icons 3:1.
+
+type ListReading = {
+  id: string;
+  /** the List's own background over what is under it, as rgb bytes, or null when it paints none */
+  own: number[] | null;
+  /** the lowest contrast of its text on what is drawn under it */
+  text: number;
+  /** each marker drawn (`disc` or `decimal`), by the number of its item, and its contrast on the List */
+  markers: { item: number; type: string; contrast: number }[];
+  /** the contrast of each item icon on what is drawn under it */
+  icons: number[];
+};
+
+/** Every painted List of a scheme (`data-painted-list`): what a reader sees, with the opacity of the
+ *  element and its ancestors. */
+async function readPaintedLists(page: import('@playwright/test').Page, scheme: string) {
+  return page.evaluate((scheme) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    type Rgba = [number, number, number, number];
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const mix = (a: Rgba, b: Rgba, t: number): Rgba => [0, 1, 2].map(i => a[i] * t + b[i] * (1 - t)).concat(1) as Rgba;
+    const luminance = (c: Rgba) => {
+      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    };
+    const chainOf = (el: Element) => {
+      const chain: Element[] = [];
+      for (let n: Element | null = el; n; n = n.parentElement) chain.unshift(n);
+      return chain;
+    };
+    /** the color seen where `top` is drawn as part of `el` (or the ground there, without `top`):
+     *  the backgrounds down to it, each opacity group blended with what is under it */
+    const seen = (el: Element, top: Rgba | null): Rgba => {
+      const chain = chainOf(el);
+      const go = (i: number, under: Rgba): Rgba => {
+        if (i === chain.length) return top ? over(top, under) : under;
+        const style = getComputedStyle(chain[i]);
+        const painted = go(i + 1, over(toRgba(style.backgroundColor), under));
+        const alpha = parseFloat(style.opacity);
+        return alpha < 1 ? mix(painted, under, alpha) : painted;
+      };
+      return go(0, [255, 255, 255, 1]);
+    };
+    const readOn = (el: Element, color: string) => contrast(seen(el, toRgba(color)), seen(el, null));
+    document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
+    return Array.from(document.querySelectorAll<HTMLElement>(`[data-painted-list^="${scheme}-"]`)).map((list) => {
+      const own = toRgba(getComputedStyle(list).backgroundColor)[3] > 0 ? seen(list, null).slice(0, 3) : null;
+      let text = Infinity;
+      const walker = document.createTreeWalker(list, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const parent = t.parentElement;
+        if (!t.textContent?.trim() || !parent || parent.getClientRects().length === 0) continue;
+        text = Math.min(text, readOn(parent, getComputedStyle(parent).color));
+      }
+      // a marker sits in the List's indent, outside its item, on what the List paints
+      const markers = Array.from(list.querySelectorAll<HTMLElement>(':scope > li'))
+        .map((li, i) => ({ item: i + 1, type: getComputedStyle(li).listStyleType, contrast: readOn(list, getComputedStyle(li, '::marker').color) }))
+        .filter(m => m.type !== 'none');
+      const icons = Array.from(list.querySelectorAll<SVGElement>(':scope > li .vane-list-item-icon svg'))
+        .map(svg => readOn(svg, getComputedStyle(svg).color));
+      return { id: list.dataset.paintedList!, own, text: text === Infinity ? 0 : text, markers, icons };
+    });
+  }, scheme) as Promise<ListReading[]>;
+}
+
+/** The fill of each appearance in a scheme: what a filled Card of it paints, as rgb bytes. */
+async function cardFillsOf(page: import('@playwright/test').Page, scheme: string) {
+  return page.evaluate((scheme) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const out: Record<string, number[]> = {};
+    for (const card of Array.from(document.querySelectorAll<HTMLElement>(`[data-testid^="painted-list-${scheme}-fill-"]`))) {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = getComputedStyle(card).backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      out[card.dataset.testid!.replace(`painted-list-${scheme}-fill-`, '')] = Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3));
+    }
+    return out;
+  }, scheme);
+}
+
+/** What a reader cannot read in a painted List, one line each. */
+function listProblems(readings: ListReading[], cardFills: Record<string, number[]>) {
+  return readings.flatMap((r) => {
+    const out: string[] = [];
+    const [, variant, appearance] = r.id.split('/')[1].replace(/-col$/, '').split('-');
+    if (variant === 'filled' && appearance !== '_') {
+      if (!r.own) out.push(`${r.id}: paints no fill of its own`);
+      else if (!near(r.own, cardFills[appearance])) out.push(`${r.id}: paints rgb(${r.own.join(', ')}), the ${appearance} fill is rgb(${cardFills[appearance].join(', ')})`);
+    }
+    if (r.text < MIN_TEXT) out.push(`${r.id}: text ${r.text}:1`);
+    if (r.markers.length !== 2) out.push(`${r.id}: ${r.markers.length} markers drawn, 2 expected`);
+    for (const m of r.markers) {
+      const min = m.type === 'decimal' ? MIN_TEXT : MIN_RING;
+      if (m.contrast < min) out.push(`${r.id}: ${m.type} marker of item ${m.item}, ${m.contrast}:1`);
+    }
+    if (r.icons.length !== 1) out.push(`${r.id}: ${r.icons.length} icons drawn, 1 expected`);
+    for (const icon of r.icons) if (icon < MIN_RING) out.push(`${r.id}: icon ${icon}:1`);
+    return out;
+  });
+}
+
+test.describe('a List that paints its own background', () => {
+  test.use({ sections: ['FilledListFixtures'] });
+
+  for (const scheme of SCHEMES) {
+    // The regression: in 1.19.0 a filled List that paints its fill drew the fill's own text color on
+    // it, on every surface.
+    test(`a filled List that paints its fill reads on it, on the page, a Card and every filled Card (${scheme})`, async ({ page }) => {
+      const cardFills = await cardFillsOf(page, scheme);
+      expect(Object.keys(cardFills)).toHaveLength(APPEARANCES.length);
+      const readings = (await readPaintedLists(page, scheme)).filter(r => /\/(prop|provider)-filled-/.test(r.id));
+      // 10 surfaces x (9 by the prop + 8 by a provider) x (straight + one Col deeper)
+      expect(readings).toHaveLength(10 * 17 * 2);
+      expect(listProblems(readings, cardFills)).toEqual([]);
+    });
+
+    // The same mistake one variant over: an outline List that paints its tint takes a filled Card's
+    // text color, which reads on the Card's fill and not on the tint (in 1.19.0 too).
+    test(`an outline List that paints its tint reads on it, on the page, a Card and every filled Card (${scheme})`, async ({ page }) => {
+      const cardFills = await cardFillsOf(page, scheme);
+      const readings = (await readPaintedLists(page, scheme)).filter(r => /\/prop-outline-/.test(r.id));
+      // 10 surfaces x 8 appearances x (straight + one Col deeper)
+      expect(readings).toHaveLength(10 * 8 * 2);
+      expect(listProblems(readings, cardFills)).toEqual([]);
+    });
+  }
+});

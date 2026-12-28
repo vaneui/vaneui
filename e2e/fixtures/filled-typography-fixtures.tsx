@@ -225,3 +225,82 @@ export function FilledPartFixtures() {
     </section>
   );
 }
+
+// ── A List that paints a surface of its own ─────────────────────────────────────────────────────
+
+/** A check mark for a list item's `icon`: drawn in the item's text color (`currentColor`). */
+const CheckIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="20 6 9 17 4 12" />
+  </svg>
+);
+
+/** The Lists that paint a background of their own, by name. A List is transparent by default
+ *  (listDefaults); clearing that paints its appearance's background behind the whole list: the fill
+ *  of a filled List (`<List danger filled transparent={false}>`, as listDefaults documents it), the
+ *  tint of an outline one. Cleared on the List (`prop-<variant>-<appearance>`; `_`: no appearance,
+ *  so it inherits) or by a provider default `list: { transparent: false }`
+ *  (`provider-filled-<appearance>`). */
+const PAINTED_LISTS: { name: string; look: Look; provider?: boolean }[] = [
+  { name: 'prop-filled-_', look: { filled: true, transparent: false } },
+  ...APPEARANCES.map(appearance => ({ name: `prop-filled-${appearance}`, look: { [appearance]: true, filled: true, transparent: false } as Look })),
+  ...APPEARANCES.map(appearance => ({ name: `provider-filled-${appearance}`, look: { [appearance]: true, filled: true } as Look, provider: true })),
+  ...APPEARANCES.map(appearance => ({ name: `prop-outline-${appearance}`, look: { [appearance]: true, transparent: false } as Look })),
+];
+
+/** Every painted List on a surface, marked `data-painted-list="<scheme>-<surface>/<name>[-col]"`:
+ *  straight in a Row on the surface with bullets, and one Col deeper with numbers (`-col`). Each holds
+ *  a plain item, an item with an icon (which takes the place of its marker) and an item whose text
+ *  sits in a Text, one wrapper deeper. */
+function PaintedListSet({ where }: { where: string }) {
+  const draw = ({ name, look, provider }: typeof PAINTED_LISTS[number], col: boolean) => {
+    const list = (
+      <List {...look} {...(col ? { listDecimal: true } : undefined)} data-painted-list={`${where}/${name}${col ? '-col' : ''}`}>
+        <ListItem>Unpaid invoice for Halcyon Labs</ListItem>
+        <ListItem icon={<CheckIcon />}>Two seats left on the team plan</ListItem>
+        <ListItem><Text>Renews on 12 March</Text></ListItem>
+      </List>
+    );
+    return provider ? <ThemeProvider themeDefaults={{ list: { transparent: false } }}>{list}</ThemeProvider> : list;
+  };
+  return (
+    <Col>
+      <Row flexWrap itemsStart>
+        {PAINTED_LISTS.map(entry => <React.Fragment key={entry.name}>{draw(entry, false)}</React.Fragment>)}
+      </Row>
+      <Row flexWrap itemsStart>
+        {PAINTED_LISTS.map(entry => <Col key={entry.name} wFit>{draw(entry, true)}</Col>)}
+      </Row>
+    </Col>
+  );
+}
+
+/**
+ * Lists that paint a background of their own (filled-typography.spec.ts, "a List that paints its
+ * own background"): filled and outline, in every appearance, by `transparent={false}` and by a
+ * provider default. In the light and the dark scheme, on the page (`painted-list-<scheme>-page`, a
+ * primary Section), a Card on it (`-card`) and a filled Card of each appearance (`-fill-<appearance>`,
+ * also the fill a filled List of that appearance should paint).
+ */
+export function FilledListFixtures() {
+  if (!namedInUrl('FilledListFixtures')) return <section data-testid="filled-list-section" />;
+  return (
+    <section data-testid="filled-list-section">
+      {SCHEMES.map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm data-testid={`painted-list-${scheme}-page`}>
+            <PaintedListSet where={`${scheme}-page`} />
+            <Card data-testid={`painted-list-${scheme}-card`}>
+              <PaintedListSet where={`${scheme}-card`} />
+            </Card>
+            {APPEARANCES.map(appearance => (
+              <Card key={appearance} {...{ [appearance]: true }} filled data-testid={`painted-list-${scheme}-fill-${appearance}`}>
+                <PaintedListSet where={`${scheme}-fill-${appearance}`} />
+              </Card>
+            ))}
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
