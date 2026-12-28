@@ -39,6 +39,7 @@ const rounded = ({ top, left, width, height }: Box): Box => {
 
 const TRIGGER = { top: 300, left: 400, width: 80, height: 32 };
 const WINDOW = [1024, 667] as const;
+// as wide as its content, unless a test says otherwise
 const WIDTH = 200;
 // the popup's border and padding, above and below its list
 const FRAME = 6;
@@ -48,7 +49,9 @@ const FRAME = 6;
      fits, else as tall as the room on the side with more (a capped @position-try option, which has no gap to its
      trigger once it turned to the left). A popup without options is where its insets put it: px on the screen,
      or tied to an edge of its trigger with `calc(anchor(edge) + Npx)`, which follows the trigger by itself.
-     (jsdom keeps an anchor() in an inset only inside such a calc(), and no min() in a height.)
+     (jsdom keeps an anchor() in an inset only inside such a calc(), and no min() in a height.) Between a left and a
+     right inset there is that much room for its width, and it is at the one its `justify-self` names; without one,
+     the room goes on to the edge of the window.
    - The open animation runs while `data-state` is `entering`. It draws the popup at 95% around its centre: its
      bounding box shows that, its layout sizes (offsetHeight, the computed height) do not.
    - `webkit`: the first layout after a style change runs the options from the first one, where the popup is as
@@ -63,6 +66,8 @@ type Engine = 'webkit' | 'others';
 let engine: Engine;
 let trigger: Box;
 let content: number;
+let contentWidth: number;
+let matchesTrigger: boolean;
 let asked: { side: Side; align: Align };
 let gap: number;
 let inFixedBox: boolean;
@@ -88,7 +93,7 @@ const computedStyle = window.getComputedStyle.bind(window);
 
 /** The px of a height or a limit; none is Infinity. */
 const px = (value: string): number => {
-  if (!value || value === 'none' || value === 'auto') return Infinity;
+  if (['', 'none', 'auto', 'fit-content'].includes(value)) return Infinity;
   const smallest = /^min\((.*)\)$/.exec(value);
   if (smallest) return Math.min(...smallest[1].split(',').map((part) => px(part.trim())));
   const plain = /^(?:calc\()?(-?[\d.]+)px\)?$/.exec(value);
@@ -116,49 +121,48 @@ const inset = (popup: HTMLElement, edge: Side, anchor: Box): number => {
 const listLimit = (popup: HTMLElement) => px(computedStyle(listOf(popup)).maxHeight);
 const natural = (popup: HTMLElement) => FRAME + Math.min(content, listLimit(popup));
 
-/** As wide as its content, or with `matchWidth` as its trigger, within the limits of its own. (jsdom keeps no
- *  `anchor-size(width)` in the width: there it is empty.) */
-const widthOf = (popup: HTMLElement) => {
-  if (!popup.hasAttribute('data-own-width')) return WIDTH;
-  const { minWidth, maxWidth } = computedStyle(popup);
-  const given = px(popup.style.width);
-  return Math.max(parseFloat(minWidth) || 0, Math.min(given < Infinity ? given : trigger.width, px(maxWidth)));
+/** As wide as its content, as far as there is room for that, or with `matchWidth` as its trigger, within the limits
+ *  of its own. (jsdom keeps no `anchor-size(width)` in the width: there it is empty.) */
+const widthOf = (popup: HTMLElement, room = Infinity) => {
+  const { width, minWidth, maxWidth } = computedStyle(popup);
+  const wanted = px(width) < Infinity ? px(width) : matchesTrigger ? trigger.width : Math.min(contentWidth, room);
+  return Math.max(parseFloat(minWidth) || 0, Math.min(wanted, px(maxWidth)));
 };
 
 /** The first side or edge if `size` fits there, else the other one if it fits there or has more room. */
 const pick = <K extends string>(rooms: Record<K, number>, first: K, other: K, size: number): K =>
   (size <= rooms[first] || (size > rooms[other] && rooms[first] >= rooms[other]) ? first : other);
-/** The place beside `anchor` that a popup of this height belongs in: all of it, or as tall as the room there. */
-function beside(anchor: Box, height: number, cappedLeftGap = gap): Placed {
+/** The place beside `anchor` that a popup of this size belongs in: all of it, or as tall as the room there. */
+function beside(anchor: Box, height: number, cappedLeftGap = gap, width = contentWidth): Placed {
   const { side, align } = asked;
-  if (align === 'center') return centredOn(anchor, height);
+  if (align === 'center') return centredOn(anchor, height, width);
   if (side === 'top' || side === 'bottom') {
     const room = { top: anchor.top - gap, bottom: window.innerHeight - bottomOf(anchor) - gap };
     const on = pick(room, side, side === 'top' ? 'bottom' : 'top', height);
     const tall = Math.min(height, room[on]);
-    const left = align === 'end' ? rightOf(anchor) - WIDTH : anchor.left;
-    return { left, width: WIDTH, height: tall, top: on === 'top' ? anchor.top - gap - tall : bottomOf(anchor) + gap, placement: `${on}-${align}` };
+    const left = align === 'end' ? rightOf(anchor) - width : anchor.left;
+    return { left, width, height: tall, top: on === 'top' ? anchor.top - gap - tall : bottomOf(anchor) + gap, placement: `${on}-${align}` };
   }
-  const on = pick({ left: anchor.left - gap, right: window.innerWidth - rightOf(anchor) - gap }, side, side === 'left' ? 'right' : 'left', WIDTH);
+  const on = pick({ left: anchor.left - gap, right: window.innerWidth - rightOf(anchor) - gap }, side, side === 'left' ? 'right' : 'left', width);
   // it hangs down from the trigger's top edge, or stands on its bottom edge
   const room = { start: window.innerHeight - anchor.top, end: bottomOf(anchor) };
   const edge = pick(room, align, align === 'start' ? 'end' : 'start', height);
   const tall = Math.min(height, room[edge]);
-  const left = on === 'right' ? rightOf(anchor) + gap : anchor.left - WIDTH - (tall < height ? cappedLeftGap : gap);
-  return { left, width: WIDTH, height: tall, top: edge === 'start' ? anchor.top : bottomOf(anchor) - tall, placement: `${on}-${edge}` };
+  const left = on === 'right' ? rightOf(anchor) + gap : anchor.left - width - (tall < height ? cappedLeftGap : gap);
+  return { left, width, height: tall, top: edge === 'start' ? anchor.top : bottomOf(anchor) - tall, placement: `${on}-${edge}` };
 }
 
 /** The same for one that is centred on it, and pushed along it as far as that keeps it in the window. */
-function centredOn(anchor: Box, height: number): Placed {
+function centredOn(anchor: Box, height: number, width = contentWidth): Placed {
   const across = asked.side === 'top' || asked.side === 'bottom';
   asked = { ...asked, align: 'start' };
-  const { placement, ...box } = beside(anchor, across ? height : 0);
+  const { placement, ...box } = beside(anchor, across ? height : 0, gap, width);
   asked = { ...asked, align: 'center' };
   const tall = across ? box.height : Math.min(height, window.innerHeight);
   const pushed = (from: number, room: number, size: number) => Math.max(0, Math.min(from, room - size));
   return {
-    width: WIDTH, height: tall, placement: placement.replace('-start', ''),
-    left: across ? pushed(anchor.left + (anchor.width - WIDTH) / 2, window.innerWidth, WIDTH) : box.left,
+    width, height: tall, placement: placement.replace('-start', ''),
+    left: across ? pushed(anchor.left + (anchor.width - width) / 2, window.innerWidth, width) : box.left,
     top: across ? box.top : pushed(anchor.top + (anchor.height - tall) / 2, window.innerHeight, tall),
   };
 }
@@ -169,14 +173,15 @@ const runsOptions = (popup: HTMLElement) =>
 function layoutBox(popup: HTMLElement): Box {
   const limit = px(computedStyle(popup).maxHeight);
   const anchor = { ...trigger, top: trigger.top + behind - (inFixedBox && engine === 'webkit' ? window.scrollY : 0) };
-  if (runsOptions(popup)) return beside(anchor, Math.min(natural(popup), limit), 0);
+  if (runsOptions(popup)) return beside(anchor, Math.min(natural(popup), limit), 0, widthOf(popup));
   const [top, bottom, left, right] = (['top', 'bottom', 'left', 'right'] as const).map((edge) => inset(popup, edge, anchor));
   const given = px(popup.style.height);
   const tall = Math.min(given < Infinity ? given : bottom > top ? bottom - top : natural(popup), limit);
-  const width = widthOf(popup);
+  const width = widthOf(popup, (Number.isNaN(right) ? window.innerWidth : right) - (Number.isNaN(left) ? 0 : left));
+  const atRight = left < Infinity && right < Infinity && /right|end/.test(popup.style.justifySelf);
   // one that nothing has placed yet is in the corner of the window
   const place = (start: number, end: number, size: number) => (!Number.isNaN(start) ? start : Number.isNaN(end) ? 0 : end - size);
-  return { width, height: tall, left: place(left, right, width), top: place(top, bottom, tall) };
+  return { width, height: tall, left: place(atRight ? NaN : left, right, width), top: place(top, bottom, tall) };
 }
 const listHeight = (popup: HTMLElement) => Math.min(layoutBox(popup).height - FRAME, listLimit(popup));
 
@@ -249,6 +254,8 @@ beforeEach(() => {
   engine = 'webkit';
   trigger = TRIGGER;
   content = 515;
+  contentWidth = WIDTH;
+  matchesTrigger = false;
   asked = { side: 'bottom', align: 'start' };
   gap = 4;
   inFixedBox = false;
@@ -391,6 +398,7 @@ function App({ text = 'Action number 1', children, ...props }: AppProps) {
 
 const ask = (side: Side, align: Align) => { asked = { side, align }; };
 const open = (props: AppProps = {}) => {
+  matchesTrigger = !!props.matchWidth;
   const { rerender } = render(<App {...props} />);
   return { popup: screen.getByTestId('popup'), rerender: (next: AppProps = props) => rerender(<App {...next} />) };
 };
@@ -414,8 +422,8 @@ const expectBox = (popup: HTMLElement, box: Partial<Box>) => {
   if (Object.entries(box).some(([key, value]) => Math.abs(at[key as keyof Box] - value) > 0.5)) expect(rounded(at)).toEqual(rounded({ ...at, ...box }));
 };
 /** What a popup taller than its room gets: all the room beside its trigger, up to a limit of its own. */
-const expectBeside = (popup: HTMLElement, limit = Infinity) => {
-  const { placement, ...box } = beside(trigger, Math.min(natural(popup), limit));
+const expectBeside = (popup: HTMLElement, limit = Infinity, width = contentWidth) => {
+  const { placement, ...box } = beside(trigger, Math.min(natural(popup), limit), gap, width);
   expectBox(popup, box);
   expect(popup).toHaveAttribute('data-placement', placement);
 };
@@ -736,6 +744,56 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
         // it may take a few frames to get there, and stays there from then on
         const drawn = frames(160).slice(4);
         drawn.forEach(({ box, scrollTop: at }) => expect([box.width, Math.round(apart(box)), at]).toEqual([Math.max(128, width), 0, 60]));
+      }
+    });
+  });
+
+  // Longer rows arrive while it is open, or a filter leaves the short ones. A width of its own stays.
+  describe('as wide as its content', () => {
+    const rule = document.createElement('style');
+    rule.textContent = '.app-w-260 { width: 260px; } .app-min-w-240 { min-width: 240px; } .app-max-w-160 { max-width: 160px; }';
+    beforeAll(() => { document.head.append(rule); });
+    afterAll(() => { rule.remove(); });
+    const contentTakes = (width: number, rerender: () => void) => {
+      contentWidth = width;
+      rerender();
+      frames();
+    };
+
+    it.each([['bottom', 'start'], ['bottom', 'end'], ['top', 'center'], ['right', 'start'], ['left', 'end']] as const)('should get narrower and wider with it, beside its trigger, and no wider than the window: %s, %s', (side, align) => {
+      ask(side, align);
+      trigger = { ...TRIGGER, top: side === 'top' ? 400 : 300 };
+      content = 900;
+      const { popup, rerender } = open();
+      frames();
+      for (const width of [120, 200, 380, 160]) {
+        contentTakes(width, rerender);
+        expectBeside(popup);
+      }
+      contentTakes(2000, rerender);
+      const box = layoutBox(popup);
+      expect(box.left).toBeGreaterThanOrEqual(-0.5);
+      expect(rightOf(box)).toBeLessThanOrEqual(1024.5);
+    });
+
+    it.each([
+      ['a width', [{ style: { width: 260 } }, { className: 'app-w-260' }], () => 260],
+      ['a min-width', [{ style: { minWidth: 240 } }, { className: 'app-min-w-240' }], (width: number) => Math.max(width, 240)],
+      ['a max-width', [{ style: { maxWidth: 160 } }, { className: 'app-max-w-160' }], (width: number) => Math.min(width, 160)],
+    ] as [string, Partial<PopupProps>[], (width: number) => number][])('should keep %s of its own as its content gets narrower and wider', (_, given, widthFor) => {
+      for (const align of ['start', 'end', 'center'] as const) {
+        ask('bottom', align);
+        for (const own of given) {
+          contentWidth = WIDTH;
+          const { popup, rerender } = open(own);
+          frames();
+          expectBeside(popup, Infinity, widthFor(WIDTH));
+          for (const width of [120, 300]) {
+            contentTakes(width, rerender);
+            expectBeside(popup, Infinity, widthFor(width));
+          }
+          cleanup();
+        }
       }
     });
   });

@@ -701,13 +701,15 @@ export function PopupScrollFixtures() {
  *  two submenus of a short menu, one that fits the window and one longer than it, and a popup on a
  *  button in a fixed bar. The window event `fixture:bar` moves the bar to a place on the screen and says
  *  what opens there: a popup of links (the default), a menu or a tooltip, its placement (none: its own
- *  default), its number of rows, a width of its own or its trigger's, an arrow, and a height limit of its own,
- *  given in one of three ways; each time it is a new popup, which knows nothing of the last one. */
+ *  default), its number of rows and the text of the first one, a width of its own or its trigger's, an arrow, and a
+ *  height limit of its own, given in one of three ways; each time it is a new popup, which knows nothing of the last
+ *  one. */
 type Bar = {
   at: React.CSSProperties;
   kind?: 'popup' | 'menu' | 'tooltip';
   place?: string;
   rows?: number;
+  first?: string;
   width?: number;
   matchWidth?: boolean;
   arrow?: boolean;
@@ -721,10 +723,10 @@ export function PopupBesideFixtures() {
     window.addEventListener('fixture:bar', onBar);
     return () => window.removeEventListener('fixture:bar', onBar);
   }, []);
-  const { at, kind = 'popup', place, rows = 3, width, matchWidth, arrow, limit } = bar;
+  const { at, kind = 'popup', place, rows = 3, first, width, matchWidth, arrow, limit } = bar;
   const barKey = JSON.stringify(bar);
   const trigger = <Button data-testid="beside-bar-trigger">Filters</Button>;
-  const labels = Array.from({ length: rows }, (_, i) => `Saved filter ${i + 1}`);
+  const labels = Array.from({ length: rows }, (_, i) => (!i && first) || `Saved filter ${i + 1}`);
   const barProps = {
     ...(place ? { [place]: true } : undefined),
     ...(width ? { style: { width } } : undefined),

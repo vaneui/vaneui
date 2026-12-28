@@ -1103,6 +1103,8 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     kind?: 'popup' | 'menu' | 'tooltip';
     place?: string;
     rows?: number;
+    /** The text of its first row. */
+    first?: string;
     width?: number;
     matchWidth?: boolean;
     arrow?: boolean;
@@ -1280,6 +1282,106 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       await closeBar(page);
     }
     expect(wrong).toEqual([]);
+  });
+
+  // A wide table, a board, a bar of filters on a phone: the browsers work out how wide a popup tied to its trigger may
+  // be from where that was before anything scrolled (Firefox), or when the popup opened. A long menu was then as narrow
+  // as a menu can be, with its labels on three lines, or got narrower as the box scrolled under it.
+  test.describe('a long menu on a button that is scrolled into view sideways', () => {
+    const DESKTOP = { width: 1000, height: 480 };
+    const PHONE = { width: 375, height: 667 };
+    const LABEL = 'Invoices that are due this week';
+    // longer than the window is wide, so every browser wraps it
+    const PARAGRAPH = Array(6).fill(LABEL).join(', ');
+    /** The bar as a box that scrolls sideways, its button in the middle of what it holds. */
+    const IN_A_BOX = { position: 'static', overflowX: 'auto', display: 'grid', gridTemplateColumns: '1500px 1500px', justifyItems: 'end' };
+    /** The bar as a part of a page that scrolls sideways. */
+    const IN_THE_PAGE = { position: 'static', width: 'max-content', marginLeft: 1400 };
+
+    /** Scrolls the box and the page until the button is there on the screen. */
+    const scrollButtonTo = async (page: Page, left: number) => {
+      const { trigger } = barParts(page);
+      await trigger.evaluate((el, to) => {
+        el.parentElement!.scrollLeft += el.getBoundingClientRect().left - to;
+        const box = el.getBoundingClientRect();
+        window.scrollBy(box.left - to, box.top - 60);
+      }, left);
+      await frames(page, 6);
+      expect(Math.abs((await boxOf(trigger)).left - left), 'px the button is off').toBeLessThanOrEqual(1);
+    };
+    const openAt = async (page: Page, bar: Bar, left: number) => {
+      await moveBar(page, bar);
+      await scrollButtonTo(page, left);
+      await openBar(page, bar);
+      const items = barParts(page).popup.locator('.vane-menu-item');
+      return { width: (await boxOf(barParts(page).popup)).width, first: (await boxOf(items.nth(0))).height, line: (await boxOf(items.nth(1))).height };
+    };
+    const wrongPlace = async (page: Page, place: string) =>
+      misplaced(await boxOf(barParts(page).popup), await boxOf(barParts(page).trigger), place, await viewportOf(page));
+
+    /** Where the button is, and the text of the first row, which is the longest. */
+    type Spot = [place: string, left: number, first?: string];
+    const OPENED: [where: string, view: typeof PHONE, page: Partial<Parameters<typeof scrollPage>[1]>, at: Bar['at'], spots: Spot[]][] = [
+      ['in a wide table on a desktop', DESKTOP, {}, IN_A_BOX, [
+        ['placeBottomStart', 400], ['placeBottom', 400], ['placeRightStart', 400], ['placeBottomStart', 400, PARAGRAPH], ['placeBottomEnd', 400, PARAGRAPH],
+      ]],
+      ['in a bar of filters on a phone', PHONE, {}, IN_A_BOX, [['placeBottomStart', 20], ['placeBottom', 150]]],
+      ['on a page wider than the window', DESKTOP, { width: 3000 }, IN_THE_PAGE, [['placeBottomStart', 400]]],
+      ['in a wide table on a right-to-left page', DESKTOP, { dir: 'rtl' }, IN_A_BOX, [['placeBottomEnd', 400]]],
+    ];
+    for (const [where, viewport, size, at, spots] of OPENED) {
+      test.describe(where, () => {
+        test.use({ viewport });
+
+        test('it is as wide as a short one there, with its labels on as many lines', async ({ page }) => {
+          await scrollPage(page, { width: viewport.width, x: 0, y: 0, ...size });
+          const wrong: string[] = [];
+          for (const [place, left, first = LABEL] of spots) {
+            const bar: Bar = { kind: 'menu', place, at, first };
+            const short = await openAt(page, { ...bar, rows: 3 }, left);
+            if (first === LABEL) expect(short.first, 'a short menu has its label on one line').toBeCloseTo(short.line, 0);
+            await closeBar(page);
+            const long = await openAt(page, { ...bar, rows: 40 }, left);
+            const name = `${place}, button at ${left}px, ${first === LABEL ? 'a label' : 'a paragraph'}`;
+            if (Math.abs(long.width - short.width) > 1) wrong.push(`${name}: ${Math.round(long.width)}px wide, not ${Math.round(short.width)}px`);
+            if (Math.abs(long.first - short.first) > 1) wrong.push(`${name}: its first row is ${Math.round(long.first)}px tall, not ${Math.round(short.first)}px`);
+            wrong.push(...(await wrongPlace(page, place)).map((what) => `${name}: ${what}`));
+            await closeBar(page);
+          }
+          expect(wrong).toEqual([]);
+        });
+      });
+    }
+
+    // there and back; at some of the stops it has room only at the other edge of its button, or on its other side
+    const SCROLLED: [where: string, view: typeof PHONE, width: number, at: Bar['at'], first: string, stops: [place: string, ...lefts: number[]][]][] = [
+      ['a bar of filters on a phone', PHONE, 375, IN_A_BOX, LABEL, [['placeBottomStart', 20, 150, 290, 20], ['placeBottom', 150, 20, 290, 150], ['placeBottomEnd', 290, 150, 20, 290]]],
+      ['a wide table on a desktop', DESKTOP, 1000, IN_A_BOX, LABEL, [['placeRightStart', 100, 640, 900, 100], ['placeLeftStart', 900, 280, 100, 900]]],
+      ['a wide table on a desktop, with a paragraph in the menu', DESKTOP, 1000, IN_A_BOX, PARAGRAPH, [['placeBottomStart', 400, 500, 700, 400], ['placeRightStart', 400, 700, 400]]],
+      ['a page wider than the window', DESKTOP, 3000, IN_THE_PAGE, LABEL, [['placeBottomStart', 700, 900, 400, 700]]],
+    ];
+    for (const [where, viewport, width, at, first, stops] of SCROLLED) {
+      test.describe(where, () => {
+        test.use({ viewport });
+
+        test('it keeps its width beside its button, inside the window, as that scrolls sideways', async ({ page }) => {
+          await scrollPage(page, { width, x: 0, y: 0 });
+          const wrong: string[] = [];
+          for (const [place, start, ...rest] of stops) {
+            const opened = await openAt(page, { kind: 'menu', place, at, first, rows: 40 }, start);
+            for (const left of rest) {
+              await scrollButtonTo(page, left);
+              const popup = await boxOf(barParts(page).popup);
+              const name = `${place}, button from ${start} to ${left}px`;
+              if (Math.abs(popup.width - opened.width) > 1) wrong.push(`${name}: ${Math.round(popup.width)}px wide, not ${Math.round(opened.width)}px`);
+              wrong.push(...(await wrongPlace(page, place)).map((what) => `${name}: ${what}`));
+            }
+            await closeBar(page);
+          }
+          expect(wrong).toEqual([]);
+        });
+      });
+    }
   });
 
   // A bar of filters that scrolls sideways on a phone: a menu went off the screen with a trigger that its edge cuts.
