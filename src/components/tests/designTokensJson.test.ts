@@ -619,6 +619,52 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
     expect(problems).toEqual([]);
   });
 
+  /** The font size (px) and line height (px, the ratio times the size) of a type token. */
+  function typeMetrics(at: string): { fontSize: number; line: number } {
+    const token = tokenAt(file, at);
+    const v = token && resolveAlias(file, token.value).value;
+    if (!isObject(v)) return { fontSize: NaN, line: NaN };
+    const fs = resolveAlias(file, v.fontSize).value;
+    const fontSize = isObject(fs) && typeof fs.value === 'number' ? (fs.unit === 'rem' ? fs.value * 16 : fs.unit === 'px' ? fs.value : NaN) : NaN;
+    const ratio = Number(resolveAlias(file, v.lineHeight).value);
+    return { fontSize, line: fontSize * ratio };
+  }
+
+  it('sets the lines of Text, Title, SectionTitle and PageTitle in whole pixels on the 4px grid at every size and breakpoint', () => {
+    // CLAUDE.md: "lines on the 4px grid, in whole pixels at every width". A fractional line (25.2px)
+    // is drawn on a different pixel by each engine and puts the next line off the grid; a design
+    // tool that reads the token draws it the same way. The ratio is written to four decimals, so a
+    // whole line comes out within a hundredth of a pixel.
+    const problems = TYPE_COMPONENTS.flatMap(c => BREAKPOINTS.flatMap(bp => SIZES.flatMap(size => {
+      const at = `typography.${c}.${size}.${bp}`;
+      const { fontSize, line } = typeMetrics(at);
+      const onGrid = Number.isFinite(line) && Math.abs(line - Math.round(line)) < 0.01 && Math.round(line) % 4 === 0;
+      return onGrid ? [] : [`${at}: ${fontSize}px on a ${Math.round(line * 100) / 100}px line`];
+    })));
+    expect(problems).toEqual([]);
+  });
+
+  it('sets every size of each type scale apart from the next at every breakpoint: no two sizes alike', () => {
+    // CLAUDE.md: "every size is a step apart from the next". Two sizes that paint the same text are
+    // one size under two names, on a phone as on a desktop.
+    const problems = TYPE_COMPONENTS.flatMap(c => BREAKPOINTS.flatMap(bp => {
+      const sizes = SIZES.map(size => typeMetrics(`typography.${c}.${size}.${bp}`).fontSize);
+      const apart = sizes.every((v, i) => Number.isFinite(v) && (i === 0 || v > sizes[i - 1]));
+      return apart ? [] : [`typography.${c}.*.${bp}: ${sizes.join(' / ')}px`];
+    }));
+    expect(problems).toEqual([]);
+  });
+
+  it('gives no line of a type scale shorter than its text', () => {
+    // a line height under the font size draws the lines of a wrapped heading into each other
+    const problems = TYPE_COMPONENTS.flatMap(c => BREAKPOINTS.flatMap(bp => SIZES.flatMap(size => {
+      const at = `typography.${c}.${size}.${bp}`;
+      const { fontSize, line } = typeMetrics(at);
+      return line >= fontSize ? [] : [`${at}: ${fontSize}px on a ${Math.round(line * 100) / 100}px line`];
+    })));
+    expect(problems).toEqual([]);
+  });
+
   it('gives the spacing base, 4px, and steps on it', () => {
     expect(pxOf('spacing.base')).toBe(4);
     const group = isObject(file.spacing) ? file.spacing as Group : {};

@@ -520,12 +520,40 @@ for (const viewport of [1280, 375]) {
       const fractional = Object.entries(heights).flatMap(([kind, hs]) => hs.map((h, i) => ({ kind, size: SIZES[i], h })).filter(x => !whole(x.h)));
       expect(fractional).toEqual([]);
     });
+  });
+}
 
-    test('a Title sets its lines in whole pixels on the 4px grid, and its text larger at every step', async ({ page }) => {
-      const line = await bySize(s => lineHeight(byId(page, `b-title-${s}`)));
-      const font = await bySize(s => fontSize(byId(page, `b-title-${s}`)));
-      expect({ line, onGrid: line.every(l => whole(l) && Math.round(l) % 4 === 0), font, rising: rising(font) })
-        .toEqual({ line, onGrid: true, font, rising: true });
+// ── The headings: whole lines on the 4px grid, every size a step ────────────────────────────────
+//
+// CLAUDE.md: "lines on the 4px grid, in whole pixels at every width" and "every size is a step apart
+// from the next". A heading's line is the box it is drawn in: a fractional one (25.2px) puts every
+// line after it off the grid and is drawn on a different pixel by each engine, and two sizes that
+// set the same text on a phone are one size there. Title, SectionTitle and PageTitle each change
+// their size per width (desktop from 1024px, tablet from 768px, phone below), so each is read on a
+// desktop, a tablet and a phone, on the page (a Card would set a Title at the panel scale).
+
+const HEADINGS = [
+  { name: 'Title', id: 'b-title' },
+  { name: 'SectionTitle', id: 'b-sectiontitle' },
+  { name: 'PageTitle', id: 'b-pagetitle' },
+] as const;
+
+for (const viewport of [1280, 900, 375]) {
+  test.describe(`The headings: whole lines, every size a step (${viewport}px)`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: viewport, height: 900 });
     });
+
+    for (const { name, id } of HEADINGS) {
+      test(`a ${name} sets its lines in whole pixels on the 4px grid, none shorter than its text, and its text larger at every step`, async ({ page }) => {
+        const font = await bySize(s => fontSize(byId(page, `${id}-${s}`)));
+        const line = await bySize(s => lineHeight(byId(page, `${id}-${s}`)));
+        const sizes = SIZES.map((s, i) => `${s} ${font[i]}/${line[i]}`);
+        const offGrid = sizes.filter((_, i) => !(whole(line[i]) && Math.round(line[i]) % 4 === 0));
+        const shorterThanText = sizes.filter((_, i) => line[i] < font[i]);
+        expect({ sizes, offGrid, shorterThanText, rising: rising(font) })
+          .toEqual({ sizes, offGrid: [], shorterThanText: [], rising: true });
+      });
+    }
   });
 }

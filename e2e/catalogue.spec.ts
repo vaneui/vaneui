@@ -31,9 +31,6 @@ test.use({ sections: ['CatalogueFixtures'] });
 const SURFACELESS = ['text', 'title', 'sectionTitle', 'pageTitle', 'blockquote', 'list', 'listItem', 'label', 'menuLabel'];
 /** A selector that matches no element: no filled text is left out of the text checks any more. */
 const KNOWN_FILLED_TEXT = ':not(*)';
-/** The fill a mode's cells sit in: `fill-<a>`, `fill-dark-<a>`, and the innermost fill of the
- *  `refill-<a>` and `deep-<a>` modes. */
-const fillOf = (mode: string) => /^(?:fill-(?:dark-)?|refill-|deep-)(\w+)$/.exec(mode)?.[1];
 
 /** A Button, Badge, Chip or Kbd keeps its label on one line, so the 87-character label of the
  *  phone sweep runs past a 320px phone. Waiting on a decision: wrap the label, or end it in an
@@ -419,15 +416,10 @@ async function shotOfPage(page: Page) {
 
 /** Reads a mode at rest, then with the pointer on (and pressing) the first, second... control of
  *  every cell. Returns each text below 4.5:1, with the state it was read in. */
-/** The cells the painted-text sweep leaves out: on a primary fill a MenuLabel's default filled
- *  cell. Its own appearance is secondary, so its filled text is that of another appearance there. */
-function paintedSkip(mode: string) {
-  const known = KNOWN_FILLED_TEXT;
-  return fillOf(mode) === 'primary' ? `${known}, [data-cat="menuLabel"][data-cat-appearance=""][data-cat-variant="filled"]` : known;
-}
-
 async function readTints(page: Page, mode: string, { only, states = ['rest', 'hover', 'pressed'] }: { only?: string; states?: string[] } = {}) {
-  const skip = [paintedSkip(mode), ...(only ? [`:not(${only})`] : [])].join(', ');
+  // no cell is left out: a filled MenuLabel takes the text color of what it sits on, on a primary
+  // fill too (its default cell there was left out while its filled text was another appearance's)
+  const skip = [KNOWN_FILLED_TEXT, ...(only ? [`:not(${only})`] : [])].join(', ');
   if (only) await page.evaluate((only) => document.querySelectorAll(`[data-cat]:not(${only})`).forEach(el => el.setAttribute('data-cat-only', '')), only);
   await page.addStyleTag({ content: '[data-cat-only] { display: none !important; }' });
   const low: string[] = [];
@@ -583,7 +575,7 @@ test.describe('text on what is painted under it', () => {
       // the label of the checked segment of each SegmentedControl (the other one sits on the track)
       const selected: Record<string, string> = await page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('[data-cat="segmentedControl"]'))
         .map(cell => [cell.getAttribute('data-testid')!, cell.querySelector('label:has(input:checked)')?.textContent?.trim() ?? ''])));
-      const texts = (await textsIn(page, mode, paintedSkip(mode))).filter(t => !(t.cell in selected) || t.text === selected[t.cell]);
+      const texts = (await textsIn(page, mode, KNOWN_FILLED_TEXT)).filter(t => !(t.cell in selected) || t.text === selected[t.cell]);
       const reads = await readPainted(page, texts);
       // 9 appearances: a SegmentedControl in 4 variants and 4 enabled states, a NavLink and a
       // MenuItem in 3 variants, each with one label on its selected or current surface

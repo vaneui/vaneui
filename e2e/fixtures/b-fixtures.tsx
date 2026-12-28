@@ -36,10 +36,12 @@ import {
   ModalFooter,
   ModalHeader,
   NavLink,
+  PageTitle,
   Popup,
   Radio,
   Row,
   Section,
+  SectionTitle,
   SegmentedControl,
   SegmentedControlItem,
   Select,
@@ -332,6 +334,17 @@ export function BSizeFixtures() {
             <Title {...sized(size)} data-testid={`b-title-${size}`}>Plans {size}</Title>
           </Row>
         ))}
+
+        {/* the page headings at every size, on the page (no Card or Modal around them, which would
+            set them at the panel scale); each one line, so its box is its line */}
+        <Col data-testid="b-headings">
+          {B_SIZES.map(size => (
+            <React.Fragment key={size}>
+              <SectionTitle {...sized(size)} data-testid={`b-sectiontitle-${size}`}>Billing {size}</SectionTitle>
+              <PageTitle {...sized(size)} data-testid={`b-pagetitle-${size}`}>Plans {size}</PageTitle>
+            </React.Fragment>
+          ))}
+        </Col>
 
         {/* labels and fields: the same control under a Label and under a Field */}
         <Row flexWrap itemsStart>
