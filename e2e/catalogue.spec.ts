@@ -26,8 +26,9 @@ test.use({ sections: ['CatalogueFixtures'] });
  *  fill of that appearance with no fill under it, 1.0 to 1.4:1 on the page. Body text and labels
  *  reach 4.5:1 in every appearance and variant, so those cells are checked like every other one:
  *  filled typography paints its own fill (e2e/filled-typography.spec.ts), and a filled Label,
- *  List or MenuLabel reads on what it sits on. The states sweep still leaves them out, as they
- *  have no state of their own. */
+ *  List or MenuLabel takes the text color an outline one of its appearance has in the same place
+ *  (its appearance's text off a fill, the fill's text on one). The states sweep still leaves them
+ *  out, as they have no state of their own. */
 const SURFACELESS = ['text', 'title', 'sectionTitle', 'pageTitle', 'blockquote', 'list', 'listItem', 'label', 'menuLabel'];
 /** A selector that matches no element: no filled text is left out of the text checks any more. */
 const KNOWN_FILLED_TEXT = ':not(*)';
@@ -417,8 +418,9 @@ async function shotOfPage(page: Page) {
 /** Reads a mode at rest, then with the pointer on (and pressing) the first, second... control of
  *  every cell. Returns each text below 4.5:1, with the state it was read in. */
 async function readTints(page: Page, mode: string, { only, states = ['rest', 'hover', 'pressed'] }: { only?: string; states?: string[] } = {}) {
-  // no cell is left out: a filled MenuLabel takes the text color of what it sits on, on a primary
-  // fill too (its default cell there was left out while its filled text was another appearance's)
+  // no cell is left out: a filled MenuLabel takes the text color an outline one has in the same
+  // place, the fill's text on a fill, on a primary fill too (its default cell there was left out
+  // while its filled text was another appearance's)
   const skip = [KNOWN_FILLED_TEXT, ...(only ? [`:not(${only})`] : [])].join(', ');
   if (only) await page.evaluate((only) => document.querySelectorAll(`[data-cat]:not(${only})`).forEach(el => el.setAttribute('data-cat-only', '')), only);
   await page.addStyleTag({ content: '[data-cat-only] { display: none !important; }' });

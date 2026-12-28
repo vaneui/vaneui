@@ -226,6 +226,115 @@ export function FilledPartFixtures() {
   );
 }
 
+// ── Filled parts in nested fills ────────────────────────────────────────────────────────────────
+
+/** The parts that paint no surface of their own given `filled` (a List that keeps its `transparent`
+ *  default), by kind, each drawn in a look with `mark` on the element that is read: the `<label>`,
+ *  the `<ul>`, the MenuLabel, the Spinner and the `<caption>`. */
+const NO_SURFACE_PARTS: Record<string, (look: Look, mark: Record<string, string>, label: string) => React.ReactNode> = {
+  label: (look, mark, label) => <Label {...look} {...mark}>{label}</Label>,
+  list: (look, mark, label) => <List {...look} {...mark}><ListItem>{label}</ListItem></List>,
+  menuLabel: (look, mark, label) => <Col role="menu" aria-label={label} noGap wFit><MenuLabel {...look} {...mark}>{label}</MenuLabel></Col>,
+  spinner: (look, mark, label) => <Spinner {...look} aria-label={label} {...mark} />,
+  caption: (look, mark, label) => <Table wFit><Caption {...look} {...mark}>{label}</Caption></Table>,
+};
+
+/** The nesting levels of a chain of fills, from the outside in. */
+export const NESTED_LEVELS = ['fill', 'fill-card', 'refill', 'refill-card', 'deep'] as const;
+
+/** Every part of NO_SURFACE_PARTS in every appearance, filled and outline side by side, marked
+ *  `data-nested-part="<scheme>-<surface>/<kind>-<variant>-<appearance>[-col]"` and
+ *  `data-part-kind`: straight on the surface (`where`) and, with `-col`, one Col deeper. The
+ *  surface holds them in a wrapping row, so `children` (the next surface of the chain) follow. */
+function NestedPartSet({ where, col }: { where: string; col?: boolean }) {
+  return (
+    <>
+      {APPEARANCES.flatMap(appearance => Object.entries(NO_SURFACE_PARTS).flatMap(([kind, draw]) => (['filled', 'outline'] as const).map(variant => (
+        <React.Fragment key={`${kind}-${variant}-${appearance}`}>
+          {draw(
+            { [variant]: true, [appearance]: true },
+            { 'data-nested-part': `${where}/${kind}-${variant}-${appearance}${col ? '-col' : ''}`, 'data-part-kind': kind },
+            `${variant} ${appearance} ${kind}`,
+          )}
+        </React.Fragment>
+      ))))}
+    </>
+  );
+}
+
+/** A surface of a chain: the parts straight on it and one Col deeper, then the next surface. */
+function NestedSurface({ where, children }: { where: string; children?: React.ReactNode }) {
+  return (
+    <>
+      <NestedPartSet where={where} />
+      <Col wFull><Row flexWrap itemsStart><NestedPartSet where={where} col /></Row></Col>
+      {children}
+    </>
+  );
+}
+
+/**
+ * Filled parts in nested fills (filled-typography.spec.ts, "filled parts in nested fills"). A
+ * filled Label, List, MenuLabel, Spinner or Caption paints no surface of its own, so it must have
+ * the color an outline one of the same appearance has in the same place; each sits beside that
+ * outline twin. In the light and the dark scheme, on the page (`<scheme>-page`, a primary
+ * Section), a Card on it (`<scheme>-card`) and, for each appearance A[i] of a chain (`<scheme>-<A[i]>`),
+ * at each level the catalogue reads (NESTED_LEVELS):
+ * - `fill`: straight in a filled Card of A[i];
+ * - `fill-card`: in an outline Card in that fill;
+ * - `refill`: in a filled Card of A[i+1] in that outline Card;
+ * - `refill-card`: in an outline Card in that fill;
+ * - `deep`: in a filled Card of A[i+2] in that outline Card, the third fill (the known limit of
+ *   KNOWN_DEEP_FILL in catalogue.spec.ts).
+ * The three fills of a chain differ, so a color taken from an outer fill would show, and across
+ * the chains every level holds a fill of every appearance. Each surface element is marked
+ * `data-testid="nested-part-<scheme>-<surface>"`. Drawn only when `?sections=` names it.
+ */
+export function NestedFilledPartFixtures() {
+  if (!namedInUrl('NestedFilledPartFixtures')) return <section data-testid="nested-filled-part-section" />;
+  const surface = (scheme: string, name: string) => ({ 'data-testid': `nested-part-${scheme}-${name}` });
+  return (
+    <section data-testid="nested-filled-part-section">
+      {SCHEMES.map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm row flexWrap itemsStart {...surface(scheme, 'page')}>
+            <NestedSurface where={`${scheme}-page`}>
+              <Card wFull row flexWrap itemsStart {...surface(scheme, 'card')}>
+                <NestedSurface where={`${scheme}-card`} />
+              </Card>
+              {APPEARANCES.map((appearance, i) => {
+                const fill = (n: number) => ({ [APPEARANCES[(i + n) % APPEARANCES.length]]: true, filled: true });
+                const at = (level: typeof NESTED_LEVELS[number]) => `${scheme}-${appearance}.${level}`;
+                return (
+                  <Card key={appearance} wFull row flexWrap itemsStart {...fill(0)} {...surface(scheme, `${appearance}.fill`)}>
+                    <NestedSurface where={at('fill')}>
+                      <Card wFull row flexWrap itemsStart {...surface(scheme, `${appearance}.fill-card`)}>
+                        <NestedSurface where={at('fill-card')}>
+                          <Card wFull row flexWrap itemsStart {...fill(1)} {...surface(scheme, `${appearance}.refill`)}>
+                            <NestedSurface where={at('refill')}>
+                              <Card wFull row flexWrap itemsStart {...surface(scheme, `${appearance}.refill-card`)}>
+                                <NestedSurface where={at('refill-card')}>
+                                  <Card wFull row flexWrap itemsStart {...fill(2)} {...surface(scheme, `${appearance}.deep`)}>
+                                    <NestedSurface where={at('deep')} />
+                                  </Card>
+                                </NestedSurface>
+                              </Card>
+                            </NestedSurface>
+                          </Card>
+                        </NestedSurface>
+                      </Card>
+                    </NestedSurface>
+                  </Card>
+                );
+              })}
+            </NestedSurface>
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 // ── A List that paints a surface of its own ─────────────────────────────────────────────────────
 
 /** A check mark for a list item's `icon`: drawn in the item's text color (`currentColor`). */

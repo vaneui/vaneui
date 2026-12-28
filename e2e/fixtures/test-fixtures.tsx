@@ -87,7 +87,7 @@ import { TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
-import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures } from './filled-typography-fixtures';
+import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures, NestedFilledPartFixtures } from './filled-typography-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
@@ -4542,6 +4542,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <ProgressContrastFixtures />
         <FilledTypographyFixtures />
         <FilledPartFixtures />
+        <NestedFilledPartFixtures />
         <FilledListFixtures />
         <SurfaceBorderFixtures />
         <BlockLayoutPropsFixtures />

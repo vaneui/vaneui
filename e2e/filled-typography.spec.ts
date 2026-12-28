@@ -10,7 +10,10 @@ test.use({ sections: ['FilledTypographyFixtures'] });
 // on a Card (fixtures/filled-typography-fixtures.tsx):
 // - a filled Text, Title, SectionTitle, PageTitle or Blockquote paints its appearance's fill as its
 //   own background (the fill a filled Card of that appearance paints), and its text reads on it;
-// - a filled Label, List, ListItem or MenuLabel, which keep no surface, read on what they sit on;
+// - a filled Label, List or MenuLabel, which keep no surface, take the text color an outline one of
+//   their appearance has in the same place (its appearance's text off a fill, the fill's text on
+//   one; "filled parts in nested fills" below compares the two), and they and a filled ListItem
+//   read on what they sit on;
 // - typography that only takes its colors from a filled Card around it (no `filled` of its own,
 //   straight in the Card and one Col deeper) still paints nothing and takes the Card's text color.
 
@@ -94,7 +97,7 @@ const near = (a: number[], b: number[], tolerance = 3) => a.every((channel, i) =
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   // the last surface of whichever section the test draws
-  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"]');
+  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"], [data-testid="nested-part-dark-info.deep"]');
 });
 
 for (const scheme of SCHEMES) {
@@ -165,8 +168,10 @@ for (const scheme of SCHEMES) {
 // 1.32:1 on the dark one; `<Spinner filled>` drew its ring in a fill's text color, white on the
 // light page (1.0 to 1.04:1). And a Spinner with an appearance of its own vanished on a fill of its
 // color (`<Spinner secondary>` in `<Card secondary filled>`: neutral-600 on neutral-600). Decided:
-// - a filled Caption and a filled Spinner take the color of what they sit on, as a filled Label
-//   does: they paint nothing, the Caption's text reads 4.5:1 and the Spinner's ring 3:1 on it;
+// - a filled Caption and a filled Spinner paint nothing and take the text color an outline one of
+//   their appearance has in the same place, as a filled Label does (the plain Text of that
+//   appearance there: its appearance's text off a fill, the fill's text on one); the Caption's text
+//   reads 4.5:1 and the Spinner's ring 3:1 on what they sit on;
 // - a Spinner on a fill reaches 3:1 against the fill whatever its appearance and variant, as a
 //   Progress value does (it takes the fill's text color), and a Caption's text 4.5:1;
 // - a loading Button's Spinner reads 3:1 on the Button's own surface in every look, also when a
@@ -186,11 +191,11 @@ type PartReading = {
   contrast: number;
 };
 
-/** Every part of a scheme: what a reader sees, with the opacity of the element and its ancestors
- *  and, for a `<caption>`, without its table's background (the caption is drawn outside the
- *  table's box, on what holds the table). */
-async function readParts(page: import('@playwright/test').Page, scheme: string) {
-  return page.evaluate((scheme) => {
+/** Every part of a scheme marked with `attribute` (`data-filled-part` by default): what a reader
+ *  sees, with the opacity of the element and its ancestors and, for a `<caption>`, without its
+ *  table's background (the caption is drawn outside the table's box, on what holds the table). */
+async function readParts(page: import('@playwright/test').Page, scheme: string, attribute = 'data-filled-part') {
+  return page.evaluate(({ scheme, attribute }) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -234,10 +239,11 @@ async function readParts(page: import('@playwright/test').Page, scheme: string) 
       return go(0, [255, 255, 255, 1]);
     };
     document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
-    return Array.from(document.querySelectorAll<HTMLElement>(`[data-filled-part^="${scheme}-"]`)).map((el) => {
+    return Array.from(document.querySelectorAll<HTMLElement>(`[${attribute}^="${scheme}-"]`)).map((el) => {
+      const id = el.getAttribute(attribute)!;
       const kind = el.dataset.partKind!;
       const target = kind === 'button' ? el.querySelector<HTMLElement>('.vane-spinner') : el;
-      if (!target) return { id: el.dataset.filledPart!, kind, own: 'no spinner drawn', contrast: 0 };
+      if (!target) return { id, kind, own: 'no spinner drawn', contrast: 0 };
       const bg = toRgba(getComputedStyle(target).backgroundColor);
       const own = kind === 'button' || bg[3] === 0 ? null : getComputedStyle(target).backgroundColor;
       let value = Infinity;
@@ -257,16 +263,16 @@ async function readParts(page: import('@playwright/test').Page, scheme: string) 
           value = Math.min(value, contrast(seen(chain, toRgba(getComputedStyle(parent).color)), seen(chain, null)));
         }
       }
-      return { id: el.dataset.filledPart!, kind, own, contrast: value === Infinity ? 0 : value };
+      return { id, kind, own, contrast: value === Infinity ? 0 : value };
     });
-  }, scheme) as Promise<PartReading[]>;
+  }, { scheme, attribute }) as Promise<PartReading[]>;
 }
 
 test.describe('filled parts', () => {
   test.use({ sections: ['FilledPartFixtures'] });
 
   for (const scheme of SCHEMES) {
-    test(`a filled Caption and a filled Spinner take the color of what they sit on, and a Spinner reads 3:1 on a fill whatever its appearance (${scheme})`, async ({ page }) => {
+    test(`a filled Caption and a filled Spinner paint nothing and read on what they sit on, and a Spinner reads 3:1 on a fill whatever its appearance (${scheme})`, async ({ page }) => {
       const readings = await readParts(page, scheme);
       // 10 surfaces x (26 captions + 26 spinners + 9 of each one Col deeper + 9 of each of four
       // text parts + 27 loading Buttons + 9 under the provider)
@@ -344,14 +350,117 @@ async function readInks(page: import('@playwright/test').Page, scheme: string) {
   }, scheme);
 }
 
+// ── Filled parts in nested fills ────────────────────────────────────────────────────────────────
+//
+// A filled Label, List (keeping its `transparent` default), MenuLabel, Spinner or Caption paints no
+// surface of its own, so it has the color an outline one of the same appearance has in the same
+// place: its appearance's text color off a fill, the fill's text color straight on one. The tests
+// above read that on the page, a Card and the eight filled Cards. One level further it broke: in
+// the second outline Card of a nested fill (`<Card success filled><Card><Card info filled><Card>`) a
+// `<Label danger filled>` was drawn in the Card's ink while `<Label danger outline>` beside it was
+// danger, and so were a MenuLabel, a List and a Spinner's ring; one level up the two agreed. So, in
+// the light and the dark scheme, at every level the catalogue reads (fixtures/
+// filled-typography-fixtures.tsx, NestedFilledPartFixtures: the page, a Card, straight on a fill,
+// in an outline Card on it, in a fill inside that, in the second outline Card inside that and in a
+// third fill inside that, with fills of every appearance at each fill level), straight on the
+// surface and one Col deeper, each filled part with an appearance:
+// - has the color of the outline one of the same appearance beside it (the text of a Label, List,
+//   MenuLabel or Caption, the ring of a Spinner);
+// - reads on what it sits on, its text at 4.5:1 and a Spinner's ring at 3:1, at every level but
+//   the third fill. In the third fill an outline part keeps its own colors, the documented limit of
+//   two levels (KNOWN_DEEP_FILL in catalogue.spec.ts pins the text it leaves under 4.5:1, and
+//   component-usage.md documents it), so a filled one there is held to the outline one beside it
+//   and its contrast is left to that pin. No pin covers a Spinner's ring there. What the outline
+//   parts measure under the minimum there goes in the `third fill` annotation.
+
+/** Every part of NestedFilledPartFixtures in a scheme, with the color a reader sees it in (the text
+ *  of a Label, List, MenuLabel or Caption, the ring of a Spinner) as rgba bytes. */
+async function readNestedInks(page: import('@playwright/test').Page, scheme: string) {
+  return page.evaluate((scheme) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const toRgba = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+    };
+    document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
+    return Array.from(document.querySelectorAll<HTMLElement>(`[data-nested-part^="${scheme}-"]`)).map((el) => {
+      const kind = el.dataset.partKind!;
+      let inkOf: Element = el;
+      if (kind !== 'spinner') {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          if (t.textContent?.trim() && t.parentElement && t.parentElement.getClientRects().length) { inkOf = t.parentElement; break; }
+        }
+      }
+      const style = getComputedStyle(inkOf);
+      return { id: el.getAttribute('data-nested-part')!, kind, ink: toRgba(kind === 'spinner' ? style.borderTopColor : style.color) };
+    });
+  }, scheme);
+}
+
+test.describe('filled parts in nested fills', () => {
+  test.use({ sections: ['NestedFilledPartFixtures'] });
+
+  for (const scheme of SCHEMES) {
+    test(`a filled Label, List, MenuLabel, Spinner or Caption has the color of an outline one beside it at every level of nested fills, and reads there (${scheme})`, async ({ page }) => {
+      const inks = new Map((await readNestedInks(page, scheme)).map(r => [r.id, r]));
+      const reads = new Map((await readParts(page, scheme, 'data-nested-part')).map(r => [r.id, r]));
+      // (the page + a Card + 8 chains x 5 levels) x 5 kinds x 8 appearances x 2 variants x
+      // (straight + one Col deeper)
+      expect(inks.size).toBe((2 + 8 * 5) * 5 * 8 * 2 * 2);
+      expect(reads.size).toBe(inks.size);
+      const problems: string[] = [];
+      /** in the third fill: the outline parts under the minimum (the filled ones must match them),
+       *  a count per kind, and the rings by name */
+      const deepLow: Record<string, number> = {};
+      const deepRings: string[] = [];
+      let filled = 0;
+      for (const [id, r] of inks) {
+        const m = /^(.+)\/(\w+)-filled-(\w+)(-col)?$/.exec(id);
+        if (!m) continue;
+        filled++;
+        const [, surface, kind, appearance, col = ''] = m;
+        const what = kind === 'spinner' ? 'ring' : 'text';
+        const level = surface.includes('.') ? surface.split('.')[1] : surface.slice(`${scheme}-`.length);
+        const twinId = `${surface}/${kind}-outline-${appearance}${col}`;
+        const twin = inks.get(twinId);
+        if (!twin) problems.push(`${id}: no outline ${kind} beside it`);
+        else if (!near(r.ink, twin.ink, 2)) problems.push(`${id}: ${what} rgba(${r.ink.join(', ')}), the outline one beside it rgba(${twin.ink.join(', ')})`);
+        const min = kind === 'spinner' ? MIN_RING : MIN_TEXT;
+        const read = reads.get(id);
+        if (level === 'deep') {
+          const outline = reads.get(twinId);
+          if (outline && outline.contrast < min) {
+            deepLow[kind] = (deepLow[kind] ?? 0) + 1;
+            if (kind === 'spinner') deepRings.push(`${twinId} ${outline.contrast}:1`);
+          }
+          continue;
+        }
+        if (read?.own) problems.push(`${id}: paints ${read.own} of its own`);
+        if (!read || read.contrast < min) problems.push(`${id}: ${what} ${read?.contrast ?? 'not read'}:1`);
+      }
+      test.info().annotations.push({ type: 'third fill', description: JSON.stringify({ outlineUnderMinimum: deepLow, rings: deepRings }) });
+      // the filled half of every set
+      expect(filled).toBe(inks.size / 2);
+      expect(problems).toEqual([]);
+    });
+  }
+});
+
 // ── A List that paints its own background ───────────────────────────────────────────────────────
 //
 // A List is transparent by default, but clearing that (`<List danger filled transparent={false}>`,
 // as listDefaults documents it, or a provider default `list: { transparent: false }`) paints its
 // appearance's background behind the whole list: the fill of a filled List, the tint of an outline
 // one (fixtures/filled-typography-fixtures.tsx, FilledListFixtures). FILLED TYPOGRAPHY gave every
-// filled List the text color of its appearance on what it sits on, which is right for a List that
-// paints nothing, and drew danger text on the danger fill when it paints the fill (in 1.19.0 it drew
+// filled List the text color an outline List of its appearance has in the same place (its
+// appearance's text off a fill, the fill's text on one), which is right for a List that paints
+// nothing, and drew danger text on the danger fill when it paints the fill (in 1.19.0 it drew
 // the fill's own text color there). And on a filled Card the List takes the Card's text color, which
 // reads on the Card's fill, not on a fill or tint of the List's own. A reader needs the text of the
 // List to read on what the List paints under it, whatever it sits on, so, in the light and the dark
