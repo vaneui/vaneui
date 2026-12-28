@@ -21,7 +21,7 @@ stylesheet holds only what the components use.
 
 ### Changed
 
-- A focused field's halo is at full strength, so it shows on any surface.
+- A focused field's halo is at full strength, so it shows on the page and on a `Card`.
 - A focus ring is there at once: no transition fades the outline, or a field's focus line and halo.
 - A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
   `filled` `Label`, `List` or `MenuLabel` takes the text color of what it sits on.
