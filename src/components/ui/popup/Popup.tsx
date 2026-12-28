@@ -17,7 +17,7 @@ import { getFocusableElements, getTabStops, retainPopupTabOrder, useFocusTrap } 
 import { registerOverlay, isInOverlayFamily, setOverlayOpener, recordOutsidePressDismissal } from '../../utils/overlayStack';
 import { addAnchorName } from '../../utils/anchorName';
 import { INERT_PROPS, SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
-import { fullWidth, measurePlacement, placeBeside, reachNow, shiftedByPageScroll, tieTo, widthAt, windowSize, type Box, type PopupPlacement, type Size } from './popupPlacement';
+import { fullWidth, measurePlacement, placeBeside, placeOnScreen, reachNow, shiftedByPageScroll, tieTo, widthAt, windowSize, type Box, type PopupPlacement, type Size } from './popupPlacement';
 import { lookInFrame, stopLooking } from './lookInFrame';
 
 /** What places an open popup, and where. The browser does, with CSS anchor positioning, while the popup has all its
@@ -34,7 +34,7 @@ interface Placed {
   room?: number;
   /** The width it may take, tied to its anchor: what the browser had for it when the script took over. */
   reach?: number;
-  /** How much of that it was given where its anchor was then: with `wFull`, all the width there was. */
+  /** How much of that it was given where its anchor was then. */
   given?: number;
 }
 const UNPLACED: Placed = { by: 'nothing', style: {}, placement: null };
@@ -222,21 +222,21 @@ function buildCssAnchorStyles(
   } as React.CSSProperties;
 }
 
-/** A popup placed by script: tied to its anchor (by this name) at `box`, up to `given` px wide (one that is `full` is
- *  that wide), or at that place on the screen. Its max-height is the smaller of its own limit and the room. */
+/** A popup placed by script at `box`, tied to its anchor (by this name) or at that place on the screen: up to `given` px
+ *  wide, and one that is `full` as wide as that. Its max-height is the smaller of its own limit and the room. */
 function placeByScript(tiedTo: string | null, anchorBox: Box, { box, placement, name, room }: ReturnType<typeof placeBeside>, given: number, ownLimit: string, matchWidth: boolean, full: boolean): Placed {
   const style = {
+    // its gap to the anchor is in the insets
+    marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0,
     ...(tiedTo ? { positionAnchor: `--${tiedTo}`, positionArea: 'none', positionTryFallbacks: 'none', ...tieTo(anchorBox, box, placement, given) }
-      : { top: box.top, left: box.left }),
+      : placeOnScreen(box, placement, given)),
     // (a limit without a number in it, `none`, is none)
     maxHeight: /\d/.test(ownLimit) ? `min(${ownLimit}, ${room}px)` : room,
     ...(matchWidth ? { width: tiedTo ? 'anchor-size(width)' : box.width } : full ? { width: given } : undefined),
-    // its gap to the anchor is in the insets
-    marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0,
   } as React.CSSProperties;
   // One on the screen that was asked for at an edge is named by the edge it was given, as in 1.19.0 without anchor
   // positioning. Its box does not always tell: as wide as its anchor, it is level with both edges.
-  return { by: tiedTo ? 'tie' : 'screen', style, placement: !tiedTo && placement.includes('-') ? placement : name, room, given: tiedTo || full ? given : undefined };
+  return { by: tiedTo ? 'tie' : 'screen', style, placement: !tiedTo && placement.includes('-') ? placement : name, room, given: tiedTo ? given : undefined };
 }
 
 // Map a placement's anchor-grid edge alignment to VaneUI alignSelf/justifySelf
@@ -486,19 +486,23 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       const took = (seen.moved && placed.placement) || measurePlacement(anchorBox, box, placement);
       // Kept until it closes, so that its labels do not wrap as its anchor is scrolled. On the left or right of its
       // anchor it may have to be narrower, and is as wide as before where there is room for that again.
-      const reach = placed.reach ?? Math.max(box.width, widthAt(anchorBox, took, gap));
+      // Only the window limits one that is given a place on the screen.
+      const onScreen = !cssAnchoring || placed.by === 'screen';
+      const reach = onScreen ? Infinity : placed.reach ?? Math.max(box.width, widthAt(anchorBox, took, gap));
       // One with `wFull` takes all the width there is where its anchor is now. The stylesheet tells which one does: with
       // `mobileWFull` and its siblings that depends on the window.
       const computed = getComputedStyle(popup);
       const full = !matchWidth && !ownStyle?.width && !ownStyle?.inlineSize && computed.getPropertyValue('--vane-popup-full').trim() === '1';
-      const given = full ? fullWidth(anchorBox, placement, gap, pxOf(computed.maxWidth, Infinity, 'width')) : reachNow(anchorBox, placement, gap, reach);
+      const given = full ? fullWidth(anchorBox, placement, gap, pxOf(computed.minWidth, 0, 'width'), pxOf(computed.maxWidth, Infinity, 'width')) : reachNow(anchorBox, placement, gap, reach);
 
       // with `matchWidth` the browser keeps it as wide as its anchor, but at a place on the screen the script does
-      const sizedByScript = matchWidth && (placed.by === 'screen' || !cssAnchoring);
-      // One that is wider than what it was given cannot be narrower. Any other gets as narrow as what it is given now,
-      // and one with `wFull` as wide.
-      const canShrink = placed.given === undefined ? full : box.width < placed.given + 0.5;
-      const width = sizedByScript ? matchedWidth(popup, anchorBox.width) : !canShrink ? box.width : full ? given : Math.min(box.width, given);
+      const sizedByScript = matchWidth && onScreen;
+      // One that is wider than the width it had cannot be narrower, and what the browser placed keeps its width. Any
+      // other gets as narrow as what it is given now. (Between two insets on the screen the width changes with the
+      // window, and without a right one it had no limit.)
+      const { left = 0, right = -Infinity } = placed.style;
+      const had = placed.given ?? (onScreen ? windowSize().width - Number(left) - Number(right) : 0);
+      const width = sizedByScript ? matchedWidth(popup, anchorBox.width) : full ? given : box.width < had + 0.5 ? Math.min(box.width, given) : box.width;
       const beside = (tall: number) => placeBeside(anchorBox, { width, height: tall }, placement, gap);
       let height = Math.min(box.height + more, pxOf(ownLimit));
       let place = beside(height);

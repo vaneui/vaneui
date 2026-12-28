@@ -90,14 +90,17 @@ export function widthAt(anchor: Box, placement: PopupPlacement, gap: number): nu
   return edge === 'start' ? width - anchor.left : edge === 'end' ? anchor.right : width;
 }
 
-/** The width of a popup that takes all there is (`wFull`), up to `most` px, as the browsers give it: what there is at
- *  the edge or on the side that was asked for, and above or below its anchor no less than the width of that. It goes to
- *  the other side of its anchor only if `most` fits just there. */
-export function fullWidth(anchor: Box, requested: PopupPlacement, gap: number, most: number): number {
-  const here = widthAt(anchor, requested, gap);
-  if (axisOf(requested) === 'y') return Math.min(Math.max(here, anchor.width), most);
-  const there = widthAt(anchor, requested.startsWith('left') ? 'right' : 'left', gap);
-  return here < most && most <= there ? most : Math.max(0, Math.min(here, most));
+/** The width of a popup that takes all there is (`wFull`), from its min-width (`least`) to its max-width (`most`), as
+ *  the browsers give it: what there is at the edge or on the side that was asked for, and above or below its anchor no
+ *  less than the width of that. It goes to the other edge or side when its min-width fits only there. On the left or
+ *  right with a gap its max-width has to: all the width there is and the gap would be too much. */
+export function fullWidth(anchor: Box, requested: PopupPlacement, gap: number, least: number, most: number): number {
+  const [side, edge] = partsOf(requested);
+  const vertical = axisOf(requested) === 'y';
+  const other = (edge && vertical ? `${side}-${OPPOSITE[edge]}` : vertical ? side : OPPOSITE[side]) as PopupPlacement;
+  const [here, there] = [requested, other].map(at => Math.max(widthAt(anchor, at, gap), vertical ? anchor.width : 0));
+  const needed = vertical || !gap ? least : most;
+  return Math.max(least, Math.min(here < needed && needed <= there ? there : here, most));
 }
 
 /** How much of its `reach` a popup is given where its anchor is now: all of it above or below the anchor, and on the
@@ -129,6 +132,17 @@ export function tieTo(anchor: Box, box: Box, placement: PopupPlacement, reach: n
     ...tie(OPPOSITE[side], side),
     ...(edge === 'end' ? tie(end, end) : tie(start, edge ? start : 'center')),
   };
+}
+
+/** The place on the screen of a popup at `box`. On the left or right of its anchor it keeps its edge beside that and may
+ *  be `reach` px wide from there, as in `tieTo`. (A margin keeps it at that edge: Safari before 26 does not read
+ *  `justify-self` here.) */
+export function placeOnScreen({ top, left, right }: Box, placement: PopupPlacement, reach: number): React.CSSProperties {
+  if (axisOf(placement) === 'y') return { top, left };
+  const { width } = windowSize();
+  return placement.startsWith('left')
+    ? { top, left: right - reach, right: width - right, marginLeft: 'auto' }
+    : { top, left, right: width - left - reach, marginRight: 'auto' };
 }
 
 // Derive the popup's ACTUAL placement side from its rendered geometry. On the
