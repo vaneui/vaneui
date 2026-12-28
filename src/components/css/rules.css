@@ -2534,11 +2534,14 @@
        below): a filled Caption drew the light text of a fill on the light page (1.04:1), a filled
        Spinner its ring in it (1.0 to 1.04:1). A filled Table's Caption takes what holds the Table
        (above, after the caption sizes). Typography that only sits in a filled Card keeps its own
-       variant and paints nothing. */
+       variant and paints nothing. A List whose `transparent` default is cleared paints its
+       background (bg-(--bg-color), its only painting class; none of the others can paint one), so a
+       filled one keeps the fill's text color, as a filled ListItem does: this rule drew danger text
+       on the danger fill. `:where()` keeps the rule's weight. */
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote)[data-variant="filled"] {
         background-color: var(--bg-color);
     }
-    :is(.vane-list, .vane-menu-label, .vane-label, .vane-table-caption, .vane-spinner)[data-variant="filled"] {
+    :is(.vane-list:not(:where(.bg-\(--bg-color\))), .vane-menu-label, .vane-label, .vane-table-caption, .vane-spinner)[data-variant="filled"] {
         --text-color: var(--app-text);
     }
     /* On a fill, whatever paints no surface of its own takes the nearest surface's text color, in
@@ -2561,7 +2564,11 @@
        focus ring around a control is the fill's text color (FOCUS RING ON A FILL), so a ghost
        danger Button looks like a ghost primary one. What paints a surface of its own keeps its
        appearance: an outline or filled Button, Badge, Chip or field, a current filled NavLink or
-       MenuItem, the box or track of a checked toggle. A ghost Accordion's dividers keep their colors
+       MenuItem, the box or track of a checked toggle, and a List that paints its own background
+       (bg-(--bg-color), its `transparent` default cleared: the tint of an outline one, the fill of a
+       filled one; the fill's text it took read on the Card's fill, not on its own tint or fill), so
+       the List is left out below with `:not(:where())`, which keeps the weight; a ghost one paints
+       nothing and still takes it. A ghost Accordion's dividers keep their colors
        too; a NavLink's indicator is the fill's text color there (the accent mark rules). A focus
        line or ring drawn on the control takes the color that reads on what it is drawn on: an
        outline field's line and a segment's ring on the control's track keep the appearance's focus
@@ -2579,10 +2586,10 @@
        KNOWN_DEEP_FILL in e2e/catalogue.spec.ts and documented in component-usage.md. Focus rings,
        toggle edges and Progress read --vane-ring-on-fill and --vane-fill-ink, which follow the
        fill at any depth. */
-    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label, .vane-spinner)[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
+    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list:not(:where(.bg-\(--bg-color\))), .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label, .vane-spinner)[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] .vane-table:not([data-variant="filled"]) > .vane-table-caption[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] :is(.vane-list, .vane-menu-label, .vane-label, .vane-spinner)[data-variant="filled"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) :is(.vane-list, .vane-menu-label, .vane-label, .vane-spinner)[data-variant="filled"],
+    [data-variant="filled"] :is(.vane-list:not(:where(.bg-\(--bg-color\))), .vane-menu-label, .vane-label, .vane-spinner)[data-variant="filled"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
+    [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) :is(.vane-list:not(:where(.bg-\(--bg-color\))), .vane-menu-label, .vane-label, .vane-spinner)[data-variant="filled"],
     .vane-blockquote[data-variant="filled"] .vane-blockquote-cite:not([data-variant="filled"]),
     [data-variant="filled"] .vane-table[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch))):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),

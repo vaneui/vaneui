@@ -10,8 +10,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
-Focus shows at once and in full, filled text paints its fill, sizes step apart, and the prebuilt
-stylesheet holds only what the components use.
+Focus shows at once, filled text paints its fill, sizes step apart, and the prebuilt stylesheet is
+smaller.
 
 ### Added
 
@@ -36,7 +36,8 @@ stylesheet holds only what the components use.
 
 ### Fixed
 
-- On a fill, a `Spinner` or `Caption` takes the fill's text color.
+- On a fill, a `Spinner` or `Caption` takes the fill's text color, and a `List` with
+  `transparent={false}` keeps its own.
 - The editor's descriptions of `primary`, `secondary`, `tertiary`, `accent`, `inheritAppearance`,
   `disabled`, `backdropBlur` and the `NavLink` indicators say what they do.
 - `tokens.json` no longer says every padding and gap is a step of `spacing.base`: a control's side
