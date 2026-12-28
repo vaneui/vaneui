@@ -50,8 +50,8 @@ const FRAME = 6;
      trigger once it turned to the left). A popup without options is where its insets put it: px on the screen,
      or tied to an edge of its trigger with `calc(anchor(edge) + Npx)`, which follows the trigger by itself.
      (jsdom keeps an anchor() in an inset only inside such a calc(), and no min() in a height.) Between a left and a
-     right inset there is that much room for its width, and it is at the one its `justify-self` names; without one,
-     the room goes on to the edge of the window.
+     right inset there is that much room for its width, and it is at the one its `justify-self` names, or at the right
+     one with a left margin of `auto`; without one, the room goes on to the edge of the window.
    - The open animation runs while `data-state` is `entering`. It draws the popup at 95% around its centre: its
      bounding box shows that, its layout sizes (offsetHeight, the computed height) do not.
    - `webkit`: the first layout after a style change runs the options from the first one, where the popup is as
@@ -113,8 +113,8 @@ const inset = (popup: HTMLElement, edge: Side, anchor: Box): number => {
   const sum = value.replace(/anchor\((?:--[\w-]+ )?(top|right|bottom|left|center)\)/g, (_, name) => `${sign * (edges[name] - far)}px`).replace(/^calc\((.*)\)$/, '$1');
   if (!/^-?[\d.]+px( [+-] -?[\d.]+px)*$/.test(sum)) throw new Error(`The layout of this test cannot resolve "${edge}: ${value}"`);
   const length = sum.split(/ (?=[+-] )/).reduce((total, term) => total + (term.startsWith('- ') ? -1 : 1) * parseFloat(term.replace(/^[+-] /, '')), 0);
-  const margin = px(popup.style.getPropertyValue(`margin-${edge}`) || '0px');
-  return far + sign * (length + margin);
+  const margin = popup.style.getPropertyValue(`margin-${edge}`);
+  return far + sign * (length + (margin && margin !== 'auto' ? px(margin) : 0));
 };
 
 /** As tall as the popup is with nothing but its own limits. */
@@ -178,7 +178,7 @@ function layoutBox(popup: HTMLElement): Box {
   const given = px(popup.style.height);
   const tall = Math.min(given < Infinity ? given : bottom > top ? bottom - top : natural(popup), limit);
   const width = widthOf(popup, (Number.isNaN(right) ? window.innerWidth : right) - (Number.isNaN(left) ? 0 : left));
-  const atRight = left < Infinity && right < Infinity && /right|end/.test(popup.style.justifySelf);
+  const atRight = left < Infinity && right < Infinity && (popup.style.marginLeft === 'auto' || /right|end/.test(popup.style.justifySelf));
   // one that nothing has placed yet is in the corner of the window
   const place = (start: number, end: number, size: number) => (!Number.isNaN(start) ? start : Number.isNaN(end) ? 0 : end - size);
   return { width, height: tall, left: place(atRight ? NaN : left, right, width), top: place(top, bottom, tall) };

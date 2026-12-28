@@ -43,14 +43,14 @@ function expectOnScreenAndOffTrigger(popup: Box, trigger: Box, view: { width: nu
   expect(covers, 'the popup leaves its trigger in view').toBe(false);
 }
 
-/** What is wrong with the place of a popup, in words: it sits 4px from its trigger, on the side
- *  asked for or the one across, inside the window, and aligned as asked where that fits. */
-const misplaced = (popup: Box, trigger: Box, place: string, view: { width: number; height: number }): string[] => {
+/** What is wrong with the place of a popup, in words: it sits 4px from its trigger (or its own offset), on the
+ *  side asked for or the one across, inside the window, and aligned as asked where that fits. */
+const misplaced = (popup: Box, trigger: Box, place: string, view: { width: number; height: number }, offset = 4): string[] => {
   const [, side, align] = /^place(Top|Bottom|Left|Right)(Start|End)?$/.exec(place)!;
   const block = side === 'Top' || side === 'Bottom';
   const gaps = block ? [trigger.top - popup.bottom, popup.top - trigger.bottom] : [trigger.left - popup.right, popup.left - trigger.right];
   const wrong: string[] = [];
-  if (!gaps.some((gap) => Math.abs(gap - 4) <= 1)) wrong.push(`${gaps.map(Math.round).join(' or ')}px from its trigger`);
+  if (!gaps.some((gap) => Math.abs(gap - offset) <= 1)) wrong.push(`${gaps.map(Math.round).join(' or ')}px from its trigger`);
   if (popup.left < -1 || popup.top < -1 || popup.right > view.width + 1 || popup.bottom > view.height + 1) {
     wrong.push(`out of the window (${[popup.left, popup.top, popup.right, popup.bottom].map(Math.round).join(', ')})`);
   }
@@ -68,11 +68,11 @@ const misplaced = (popup: Box, trigger: Box, place: string, view: { width: numbe
 /** What is wrong with the place of a list that is longer than the room beside its trigger, in words: it is where
  *  `misplaced` wants it, and as tall as the room on the roomier side, or as its own limit where that is less. A
  *  list on the left or right hangs from its trigger's top edge or stands on its bottom edge. */
-const wrongWhenLong = async (popup: Locator, trigger: Locator, place: string, limit = Infinity): Promise<string[]> => {
+const wrongWhenLong = async (popup: Locator, trigger: Locator, place: string, { limit = Infinity, offset = 4 } = {}): Promise<string[]> => {
   const [p, t, view] = [await boxOf(popup), await boxOf(trigger), await viewportOf(popup.page())];
-  const wrong = misplaced(p, t, place, view);
+  const wrong = misplaced(p, t, place, view, offset);
   const beside = /^place(Left|Right)/.test(place);
-  const room = beside ? Math.max(t.bottom, view.height - t.top) : Math.max(t.top, view.height - t.bottom) - 4;
+  const room = beside ? Math.max(t.bottom, view.height - t.top) : Math.max(t.top, view.height - t.bottom) - offset;
   const height = Math.min(room, limit);
   if (Math.abs(p.height - height) > 1) wrong.push(`${Math.round(p.height)}px tall, not ${Math.round(height)}px`);
   if (beside && !onAnEdge(p, t)) wrong.push('on neither edge of its trigger');
@@ -850,7 +850,7 @@ test.describe('A popup that scrolls inside', () => {
     };
     const wrongAt = (page: Page, id: string, limit?: number) => {
       const { popup, trigger } = partsOf(page, id);
-      return wrongWhenLong(popup, trigger, placeOf(id), limit);
+      return wrongWhenLong(popup, trigger, placeOf(id), { limit });
     };
     /** What stands above the trigger grows without scrolling the page: some browsers scroll by as much, to keep
      *  what is on the screen in place. */
@@ -1102,9 +1102,12 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     at: Record<string, number | string>;
     kind?: 'popup' | 'menu' | 'tooltip';
     place?: string;
+    offset?: number;
     rows?: number;
     /** The text of its first row. */
     first?: string;
+    /** A text in place of the links of a popup, or of the words of a tooltip. */
+    text?: string;
     width?: number;
     maxWidth?: number;
     full?: 'wFull' | 'mobileWFull';
@@ -1473,20 +1476,25 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       ['beside its button', [{ place: 'placeRightStart', full: 'wFull', at }]],
       ['with a max-width of its own, less than the room there or more', [300, 700].map((maxWidth) => ({ place: 'placeRightStart', full: 'wFull', maxWidth, at }))],
     ];
-    const asWideAsAShortOne = (what: string, bars: Bar[]) =>
+    /** `turns`: there is less room at the edge or on the side that was asked for than a menu needs, so it goes to the
+     *  other one, and takes the room there. */
+    const asWideAsAShortOne = (what: string, bars: Bar[], { turns, dir }: { turns?: boolean; dir?: 'rtl' } = {}) =>
       test(`${what}: it takes the width that a short one takes there`, async ({ page }) => {
         const view = await viewportOf(page);
+        if (dir) await scrollPage(page, { width: view.width, dir, x: 0, y: 0 });
         for (const bar of bars) {
-          const name = `${barName(bar)}${bar.maxWidth ? `, max-width ${bar.maxWidth}px` : ''}`;
+          const name = `${barName(bar)}${bar.maxWidth ? `, max-width ${bar.maxWidth}px` : ''}${bar.offset === undefined ? '' : `, offset ${bar.offset}px`}`;
           const { popup: short, trigger: button } = await openBar(page, { ...bar, rows: 3 });
-          expect(Math.abs(short.width - Math.min(view.width - short.left, bar.maxWidth ?? Infinity)), `${name}: px the short one is from all the width it may have`).toBeLessThanOrEqual(1);
+          const most = await barParts(page).popup.evaluate((el) => parseFloat(getComputedStyle(el).maxWidth));
+          const toTheLeft = /^placeLeft|End$/.test(bar.place!) !== !!turns;
+          expect(Math.abs(short.width - Math.min(toTheLeft ? short.right : view.width - short.left, most)), `${name}: px the short one is from all the width it may have`).toBeLessThanOrEqual(1);
           // (beside its button the browsers let a short one take the 4px between them as well)
-          const from = bar.place === 'placeRightStart' ? Math.max(short.left, button.right + 4) : short.left;
+          const from = bar.place === 'placeRightStart' && !turns ? Math.max(short.left, button.right + 4) : short.left;
           await closeBar(page);
           await openBar(page, { ...bar, rows: 40 });
           const { popup, trigger } = barParts(page);
           await expect.configure({ soft: true, timeout: 2000 }).poll(async () => {
-            const wrong = await wrongWhenLong(popup, trigger, bar.place!);
+            const wrong = await wrongWhenLong(popup, trigger, bar.place!, { offset: bar.offset });
             const { left, right } = await boxOf(popup);
             if (Math.abs(left - from) > 1 || Math.abs(right - short.right) > 1) wrong.push(`from ${Math.round(left)} to ${Math.round(right)}px, not from ${Math.round(from)} to ${Math.round(short.right)}px`);
             return wrong;
@@ -1495,6 +1503,15 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
         }
       });
     for (const [what, bars] of FULL) asWideAsAShortOne(what, bars);
+
+    // A menu at the edge of the window was as narrow as a menu can be: a menu button in the header of a phone is there.
+    const atLeft: Bar = { kind: 'menu', place: 'placeBottomEnd', full: 'wFull', at: { left: 10, top: 220 } };
+    const atRight: Bar = { ...atLeft, place: 'placeBottomStart', at: { right: 10, top: 220 } };
+    asWideAsAShortOne('a menu with too little room at the edge that was asked for', [atLeft, atRight], { turns: true });
+    asWideAsAShortOne('a menu with too little room at the edge that was asked for, on a page that runs right to left', [atLeft, atRight], { turns: true, dir: 'rtl' });
+    // (a short one goes to the other side only where all its width and its distance to the button fit there)
+    asWideAsAShortOne('a menu with too little room on the side that was asked for', [{ offset: 0 }, { maxWidth: 300 }]
+      .map((own) => ({ kind: 'menu', place: 'placeRightStart', full: 'wFull', at: { right: 100, top: 220 }, ...own })), { turns: true });
 
     // (nothing about its width is kept from when it opened: only one that is as wide as its content keeps a width)
     test('it gets wider and narrower with the window while it is open, as a short one does', async ({ page }) => {
@@ -1531,6 +1548,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       test.use({ viewport: { width: 375, height: 667 } });
 
       asWideAsAShortOne('a menu with `mobileWFull`', [{ kind: 'menu', place: 'placeBottomStart', full: 'mobileWFull', at: { left: 120, top: 310 } }]);
+      asWideAsAShortOne('a menu with `mobileWFull` near the right edge', [{ kind: 'menu', place: 'placeBottomStart', full: 'mobileWFull', at: { right: 4, top: 300 } }], { turns: true });
     });
   });
 
@@ -1647,13 +1665,21 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
   });
 
   /** The check Popup.tsx makes is answered as in a browser without anchor positioning (before Safari 26 and
-   *  Firefox 147): the script places every popup. */
+   *  Firefox 147), and so are the ones of the stylesheet: the script places every popup. Safari before 26 does not
+   *  read `justify-self` and `align-self` on a box between two insets either. */
   const withoutAnchorPositioning = async (page: Page, testPage: string) => {
     await page.addInitScript(() => {
       const supports = CSS.supports.bind(CSS) as (...args: string[]) => boolean;
       CSS.supports = (...args: string[]) => !/position-area/.test(args[0]) && supports(...args);
     });
+    let checks = 0;
+    await page.route('**/*.css', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/\(anchor-name:/g, () => { checks++; return '(no-anchor-name:'; });
+      await route.fulfill({ response, body: `${body}\n.vane-popup { justify-self: auto !important; align-self: auto !important; }` });
+    });
     await page.goto(testPage);
+    expect(checks, 'the checks of the stylesheet').toBeGreaterThan(0);
     await page.waitForSelector('[data-testid="popup-beside-section"]', { state: 'attached' });
     const { popup } = await openBar(page, { place: 'placeBottomStart', at: { left: 400, top: 60 } });
     expect(popup.height).toBeGreaterThan(50);
@@ -1739,6 +1765,122 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
           expect(Math.max(t.left, view.width - t.right), 'it has room on neither side').toBeLessThan(p.width);
           expect.soft({ inside: p.left >= -1 && p.right <= view.width + 1, level: Math.abs(p.top - t.top) <= 1, box: [p.left, p.right].map(Math.round) }, `the page scrolled by ${by}px`)
             .toEqual({ inside: true, level: true, box: [view.width - 200, view.width] });
+        }
+      });
+    });
+  });
+
+  // Where the script gives a popup a place on the screen, one on the left or right of its button lay over it when its
+  // words did not fit beside it on one line: a hover card on a phone covered the button it belongs to.
+  test.describe('a popup beside its button, placed on the screen by the script', () => {
+    const LABEL = 'Invoices that are due this week';
+    /** More than the window holds on one line, in any font. */
+    const TEXT = Array(5).fill(LABEL).join(', ');
+    const LONG_TEXT = Array(12).fill(LABEL).join(', ');
+    const softly = expect.configure({ soft: true, timeout: 2000 });
+
+    /** What is wrong with the popup, in words: it is beside its button with its gap, over no part of it, as wide as
+     *  its content (`content` px) or as the roomier side where that is less, and all its words show. */
+    const wrongBeside = async (page: Page, { place, rows = 3 }: Bar, content = Infinity) => {
+      const { popup, trigger } = barParts(page);
+      const [p, t, view] = [await boxOf(popup), await boxOf(trigger), await viewportOf(page)];
+      const wrong = rows > 20 ? await wrongWhenLong(popup, trigger, place!) : misplaced(p, t, place!, view);
+      const width = Math.min(content, Math.max(t.left, view.width - t.right) - 4);
+      if (Math.abs(p.width - width) > 1) wrong.push(`${Math.round(p.width)}px wide, not ${Math.round(width)}px`);
+      const [across, down] = await popup.locator('.vane-popup-scroll').evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
+      if (across > 1 || (rows <= 20 && down > 1)) wrong.push(`${across}px across and ${down}px down do not show`);
+      return wrong;
+    };
+
+    const WINDOWS: [where: string, view: { width: number; height: number }, text: string][] = [
+      ['on a phone', { width: 375, height: 667 }, TEXT],
+      ['on a desktop', { width: 1000, height: 480 }, LONG_TEXT],
+    ];
+    for (const [where, viewport, text] of WINDOWS) {
+      test.describe(where, () => {
+        test.use({ viewport });
+
+        test('it is as wide as the room there, without anchor positioning', async ({ page, testPage }) => {
+          await withoutAnchorPositioning(page, testPage);
+          const bars: Bar[] = [
+            // a card with a text, also asked for on the side with less room
+            { place: 'placeRight', text, at: { left: 16, top: 200 } }, { place: 'placeLeft', text, at: { right: 16, top: 200 } },
+            { place: 'placeLeftStart', text, at: { left: 60, top: 200 } }, { place: 'placeRightEnd', text, at: { right: 60, top: 200 } },
+            // a menu with a long label, as a submenu may have, short and long
+            { kind: 'menu', place: 'placeRightStart', first: text, at: { left: 60, top: 200 } },
+            { kind: 'menu', place: 'placeRightStart', first: text, rows: 40, at: { left: 60, top: 200 } },
+          ];
+          // (on a desktop a tooltip does not get as wide as the room)
+          if (viewport.width < 500) bars.push({ kind: 'tooltip', place: 'placeRight', text, at: { left: 60, top: 200 } }, { kind: 'tooltip', place: 'placeLeft', text, at: { right: 60, top: 200 } });
+          for (const bar of bars) {
+            await openBar(page, bar);
+            await softly.poll(() => wrongBeside(page, bar), `${barName(bar)}, ${bar.rows ?? 3} rows`).toEqual([]);
+            await closeBar(page);
+          }
+          // one below its button takes all the width it may have, whatever room there is beside the button
+          await openBar(page, { place: 'placeBottomStart', text, at: { right: 60, top: 200 } });
+          const { width, most } = await barParts(page).popup.evaluate((el) => ({ width: el.getBoundingClientRect().width, most: parseFloat(getComputedStyle(el).maxWidth) }));
+          expect.soft(Math.abs(width - most), 'px one below its button is from all the width it may have').toBeLessThanOrEqual(1);
+        });
+      });
+    }
+
+    test('one with few words is as wide as those, at its gap from the button, without anchor positioning', async ({ page, testPage }) => {
+      await withoutAnchorPositioning(page, testPage);
+      for (const dir of ['ltr', 'rtl'] as const) {
+        await scrollPage(page, { width: 1000, dir, x: 0, y: 0 });
+        for (const [place, at] of [['placeRight', { left: 60, top: 200 }], ['placeLeft', { right: 60, top: 200 }], ['placeLeftStart', { left: 60, top: 200 }]] as const) {
+          // as wide as one below its button
+          const { width } = (await openBar(page, { place: 'placeBottomStart', text: LABEL, at })).popup;
+          await closeBar(page);
+          const bar: Bar = { place, text: LABEL, at };
+          await openBar(page, bar);
+          await softly.poll(() => wrongBeside(page, bar, width), `${barName(bar)}, on a page in ${dir}`).toEqual([]);
+          await closeBar(page);
+        }
+      }
+    });
+
+    test('it gets narrower and wider with the room there while it is open, without anchor positioning', async ({ page, testPage }) => {
+      await withoutAnchorPositioning(page, testPage);
+      const { popup, trigger } = barParts(page);
+      const [portrait, landscape, desktop] = [{ width: 375, height: 667 }, { width: 667, height: 375 }, { width: 1000, height: 480 }];
+      // a phone that is turned, and turned back: its text is longer than the room in both
+      for (const [place, at] of [['placeRight', { left: 16, top: 160 }], ['placeLeft', { right: 16, top: 160 }]] as const) {
+        const bar: Bar = { place, at, text: LONG_TEXT.slice(0, 200) };
+        await page.setViewportSize(portrait);
+        await openBar(page, bar);
+        for (const view of [landscape, portrait]) {
+          await page.setViewportSize(view);
+          await softly.poll(() => wrongBeside(page, bar), `${place}, turned to ${view.width}x${view.height}`).toEqual([]);
+        }
+        await closeBar(page);
+      }
+      // a text on one line, in a window that gets too narrow for that and is wide again
+      const bar: Bar = { place: 'placeRight', at: { left: 16, top: 160 }, text: `${LABEL}, ${LABEL}` };
+      await page.setViewportSize(desktop);
+      const { width } = (await openBar(page, bar)).popup;
+      const { right } = await boxOf(trigger);
+      expect(await popup.locator('p').evaluate((el) => el.getClientRects().length && el.scrollHeight / parseFloat(getComputedStyle(el).lineHeight)), 'lines of its text').toBeLessThan(1.5);
+      for (const room of [0.7 * width, 0.5 * width, desktop.width]) {
+        await page.setViewportSize({ ...desktop, width: Math.min(desktop.width, Math.round(right + 4 + room)) });
+        await softly.poll(() => wrongBeside(page, bar, width), `room for ${Math.round(100 * room / width)}% of its width`).toEqual([]);
+      }
+    });
+
+    // WebKit puts a popup on a button in a fixed box in the wrong place there, and the script takes over
+    test.describe('on a phone, on a scrolled page', () => {
+      test.use({ viewport: { width: 375, height: 667 } });
+
+      test('it is as wide as the room there on a button in a fixed box', async ({ page }) => {
+        await scrollPage(page, { width: 375, x: 0, y: 300 });
+        for (const bar of [
+          { place: 'placeLeftStart', text: TEXT, at: { right: 16, top: 200 } }, { place: 'placeRight', text: TEXT, at: { left: 16, top: 200 } },
+          { kind: 'menu', place: 'placeLeftStart', first: TEXT, at: { right: 60, top: 200 } },
+        ] as Bar[]) {
+          await openBar(page, bar);
+          await softly.poll(() => wrongBeside(page, bar), barName(bar)).toEqual([]);
+          await closeBar(page);
         }
       });
     });

@@ -8,6 +8,7 @@ import type { PopupProps } from '../../index';
 import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
+import { drawnLeft } from './utils/drawnLeft';
 
 // Engines without CSS anchor positioning (jsdom always takes this path) place the popup from script:
 // on the requested side, or the other one when only that has more room, kept in the window and no
@@ -125,7 +126,7 @@ describe('Popup without CSS anchor positioning', () => {
     afterEach(() => setWidth(originalInnerWidth));
     const PLACES = ['Right', 'Left'].flatMap((side) => ['Start', '', 'End'].map((align) => `place${side}${align}`));
     const openAt = (place: string) => render(placedAt(place));
-    const at = () => [parseFloat(popup().style.left), parseFloat(popup().style.top)];
+    const at = () => [drawnLeft(popup().style, rects.pop.width), parseFloat(popup().style.top)];
     const levelOf = (place: string) => (place.endsWith('Start') ? 300 : place.endsWith('End') ? 214 : 257);
 
     it.each(PLACES)('%s: should be kept in the window, over its anchor, when neither side has room for it', async (place) => {
@@ -194,7 +195,7 @@ describe('Popup without CSS anchor positioning', () => {
     render(placedAt(place, { arrow: true }));
     for (const [to, start, name] of spots) {
       await moveAnchor({ [axis]: to });
-      expect({ start: parseFloat(popup().style[axis]), name: popup().dataset.placement }).toEqual({ start, name });
+      expect({ start: axis === 'left' ? drawnLeft(popup().style, rects.pop.width) : parseFloat(popup().style.top), name: popup().dataset.placement }).toEqual({ start, name });
     }
   });
 
@@ -228,6 +229,70 @@ describe('Popup without CSS anchor positioning', () => {
     });
   });
 
+  // Its text did not wrap into the room beside the anchor: it lay over the anchor when it was wider than that.
+  describe('beside its anchor with a text that wraps', () => {
+    /** Its text on one line, and its longest word. */
+    const LINE = 380;
+    let word: number;
+    const originalInnerWidth = window.innerWidth;
+    const setWidth = (value: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value });
+    /** The browser draws it as wide as its text, or as the room its insets leave, but no narrower than its longest word. */
+    const widthNow = () => {
+      const { left, right, width } = popup().style;
+      return parseFloat(width) || Math.max(word, Math.min(LINE, window.innerWidth - (parseFloat(left) || 0) - (parseFloat(right) || 0)));
+    };
+    beforeEach(() => {
+      word = 60;
+      rects.anchor = { top: 300, left: 400, width: 80, height: 32 };
+      Object.defineProperties(rects.pop, {
+        width: { configurable: true, enumerable: true, get: widthNow },
+        left: { configurable: true, enumerable: true, get: () => drawnLeft(popup().style, widthNow()) },
+      });
+    });
+    afterEach(() => setWidth(originalInnerWidth));
+    const PLACES = ['Right', 'Left'].flatMap((side) => ['Start', '', 'End'].map((align) => `place${side}${align}`));
+    const goTo = ([left, width]: readonly number[]) => rest(() => {
+      const wider = width !== window.innerWidth;
+      rects.anchor = { ...rects.anchor, left };
+      setWidth(width);
+      window.dispatchEvent(new Event(wider ? 'resize' : 'scroll'));
+    });
+    const drawn = () => ({ left: rects.pop.left, width: rects.pop.width });
+    /** On the side asked for, or on the other one when only that has room for this width. */
+    const beside = (place: string, width: number) => {
+      const { left } = rects.anchor;
+      const onLeft = place.startsWith('placeLeft') ? left - 4 >= width || window.innerWidth - left - 84 < width : window.innerWidth - left - 84 < width && left - 4 >= width;
+      return { left: onLeft ? left - 4 - width : left + 84, width };
+    };
+    const roomierSide = () => Math.max(rects.anchor.left, window.innerWidth - rects.anchor.left - 80) - 4;
+
+    it.each(PLACES)('%s: should be as wide as its text or as the roomier side, whichever is less, and as wide as before when there is room again', async (place) => {
+      setWidth(700);
+      rects.anchor = { ...rects.anchor, left: 250 };
+      render(placedAt(place));
+      // the roomier side has 366px, then 840, 336, 396, 316 and 840px: there and back
+      expect(drawn()).toEqual(beside(place, 366));
+      for (const stop of [[100, 1024], [340, 700], [400, 700], [100, 500], [844, 1024]]) {
+        await goTo(stop);
+        expect({ stop, ...drawn() }).toEqual({ stop, ...beside(place, Math.min(LINE, roomierSide())) });
+      }
+    });
+
+    it.each(PLACES)('%s: should lie over its anchor only while neither side has room for its longest word', async (place) => {
+      word = 262;
+      setWidth(375);
+      rects.anchor = { ...rects.anchor, left: 140 };
+      render(placedAt(place));
+      await rest();
+      const overIt = { left: place.startsWith('placeLeft') ? 0 : 375 - word, width: word };
+      expect(drawn()).toEqual(overIt);
+      await goTo([16, 375]);
+      expect(drawn()).toEqual(beside(place, 275));
+      await goTo([140, 375]);
+      expect(drawn()).toEqual(overIt);
+    });
+  });
+
   // With `matchWidth` it is as wide as its anchor, but no narrower or wider than its own limits let it.
   describe('as wide as its anchor, within limits of its own', () => {
     /** The browser draws it as wide as its style says, within its limits, or as its content: 240px. */
@@ -246,7 +311,7 @@ describe('Popup without CSS anchor positioning', () => {
       drawnWithin(128, Infinity);
       render(placedAt(place, { matchWidth: true, style: { minWidth: 128 } }));
       await rest();
-      expect([parseFloat(popup().style.left), rects.pop.width]).toEqual([itsLeft, 128]);
+      expect([drawnLeft(popup().style, rects.pop.width), rects.pop.width]).toEqual([itsLeft, 128]);
     });
 
     it.each([['placeBottomEnd', 500, 640], ['placeBottomStart', 500, 500], ['placeRightStart', 500, 804], ['placeLeftEnd', 500, 336]])('%s: should be placed for its max-width of 160px, with an anchor of 300px at %ipx', async (place, left, itsLeft) => {
@@ -254,7 +319,7 @@ describe('Popup without CSS anchor positioning', () => {
       drawnWithin(0, 160);
       render(placedAt(place, { matchWidth: true, style: { maxWidth: 160 } }));
       await rest();
-      expect([parseFloat(popup().style.left), rects.pop.width]).toEqual([itsLeft, 160]);
+      expect([drawnLeft(popup().style, rects.pop.width), rects.pop.width]).toEqual([itsLeft, 160]);
     });
 
     it('should follow an anchor that gets wider and narrower', async () => {

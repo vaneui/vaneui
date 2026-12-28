@@ -6,6 +6,7 @@ import { Popup, Menu, MenuItem, Button, Text, ThemeProvider, defaultTheme, type 
 import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
+import { drawnLeft } from './utils/drawnLeft';
 
 // Two cases where the page scroll must not move a popup or the page:
 // - WebKit places an anchored fixed popup one page-scroll offset away from its anchor when the
@@ -205,7 +206,7 @@ describe('Popup: a page scrolled along the other axis than the popup opens on', 
       boxes = { anchor, popup: shiftedBy(x, y, placed) };
       const popup = open(place);
       expect(isPlacedByScript(popup)).toBe(true);
-      expect({ scroll: [x, y], left: popup.style.left, top: popup.style.top }).toEqual({ scroll: [x, y], left: `${placed.left}px`, top: `${placed.top}px` });
+      expect({ scroll: [x, y], left: drawnLeft(popup.style, placed.width), top: popup.style.top }).toEqual({ scroll: [x, y], left: placed.left, top: `${placed.top}px` });
       cleanup();
     }
   });
@@ -216,7 +217,7 @@ describe('Popup: a page scrolled along the other axis than the popup opens on', 
       boxes = { anchor, popup: shiftedBy(x, y, placed) };
       const popup = open(place);
       expect(isPlacedByScript(popup)).toBe(true);
-      const left = parseFloat(popup.style.left);
+      const left = drawnLeft(popup.style, placed.width);
       const top = parseFloat(popup.style.top);
       expect(left).toBeGreaterThanOrEqual(0);
       expect(left + placed.width).toBeLessThanOrEqual(SCREEN.width);
@@ -260,7 +261,7 @@ describe('Popup: a page scrolled along the other axis than the popup opens on', 
     scrollWindow();
 
     expect(isPlacedByScript(popup)).toBe(true);
-    expect([popup.style.left, popup.style.top]).toEqual([`${placed.left}px`, `${placed.top}px`]);
+    expect([drawnLeft(popup.style, placed.width), popup.style.top]).toEqual([placed.left, `${placed.top}px`]);
   });
 });
 
@@ -402,7 +403,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
       const [left, top] = given[i];
       boxes = { anchor, popup: { left, top, ...size } };
       const { style } = open(place);
-      const placed = { ...size, left: parseFloat(style.left), top: parseFloat(style.top) };
+      const placed = { ...size, left: drawnLeft(style, size.width), top: parseFloat(style.top) };
       const what = style.getPropertyValue('position-area') !== '' ? ['left where the browser put it'] : misplaced(placed, anchor, place, page.view);
       wrong.push(...what.map((mistake) => `${place}: ${mistake}`));
       cleanup();
@@ -527,7 +528,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
         boxes = { anchor, popup: { ...BESIDE, left: given[i][0], top: given[i][1] } };
         const popup = open(place);
         // placed by script, or left where it was when that is its place
-        const at = isPlacedByScript(popup) ? { left: parseFloat(popup.style.left), top: parseFloat(popup.style.top) } : boxes.popup;
+        const at = isPlacedByScript(popup) ? { left: drawnLeft(popup.style, boxes.popup.width), top: parseFloat(popup.style.top) } : boxes.popup;
         const want = pushedIn(place, anchor);
         if (Math.abs(at.left - want.left) > 1 || Math.abs(at.top - want.top) > 1) wrong.push(`${place}: at ${at.left}, ${at.top}, not ${want.left}, ${want.top}`);
         cleanup();
