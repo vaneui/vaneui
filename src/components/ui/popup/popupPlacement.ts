@@ -1,5 +1,5 @@
-// Where a popup belongs beside its anchor, how it is tied to the anchor there, the side the browser put it on, and
-// whether the browser put it in the wrong place.
+// Where a popup belongs beside its anchor, how it is tied to the anchor there and how wide it may be, the side the
+// browser put it on, and whether the browser put it in the wrong place.
 
 export type PopupPlacement =
   | 'top'
@@ -57,10 +57,12 @@ export function placeBeside(anchor: Box, { width, height }: Size, requested: Pop
   const within = ([from, to]: Span, end: number): Span => [Math.max(0, Math.min(from, end)), Math.max(0, Math.min(to, end))];
   const shown = { x: within(x, view.width), y: within(y, view.height) };
   const along = vertical ? { start: view.width - shown.x[0], end: shown.x[1] } : { start: view.height - shown.y[0], end: shown.y[1] };
+  // (one that fills its room may measure a hair more: browsers round to parts of a pixel)
+  const fits = (size: number, room: number) => size < room + 0.5;
   const choose = <K extends Side | Edge>(rooms: Record<K, number>, first: K, other: K, size: number, shrinks: boolean) =>
-    (size > rooms[first] && (shrinks ? rooms[other] > rooms[first] : rooms[other] >= size) ? other : first);
+    (!fits(size, rooms[first]) && (shrinks ? rooms[other] > rooms[first] : fits(size, rooms[other])) ? other : first);
   const on = choose(beside, side, OPPOSITE[side], vertical ? height : width, vertical);
-  const hasRoom = vertical || width <= beside[on];
+  const hasRoom = vertical || fits(width, beside[on]);
   const edge = align && hasRoom ? choose(along, align, OPPOSITE[align], vertical ? width : height, !vertical) : align;
   const room = Math.max(0, vertical ? beside[on] : edge && hasRoom ? along[edge] : view.height);
   const tall = Math.min(height, room);
@@ -78,14 +80,32 @@ export function placeBeside(anchor: Box, { width, height }: Size, requested: Pop
   };
 }
 
+/** The width there is in the window for a popup at this edge, or on this side, of its anchor: all of the window for one
+ *  centred above or below it. */
+export function widthAt(anchor: Box, placement: PopupPlacement, gap: number): number {
+  const [side, edge] = partsOf(placement);
+  const { width } = windowSize();
+  if (side === 'left') return anchor.left - gap;
+  if (side === 'right') return width - anchor.right - gap;
+  return edge === 'start' ? width - anchor.left : edge === 'end' ? anchor.right : width;
+}
+
 /** The insets that hold a popup at `box` by the edges of its anchor it sits beside and is level with, so that it
- *  goes where they go: the browser moves it with its anchor, whatever moved that. */
-export function tieTo(anchor: Box, box: Box, placement: PopupPlacement): React.CSSProperties {
+ *  goes where they go: the browser moves it with its anchor, whatever moved that. It may be `reach` px wide there:
+ *  the inset on its far side counts from the same edge of the anchor. Without that inset its width is limited by the
+ *  room up to the edge of the window, which browsers count from where the anchor was before anything scrolled
+ *  (Firefox) or when the popup opened (Chromium). */
+export function tieTo(anchor: Box, box: Box, placement: PopupPlacement, reach: number): React.CSSProperties {
   const [side, edge] = partsOf(placement);
   const tie = (mine: Side, its: Side | 'center') => {
     const at = its !== 'center' ? anchor[its] : mine === 'top' ? (anchor.top + anchor.bottom) / 2 : (anchor.left + anchor.right) / 2;
     const distance = mine === 'top' || mine === 'left' ? box[mine] - at : at - box[mine];
-    return { [mine]: `calc(anchor(${its}) + ${+distance.toFixed(3)}px)` };
+    const inset = (px: number) => `calc(anchor(${its}) + ${+px.toFixed(3)}px)`;
+    return {
+      [mine]: inset(distance),
+      // (`unsafe`: without it Firefox moves the popup by as much as its anchor was scrolled)
+      ...(mine === 'left' || mine === 'right' ? { [OPPOSITE[mine]]: inset(-distance - reach), justifySelf: `unsafe ${mine}` } : undefined),
+    };
   };
   const [start, end] = axisOf(placement) === 'y' ? ['left', 'right'] as const : ['top', 'bottom'] as const;
   return {

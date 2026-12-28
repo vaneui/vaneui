@@ -17,7 +17,7 @@ import { getFocusableElements, getTabStops, retainPopupTabOrder, useFocusTrap } 
 import { registerOverlay, isInOverlayFamily, setOverlayOpener, recordOutsidePressDismissal } from '../../utils/overlayStack';
 import { addAnchorName } from '../../utils/anchorName';
 import { INERT_PROPS, SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
-import { measurePlacement, placeBeside, shiftedByPageScroll, tieTo, windowSize, type Box, type PopupPlacement, type Size } from './popupPlacement';
+import { measurePlacement, placeBeside, shiftedByPageScroll, tieTo, widthAt, windowSize, type Box, type PopupPlacement, type Size } from './popupPlacement';
 import { lookInFrame, stopLooking } from './lookInFrame';
 
 /** What places an open popup, and where. The browser does, with CSS anchor positioning, while the popup has all its
@@ -32,6 +32,8 @@ interface Placed {
   placement: PopupPlacement | null;
   /** The height the script left it. */
   room?: number;
+  /** The width it may take, tied to its anchor: what the browser had for it when the script took over. */
+  reach?: number;
 }
 const UNPLACED: Placed = { by: 'nothing', style: {}, placement: null };
 
@@ -218,11 +220,11 @@ function buildCssAnchorStyles(
   } as React.CSSProperties;
 }
 
-/** A popup placed by script: tied to its anchor (by this name) at `box`, or at that place on the screen. Its
- *  max-height is the smaller of its own limit and the room. */
-function placeByScript(tiedTo: string | null, anchorBox: Box, { box, placement, name, room }: ReturnType<typeof placeBeside>, ownLimit: string, matchWidth: boolean): Placed {
+/** A popup placed by script: tied to its anchor (by this name) at `box`, with that `reach`, or at that place on the
+ *  screen. Its max-height is the smaller of its own limit and the room. */
+function placeByScript(tiedTo: string | null, anchorBox: Box, { box, placement, name, room }: ReturnType<typeof placeBeside>, reach: number, ownLimit: string, matchWidth: boolean): Placed {
   const style = {
-    ...(tiedTo ? { positionAnchor: `--${tiedTo}`, positionArea: 'none', positionTryFallbacks: 'none', ...tieTo(anchorBox, box, placement) }
+    ...(tiedTo ? { positionAnchor: `--${tiedTo}`, positionArea: 'none', positionTryFallbacks: 'none', ...tieTo(anchorBox, box, placement, reach) }
       : { top: box.top, left: box.left }),
     // (a limit without a number in it, `none`, is none)
     maxHeight: /\d/.test(ownLimit) ? `min(${ownLimit}, ${room}px)` : room,
@@ -230,8 +232,9 @@ function placeByScript(tiedTo: string | null, anchorBox: Box, { box, placement, 
     // its gap to the anchor is in the insets
     marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0,
   } as React.CSSProperties;
-  // (on the screen, one that was asked for at an edge is named by the edge it was given)
-  return { by: tiedTo ? 'tie' : 'screen', style, placement: !tiedTo && placement.includes('-') ? placement : name, room };
+  // One on the screen that was asked for at an edge is named by the edge it was given, as in 1.19.0 without anchor
+  // positioning. Its box does not always tell: as wide as its anchor, it is level with both edges.
+  return { by: tiedTo ? 'tie' : 'screen', style, placement: !tiedTo && placement.includes('-') ? placement : name, room, reach };
 }
 
 // Map a placement's anchor-grid edge alignment to VaneUI alignSelf/justifySelf
@@ -492,10 +495,13 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       // (not while the anchor moves: Chromium and Firefox have the popup in its new place a frame after a scroll)
       else if (by === 'browser' && !seen.moved && shiftedByPageScroll(anchorBox, box, placement, gap)) by = 'screen';
 
-      const byScript = (tiedTo: string | null) => placeByScript(tiedTo, anchorBox, place, ownLimit, matchWidth);
+      // the side and the edge the browser took
+      const took = (seen.moved && placed.placement) || measurePlacement(anchorBox, box, placement);
+      // Kept until it closes, so that it gets no narrower, and its labels do not wrap, as its anchor is scrolled.
+      const reach = placed.reach ?? Math.max(box.width, widthAt(anchorBox, took, gap));
+      const byScript = (tiedTo: string | null) => placeByScript(tiedTo, anchorBox, place, reach, ownLimit, matchWidth);
       const next: Placed = by === 'browser'
-        // the side and the edge the browser took
-        ? { by, style: byBrowser(), placement: seen.moved ? placed.placement : measurePlacement(anchorBox, box, placement) }
+        ? { by, style: byBrowser(), placement: took }
         : byScript(by === 'tie' ? anchorName : null);
       if (JSON.stringify(next) !== JSON.stringify(placed)) return next;
       // Tied where it belongs, and somewhere else: Firefox takes it along with the page while a sticky anchor stays,
