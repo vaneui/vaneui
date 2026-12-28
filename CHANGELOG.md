@@ -10,6 +10,10 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.19.1
+
+`2026-12-28`
+
 ### Fixed
 
 - `Menu` and `Popup`: a long list stays beside its trigger, fits the window and keeps its scroll position
