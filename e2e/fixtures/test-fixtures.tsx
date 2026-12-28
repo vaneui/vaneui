@@ -3780,7 +3780,6 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Spinner data-testid="tier2-spinner-sm" sm aria-label="Loading small" />
           <Spinner data-testid="tier2-spinner-danger" danger aria-label="Loading danger" />
           <Spinner data-testid="tier2-spinner-success" success aria-label="Loading success" />
-          <Spinner data-testid="tier2-spinner-filled-danger" danger filled aria-label="Loading on a danger fill" />
           {/* a bare Spinner has to keep inheriting, or it disappears on a filled surface */}
           <Badge filled info data-testid="tier2-spinner-badge">
             <Spinner xs data-testid="tier2-spinner-on-fill" aria-label="Loading on fill" /> Syncing

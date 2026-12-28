@@ -65,7 +65,9 @@ describe('Spinner Component Tests', () => {
       expect(spinner).toHaveAttribute('data-variant', 'outline');
     });
 
-    it('should take the on-fill color when filled', () => {
+    // the stylesheet reads it: a filled Spinner paints no fill and takes the text color of its
+    // appearance on what it sits on (the colors are checked in e2e/filled-typography.spec.ts)
+    it('should emit the filled variant when filled', () => {
       const { container } = renderSpinner(<Spinner danger filled aria-label="Loading" />);
       expect(container.querySelector('.vane-spinner')).toHaveAttribute('data-variant', 'filled');
     });

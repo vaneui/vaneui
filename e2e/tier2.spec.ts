@@ -176,11 +176,9 @@ test.describe('Spinner', () => {
     expect(danger).not.toBe(success);
   });
 
-  test('filled swaps in the on-fill color rather than the outline one', async ({ page }) => {
-    const outline = await getStyle(page.locator('[data-testid="tier2-spinner-danger"]'), 'border-top-color');
-    const filled = await getStyle(page.locator('[data-testid="tier2-spinner-filled-danger"]'), 'border-top-color');
-    expect(filled).not.toBe(outline);
-  });
+  // A filled Spinner paints no fill, so its ring is the color of a plain Text of its appearance on
+  // what it sits on, at 3:1 there: on the light and dark page, a Card and every fill, straight and
+  // one Col deeper (filled-typography.spec.ts, "filled parts").
 
   // the reason a bare Spinner must NOT resolve an appearance of its own
   test('a bare Spinner inherits the surface it sits on', async ({ page }) => {

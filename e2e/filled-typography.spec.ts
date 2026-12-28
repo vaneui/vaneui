@@ -281,5 +281,65 @@ test.describe('filled parts', () => {
       });
       expect(problems).toEqual([]);
     });
+
+    // A filled Spinner or Caption paints nothing, so it reads like a plain Text of its own
+    // appearance on the same surface: the Text's color on the page and a Card (its appearance's
+    // text), and on a fill the fill's text color, which a Text there takes. Straight on the surface
+    // and one Col deeper, each against the Text straight on the surface. Before, `filled` swapped
+    // in the light text of a fill of its appearance with no fill under it (a danger ring white on
+    // the light page), and on a fill kept that color too (white on the amber warning fill).
+    test(`a filled Spinner's ring and a filled Caption's text are the color of a plain Text of their appearance there, and read on it (${scheme})`, async ({ page }) => {
+      const contrast = new Map((await readParts(page, scheme)).map(r => [r.id, r]));
+      const inks = await readInks(page, scheme);
+      // 10 surfaces x 2 kinds x 9 filled looks x (straight on the surface + one Col deeper)
+      expect(inks).toHaveLength(10 * 2 * 9 * 2);
+      const problems = inks.flatMap((r) => {
+        const out: string[] = [];
+        const what = r.kind === 'spinner' ? 'ring' : 'text';
+        if (!r.text) out.push(`${r.id}: no ${r.appearance} Text drawn next to it`);
+        else if (!near(r.ink, r.text, 2)) out.push(`${r.id}: ${what} rgba(${r.ink.join(', ')}), a ${r.appearance} Text there is rgba(${r.text.join(', ')})`);
+        const read = contrast.get(r.id);
+        const min = r.kind === 'spinner' ? MIN_RING : MIN_TEXT;
+        if (!read || read.contrast < min) out.push(`${r.id}: ${what} ${read?.contrast ?? 'not read'}:1`);
+        return out;
+      });
+      expect(problems).toEqual([]);
+    });
   }
 });
+
+/** Every filled Caption and filled Spinner of a scheme (`data-filled-part`, straight and `-col`),
+ *  with the color a reader sees it in (the Caption's text, the Spinner's ring), the appearance it
+ *  resolved (`_`: none, so it inherits) and the color of the plain Text of that appearance straight
+ *  on the same surface (`data-part-text`), all as rgba bytes. */
+async function readInks(page: import('@playwright/test').Page, scheme: string) {
+  return page.evaluate((scheme) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const toRgba = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+    };
+    document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
+    return Array.from(document.querySelectorAll<HTMLElement>(`[data-filled-part^="${scheme}-"]`))
+      .filter(el => /\/(caption|spinner)-filled-/.test(el.dataset.filledPart!))
+      .map((el) => {
+        const id = el.dataset.filledPart!;
+        const kind = el.dataset.partKind!;
+        const appearance = el.getAttribute('data-appearance') ?? '_';
+        const text = document.querySelector<HTMLElement>(`[data-part-text="${id.split('/')[0]}/${appearance}"]`);
+        const style = getComputedStyle(el);
+        return {
+          id,
+          kind,
+          appearance,
+          ink: toRgba(kind === 'spinner' ? style.borderTopColor : style.color),
+          text: text ? toRgba(getComputedStyle(text).color) : null,
+        };
+      });
+  }, scheme);
+}

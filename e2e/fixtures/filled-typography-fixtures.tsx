@@ -126,7 +126,10 @@ export const PART_SURFACES = ['page', 'card', ...APPEARANCES.map(a => `fill-${a}
  *  `data-filled-part="<scheme>-<surface>/<kind>-<variant>-<appearance>[-col]"` and
  *  `data-part-kind` (the element read: a `<caption>`, a Spinner, a Label, a List, a ListItem, a
  *  MenuLabel, or a Button whose loading Spinner is read). `_` stands for no variant or no
- *  appearance, `-col` for the same part one `Col` deeper. */
+ *  appearance, `-col` for the same part one `Col` deeper. Next to them, straight on the surface, a
+ *  plain Text of each appearance and one with none, marked
+ *  `data-part-text="<scheme>-<surface>/<appearance>"`: the Text a filled Caption or Spinner of that
+ *  appearance reads like there. */
 function PartSet({ where }: { where: string }) {
   const mark = (kind: string, name: string) => ({ 'data-filled-part': `${where}/${kind}-${name}`, 'data-part-kind': kind });
   const looks = [
@@ -143,6 +146,13 @@ function PartSet({ where }: { where: string }) {
   );
   return (
     <Col>
+      {/* the plain Text of each appearance (and of none) a filled Caption or Spinner reads like here */}
+      <Row flexWrap>
+        <Text data-part-text={`${where}/_`}>Plain text</Text>
+        {APPEARANCES.map(appearance => (
+          <Text key={appearance} {...{ [appearance]: true }} data-part-text={`${where}/${appearance}`}>{appearance} text</Text>
+        ))}
+      </Row>
       <Row flexWrap itemsStart>
         {looks.map(({ name, look }) => <React.Fragment key={name}>{caption(look, mark('caption', name), `Q3 revenue ${name}`)}</React.Fragment>)}
       </Row>
@@ -188,7 +198,8 @@ function PartSet({ where }: { where: string }) {
 /**
  * Parts that paint no surface of their own given `filled` (filled-typography.spec.ts, "filled
  * parts"): a Table's Caption, a Spinner, and the Label, List, ListItem and MenuLabel they should
- * read like, in every appearance and variant, with a loading Button of each look. In the light
+ * read like, in every appearance and variant, with a loading Button of each look and a plain Text
+ * of each appearance (the color a filled Caption or Spinner should take there). In the light
  * and the dark scheme, on the page (`filled-part-<scheme>-page`, a primary Section), a Card on it
  * (`-card`) and a filled Card of each appearance (`-fill-<appearance>`).
  */

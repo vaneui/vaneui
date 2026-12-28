@@ -108,7 +108,8 @@ function MarkSet({ id, onFill }: { id: string; onFill?: boolean }) {
 }
 
 /** The status marks on the light page, a light Card, the dark page and a dark Card, and in a
- *  filled Card of every appearance in both schemes (all but the Spinner). */
+ *  filled Card of every appearance in both schemes (all but the Spinner, which is drawn on every
+ *  fill in FilledPartFixtures, filled-typography-fixtures.tsx). */
 export function StatusMarkFixtures() {
   if (!namedInUrl('StatusMarkFixtures')) return <section data-testid="status-mark-section" />;
   return (
