@@ -15,33 +15,33 @@ smaller.
 
 ### Added
 
-- `tokens.json` adds the more contrast colors, the shadow color and alphas, the font size steps,
-  container widths, a `Card`'s padding and the serif font; motion and breakpoints name their CSS
-  variable.
+- `tokens.json` adds the more contrast colors, shadow color and alphas, font size steps, container
+  widths, `Card` padding and the serif font; motion and breakpoints name their CSS variable.
 
 ### Changed
 
 - Focus rings and a field's focus line and halo show at once and in full, also on a `Card`.
 - A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
   `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` has the text color of an outline one.
-- With more contrast, a `Progress` track is gray with an edge, so its value stands out.
+- With more contrast, a `Progress` track is gray with an edge.
 - Sizes step apart: a `Checkbox` or `Radio` at `sm`, the gap of an `Alert` at `xs`, `Tooltip` text
   from `md` up and a `Spinner` at `lg` and `xl`.
 - A `Badge`'s text is set like a `Chip`'s and its dot in whole pixels, both larger from `md` up.
 - Text and title lines and a `Table`'s first row are whole pixels everywhere, no `Text` is under
   11px, and on a phone `Title` and `SectionTitle` sizes step apart.
 - `--color-chart-2` to `--color-chart-4` follow the new palette of `@vaneui/charts`.
-- `@vaneui/ui/css` holds only the utilities the components use, so it is smaller, and a bare
-  `transition` class in it runs on the components' timing.
+- `@vaneui/ui/css` holds only the utilities the components use, and a bare `transition` class in it
+  runs on the components' timing.
 
 ### Fixed
 
 - On a fill, a `Spinner` or `Caption` takes the fill's text color, and a `List` with
   `transparent={false}` keeps its own.
+- A filled `Table`'s caption, what sits in it and a filled `ListItem`'s marker no longer take the
+  fill's colors.
 - The editor's descriptions of `primary`, `secondary`, `tertiary`, `accent`, `inheritAppearance`,
   `disabled`, `filled`, `backdropBlur` and the `NavLink` indicators say what they do.
-- `tokens.json` no longer says every padding and gap is a step of `spacing.base`: a control's side
-  padding follows its height.
+- `tokens.json` no longer says every padding and gap is a step of `spacing.base`.
 
 ### Upgrading
 
