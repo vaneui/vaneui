@@ -23,7 +23,7 @@ smaller.
 
 - Focus rings and a field's focus line and halo show at once and in full, also on a `Card`.
 - A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
-  `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` takes the color of what it sits on.
+  `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` has the text color of an outline one.
 - With more contrast, a `Progress` track is gray with an edge, so its value stands out.
 - Sizes step apart: a `Checkbox` or `Radio` at `sm`, the gap of an `Alert` at `xs`, `Tooltip` text
   from `md` up and a `Spinner` at `lg` and `xl`.
@@ -39,7 +39,7 @@ smaller.
 - On a fill, a `Spinner` or `Caption` takes the fill's text color, and a `List` with
   `transparent={false}` keeps its own.
 - The editor's descriptions of `primary`, `secondary`, `tertiary`, `accent`, `inheritAppearance`,
-  `disabled`, `backdropBlur` and the `NavLink` indicators say what they do.
+  `disabled`, `filled`, `backdropBlur` and the `NavLink` indicators say what they do.
 - `tokens.json` no longer says every padding and gap is a step of `spacing.base`: a control's side
   padding follows its height.
 
