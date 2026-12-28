@@ -93,7 +93,8 @@ const near = (a: number[], b: number[], tolerance = 3) => a.every((channel, i) =
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
-  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"]');
+  // the last surface of whichever section the test draws
+  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"]');
 });
 
 for (const scheme of SCHEMES) {
@@ -155,3 +156,130 @@ for (const scheme of SCHEMES) {
     expect(problems).toEqual([]);
   });
 }
+
+// ── Filled parts that paint no surface of their own ─────────────────────────────────────────────
+//
+// The same mistake in two more parts (fixtures/filled-typography-fixtures.tsx, FilledPartFixtures):
+// `filled` on a part that paints no surface gave it the text color of a fill and no fill under it.
+// `<Table><Caption danger filled>` drew its text at 1.0 to 1.14:1 on the light page and 1.1 to
+// 1.32:1 on the dark one; `<Spinner filled>` drew its ring in a fill's text color, white on the
+// light page (1.0 to 1.04:1). And a Spinner with an appearance of its own vanished on a fill of its
+// color (`<Spinner secondary>` in `<Card secondary filled>`: neutral-600 on neutral-600). Decided:
+// - a filled Caption and a filled Spinner take the color of what they sit on, as a filled Label
+//   does: they paint nothing, the Caption's text reads 4.5:1 and the Spinner's ring 3:1 on it;
+// - a Spinner on a fill reaches 3:1 against the fill whatever its appearance and variant, as a
+//   Progress value does (it takes the fill's text color), and a Caption's text 4.5:1;
+// - a loading Button's Spinner reads 3:1 on the Button's own surface in every look, also when a
+//   provider makes every Spinner filled;
+// on the light page, the dark page, a Card and each of the eight filled Cards, straight on the
+// surface and one Col deeper. A Label, List, ListItem and MenuLabel given `filled` are read there
+// too, as the parts these should read like.
+
+const MIN_RING = 3;
+
+type PartReading = {
+  id: string;
+  kind: string;
+  /** the element's own background, or null when it paints none */
+  own: string | null;
+  /** text: its lowest contrast on what is drawn under it; spinner and button: the ring's */
+  contrast: number;
+};
+
+/** Every part of a scheme: what a reader sees, with the opacity of the element and its ancestors
+ *  and, for a `<caption>`, without its table's background (the caption is drawn outside the
+ *  table's box, on what holds the table). */
+async function readParts(page: import('@playwright/test').Page, scheme: string) {
+  return page.evaluate((scheme) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    type Rgba = [number, number, number, number];
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const mix = (a: Rgba, b: Rgba, t: number): Rgba => [0, 1, 2].map(i => a[i] * t + b[i] * (1 - t)).concat(1) as Rgba;
+    const luminance = (c: Rgba) => {
+      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    };
+    /** the chain of elements that paint under `el`, root first: a caption leaves out its table */
+    const chainOf = (el: Element) => {
+      const chain: Element[] = [];
+      const caption = el.closest('caption');
+      for (let n: Element | null = el; n; n = n.parentElement) if (!(caption && n === caption.parentElement)) chain.unshift(n);
+      return chain;
+    };
+    /** the color seen where `top` is drawn as part of the last element of `chain` (or the ground
+     *  there, without `top`): the backgrounds down the chain, each opacity group blended with what
+     *  is under it, unless `opacity` is false */
+    const seen = (chain: Element[], top: Rgba | null, opacity = true): Rgba => {
+      const go = (i: number, under: Rgba): Rgba => {
+        if (i === chain.length) return top ? over(top, under) : under;
+        const style = getComputedStyle(chain[i]);
+        const painted = go(i + 1, over(toRgba(style.backgroundColor), under));
+        const alpha = parseFloat(style.opacity);
+        return opacity && alpha < 1 ? mix(painted, under, alpha) : painted;
+      };
+      return go(0, [255, 255, 255, 1]);
+    };
+    document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
+    return Array.from(document.querySelectorAll<HTMLElement>(`[data-filled-part^="${scheme}-"]`)).map((el) => {
+      const kind = el.dataset.partKind!;
+      const target = kind === 'button' ? el.querySelector<HTMLElement>('.vane-spinner') : el;
+      if (!target) return { id: el.dataset.filledPart!, kind, own: 'no spinner drawn', contrast: 0 };
+      const bg = toRgba(getComputedStyle(target).backgroundColor);
+      const own = kind === 'button' || bg[3] === 0 ? null : getComputedStyle(target).backgroundColor;
+      let value = Infinity;
+      if (kind === 'spinner' || kind === 'button') {
+        const chain = chainOf(target);
+        // A loading Button is disabled, and a disabled control is dimmed as a whole (opacity 0.5),
+        // which the checklist exempts: its ring is read on the Button's own surface as drawn
+        // inside the Button, before the dimming.
+        const dim = kind !== 'button';
+        value = contrast(seen(chain, toRgba(getComputedStyle(target).borderTopColor), dim), seen(chain, null, dim));
+      } else {
+        const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          const parent = t.parentElement;
+          if (!t.textContent?.trim() || !parent || parent.getClientRects().length === 0) continue;
+          const chain = chainOf(parent);
+          value = Math.min(value, contrast(seen(chain, toRgba(getComputedStyle(parent).color)), seen(chain, null)));
+        }
+      }
+      return { id: el.dataset.filledPart!, kind, own, contrast: value === Infinity ? 0 : value };
+    });
+  }, scheme) as Promise<PartReading[]>;
+}
+
+test.describe('filled parts', () => {
+  test.use({ sections: ['FilledPartFixtures'] });
+
+  for (const scheme of SCHEMES) {
+    test(`a filled Caption and a filled Spinner take the color of what they sit on, and a Spinner reads 3:1 on a fill whatever its appearance (${scheme})`, async ({ page }) => {
+      const readings = await readParts(page, scheme);
+      // 10 surfaces x (26 captions + 26 spinners + 9 of each one Col deeper + 9 of each of four
+      // text parts + 27 loading Buttons + 9 under the provider)
+      expect(readings).toHaveLength(10 * (26 + 26 + 18 + 36 + 27 + 9));
+      const problems = readings.flatMap((r) => {
+        const out: string[] = [];
+        const filled = /^(caption|spinner)-filled-/.test(r.id.split('/')[1]);
+        if (filled && r.own) out.push(`${r.id}: paints ${r.own} of its own`);
+        const min = r.kind === 'spinner' || r.kind === 'button' ? MIN_RING : MIN_TEXT;
+        if (r.contrast < min) out.push(`${r.id}: ${r.kind === 'spinner' || r.kind === 'button' ? 'ring' : 'text'} ${r.contrast}:1`);
+        return out;
+      });
+      expect(problems).toEqual([]);
+    });
+  }
+});

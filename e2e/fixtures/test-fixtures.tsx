@@ -87,7 +87,7 @@ import { TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
-import { FilledTypographyFixtures } from './filled-typography-fixtures';
+import { FilledTypographyFixtures, FilledPartFixtures } from './filled-typography-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
@@ -97,7 +97,7 @@ import { TextRoleFixtures } from './text-role-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
 import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
-import { BSurfaceFixtures, BSizeFixtures, BHoverFixtures, BPointerHoverFixtures, BDeepFillHoverFixtures } from './b-fixtures';
+import { BSurfaceFixtures, BSizeFixtures, BTypeScaleFixtures, BHoverFixtures, BPointerHoverFixtures, BDeepFillHoverFixtures } from './b-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -4516,6 +4516,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <SeedStepFixtures />
         <BSurfaceFixtures />
         <BSizeFixtures />
+        <BTypeScaleFixtures />
         <BHoverFixtures />
         <BPointerHoverFixtures />
         <BDeepFillHoverFixtures />
@@ -4541,6 +4542,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <FillToggleFixtures />
         <ProgressContrastFixtures />
         <FilledTypographyFixtures />
+        <FilledPartFixtures />
         <SurfaceBorderFixtures />
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />

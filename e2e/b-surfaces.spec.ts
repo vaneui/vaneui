@@ -220,8 +220,9 @@ test.describe('The panel scale in a Popup and in an Accordion\'s content', () =>
         return `${style[0]}/${style[1]}`;
       };
       const cardTitle = await metrics('b-panel-card-title');
-      // the Card's own panel scale, which the other surfaces take
-      expect([cardTitle, await metrics('b-panel-card-text')]).toEqual(['18/26', '14/20']);
+      // the Card's own panel scale, which the other surfaces take: an md Title is 18px on a 24px
+      // line, on the 4px grid (it was 18 on 26; b-sizes.spec.ts reads every size in every panel)
+      expect([cardTitle, await metrics('b-panel-card-text')]).toEqual(['18/24', '14/20']);
       const read: Record<string, string> = {};
       for (const where of ['popup', 'acc']) {
         for (const part of ['text', 'list', 'quote', 'col-text']) read[`${where}-${part}`] = await metrics(`b-panel-${where}-${part}`);

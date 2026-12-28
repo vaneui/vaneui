@@ -1,4 +1,5 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
+import { decodePng } from './pixels';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['BSizeFixtures', 'BSurfaceFixtures'] });
@@ -555,5 +556,167 @@ for (const viewport of [1280, 900, 375]) {
           .toEqual({ sizes, offGrid: [], shorterThanText: [], rising: true });
       });
     }
+  });
+}
+
+// ── Every text on the type scale, in every context that sets one ────────────────────────────────
+//
+// CLAUDE.md: "no text under 11px, the lines of Text, Title, SectionTitle and PageTitle on the 4px
+// grid, in whole pixels at every width", and every size a step apart from the next. Two scales broke
+// it: a Title in a Card, Modal, Popup or Accordion content at md was 18px on a 26px line, and a
+// sized Text in an Alert took a shifted size and kept its own size's line ratio (12px on 17.14px,
+// 16 on 24.89, 18 on 25.2; in an xl Alert 16 on 22.86 and 20 on 31.11), with `<Text xs>` at 8 to
+// 10px in an xs, sm or md Alert. Decided: the panel md Title is 18px on a 24px line, and every
+// Text size in every Alert size has a whole line on the 4px grid, no shorter than its text, with
+// no text under 11px. Each typography component at every size, in every context that sets a scale
+// (B_TYPE_CONTEXTS in fixtures/b-fixtures.tsx, BTypeScaleFixtures: the page, a Card and its parts,
+// a Modal's parts, a Popup, an Accordion's content, an Alert of each size), straight in it and one
+// Col deeper, on a desktop, a tablet and a phone.
+
+const TYPE_KINDS = ['text', 'title', 'sectionTitle', 'pageTitle'] as const;
+const TYPE_CONTEXTS = [
+  'page', 'card', 'card-header', 'card-body', 'card-footer', 'modal-header', 'modal-body', 'modal-footer',
+  'popup', 'accordion', ...SIZES.map(size => `alert-${size}`),
+].flatMap(ctx => [ctx, `${ctx}-col`]);
+/** The panels: an unsized (md) Text there is the size of a `Text sm`, 14px, by design (CLAUDE.md:
+ *  "an unsized Text, List or Blockquote is 14px, the size of `Text sm` ... md is the default, so it is
+ *  14px there too"), so md may equal sm for a Text in these contexts and nowhere else. */
+const PANEL_CONTEXT = /^(card|modal|popup|accordion)/;
+
+type TypeReading = { id: string; font: number; line: number };
+
+async function readTypeScale(page: Page): Promise<Record<string, TypeReading>> {
+  const readings = await page.locator('[data-type-scale]').evaluateAll(els => els.map(el => {
+    const style = getComputedStyle(el);
+    return { id: (el as HTMLElement).dataset.typeScale!, font: parseFloat(style.fontSize), line: parseFloat(style.lineHeight) };
+  }));
+  return Object.fromEntries(readings.map(r => [r.id, { ...r, font: round(r.font), line: round(r.line) }]));
+}
+
+for (const viewport of [1280, 900, 375]) {
+  test.describe(`Every text on the type scale, in every context (${viewport}px)`, () => {
+    test.use({ sections: ['BSizeFixtures', 'BTypeScaleFixtures'] });
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: viewport, height: 900 });
+      await page.waitForSelector('[data-type-scale="modal-footer-col/pageTitle-xl"]');
+    });
+
+    test('no text under 11px, every line a whole number of pixels on the 4px grid and no shorter than its text', async ({ page }) => {
+      const read = await readTypeScale(page);
+      expect(Object.keys(read)).toHaveLength(TYPE_CONTEXTS.length * TYPE_KINDS.length * SIZES.length);
+      const problems = Object.values(read).flatMap(({ id, font, line }) => {
+        const out: string[] = [];
+        if (font < FLOOR) out.push(`${id}: ${font}px text`);
+        if (!(whole(line) && Math.round(line) % 4 === 0)) out.push(`${id}: ${font}px on a ${line}px line`);
+        else if (line < font) out.push(`${id}: a ${line}px line under ${font}px text`);
+        return out;
+      });
+      expect(problems).toEqual([]);
+    });
+
+    test('every size sets its text larger than the size below it, in every context', async ({ page }) => {
+      const read = await readTypeScale(page);
+      const problems: string[] = [];
+      for (const ctx of TYPE_CONTEXTS) {
+        for (const kind of TYPE_KINDS) {
+          const font = SIZES.map(size => read[`${ctx}/${kind}-${size}`]?.font ?? NaN);
+          for (let i = 1; i < SIZES.length; i++) {
+            if (font[i] > font[i - 1]) continue;
+            // sizes held at the 11px floor share it (the smallest text of an xs Alert)
+            if (font[i] === FLOOR && font[i - 1] === FLOOR) continue;
+            if (kind === 'text' && SIZES[i] === 'md' && PANEL_CONTEXT.test(ctx) && font[i] === font[i - 1]) continue;
+            problems.push(`${ctx}/${kind}: ${SIZES[i - 1]} ${font[i - 1]}px, ${SIZES[i]} ${font[i]}px`);
+          }
+        }
+      }
+      expect(problems).toEqual([]);
+    });
+  });
+}
+
+// ── Badge dot: whole pixels, centered ───────────────────────────────────────────────────────────
+//
+// The dot was sized in em (half the text size before the text, 0.625em with no text), so with the
+// Badge's text at 11 / 12 / 14 / 16 / 18px a dot-only Badge was 6.875 / 7.5 / 8.75 / 10 / 11.25px
+// and a dot next to text 5.5 / 6 / 7 / 8 / 9px: a circle on fractional pixels, drawn soft and of a
+// size no other mark has. Decided: both round to the nearest whole pixel, a dot-only Badge 7 / 8 /
+// 9 / 10 / 11px and a dot with text 6 / 6 / 7 / 8 / 9px, never drawn half a pixel off its center:
+// the center of the drawn dot on the Badge's middle (fixtures: b-badgedot-*, b-dotonly-*). An odd
+// dot in an even Badge (7px at md in 24px, 9px at xl in 32px) was painted snapped to the pixel
+// grid, half a pixel below the middle at md and xl.
+
+const DOT_ONLY = [7, 8, 9, 10, 11];
+const DOT_WITH_TEXT = [6, 6, 7, 8, 9];
+
+/** The center of the ink of the dot before a Badge's text, drawn alone (its text hidden, black on
+ *  a white Badge with no ring), in viewport pixels: the darkness-weighted mean of the pixels. */
+async function dotCenter(page: Page, badge: Locator) {
+  await badge.evaluate(el => el.setAttribute('data-dot-probe', ''));
+  try {
+    await badge.scrollIntoViewIfNeeded();
+    // in viewport pixels, which the screenshot's clip is in
+    const box = (await badge.boundingBox())!;
+    const clip = { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.x + box.width) - Math.floor(box.x), height: Math.ceil(box.y + box.height) - Math.floor(box.y) };
+    const img = decodePng(await page.screenshot({ clip, animations: 'disabled' }));
+    let ink = 0, sx = 0, sy = 0;
+    for (let y = 0; y < img.height; y++) {
+      for (let x = 0; x < img.width; x++) {
+        const i = (y * img.width + x) * 4;
+        const dark = 1 - (img.data[i] + img.data[i + 1] + img.data[i + 2]) / (3 * 255);
+        if (dark <= 0.02) continue;
+        ink += dark; sx += dark * (clip.x + x + 0.5); sy += dark * (clip.y + y + 0.5);
+      }
+    }
+    return { ink, x: sx / ink, y: sy / ink, middle: box.y + box.height / 2 };
+  } finally {
+    await badge.evaluate(el => el.removeAttribute('data-dot-probe'));
+  }
+}
+
+for (const viewport of [1280, 375]) {
+  test.describe(`The Badge dot (${viewport}px)`, () => {
+    // without the surfaces: their open Modals cover the page, and the dot is read from pixels
+    test.use({ sections: ['BSizeFixtures'] });
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: viewport, height: 900 });
+      await page.addStyleTag({
+        content: `[data-dot-probe] { background: #fff !important; box-shadow: none !important; color: #000 !important; outline: none !important; transition: none !important; }
+          [data-dot-probe] > * { visibility: hidden !important; }`,
+      });
+    });
+
+    test('a dot-only Badge is a whole-pixel circle: 7 / 8 / 9 / 10 / 11px, outline and filled', async ({ page }) => {
+      const box = (id: string) => bySize(async s => {
+        const b = (await byId(page, `${id}-${s}`).boundingBox())!;
+        return `${round(b.width)}x${round(b.height)}`;
+      });
+      const want = DOT_ONLY.map(d => `${d}x${d}`);
+      expect({ outline: await box('b-dotonly'), filled: await box('b-dotonly-filled') }).toEqual({ outline: want, filled: want });
+    });
+
+    test('a dot before the text is a whole-pixel circle, 6 / 6 / 7 / 8 / 9px, drawn on the Badge\'s middle, never half a pixel off', async ({ page }) => {
+      const problems: string[] = [];
+      const sizes: Record<string, string[]> = {};
+      for (const id of ['b-badgedot', 'b-badgedot-success']) {
+        sizes[id] = await bySize(async s => {
+          const before = await byId(page, `${id}-${s}`).evaluate(el => {
+            const style = getComputedStyle(el, '::before');
+            return [parseFloat(style.width), parseFloat(style.height)];
+          });
+          return `${round(before[0])}x${round(before[1])}`;
+        });
+        for (const s of SIZES) {
+          const dot = await dotCenter(page, byId(page, `${id}-${s}`));
+          if (!(dot.ink > 0)) { problems.push(`${id}-${s}: no dot drawn`); continue; }
+          // A box is painted on whole pixels: a dot whose center cannot sit on the Badge's middle
+          // (7px in a 24px Badge) is drawn a whole half pixel off it, and a centered one within the
+          // noise of the anti-aliased edge (about 0.05px), so a quarter of a pixel tells them apart.
+          const off = round(Math.abs(dot.y - dot.middle));
+          if (off >= 0.25) problems.push(`${id}-${s}: the dot's center is ${off}px off the Badge's middle`);
+        }
+      }
+      const want = DOT_WITH_TEXT.map(d => `${d}x${d}`);
+      expect({ sizes, problems }).toEqual({ sizes: { 'b-badgedot': want, 'b-badgedot-success': want }, problems: [] });
+    });
   });
 }
