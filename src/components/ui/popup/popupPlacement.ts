@@ -36,23 +36,27 @@ const axisOf = (placement: PopupPlacement) => (/^(top|bottom)/.test(placement) ?
 
 const partsOf = (placement: PopupPlacement) => placement.split('-') as [Side, Edge | undefined];
 
-/** Keeps `place`, the start of something of this size, in a room. The room reaches out to an anchor that is
- *  partly or all outside it: a popup goes with its anchor. */
-const keptIn = ([roomStart, roomEnd]: Span, place: number, size: number, [from, to]: Span) =>
-  Math.max(Math.min(from, roomStart), Math.min(place, Math.max(to, roomEnd) - size));
+/** Keeps `place`, the start of something of this size, in a room. */
+const keptIn = ([start, end]: Span, place: number, size: number) => Math.max(start, Math.min(place, end - size));
 
 /** Where a popup of this size belongs, the side and the edge it then has, and the height there is for it, as the
  *  browsers with anchor positioning choose them. It goes on the side that was asked for, and level with the edge of
  *  its anchor that was asked for, or on the other one when only that has room for it. A popup too tall for both
  *  goes where there is more room and scrolls there. One too wide for both sides of its anchor is pushed into the
- *  window, over its anchor. */
-export function placeBeside(anchor: Box, { width, height }: Size, requested: PopupPlacement, gap: number): { box: Box; placement: PopupPlacement; room: number } {
+ *  window, over its anchor. It is inside the window while any of its anchor is (browsers let it run off with an anchor
+ *  that the edge of the window cuts), and reaches out to the near edge of an anchor that is outside. `placement`
+ *  is what it is tied by, and `name` what it is called there: one that was pushed is no longer at that edge, or in the
+ *  middle, of its anchor. */
+export function placeBeside(anchor: Box, { width, height }: Size, requested: PopupPlacement, gap: number): { box: Box; placement: PopupPlacement; name: PopupPlacement; room: number } {
   const [side, align] = partsOf(requested);
   const view = windowSize();
   const { x, y } = spansOf(anchor);
   const vertical = axisOf(requested) === 'y';
   const beside = { top: anchor.top - gap, bottom: view.height - anchor.bottom - gap, left: anchor.left - gap, right: view.width - anchor.right - gap };
-  const along = vertical ? { start: view.width - anchor.left, end: anchor.right } : { start: view.height - anchor.top, end: anchor.bottom };
+  // the part of its anchor in the window
+  const within = ([from, to]: Span, end: number): Span => [Math.max(0, Math.min(from, end)), Math.max(0, Math.min(to, end))];
+  const shown = { x: within(x, view.width), y: within(y, view.height) };
+  const along = vertical ? { start: view.width - shown.x[0], end: shown.x[1] } : { start: view.height - shown.y[0], end: shown.y[1] };
   const choose = <K extends Side | Edge>(rooms: Record<K, number>, first: K, other: K, size: number, shrinks: boolean) =>
     (size > rooms[first] && (shrinks ? rooms[other] > rooms[first] : rooms[other] >= size) ? other : first);
   const on = choose(beside, side, OPPOSITE[side], vertical ? height : width, vertical);
@@ -61,11 +65,15 @@ export function placeBeside(anchor: Box, { width, height }: Size, requested: Pop
   const room = Math.max(0, vertical ? beside[on] : edge && hasRoom ? along[edge] : view.height);
   const tall = Math.min(height, room);
   const level = ([from, to]: Span, size: number) => (edge === 'start' ? from : edge === 'end' ? to - size : (from + to - size) / 2);
-  const top = on === 'top' ? anchor.top - gap - tall : on === 'bottom' ? anchor.bottom + gap : keptIn([0, view.height], level(y, tall), tall, y);
-  const left = keptIn([0, view.width], on === 'left' ? anchor.left - gap - width : on === 'right' ? anchor.right + gap : level(x, width), width, x);
+  // the window, and on to the near edge of an anchor outside it
+  const outTo = ([from, to]: Span, end: number): Span => [Math.min(0, to), Math.max(end, from)];
+  const top = on === 'top' ? anchor.top - gap - tall : on === 'bottom' ? anchor.bottom + gap : keptIn(outTo(y, view.height), level(y, tall), tall);
+  const left = keptIn(outTo(x, view.width), on === 'left' ? anchor.left - gap - width : on === 'right' ? anchor.right + gap : level(x, width), width);
+  const box = { top, left, width, height: tall, right: left + width, bottom: top + tall };
   return {
-    box: { top, left, width, height: tall, right: left + width, bottom: top + tall },
+    box,
     placement: (edge ? `${on}-${edge}` : on) as PopupPlacement,
+    name: measurePlacement(anchor, box, requested, shown),
     room,
   };
 }
@@ -91,8 +99,9 @@ export function tieTo(anchor: Box, box: Box, placement: PopupPlacement): React.C
 // CSS-anchor path the browser can silently flip via position-try-fallbacks, so
 // the requested placement is stale; comparing the rendered rects recovers the
 // real side — which drives the arrow direction and the public data-placement
-// (B1/B4). The alignment suffix (-start/-end) is preserved from the request.
-export function measurePlacement(anchorRect: Box, popupRect: Box, requested: PopupPlacement): PopupPlacement {
+// (B1/B4). It also names a popup that the script pushed into the window, by the
+// nearer edge of the part of its anchor that is `shown` there.
+export function measurePlacement(anchorRect: Box, popupRect: Box, requested: PopupPlacement, shown = spansOf(anchorRect)): PopupPlacement {
   const isBlockAxis = axisOf(requested) === 'y';
   const anchorCenterX = anchorRect.left + anchorRect.width / 2;
   const anchorCenterY = anchorRect.top + anchorRect.height / 2;
@@ -107,8 +116,8 @@ export function measurePlacement(anchorRect: Box, popupRect: Box, requested: Pop
   // a centred request that rendered off-centre took an edge-aligned fallback; the arrow must follow it
   const offCentre = isBlockAxis ? Math.abs(popupCenterX - anchorCenterX) > 1 : Math.abs(popupCenterY - anchorCenterY) > 1;
   if (requested.endsWith('-start') || requested.endsWith('-end') || offCentre) {
-    const startD = isBlockAxis ? Math.abs(popupRect.left - anchorRect.left) : Math.abs(popupRect.top - anchorRect.top);
-    const endD = isBlockAxis ? Math.abs(popupRect.right - anchorRect.right) : Math.abs(popupRect.bottom - anchorRect.bottom);
+    const startD = isBlockAxis ? Math.abs(popupRect.left - shown.x[0]) : Math.abs(popupRect.top - shown.y[0]);
+    const endD = isBlockAxis ? Math.abs(popupRect.right - shown.x[1]) : Math.abs(popupRect.bottom - shown.y[1]);
     suffix = startD <= endD ? '-start' : '-end';
   }
   return (side + suffix) as PopupPlacement;
@@ -122,15 +131,16 @@ const spansOf = (box: Box): Axes<Span> => ({ x: [box.left, box.right], y: [box.t
 /** Whether `popup` is where the browser puts it for `anchor` in one of `rooms`: one of `gaps` away from it on
  *  one side, and on the other axis edge on edge with it or, for a placement without `-start` or `-end`, centred
  *  on it. A centred one is pushed along its anchor as far as that keeps it in the room; `mayBePushed` tells
- *  whether any may have been, over its anchor or along it from one of its edges. */
+ *  whether any may have been, over its anchor or along it from one of its edges. The room reaches out to an anchor
+ *  that is partly or all outside it: browsers let a popup run off with its anchor. */
 function isInPlace(anchor: Axes<Span>, popup: Axes<Span>, rooms: Axes<Span[]>, placement: PopupPlacement, gaps: number[], mayBePushed: (from?: 'start' | 'end') => boolean): boolean {
   const near = (a: number, b: number) => Math.abs(a - b) <= 2;
   return (['x', 'y'] as const).every((axis) => {
     const [from, to] = anchor[axis];
     const [start, end] = popup[axis];
     const size = end - start;
-    const isAt = (place: number, pushed: boolean) => rooms[axis].some((room) => {
-      const kept = keptIn(room, place, size, anchor[axis]);
+    const isAt = (place: number, pushed: boolean) => rooms[axis].some(([roomStart, roomEnd]) => {
+      const kept = keptIn([Math.min(from, roomStart), Math.max(to, roomEnd)], place, size);
       return near(start, kept) && (pushed || near(place, kept));
     });
     if (axis === axisOf(placement)) return gaps.some(gap => isAt(from - gap - size, mayBePushed()) || isAt(to + gap, mayBePushed()));
