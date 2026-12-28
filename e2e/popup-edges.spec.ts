@@ -1106,6 +1106,8 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     /** The text of its first row. */
     first?: string;
     width?: number;
+    maxWidth?: number;
+    full?: 'wFull' | 'mobileWFull';
     matchWidth?: boolean;
     arrow?: boolean;
     limit?: { by: 'clampHeight' | 'style' | 'class'; max: number };
@@ -1446,6 +1448,77 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
           await closeBar(page);
         }
       });
+    });
+  });
+
+  // With `wFull` a popup is as wide as the place the browser has for it, up to the edge of the window. A long one,
+  // tied to its button by the script, was as wide as the window instead: it lay over a button that it was beside.
+  test.describe('a long popup with `wFull`', () => {
+    // there is more room on the left of the button: one that was asked for on the right stays there, as a short one does
+    const at = { left: 600, top: 220 };
+    const FULL: [what: string, bars: Bar[]][] = [
+      ['below its button', [{ place: 'placeBottomStart', full: 'wFull', at }]],
+      ['beside its button', [{ place: 'placeRightStart', full: 'wFull', at }]],
+      ['with a max-width of its own, less than the room there or more', [300, 700].map((maxWidth) => ({ place: 'placeRightStart', full: 'wFull', maxWidth, at }))],
+    ];
+    const asWideAsAShortOne = (what: string, bars: Bar[]) =>
+      test(`${what}: it takes the width that a short one takes there`, async ({ page }) => {
+        const view = await viewportOf(page);
+        for (const bar of bars) {
+          const name = `${barName(bar)}${bar.maxWidth ? `, max-width ${bar.maxWidth}px` : ''}`;
+          const { popup: short, trigger: button } = await openBar(page, { ...bar, rows: 3 });
+          expect(Math.abs(short.width - Math.min(view.width - short.left, bar.maxWidth ?? Infinity)), `${name}: px the short one is from all the width it may have`).toBeLessThanOrEqual(1);
+          // (beside its button the browsers let a short one take the 4px between them as well)
+          const from = bar.place === 'placeRightStart' ? Math.max(short.left, button.right + 4) : short.left;
+          await closeBar(page);
+          await openBar(page, { ...bar, rows: 40 });
+          const { popup, trigger } = barParts(page);
+          await expect.configure({ soft: true, timeout: 2000 }).poll(async () => {
+            const wrong = await wrongWhenLong(popup, trigger, bar.place!);
+            const { left, right } = await boxOf(popup);
+            if (Math.abs(left - from) > 1 || Math.abs(right - short.right) > 1) wrong.push(`from ${Math.round(left)} to ${Math.round(right)}px, not from ${Math.round(from)} to ${Math.round(short.right)}px`);
+            return wrong;
+          }, name).toEqual([]);
+          await closeBar(page);
+        }
+      });
+    for (const [what, bars] of FULL) asWideAsAShortOne(what, bars);
+
+    // (nothing about its width is kept from when it opened: only one that is as wide as its content keeps a width)
+    test('it gets wider and narrower with the window while it is open, as a short one does', async ({ page }) => {
+      const { popup, trigger } = barParts(page);
+      const windows = [1000, 1200, 800];
+      const bar: Bar = { place: 'placeBottomStart', full: 'wFull', at };
+      const shortOnes: Box[] = [];
+      for (const rows of [3, 40]) {
+        await page.setViewportSize({ width: windows[0], height: 480 });
+        await openBar(page, { ...bar, rows });
+        for (const [i, width] of windows.entries()) {
+          await page.setViewportSize({ width, height: 480 });
+          const view = await viewportOf(page);
+          if (rows === 3) {
+            await expect.poll(async () => {
+              const [p, t] = [await boxOf(popup), await boxOf(trigger)];
+              return Math.max(Math.abs(p.left - t.left), Math.abs(p.right - view.width));
+            }, `window ${width}px wide: px the short one is from reaching from its button to the edge of the window`).toBeLessThanOrEqual(1);
+            shortOnes.push(await boxOf(popup));
+          } else {
+            await expect.configure({ soft: true, timeout: 2000 }).poll(async () => {
+              const wrong = await wrongWhenLong(popup, trigger, bar.place!);
+              const [{ left, right }, short] = [await boxOf(popup), shortOnes[i]];
+              if (Math.abs(left - short.left) > 1 || Math.abs(right - short.right) > 1) wrong.push(`from ${Math.round(left)} to ${Math.round(right)}px, not from ${Math.round(short.left)} to ${Math.round(short.right)}px`);
+              return wrong;
+            }, `window ${width}px wide`).toEqual([]);
+          }
+        }
+        await closeBar(page);
+      }
+    });
+
+    test.describe('on a phone', () => {
+      test.use({ viewport: { width: 375, height: 667 } });
+
+      asWideAsAShortOne('a menu with `mobileWFull`', [{ kind: 'menu', place: 'placeBottomStart', full: 'mobileWFull', at: { left: 120, top: 310 } }]);
     });
   });
 
