@@ -90,6 +90,16 @@ export function widthAt(anchor: Box, placement: PopupPlacement, gap: number): nu
   return edge === 'start' ? width - anchor.left : edge === 'end' ? anchor.right : width;
 }
 
+/** The width of a popup that takes all there is (`wFull`), up to `most` px, as the browsers give it: what there is at
+ *  the edge or on the side that was asked for, and above or below its anchor no less than the width of that. It goes to
+ *  the other side of its anchor only if `most` fits just there. */
+export function fullWidth(anchor: Box, requested: PopupPlacement, gap: number, most: number): number {
+  const here = widthAt(anchor, requested, gap);
+  if (axisOf(requested) === 'y') return Math.min(Math.max(here, anchor.width), most);
+  const there = widthAt(anchor, requested.startsWith('left') ? 'right' : 'left', gap);
+  return here < most && most <= there ? most : Math.max(0, Math.min(here, most));
+}
+
 /** How much of its `reach` a popup is given where its anchor is now: all of it above or below the anchor, and on the
  *  left or right no more than the side with more room has, or it would lie over its anchor. */
 export function reachNow(anchor: Box, requested: PopupPlacement, gap: number, reach: number): number {

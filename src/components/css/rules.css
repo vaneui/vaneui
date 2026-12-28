@@ -1065,6 +1065,14 @@
     .vane-popup[data-size="md"] { --br-unit: 3;   --max-height: 20rem; --popup-min-w: 8rem; --popup-arrow-size: 7px; }
     .vane-popup[data-size="lg"] { --br-unit: 3.5; --max-height: 24rem; --popup-min-w: 9rem; --popup-arrow-size: 8px; }
     .vane-popup[data-size="xl"] { --br-unit: 4;   --max-height: 28rem; --popup-min-w: 10rem; --popup-arrow-size: 10px; }
+    /* Whether it takes all the width there is for it: with wFull, and with mobileWFull and its siblings below
+       their width. Popup.tsx reads this and sets that width, since the 100% of a popup placed by the script is
+       the whole window. Each popup sets it, so that one inside another does not inherit it. */
+    .vane-popup { --vane-popup-full: 0; }
+    .vane-popup.w-full { --vane-popup-full: 1; }
+    .vane-popup.max-mobile\:w-full { @variant max-mobile { --vane-popup-full: 1; } }
+    .vane-popup.max-tablet\:w-full { @variant max-tablet { --vane-popup-full: 1; } }
+    .vane-popup.max-desktop\:w-full { @variant max-desktop { --vane-popup-full: 1; } }
 
     /* Inner scroll viewport: clamps height & scrolls so the outer box (which hosts the arrow) stays overflow:visible.
        While it overflows with no control in it, it is a tab stop (tabindex=0, set in Popup.tsx), so the
