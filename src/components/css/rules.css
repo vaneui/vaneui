@@ -2532,7 +2532,9 @@
        MenuLabel, a Table's Caption and a Spinner keep no surface, so `filled` there is the text
        color of its appearance on what it sits on, as outline is (on a fill, the fill's text color,
        below): a filled Caption drew the light text of a fill on the light page (1.04:1), a filled
-       Spinner its ring in it (1.0 to 1.04:1). A filled Table's Caption takes what holds the Table
+       Spinner its ring in it (1.0 to 1.04:1), and a Link in a filled Label, MenuLabel or Caption
+       took that light text too (1.0:1), where an outline one keeps the link color, as a filled
+       NavLink or MenuItem at rest does (above). A filled Table's Caption takes what holds the Table
        (above, after the caption sizes). Typography that only sits in a filled Card keeps its own
        variant and paints nothing. A List whose `transparent` default is cleared paints its
        background (bg-(--bg-color), its only painting class; none of the others can paint one), so a
@@ -2543,6 +2545,7 @@
     }
     :is(.vane-list:not(:where(.bg-\(--bg-color\))), .vane-menu-label, .vane-label, .vane-table-caption, .vane-spinner)[data-variant="filled"] {
         --text-color: var(--app-text);
+        --link-text: var(--color-text-link);
     }
     /* On a fill, whatever paints no surface of its own takes the nearest surface's text color, in
        every appearance. An appearance's text color is tuned for the page: on a fill of a near color
@@ -2555,10 +2558,12 @@
        from), and an outline or ghost NavLink or MenuItem (a filled one at rest too). Filled
        typography paints its own fill (FILLED TYPOGRAPHY, above) and keeps the text color of it, as
        a filled ListItem does; a filled Label, List, MenuLabel, Caption or Spinner paints none, so on
-       a fill it takes the fill's text color too (a Caption through its Table, which takes it; a
-       filled Table's Caption takes what holds the Table, above; a Label, List, MenuLabel or Spinner
-       also below the two levels of the stop: kept at its own fill's text there, it read on no fill
-       but its own), and so does the cite line of a filled Blockquote, on the quote's own fill.
+       a fill it takes the fill's text color too, under the same stop as an outline one (a Caption
+       through its Table, which takes it; a filled Table's Caption takes what holds the Table,
+       above), and so does the cite line of a filled Blockquote, on the quote's own fill. Where the
+       stop keeps an outline one at its own colors (an outline surface on a fill, the second one
+       and the third fill inside it), a filled one keeps them too: it took the surface's text there
+       and the third fill's, so the two variants differed.
        Their appearance does not show on the fill: the ghost components and those NavLinks and
        MenuItems also paint the fill's own hover and pressed steps (FILL STEPS, below), and every
        focus ring around a control is the fill's text color (FOCUS RING ON A FILL), so a ghost
@@ -2589,7 +2594,6 @@
     [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list:not(:where(.bg-\(--bg-color\))), .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label, .vane-spinner)[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] .vane-table:not([data-variant="filled"]) > .vane-table-caption[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] :is(.vane-list:not(:where(.bg-\(--bg-color\))), .vane-menu-label, .vane-label, .vane-spinner)[data-variant="filled"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) :is(.vane-list:not(:where(.bg-\(--bg-color\))), .vane-menu-label, .vane-label, .vane-spinner)[data-variant="filled"],
     .vane-blockquote[data-variant="filled"] .vane-blockquote-cite:not([data-variant="filled"]),
     [data-variant="filled"] .vane-table[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch))):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
