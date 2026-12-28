@@ -61,7 +61,7 @@ const misplaced = (popup: Box, trigger: Box, place: string, view: { width: numbe
   const aligned = align === 'Start' ? from : align === 'End' ? to - size : (from + to - size) / 2;
   if (aligned >= 0 && aligned + size <= room) {
     if (Math.abs(start - aligned) > 1) wrong.push(`${Math.round(start - aligned)}px off its alignment`);
-  } else if (end < from || start > to) wrong.push('not level with its trigger');
+  } else if (end < from - 1 || start > to + 1) wrong.push('not level with its trigger');
   return wrong;
 };
 
@@ -79,6 +79,9 @@ const wrongWhenLong = async (popup: Locator, trigger: Locator, place: string, li
   if (!(await popup.locator('.vane-popup-scroll').evaluate((el) => el.scrollHeight > el.clientHeight + 1))) wrong.push('does not scroll inside');
   return wrong;
 };
+/** Whether a list on the left or right of a trigger that is above or below the window reaches out to it, and only to
+ *  the edge that is nearer to the window. */
+const reachesOut = (popup: Box, trigger: Box) => Math.abs(trigger.bottom <= 0 ? popup.top - trigger.bottom : popup.bottom - trigger.top) <= 1;
 const onAnEdge = (popup: Box, trigger: Box) => Math.abs(popup.top - trigger.top) <= 1 || Math.abs(popup.bottom - trigger.bottom) <= 1;
 
 const CASES = ['right-bottom-start', 'right-top-start', 'left-bottom-end', 'left-top-end', 'right-bottom-start-wide'];
@@ -1004,7 +1007,7 @@ test.describe('A popup that scrolls inside', () => {
           await expect(trigger).not.toBeInViewport();
           const [p, t] = [await boxOf(popup), await boxOf(trigger)];
           const left = misplaced(p, t, placeOf(id), view).filter((what) => !what.startsWith('out of'));
-          if (id === 'side' && !onAnEdge(p, t)) left.push('on neither edge of its trigger');
+          if (id === 'side' && !reachesOut(p, t)) left.push('not at the near edge of its trigger');
           expect.soft(left, `its trigger is ${where} of the window`).toEqual([]);
           await wheelTo(start);
           expect.soft(await wrongAt(page, id), `its trigger is back from ${where} of the window`).toEqual([]);
@@ -1101,6 +1104,8 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     place?: string;
     rows?: number;
     width?: number;
+    matchWidth?: boolean;
+    arrow?: boolean;
     limit?: { by: 'clampHeight' | 'style' | 'class'; max: number };
   };
   const barParts = (page: Page) => ({ trigger: page.getByTestId('beside-bar-trigger'), popup: page.getByTestId('beside-bar-popup') });
@@ -1237,6 +1242,66 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     });
   });
 
+  // Pushed into the window along its trigger, a long centred popup pointed its arrow at nothing, up to 138px beside it.
+  test('the arrow of a long centred popup points at its trigger near the edges of the window', async ({ page }) => {
+    const wrong: string[] = [];
+    for (const [place, at] of [
+      ['placeBottom', { left: 10, top: 60 }], ['placeBottom', { right: 8, top: 60 }],
+      ['placeRight', { left: 400, top: 8 }], ['placeRight', { left: 400, bottom: 8 }],
+    ] as [string, Record<string, number>][]) {
+      const bar: Bar = { place, at, rows: 24, width: 416, arrow: true };
+      const { popup, trigger } = await openBar(page, bar);
+      const arrow = await boxOf(barParts(page).popup.locator('.vane-popup-arrow'));
+      const [centre, from, to] = place === 'placeBottom'
+        ? [(arrow.left + arrow.right) / 2, trigger.left, trigger.right]
+        : [(arrow.top + arrow.bottom) / 2, trigger.top, trigger.bottom];
+      const off = Math.max(from - centre, centre - to);
+      if (off > 1) wrong.push(`${barName(bar)}: its arrow is ${Math.round(off)}px beside its trigger`);
+      const view = await viewportOf(page);
+      if (popup.left < -1 || popup.top < -1 || popup.right > view.width + 1 || popup.bottom > view.height + 1) wrong.push(`${barName(bar)}: out of the window`);
+      await closeBar(page);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  // A menu is at least 128px wide. Placed for the 65px of its trigger, it ran out of the window.
+  test('a long menu with matchWidth on a trigger narrower than a menu is level with it and inside the window', async ({ page }) => {
+    const view = await viewportOf(page);
+    const wrong: string[] = [];
+    for (const [place, at] of [
+      ['placeBottomStart', { right: 8, top: 60 }], ['placeBottomEnd', { right: 8, top: 60 }], ['placeBottomEnd', { left: 400, top: 60 }],
+    ] as [string, Record<string, number>][]) {
+      const bar: Bar = { kind: 'menu', place, at, rows: 40, matchWidth: true };
+      const { popup, trigger } = await openBar(page, bar);
+      expect(popup.width, 'it is wider than its trigger').toBeGreaterThan(trigger.width + 20);
+      const apart = popup.right - trigger.right;
+      if (Math.abs(apart) > 1) wrong.push(`${barName(bar)}: their right edges are ${Math.round(apart)}px apart`);
+      wrong.push(...misplaced(popup, trigger, place, view).map((what) => `${barName(bar)}: ${what}`));
+      await closeBar(page);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  // A bar of filters that scrolls sideways on a phone: a menu went off the screen with a trigger that its edge cuts.
+  test.describe('on a phone, a long menu whose trigger is half cut by the edge of the screen', () => {
+    test.use({ viewport: { width: 375, height: 667 } });
+
+    test('it is inside the screen', async ({ page }) => {
+      const view = await viewportOf(page);
+      const wrong: string[] = [];
+      for (const at of [{ left: 343, top: 60 }, { left: -33, top: 60 }]) {
+        for (const place of ['placeBottomStart', 'placeBottom', 'placeBottomEnd']) {
+          const bar: Bar = { kind: 'menu', place, at, rows: 40 };
+          const { popup, trigger } = await openBar(page, bar);
+          expect(trigger.left < 0 || trigger.right > view.width, 'the edge of the screen cuts its trigger').toBe(true);
+          wrong.push(...misplaced(popup, trigger, place, view).map((what) => `${barName(bar)}: ${what}`));
+          await closeBar(page);
+        }
+      }
+      expect(wrong).toEqual([]);
+    });
+  });
+
   // A long list on the left or right of its trigger hangs from its trigger's top edge or stands on its bottom edge,
   // with the room there: it never fills the window over its trigger's other side.
   test.describe('a long menu on the left or right of a button', () => {
@@ -1308,7 +1373,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
           await expect(trigger).not.toBeInViewport();
           const [p, t] = [await boxOf(popup), await boxOf(trigger)];
           const left = misplaced(p, t, place, view).filter((what) => !what.startsWith('out of'));
-          if (!onAnEdge(p, t)) left.push('on neither edge of its trigger');
+          if (!reachesOut(p, t)) left.push('not at the near edge of its trigger');
           wrong.push(...left.map((what) => `${place}, button at ${top}px: ${what}`));
           await scrollButtonTo(page, 270);
           wrong.push(...(await wrongAt(page, place)).map((what) => `${place}, button back from ${top}px: ${what}`));

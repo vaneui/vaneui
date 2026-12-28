@@ -62,7 +62,7 @@ describe('Popup without CSS anchor positioning', () => {
     (globalThis as { ResizeObserver?: unknown }).ResizeObserver = originalResizeObserver;
   });
 
-  function Harness({ placeTop = false, ...props }: { placeTop?: boolean } & Partial<PopupProps>) {
+  function Harness(props: Partial<PopupProps>) {
     const ref = useRef<HTMLButtonElement>(null);
     return (
       <ThemeProvider theme={defaultTheme}>
@@ -71,8 +71,7 @@ describe('Popup without CSS anchor positioning', () => {
         <Popup
           open
           anchorRef={ref}
-          placeBottomStart={!placeTop}
-          placeTopStart={placeTop}
+          placeBottomStart
           aria-label="Details"
           noAnimation
           closeOnClickOutside={false}
@@ -84,6 +83,8 @@ describe('Popup without CSS anchor positioning', () => {
       </ThemeProvider>
     );
   }
+
+  const placedAt = (place: string, props: Partial<PopupProps> = {}) => <Harness placeBottomStart={false} {...{ [place]: true }} {...props} />;
 
   const popup = () => document.body.querySelector('[data-testid="pop"]') as HTMLElement;
 
@@ -123,7 +124,7 @@ describe('Popup without CSS anchor positioning', () => {
     });
     afterEach(() => setWidth(originalInnerWidth));
     const PLACES = ['Right', 'Left'].flatMap((side) => ['Start', '', 'End'].map((align) => `place${side}${align}`));
-    const openAt = (place: string) => render(<Harness placeBottomStart={false} {...{ [place]: true }} />);
+    const openAt = (place: string) => render(placedAt(place));
     const at = () => [parseFloat(popup().style.left), parseFloat(popup().style.top)];
     const levelOf = (place: string) => (place.endsWith('Start') ? 300 : place.endsWith('End') ? 214 : 257);
 
@@ -170,6 +171,107 @@ describe('Popup without CSS anchor positioning', () => {
     });
   });
 
+  /** Lets it come to rest. */
+  const rest = (what: () => void = () => {}) => act(async () => {
+    what();
+    await frames(5);
+  });
+  const moveAnchor = (to: Partial<(typeof rects)[string]>) => rest(() => {
+    rects.anchor = { ...rects.anchor, ...to };
+    window.dispatchEvent(new Event('scroll'));
+  });
+
+  // its arrow sits near the edge that `data-placement` names, so that has to be the one its anchor is at
+  it.each([
+    ['placeBottom', { top: 300 }, 'left', [[10, 0, 'bottom-start'], [500, 480, 'bottom'], [934, 904, 'bottom-end']]],
+    ['placeTop', { top: 300 }, 'left', [[10, 0, 'top-start'], [500, 480, 'top'], [934, 904, 'top-end']]],
+    ['placeRight', { left: 300 }, 'top', [[20, 0, 'right-start'], [300, 215, 'right'], [730, 568, 'right-end']]],
+    ['placeLeft', { left: 300 }, 'top', [[20, 0, 'left-start'], [300, 215, 'left'], [730, 568, 'left-end']]],
+  ] as const)('should name the edge that its anchor is at when it is centred and was pushed along that into the window: %s', async (place, at, axis, spots) => {
+    // 120px wide, and tall enough to be pushed up and down
+    rects.pop = { ...rects.pop, height: axis === 'top' ? 200 : 40 };
+    rects.anchor = { ...rects.anchor, ...at };
+    render(placedAt(place, { arrow: true }));
+    for (const [to, start, name] of spots) {
+      await moveAnchor({ [axis]: to });
+      expect({ start: parseFloat(popup().style[axis]), name: popup().dataset.placement }).toEqual({ start, name });
+    }
+  });
+
+  // a row of filters that scrolls sideways has an anchor that the edge of the window cuts
+  describe('beside an anchor that the edge of the window cuts, or that is out of it', () => {
+    it.each(['placeBottomStart', 'placeBottom', 'placeBottomEnd', 'placeTopStart', 'placeTop', 'placeTopEnd'])('%s: should be inside the window while any of its anchor is, and reach out to the near edge of one that is not', async (place) => {
+      render(placedAt(place));
+      // 80px wide, in a window of 1024px, and the popup 120px
+      for (const [left, itsLeft] of [[984, 904], [1020, 904], [1024, 904], [1030, 910], [1300, 1180], [984, 904], [-40, 0], [-76, 0], [-80, 0], [-86, -6], [-300, -220]]) {
+        await moveAnchor({ left });
+        expect({ left, popup: parseFloat(popup().style.left) }).toEqual({ left, popup: itsLeft });
+      }
+    });
+
+    it.each(['placeRightStart', 'placeRight', 'placeRightEnd', 'placeLeftStart', 'placeLeft', 'placeLeftEnd'])('%s: should be inside the window while any of its anchor is, and reach out to the near edge of one that is not', async (place) => {
+      rects.anchor = { ...rects.anchor, left: 300 };
+      render(placedAt(place));
+      // 30px tall, in a window of 768px, and the popup 40px
+      for (const [top, itsTop] of [[750, 728], [765, 728], [768, 728], [774, 734], [1000, 960], [750, 728], [-20, 0], [-28, 0], [-30, 0], [-36, -6], [-300, -270]]) {
+        await moveAnchor({ top });
+        expect({ top, popup: parseFloat(popup().style.top) }).toEqual({ top, popup: itsTop });
+      }
+    });
+
+    it.each([['placeRightStart', -20], ['placeLeftStart', -20], ['placeRightEnd', 750], ['placeLeftEnd', 750]])('%s: should be no taller than the window with its anchor at %ipx', async (place, top) => {
+      rects.anchor = { ...rects.anchor, left: 300, top };
+      rects.pop = { ...rects.pop, height: 1000 };
+      render(placedAt(place));
+      await rest();
+      expect([popup().style.top, popup().style.maxHeight]).toEqual(['0px', '768px']);
+    });
+  });
+
+  // With `matchWidth` it is as wide as its anchor, but no narrower or wider than its own limits let it.
+  describe('as wide as its anchor, within limits of its own', () => {
+    /** The browser draws it as wide as its style says, within its limits, or as its content: 240px. */
+    const drawnWithin = (min: number, max: number) => {
+      Object.defineProperty(rects.pop, 'width', { configurable: true, enumerable: true, get: () => Math.max(min, Math.min(parseFloat(popup().style.width) || 240, max)) });
+    };
+
+    it.each([
+      // near the right edge of the window, where only the right edges can be level
+      ['placeBottomStart', 60, 950, 882], ['placeBottomEnd', 60, 950, 882], ['placeTopEnd', 60, 950, 882],
+      ['placeBottomStart', 60, 500, 500], ['placeBottomEnd', 60, 500, 432],
+      // the 100px beside its anchor are too little for it
+      ['placeRightStart', 60, 860, 728], ['placeLeftStart', 60, 104, 168], ['placeLeftEnd', 60, 500, 368],
+    ])('%s: should be placed for its min-width of 128px, with an anchor of %ipx at %ipx', async (place, width, left, itsLeft) => {
+      rects.anchor = { top: 300, height: 30, left, width };
+      drawnWithin(128, Infinity);
+      render(placedAt(place, { matchWidth: true, style: { minWidth: 128 } }));
+      await rest();
+      expect([parseFloat(popup().style.left), rects.pop.width]).toEqual([itsLeft, 128]);
+    });
+
+    it.each([['placeBottomEnd', 500, 640], ['placeBottomStart', 500, 500], ['placeRightStart', 500, 804], ['placeLeftEnd', 500, 336]])('%s: should be placed for its max-width of 160px, with an anchor of 300px at %ipx', async (place, left, itsLeft) => {
+      rects.anchor = { top: 300, height: 30, left, width: 300 };
+      drawnWithin(0, 160);
+      render(placedAt(place, { matchWidth: true, style: { maxWidth: 160 } }));
+      await rest();
+      expect([parseFloat(popup().style.left), rects.pop.width]).toEqual([itsLeft, 160]);
+    });
+
+    it('should follow an anchor that gets wider and narrower', async () => {
+      rects.anchor = { top: 300, height: 30, left: 500, width: 60 };
+      drawnWithin(128, Infinity);
+      render(placedAt('placeBottomEnd', { matchWidth: true, style: { minWidth: 128 } }));
+      for (const width of [60, 200, 100, 140, 60]) {
+        await rest(() => {
+          rects.anchor = { ...rects.anchor, width };
+          resizeCallbacks.forEach((callback) => callback());
+        });
+        const { left } = popup().style;
+        expect({ width: rects.pop.width, right: parseFloat(left) + rects.pop.width }).toEqual({ width: Math.max(128, width), right: 500 + width });
+      }
+    });
+  });
+
   it('should follow the window when it is resized and the anchor when the page scrolls', async () => {
     render(<Harness />);
     Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 400 });
@@ -182,7 +284,7 @@ describe('Popup without CSS anchor positioning', () => {
   });
 
   it('should keep a top-placed popup on its anchor when its content grows', async () => {
-    const { getByTestId } = render(<Harness placeTop />);
+    const { getByTestId } = render(placedAt('placeTopStart'));
     expect(popup().style.top).toBe('56px'); // anchor top 100 - offset 4 - height 40
 
     await change(() => {
@@ -194,7 +296,7 @@ describe('Popup without CSS anchor positioning', () => {
   });
 
   it('should measure once more after the first frame on open', async () => {
-    render(<Harness placeTop />);
+    render(placedAt('placeTopStart'));
     expect(popup().style.top).toBe('56px');
 
     // the popup settles to its final size after the first layout, with no DOM change

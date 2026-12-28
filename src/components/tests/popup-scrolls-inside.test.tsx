@@ -27,6 +27,8 @@ afterAll(() => {
 
 type Box = { top: number; left: number; width: number; height: number };
 type Side = 'top' | 'bottom' | 'left' | 'right';
+/** `center` is a placement without -start or -end. */
+type Align = 'start' | 'end' | 'center';
 type Placed = Box & { placement: string };
 const bottomOf = (box: Box) => box.top + box.height;
 const rightOf = (box: Box) => box.left + box.width;
@@ -61,7 +63,7 @@ type Engine = 'webkit' | 'others';
 let engine: Engine;
 let trigger: Box;
 let content: number;
-let asked: { side: Side; align: 'start' | 'end' };
+let asked: { side: Side; align: Align };
 let gap: number;
 let inFixedBox: boolean;
 let animates: boolean;
@@ -114,12 +116,22 @@ const inset = (popup: HTMLElement, edge: Side, anchor: Box): number => {
 const listLimit = (popup: HTMLElement) => px(computedStyle(listOf(popup)).maxHeight);
 const natural = (popup: HTMLElement) => FRAME + Math.min(content, listLimit(popup));
 
+/** As wide as its content, or with `matchWidth` as its trigger, within the limits of its own. (jsdom keeps no
+ *  `anchor-size(width)` in the width: there it is empty.) */
+const widthOf = (popup: HTMLElement) => {
+  if (!popup.hasAttribute('data-own-width')) return WIDTH;
+  const { minWidth, maxWidth } = computedStyle(popup);
+  const given = px(popup.style.width);
+  return Math.max(parseFloat(minWidth) || 0, Math.min(given < Infinity ? given : trigger.width, px(maxWidth)));
+};
+
 /** The first side or edge if `size` fits there, else the other one if it fits there or has more room. */
 const pick = <K extends string>(rooms: Record<K, number>, first: K, other: K, size: number): K =>
   (size <= rooms[first] || (size > rooms[other] && rooms[first] >= rooms[other]) ? first : other);
 /** The place beside `anchor` that a popup of this height belongs in: all of it, or as tall as the room there. */
 function beside(anchor: Box, height: number, cappedLeftGap = gap): Placed {
   const { side, align } = asked;
+  if (align === 'center') return centredOn(anchor, height);
   if (side === 'top' || side === 'bottom') {
     const room = { top: anchor.top - gap, bottom: window.innerHeight - bottomOf(anchor) - gap };
     const on = pick(room, side, side === 'top' ? 'bottom' : 'top', height);
@@ -136,6 +148,21 @@ function beside(anchor: Box, height: number, cappedLeftGap = gap): Placed {
   return { left, width: WIDTH, height: tall, top: edge === 'start' ? anchor.top : bottomOf(anchor) - tall, placement: `${on}-${edge}` };
 }
 
+/** The same for one that is centred on it, and pushed along it as far as that keeps it in the window. */
+function centredOn(anchor: Box, height: number): Placed {
+  const across = asked.side === 'top' || asked.side === 'bottom';
+  asked = { ...asked, align: 'start' };
+  const { placement, ...box } = beside(anchor, across ? height : 0);
+  asked = { ...asked, align: 'center' };
+  const tall = across ? box.height : Math.min(height, window.innerHeight);
+  const pushed = (from: number, room: number, size: number) => Math.max(0, Math.min(from, room - size));
+  return {
+    width: WIDTH, height: tall, placement: placement.replace('-start', ''),
+    left: across ? pushed(anchor.left + (anchor.width - WIDTH) / 2, window.innerWidth, WIDTH) : box.left,
+    top: across ? box.top : pushed(anchor.top + (anchor.height - tall) / 2, window.innerHeight, tall),
+  };
+}
+
 const runsOptions = (popup: HTMLElement) =>
   !['', 'none'].includes(popup.style.getPropertyValue('position-area')) && popup.style.getPropertyValue('position-try-fallbacks') !== 'none';
 
@@ -146,9 +173,10 @@ function layoutBox(popup: HTMLElement): Box {
   const [top, bottom, left, right] = (['top', 'bottom', 'left', 'right'] as const).map((edge) => inset(popup, edge, anchor));
   const given = px(popup.style.height);
   const tall = Math.min(given < Infinity ? given : bottom > top ? bottom - top : natural(popup), limit);
+  const width = widthOf(popup);
   // one that nothing has placed yet is in the corner of the window
   const place = (start: number, end: number, size: number) => (!Number.isNaN(start) ? start : Number.isNaN(end) ? 0 : end - size);
-  return { width: WIDTH, height: tall, left: place(left, right, WIDTH), top: place(top, bottom, tall) };
+  return { width, height: tall, left: place(left, right, width), top: place(top, bottom, tall) };
 }
 const listHeight = (popup: HTMLElement) => Math.min(layoutBox(popup).height - FRAME, listLimit(popup));
 
@@ -172,7 +200,9 @@ function layOut() {
 /** The size a ResizeObserver compares, in one number. */
 const sizeOf = (el: Element) => {
   const popup = popupNow();
-  return !popup ? 0 : el === popup ? layoutBox(popup).height : isList(el) ? listHeight(popup) : isContent(el) ? content : 0;
+  const both = ({ width, height }: Box) => width * 10000 + height;
+  if (el instanceof HTMLElement && el.dataset.testid === 'anchor') return both(trigger);
+  return !popup ? 0 : el === popup ? both(layoutBox(popup)) : isList(el) ? listHeight(popup) : isContent(el) ? content : 0;
 };
 const deliverSizes = () => observers.forEach(({ callback, sizes }) => {
   const changed = Array.from(sizes).filter(([el, size]) => el.isConnected && sizeOf(el) !== size);
@@ -287,7 +317,7 @@ beforeEach(() => {
     const popup = popupNow();
     if (!popup || (el !== popup && !isList(el))) return style;
     return read(() => {
-      const box = el === popup ? layoutBox(popup) : { width: WIDTH - FRAME, height: listHeight(popup) };
+      const box = el === popup ? layoutBox(popup) : { width: layoutBox(popup).width - FRAME, height: listHeight(popup) };
       const limit = px(style.maxHeight);
       style.setProperty('width', `${box.width}px`);
       style.setProperty('height', `${box.height}px`);
@@ -312,6 +342,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // all popups wait for one frame: left open by a test that failed, it would never come for the next ones
+  cleanup();
+  act(() => { jest.advanceTimersByTime(32); });
   spies.splice(0).forEach((spy) => spy.mockRestore());
   jest.useRealTimers();
   // React warns in the console about an update in the wrong place (flushSync in an effect), and about
@@ -338,7 +371,8 @@ const glide = (to: number) => {
 };
 
 type AppProps = { text?: string } & Partial<PopupProps>;
-const placeOf = ({ side, align }: typeof asked) => ({ [`place${side[0].toUpperCase()}${side.slice(1)}${align[0].toUpperCase()}${align.slice(1)}`]: true });
+const capital = (word: string) => word[0].toUpperCase() + word.slice(1);
+const placeOf = ({ side, align }: typeof asked) => ({ [`place${capital(side)}${align === 'center' ? '' : capital(align)}`]: true });
 function App({ text = 'Action number 1', children, ...props }: AppProps) {
   const anchorRef = useRef<HTMLButtonElement>(null);
   return (
@@ -355,7 +389,7 @@ function App({ text = 'Action number 1', children, ...props }: AppProps) {
   );
 }
 
-const ask = (side: Side, align: 'start' | 'end') => { asked = { side, align }; };
+const ask = (side: Side, align: Align) => { asked = { side, align }; };
 const open = (props: AppProps = {}) => {
   const { rerender } = render(<App {...props} />);
   return { popup: screen.getByTestId('popup'), rerender: (next: AppProps = props) => rerender(<App {...next} />) };
@@ -373,12 +407,16 @@ const resizeWindow = (width: number, height: number) => {
   windowEvent('resize');
 };
 
+/** The popup is at this place, or has this much of it. */
+const expectBox = (popup: HTMLElement, box: Partial<Box>) => {
+  const at = layoutBox(popup);
+  // (compared before the message is made, or two values a hair apart would round to different ones)
+  if (Object.entries(box).some(([key, value]) => Math.abs(at[key as keyof Box] - value) > 0.5)) expect(rounded(at)).toEqual(rounded({ ...at, ...box }));
+};
 /** What a popup taller than its room gets: all the room beside its trigger, up to a limit of its own. */
 const expectBeside = (popup: HTMLElement, limit = Infinity) => {
   const { placement, ...box } = beside(trigger, Math.min(natural(popup), limit));
-  const at = layoutBox(popup);
-  // (compared before the message is made, or two values a hair apart would round to different ones)
-  if (Object.entries(box).some(([key, value]) => Math.abs(at[key as keyof Box] - value) > 0.5)) expect(rounded(at)).toEqual(rounded(box));
+  expectBox(popup, box);
   expect(popup).toHaveAttribute('data-placement', placement);
 };
 /** How far a box is from the trigger: on the axis the popup opens on, and on the other one, where a popup that is
@@ -589,7 +627,8 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
       frames();
       const away = awayFromTrigger(layoutBox(popup));
       expect(away.gap).toBeCloseTo(4);
-      expect(away.across).toBeLessThan(0);
+      // level with it, or up to its near edge
+      expect(away.across).toBeLessThanOrEqual(0.5);
 
       for (let i = 0; i < 9; i++) {
         scrollPage(-by / 9);
@@ -598,6 +637,171 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
       frames();
       expectBeside(popup);
     }
+  });
+
+  /** The list of a plain Popup scrolls from 20rem on (a rule of the library): the popup is 326px tall. */
+  const limitItsList = () => {
+    const rule = document.createElement('style');
+    rule.textContent = '.vane-popup-scroll { max-height: 320px; }';
+    beforeEach(() => { document.head.append(rule); });
+    afterEach(() => { rule.remove(); });
+  };
+
+  // Its arrow sits near the edge that `data-placement` names, or in the middle without one. Pushed into the window
+  // and still named `bottom`, a popup pointed at nothing, up to 138px beside its trigger.
+  describe('centred on its trigger, with an arrow', () => {
+    limitItsList();
+
+    it.each([
+      ['bottom', 300, [[10, 'bottom-start'], [400, 'bottom'], [934, 'bottom-end']]],
+      ['top', 400, [[10, 'top-start'], [400, 'top'], [934, 'top-end']]],
+      ['right', 400, [[20, 'right-start'], [300, 'right'], [600, 'right-end']]],
+      ['left', 400, [[20, 'left-start'], [300, 'left'], [600, 'left-end']]],
+    ] as const)('should name the edge that its trigger is at, once it was pushed along that into the window: %s', (side, other, spots) => {
+      ask(side, 'center');
+      gap = 4 + 7 * Math.SQRT1_2;
+      const moveTo = (at: number) => { trigger = { ...TRIGGER, ...(side === 'bottom' || side === 'top' ? { top: other, left: at } : { top: at, left: other }) }; };
+      const placeAt = (popup: HTMLElement) => {
+        frames();
+        expectBox(popup, centredOn(trigger, natural(popup)));
+        return popup.dataset.placement;
+      };
+      const names = spots.map(([, name]) => name);
+
+      const opened = spots.map(([at]) => {
+        moveTo(at);
+        const name = placeAt(open({ arrow: true }).popup);
+        cleanup();
+        return name;
+      });
+      expect(opened).toEqual(names);
+
+      // and as its trigger goes from one to the next while it is open
+      const { popup } = open({ arrow: true });
+      const moved = spots.map(([at]) => {
+        moveTo(at);
+        windowEvent('scroll');
+        return placeAt(popup);
+      });
+      expect(moved).toEqual(names);
+    });
+  });
+
+  // With `matchWidth` it was placed for the width of its trigger, which it does not have when it may not be that
+  // narrow or wide: it ran past the window, or its edge was not at that of its trigger.
+  describe('as wide as its trigger, within limits of its own', () => {
+    const rule = document.createElement('style');
+    rule.textContent = '.app-at-least-128 { min-width: 128px; }';
+    beforeAll(() => { document.head.append(rule); });
+    afterAll(() => { rule.remove(); });
+    const LIMITED: [string, Partial<PopupProps>, number, number, (readonly [Side, Align, number, number])[]][] = [
+      ...([['its style', { style: { minWidth: 128 } }], ['a class', { className: 'app-at-least-128' }]] as const).map(([from, own]) => [
+        `a trigger of 60px, a min-width of 128px from ${from}`, own, 60, 128, [
+          // near the right edge of the window, where only the right edges can be level
+          ['bottom', 'start', 948, 880], ['bottom', 'end', 948, 880], ['top', 'end', 948, 880],
+          ['bottom', 'start', 400, 400], ['bottom', 'end', 400, 332],
+          // the 100px beside its trigger are too little for it
+          ['right', 'start', 860, 728], ['left', 'start', 104, 168], ['left', 'end', 400, 268],
+        ],
+      ] as (typeof LIMITED)[number]),
+      ['a trigger of 300px, a max-width of 160px', { style: { maxWidth: 160 } }, 300, 160, [
+        ['bottom', 'end', 400, 540], ['bottom', 'start', 400, 400], ['right', 'start', 500, 804], ['left', 'end', 400, 236],
+      ]],
+    ];
+
+    it.each(LIMITED)('should be placed for the width it has: %s', (_, own, width, wide, spots) => {
+      for (const [side, align, at, left] of spots) {
+        ask(side, align);
+        trigger = { ...TRIGGER, left: at, width };
+        const { popup } = open({ matchWidth: true, ...own });
+        frames();
+        expectBox(popup, { left, width: wide });
+        cleanup();
+      }
+    });
+
+    it.each([
+      ['with their right edges level', 'bottom', 'end', 500, (box: Box) => rightOf(box) - rightOf(trigger)],
+      ['with their right edges level, near the edge of the window', 'bottom', 'start', 948, (box: Box) => rightOf(box) - Math.min(1024, rightOf(trigger))],
+      ['beside it', 'left', 'start', 500, (box: Box) => trigger.left - 4 - rightOf(box)],
+    ] as const)('should follow a trigger that gets wider and narrower, %s', (_, side, align, left, apart) => {
+      ask(side, align);
+      trigger = { ...TRIGGER, left, width: 60 };
+      open({ matchWidth: true, style: { minWidth: 128 } });
+      frames();
+      scrollList(60);
+      frames();
+      for (const width of [70, 60, ...(left === 500 ? [200, 100, 140, 60] : [])]) {
+        trigger = { ...trigger, width };
+        // it may take a few frames to get there, and stays there from then on
+        const drawn = frames(160).slice(4);
+        drawn.forEach(({ box, scrollTop: at }) => expect([box.width, Math.round(apart(box)), at]).toEqual([Math.max(128, width), 0, 60]));
+      }
+    });
+  });
+
+  // A row of filters that scrolls sideways on a phone has a trigger that the edge of the window cuts: the popup went
+  // off the window with it, most of it out of sight.
+  describe('whose trigger is cut by the edge of the window, or out of it', () => {
+    /** Moves the trigger there and lets the popup come to rest. */
+    const moveTo = (place: Partial<Box>) => {
+      trigger = { ...trigger, ...place };
+      windowEvent('scroll');
+      frames();
+    };
+
+    describe.each([['bottom', 300], ['top', 400]] as const)('%s', (side, top) => {
+      it.each(['start', 'end', 'center'] as const)('should be inside the window while any of its trigger is, and reach out to the near edge of one that is not: %s', (align) => {
+        ask(side, align);
+        trigger = { ...TRIGGER, top, left: 984 };
+        const { popup } = open();
+        frames();
+        expectBox(popup, { left: 824 });
+        // out of the window, a little and far, and back
+        for (const [left, itsLeft] of [[1020, 824], [1024, 824], [1030, 830], [1300, 1100], [1030, 830], [1020, 824], [984, 824]]) {
+          moveTo({ left });
+          expectBox(popup, { left: itsLeft });
+        }
+        for (const [left, itsLeft] of [[-40, 0], [-76, 0], [-80, 0], [-86, -6], [-300, -220], [-86, -6], [-76, 0], [-40, 0]]) {
+          moveTo({ left });
+          expectBox(popup, { left: itsLeft });
+        }
+      });
+    });
+
+    describe.each(['right', 'left'] as const)('%s', (side) => {
+      describe('with a list that has a limit', () => {
+        limitItsList();
+        it.each(['start', 'end', 'center'] as const)('should be inside the window while any of its trigger is, and reach out to the near edge of one that is not: %s', (align) => {
+          ask(side, align);
+          trigger = { ...TRIGGER, top: -20 };
+          const { popup } = open();
+          frames();
+          expectBox(popup, { top: 0, height: 326 });
+          for (const [top, itsTop] of [[-28, 0], [-32, 0], [-38, -6], [-300, -268], [-38, -6], [-28, 0]]) {
+            moveTo({ top });
+            expectBox(popup, { top: itsTop, height: 326 });
+          }
+          for (const [top, itsBottom] of [[650, 667], [663, 667], [667, 667], [673, 673], [900, 900], [673, 673], [650, 667]]) {
+            moveTo({ top });
+            expectBox(popup, { top: itsBottom - 326, height: 326 });
+          }
+        });
+      });
+
+      it.each(['start', 'end', 'center'] as const)('should be as tall as the window, not as the part of its trigger outside it and the window: %s', (align) => {
+        ask(side, align);
+        content = 1200;
+        trigger = { ...TRIGGER, top: -20 };
+        const { popup } = open();
+        frames();
+        expectBox(popup, { top: 0, height: 667 });
+        for (const top of [650, -20]) {
+          moveTo({ top });
+          expectBox(popup, { top: 0, height: 667 });
+        }
+      });
+    });
   });
 
   it('should have all its height while its content fits, and the room when there is more of it', () => {
