@@ -90,6 +90,12 @@ export function widthAt(anchor: Box, placement: PopupPlacement, gap: number): nu
   return edge === 'start' ? width - anchor.left : edge === 'end' ? anchor.right : width;
 }
 
+/** How much of its `reach` a popup is given where its anchor is now: all of it above or below the anchor, and on the
+ *  left or right no more than the side with more room has, or it would lie over its anchor. */
+export function reachNow(anchor: Box, requested: PopupPlacement, gap: number, reach: number): number {
+  return axisOf(requested) === 'y' ? reach : Math.min(reach, Math.max(widthAt(anchor, 'left', gap), widthAt(anchor, 'right', gap)));
+}
+
 /** The insets that hold a popup at `box` by the edges of its anchor it sits beside and is level with, so that it
  *  goes where they go: the browser moves it with its anchor, whatever moved that. It may be `reach` px wide there:
  *  the inset on its far side counts from the same edge of the anchor. Without that inset its width is limited by the
