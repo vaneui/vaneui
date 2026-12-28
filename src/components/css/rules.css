@@ -1065,6 +1065,14 @@
     .vane-popup[data-size="md"] { --br-unit: 3;   --max-height: 20rem; --popup-min-w: 8rem; --popup-arrow-size: 7px; }
     .vane-popup[data-size="lg"] { --br-unit: 3.5; --max-height: 24rem; --popup-min-w: 9rem; --popup-arrow-size: 8px; }
     .vane-popup[data-size="xl"] { --br-unit: 4;   --max-height: 28rem; --popup-min-w: 10rem; --popup-arrow-size: 10px; }
+    /* Whether it takes all the width there is for it: with wFull, and with mobileWFull and its siblings below
+       their width. Popup.tsx reads this and sets that width, since the 100% of a popup placed by the script is
+       the whole window. Each popup sets it, so that one inside another does not inherit it. */
+    .vane-popup { --vane-popup-full: 0; }
+    .vane-popup.w-full { --vane-popup-full: 1; }
+    .vane-popup.max-mobile\:w-full { @variant max-mobile { --vane-popup-full: 1; } }
+    .vane-popup.max-tablet\:w-full { @variant max-tablet { --vane-popup-full: 1; } }
+    .vane-popup.max-desktop\:w-full { @variant max-desktop { --vane-popup-full: 1; } }
 
     /* Inner scroll viewport: clamps height & scrolls so the outer box (which hosts the arrow) stays overflow:visible.
        While it overflows with no control in it, it is a tab stop (tabindex=0, set in Popup.tsx), so the
@@ -1088,8 +1096,8 @@
     .vane-popup.px-\(--px-desktop\) > .vane-popup-scroll { --vane-scroll-inset-x: 4px; }
     .vane-popup.py-\(--py-desktop\) > .vane-popup-scroll { --vane-scroll-inset-y: 4px; }
     /* Menu dropdowns grow with their items until the room beside the anchor runs out, then scroll: the popup
-       takes a capped @position-try option (end of this file) as tall as that room, and this box shrinks with
-       it, as it does under clampHeight on the outer box.
+       gets as tall as that room (Popup.tsx), and this box shrinks with it, as it does under clampHeight on the
+       outer box.
        Focus moves through the items and scrolls them into view, and the focused item is the menu's tab stop
        (MenuItem.tsx), so the box itself is not one.
        The 4px inset leaves room for an item's focus outline (2px wide, 2px off the item), which a scroll
@@ -3938,7 +3946,8 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
 /* A popup taller than the room on both sides of its anchor scrolls inside itself on the roomier side.
    Popup.tsx lists these options after the plain flips (position-try-fallbacks), so a popup that fits on
    its own side, or on the other one, goes there first. An option is only tried when the content is
-   taller than the room on both sides, so the box is as tall as the room either way.
+   taller than the room on both sides, so the box is as tall as the room either way. It holds until the
+   script sees that the popup scrolls inside and ties it to its anchor (Popup.tsx).
    below/above (a popup centred under or over its anchor): as tall as the room in its position area, less
    the gap to the anchor; the inset takes all of that room away when the other side has more (the
    difference times 1000, clamped), so the browser goes on to the option for that side. They set height,

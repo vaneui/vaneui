@@ -17,20 +17,27 @@ import { getFocusableElements, getTabStops, retainPopupTabOrder, useFocusTrap } 
 import { registerOverlay, isInOverlayFamily, setOverlayOpener, recordOutsidePressDismissal } from '../../utils/overlayStack';
 import { addAnchorName } from '../../utils/anchorName';
 import { INERT_PROPS, SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
+import { fullWidth, measurePlacement, placeBeside, placeOnScreen, reachNow, shiftedByPageScroll, tieTo, widthAt, windowSize, type Box, type PopupPlacement, type Size } from './popupPlacement';
+import { lookInFrame, stopLooking } from './lookInFrame';
 
-type PopupPlacement =
-  | 'top'
-  | 'top-start'
-  | 'top-end'
-  | 'bottom'
-  | 'bottom-start'
-  | 'bottom-end'
-  | 'left'
-  | 'left-start'
-  | 'left-end'
-  | 'right'
-  | 'right-start'
-  | 'right-end';
+/** What places an open popup, and where. The browser does, with CSS anchor positioning, while the popup has all its
+ *  height. One that is too tall for the room beside its anchor, and so scrolls inside, is placed by the script until
+ *  it closes, tied to its anchor: WebKit tries the position options of a popup again on every style change inside it
+ *  (an item's hover or focus, the scroll fade), and under the first one, which has no end, the list lost its scroll
+ *  position. A popup that the browser puts in the wrong place, and every one in a browser without anchor positioning,
+ *  is given a place on the screen. */
+interface Placed {
+  by: 'nothing' | 'browser' | 'tie' | 'screen';
+  style: React.CSSProperties;
+  placement: PopupPlacement | null;
+  /** The height the script left it. */
+  room?: number;
+  /** The width it may take, tied to its anchor: what the browser had for it when the script took over. */
+  reach?: number;
+  /** How much of that it was given where its anchor was then. */
+  given?: number;
+}
+const UNPLACED: Placed = { by: 'nothing', style: {}, placement: null };
 
 interface AnchorStyles {
   positionArea: string;
@@ -86,99 +93,74 @@ function getOffsetStyle(placement: PopupPlacement, offset: number, arrow: boolea
   return {};
 }
 
-// Browsers without CSS anchor positioning (before Safari 26 and Firefox 147) get a simpler placement:
-// the requested side, or the other one when only that has more room, kept inside the window and no
-// taller than the room on its side. Popup.tsx runs it on open, on scroll and resize, and when the
-// popup changes size.
-function placeWithoutAnchor(
-  anchor: DOMRect,
-  popup: { width: number; height: number },
-  placement: PopupPlacement,
-  gap: number,
-  matchWidth: boolean,
-): { style: React.CSSProperties; placement: PopupPlacement } {
-  const [side, align] = placement.split('-') as ['top' | 'bottom' | 'left' | 'right', string | undefined];
-  const viewWidth = document.documentElement.clientWidth || window.innerWidth;
-  const viewHeight = document.documentElement.clientHeight || window.innerHeight;
-  const width = matchWidth ? anchor.width : popup.width;
-  const block = side === 'top' || side === 'bottom';
-  const room = { top: anchor.top - gap, bottom: viewHeight - anchor.bottom - gap, left: anchor.left - gap, right: viewWidth - anchor.right - gap };
-  const opposite = ({ top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const)[side];
-  const size = block ? popup.height : width;
-  const chosen = size > room[side] && room[opposite] > room[side] ? opposite : side;
-  const extent = Math.min(size, Math.max(room[chosen], 0));
-  const main = chosen === 'top' ? anchor.top - gap - extent
-    : chosen === 'bottom' ? anchor.bottom + gap
-    : chosen === 'left' ? anchor.left - gap - extent
-    : anchor.right + gap;
-  const [start, end, crossSize, limit] = block ? [anchor.left, anchor.right, width, viewWidth] : [anchor.top, anchor.bottom, popup.height, viewHeight];
-  const crossAligned = align === 'start' ? start : align === 'end' ? end - crossSize : (start + end - crossSize) / 2;
-  const cross = Math.max(0, Math.min(crossAligned, limit - crossSize));
-  return {
-    style: {
-      ...(block ? { top: main, left: cross, maxHeight: Math.max(room[chosen], 0) } : { top: cross, left: main }),
-      ...(matchWidth ? { width } : undefined),
-    },
-    placement: (align ? `${chosen}-${align}` : chosen) as PopupPlacement,
-  };
+/** Ends the transitions that run on the popup's box: its place is never animated, also where the app puts a
+ *  transition on everything. Its colors, its opacity and the open and close animations run on. */
+function endBoxTransitions(popup: HTMLElement) {
+  popup.getAnimations?.().forEach((animation) => {
+    const { transitionProperty } = animation as CSSTransition;
+    if (/^(top|right|bottom|left|width|height|max-height|margin-\w+)$/.test(transitionProperty)) animation.finish();
+  });
 }
 
-function sameStyle(a: React.CSSProperties, b: React.CSSProperties): boolean {
-  const keys = Object.keys(a) as (keyof React.CSSProperties)[];
-  return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key]);
+/** The box the popup has in the layout: the open animation draws it smaller around its centre, which
+ *  its bounding box shows. */
+function layoutBox(popup: HTMLElement): Box {
+  endBoxTransitions(popup);
+  const rect = popup.getBoundingClientRect();
+  const style = getComputedStyle(popup);
+  if (style.transform === 'none') return rect;
+  // rounded up to the 64th of a pixel layouts use: a hair narrower than its words, a popup would wrap them
+  const roundUp = (size: number) => Math.ceil(size * 64) / 64;
+  const width = roundUp(parseFloat(style.width) || rect.width);
+  const height = roundUp(parseFloat(style.height) || rect.height);
+  const left = rect.left + (rect.width - width) / 2;
+  const top = rect.top + (rect.height - height) / 2;
+  return { top, left, width, height, right: left + width, bottom: top + height };
 }
 
-// Derive the popup's ACTUAL placement side from its rendered geometry. On the
-// CSS-anchor path the browser can silently flip via position-try-fallbacks, so
-// the requested placement is stale; comparing the rendered rects recovers the
-// real side — which drives the arrow direction and the public data-placement
-// (B1/B4). The alignment suffix (-start/-end) is preserved from the request.
-function measurePlacement(
-  anchorRect: DOMRect,
-  popupRect: DOMRect,
-  requested: PopupPlacement,
-): PopupPlacement {
-  const isBlockAxis = requested.startsWith('top') || requested.startsWith('bottom');
-  const anchorCenterX = anchorRect.left + anchorRect.width / 2;
-  const anchorCenterY = anchorRect.top + anchorRect.height / 2;
-  const popupCenterX = popupRect.left + popupRect.width / 2;
-  const popupCenterY = popupRect.top + popupRect.height / 2;
-  const side = isBlockAxis
-    ? (popupCenterY < anchorCenterY ? 'top' : 'bottom')
-    : (popupCenterX < anchorCenterX ? 'left' : 'right');
-  // Re-derive the -start/-end suffix from geometry so it stays correct after an
-  // inline flip (a requested -start can render -end near a viewport edge).
-  let suffix = '';
-  // a centred request that rendered off-centre took an edge-aligned fallback; the arrow must follow it
-  const offCentre = isBlockAxis ? Math.abs(popupCenterX - anchorCenterX) > 1 : Math.abs(popupCenterY - anchorCenterY) > 1;
-  if (requested.endsWith('-start') || requested.endsWith('-end') || offCentre) {
-    const startD = isBlockAxis ? Math.abs(popupRect.left - anchorRect.left) : Math.abs(popupRect.top - anchorRect.top);
-    const endD = isBlockAxis ? Math.abs(popupRect.right - anchorRect.right) : Math.abs(popupRect.bottom - anchorRect.bottom);
-    suffix = startD <= endD ? '-start' : '-end';
-  }
-  return (side + suffix) as PopupPlacement;
+/** The px of a computed limit of a size (its height, if not said), or `none` when there is none. */
+const pxOf = (limit: string, none = Infinity, axis: keyof Size = 'height') =>
+  (limit.endsWith('%') ? (parseFloat(limit) / 100) * windowSize()[axis] : parseFloat(limit)) || none;
+
+/** The width of an anchor within the popup's own min-width and max-width: what `matchWidth` makes it. */
+function matchedWidth(popup: HTMLElement, anchorWidth: number): number {
+  const { minWidth, maxWidth } = getComputedStyle(popup);
+  return Math.max(pxOf(minWidth, 0, 'width'), Math.min(anchorWidth, pxOf(maxWidth, Infinity, 'width')));
 }
 
-type Box = { top: number; right: number; bottom: number; left: number };
-
-/** Whether `popup` sits `gap` away from its anchor on one side of the placement's axis. */
-function besideAnchor(anchor: Box, popup: Box, placement: PopupPlacement, gap: number): boolean {
-  const near = (a: number, b: number) => Math.abs(a - b) <= 2;
-  return placement.startsWith('top') || placement.startsWith('bottom')
-    ? near(popup.top, anchor.bottom + gap) || near(popup.bottom, anchor.top - gap)
-    : near(popup.left, anchor.right + gap) || near(popup.right, anchor.left - gap);
+/** The max-height a popup has of its own (`given`, the one in its `style`, or one from a class), which the one the
+ *  script gave it hides. The popup keeps its height meanwhile: a list that is made taller stops scrolling. */
+function readOwnLimit(popup: HTMLElement, given: React.CSSProperties['maxHeight']): string {
+  const { height, maxHeight } = popup.style;
+  popup.style.height = getComputedStyle(popup).height;
+  popup.style.maxHeight = typeof given === 'number' ? `${given}px` : given ?? '';
+  endBoxTransitions(popup);
+  const own = getComputedStyle(popup).maxHeight;
+  popup.style.maxHeight = maxHeight;
+  popup.style.height = height;
+  endBoxTransitions(popup);
+  return own;
 }
 
-// WebKit (seen in 26.4) places an anchored fixed element one page-scroll offset away from its anchor
-// when the anchor sits inside another fixed box (a trigger in a Modal or a fixed header): the popup is
-// not beside its anchor, but would be if moved back by the scroll offset. Such a popup is placed by
-// script instead. Engines that place it right never match, and neither does a page at scroll 0.
-function shiftedByPageScroll(anchor: Box, popup: Box, placement: PopupPlacement, gap: number): boolean {
-  const dx = window.scrollX;
-  const dy = window.scrollY;
-  if (!dx && !dy) return false;
-  const moved = { top: popup.top + dy, bottom: popup.bottom + dy, left: popup.left + dx, right: popup.right + dx };
-  return !besideAnchor(anchor, popup, placement, gap) && besideAnchor(anchor, moved, placement, gap);
+/** Whether a box is where another one was, but for less than a pixel. */
+const isAt = (a: Box, b: Box) => (['top', 'right', 'bottom', 'left'] as const).every(side => Math.abs(a[side] - b[side]) < 1);
+
+/** The margins that cut the window down to `box`. */
+function marginsAround(box: Box): string {
+  const { width, height } = windowSize();
+  return [box.top, width - box.right, height - box.bottom, box.left].map(inset => `${-Math.floor(inset)}px`).join(' ');
+}
+
+/** Calls `onMove` when the layout moves `anchor` away from `box`, which no event tells of: less of it then shows in
+ *  the window cut down to that box (`rootMargin`). Nothing runs while it stays there. */
+function watchPlace(anchor: HTMLElement, box: Box, rootMargin: string, onMove: () => void): () => void {
+  if (typeof IntersectionObserver === 'undefined') return () => {};
+  const threshold = Array.from({ length: 101 }, (_, percent) => percent / 100);
+  const observer = new IntersectionObserver((entries) => {
+    if (!isAt(entries[entries.length - 1].boundingClientRect, box)) onMove();
+  }, { root: document, rootMargin, threshold });
+  observer.observe(anchor);
+  return () => observer.disconnect();
 }
 
 // tests for span-* values (Chrome/Edge 129+), not just basic position-area (Chrome 125+)
@@ -195,7 +177,8 @@ function supportsAnchorPositioning(): boolean {
 // A centred top/bottom popup wider than its anchor overflows a viewport edge (CSS has no shift), so after the
 // flip it falls back to edge-aligned areas, which keep it on screen beside the anchor.
 // A popup taller than the room on both sides of its anchor then takes one of the capped options
-// (@position-try rules in rules.css): as tall as the room on the roomier side, scrolling inside.
+// (@position-try rules in rules.css): as tall as the room on the roomier side, scrolling inside, until the
+// script ties it to its anchor.
 // Popups centred beside their anchor (left, right) have no other side to go to, so they get none.
 //
 // An edge-aligned popup (-start, -end) tries the other side, the other edge, then both: in a corner of
@@ -222,40 +205,6 @@ function getTryFallbacks(placement: PopupPlacement): string {
 
 // align-self / justify-self are applied as VaneUI props (see anchorSelfProps),
 // not inline styles, so only the position-area + offset + width stay here.
-type PinnedBox = { top: number; left: number; width: number; height: number };
-
-/** The box of a popup a capped @position-try option placed (its scroll box overflows while the
- *  popup has no max-height of its own, such as `clampHeight`), or null. Not while it animates: the
- *  open animation scales the box, and its end measures it again. */
-function cappedBox(popup: HTMLElement, scrollBox: HTMLElement | null, rect: DOMRect): PinnedBox | null {
-  if (!scrollBox || scrollBox.scrollHeight <= scrollBox.clientHeight + 1) return null;
-  const maxHeight = getComputedStyle(popup).maxHeight;
-  if (maxHeight && maxHeight !== 'none') return null;
-  if (popup.getAnimations?.().some((animation) => animation.playState === 'running')) return null;
-  return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
-}
-
-/** The box a pinned popup keeps: fixed to the screen where the browser put it, with no position
- *  options left to run. */
-function pinnedStyle(box: PinnedBox): React.CSSProperties {
-  return {
-    position: 'fixed',
-    positionArea: 'none',
-    positionTryFallbacks: 'none',
-    top: box.top,
-    left: box.left,
-    right: 'auto',
-    bottom: 'auto',
-    width: box.width,
-    height: box.height,
-    boxSizing: 'border-box',
-    marginTop: 0,
-    marginRight: 0,
-    marginBottom: 0,
-    marginLeft: 0,
-  } as React.CSSProperties;
-}
-
 function buildCssAnchorStyles(
   anchorName: string,
   placement: PopupPlacement,
@@ -271,6 +220,23 @@ function buildCssAnchorStyles(
     ...getOffsetStyle(placement, offset, arrow),
     ...(matchWidth ? { width: 'anchor-size(width)' } : undefined),
   } as React.CSSProperties;
+}
+
+/** A popup placed by script at `box`, tied to its anchor (by this name) or at that place on the screen: up to `given` px
+ *  wide, and one that is `full` as wide as that. Its max-height is the smaller of its own limit and the room. */
+function placeByScript(tiedTo: string | null, anchorBox: Box, { box, placement, name, room }: ReturnType<typeof placeBeside>, given: number, ownLimit: string, matchWidth: boolean, full: boolean): Placed {
+  const style = {
+    // its gap to the anchor is in the insets
+    marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0,
+    ...(tiedTo ? { positionAnchor: `--${tiedTo}`, positionArea: 'none', positionTryFallbacks: 'none', ...tieTo(anchorBox, box, placement, given) }
+      : placeOnScreen(box, placement, given)),
+    // (a limit without a number in it, `none`, is none)
+    maxHeight: /\d/.test(ownLimit) ? `min(${ownLimit}, ${room}px)` : room,
+    ...(matchWidth ? { width: tiedTo ? 'anchor-size(width)' : box.width } : full ? { width: given } : undefined),
+  } as React.CSSProperties;
+  // One on the screen that was asked for at an edge is named by the edge it was given, as in 1.19.0 without anchor
+  // positioning. Its box does not always tell: as wide as its anchor, it is level with both edges.
+  return { by: tiedTo ? 'tie' : 'screen', style, placement: !tiedTo && placement.includes('-') ? placement : name, room, given: tiedTo ? given : undefined };
 }
 
 // Map a placement's anchor-grid edge alignment to VaneUI alignSelf/justifySelf
@@ -358,20 +324,13 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const popupTheme = theme?.popup ?? defaultPopupTheme;
     const popupRef = useRef<HTMLDivElement>(null);
     const anchorName = useId().replace(/:/g, '-');
-    const [resolvedPlacement, setResolvedPlacement] = useState<PopupPlacement | null>(null);
-    const [positionStyles, setPositionStyles] = useState<React.CSSProperties>({});
-    // set when the browser misplaces this popup on the CSS anchor path (shiftedByPageScroll)
-    const [scriptPlacement, setScriptPlacement] = useState(false);
-    // The box a popup taller than the room beside its anchor was given by a capped @position-try
-    // option, held in place (PINNED BOX below). The ref mirrors it for the event handlers.
-    const [pinned, setPinned] = useState<PinnedBox | null>(null);
-    const pinnedRef = useRef<PinnedBox | null>(null);
-    const pin = useCallback((box: PinnedBox | null) => {
-      pinnedRef.current = box;
-      setPinned(box);
-    }, []);
+    const [placed, setPlaced] = useState(UNPLACED);
     // the inner scroll box (rendered below)
     const scrollRef = useRef<HTMLDivElement>(null);
+    // where the anchor was when the popup was last looked at, and whether it had moved by then
+    const anchorSeenRef = useRef<{ box: Box | null; moved: boolean }>({ box: null, moved: false });
+    // the max-height the popup has of its own, and what it may depend on
+    const ownLimitRef = useRef({ key: '', value: 'none' });
 
     const [open, setOpen] = useControllableState({
       value: openProp,
@@ -498,117 +457,137 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       anchorElRef.current = null;
     }, []);
 
-    // without anchor positioning: place the popup, and write its style only when something moved
-    const placeFallback = useCallback(() => {
-      const anchor = anchorRef.current;
-      const popup = popupRef.current;
-      if (!anchor || !popup) return;
+    /** Measures the popup and its anchor, and returns how it has to be placed, or nothing when it is. */
+    const measure = (): Placed | undefined => {
+      const [anchor, popup, list] = [anchorRef.current, popupRef.current, scrollRef.current];
+      if (!anchor || !popup || !list) return;
+      const cssAnchoring = supportsAnchorPositioning();
+      const byBrowser = () => buildCssAnchorStyles(anchorName, placement, offset, matchWidth, arrow);
+      if (placed.by === 'nothing' && cssAnchoring) return { by: 'browser', style: byBrowser(), placement };
+
+      const anchorBox = anchor.getBoundingClientRect();
+      const box = layoutBox(popup);
       const gap = arrow ? offset + getArrowReachPx(popup) : offset;
-      // the layout size: the open animation scales the popup, which its bounding box would include
-      const rect = popup.getBoundingClientRect();
-      const style = getComputedStyle(popup);
-      const size = { width: parseFloat(style.width) || rect.width, height: parseFloat(style.height) || rect.height };
-      const next = placeWithoutAnchor(anchor.getBoundingClientRect(), size, placement, gap, matchWidth);
-      setPositionStyles(prev => sameStyle(prev, next.style) ? prev : next.style);
-      setResolvedPlacement(next.placement);
-    }, [anchorRef, placement, offset, matchWidth, arrow]);
 
-    // CSS-anchor path: read the rendered geometry to recover the side the
-    // browser actually placed the popup on (it may have flipped via
-    // position-try after our styles were applied).
-    const measureCssPlacement = useCallback(() => {
-      const anchor = anchorRef.current;
-      const popup = popupRef.current;
-      if (!anchor || !popup) return;
-      const anchorRect = anchor.getBoundingClientRect();
-      const popupRect = popup.getBoundingClientRect();
-      if (shiftedByPageScroll(anchorRect, popupRect, placement, arrow ? offset + getArrowReachPx(popup) : offset)) {
-        setScriptPlacement(true);
-        return;
+      const ownStyle = props.style as React.CSSProperties | undefined;
+      const key = JSON.stringify([popup.className, popup.dataset.size, ownStyle, window.innerWidth, window.innerHeight]);
+      if (placed.room === undefined) ownLimitRef.current = { key, value: getComputedStyle(popup).maxHeight };
+      else if (ownLimitRef.current.key !== key) ownLimitRef.current = { key, value: readOwnLimit(popup, ownStyle?.maxHeight) };
+      const ownLimit = ownLimitRef.current.value;
+
+      // All the height it would take is worked out, never tried on it: that would stop a scroll of its list. A popup
+      // as tall as its room would also show what its list hides; a shorter one has all its height.
+      const hidden = list.scrollHeight - list.clientHeight;
+      const more = hidden > 1 ? Math.max(0, Math.min(hidden, pxOf(getComputedStyle(list).maxHeight) - list.offsetHeight)) : 0;
+
+      const seen = anchorSeenRef.current;
+      seen.box ??= anchorBox;
+      // the side and the edge the browser took
+      const took = (seen.moved && placed.placement) || measurePlacement(anchorBox, box, placement);
+      // Kept until it closes, so that its labels do not wrap as its anchor is scrolled. On the left or right of its
+      // anchor it may have to be narrower, and is as wide as before where there is room for that again.
+      // Only the window limits one that is given a place on the screen.
+      const onScreen = !cssAnchoring || placed.by === 'screen';
+      const reach = onScreen ? Infinity : placed.reach ?? Math.max(box.width, widthAt(anchorBox, took, gap));
+      // One with `wFull` takes all the width there is where its anchor is now. The stylesheet tells which one does: with
+      // `mobileWFull` and its siblings that depends on the window.
+      const computed = getComputedStyle(popup);
+      const full = !matchWidth && !ownStyle?.width && !ownStyle?.inlineSize && computed.getPropertyValue('--vane-popup-full').trim() === '1';
+      const given = full ? fullWidth(anchorBox, placement, gap, pxOf(computed.minWidth, 0, 'width'), pxOf(computed.maxWidth, Infinity, 'width')) : reachNow(anchorBox, placement, gap, reach);
+
+      // with `matchWidth` the browser keeps it as wide as its anchor, but at a place on the screen the script does
+      const sizedByScript = matchWidth && onScreen;
+      // One that is wider than the width it had cannot be narrower, and what the browser placed keeps its width. Any
+      // other gets as narrow as what it is given now. (Between two insets on the screen the width changes with the
+      // window, and without a right one it had no limit.)
+      const { left = 0, right = -Infinity } = placed.style;
+      const had = placed.given ?? (onScreen ? windowSize().width - Number(left) - Number(right) : 0);
+      const width = sizedByScript ? matchedWidth(popup, anchorBox.width) : full ? given : box.width < had + 0.5 ? Math.min(box.width, given) : box.width;
+      const beside = (tall: number) => placeBeside(anchorBox, { width, height: tall }, placement, gap);
+      let height = Math.min(box.height + more, pxOf(ownLimit));
+      let place = beside(height);
+      if (box.height < (placed.room ?? place.room) - 1) {
+        height = box.height;
+        place = beside(height);
       }
-      setResolvedPlacement(measurePlacement(anchorRect, popupRect, placement));
-      if (!pinnedRef.current) {
-        const box = cappedBox(popup, scrollRef.current, popupRect);
-        if (box) pin(box);
-      }
-    }, [anchorRef, placement, offset, arrow, pin]);
 
-    const cssAnchoring = supportsAnchorPositioning() && !scriptPlacement;
+      let by = cssAnchoring ? placed.by : 'screen';
+      if (by === 'browser' && (height > place.room + 1 || (hidden > 1 && box.height < pxOf(ownLimit) - 1))) by = 'tie';
+      // (not while the anchor moves: Chromium and Firefox have the popup in its new place a frame after a scroll)
+      else if (by === 'browser' && !seen.moved && shiftedByPageScroll(anchorBox, box, placement, gap)) by = 'screen';
 
+      const byScript = (tiedTo: string | null) => ({ ...placeByScript(tiedTo, anchorBox, place, given, ownLimit, matchWidth, full), reach });
+      const next: Placed = by === 'browser'
+        ? { by, style: byBrowser(), placement: took }
+        : byScript(by === 'tie' ? anchorName : null);
+      if (JSON.stringify(next) !== JSON.stringify(placed)) return next;
+      // Tied where it belongs, and somewhere else: Firefox takes it along with the page while a sticky anchor stays,
+      // and WebKit puts it one page scroll away from an anchor in a fixed box.
+      return by === 'tie' && !seen.moved && !isAt(box, place.box) ? byScript(null) : undefined;
+    };
+    const measureRef = useRef(measure);
+    useIsomorphicLayoutEffect(() => { measureRef.current = measure; });
+
+    // Placed before it is drawn: this runs again when `placed.by` changes, and sees what the browser made of it.
     useIsomorphicLayoutEffect(() => {
-      if (pinnedRef.current) pin(null);
-      if (!effectiveOpen || !anchorRef.current) return;
+      if (!mounted) setPlaced(UNPLACED);
+      if (effectiveOpen) setPlaced(measure() ?? placed);
+    }, [mounted, effectiveOpen, placed.by, placementKey, offset, arrow, matchWidth, anchorGeneration]);
+    useIsomorphicLayoutEffect(() => {
+      if (popupRef.current) endBoxTransitions(popupRef.current);
+    }, [placed]);
 
-      if (cssAnchoring) {
-        setPositionStyles(buildCssAnchorStyles(anchorName, placement, offset, matchWidth, arrow));
-        setResolvedPlacement(placement); // optimistic; corrected post-layout by measureCssPlacement
-      } else {
-        placeFallback();
-      }
-    }, [effectiveOpen, anchorRef, anchorName, placementKey, offset, matchWidth, arrow, placeFallback, cssAnchoring, pin]);
-
-    // Follow the anchor after layout and on every scroll and resize. On the CSS path the browser moves
-    // the popup and this reads the side it took (B1/B4), which drives the arrow and data-placement;
-    // without anchor positioning the popup is placed again, also when its own size changes.
+    // An open popup is looked at again after a scroll or a resize, when it or its anchor changes size, and when the
+    // layout moves its anchor. The browser moves it with the anchor, but for one at a place on the screen; the side,
+    // the edge and the height for the new place are found here.
+    const followRef = useRef<(() => void) | null>(null);
     useEffect(() => {
-      if (!effectiveOpen) return;
-
-      const css = cssAnchoring;
-      const place = css ? measureCssPlacement : placeFallback;
-      // A pinned popup does not follow its anchor: it goes back to the browser's placement, and is
-      // measured (and pinned again) once that has rendered (the effect after this one).
-      const update = () => {
-        if (pinnedRef.current) pin(null);
-        else place();
+      const [anchor, popup] = [anchorRef.current, popupRef.current];
+      if (!effectiveOpen || !anchor || !popup) return;
+      const seen = anchorSeenRef.current;
+      let scrolled = false;
+      let watched = '';
+      let unwatch = () => {};
+      const look = () => {
+        const box = anchor.getBoundingClientRect();
+        seen.moved = !!seen.box && !isAt(seen.box, box);
+        seen.box = box;
+        if (seen.moved || scrolled) follow();
+        scrolled = false;
+        const margins = marginsAround(box);
+        if (!seen.moved && margins !== watched) {
+          unwatch();
+          unwatch = watchPlace(anchor, box, margins, follow);
+          watched = margins;
+        }
+        const next = measureRef.current();
+        return next && (() => setPlaced(next));
       };
-      // the popup's own content scrolling moves neither it nor its anchor
-      const onScroll = (event: Event) => {
-        const popup = popupRef.current;
-        if (popup && event.target instanceof Node && popup.contains(event.target)) return;
-        update();
+      const follow = () => lookInFrame(look);
+      followRef.current = follow;
+      // a scroll of its own list moves neither the popup nor its anchor
+      const onScroll = ({ target }: Event) => {
+        if (target instanceof Node && popup.contains(target)) return;
+        scrolled = true;
+        follow();
       };
-      const raf = requestAnimationFrame(place);
       window.addEventListener('scroll', onScroll, true);
-      window.addEventListener('resize', update);
-      const resizeObserver = !css && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => update()) : null;
-      const popup = popupRef.current;
-      if (popup) resizeObserver?.observe(popup);
-      // the open animation scales the popup, so its box is measured again once it ends
-      const onAnimationEnd = (event: AnimationEvent) => { if (event.target === popup) update(); };
-      if (css) popup?.addEventListener('animationend', onAnimationEnd);
-
+      window.addEventListener('resize', follow);
+      const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(follow) : null;
+      resizeObserver?.observe(popup);
+      resizeObserver?.observe(anchor);
       return () => {
-        cancelAnimationFrame(raf);
-        resizeObserver?.disconnect();
-        popup?.removeEventListener('animationend', onAnimationEnd);
         window.removeEventListener('scroll', onScroll, true);
-        window.removeEventListener('resize', update);
+        window.removeEventListener('resize', follow);
+        resizeObserver?.disconnect();
+        unwatch();
+        stopLooking(look);
+        followRef.current = null;
+        anchorSeenRef.current = { box: null, moved: false };
       };
-    }, [effectiveOpen, measureCssPlacement, placeFallback, cssAnchoring, pin]);
-
-    // PINNED BOX: a popup taller than the room on both sides of its anchor takes a capped
-    // @position-try option (rules.css) and scrolls inside. WebKit runs the options again from the
-    // first one on every style change inside the popup (an item's hover or focus, the scroll fade),
-    // and the first option is uncapped, so the scroll box stopped overflowing and lost its scroll
-    // position: a long menu jumped back to its top, and End focused an item out of view. Once the
-    // browser has placed it, a capped popup keeps that box with no options to run again, until the
-    // page scrolls, the window resizes or its content changes size.
-    useEffect(() => {
-      if (!effectiveOpen || !cssAnchoring || pinned) return;
-      const raf = requestAnimationFrame(measureCssPlacement);
-      return () => cancelAnimationFrame(raf);
-    }, [effectiveOpen, cssAnchoring, pinned, measureCssPlacement]);
-
-    useEffect(() => {
-      const box = scrollRef.current;
-      if (!pinned || !box || typeof ResizeObserver === 'undefined') return;
-      const contentHeight = box.scrollHeight;
-      const resizeObserver = new ResizeObserver(() => {
-        if (box.scrollHeight !== contentHeight) pin(null);
-      });
-      for (const child of Array.from(box.children)) resizeObserver.observe(child);
-      return () => resizeObserver.disconnect();
-    }, [pinned, pin]);
+    }, [effectiveOpen, anchorRef, anchorGeneration]);
+    // and after each render, which may bring a new limit
+    useEffect(() => { followRef.current?.(); });
 
     // only the topmost floating element closes on Escape. A modal popup that does not close on
     // Escape still takes its turn, doing nothing, so Escape cannot close a dialog beneath it.
@@ -732,8 +711,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       ...(transitionDuration !== 200 ? { '--transition-duration': `${transitionDuration}ms` } : undefined),
       ...(portal ? portalContext?.style : undefined),
       ...props.style,
-      ...positionStyles,
-      ...(pinned && cssAnchoring ? pinnedStyle(pinned) : undefined),
+      ...placed.style,
     } as React.CSSProperties;
     // `skeleton` makes the content a placeholder, not the popup: an inert popup could not take
     // focus, and the placeholder pulse replaced its open animation
@@ -752,7 +730,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         theme={popupTheme}
         className={isHidden ? 'hidden' : isDetached ? 'invisible' : undefined}
         data-state={isHidden ? undefined : state}
-        data-placement={resolvedPlacement || undefined}
+        data-placement={placed.placement || undefined}
         aria-hidden={(isHidden || isDetached) || undefined}
         {...mergedProps}
       >

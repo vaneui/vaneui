@@ -10,6 +10,13 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+### Fixed
+
+- `Menu` and `Popup`: a long list stays beside its trigger, fits the window and keeps its scroll position
+  while the page moves. In Safari a submenu opens beside its item on a scrolled page.
+- `Popup`, `Tooltip` and `Menu`: in some older Safari and Firefox versions, a long text on the left or
+  right of the trigger wraps beside it instead of covering it.
+
 ## 1.19.0
 
 `2026-12-27`

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Accordion,
   AccordionItem,
@@ -627,6 +627,153 @@ export function PopupEdgeFixtures() {
             <MenuItem key={i} data-testid={`edge-mid-item-${i}`}>Action number {i + 1}</MenuItem>
           ))}
         </Menu>
+      </div>
+    </section>
+  );
+}
+
+/** Popups that scroll inside themselves, on triggers in the page, so the popup has to move when the
+ *  page scrolls (popup-edges.spec.ts). A menu above or below its trigger, a menu beside it, a plain
+ *  popup of links, and two menus with a limit of their own (320px, by `clampHeight` and by a max-height);
+ *  one opens over 600ms and one over 50ms, longer and shorter than any default. In the second row a menu
+ *  with every default, one that animates every change of its style, and a popup of links centred beside its
+ *  trigger, which its own size (20rem) stops, not the window. The window event `fixture:rows` changes
+ *  their rows, also while they are open: `add` adds one at the end, as rows that arrive late do, `few`
+ *  leaves the first three, as a filter does, and a number gives every popup that many. */
+const SCROLL_CASES = [
+  { id: 'menu', popupProps: { placeBottomStart: true, transitionDuration: 600 }, rows: 30, row: 1 },
+  { id: 'side', popupProps: { placeRightStart: true, transitionDuration: 50 }, rows: 30, row: 1 },
+  { id: 'plain', popupProps: { placeBottomStart: true }, rows: 10, row: 1, links: true },
+  { id: 'clamped', popupProps: { placeBottomStart: true, clampHeight: true }, rows: 30, row: 1 },
+  { id: 'limited', popupProps: { placeBottomStart: true, style: { maxHeight: 320 } }, rows: 30, row: 1 },
+  { id: 'items', popupProps: { placeBottomStart: true }, rows: 80, row: 2 },
+  { id: 'moving', popupProps: { placeBottomStart: true, style: { transition: 'all .2s' } }, rows: 60, row: 2 },
+  { id: 'centred', popupProps: { placeRight: true }, rows: 40, row: 2, links: true },
+];
+
+export function PopupScrollFixtures() {
+  const [added, setAdded] = useState(0);
+  const [few, setFew] = useState(false);
+  const [count, setCount] = useState<number>();
+  useEffect(() => {
+    const onRows = (event: Event) => {
+      const { detail } = event as CustomEvent<'add' | 'few' | number>;
+      if (typeof detail === 'number') setCount(detail);
+      else if (detail === 'few') setFew(true);
+      else setAdded(last => last + 1);
+    };
+    window.addEventListener('fixture:rows', onRows);
+    return () => window.removeEventListener('fixture:rows', onRows);
+  }, []);
+  return (
+    <section data-testid="popup-scroll-section">
+      {[1, 2].map(row => (
+        <Row key={row}>
+          {SCROLL_CASES.filter(each => each.row === row).map(({ id, popupProps, rows, links }) => {
+            const labels = [
+              ...Array.from({ length: (count ?? rows) - 1 }, (_, i) => `Saved filter ${i + 1}`),
+              'Zoom to fit',
+              ...Array.from({ length: added }, (_, i) => `Added filter ${i + 1}`),
+            ].slice(0, few ? 3 : undefined);
+            const props = { ...popupProps, 'data-testid': `scroll-${id}-popup` };
+            const trigger = <Button data-testid={`scroll-${id}-trigger`}>Saved filters</Button>;
+            return links ? (
+              <PopupTrigger
+                key={id}
+                popupProps={props}
+                content={<Col noGap>{labels.map(label => <NavLink key={label}>{label}</NavLink>)}</Col>}
+              >
+                {trigger}
+              </PopupTrigger>
+            ) : (
+              <Menu key={id} {...props} trigger={trigger}>
+                {labels.map(label => <MenuItem key={label}>{label}</MenuItem>)}
+              </Menu>
+            );
+          })}
+        </Row>
+      ))}
+    </section>
+  );
+}
+
+/** Popups whose trigger sits in another fixed box, for a page that is scrolled (popup-edges.spec.ts):
+ *  two submenus of a short menu, one that fits the window and one longer than it, and a popup on a
+ *  button in a fixed bar. The window event `fixture:bar` moves the bar to a place on the screen and says
+ *  what opens there: a popup of links (the default), a menu or a tooltip, its placement (none: its own
+ *  default) and its distance to the button, its number of rows and the text of the first one, or a text that wraps
+ *  in place of the links, a width of its own, its trigger's or all there is, a max-width of its own, an arrow, and a
+ *  height limit of its own, given in one of three ways; each time it is a new popup, which knows nothing of the last
+ *  one. */
+type Bar = {
+  at: React.CSSProperties;
+  kind?: 'popup' | 'menu' | 'tooltip';
+  place?: string;
+  offset?: number;
+  rows?: number;
+  first?: string;
+  text?: string;
+  width?: number;
+  maxWidth?: number;
+  full?: 'wFull' | 'mobileWFull';
+  matchWidth?: boolean;
+  arrow?: boolean;
+  limit?: { by: 'clampHeight' | 'style' | 'class'; max: number };
+};
+
+export function PopupBesideFixtures() {
+  const [bar, setBar] = useState<Bar>({ place: 'placeTopEnd', at: { right: 8, bottom: 8 } });
+  useEffect(() => {
+    const onBar = (event: Event) => setBar((event as CustomEvent<Bar>).detail);
+    window.addEventListener('fixture:bar', onBar);
+    return () => window.removeEventListener('fixture:bar', onBar);
+  }, []);
+  const { at, kind = 'popup', place, offset, rows = 3, first, text, width, maxWidth, full, matchWidth, arrow, limit } = bar;
+  const barKey = JSON.stringify(bar);
+  const trigger = <Button data-testid="beside-bar-trigger">Filters</Button>;
+  const labels = Array.from({ length: rows }, (_, i) => (!i && first) || `Saved filter ${i + 1}`);
+  const barProps = {
+    ...(place ? { [place]: true } : undefined),
+    ...(offset !== undefined ? { offset } : undefined),
+    ...(width ? { style: { width } } : undefined),
+    ...(maxWidth ? { style: { maxWidth } } : undefined),
+    ...(full ? { [full]: true } : undefined),
+    ...(matchWidth ? { matchWidth } : undefined),
+    ...(arrow ? { arrow } : undefined),
+    ...(limit?.by === 'clampHeight' ? { clampHeight: true, style: { '--max-height': `${limit.max}px` } } : undefined),
+    ...(limit?.by === 'style' ? { style: { maxHeight: limit.max } } : undefined),
+    ...(limit?.by === 'class' ? { className: 'fixture-limit' } : undefined),
+    noAnimation: true,
+    'data-testid': 'beside-bar-popup',
+  } as Record<string, unknown>;
+  return (
+    <section data-testid="popup-beside-section">
+      <Menu trigger={<Button data-testid="beside-menu-trigger">File</Button>}>
+        <MenuItem>Rename</MenuItem>
+        <Menu data-testid="beside-short-submenu" trigger={<MenuItem data-testid="beside-short-trigger">Open recent</MenuItem>}>
+          {['Budget', 'Roadmap', 'Zoning plan'].map(label => <MenuItem key={label}>{label}</MenuItem>)}
+        </Menu>
+        <Menu data-testid="beside-long-submenu" trigger={<MenuItem data-testid="beside-long-trigger">Move to</MenuItem>}>
+          {Array.from({ length: 30 }, (_, i) => <MenuItem key={i}>Folder {i + 1}</MenuItem>)}
+        </Menu>
+      </Menu>
+      {limit?.by === 'class' && <style>{`.fixture-limit { max-height: ${limit.max}px; }`}</style>}
+      <div style={{ position: 'fixed', ...at, zIndex: 1 }}>
+        {kind === 'menu' ? (
+          <Menu key={barKey} {...barProps} trigger={trigger}>
+            {labels.map(label => <MenuItem key={label}>{label}</MenuItem>)}
+          </Menu>
+        ) : kind === 'tooltip' ? (
+          <Tooltip key={barKey} content={text ?? 'Open invoices due this week'} popupProps={barProps}>{trigger}</Tooltip>
+        ) : (
+          <PopupTrigger
+            key={barKey}
+            popupProps={barProps}
+            content={text ? <Text>{text}</Text> : <Col noGap>{labels.map(label => <NavLink key={label}>{label}</NavLink>)}</Col>}
+          >
+            {trigger}
+          </PopupTrigger>
+        )}
       </div>
     </section>
   );
