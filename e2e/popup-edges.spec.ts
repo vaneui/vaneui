@@ -1412,15 +1412,25 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
         test('it is as wide as the roomier side as its button scrolls there, and as wide as before when that scrolls back', async ({ page }) => {
           await scrollPage(page, { width: PHONE.width, x: 0, y: 0 });
           // (no stop has less than half the screen on its roomier side: a menu is that wide at least with calc-size(), in Chromium)
-          for (const [place, start, ...rest] of [['placeRightStart', 20, 100, 200, 290, 120, 20], ['placeLeftStart', 290, 200, 100, 20, 185, 290]] as const) {
-            const { width } = await openAt(page, { kind: 'menu', place, at: IN_A_BOX, first: LABEL, rows: 40 }, start);
+          // A label shows whole beside its button as the menu opens. How many of the stops have less room than that is up to
+          // the font, so a paragraph goes there too: it fills the room beside its button in any font, and three stops
+          // have less than that and one has more.
+          for (const [first, place, start, ...rest] of [
+            [LABEL, 'placeRightStart', 20, 100, 200, 290, 120, 20], [LABEL, 'placeLeftStart', 290, 200, 100, 20, 185, 290],
+            [PARAGRAPH, 'placeRightStart', 60, 100, 200, 290, 120, 60], [PARAGRAPH, 'placeLeftStart', 250, 200, 100, 20, 185, 250],
+          ] as const) {
+            const name = `${first === LABEL ? 'a label' : 'a paragraph'}, ${place}`;
+            const { width } = await openAt(page, { kind: 'menu', place, at: IN_A_BOX, first, rows: 40 }, start);
             const rooms: number[] = [];
             for (const left of rest) {
               await scrollButtonTo(page, left);
               rooms.push(await roomBeside(page));
-              await softly.poll(() => wrongWidth(page, place, width), `${place}, button from ${start} to ${left}px`).toEqual([]);
+              await softly.poll(() => wrongWidth(page, place, width), `${name}, button from ${start} to ${left}px`).toEqual([]);
             }
-            expect(rooms.filter((room) => room < width - 20), 'the stops where neither side has room for its width').toHaveLength(3);
+            if (first === PARAGRAPH) {
+              expect(rooms.filter((room) => room < width - 20), `${name}: the stops where neither side has room for its width`).toHaveLength(3);
+              expect(rooms.filter((room) => room > width + 20), `${name}: the stops with more room than its width`).toHaveLength(1);
+            }
             await closeBar(page);
           }
           // a width of the app's own stays, over the button
@@ -1435,11 +1445,13 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       });
 
       test('it is as wide as the roomier side in a window that got narrower, and as wide as before when that is wide again', async ({ page }) => {
+        // more than the room in the window of 600px holds on one line, whatever the font
+        const first = Array(3).fill(LABEL).join(', ');
         // on a page that runs right to left the button keeps its distance to the right edge of the window
         for (const [dir, place, fromEdge] of [['ltr', 'placeRightStart', 100], ['ltr', 'placeLeftStart', 100], ['rtl', 'placeLeftStart', 100]] as const) {
           await page.setViewportSize(DESKTOP);
           await scrollPage(page, { width: 3000, dir, x: 0, y: 0 });
-          const { width } = await openAt(page, { kind: 'menu', place, at: IN_THE_PAGE, first: `${LABEL} and were sent to customers in other countries`, rows: 40 }, dir === 'ltr' ? fromEdge : 1000 - 65 - fromEdge);
+          const { width } = await openAt(page, { kind: 'menu', place, at: IN_THE_PAGE, first, rows: 40 }, dir === 'ltr' ? fromEdge : 1000 - 65 - fromEdge);
           for (const window of [600, 420, 1000]) {
             await page.setViewportSize({ ...DESKTOP, width: window });
             await softly.poll(() => wrongWidth(page, place, width), `${place} on a page in ${dir}, window ${window}px wide`).toEqual([]);
