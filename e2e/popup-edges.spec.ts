@@ -1296,7 +1296,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     /** The bar as a box that scrolls sideways, its button in the middle of what it holds. */
     const IN_A_BOX = { position: 'static', overflowX: 'auto', display: 'grid', gridTemplateColumns: '1500px 1500px', justifyItems: 'end' };
     /** The bar as a part of a page that scrolls sideways. */
-    const IN_THE_PAGE = { position: 'static', width: 'max-content', marginLeft: 1400 };
+    const IN_THE_PAGE = { position: 'static', width: 'max-content', marginInlineStart: 1400 };
 
     /** Scrolls the box and the page until the button is there on the screen. */
     const scrollButtonTo = async (page: Page, left: number) => {
@@ -1382,6 +1382,71 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
         });
       });
     }
+
+    // On the left or right of its button a menu cannot keep its width everywhere: it lay over the button, which nobody
+    // could see or press then, where neither side had that much room.
+    test.describe('beside it, where neither side has room for the width it had', () => {
+      /** What is wrong with a menu that was this wide when it opened, in words: it is beside its button with the room
+       *  there, over no part of it, and as wide as it was, or as the roomier side where neither has room for that. */
+      const wrongWidth = async (page: Page, place: string, opened: number) => {
+        const { popup, trigger } = barParts(page);
+        const wrong = await wrongWhenLong(popup, trigger, place);
+        const [p, t, view] = [await boxOf(popup), await boxOf(trigger), await viewportOf(page)];
+        const width = Math.min(opened, Math.max(t.left, view.width - t.right) - 4);
+        if (Math.abs(p.width - width) > 1) wrong.push(`${Math.round(p.width)}px wide, not ${Math.round(width)}px`);
+        const cut = await popup.locator('.vane-popup-scroll').evaluate((el) => el.scrollWidth - el.clientWidth);
+        if (cut > 1) wrong.push(`${cut}px of its rows do not show`);
+        return wrong;
+      };
+      const roomBeside = async (page: Page) => {
+        const [t, view] = [await boxOf(barParts(page).trigger), await viewportOf(page)];
+        return Math.max(t.left, view.width - t.right) - 4;
+      };
+      const softly = expect.configure({ soft: true, timeout: 2000 });
+
+      test.describe('on a phone', () => {
+        test.use({ viewport: PHONE });
+
+        test('it is as wide as the roomier side as its button scrolls there, and as wide as before when that scrolls back', async ({ page }) => {
+          await scrollPage(page, { width: PHONE.width, x: 0, y: 0 });
+          // (no stop has less than half the screen on its roomier side: a menu is that wide at least with calc-size(), in Chromium)
+          for (const [place, start, ...rest] of [['placeRightStart', 20, 100, 200, 290, 120, 20], ['placeLeftStart', 290, 200, 100, 20, 185, 290]] as const) {
+            const { width } = await openAt(page, { kind: 'menu', place, at: IN_A_BOX, first: LABEL, rows: 40 }, start);
+            const rooms: number[] = [];
+            for (const left of rest) {
+              await scrollButtonTo(page, left);
+              rooms.push(await roomBeside(page));
+              await softly.poll(() => wrongWidth(page, place, width), `${place}, button from ${start} to ${left}px`).toEqual([]);
+            }
+            expect(rooms.filter((room) => room < width - 20), 'the stops where neither side has room for its width').toHaveLength(3);
+            await closeBar(page);
+          }
+          // a width of the app's own stays, over the button
+          const own: Bar = { kind: 'menu', place: 'placeRightStart', at: IN_A_BOX, rows: 40, width: 262 };
+          await openAt(page, own, 20);
+          await scrollButtonTo(page, 100);
+          await softly.poll(async () => {
+            const { left, right, width } = await boxOf(barParts(page).popup);
+            return { width: Math.round(width), inside: left >= -1 && right <= PHONE.width + 1 };
+          }, 'one with a width of its own').toEqual({ width: 262, inside: true });
+        });
+      });
+
+      test('it is as wide as the roomier side in a window that got narrower, and as wide as before when that is wide again', async ({ page }) => {
+        // on a page that runs right to left the button keeps its distance to the right edge of the window
+        for (const [dir, place, fromEdge] of [['ltr', 'placeRightStart', 100], ['ltr', 'placeLeftStart', 100], ['rtl', 'placeLeftStart', 100]] as const) {
+          await page.setViewportSize(DESKTOP);
+          await scrollPage(page, { width: 3000, dir, x: 0, y: 0 });
+          const { width } = await openAt(page, { kind: 'menu', place, at: IN_THE_PAGE, first: `${LABEL} and were sent to customers in other countries`, rows: 40 }, dir === 'ltr' ? fromEdge : 1000 - 65 - fromEdge);
+          for (const window of [600, 420, 1000]) {
+            await page.setViewportSize({ ...DESKTOP, width: window });
+            await softly.poll(() => wrongWidth(page, place, width), `${place} on a page in ${dir}, window ${window}px wide`).toEqual([]);
+            if (window < 1000) expect(await roomBeside(page), 'neither side has room for its width').toBeLessThan(width - 20);
+          }
+          await closeBar(page);
+        }
+      });
+    });
   });
 
   // A bar of filters that scrolls sideways on a phone: a menu went off the screen with a trigger that its edge cuts.

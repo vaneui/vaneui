@@ -798,6 +798,48 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
     });
   });
 
+  // It kept the width it had and lay over its trigger.
+  it('should be as wide as the roomier side beside its trigger while neither side has room for the width it had, unless a width of its own does not let it', () => {
+    content = 900;
+    contentWidth = 380;
+    const goTo = ([left, width]: number[]) => {
+      trigger = { ...TRIGGER, left };
+      if (width === window.innerWidth) windowEvent('scroll');
+      else resizeWindow(width, 667);
+      frames();
+    };
+    const opensAt = [400, 1024];
+    // its trigger's left edge and the width of the window: the roomier side has 366, 336, 396, 316, 840 and 540px
+    const stops = [[250, 700], [340, 700], [400, 700], [100, 500], [100, 1024], opensAt];
+    for (const [side, align] of [['right', 'start'], ['left', 'end'], ['right', 'center']] as const) {
+      ask(side, align);
+      const { popup } = open();
+      frames();
+      scrollList(100);
+      for (const stop of stops) {
+        goTo(stop);
+        const room = Math.max(trigger.left, window.innerWidth - rightOf(trigger)) - gap;
+        const { placement, ...box } = beside(trigger, natural(popup), gap, Math.min(380, room));
+        expectBox(popup, box);
+        // (a centred one that fills the window is named by an edge as well)
+        expect(popup.dataset.placement!.split('-')[0]).toBe(placement.split('-')[0]);
+        expect(scrollTop).toBe(100);
+      }
+      cleanup();
+      for (const style of [{ width: 380 }, { minWidth: 380 }]) {
+        const { popup: own } = open({ style });
+        frames();
+        goTo(stops[0]);
+        const box = layoutBox(own);
+        expect(box.width).toBe(380);
+        expect(box.left).toBeGreaterThanOrEqual(-0.5);
+        expect(rightOf(box)).toBeLessThanOrEqual(700.5);
+        cleanup();
+        goTo(opensAt);
+      }
+    }
+  });
+
   // A row of filters that scrolls sideways on a phone has a trigger that the edge of the window cuts: the popup went
   // off the window with it, most of it out of sight.
   describe('whose trigger is cut by the edge of the window, or out of it', () => {
