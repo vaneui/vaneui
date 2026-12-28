@@ -29,16 +29,16 @@ stylesheet holds only what the components use.
 - Sizes step apart: a `Checkbox` or `Radio` at `sm`, the gap of an `Alert` at `xs`, `Tooltip` text
   from `md` up and a `Spinner` at `lg` and `xl`.
 - A `Badge` sets its text like a `Chip` of its height, larger from `md` up.
-- On a phone a `Title` at `sm` is smaller than at `md`, and `Title` lines and the first row of a
-  `Table` are whole pixels.
+- `Title`, `SectionTitle` and `PageTitle` lines and a `Table`'s first row are whole pixels, and on
+  a phone `Title` and `SectionTitle` sizes step apart.
 - `--color-chart-2` to `--color-chart-4` follow the new palette of `@vaneui/charts`.
 - `@vaneui/ui/css` holds only the utilities the components use, so it is smaller, and a bare
   `transition` class in it runs on the components' timing.
 
 ### Fixed
 
-- The editor's descriptions of `primary`, `secondary`, `tertiary`, `accent`, `inheritAppearance`
-  and the `NavLink` indicators say what they look like.
+- The editor's descriptions of `primary`, `secondary`, `tertiary`, `accent`, `inheritAppearance`,
+  `disabled`, `backdropBlur` and the `NavLink` indicators say what they do.
 - `tokens.json` no longer says every padding and gap is a step of `spacing.base`: a control's side
   padding follows its height.
 

@@ -3,7 +3,7 @@
  */
 
 export interface BlurProps {
-  /** Enable backdrop blur effect (emits backdrop-blur) */
+  /** Blur what is behind the component by --overlay-blur, 4px by default (= `backdrop-blur-(--overlay-blur)`) */
   backdropBlur?: boolean;
   /** Disable backdrop blur effect */
   noBackdropBlur?: boolean;

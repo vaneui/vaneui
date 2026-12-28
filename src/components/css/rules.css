@@ -895,29 +895,41 @@
     @media (width < 64rem) { .vane-title[data-responsive] { --lh: var(--lh-tablet); } }
     @media (width < 48rem) { .vane-title[data-responsive] { --lh: var(--lh-mobile); } }
 
-    /* SectionTitle */
+    /* SectionTitle: 16 / 18 / 20 / 30 / 36px from xs to xl on a desktop, 28 and 32px at lg and xl
+       on a tablet, and 15 / 16 / 18 / 24 / 28px on a phone (xs and sm were both 16px there). Its
+       lines are whole pixels on the 4px grid at every width: 24 / 28 / 28 / 36 / 40px, 32 and 36px
+       at lg and xl on a tablet, 20 / 24 / 24 / 28 / 32px on a phone (one ratio per size gave 25.2,
+       28.8 and 33.6px lines there), with --lh-tablet and --lh-mobile as on a Title. */
     .vane-section-title {
-        --lh: 1.4;
+        --lh: 1.4; --lh-tablet: 1.4; --lh-mobile: calc(24 / 18);
         --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;
         --ls: var(--ls-display);
     }
-    .vane-section-title[data-size="xs"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 8;  --lh: 1.5; }
-    .vane-section-title[data-size="sm"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;  --lh: calc(28 / 18); }
-    .vane-section-title[data-size="md"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4; }
-    .vane-section-title[data-size="lg"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12; --lh: 1.2; }
-    .vane-section-title[data-size="xl"] { --fs-unit-desktop: 18; --fs-unit-tablet: 16; --fs-unit-mobile: 14; --lh: calc(40 / 36); }
+    .vane-section-title[data-size="xs"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 7.5; --lh: 1.5;           --lh-tablet: 1.5;           --lh-mobile: calc(20 / 15); }
+    .vane-section-title[data-size="sm"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;   --lh: calc(28 / 18); --lh-tablet: calc(28 / 18); --lh-mobile: 1.5; }
+    .vane-section-title[data-size="md"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;   --lh: 1.4;           --lh-tablet: 1.4;           --lh-mobile: calc(24 / 18); }
+    .vane-section-title[data-size="lg"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12;  --lh: 1.2;           --lh-tablet: calc(32 / 28); --lh-mobile: calc(28 / 24); }
+    .vane-section-title[data-size="xl"] { --fs-unit-desktop: 18; --fs-unit-tablet: 16; --fs-unit-mobile: 14;  --lh: calc(40 / 36); --lh-tablet: calc(36 / 32); --lh-mobile: calc(32 / 28); }
+    @media (width < 64rem) { .vane-section-title[data-responsive] { --lh: var(--lh-tablet); } }
+    @media (width < 48rem) { .vane-section-title[data-responsive] { --lh: var(--lh-mobile); } }
 
-    /* PageTitle */
+    /* PageTitle: 20 / 24 / 30 / 48 / 60px from xs to xl on a desktop, 20 / 22 / 28 / 40 / 48px on a
+       tablet and 18 / 20 / 24 / 32 / 36px on a phone. Its lines are whole pixels on the 4px grid at
+       every width: 28 / 32 / 36 / 52 / 64px on a desktop, 28 / 28 / 32 / 44 / 52px on a tablet and
+       24 / 28 / 28 / 36 / 40px on a phone (one ratio per size gave 52.8 and 63px lines on a desktop
+       and 25.2 to 50.4px ones below it), with --lh-tablet and --lh-mobile as on a Title. */
     .vane-page-title {
-        --lh: 1.2;
+        --lh: 1.2; --lh-tablet: calc(32 / 28); --lh-mobile: calc(28 / 24);
         --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12;
         --ls: var(--ls-display);
     }
-    .vane-page-title[data-size="xs"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4; }
-    .vane-page-title[data-size="sm"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10; --lh: calc(32 / 24); }
-    .vane-page-title[data-size="md"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12; --lh: 1.2; }
-    .vane-page-title[data-size="lg"] { --fs-unit-desktop: 24; --fs-unit-tablet: 20; --fs-unit-mobile: 16; --lh: 1.1; }
-    .vane-page-title[data-size="xl"] { --fs-unit-desktop: 30; --fs-unit-tablet: 24; --fs-unit-mobile: 18; --lh: 1.05; }
+    .vane-page-title[data-size="xs"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4;           --lh-tablet: 1.4;           --lh-mobile: calc(24 / 18); }
+    .vane-page-title[data-size="sm"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10; --lh: calc(32 / 24); --lh-tablet: calc(28 / 22); --lh-mobile: 1.4; }
+    .vane-page-title[data-size="md"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12; --lh: 1.2;           --lh-tablet: calc(32 / 28); --lh-mobile: calc(28 / 24); }
+    .vane-page-title[data-size="lg"] { --fs-unit-desktop: 24; --fs-unit-tablet: 20; --fs-unit-mobile: 16; --lh: calc(52 / 48); --lh-tablet: 1.1;           --lh-mobile: 1.125; }
+    .vane-page-title[data-size="xl"] { --fs-unit-desktop: 30; --fs-unit-tablet: 24; --fs-unit-mobile: 18; --lh: calc(64 / 60); --lh-tablet: calc(52 / 48); --lh-mobile: calc(40 / 36); }
+    @media (width < 64rem) { .vane-page-title[data-responsive] { --lh: var(--lh-tablet); } }
+    @media (width < 48rem) { .vane-page-title[data-responsive] { --lh: var(--lh-mobile); } }
 
     /* Title and Text inside a Card or Modal, a Popup (not a Tooltip, which is a label) or an
        Accordion's content: a panel reads at a smaller scale than the page.
