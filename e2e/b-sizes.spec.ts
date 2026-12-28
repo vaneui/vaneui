@@ -1,5 +1,4 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
-import { decodePng } from './pixels';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['BSizeFixtures', 'BSurfaceFixtures'] });
@@ -639,62 +638,77 @@ for (const viewport of [1280, 900, 375]) {
 // The dot was sized in em (half the text size before the text, 0.625em with no text), so with the
 // Badge's text at 11 / 12 / 14 / 16 / 18px a dot-only Badge was 6.875 / 7.5 / 8.75 / 10 / 11.25px
 // and a dot next to text 5.5 / 6 / 7 / 8 / 9px: a circle on fractional pixels, drawn soft and of a
-// size no other mark has. Decided: both round to the nearest whole pixel, a dot-only Badge 7 / 8 /
-// 9 / 10 / 11px and a dot with text 6 / 6 / 7 / 8 / 9px, never drawn half a pixel off its center:
-// the center of the drawn dot on the Badge's middle (fixtures: b-badgedot-*, b-dotonly-*). An odd
-// dot in an even Badge (7px at md in 24px, 9px at xl in 32px) was painted snapped to the pixel
-// grid, half a pixel below the middle at md and xl.
+// size no other mark has. Decided: both are a whole number of pixels, a dot-only Badge 7 / 8 / 9 /
+// 10 / 11px and a dot with text 6 / 6 / 7 / 8 / 9px, and the dot is centered on the Badge in
+// layout: the center of its box within half a pixel of the Badge's (vertically for a dot before
+// the text, both ways for a dot-only Badge). An odd dot in an even Badge (7px in the 24px Badge at
+// md, 9px in the 32px one at xl) cannot sit on whole pixels and be centered at once, so the layout
+// box is what is checked, not the pixels the browser paints (fixtures: b-badgedot-*, b-dotonly-*).
 
 const DOT_ONLY = [7, 8, 9, 10, 11];
 const DOT_WITH_TEXT = [6, 6, 7, 8, 9];
 
-/** The center of the ink of the dot before a Badge's text, drawn alone (its text hidden, black on
- *  a white Badge with no ring), in viewport pixels: the darkness-weighted mean of the pixels. */
-async function dotCenter(page: Page, badge: Locator) {
-  await badge.evaluate(el => el.setAttribute('data-dot-probe', ''));
-  try {
-    await badge.scrollIntoViewIfNeeded();
-    // in viewport pixels, which the screenshot's clip is in
-    const box = (await badge.boundingBox())!;
-    const clip = { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.x + box.width) - Math.floor(box.x), height: Math.ceil(box.y + box.height) - Math.floor(box.y) };
-    const img = decodePng(await page.screenshot({ clip, animations: 'disabled' }));
-    let ink = 0, sx = 0, sy = 0;
-    for (let y = 0; y < img.height; y++) {
-      for (let x = 0; x < img.width; x++) {
-        const i = (y * img.width + x) * 4;
-        const dark = 1 - (img.data[i] + img.data[i + 1] + img.data[i + 2]) / (3 * 255);
-        if (dark <= 0.02) continue;
-        ink += dark; sx += dark * (clip.x + x + 0.5); sy += dark * (clip.y + y + 0.5);
-      }
-    }
-    return { ink, x: sx / ink, y: sy / ink, middle: box.y + box.height / 2 };
-  } finally {
-    await badge.evaluate(el => el.removeAttribute('data-dot-probe'));
+type Box = { x: number; y: number; width: number; height: number };
+
+/** A Badge and its dot as layout boxes (getBoundingClientRect), in viewport pixels. Where the
+ *  Badge draws a ::before (the dot before the text), the dot is read from a stand-in: an element
+ *  given every computed property of the ::before, put where the ::before is while the ::before is
+ *  hidden ([data-dot-stand-in] below), so it is laid out as the ::before is. Where it draws none,
+ *  the Badge is the dot (a dot-only Badge). */
+const dotBox = (badge: Locator) => badge.evaluate(el => {
+  const box = (r: DOMRect) => ({ x: r.x, y: r.y, width: r.width, height: r.height });
+  const before = getComputedStyle(el, '::before');
+  if (before.display === 'none' || before.content === 'none') {
+    const own = box(el.getBoundingClientRect());
+    return { badge: own, dot: own, before: false };
   }
-}
+  // an element no rule of the library selects, so only the copied style lays it out
+  const standIn = document.createElement('dot-stand-in');
+  for (let i = 0; i < before.length; i++) {
+    if (before[i] !== 'content') standIn.style.setProperty(before[i], before.getPropertyValue(before[i]));
+  }
+  el.setAttribute('data-dot-stand-in', '');
+  el.prepend(standIn);
+  try {
+    return { badge: box(el.getBoundingClientRect()), dot: box(standIn.getBoundingClientRect()), before: true };
+  } finally {
+    standIn.remove();
+    el.removeAttribute('data-dot-stand-in');
+  }
+});
+
+/** How far the center of the dot's box is from the center of the Badge's, across and down. */
+const offCenter = ({ badge, dot }: { badge: Box; dot: Box }) => ({
+  x: round(Math.abs(dot.x + dot.width / 2 - (badge.x + badge.width / 2))),
+  y: round(Math.abs(dot.y + dot.height / 2 - (badge.y + badge.height / 2))),
+});
 
 for (const viewport of [1280, 375]) {
   test.describe(`The Badge dot (${viewport}px)`, () => {
-    // without the surfaces: their open Modals cover the page, and the dot is read from pixels
+    // the dots are in BSizeFixtures
     test.use({ sections: ['BSizeFixtures'] });
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: viewport, height: 900 });
-      await page.addStyleTag({
-        content: `[data-dot-probe] { background: #fff !important; box-shadow: none !important; color: #000 !important; outline: none !important; transition: none !important; }
-          [data-dot-probe] > * { visibility: hidden !important; }`,
-      });
+      await page.addStyleTag({ content: '[data-dot-stand-in]::before { display: none !important; }' });
     });
 
-    test('a dot-only Badge is a whole-pixel circle: 7 / 8 / 9 / 10 / 11px, outline and filled', async ({ page }) => {
+    test('a dot-only Badge is a whole-pixel circle: 7 / 8 / 9 / 10 / 11px, outline and filled, centered on the Badge', async ({ page }) => {
       const box = (id: string) => bySize(async s => {
         const b = (await byId(page, `${id}-${s}`).boundingBox())!;
         return `${round(b.width)}x${round(b.height)}`;
       });
+      const problems: string[] = [];
+      for (const id of ['b-dotonly', 'b-dotonly-filled']) {
+        for (const s of SIZES) {
+          const off = offCenter(await dotBox(byId(page, `${id}-${s}`)));
+          if (off.x > 0.5 || off.y > 0.5) problems.push(`${id}-${s}: the dot's center is ${off.x}px across and ${off.y}px down off the Badge's center`);
+        }
+      }
       const want = DOT_ONLY.map(d => `${d}x${d}`);
-      expect({ outline: await box('b-dotonly'), filled: await box('b-dotonly-filled') }).toEqual({ outline: want, filled: want });
+      expect({ outline: await box('b-dotonly'), filled: await box('b-dotonly-filled'), problems }).toEqual({ outline: want, filled: want, problems: [] });
     });
 
-    test('a dot before the text is a whole-pixel circle, 6 / 6 / 7 / 8 / 9px, drawn on the Badge\'s middle, never half a pixel off', async ({ page }) => {
+    test('a dot before the text is a whole-pixel circle, 6 / 6 / 7 / 8 / 9px, centered on the Badge\'s middle', async ({ page }) => {
       const problems: string[] = [];
       const sizes: Record<string, string[]> = {};
       for (const id of ['b-badgedot', 'b-badgedot-success']) {
@@ -706,13 +720,10 @@ for (const viewport of [1280, 375]) {
           return `${round(before[0])}x${round(before[1])}`;
         });
         for (const s of SIZES) {
-          const dot = await dotCenter(page, byId(page, `${id}-${s}`));
-          if (!(dot.ink > 0)) { problems.push(`${id}-${s}: no dot drawn`); continue; }
-          // A box is painted on whole pixels: a dot whose center cannot sit on the Badge's middle
-          // (7px in a 24px Badge) is drawn a whole half pixel off it, and a centered one within the
-          // noise of the anti-aliased edge (about 0.05px), so a quarter of a pixel tells them apart.
-          const off = round(Math.abs(dot.y - dot.middle));
-          if (off >= 0.25) problems.push(`${id}-${s}: the dot's center is ${off}px off the Badge's middle`);
+          const read = await dotBox(byId(page, `${id}-${s}`));
+          if (!read.before) { problems.push(`${id}-${s}: no dot drawn before the text`); continue; }
+          const off = offCenter(read);
+          if (off.y > 0.5) problems.push(`${id}-${s}: the dot's center is ${off.y}px off the Badge's middle`);
         }
       }
       const want = DOT_WITH_TEXT.map(d => `${d}x${d}`);
