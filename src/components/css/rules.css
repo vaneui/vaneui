@@ -252,6 +252,15 @@
     .vane-badge[data-size="md"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 0.5;  --aspect-ratio: 5;   --gap-unit: 1; }
     .vane-badge[data-size="lg"] { --fs-unit: 8; --lh: 1.5;           --py-unit: 0.5;  --aspect-ratio: 6;   --gap-unit: 1.5; }
     .vane-badge[data-size="xl"] { --fs-unit: 9; --lh: calc(24 / 18); --py-unit: 1;    --aspect-ratio: 3.5; --gap-unit: 1.5; }
+    /* BADGE DOT SIZE. The dot before a Badge's text is half its text, and a dot-only Badge (the
+       Badge is the dot) 0.625em, each rounded to the nearest whole pixel: 6 / 6 / 7 / 8 / 9px and
+       7 / 8 / 9 / 10 / 11px from xs to xl. In em alone they were circles on fractional pixels, drawn
+       soft (5.5px at xs, a dot-only Badge 6.875 / 7.5 / 8.75 / 10 / 11.25px). A browser without
+       round() keeps the em sizes. */
+    .vane-badge-dot { --vane-badge-dot: 0.5em; --vane-badge-dot-only: 0.625em; }
+    @supports (width: round(1em, 1px)) {
+        .vane-badge-dot { --vane-badge-dot: round(0.5em, 1px); --vane-badge-dot-only: round(0.625em, 1px); }
+    }
 
     /* Chip: as tall as a Badge of its size (16 / 20 / 24 / 28 / 32px) and inset like one at the sides
        (6 / 8 / 10 / 12 / 14px), its text 11 / 12 / 14 / 16 / 18px on 14 / 16 / 20 / 24 / 24px lines. */
@@ -796,22 +805,37 @@
        and Row wrappers at any depth, such as a Col of title and description above a Row of buttons)
        follows the Alert's size like bare text does: md is the Alert's text size and every other size
        keeps its step from md, so a `sm` line stays one step below. --alert-fs-step is the Alert's
-       distance from body text. A md Text has the Alert's own line height (--alert-lh), so its first
-       line is the leading icon's line box. The scope ends at any other component (a Button, a Card), whose text
+       distance from body text. No text there is under 11px (5.5 units): an xs Text was 8px in an xs
+       Alert and 10px in a sm or md one, and a sm Text 10px in an xs one, so those two sizes share the
+       11px floor there. Every size takes a line of its own Alert size on the 4px grid, in whole
+       pixels and no shorter than its text (--alert-lh-xs to --alert-lh-xl): the step kept the line
+       ratio of the Text's own size, which gave 17.14, 24.89 and 25.2px lines (12px on 17.14 in a md
+       Alert). A md Text has the Alert's own line height (--alert-lh), so its first line is the
+       leading icon's line box. The scope ends at any other component (a Button, a Card), whose text
        keeps its own size. :scope keeps these above the Text's own size rules. */
     .vane-alert { --alert-fs-step: calc(var(--fs-unit) - var(--fs-unit-md)); }
+    /* 11 / 12 / 14 / 16 / 18px text from xs to xl in a sm or md Alert, on 16 / 16 / 20 / 24 / 28px lines */
+    .vane-alert, .vane-alert[data-size="sm"], .vane-alert[data-size="md"] {
+        --alert-lh-xs: calc(16 / 11); --alert-lh-sm: calc(16 / 12); --alert-lh-lg: 1.5; --alert-lh-xl: calc(28 / 18);
+    }
+    /* 11 / 11 / 12 / 14 / 16px on 16 / 16 / 16 / 20 / 24px */
+    .vane-alert[data-size="xs"] { --alert-lh-xs: calc(16 / 11); --alert-lh-sm: calc(16 / 11); --alert-lh-lg: calc(20 / 14); --alert-lh-xl: 1.5; }
+    /* 12 / 14 / 16 / 18 / 20px on 16 / 20 / 24 / 28 / 28px, the page's Text */
+    .vane-alert[data-size="lg"] { --alert-lh-xs: calc(16 / 12); --alert-lh-sm: calc(20 / 14); --alert-lh-lg: calc(28 / 18); --alert-lh-xl: calc(28 / 20); }
+    /* 14 / 16 / 18 / 20 / 22px on 20 / 24 / 28 / 28 / 32px */
+    .vane-alert[data-size="xl"] { --alert-lh-xs: calc(20 / 14); --alert-lh-sm: 1.5; --alert-lh-lg: calc(28 / 20); --alert-lh-xl: calc(32 / 22); }
     /* One wrapper deep, for browsers without @scope */
-    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xs"] { --fs-unit: calc(var(--fs-unit-xs) + var(--alert-fs-step)); }
-    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="sm"] { --fs-unit: calc(var(--fs-unit-sm) + var(--alert-fs-step)); }
+    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xs"] { --fs-unit: max(5.5, calc(var(--fs-unit-xs) + var(--alert-fs-step))); --lh: var(--alert-lh-xs); }
+    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="sm"] { --fs-unit: max(5.5, calc(var(--fs-unit-sm) + var(--alert-fs-step))); --lh: var(--alert-lh-sm); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--alert-lh); }
-    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); }
-    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); }
+    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); --lh: var(--alert-lh-lg); }
+    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); --lh: var(--alert-lh-xl); }
     @scope (.vane-alert) to (:not(:scope, .vane-col, .vane-stack, .vane-row, form, fieldset, .vane-text) > :not(:scope)) {
-        :scope .vane-text[data-size="xs"] { --fs-unit: calc(var(--fs-unit-xs) + var(--alert-fs-step)); }
-        :scope .vane-text[data-size="sm"] { --fs-unit: calc(var(--fs-unit-sm) + var(--alert-fs-step)); }
+        :scope .vane-text[data-size="xs"] { --fs-unit: max(5.5, calc(var(--fs-unit-xs) + var(--alert-fs-step))); --lh: var(--alert-lh-xs); }
+        :scope .vane-text[data-size="sm"] { --fs-unit: max(5.5, calc(var(--fs-unit-sm) + var(--alert-fs-step))); --lh: var(--alert-lh-sm); }
         :scope .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--alert-lh); }
-        :scope .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); }
-        :scope .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); }
+        :scope .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); --lh: var(--alert-lh-lg); }
+        :scope .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); --lh: var(--alert-lh-xl); }
     }
 
     /* Modal and Popup are floating surfaces: the viewport is their whole budget on a phone,
@@ -933,8 +957,9 @@
 
     /* Title and Text inside a Card or Modal, a Popup (not a Tooltip, which is a label) or an
        Accordion's content: a panel reads at a smaller scale than the page.
-       A Title there runs 14/16/18/20/24px from xs to xl (18px by default instead of 24px) at
-       every width (--panel-fs-unit and --panel-lh per size below). An unsized Text, List or
+       A Title there runs 14/16/18/20/24px from xs to xl (18px by default instead of 24px) on
+       20/24/24/28/32px lines, the 4px grid (the md one was 26px), at every width (--panel-fs-unit
+       and --panel-lh per size below). An unsized Text, List or
        Blockquote is 14px instead of 16px, the size of `Text sm` (list items take the List's
        size); one with xs, sm, lg or xl keeps it, so a `Text sm` already used for card copy does
        not shrink. They count when they sit directly in the surface or one of its parts, or inside
@@ -948,7 +973,7 @@
        Card keeps the page size. A Card in a Card is a scope of its own, and the nearer one wins. */
     .vane-title[data-size="xs"] { --panel-fs-unit: 7;  --panel-lh: calc(20 / 14); }
     .vane-title[data-size="sm"] { --panel-fs-unit: 8;  --panel-lh: calc(24 / 16); }
-    .vane-title[data-size="md"] { --panel-fs-unit: 9;  --panel-lh: calc(26 / 18); }
+    .vane-title[data-size="md"] { --panel-fs-unit: 9;  --panel-lh: calc(24 / 18); }
     .vane-title[data-size="lg"] { --panel-fs-unit: 10; --panel-lh: calc(28 / 20); }
     .vane-title[data-size="xl"] { --panel-fs-unit: 12; --panel-lh: calc(32 / 24); }
     @scope (.vane-card, .vane-modal, .vane-popup:not([data-tooltip]), .vane-accordion-content) to (:not(:scope, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal-header, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer, .vane-popup-scroll, .vane-col, .vane-stack, .vane-row, .vane-grid, form, fieldset, .vane-text, .vane-list, .vane-list-item, .vane-blockquote) > :not(:scope)) {
@@ -2503,26 +2528,33 @@
     /* FILLED TYPOGRAPHY. `filled` gave a Text, Title, SectionTitle, PageTitle or Blockquote the
        text color of a fill of its appearance and no fill under it: light text on the light page
        (1.0 to 1.14:1), dark text on the dark page. It paints that fill behind its text now, the one
-       a filled Card of the appearance paints (a filled ListItem did already). A Label, List or
-       MenuLabel keeps no surface, so `filled` there is the text color of its appearance on what it
-       sits on, as outline is (on a fill, the fill's text color, below). Typography that only sits
-       in a filled Card keeps its own variant and paints nothing. */
+       a filled Card of the appearance paints (a filled ListItem did already). A Label, List,
+       MenuLabel, a Table's Caption and a Spinner keep no surface, so `filled` there is the text
+       color of its appearance on what it sits on, as outline is (on a fill, the fill's text color,
+       below): a filled Caption drew the light text of a fill on the light page (1.04:1), a filled
+       Spinner its ring in it (1.0 to 1.04:1). A filled Table's Caption takes what holds the Table
+       (above, after the caption sizes). Typography that only sits in a filled Card keeps its own
+       variant and paints nothing. */
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote)[data-variant="filled"] {
         background-color: var(--bg-color);
     }
-    :is(.vane-list, .vane-menu-label, .vane-label)[data-variant="filled"] {
+    :is(.vane-list, .vane-menu-label, .vane-label, .vane-table-caption, .vane-spinner)[data-variant="filled"] {
         --text-color: var(--app-text);
     }
     /* On a fill, whatever paints no surface of its own takes the nearest surface's text color, in
        every appearance. An appearance's text color is tuned for the page: on a fill of a near color
        it fell to 1.0 to 3.6:1 (accent text on the ink fill, primary text on it, success text on the
        success fill). This covers the typography, a Link, a Label, a Breadcrumb trail, a
-       Blockquote's cite line, a MenuLabel, a Table that is not filled itself, anything ghost but a
-       toggle (a checked one paints its own box, which its mark must stand out from), and an
-       outline or ghost NavLink or MenuItem (a filled one at rest too). Filled typography paints its
-       own fill (FILLED TYPOGRAPHY, above) and keeps the text color of it, as a filled ListItem does;
-       a filled Label, List or MenuLabel paints none, so on a fill it takes the fill's text color too
-       (also below the two levels of the stop: kept at its own fill's text there, it read on no fill
+       Blockquote's cite line, a MenuLabel, a Table that is not filled itself and its Caption, a
+       Spinner (a ring of the fill's color vanished on it: a secondary Spinner on the secondary
+       fill, neutral-600 on neutral-600; it reads 3:1 on the fill now, as a Progress value does),
+       anything ghost but a toggle (a checked one paints its own box, which its mark must stand out
+       from), and an outline or ghost NavLink or MenuItem (a filled one at rest too). Filled
+       typography paints its own fill (FILLED TYPOGRAPHY, above) and keeps the text color of it, as
+       a filled ListItem does; a filled Label, List, MenuLabel, Caption or Spinner paints none, so on
+       a fill it takes the fill's text color too (a Caption through its Table, which takes it; a
+       filled Table's Caption takes what holds the Table, above; a Label, List, MenuLabel or Spinner
+       also below the two levels of the stop: kept at its own fill's text there, it read on no fill
        but its own), and so does the cite line of a filled Blockquote, on the quote's own fill.
        Their appearance does not show on the fill: the ghost components and those NavLinks and
        MenuItems also paint the fill's own hover and pressed steps (FILL STEPS, below), and every
@@ -2547,9 +2579,10 @@
        KNOWN_DEEP_FILL in e2e/catalogue.spec.ts and documented in component-usage.md. Focus rings,
        toggle edges and Progress read --vane-ring-on-fill and --vane-fill-ink, which follow the
        fill at any depth. */
-    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label)[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] :is(.vane-list, .vane-menu-label, .vane-label)[data-variant="filled"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) :is(.vane-list, .vane-menu-label, .vane-label)[data-variant="filled"],
+    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label, .vane-spinner)[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
+    [data-variant="filled"] .vane-table:not([data-variant="filled"]) > .vane-table-caption[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
+    [data-variant="filled"] :is(.vane-list, .vane-menu-label, .vane-label, .vane-spinner)[data-variant="filled"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
+    [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) :is(.vane-list, .vane-menu-label, .vane-label, .vane-spinner)[data-variant="filled"],
     .vane-blockquote[data-variant="filled"] .vane-blockquote-cite:not([data-variant="filled"]),
     [data-variant="filled"] .vane-table[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
     [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch))):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),

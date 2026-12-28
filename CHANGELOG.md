@@ -21,22 +21,22 @@ stylesheet holds only what the components use.
 
 ### Changed
 
-- A focused field's halo is at full strength, so it shows on the page and on a `Card`.
-- A focus ring is there at once: no transition fades the outline, or a field's focus line and halo.
+- Focus rings and a field's focus line and halo show at once and in full, also on a `Card`.
 - A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
-  `filled` `Label`, `List` or `MenuLabel` takes the text color of what it sits on.
-- With more contrast, a `Progress` track is gray with an edge, so the track and its value stand out.
+  `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` takes the color of what it sits on.
+- With more contrast, a `Progress` track is gray with an edge, so its value stands out.
 - Sizes step apart: a `Checkbox` or `Radio` at `sm`, the gap of an `Alert` at `xs`, `Tooltip` text
   from `md` up and a `Spinner` at `lg` and `xl`.
-- A `Badge` sets its text like a `Chip` of its height, larger from `md` up.
-- `Title`, `SectionTitle` and `PageTitle` lines and a `Table`'s first row are whole pixels, and on
-  a phone `Title` and `SectionTitle` sizes step apart.
+- A `Badge`'s text is set like a `Chip`'s and its dot in whole pixels, both larger from `md` up.
+- Text and title lines and a `Table`'s first row are whole pixels everywhere, no `Text` is under
+  11px, and on a phone `Title` and `SectionTitle` sizes step apart.
 - `--color-chart-2` to `--color-chart-4` follow the new palette of `@vaneui/charts`.
 - `@vaneui/ui/css` holds only the utilities the components use, so it is smaller, and a bare
   `transition` class in it runs on the components' timing.
 
 ### Fixed
 
+- On a fill, a `Spinner` or `Caption` takes the fill's text color.
 - The editor's descriptions of `primary`, `secondary`, `tertiary`, `accent`, `inheritAppearance`,
   `disabled`, `backdropBlur` and the `NavLink` indicators say what they do.
 - `tokens.json` no longer says every padding and gap is a step of `spacing.base`: a control's side
