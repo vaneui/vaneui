@@ -1666,7 +1666,8 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
 
   /** The check Popup.tsx makes is answered as in a browser without anchor positioning (before Safari 26 and
    *  Firefox 147), and so are the ones of the stylesheet: the script places every popup. Safari before 26 does not
-   *  read `justify-self` and `align-self` on a box between two insets either. */
+   *  read `justify-self` and `align-self` on a box between two insets either. (Not like Safari 18.3 and older: their
+   *  `fit-content` is as wide as the window lets it be, not as the insets do.) */
   const withoutAnchorPositioning = async (page: Page, testPage: string) => {
     await page.addInitScript(() => {
       const supports = CSS.supports.bind(CSS) as (...args: string[]) => boolean;

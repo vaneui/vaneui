@@ -136,7 +136,8 @@ export function tieTo(anchor: Box, box: Box, placement: PopupPlacement, reach: n
 
 /** The place on the screen of a popup at `box`. On the left or right of its anchor it keeps its edge beside that and may
  *  be `reach` px wide from there, as in `tieTo`. (A margin keeps it at that edge: Safari before 26 does not read
- *  `justify-self` here.) */
+ *  `justify-self` here. Safari 18.3 and older take its width from the whole window, not from between the insets, so
+ *  there a long text can still cover the anchor.) */
 export function placeOnScreen({ top, left, right }: Box, placement: PopupPlacement, reach: number): React.CSSProperties {
   if (axisOf(placement) === 'y') return { top, left };
   const { width } = windowSize();
