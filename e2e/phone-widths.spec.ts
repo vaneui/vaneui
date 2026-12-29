@@ -189,8 +189,9 @@ test.describe('content stress', () => {
     });
   }
 
-  test('truncated and clamped text keeps the marks stacked above its first line', async ({ page, testPage }) => {
-    await open(page, testPage, 375);
+  /** The innermost boxes that clip text in each `[data-stress-marks]` element, compared with and
+   *  without their clipping at the start of their first line and in the 8px above it. */
+  const stressMarksCut = async (page: Page) => {
     // the innermost boxes that clip text inside each marked element: the element itself, or the
     // label, segment or list item text inside it
     const targets = await page.evaluate(() => {
@@ -220,10 +221,24 @@ test.describe('content stress', () => {
         // the start of the first line and the room above it: the ellipsis at the end is not compared
         return { x: r.left, y: r.top - 8, width: r.width / 2, height: 8 + Math.min(r.height, lh) / 2 };
       });
-      const changed = await changedBy(page, target, area, { overflow: 'visible' });
+      // without the overflow clip and without the clip path a clamp takes the sides and the bottom back with
+      const changed = await changedBy(page, target, area, { overflow: 'visible', 'clip-path': 'none' });
       if (changed > 0) cut.push(`${name}: ${changed} pixels of its marks are cut`);
     }
-    expect(cut).toEqual([]);
+    return cut;
+  };
+
+  test('truncated and clamped text keeps the marks stacked above its first line', async ({ page, testPage }) => {
+    await open(page, testPage, 375);
+    expect(await stressMarksCut(page)).toEqual([]);
+  });
+
+  // the same check on the path of an engine without overflow-clip-margin (WebKit), in the engines
+  // that have the property (see withoutClipMargin below)
+  test('truncated and clamped text keeps the marks stacked above its first line where the engine has no overflow-clip-margin', async ({ page, testPage }) => {
+    await open(page, testPage, 375);
+    test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
+    expect(await stressMarksCut(page)).toEqual([]);
   });
 
   for (const width of PHONES) {
@@ -252,6 +267,171 @@ test.describe('content stress', () => {
         });
         expect(out, `${testid}: markers past the start of the list`).toEqual([]);
       }
+    });
+  }
+});
+
+// ── Marks above truncated and clamped text (fixtures/phone-fixtures.tsx, TruncatedMarksFixtures) ──
+//
+// Hidden overflow clips at the box, and the box of a truncated line is its line height: the marks
+// Vietnamese stacks above its capitals (Ẩ, Ổ) reach past a tight line and are cut, so "Ẩn" reads
+// "Ấn". A heading takes the line of the screen's width (a PageTitle at md is 28px on a phone and 32px
+// on a tablet), a panel's Title the panel's line and a Text in an Alert the Alert's, so every size is
+// drawn on a phone, a tablet and a desktop. What a reader needs: no pixel of a mark above the first
+// line is cut, in every engine, by the text's own clip or by a box around it (the content of an
+// open Accordion, which clips while it animates its height). An engine without overflow-clip-margin
+// (WebKit) clips the box as hidden overflow does, at the line box; the second test takes that path
+// in the engines that have the property, so the check of that path runs wherever the spec runs.
+
+const MARK_WIDTHS = [
+  { device: 'phone', width: 375 },
+  { device: 'tablet', width: 820 },
+  { device: 'desktop', width: 1280 },
+] as const;
+
+/** In the page: marks the innermost boxes that clip text inside each `[data-marks]` element (the
+ *  element itself, or a span inside it that cuts its text) with `data-marks-target`, and returns
+ *  their names. A root in which nothing clips its text comes back as `<name>: ...`. */
+function markTargets(): string[] {
+  const names: string[] = [];
+  for (const root of Array.from(document.querySelectorAll('[data-marks]'))) {
+    const clips = (n: Element) => getComputedStyle(n).overflowX !== 'visible' && !!n.textContent?.trim();
+    const boxes = [root, ...Array.from(root.querySelectorAll('*'))].filter(clips)
+      .filter(n => !Array.from(n.querySelectorAll('*')).some(clips));
+    boxes.forEach((n, i) => {
+      const name = `${root.getAttribute('data-marks')}${boxes.length > 1 ? `-${i + 1}` : ''}`;
+      n.setAttribute('data-marks-target', name);
+      names.push(name);
+    });
+    if (boxes.length === 0) names.push(`${root.getAttribute('data-marks')}: nothing clips its text, so it is not truncated`);
+  }
+  return names;
+}
+
+/** In the page: the stylesheets as an engine without overflow-clip-margin reads them. Each
+ *  @supports block that asks for the property applies as it would there (the property taken as
+ *  unsupported, the rest of the condition asked of the engine): it is dropped, or its rules apply
+ *  unconditionally where the condition then holds (a `not (overflow-clip-margin: ...)` fallback).
+ *  A declaration of the property outside such a block is dropped, as such an engine drops it when
+ *  it parses. Returns false, changing nothing, in an engine that has no overflow-clip-margin. */
+function withoutClipMargin(): boolean {
+  if (!CSS.supports('overflow-clip-margin', '1px')) return false;
+  type Parent = CSSStyleSheet | CSSGroupingRule;
+  const visit = (parent: Parent) => {
+    const rules = parent.cssRules;
+    for (let i = rules.length - 1; i >= 0; i--) {
+      const rule = rules[i];
+      if (rule instanceof CSSSupportsRule && /overflow-clip-margin/i.test(rule.conditionText)) {
+        const condition = rule.conditionText.replace(/\(\s*overflow-clip-margin\s*:[^()]*\)/gi, '(vane-unsupported-property: 1)');
+        const inner = Array.from(rule.cssRules).map(r => r.cssText).join('\n');
+        parent.deleteRule(i);
+        if (CSS.supports(condition)) {
+          parent.insertRule(`@media all { ${inner} }`, i);
+          visit(parent.cssRules[i] as CSSGroupingRule);
+        }
+        continue;
+      }
+      if (rule instanceof CSSStyleRule && rule.style.getPropertyValue('overflow-clip-margin')) rule.style.removeProperty('overflow-clip-margin');
+      if ('cssRules' in rule) visit(rule as CSSGroupingRule);
+    }
+  };
+  for (const sheet of Array.from(document.styleSheets)) visit(sheet);
+  return true;
+}
+
+/** In the page: turns off the clips of an element (`self`), of the boxes around it (`around`), of
+ *  both (`all`), or turns them back on (`none`). A clip is an overflow clip, a clip path, paint containment
+ *  and the clip of a `<details>` element's content (::details-content), which an Accordion clips
+ *  while it animates its height. With no clip a mark is drawn whole, whatever box would cut it. */
+type Unclip = 'self' | 'around' | 'all' | 'none';
+function unclip([selector, mode]: [string, Unclip]) {
+  const STYLE = 'marks-unclip-style';
+  document.getElementById(STYLE)?.remove();
+  for (const n of Array.from(document.querySelectorAll('[data-marks-unclip]'))) n.removeAttribute('data-marks-unclip');
+  if (mode === 'none') return;
+  const target = document.querySelector(selector);
+  for (let n = target; n && n !== document.body; n = n.parentElement) {
+    if (n !== target || mode !== 'around') n.setAttribute('data-marks-unclip', '');
+    if (mode === 'self') break;
+  }
+  const style = document.createElement('style');
+  style.id = STYLE;
+  // two rules: an engine without ::details-content drops that rule alone
+  style.textContent = '[data-marks-unclip] { overflow: visible !important; clip-path: none !important; contain: none !important; }\n'
+    + '[data-marks-unclip]::details-content { overflow: visible !important; clip-path: none !important; contain: none !important; }';
+  document.head.appendChild(style);
+}
+
+/** For each target, the pixels of the start of its first line and of the room above it that a clip
+ *  hides: its own (a truncated or clamped box) or that of a box around it (the content of an open
+ *  Accordion). The screenshot with the clips is compared with one without the target's own clip, one
+ *  without the clips around it and one without any. The room above is half the font size, at least 8px; the ellipsis at the end of
+ *  the line and the lines a clamp hides below are not compared. */
+async function cutMarks(page: Page, names: string[]): Promise<string[]> {
+  const cut: string[] = [];
+  for (const name of names) {
+    const selector = `[data-marks-target="${name}"]`;
+    const target = page.locator(selector);
+    await target.scrollIntoViewIfNeeded();
+    const area = await target.evaluate((node) => {
+      const r = node.getBoundingClientRect();
+      const s = getComputedStyle(node);
+      const lh = parseFloat(s.lineHeight) || r.height;
+      const above = Math.max(8, Math.ceil(parseFloat(s.fontSize) / 2));
+      const y = Math.max(0, r.top - above);
+      return { x: Math.max(0, r.left), y, width: Math.max(1, r.width / 2), height: r.top - y + Math.min(r.height, lh) / 2 };
+    });
+    const shot = async (mode: Unclip) => {
+      await page.evaluate(unclip, [selector, mode] as [string, Unclip]);
+      const picture = await page.screenshot({ clip: area });
+      await page.evaluate(unclip, [selector, 'none'] as [string, Unclip]);
+      return picture;
+    };
+    const before = await page.screenshot({ clip: area });
+    const own = await differingPixels(page, before, await shot('self'));
+    const around = await differingPixels(page, before, await shot('around'));
+    const all = await differingPixels(page, before, await shot('all'));
+    const total = Math.max(own, around, all);
+    if (total === 0) continue;
+    // which clip cuts: the text's own takes back more on top of the boxes around it, and the reverse
+    const byOwn = all > around || own > 0;
+    const byAround = all > own || around > 0;
+    const by = byOwn && byAround ? ' by its own clip and a box around it' : byAround ? ' by a box around it' : '';
+    cut.push(`${name}: ${total} pixels of its marks are cut${by}`);
+  }
+  return cut;
+}
+
+test.describe('marks above truncated and clamped text', () => {
+  test.use({ sections: ['TruncatedMarksFixtures'] });
+
+  const open = async (page: Page, testPage: string, width: number) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(testPage);
+    await page.waitForSelector('[data-testid="truncated-marks-section"]');
+    await page.evaluate(() => document.fonts.ready);
+  };
+  const targets = async (page: Page) => {
+    const names = await page.evaluate(markTargets);
+    expect(names.filter(n => n.includes(':'))).toEqual([]);
+    // 30 headings on the page, 14 Titles in panels, 50 Texts in Alerts
+    expect(names.length).toBeGreaterThanOrEqual(94);
+    return names;
+  };
+
+  for (const { device, width } of MARK_WIDTHS) {
+    test(`no pixel of the marks above the first line is cut, on a ${device} (${width}px)`, async ({ page, testPage }) => {
+      test.slow();
+      await open(page, testPage, width);
+      expect(await cutMarks(page, await targets(page))).toEqual([]);
+    });
+
+    test(`no pixel of the marks above the first line is cut where the engine has no overflow-clip-margin, on a ${device} (${width}px)`, async ({ page, testPage }) => {
+      test.slow();
+      await open(page, testPage, width);
+      // WebKit has no overflow-clip-margin: the test above reads that path there
+      test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
+      expect(await cutMarks(page, await targets(page))).toEqual([]);
     });
   }
 });

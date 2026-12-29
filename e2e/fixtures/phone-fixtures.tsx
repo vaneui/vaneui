@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import {
   Accordion,
   AccordionItem,
@@ -411,6 +412,92 @@ export function ContentStressFixtures() {
           <MenuItem>{CJK}</MenuItem>
         </Menu>
       </Row>
+    </section>
+  );
+}
+
+/** Vietnamese capitals that stack a second mark over a circumflex (Ẩ, Ẫ, Ổ, Ỗ): the highest marks
+ *  the script draws above its capitals, at the start of the line, where the check reads. */
+const VI_STACKED = 'Ẩn Ổ Ẫm Ỗ Ặc Ẩ Ổ Ẫ Ỗ Ảnh Ứng dụng đĩa';
+const TYPE_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+
+/**
+ * Marks above truncated and clamped text (phone-widths.spec.ts, "marks above truncated and clamped
+ * text"): every size of Title, SectionTitle and PageTitle on the page, the Title of a panel (a Card,
+ * a Col in a Card, an Accordion's content) and every size of Text in every size of Alert, each with
+ * `truncate` and with `lineClamp2`, holding Vietnamese capitals whose stacked marks reach above the
+ * line box. The spec draws them on a phone, a tablet and a desktop, where the headings take the
+ * line of that width, and compares each with and without its own clip and the clips of the boxes
+ * around it (an open Accordion's content clips while it animates). `data-marks` names the elements
+ * it compares.
+ *
+ * The headings sit in plain blocks, not a flex column, so turning a box's clipping off for the
+ * comparison changes no layout above it.
+ */
+export function TruncatedMarksFixtures() {
+  const one = `${VI_STACKED} ${VI_STACKED}`;
+  const several = `${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED}`;
+  return (
+    <section data-testid="truncated-marks-section">
+      {/* the page's headings, every size, at the line of the screen's width */}
+      <div data-testid="marks-headings">
+        {TYPE_SIZES.map(size => {
+          const sized = { [size]: true };
+          return (
+            <Fragment key={size}>
+              <Title {...sized} truncate data-marks={`title-${size}-truncate`}>{one}</Title>
+              <Title {...sized} lineClamp2 data-marks={`title-${size}-clamp`}>{several}</Title>
+              <SectionTitle {...sized} truncate data-marks={`section-title-${size}-truncate`}>{one}</SectionTitle>
+              <SectionTitle {...sized} lineClamp2 data-marks={`section-title-${size}-clamp`}>{several}</SectionTitle>
+              <PageTitle {...sized} truncate data-marks={`page-title-${size}-truncate`}>{one}</PageTitle>
+              <PageTitle {...sized} lineClamp2 data-marks={`page-title-${size}-clamp`}>{several}</PageTitle>
+            </Fragment>
+          );
+        })}
+      </div>
+
+      {/* the Title of a panel, which takes the panel's line at every width */}
+      <Card data-testid="marks-panel-card">
+        {TYPE_SIZES.map(size => {
+          const sized = { [size]: true };
+          return (
+            <Fragment key={size}>
+              <Title {...sized} truncate data-marks={`panel-title-${size}-truncate`}>{one}</Title>
+              <Title {...sized} lineClamp2 data-marks={`panel-title-${size}-clamp`}>{several}</Title>
+            </Fragment>
+          );
+        })}
+      </Card>
+      {/* one wrapper deeper, and in an Accordion's content, a panel that is drawn open without a click */}
+      <Card data-testid="marks-panel-col">
+        <Col>
+          <Title truncate data-marks="panel-col-title-truncate">{one}</Title>
+          <Title lineClamp2 data-marks="panel-col-title-clamp">{several}</Title>
+        </Col>
+      </Card>
+      <Accordion data-testid="marks-panel-accordion">
+        <AccordionItem title="Tiêu đề" defaultOpen>
+          <Title truncate data-marks="accordion-title-truncate">{one}</Title>
+          <Title lineClamp2 data-marks="accordion-title-clamp">{several}</Title>
+        </AccordionItem>
+      </Accordion>
+
+      {/* every size of Text in every size of Alert, which gives each its own line */}
+      {TYPE_SIZES.map(alertSize => (
+        <Alert key={alertSize} {...{ [alertSize]: true }} data-testid={`marks-alert-${alertSize}`}>
+          <Col>
+            {TYPE_SIZES.map(size => {
+              const sized = { [size]: true };
+              return (
+                <Fragment key={size}>
+                  <Text {...sized} truncate data-marks={`alert-${alertSize}-text-${size}-truncate`}>{one}</Text>
+                  <Text {...sized} lineClamp2 data-marks={`alert-${alertSize}-text-${size}-clamp`}>{several}</Text>
+                </Fragment>
+              );
+            })}
+          </Col>
+        </Alert>
+      ))}
     </section>
   );
 }

@@ -486,3 +486,169 @@ test('every custom property tokens.json names, and every page token, holds a val
   }, checks);
   expect(empty.map(c => `${described(c.name, named.get(c.name)!)} holds no value ${c.scheme === 'dark' ? 'in a data-theme="dark" region' : 'on the root'}`)).toEqual([]);
 });
+
+// ── every custom property tokens.json names holds a value of its token's type ─────────────────
+// A pipeline that writes tokens.json back as CSS (a design tool's export, a native app's theme, a
+// token build) writes each token under the custom property the file names for it, in the format
+// of the token's `$type`: a color as a color, a dimension as a length, a number as a number. A
+// variable the stylesheet holds in another format (RGB channels read inside `rgb()`, a length where
+// the file says number) then takes a value its readers cannot use, and what is drawn from it
+// breaks: a color written back where channels were read turns every shadow into `none`. So each
+// variable holds, on the page, in each scheme (and under more contrast for that tier), a value of
+// its token's type, or the token's `$description` shows how the variable is read: an expression
+// that reads it (`fn(... var(<its name>) ...)`) and gives a value of the type. The browser decides
+// what a value is, through a registered custom property of each type, after var() is substituted.
+// The names are read from the generated file, never written out here (see the z-index check).
+
+interface TypedCheck {
+  /** The token's dotted path in tokens.json. */
+  path: string;
+  /** The custom property the token names. */
+  css: string;
+  /** The token's `$type`, its own or its group's. */
+  type: string;
+  /** The scheme the token describes (none for a token outside the schemes). */
+  scheme: SchemeName | undefined;
+  /** A token of the more-contrast tier, read under `prefers-contrast: more`. */
+  moreContrast: boolean;
+  /** The expressions the token's `$description` reads the variable with. */
+  reads: string[];
+}
+
+/** The calls in a text that read a custom property (`rgb(var(--x) / var(--y))`), outermost first;
+ *  a bare `var(--x)` reads it in its own format and is none of them. */
+function readExpressions(text: string, css: string): string[] {
+  const out: string[] = [];
+  const reads = new RegExp(`var\\(\\s*${css.replace(/[-]/g, '\\-')}\\s*[,)]`);
+  for (let i = 0; i < text.length; i++) {
+    const m = /^[a-z][a-z-]*\(/i.exec(text.slice(i));
+    if (!m || (i > 0 && /[a-z0-9-]/i.test(text[i - 1]))) continue;
+    let depth = 0;
+    let end = -1;
+    for (let j = i + m[0].length - 1; j < text.length; j++) {
+      if (text[j] === '(') depth++;
+      else if (text[j] === ')' && --depth === 0) { end = j; break; }
+    }
+    if (end < 0) continue;
+    const call = text.slice(i, end + 1);
+    if (!/^var\(/i.test(call) && reads.test(call)) { out.push(call); i = end; }
+  }
+  return out;
+}
+
+/** Every token of tokens.json that names a custom property, with what the check needs of it. */
+function typedChecks(): TypedCheck[] {
+  const out: TypedCheck[] = [];
+  const walk = (node: Json | undefined, path: string[], inherited: string | undefined) => {
+    if (!isObject(node)) return;
+    const type = typeof node.$type === 'string' ? node.$type : inherited;
+    if ('$value' in node) {
+      const css = cssNameOf(path, node);
+      if (!css) return;
+      const scheme = path.find((p): p is SchemeName => p === 'light' || p === 'dark');
+      // a color the light scheme leaves unset: the file gives it as an alias of the color that
+      // stands in for it there, and the root holds no value of it (see unsetInLight)
+      if (scheme === 'light' && path[0] === 'light' && typeof node.$value === 'string' && ALIAS.test(node.$value) && !themeNames.has(css)) return;
+      const description = typeof node.$description === 'string' ? node.$description : '';
+      out.push({ path: path.join('.'), css, type: type ?? '(no $type)', scheme, moreContrast: path[0] === 'moreContrast', reads: readExpressions(description, css) });
+      return;
+    }
+    for (const [key, child] of Object.entries(node)) if (!key.startsWith('$')) walk(child, [...path, key], type);
+  };
+  walk(file, [], undefined);
+  return out;
+}
+
+/** In the page: for each check, the value its custom property holds (with var() substituted) and
+ *  whether that value, and each expression its description reads it with, is a value of its type. */
+function probeTypes(checks: TypedCheck[]) {
+  // a registered custom property of each type keeps its initial value (the sentinel) when what it
+  // is given, after var() substitution, is not a value of its syntax
+  const SYNTAX: Record<string, { syntax: string; sentinel: string }> = {
+    color: { syntax: '<color>', sentinel: 'rgb(1, 2, 3)' },
+    dimension: { syntax: '<length>', sentinel: '-12345px' },
+    number: { syntax: '<number>', sentinel: '-12345' },
+    duration: { syntax: '<time>', sentinel: '-12345s' },
+  };
+  for (const [type, { syntax, sentinel }] of Object.entries(SYNTAX)) {
+    try { CSS.registerProperty({ name: `--vane-probe-${type}`, syntax, inherits: false, initialValue: sentinel }); } catch { /* registered by an earlier call */ }
+  }
+  const FAMILY = 'vane-probe-sentinel-family';
+  const WEIGHT = '123';
+  const holds = (probe: HTMLElement, type: string, expr: string): boolean | 'no probe' => {
+    probe.removeAttribute('style');
+    const s = probe.style;
+    if (SYNTAX[type]) {
+      s.setProperty(`--vane-probe-${type}`, expr);
+      return getComputedStyle(probe).getPropertyValue(`--vane-probe-${type}`).trim() !== SYNTAX[type].sentinel;
+    }
+    switch (type) {
+      // no registered syntax takes an easing, and the page turns transitions and animations off:
+      // an unregistered custom property gives the value with var() substituted, which the
+      // browser then reads as an easing function
+      case 'cubicBezier': {
+        s.setProperty('--vane-probe-raw', expr);
+        const raw = getComputedStyle(probe).getPropertyValue('--vane-probe-raw').trim();
+        return raw !== '' && !/var\(/.test(raw) && CSS.supports('transition-timing-function', raw);
+      }
+      // inherited: invalid after substitution, it takes the wrapper's sentinel
+      case 'fontFamily':
+        s.setProperty('font-family', expr);
+        return !getComputedStyle(probe).fontFamily.includes(FAMILY);
+      case 'fontWeight':
+        s.setProperty('font-weight', expr);
+        return getComputedStyle(probe).fontWeight !== WEIGHT;
+      // invalid after substitution, it takes its initial value, none (a shadow token is never none)
+      case 'shadow':
+        s.setProperty('box-shadow', expr);
+        return getComputedStyle(probe).boxShadow !== 'none';
+      default:
+        return 'no probe';
+    }
+  };
+  const region = (scheme: string | undefined) => {
+    const wrapper = document.createElement('div');
+    if (scheme === 'dark') wrapper.setAttribute('data-theme', 'dark');
+    wrapper.style.fontFamily = FAMILY;
+    wrapper.style.fontWeight = WEIGHT;
+    const probe = document.createElement('div');
+    wrapper.appendChild(probe);
+    // the light scheme is the root's own values; a data-theme="dark" region holds the dark ones
+    (scheme === 'dark' ? document.body : document.documentElement).appendChild(wrapper);
+    return { wrapper, probe };
+  };
+  const light = region(undefined);
+  const dark = region('dark');
+  const out = checks.map(c => {
+    const { probe } = c.scheme === 'dark' ? dark : light;
+    const value = getComputedStyle(probe).getPropertyValue(c.css).trim();
+    return { ...c, value, holds: holds(probe, c.type, `var(${c.css})`), reads: c.reads.map(expr => ({ expr, holds: holds(probe, c.type, expr) })) };
+  });
+  light.wrapper.remove();
+  dark.wrapper.remove();
+  return out;
+}
+
+test('every custom property tokens.json names holds a value of its token\'s $type in each scheme, or the token\'s $description shows how it is read', async ({ page, testPage }) => {
+  await open(page, testPage);
+  const checks = typedChecks();
+  expect(checks.length).toBeGreaterThan(100);
+  const results = await page.evaluate(probeTypes, checks.filter(c => !c.moreContrast));
+  // the more-contrast tier holds the colors prefers-contrast: more gives the same names
+  await page.emulateMedia({ contrast: 'more' });
+  results.push(...await page.evaluate(probeTypes, checks.filter(c => c.moreContrast)));
+  await page.emulateMedia({ contrast: null });
+  const where = (r: { scheme?: SchemeName; moreContrast: boolean }) =>
+    `${r.scheme ? `the ${r.scheme} scheme` : 'the page'}${r.moreContrast ? ' under more contrast' : ''}`;
+  const problems = results.flatMap(r => {
+    // every type the file uses has a probe, so a token of a new type cannot pass unchecked
+    if (r.holds === 'no probe') return [`${r.path} (${r.css}): this check has no probe for $type ${r.type}`];
+    if (r.holds) return [];
+    if (r.reads.some(read => read.holds === true)) return [];
+    const reads = r.reads.length
+      ? `its $description reads it as ${r.reads.map(read => read.expr).join(', ')}, which gives no ${r.type}`
+      : 'its $description shows no expression that reads it as one';
+    return [`${r.path} is a ${r.type} named ${r.css}, which holds ${JSON.stringify(r.value)} in ${where(r)}, no ${r.type}; ${reads}`];
+  });
+  expect(problems).toEqual([]);
+});
