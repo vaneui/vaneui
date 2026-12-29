@@ -48,6 +48,15 @@ for `--font-mono`, every weight), so a text is as wide and as bold in CI as on y
 still draw in a font of the machine, so no test may count on the width of a text there: the serif body
 font of the page, for text outside a component, and characters Inter lacks (Arabic, CJK).
 
+CI's image also smooths letters in color, so a letter that starts at the edge of a box tints the pixel
+beside it. When a test that counts pixels fails in CI and passes on your Linux machine, run it in CI's
+image (the version in `.github/workflows/test.yml`), against the pages `npm run e2e:serve` serves:
+
+```bash
+docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" mcr.microsoft.com/playwright:v1.60.0-noble \
+  npx playwright test e2e/focus-ring-clip.spec.ts --project=prebuilt --output=/tmp/results
+```
+
 A page with web fonts is slow to take pictures of in WebKit: it lays all text out again for each
 screenshot and for each stylesheet a test adds or removes (0.1s on a full page). A test that compares
 many pictures adds its rules once and switches them with an attribute (`unclip` in `phone-widths.spec.ts`).
