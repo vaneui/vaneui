@@ -656,7 +656,7 @@ test.describe('what sits on an outline Alert', () => {
 
   // ── what follows the surface ────────────────────────────────────────────────────────────────────
 
-  // In light a primary ghost's tint is a neutral Alert's own gray and lighter than a danger one: no darker step.
+  // In light a primary ghost's own tint is no darker than a neutral or danger Alert, so a step to it would not show.
   test('a ghost Button or SegmentedControl, a ModalCloseButton, a NavLink, a MenuItem, a Breadcrumb link and a hoverable row step from the Alert\'s own surface', async ({ page, testPage }) => {
     await open(page, testPage);
     const { rest, hover, pressed } = await readStates(page, [...FOLLOWERS_ON_ALERT, 'row'], '/follow-');

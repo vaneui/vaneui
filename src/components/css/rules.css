@@ -2051,7 +2051,7 @@
         --text-color: var(--app-text-filled);
         --link-text: var(--app-text-filled);
     }
-    /* In a glide Row or Col the pill paints that fill on keyboard focus too. :where() lets a fill's text win. */
+    /* In a glide Row or Col the pill paints a filled link's hover fill on focus too. :where() keeps a fill's text. */
     @supports (anchor-name: --a) {
         :where(.vane-glide:not([data-skeleton], [data-skeleton] *):not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover))) > .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [data-disabled="true"]):focus-visible {
             --text-color: var(--app-text-filled);
@@ -2097,7 +2097,7 @@
         --bg-hover-color: inherit;
         --bg-active-color: inherit;
     }
-    /* A read-only ghost field on a fill keeps its hover step, pressed too: [data-appearance] outweighs FILL STEPS. */
+    /* A read-only ghost field on a fill always paints the fill's hover step: [data-appearance] outweighs FILL STEPS. */
     [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) :is(.vane-input, .vane-textarea, .vane-select)[data-appearance][data-readonly="true"][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --bg-hover-color: inherit;
         --bg-color: var(--bg-hover-color);

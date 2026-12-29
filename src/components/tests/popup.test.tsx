@@ -1079,7 +1079,7 @@ describe('Popup Component Tests', () => {
       );
 
       const popup2 = baseElement2.querySelector('.vane-popup') as HTMLElement;
-      // 200 wide from 700 does not fit the 800px window, so it lines up with the anchor's right edge: left is 560
+      // Read before the next frame measures the mocked 200px box, so left is still the anchor's: 700, not 560.
       const leftValue = parseFloat(popup2.style.left);
       expect(leftValue).toBeLessThanOrEqual(800);
     });

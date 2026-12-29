@@ -244,7 +244,7 @@ describe('Text Component Tests', () => {
       );
 
       const text = container.querySelector('p');
-      // it has no data attribute of its own, so --text-color comes from the element around it or from the root
+      // no data-appearance of its own, so --text-color comes from the element around it or from the root
       expect(text).toHaveClass('text-(--text-color)');
     });
 

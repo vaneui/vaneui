@@ -925,7 +925,7 @@ describe("Component theme coverage tests", () => {
     };
     createThemeTests(sectionConfig);
 
-    // Only the row groups have a mapper that reads `transparent`, so the Table, its cells and Caption do not take it.
+    // Only Thead, Tbody, Tfoot and Tr have a mapper that reads `transparent`; the Table, its cells and Caption do not.
     const tableConfig: ComponentTestConfig = {
       propsType: "TableProps",
       categories: TABLE_CATEGORIES,
