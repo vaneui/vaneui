@@ -429,7 +429,9 @@ const TYPE_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
  * line box. The spec draws them on a phone, a tablet and a desktop, where the headings take the
  * line of that width, and compares each with and without its own clip and the clips of the boxes
  * around it (an open Accordion's content clips while it animates). `data-marks` names the elements
- * it compares.
+ * it compares. A last panel holds what the room above the first line must not change: a Title and
+ * a Text with a margin or a padding class of the app's own, a filled Text and a Blockquote
+ * (`data-marks-layout`, compared with and without overflow-clip-margin).
  *
  * The headings sit in plain blocks, not a flex column, so turning a box's clipping off for the
  * comparison changes no layout above it.
@@ -498,6 +500,28 @@ export function TruncatedMarksFixtures() {
           </Col>
         </Alert>
       ))}
+
+      {/* what the room above the first line must leave as it is, in a panel: a margin or a padding
+          class of the app's own (Tailwind's mt-4, 16px, and pt-2, 8px, in the utilities layer, as
+          an app's build writes them), a filled Text, which paints its box, and a Blockquote, whose
+          start border runs the height of its box. `data-marks-layout` names them for the
+          comparison of the two paths (with and without overflow-clip-margin). */}
+      <Card data-testid="marks-own-box">
+        <Col>
+          <Title truncate className="mt-4" data-marks="class-title-margin-truncate" data-marks-layout="margin">{one}</Title>
+          <Title lineClamp2 className="mt-4" data-marks="class-title-margin-clamp" data-marks-layout="margin">{several}</Title>
+          <Title truncate className="pt-2" data-marks="class-title-padding-truncate" data-marks-layout="padding">{one}</Title>
+          <Title lineClamp2 className="pt-2" data-marks="class-title-padding-clamp" data-marks-layout="padding">{several}</Title>
+          <Text truncate className="mt-4" data-marks="class-text-margin-truncate" data-marks-layout="margin">{one}</Text>
+          <Text lineClamp2 className="mt-4" data-marks="class-text-margin-clamp" data-marks-layout="margin">{several}</Text>
+          <Text truncate className="pt-2" data-marks="class-text-padding-truncate" data-marks-layout="padding">{one}</Text>
+          <Text lineClamp2 className="pt-2" data-marks="class-text-padding-clamp" data-marks-layout="padding">{several}</Text>
+          <Text primary filled truncate data-marks="filled-text-truncate" data-marks-layout="paints">{one}</Text>
+          <Text primary filled lineClamp2 data-marks="filled-text-clamp" data-marks-layout="paints">{several}</Text>
+          <Blockquote truncate data-marks="blockquote-truncate" data-marks-layout="paints">{one}</Blockquote>
+          <Blockquote lineClamp2 data-marks="blockquote-clamp" data-marks-layout="paints">{several}</Blockquote>
+        </Col>
+      </Card>
     </section>
   );
 }

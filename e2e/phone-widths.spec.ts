@@ -402,6 +402,129 @@ async function cutMarks(page: Page, names: string[]): Promise<string[]> {
   return cut;
 }
 
+// How far the marks reach depends on the font: the page draws the fixtures in the machine's
+// `system-ui`, and a glyph a font lacks in another font. With CI's fonts Firefox cut 10 to 12 pixels
+// of a PageTitle xl at 1280px, which drew whole with the fonts of a development machine. So the room
+// above the first line is also checked in the installed family whose stacked capitals reach
+// highest, among families an app may set its headings and text in (`--font-heading`,
+// `--font-sans`), serif and sans, and those of CI's image (FreeSerif, FreeSans, Liberation).
+const MARK_FONTS = [
+  'FreeSerif', 'FreeSans', 'DejaVu Serif', 'DejaVu Sans', 'Noto Serif', 'Noto Sans', 'Liberation Serif',
+  'Liberation Sans', 'Times New Roman', 'Georgia', 'Arial', 'Helvetica Neue', 'Segoe UI', 'Inter',
+];
+
+/** In the page: the installed families of those given, each with how far the stacked capitals of
+ *  Vietnamese set in it (at 600, the weight of the headings) reach above the top of their line on
+ *  the tightest line of the scale, 60px text on a 64px line (a PageTitle xl on a desktop), the
+ *  highest first. The top of the glyphs is read from the pixels a canvas draws, so it is the
+ *  glyphs' own whatever the font's metrics say; the top of the line from where the family puts its
+ *  baseline in a 64px line. A family that is not installed draws in the fallback, which is not the
+ *  same for two generic families, so it is left out. */
+function marksHeights(families: string[]): { family: string; above: number }[] {
+  const STACKED = 'ẨẪỔỖẤẦẬẾỀỂỄỆỐỒỘỚỜỞỠỢẮẰẲẴẶỨỪỬỮỰ';
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  const width = (font: string) => { ctx.font = font; return ctx.measureText('mmmmmmmmmmlli WwQq@#').width; };
+  const out: { family: string; above: number }[] = [];
+  for (const family of families) {
+    if (width(`40px "${family}", monospace`) !== width(`40px "${family}", serif`)) continue;
+    const canvas = document.createElement('canvas');
+    canvas.width = 2400;
+    canvas.height = 200;
+    const g = canvas.getContext('2d', { willReadFrequently: true })!;
+    g.font = `600 60px "${family}"`;
+    g.fillText(STACKED, 0, 150);
+    const data = g.getImageData(0, 0, canvas.width, canvas.height).data;
+    let top = 150;
+    find: for (let y = 0; y < 150; y++) {
+      for (let x = 0; x < canvas.width; x++) if (data[(y * canvas.width + x) * 4 + 3] > 0) { top = y; break find; }
+    }
+    const line = document.createElement('div');
+    line.style.cssText = `position: absolute; top: 0; left: 0; font: 600 60px/64px "${family}"; white-space: nowrap`;
+    line.innerHTML = '<span style="display: inline-block; width: 0; height: 0"></span>Ẩ';
+    document.body.appendChild(line);
+    const baseline = line.firstElementChild!.getBoundingClientRect().bottom - line.getBoundingClientRect().top;
+    line.remove();
+    out.push({ family, above: Math.round((150 - top - baseline) * 10) / 10 });
+  }
+  return out.sort((a, b) => b.above - a.above);
+}
+
+/** In the page: draws every `[data-marks]` element, and what is in it, in the given family. */
+function drawMarksIn(family: string) {
+  const style = document.createElement('style');
+  style.textContent = `[data-marks], [data-marks] * { font-family: "${family}" !important; }`;
+  document.head.appendChild(style);
+}
+
+/** What a reader sees of the box of each `[data-marks-layout]` element (fixtures/phone-fixtures.tsx,
+ *  the last panel of TruncatedMarksFixtures): its margins and paddings (top, right, bottom, left),
+ *  where its text starts and, when it paints a background or a border, the box it paints. A top is
+ *  read from the bottom of the element before it (from the top of its parent's content for the
+ *  first), so an element that moves does not move the ones after it in the reading; a left from
+ *  the start of the panel around them. `kind` is what the fixture sets: a margin class (16px), a
+ *  padding class (8px) or a box it paints. */
+type OwnBox = {
+  kind: string;
+  margin: number[];
+  padding: number[];
+  text: { top: number; left: number };
+  painted: { top: number; height: number } | null;
+};
+function ownBoxes(): Record<string, OwnBox> {
+  const out: Record<string, OwnBox> = {};
+  const panel = document.querySelector('[data-testid="marks-own-box"]')!.getBoundingClientRect();
+  const sides = ['top', 'right', 'bottom', 'left'];
+  const shows = (color: string) => color !== 'transparent' && !/[,/]\s*0\)$/.test(color);
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-marks-layout]'))) {
+    const s = getComputedStyle(el);
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => (n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+    });
+    const range = document.createRange();
+    range.selectNodeContents(walker.nextNode()!);
+    const first = range.getClientRects()[0];
+    const r = el.getBoundingClientRect();
+    const parent = el.parentElement!;
+    const ps = getComputedStyle(parent);
+    const above = el.previousElementSibling
+      ? el.previousElementSibling.getBoundingClientRect().bottom
+      : parent.getBoundingClientRect().top + parseFloat(ps.borderTopWidth) + parseFloat(ps.paddingTop);
+    const paints = shows(s.backgroundColor) || s.backgroundImage !== 'none'
+      || sides.some(side => parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0
+        && s.getPropertyValue(`border-${side}-style`) !== 'none' && shows(s.getPropertyValue(`border-${side}-color`)));
+    out[el.getAttribute('data-marks')!] = {
+      kind: el.getAttribute('data-marks-layout')!,
+      margin: sides.map(side => parseFloat(s.getPropertyValue(`margin-${side}`))),
+      padding: sides.map(side => parseFloat(s.getPropertyValue(`padding-${side}`))),
+      text: { top: first.top - above, left: first.left - panel.left },
+      painted: paints ? { top: r.top - above, height: r.height } : null,
+    };
+  }
+  return out;
+}
+
+/** The differences a reader would see between two readings of `ownBoxes`, half a pixel apart or more. */
+function boxChanges(before: Record<string, OwnBox>, after: Record<string, OwnBox>): string[] {
+  const changes: string[] = [];
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.5;
+  const px = (n: number) => `${Math.round(n * 100) / 100}px`;
+  const all = (n: number[]) => n.map(px).join(' ');
+  for (const [name, a] of Object.entries(before)) {
+    const b = after[name];
+    if (!b) { changes.push(`${name}: gone`); continue; }
+    if (!a.margin.every((v, i) => near(v, b.margin[i]))) changes.push(`${name}: its margin ${all(a.margin)} becomes ${all(b.margin)}`);
+    if (!a.padding.every((v, i) => near(v, b.padding[i]))) changes.push(`${name}: its padding ${all(a.padding)} becomes ${all(b.padding)}`);
+    if (!near(a.text.top, b.text.top) || !near(a.text.left, b.text.left)) {
+      changes.push(`${name}: its text moves ${px(b.text.top - a.text.top)} down and ${px(b.text.left - a.text.left)} across`);
+    }
+    if (a.painted && (!b.painted || !near(a.painted.top, b.painted.top) || !near(a.painted.height, b.painted.height))) {
+      const box = (p: OwnBox['painted']) => (p ? `starts ${px(p.top)} below what is above it and is ${px(p.height)} tall` : 'paints nothing');
+      changes.push(`${name}: the box it paints ${box(a.painted)}, and then ${box(b.painted)}`);
+    }
+  }
+  return changes;
+}
+
 test.describe('marks above truncated and clamped text', () => {
   test.use({ sections: ['TruncatedMarksFixtures'] });
 
@@ -414,9 +537,23 @@ test.describe('marks above truncated and clamped text', () => {
   const targets = async (page: Page) => {
     const names = await page.evaluate(markTargets);
     expect(names.filter(n => n.includes(':'))).toEqual([]);
-    // 30 headings on the page, 14 Titles in panels, 50 Texts in Alerts
-    expect(names.length).toBeGreaterThanOrEqual(94);
+    // 30 headings on the page, 14 Titles in panels, 50 Texts in Alerts, 12 in the panel of what the
+    // room must not change
+    expect(names.length).toBeGreaterThanOrEqual(106);
     return names;
+  };
+  /** Draws the fixtures in the installed family whose stacked marks reach highest (MARK_FONTS). */
+  const drawInTallestMarks = async (page: Page) => {
+    const heights = await page.evaluate(marksHeights, MARK_FONTS);
+    expect(heights.length, `none of ${MARK_FONTS.join(', ')} is installed`).toBeGreaterThan(0);
+    const [tallest] = heights;
+    test.info().annotations.push({
+      type: 'marks font',
+      description: heights.map(h => `${h.family}: ${h.above}px above a 64px line of 60px text`).join('; '),
+    });
+    await page.evaluate(drawMarksIn, tallest.family);
+    await page.evaluate(() => document.fonts.ready);
+    return tallest;
   };
 
   for (const { device, width } of MARK_WIDTHS) {
@@ -432,6 +569,40 @@ test.describe('marks above truncated and clamped text', () => {
       // WebKit has no overflow-clip-margin: the test above reads that path there
       test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
       expect(await cutMarks(page, await targets(page))).toEqual([]);
+    });
+
+    // the same two checks in the font whose marks reach highest, so they do not pass or fail with
+    // the fonts of the machine
+    test(`no pixel of the marks above the first line is cut in the font whose marks reach highest, on a ${device} (${width}px)`, async ({ page, testPage }) => {
+      test.slow();
+      await open(page, testPage, width);
+      const tallest = await drawInTallestMarks(page);
+      expect(await cutMarks(page, await targets(page)), `drawn in ${tallest.family}`).toEqual([]);
+    });
+
+    test(`no pixel of the marks above the first line is cut in the font whose marks reach highest where the engine has no overflow-clip-margin, on a ${device} (${width}px)`, async ({ page, testPage }) => {
+      test.slow();
+      await open(page, testPage, width);
+      test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
+      const tallest = await drawInTallestMarks(page);
+      expect(await cutMarks(page, await targets(page)), `drawn in ${tallest.family}`).toEqual([]);
+    });
+
+    // The room an engine without overflow-clip-margin takes above the first line must not move
+    // anything a reader sees: a margin or padding class of the app's own keeps its value and the
+    // text stays where it is, and a box the element paints (a filled Text's fill, a Blockquote's
+    // start border) keeps its top and height. Each element is compared with itself on the path
+    // with the property.
+    test(`the room above the first line keeps the margin and padding classes, the text and the painted box where they are where the engine has no overflow-clip-margin, on a ${device} (${width}px)`, async ({ page, testPage }) => {
+      await open(page, testPage, width);
+      const own = await page.evaluate(ownBoxes);
+      expect(Object.keys(own).length).toBe(12);
+      // the fixtures do what they say on this page: the classes are in its stylesheet, the boxes paint
+      const wrong = Object.entries(own).filter(([, b]) => (b.kind === 'margin' && Math.abs(b.margin[0] - 16) > 0.01)
+        || (b.kind === 'padding' && Math.abs(b.padding[0] - 8) > 0.01) || (b.kind === 'paints' && !b.painted));
+      expect(wrong.map(([name, b]) => `${name}: ${JSON.stringify(b)}`)).toEqual([]);
+      test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so there is no other path to compare with');
+      expect(boxChanges(own, await page.evaluate(ownBoxes))).toEqual([]);
     });
   }
 });
