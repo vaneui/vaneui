@@ -12,7 +12,7 @@ const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|ch
 const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme|alert-tint)\.spec\.ts$/;
 
 // Specs of what engines do differently: placing popups, focus order, wrapping, pointer events on disabled controls.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover|warning-segments|focus-ring-clip)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover|warning-segments|focus-ring-clip|skeleton)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',

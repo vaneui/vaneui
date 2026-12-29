@@ -97,6 +97,7 @@ import { TextRoleFixtures } from './text-role-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
 import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
+import { SkeletonPulseFixtures } from './skeleton-pulse-fixtures';
 import { BSurfaceFixtures, BSizeFixtures, BTypeScaleFixtures, BHoverFixtures, BPointerHoverFixtures, BDeepFillHoverFixtures } from './b-fixtures';
 
 // Simple SVG icon for testing
@@ -4347,6 +4348,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
 
         <SkeletonFixtures />
         <SkeletonPlaceholderFixtures />
+        <SkeletonPulseFixtures />
 
         <SegmentedControlFixtures />
 

@@ -346,25 +346,131 @@ test.describe('skeleton on components with no text yet', () => {
 });
 
 test.describe('pulse', () => {
-  test('runs on the outermost skeleton only and moves the fill', async ({ page }) => {
+  test.use({ sections: ['SkeletonFixtures', 'SkeletonPulseFixtures'] });
+
+  test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    const card = page.getByTestId('skeleton-card');
-    expect(await getStyle(card, 'animation-name')).toBe('vane-skeleton-pulse');
-    expect(await getStyle(page.getByTestId('skeleton-card-button'), 'animation-name')).toBe('none');
-    const button = page.getByTestId('skeleton-card-button');
-    const seen = new Set<string>();
-    for (let i = 0; i < 6; i++) {
-      seen.add(await getBg(button));
-      await page.waitForTimeout(150);
+  });
+
+  /** Stops every endless animation at this share of its cycle; a scroll timeline has no cycle. */
+  const pauseAt = (page: Page, share: number) => page.evaluate((at) => {
+    for (const animation of document.getAnimations()) {
+      if (!(animation instanceof CSSAnimation) || animation.timeline !== document.timeline) continue;
+      const { delay, duration } = animation.effect!.getComputedTiming();
+      animation.pause();
+      animation.currentTime = Number(delay) + Number(duration) * at;
     }
-    expect(seen.size).toBeGreaterThan(1);
-    // the container's own surface does not pulse
-    expect(await getBg(card)).toBe(await getBg(page.getByTestId('skeleton-off')));
+  }, share);
+
+  /** The strength each part shows at: its opacity times that of everything around it. */
+  const readStrengths = (set: Locator) => set.evaluate((root) => {
+    const strength = (el: Element | null): number => el ? Number(getComputedStyle(el).opacity) * strength(el.parentElement) : 1;
+    const all = Array.from(root.querySelectorAll<HTMLElement | SVGElement>('*'));
+    const idOf = (el: Element) => el.closest<HTMLElement>('[data-testid]')!.dataset.testid!;
+    const still: [string, number][] = [];
+    const placeholders: [string, number][] = [];
+    for (const el of all) {
+      const id = el.dataset.testid ?? '';
+      const style = getComputedStyle(el);
+      if (id.startsWith('still-')) still.push([id, strength(el)]);
+      if (id.startsWith('still-') || !el.closest('[data-skeleton]') || style.visibility === 'hidden') continue;
+      const before = getComputedStyle(el, '::before');
+      const bar = el.childNodes.length === 0 && before.content === '""';
+      const text = Array.from(el.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '');
+      const box = style.backgroundColor !== 'rgba(0, 0, 0, 0)'; // each painted surface of the set is a `still-` one
+      if (bar || text || box || id.startsWith('whole-')) placeholders.push([idOf(el), strength(el) * (bar ? Number(before.opacity) : 1)]);
+    }
+    const drawn = new Set(placeholders.map(([id]) => id));
+    const missing = all.map(el => el.dataset.testid ?? '').filter(id => id.startsWith('pulse-') && !drawn.has(id));
+    return { placeholders, still, missing };
+  });
+
+  /** The parts that are not at `strength`, with what they are at. */
+  const off = (parts: [string, number][], strength: number) =>
+    parts.filter(([, at]) => Math.abs(at - strength) > 0.005).map(([id, at]) => `${id}: ${at.toFixed(2)}`);
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`every placeholder fades to 0.55 of its strength and back, once however deep it sits (${scheme})`, async ({ page }) => {
+      const set = page.getByTestId(`skeleton-pulse-${scheme}`);
+      for (const [share, strength] of [[0, 1], [0.5, 0.55], [1, 1]] as const) {
+        await pauseAt(page, share);
+        const { placeholders, missing } = await readStrengths(set);
+        expect(missing).toEqual([]);
+        expect(off(placeholders, strength), `${share} of the way through`).toEqual([]);
+      }
+    });
+
+    test(`surfaces, fills and lines keep their full strength (${scheme})`, async ({ page }) => {
+      const set = page.getByTestId(`skeleton-pulse-${scheme}`);
+      const [table, cell] = [set.getByTestId('still-table'), set.getByTestId('pulse-td')];
+      // a collapsed row line belongs to no element, so it is read from the picture, beside the text of a cell
+      const lines = async () => {
+        const [t, c] = [await box(table), await box(cell)];
+        const img = decodePng(await table.screenshot());
+        return Array.from({ length: img.height }, (_, y) => pixel(img, Math.round(c.x + c.width - t.x) - 4, y).join());
+      };
+      await pauseAt(page, 0);
+      const full = await lines();
+      expect(new Set(full).size, 'the lines show').toBeGreaterThan(1);
+      await pauseAt(page, 0.5);
+      expect(await lines()).toEqual(full);
+      const { still } = await readStrengths(set);
+      expect(still.length).toBeGreaterThan(0);
+      expect(off(still, 1)).toEqual([]);
+    });
+  }
+
+  test('nothing changes in a placeholder but its opacity', async ({ page }) => {
+    const looks = () => page.getByTestId('skeleton-pulse-light').evaluate(root =>
+      Array.from(root.querySelectorAll('[data-skeleton], [data-skeleton] *'), (el) => {
+        const style = getComputedStyle(el);
+        return {
+          id: el.closest<HTMLElement>('[data-testid]')!.dataset.testid!,
+          style: Object.fromEntries(Array.from(style, name => [name, style.getPropertyValue(name)])),
+        };
+      }));
+    await page.waitForTimeout(400); // a transition that follows the pulse starts after it
+    const transitions = await page.evaluate(() => document.getAnimations()
+      .filter((a): a is CSSTransition => a instanceof CSSTransition).map(a => a.transitionProperty));
+    expect([...new Set(transitions)]).toEqual([]);
+
+    await pauseAt(page, 0);
+    const full = await looks();
+    await pauseAt(page, 0.5);
+    const weak = await looks();
+    const changed: Record<string, string> = {}; // each property once, with the last part it changed on
+    full.forEach(({ id, style }, i) => {
+      for (const name in style) if (name !== 'opacity' && style[name] !== weak[i].style[name]) changed[name] = id;
+    });
+    expect(changed).toEqual({});
   });
 
   test('stands still with reduced motion', async ({ page }) => {
-    expect(await getStyle(page.getByTestId('skeleton-card'), 'animation-name')).toBe('none');
-    expect(await getStyle(page.getByTestId('skeleton-box-md'), 'animation-name')).toBe('none');
+    const moving = () => page.evaluate(() => document.getAnimations()
+      .map(a => (a.effect as KeyframeEffect).target).filter(el => el?.closest('[data-skeleton]')).length);
+    expect(await moving()).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(moving).toBe(0);
+  });
+
+  test.describe('on a small page', () => {
+    // a machine that draws in software paints the large fixture too rarely to count its frames
+    test.use({ sections: ['SkeletonFixtures'] });
+
+    test('costs no style work while it runs', async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'the count of style recalculations comes from the DevTools protocol');
+      await page.getByTestId('skeleton-card').scrollIntoViewIfNeeded();
+      const running = await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
+      expect(running, 'the pulse runs').toBeGreaterThan(0);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Performance.enable');
+      const recalcs = async () => (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === 'RecalcStyleCount')!.value;
+      await page.waitForTimeout(300);
+      const before = await recalcs();
+      await page.waitForTimeout(1000);
+      // a pulse of anything but opacity or a transform needs one for each frame; a few are other work on the page
+      expect(await recalcs() - before).toBeLessThan(8);
+    });
   });
 });
 

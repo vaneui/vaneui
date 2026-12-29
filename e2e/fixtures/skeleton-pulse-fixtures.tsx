@@ -1,0 +1,123 @@
+import {
+  Accordion, AccordionItem, Alert, Avatar, AvatarGroup, Badge, Blockquote, Breadcrumb, BreadcrumbItem, Button, Caption, Card,
+  Checkbox, Chip, Code, Col, Field, Icon, IconButton, Img, Input, Kbd, Label, Link, List, ListItem, Mark, MenuItem, MenuLabel,
+  NavLink, PageTitle, Progress, Radio, Row, Section, SectionTitle, SegmentedControl, SegmentedControlItem, Select, Skeleton,
+  Spinner, Switch, Table, Tbody, Td, Text, Textarea, Th, Thead, Title, Tr,
+} from '../../src';
+
+// A PNG: Chromium draws every frame again while an SVG picture shows in both schemes on one page.
+const PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const Dot = () => <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" /></svg>;
+
+/** Each paints a fill of its own when filled, so only a part inside it may fade. */
+const FILLED = { text: Text, title: Title, 'section-title': SectionTitle, 'page-title': PageTitle, quote: Blockquote } as const;
+
+/** By test id: `pulse-` holds a placeholder, `whole-` fades as one piece, `still-` keeps its full strength. */
+function PulseSet() {
+  return (
+    <>
+      <Card skeleton data-testid="still-card">
+        <Row flexWrap>
+          <Button data-testid="pulse-button"><Dot /> Save</Button>
+          <IconButton aria-label="Add" data-testid="pulse-icon-button"><Dot /></IconButton>
+          <Badge data-testid="pulse-badge">New</Badge>
+          <Chip data-testid="pulse-chip">Math</Chip>
+          <Code data-testid="pulse-code">npm</Code>
+          <Kbd data-testid="pulse-kbd">Esc</Kbd>
+          <Mark data-testid="pulse-mark">key</Mark>
+          <Icon data-testid="pulse-icon"><Dot /></Icon>
+          <Avatar name="Ada Lovelace" data-testid="pulse-avatar" />
+          <Img src={PHOTO} alt="" style={{ width: 32, height: 32 }} data-testid="pulse-img" />
+          <Checkbox aria-label="Agree" defaultChecked data-testid="pulse-checkbox" />
+          <Radio aria-label="One" data-testid="pulse-radio" />
+          <Switch aria-label="On" defaultChecked data-testid="pulse-switch" />
+          <Spinner aria-label="Loading" data-testid="pulse-spinner" />
+          <span data-testid="pulse-bare-svg"><Dot /></span>
+          <span data-testid="pulse-bare-img"><img src={PHOTO} alt="" width="16" height="16" /></span>
+          <SegmentedControl aria-label="View" defaultValue="list" data-testid="pulse-segments">
+            <SegmentedControlItem value="list">List</SegmentedControlItem>
+            <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+          </SegmentedControl>
+          {/* overlapping avatars faded one by one would show through each other */}
+          <AvatarGroup aria-label="Team" max={2} data-testid="whole-avatars">
+            <Avatar name="Ada Lovelace" />
+            <Avatar name="Alan Turing" />
+            <Avatar name="Grace Hopper" />
+          </AvatarGroup>
+        </Row>
+        <Input aria-label="Name" prefix={<Dot />} data-testid="pulse-input" />
+        <Textarea aria-label="Bio" data-testid="pulse-textarea" />
+        <Select aria-label="Country" data-testid="pulse-select"><option>Estonia</option></Select>
+        <Progress value={60} aria-label="Done" data-testid="pulse-progress" />
+        <Skeleton data-testid="pulse-skeleton" />
+
+        {/* a placeholder in a placeholder */}
+        <Text data-testid="pulse-text">
+          Paid by <Badge skeleton data-testid="pulse-badge-in-text">Card</Badge> on <Link href="#pulse" data-testid="pulse-link-in-text">Friday</Link>
+        </Text>
+        <Text data-testid="pulse-empty-text" />
+        <List>
+          <ListItem icon={<Dot />} data-testid="pulse-item">Fruit <Text as="span" data-testid="pulse-text-in-item">and nuts</Text></ListItem>
+          <ListItem data-testid="pulse-item-outer">Drinks<List><ListItem data-testid="pulse-item-nested">Tea</ListItem></List></ListItem>
+          <ListItem><Card data-testid="still-card-in-item"><Text data-testid="pulse-text-in-card-in-item">In a card</Text></Card></ListItem>
+          <ListItem accent filled data-testid="still-filled-item">Filled <Badge data-testid="pulse-badge-in-filled-item">3</Badge></ListItem>
+        </List>
+        <Label row data-testid="pulse-label"><Checkbox data-testid="pulse-checkbox-in-label" />Use <Code data-testid="pulse-code-in-label">xs</Code> here</Label>
+        <Field label="Email" description="We never share it." error="Not an address." data-testid="pulse-field"><Input data-testid="pulse-input-in-field" /></Field>
+
+        <Blockquote data-testid="pulse-quote">Quoted</Blockquote>
+        <Alert danger data-testid="still-alert">Payment failed</Alert>
+        <Accordion data-testid="still-accordion">
+          <AccordionItem title="Price" defaultOpen data-testid="still-accordion-item"><Text data-testid="pulse-text-in-accordion">Free</Text></AccordionItem>
+        </Accordion>
+        <Breadcrumb data-testid="pulse-breadcrumb">
+          <BreadcrumbItem href="#pulse">Home</BreadcrumbItem>
+          <BreadcrumbItem>Docs</BreadcrumbItem>
+        </Breadcrumb>
+        <Col noGap>
+          <NavLink href="#pulse" active data-testid="still-nav-active"><Dot /> Team</NavLink>
+          <NavLink href="#pulse-other" data-testid="pulse-nav">Billing</NavLink>
+        </Col>
+        <Col role="menu" aria-label="Pages" noGap>
+          <MenuLabel data-testid="pulse-menu-label">Pages</MenuLabel>
+          <MenuItem href="#pulse" aria-current="page" data-testid="still-menu-current"><Dot /> Team</MenuItem>
+        </Col>
+
+        <Table striped data-testid="still-table">
+          <Caption data-testid="pulse-caption">Members</Caption>
+          <Thead><Tr data-testid="still-head-row"><Th data-testid="pulse-th">Name</Th><Th>Role</Th></Tr></Thead>
+          <Tbody>
+            <Tr data-testid="still-row"><Td data-testid="pulse-td">Ada</Td><Td accent filled data-testid="still-filled-cell">Owner</Td></Tr>
+            <Tr data-testid="still-striped-row"><Td data-testid="pulse-empty-td" /><Td><Alert data-testid="still-alert-in-cell">Late</Alert></Td></Tr>
+          </Tbody>
+        </Table>
+        {Object.entries(FILLED).map(([name, Component]) => (
+          <Component key={name} accent filled data-testid={`still-filled-${name}`}>Filled <Badge data-testid={`pulse-badge-in-${name}`}>3</Badge></Component>
+        ))}
+      </Card>
+
+      <Section accent sm skeleton data-testid="still-section">
+        <Col><Title data-testid="pulse-title">Overview</Title></Col>
+      </Section>
+
+      {/* a skeleton in a component that is none */}
+      <Text data-testid="still-plain-text">Status <Badge skeleton data-testid="pulse-badge-alone">Online</Badge></Text>
+      <List>
+        <ListItem data-testid="still-plain-item">Owner <Text as="span" skeleton data-testid="pulse-text-alone">Ada</Text></ListItem>
+      </List>
+    </>
+  );
+}
+
+/** What fades and what stands still while a skeleton pulses, on the light and the dark page color. */
+export function SkeletonPulseFixtures() {
+  return (
+    <section data-testid="skeleton-pulse-section">
+      {(['light', 'dark'] as const).map(scheme => (
+        <div key={scheme} data-theme={scheme}>
+          <Section primary sm data-testid={`skeleton-pulse-${scheme}`}><PulseSet /></Section>
+        </div>
+      ))}
+    </section>
+  );
+}
