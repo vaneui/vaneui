@@ -539,7 +539,9 @@ const ENDS_TEXT = 'Each release note tells which modules were added at the start
  * four lines and more (`data-ends-clamp`) draw nothing below their box and end their second line
  * in an ellipsis. A Col and a Card with a fixed height that scroll (`data-ends-scroll`) end in a
  * `lineClamp2` Text holding many lines (`data-ends-scroll-clamp`): the lines it hides add no room
- * to scroll.
+ * to scroll. In the Card the content before the clamp is a `noShrink` Col taller than the Card, and
+ * the clamp is `noShrink`, so the Card scrolls in every engine and font, whatever the engine does
+ * with the minimum height of a flex item.
  */
 export function TruncatedEndsFixtures() {
   const many = `${ENDS_TEXT} ${ENDS_TEXT}`;
@@ -575,9 +577,11 @@ export function TruncatedEndsFixtures() {
         <Text lineClamp2 data-ends-scroll-clamp>{many}</Text>
       </Col>
       <Card overflowYAuto tabIndex={0} role="region" aria-label="Release notes in a card" data-ends-scroll="card" style={{ width: '15rem', height: '10rem' }}>
-        <Title>Release notes</Title>
-        <Text>Each release note tells which modules were added this month</Text>
-        <Text lineClamp2 data-ends-scroll-clamp>{many}</Text>
+        <Col noShrink style={{ height: '12rem' }}>
+          <Title>Release notes</Title>
+          <Text>Each release note tells which modules were added this month</Text>
+        </Col>
+        <Text lineClamp2 noShrink data-ends-scroll-clamp>{many}</Text>
       </Card>
     </section>
   );

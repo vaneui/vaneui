@@ -610,13 +610,13 @@ test.describe('marks above truncated and clamped text', () => {
 
 // ── The ends of truncated and clamped text (fixtures/phone-fixtures.tsx, TruncatedEndsFixtures) ──
 //
-// A truncated line clips only across (`overflow: clip visible`), and a clamp, where the engine has
-// no overflow-clip-margin (WebKit), clips only across too, hides the lines below its last one with
-// a clip path and takes layout containment. What a reader needs from each, in every engine and on
-// both paths: a truncated line ends in an ellipsis and draws no text past its box; a clamp draws
-// nothing below its box and ends its last line in an ellipsis; the lines a clamp hides add no room
-// to scroll to a scroll box around it. The ellipsis is found by its ink, three dots no taller
-// than those of an ellipsis the page draws in the same font, so the check holds in any font.
+// A truncated line clips only across (`overflow: clip visible`). A clamp hides the lines below its
+// last one with a clip path and takes layout containment on both paths; where the engine has no
+// overflow-clip-margin (WebKit) it clips only across too. What a reader needs from each, in every
+// engine and on both paths: a truncated line ends in an ellipsis and draws no text past its box; a
+// clamp draws nothing below its box and ends its last line in an ellipsis; the lines a clamp hides
+// add no room to scroll to a scroll box around it. The ellipsis is found by its ink, three dots no
+// taller than those of an ellipsis the page draws in the same font, so the check holds in any font.
 
 type InkRun = { left: number; right: number; top: number; bottom: number };
 
