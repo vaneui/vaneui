@@ -45,7 +45,7 @@ Focus shows at once, filled text paints its fill, sizes step apart and `@vaneui/
 - The editor describes eight props and `NavLink` indicators correctly.
 - `tokens.json` no longer calls every padding and gap a `spacing.base` step.
 - Marks above truncated or clamped text show whole in Safari, large headings, an open `Accordion`,
-  `Code`, `Link` and `Label`.
+  `Link` and `Label`.
 - A clamped link's focus ring shows whole.
 
 ### Upgrading
