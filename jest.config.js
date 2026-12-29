@@ -1,3 +1,7 @@
+// A folder with another React in its node_modules, to test on that one (scripts/check-push.mjs).
+const react = process.env.REACT_FOLDER;
+const otherReact = react ? { '^(react|react-dom)($|/.*)': `${react}/node_modules/$1$2` } : {};
+
 /** @type {import('ts-jest').JestConfigWithTsJest} */
 export default {
   preset: 'ts-jest',
@@ -10,6 +14,7 @@ export default {
   extensionsToTreatAsEsm: ['.ts', '.tsx'],
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
+    ...otherReact,
   },
   testMatch: [
     '**/src/**/tests/**/*.ts?(x)',
