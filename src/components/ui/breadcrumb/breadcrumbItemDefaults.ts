@@ -1,7 +1,6 @@
 import type { BreadcrumbItemProps } from "./BreadcrumbItemProps";
 
-/** Default props for a trail item: a keyboard focus ring on links. A long item wraps onto more
- *  lines (`whitespaceNowrap` keeps it on one) */
+/** A focus ring for links. A long item wraps; `whitespaceNowrap` keeps it on one line. */
 export const breadcrumbItemDefaults: Partial<BreadcrumbItemProps> = {
   focusVisible: true,
   transition: true,

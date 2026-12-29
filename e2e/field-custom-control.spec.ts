@@ -3,9 +3,7 @@ import { test, expect } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PlainFieldFixtures'] });
 
-// Field wires its own controls. A control the library does not ship takes the same wiring from
-// `useFieldControlProps`; the fixture is a plain <input> that spreads the hook's result. The
-// browser has to agree that the Field's label, help text and error belong to that input.
+// The browser must agree that the Field's label, help text and error belong to a plain <input>.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);

@@ -1,10 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, DividedKey } from "../../props";
 
-/** Divided grid: each cell's outline fills a 1px gap; the line color resolves on the grid.
- *  A valid Input's wrapper span generates no box (display: contents), so a cell that is an Input
- *  takes the line on its <input>; :where() keeps that selector at the weight of `*:`.
- *  The classes are written out in full: the stylesheet build finds them by scanning this file. */
+/** Each cell's outline fills a 1px gap. Whole class names, since the Tailwind build finds them in this file. */
 export class DividedClassMapper extends BaseClassMapper implements Record<DividedKey, string> {
   divided: string = "gap-px [--divided-color:var(--divider-color)] *:outline *:outline-(--divided-color) [&>:where(.vane-input-wrapper.contents)>*]:outline [&>:where(.vane-input-wrapper.contents)>*]:outline-(--divided-color)";
 
@@ -13,14 +10,7 @@ export class DividedClassMapper extends BaseClassMapper implements Record<Divide
   }
 }
 
-/**
- * Divided Row, Col and Stack: a 1px line in the divider color between each pair of children,
- * instead of the gap. The line is the start border of every child after the first (top in a column,
- * inline-start in a row, the far side when reversed); the line color resolves on the container.
- * A row that stacks below a breakpoint (mobileStack, tabletStack, laptopStack) draws its lines on
- * the start side from that width up and on top below it.
- * The classes are written out in full: the stylesheet build finds them by scanning this file.
- */
+/** A start border on each child after the first. Whole class names: the Tailwind build finds them here. */
 export class FlexDividedClassMapper extends BaseClassMapper implements Record<DividedKey, string> {
   divided: string = "[--divided-color:var(--divider-color)]";
   /** Lines between the children of a column */

@@ -24,15 +24,7 @@ import {
 } from '../../src';
 import { namedInUrl } from './sections';
 
-/**
- * The system's colors, read as a reader tells them apart (system-colors.spec.ts), and the
- * system's elevation and exported tokens compared with what the components paint
- * (elevation.spec.ts, token-export.spec.ts).
- *
- * Each set is drawn in a light and a dark `data-theme` region on a primary Section, the page
- * surface. Both sections draw only when `?sections=` names them (`namedInUrl`): the elevation set
- * keeps popups open, and neither is needed by the whole-page passes.
- */
+/** In a light and a dark region. Drawn only when named: the elevation set keeps popups open. */
 export const SYSTEM_REGIONS = ['light', 'dark'] as const;
 export const STATUS = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 export const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;

@@ -48,9 +48,7 @@ describe('Blockquote Component', () => {
       const el = container.querySelector('blockquote');
 
       expect(el).toHaveClass('vane-blockquote');
-      // Accent is the prop-driven `borderS`: width from --bw-s (3px on
-      // .vane-blockquote), color from the appearance system — both logical, so
-      // they sit on the reading-direction start (left in LTR, right in RTL).
+      // Width from --bw-s, color from the appearance; both follow the reading direction.
       expect(el).toHaveClass('border-s-[length:var(--bw-s)]');
       expect(el).toHaveClass('border-(--border-color)');
       expect(el).toHaveClass('ps-(--pl)');

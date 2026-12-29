@@ -20,8 +20,7 @@ import { List, ListItem } from '../ui/typography';
 // A prop set to `false` turns one key of a category off. These tests pin what is left after it.
 
 describe('a prop set to false under a provider default', () => {
-  // A provider that picks `filled` turns the component's own `outline` off; turning `filled`
-  // off with a prop used to leave no variant, and without one the appearance mapped no colors.
+  // `filled` from a provider turns `outline` off, and without any variant an appearance has no colors.
   it('falls back to the component\'s own variant when the provider\'s variant is turned off', () => {
     const { container } = render(
       <ThemeProvider themeDefaults={{ button: { main: { filled: true } } }}>
@@ -88,8 +87,7 @@ describe('padding set to false', () => {
   const paddingClasses = (el: Element) =>
     Array.from(el.classList).filter(c => /(^|:)p[xyls]?-/.test(c));
 
-  // The padding mappers read an unset category as padded, so `padding={false}` used to keep
-  // the padding on every component whose default is `padding`.
+  // The padding mappers read an unset category as padded, so `padding={false}` needs to say so.
   const components: [string, React.ReactElement, React.ReactElement][] = [
     ['Button', <Button key="a" padding={false}>x</Button>, <Button key="b" noPadding>x</Button>],
     ['Card', <Card key="a" padding={false}>x</Card>, <Card key="b" noPadding>x</Card>],

@@ -7,8 +7,7 @@ import { MarginClassMapper } from "../theme/size";
 import { ACCORDION_CATEGORIES } from "./AccordionCategories";
 import { accordionDefaults } from "./accordionDefaults";
 
-// The surface the items sit in: a Card split into rows. It paints the background, border and
-// corners (they follow the size, like a Card's); the items add the dividers between them.
+// A Card split into rows: it paints the background, border and corners, and the items their dividers.
 export const defaultAccordionTheme = new ComponentTheme<AccordionProps, AccordionTheme>(
   "div",
   "vane-accordion",

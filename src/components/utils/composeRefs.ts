@@ -10,13 +10,7 @@ const assignRef = <T,>(ref: AnyRef<T>, node: T | null): void => {
   }
 };
 
-/**
- * Reads the ref attached to a React element across React versions without
- * triggering dev-mode deprecation warnings: React 19 carries it on
- * `element.props.ref` (and warns on `element.ref`); React 18 carries it on
- * `element.ref` (and warns on `element.props.ref`). The warning getters are
- * detectable via their `isReactWarning` marker.
- */
+/** An element's ref. React 19 keeps it in props and React 18 on the element, and each warns on the other. */
 export function getElementRef<T>(element: React.ReactElement): AnyRef<T> {
   // React 18 dev: props.ref is a warning getter — read element.ref
   let getter = Object.getOwnPropertyDescriptor(element.props, 'ref')?.get;
@@ -39,11 +33,7 @@ export function getElementRef<T>(element: React.ReactElement): AnyRef<T> {
   );
 }
 
-/**
- * Composes multiple refs into one callback ref so cloneElement can attach an
- * internal ref WITHOUT discarding a ref the consumer already put on the
- * element. Null/undefined entries are skipped.
- */
+/** Several refs as one, so that cloneElement does not drop the ref the app set. */
 export function composeRefs<T>(...refs: AnyRef<T>[]): React.RefCallback<T> {
   return (node: T | null) => {
     for (const ref of refs) {

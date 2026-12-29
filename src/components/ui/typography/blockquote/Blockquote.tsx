@@ -8,8 +8,7 @@ import { defaultBlockquoteTheme } from "./defaultBlockquoteTheme";
 import { defaultBlockquoteCiteTheme } from "./defaultBlockquoteCiteTheme";
 
 export type BlockquoteProps = TypographyProps & BorderProps & {
-  /** Source of the quote: sets the `<blockquote cite>` attribute and renders a
-   *  visible `<cite>` source line below the quote. */
+  /** Source of the quote: the `cite` attribute, and a visible line below the quote. */
   cite?: string;
 };
 
@@ -18,8 +17,7 @@ export const Blockquote = forwardRef<HTMLQuoteElement, BlockquoteProps>(
     const theme = useTheme();
     warnSemanticTagOverride('Blockquote', rest, ['blockquote']);
     const { cite } = rest;
-    // the source line is a themed <cite> (see defaultBlockquoteCiteTheme) — no
-    // raw CSS literals; muted color, spacing and font all come from the theme
+    // a <cite> with its own theme (defaultBlockquoteCiteTheme)
     const citeTheme = theme?.blockquoteCite ?? defaultBlockquoteCiteTheme;
     return (
       <ThemedComponent ref={ref} theme={theme?.blockquote ?? defaultBlockquoteTheme} {...rest}>

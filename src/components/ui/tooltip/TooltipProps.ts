@@ -1,11 +1,7 @@
 import type React from 'react';
 import type { PopupProps } from "../popup/PopupProps";
 
-/**
- * Tooltip component props. Popup props (size, appearance, variant, shape, placement, arrow, offset, ...)
- * are accepted directly and styled onto the tooltip. The ref, event handlers and aria-* attributes
- * go to the child instead, so a Tooltip can itself be the trigger of a Menu or PopupTrigger.
- */
+/** Takes Popup props directly. The ref, event handlers and aria-* attributes go to the child. */
 export type TooltipProps = Omit<
   PopupProps,
   'anchorRef' | 'open' | 'onClose' | 'defaultOpen' | 'onOpenChange' | 'disabled' | 'children' | 'content' | 'id' | 'role'
@@ -20,7 +16,7 @@ export type TooltipProps = Omit<
   defaultOpen?: boolean;
   /** Called when open state changes */
   onOpenChange?: (open: boolean) => void;
-  /** Delay before showing when a pointer hovers the trigger, in ms (default: 300). Keyboard focus shows the tooltip at once, and a tap does not show it */
+  /** Delay in ms before showing on hover (default: 300). Keyboard focus shows it at once; a tap does not. */
   openDelay?: number;
   /** Delay before hiding in ms (default: 100) */
   closeDelay?: number;

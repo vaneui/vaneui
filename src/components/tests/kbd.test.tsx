@@ -71,9 +71,7 @@ describe('Kbd Component', () => {
     });
 
     it('should draw a per-side border with `border` (not ring)', () => {
-      // `border` is prop-driven via the per-side mapper: every side reads its own
-      // --bw-* variable, which .vane-kbd sets to an even 1px. Color comes from the
-      // appearance system, like any bordered element.
+      // each side reads its own --bw-* variable, which .vane-kbd sets to 1px
       const { container } = render(<Kbd border>Ctrl</Kbd>);
       const el = container.querySelector('kbd');
 

@@ -263,9 +263,7 @@ describe('Linkable Components Tests', () => {
   });
 
   describe('Row / Col / Stack — href tag-switching', () => {
-    // Row/Col/Stack gained href support so they can act as click targets
-    // (feature tiles, clickable list rows, etc.). Negative cases above cover
-    // the no-href path; these cover the positive path + attribute pass-through.
+    // Row, Col and Stack take href, so they can be click targets.
 
     it('should render Row as anchor when href is provided', () => {
       const {container} = render(
@@ -317,8 +315,7 @@ describe('Linkable Components Tests', () => {
     });
 
     it('should pass anchor HTML attributes through (target, rel, download)', () => {
-      // Single representative case — all three share the same Anchor attr
-      // surface via Partial<AnchorHTMLAttributes>.
+      // one case is enough: all three share the same anchor attributes
       const {container} = render(
         <ThemeProvider theme={defaultTheme}>
           <Row
@@ -341,9 +338,7 @@ describe('Linkable Components Tests', () => {
     });
 
     it('should support tag prop to override anchor rendering (e.g. for Next.js Link)', () => {
-      // Users wrapping with Next.js Link via tag={Link} — the custom tag
-      // wins over the href-driven tagFunction default. We can't import
-      // next/link in tests, so use a fake component as the tag override.
+      // a custom tag, such as a router's link, wins over the one href picks
       const FakeLink = ({ href, children, ...props }: { href?: string; children?: React.ReactNode }) => (
         <a data-testid="fake-link" href={href} {...props}>{children}</a>
       );

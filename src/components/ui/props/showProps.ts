@@ -1,6 +1,4 @@
-/**
- * Show props: show an element only below a breakpoint, the reverse of the hide props
- */
+/** Show props: show an element only below a breakpoint, the reverse of the hide props */
 
 export interface ShowProps {
   /** Show element only on mobile, below 768px (hidden from 48rem up) */

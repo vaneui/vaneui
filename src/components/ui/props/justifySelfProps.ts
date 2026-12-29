@@ -1,7 +1,4 @@
-/**
- * JustifySelf props for overriding a single grid item's inline-axis alignment
- * within its grid area (justify-self). Useful with CSS anchor positioning.
- */
+/** Alignment of this item along the line of its grid area (justify-self). */
 
 export interface JustifySelfProps {
   /** Use the parent's justify-items value (justify-self: auto) */

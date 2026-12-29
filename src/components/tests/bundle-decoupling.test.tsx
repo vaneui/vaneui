@@ -2,16 +2,7 @@ import { render } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-// P2-3 bundle decoupling: importing one component must not load the full
-// theme registry (defaultTheme), ThemeProvider, or any OTHER component's
-// theme modules. The context default is null and every component statically
-// imports only its own default theme as the no-provider fallback.
-//
-// Probe mocks: a jest.mock factory runs ONLY when the mocked module is
-// actually required. If the Button import graph (or the render below)
-// reaches any of these modules, the factory throws and the test fails with
-// the probe message. jest.mock keys on the RESOLVED path, so any import
-// specifier reaching these files trips the probe.
+// One component must not load the theme registry or another's theme: a jest.mock factory runs only when required.
 jest.mock('../defaultTheme', () => {
   throw new Error('PROBE: the full theme registry (defaultTheme) was loaded by the Button import graph');
 });
@@ -27,8 +18,7 @@ jest.mock('../ui/menu/defaultMenuItemTheme', () => {
 
 describe('bundle decoupling (P2-3)', () => {
   it('renders a standalone Button without the registry, ThemeProvider, or other components\' themes', () => {
-    // required inside the test (not imported at top level) so the probe
-    // mocks above are registered before the Button graph loads
+    // required here, so that the mocks above are registered first
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Button } = require('../ui/button') as typeof import('../ui/button');
 
@@ -56,10 +46,7 @@ describe('bundle decoupling (P2-3)', () => {
     expect(el.querySelector('[data-vane-type]')).not.toBeNull();
   });
 
-  // Durable source-level guard: themeContext.tsx is the module every
-  // component imports for useTheme — it must never grow a value import. A
-  // single `export { ThemeProvider } from './ThemeProvider'` line would
-  // silently re-couple every component to the full registry.
+  // Every component imports themeContext.tsx, so one value import there brings the whole registry along.
   it('themeContext.tsx contains no value imports or value re-exports', () => {
     const source = readFileSync(join(__dirname, '..', 'themeContext.tsx'), 'utf8');
 

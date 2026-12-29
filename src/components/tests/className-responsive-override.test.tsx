@@ -21,17 +21,14 @@ import {
   defaultTheme,
 } from '../../index';
 
-// A responsive component sets one value with three classes: a desktop class and its
-// `max-tablet:` / `max-mobile:` repeats. A `className` that overrides the value has to take
-// out all three, or the override holds on desktop only.
+// A responsive value is three classes, and an override has to take out all three.
 
 const PY = ['py-(--py-desktop)', 'max-tablet:py-(--py-tablet)', 'max-mobile:py-(--py-mobile)'];
 const PX = ['px-(--px-desktop)', 'max-tablet:px-(--px-tablet)', 'max-mobile:px-(--px-mobile)'];
 const GAP = ['gap-(--gap-desktop)', 'max-tablet:gap-(--gap-tablet)', 'max-mobile:gap-(--gap-mobile)'];
 const FS = ['text-(length:--fs-desktop)', 'max-tablet:text-(length:--fs-tablet)', 'max-mobile:text-(length:--fs-mobile)'];
 
-// The stylesheet build scans this file for class names. A class that exists only for a
-// test here is put together at run time, so the build does not add it to the stylesheet.
+// The e2e Tailwind build scans this file, so a class only for a test is put together at run time.
 const withVariant = (variant: string, cls: string) => `${variant}:${cls}`;
 
 function classesOf(ui: React.ReactElement): string[] {
@@ -279,8 +276,7 @@ describe('className against the theme\'s responsive classes', () => {
     });
   });
 
-  // extraClasses from a ThemeProvider land in the same class list as className, so an extra
-  // class that overrides a responsive value has to take out the whole triple too
+  // extra classes from a provider are in the same list, so they take out all three as well
   describe('ThemeProvider extraClasses', () => {
     const withExtra = (extraClasses: object, ui: React.ReactElement) => Array.from((render(
       <ThemeProvider theme={defaultTheme} extraClasses={extraClasses}>{ui}</ThemeProvider>

@@ -6,10 +6,7 @@ import { defaultTheme } from '../defaultTheme';
 import type { ThemeProps } from '../themeContext';
 import { Label } from '../ui/label';
 
-// Regression tests for the ThemeProvider memoization fix:
-// a provider with nothing to customize must reuse the base theme by
-// reference and keep a stable context identity across re-renders, so
-// useTheme consumers are not cascaded on every provider render.
+// With nothing to customize the base theme is reused, or every useTheme reader would render again.
 describe('ThemeProvider identity stability', () => {
   it('should keep the same theme identity across re-renders when no props are given', () => {
     const captured: (ThemeProps | null)[] = [];
@@ -19,8 +16,7 @@ describe('ThemeProvider identity stability', () => {
       return null;
     }
 
-    // fresh elements per render — reusing one element object would let React
-    // bail out on identical element references and skip the subtree entirely
+    // new elements each time: React skips a subtree whose element is the same object
     const makeTree = () => (
       <ThemeProvider>
         <Capture />
@@ -130,10 +126,7 @@ describe('ThemeProvider identity stability', () => {
   });
 });
 
-// P2-10: Label communicates its resolved size to nested Input/Checkbox via
-// the scalar LabelSizeContext — it must NOT fork the theme graph the way its
-// old nested-ThemeProvider mechanism did (one full theme clone retained per
-// mounted Label).
+// Label hands its size down by LabelSizeContext, with no copy of the theme for each one.
 describe('Label subtree theme identity (no per-Label theme fork)', () => {
   it('useTheme() inside a Label subtree returns the same theme object as outside', () => {
     const captured: (ThemeProps | null)[] = [];
@@ -211,9 +204,7 @@ describe('ThemeProvider dead-customization warning', () => {
   });
 });
 
-// P2-3: the context default is null — useTheme is honestly typed
-// `ThemeProps | null`. Without a provider components fall back to their own
-// default themes; direct useTheme consumers must handle null.
+// Without a provider useTheme gives null, and each component uses its own default theme.
 describe('useTheme contract (P2-3)', () => {
   it('returns null when no ThemeProvider is mounted', () => {
     let captured: ThemeProps | null | undefined;
@@ -260,8 +251,7 @@ describe('deepClone per-occurrence isolation', () => {
 
     expect(cloned).not.toBe(source);
     expect(cloned.a.mapper).not.toBe(shared);
-    // each occurrence must be an INDEPENDENT clone — themeOverride mutates
-    // nodes in place and relies on per-component isolation
+    // a themeOverride changes nodes in place, so each place needs a clone of its own
     expect(cloned.a.mapper).not.toBe(cloned.b.mapper);
     cloned.a.mapper.value = 'mutated';
     expect(cloned.b.mapper.value).toBe('shared');

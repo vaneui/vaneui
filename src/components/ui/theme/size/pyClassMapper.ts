@@ -1,10 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, ResponsiveBreakpointClassKey } from "../../props";
 
-/**
- * Vertical padding theme - applies py using CSS variables.
- * Uses breakpoint-specific variables when responsive=true, otherwise uses simple --py variable.
- */
+/** Vertical padding: --py, or its breakpoint variables when responsive. */
 export class PyClassMapper extends BaseClassMapper implements Record<ResponsiveBreakpointClassKey, string> {
   /** Base: apply vertical padding using --py (non-responsive) */
   base: string = "py-(--py)";
@@ -33,12 +30,7 @@ export class PyClassMapper extends BaseClassMapper implements Record<ResponsiveB
   }
 }
 
-/**
- * Vertical padding of a table cell: --py above and --vane-cell-pb below, which rules.css sets to
- * --py less the half of the bottom line a cell of the first row carries alone (a collapsed table
- * draws each line half inside the cells on either side of it), so that row is a whole number of
- * pixels tall and every row below it starts on a pixel. The top padding stays --py.
- */
+/** A first-row cell carries its bottom line alone, so rules.css takes half a line from the padding below. */
 export class TableCellPyClassMapper extends PyClassMapper {
   /** Bottom padding: --py, trimmed in a first-row cell */
   end: string = "pb-(--vane-cell-pb)";

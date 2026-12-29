@@ -9,7 +9,7 @@ import { DisabledVisualClassMapper } from "../../theme/appearance/disabledClassM
 import { LINK_CATEGORIES } from "./LinkCategories";
 import { linkDefaults } from "./linkDefaults";
 
-/* Link theme composed over the shared typographyClassMappers (inherits size/typography/layout); only the deltas below diverge. Background-less like all typography. */
+/* The shared typography mappers, with the differences below. A Link paints no background. */
 export const defaultLinkTheme: ComponentTheme<TypographyProps, LinkTheme> = new ComponentTheme<TypographyProps, LinkTheme>(
   "a",
   "vane-link hover:underline",
@@ -17,8 +17,7 @@ export const defaultLinkTheme: ComponentTheme<TypographyProps, LinkTheme> = new 
     ...typographyClassMappers,
     appearance: {
       ...typographyClassMappers.appearance,
-      // delta: link-variant colors (cascading --link-text / --app-text) instead
-      // of the generic text appearance — Link has no data-variant to drive --text-color
+      // the link colors: a Link has no variant, so nothing sets --text-color on it
       text: new LinkVariantClassMapper(),
       // delta: the focus ring takes the link's own color; Link has no appearance, so --focus-color would be unset
       focusVisible: new SimpleConsumerClassMapper({ base: "focus-visible:outline-current", alwaysOutput: true }, 'focusVisible'),

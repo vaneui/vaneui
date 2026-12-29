@@ -8,15 +8,7 @@ import {
   Text, Textarea, Tfoot, Th, Thead, Title, Tr,
 } from '../../../src';
 
-/**
- * How to draw each component of the library. The catalogue (CatalogueFixtures) draws every recipe
- * in every appearance, variant and state its theme node accepts (model.ts), so a recipe says only
- * how to put the component on a page: the content it needs, and the states that live in its props
- * or markup rather than in its theme (checked, active, open).
- *
- * A new exported component, or a new theme node, needs a recipe here or an entry in EXEMPT:
- * catalogue-coverage.test.ts fails until it has one.
- */
+/** How to draw each component. A new one needs a recipe or an entry in EXEMPT (catalogue-coverage.test.tsx). */
 
 export type Draw = {
   /** appearance and variant props, plus the theme states (`disabled`, `invalid`, `readOnly`) */
@@ -53,12 +45,7 @@ const PICTURE = 'data:image/svg+xml,' + encodeURIComponent(
 
 const is = (d: Draw, state: string) => d.state === state;
 
-/**
- * A field read-only and invalid at once (`readOnlyInvalid`; `readOnlyError` on a Field, invalid by
- * its error): a form shown read-only with the errors of its last submit. The theme lists its states
- * one at a time, so the field recipes draw this pair as a state of their own. Its valid twin is the
- * same cell `readOnly` (the field-edge sweep in contrast-sweep.spec.ts compares the two).
- */
+/** The theme lists its states one at a time, so the field recipes draw this pair themselves. */
 const readOnlyInvalid = (d: Draw) => (is(d, 'readOnlyInvalid') ? { readOnly: true, invalid: true }
   : is(d, 'readOnlyError') ? { readOnly: true } : undefined);
 
@@ -88,8 +75,7 @@ export const RECIPES: Record<string, Recipe> = {
   },
   badge: { components: ['Badge'], node: 'badge', draw: ({ flags, label }) => <Badge {...flags}>{label}</Badge> },
   chip: { components: ['Chip'], node: 'chip', draw: ({ flags, label }) => <Chip {...flags}><Star />{label}</Chip> },
-  // with href a Badge or Chip is a link, which paints its own tints under the pointer and while
-  // pressed; the painted-text sweep in catalogue.spec reads them with each link hovered and pressed
+  // with href these are links, which paint tints of their own under the pointer and pressed
   linkedBadge: { components: ['Badge'], node: 'badge', draw: ({ flags, label, id }) => <Badge {...flags} href={`#${id}`}>{label}</Badge> },
   linkedChip: { components: ['Chip'], node: 'chip', draw: ({ flags, label, id }) => <Chip {...flags} href={`#${id}`}><Star />{label}</Chip> },
   code: { components: ['Code'], node: 'code', draw: ({ flags, label }) => <Code {...flags}>{label}</Code> },
@@ -341,8 +327,7 @@ export const RECIPES: Record<string, Recipe> = {
       </Table>
     ),
   },
-  // the tints its rows paint: every other row at rest (striped), the row under the pointer
-  // (hoverable), which the painted-text sweep in catalogue.spec reads with each row hovered in turn
+  // every other row at rest (striped), and the row under the pointer (hoverable)
   stripedTable: {
     components: ['Table', 'Tbody', 'Tr', 'Td'],
     node: 'table.main',
@@ -358,10 +343,7 @@ export const RECIPES: Record<string, Recipe> = {
   },
 };
 
-/**
- * Components and theme nodes the catalogue does not draw, each with the reason and the spec that
- * covers it instead. Keep this short: an entry here is a component every sweep skips.
- */
+/** Each with the reason and the spec that covers it instead. Every sweep skips what is here. */
 export const EXEMPT: Record<string, string> = {
   ThemeProvider: 'draws nothing',
   Overlay: 'floating: drawn open by overlay.spec, top-layer.spec and forced-colors.spec',
@@ -387,13 +369,7 @@ export const EXEMPT: Record<string, string> = {
   'menu.divider': 'drawn by a Menu only (Divider in its popup)',
 };
 
-/**
- * Theme nodes that render a link when given `href` but that no recipe draws with one, each with the
- * reason. A component that turns into a link can paint tints of its own under the pointer and while
- * pressed as a link (a linked Badge, Chip or Card), which the painted-text sweep in catalogue.spec
- * reads only on a recipe that draws it with `href`. catalogue-coverage.test.ts fails for a node that
- * becomes a link and is in neither.
- */
+/** Theme nodes that render a link when given `href` but that no recipe draws as one, each with the reason. */
 export const LINK_EXEMPT: Record<string, string> = {
   'button.main': 'paints the same tints as a link as the <button> the button recipe draws, which the sweep hovers and presses',
   iconButton: 'paints the same tints as a link as the <button> the iconButton recipe draws',

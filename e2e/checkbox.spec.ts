@@ -86,8 +86,7 @@ test.describe('Checkbox: checked state', () => {
     expect(isVisibleColor(borderColor)).toBe(true);
   });
 
-  // Regression: an indeterminate checkbox must fill with the appearance color
-  // (like checked) so its white dash overlay is visible instead of white-on-white.
+  // Otherwise its white dash is white on white.
   test('indeterminate checkbox fills with color so its dash is visible', async ({ page }) => {
     const input = page.locator('[data-testid="checkbox-indeterminate"]');
     await expect(input).toHaveJSProperty('indeterminate', true);
@@ -112,11 +111,7 @@ test.describe('Checkbox: visibility on dark backgrounds', () => {
 });
 
 test.describe('Checkbox: border darker than layout components', () => {
-  // The unchecked Checkbox border resolves to --color-border-secondary
-  // (gray-300), while primary-appearance layout components use
-  // --color-border-primary (gray-200). The Checkbox should be the darker of
-  // the two so the unchecked control reads as a distinct form element on
-  // light surfaces.
+  // So an unchecked control reads as a form element of its own on a light surface.
   test('unchecked checkbox border is darker than primary-outline Card border', async ({ page }) => {
     const checkbox = page.locator('[data-testid="checkbox-outline"]');
     const card = page.locator('[data-testid="checkbox-ref-card-primary-outline"]');
@@ -131,8 +126,7 @@ test.describe('Checkbox: border darker than layout components', () => {
     // And the checkbox should NOT match the layout color
     expect(cbColor).not.toBe(cardColor);
 
-    // Checkbox lightness should be lower (darker) than the Card border.
-    // Chrome serializes border-color as oklch(L C H) — parse the L value.
+    // Chrome gives a color as oklch(L C H), and a lower L is darker.
     const parseLightness = (color: string): number | null => {
       const oklch = color.match(/oklch\(\s*([\d.]+)/);
       if (oklch) return parseFloat(oklch[1]);
@@ -153,9 +147,7 @@ test.describe('Checkbox: border darker than layout components', () => {
 });
 
 test.describe('Checkbox: xs size floor', () => {
-  // The xs box was lifted from 12px to 14px: a 12px control is half the 24px
-  // minimum target size and the smallest checkbox of any mainstream system.
-  // md stays at 16px (the size the field converges on).
+  // A 12px box is half the 24px minimum target size.
   async function boxWidth(page: import('@playwright/test').Page, testid: string): Promise<number> {
     const box = await page.locator(`[data-testid="${testid}"]`).boundingBox();
     return box?.width ?? 0;
@@ -178,13 +170,9 @@ test.describe('Checkbox: xs size floor', () => {
 });
 
 test.describe('Checkbox: ring color tracks border color', () => {
-  // The Checkbox CSS override sets --ring-color alongside --border-color, so
-  // when consumers enable `ring` the stroke matches its border across both
-  // unchecked and checked states.
+  // rules.css sets --ring-color next to --border-color, so a ring has the color of the border, checked or not.
   async function getRingColor(locator: Locator): Promise<string> {
-    // The ring is rendered via the ring-(length:--rw) class which projects
-    // a box-shadow inset of --ring-color. Read --ring-color directly off
-    // the element's CSS custom properties via getComputedStyle.
+    // The ring is an inset box-shadow of --ring-color.
     return locator.evaluate(
       (el) => getComputedStyle(el).getPropertyValue('--ring-color').trim(),
     );
@@ -197,9 +185,7 @@ test.describe('Checkbox: ring color tracks border color', () => {
 
     expect(ring).not.toBe('');
     expect(isVisibleColor(ring)).toBe(true);
-    // Both resolve through --color-border-secondary, so they must agree.
-    // The browser may serialize them differently (oklch vs computed rgb),
-    // so this test simply asserts ring isn't blank/inherited-default.
+    // The browser may write the two colors in different formats, so only a blank ring fails.
   });
 
   test('checked outline checkbox: ring color matches checked border (appearance color)', async ({ page }) => {
@@ -209,8 +195,7 @@ test.describe('Checkbox: ring color tracks border color', () => {
 
     expect(ring).not.toBe('');
     expect(isVisibleColor(ring)).toBe(true);
-    // Both should pull from --checked-bg-color, so they should resolve to
-    // the same appearance color.
+    // Both come from --app-text: a checked outline box shows by its border, in the color of its mark.
     expect(border).not.toBe('rgba(0, 0, 0, 0)');
   });
 });

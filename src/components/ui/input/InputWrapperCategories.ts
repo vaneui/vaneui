@@ -1,2 +1,2 @@
-/** Categories for the input wrapper sub-theme: positioning, plus what an Input with a section hands to it (flex grow and shrink, the disabled dimming) */
+/** Categories of the input wrapper: its position, and what an Input with a section hands to it. */
 export const INPUT_WRAPPER_CATEGORIES = ['display', 'position', 'width', 'responsiveWidth', 'items', 'justify', 'hide', 'show', 'skeleton', 'flex', 'shrink', 'alignSelf', 'disabled', 'autosize'] as const;

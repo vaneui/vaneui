@@ -20,15 +20,10 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
       ...(finalRel !== undefined && { rel: finalRel }),
     };
 
-    // disabled <a>: drop href + block activation while staying focusable
-    // (aria-disabled pattern); one with no href (an action that reads as a link) drops its
-    // onClick, since an <a> cannot be disabled natively; a no-op when not disabled
+    // a disabled <a> loses its href, or its onClick without one, and keeps its focus
     const resolvedProps = resolveDisabledControl(derivedProps, !!rest.disabled);
 
-    // a link opening a new tab needs a programmatically-available advisory
-    // (SC 3.2.2). Append a visually-hidden note so AT announces it with no
-    // visual change; skipped for disabled links (no navigation happens) and
-    // when the consumer already provided an aria-label.
+    // A new window needs a warning (WCAG 3.2.2): a hidden note, unless the app gives an aria-label.
     const opensNewWindow =
       finalTarget === '_blank' && !rest.disabled && !(rest as { 'aria-label'?: string })['aria-label'];
     const { children, ...linkProps } = resolvedProps as typeof resolvedProps & { children?: ReactNode };

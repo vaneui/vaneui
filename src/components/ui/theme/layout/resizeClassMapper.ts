@@ -1,10 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, ResizeKey } from "../../props";
 
-/**
- * Resize handle of a Textarea. `autosize` sizes the box from its content, so a
- * handle would fight it: with `autosize` set the handle is always off.
- */
+/** The resize handle of a Textarea. None with `autosize`, whose height the content sets. */
 export class ResizeClassMapper extends BaseClassMapper implements Record<ResizeKey, string> {
   /** Drag vertically */
   resizeY: string = "resize-y";

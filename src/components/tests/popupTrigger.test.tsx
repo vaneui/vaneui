@@ -313,8 +313,7 @@ describe('PopupTrigger Component Tests', () => {
       const trigger = getByText('Open');
       fireEvent.click(trigger);
       expect(baseElement.querySelector('.vane-popup')).toBeInTheDocument();
-      // the popup takes focus on open (a frame later), as it does in a browser; focus that was in
-      // the popup is what goes back to the trigger
+      // the popup takes focus a frame later, and only focus that was in it goes back to the trigger
       act(() => { jest.advanceTimersByTime(50); });
       expect(baseElement.querySelector('.vane-popup')).toContainElement(document.activeElement as HTMLElement);
 

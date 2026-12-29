@@ -1,12 +1,7 @@
 import { test, expect, withoutClipMargin, type Page } from './base';
 import { decodePng, distance, pixel, type Box, type Image } from './pixels';
 
-// A scroll box clips everything its content draws outside it, and a focus ring is drawn outside its
-// control: an outline 2px wide 2px off the control, or a field's 3px halo. Here every control in
-// the library's own scroll boxes (a Popup's, a Menu's, a Tooltip's, a ModalBody, a CardBody, an
-// Accordion) gets keyboard focus, and its whole ring must lie inside every box that clips it. A
-// popup's scroll box must also stay inside the popup, so scrolled content never shows past its
-// surface. At desktop width and at 320px, where the padding steps down.
+// A focus ring is drawn outside its control, so a scroll box around it must leave it room.
 
 test.use({ sections: ['FocusRingClipFixtures'] });
 
@@ -96,8 +91,7 @@ async function openBy(page: Page, trigger: string, popup: string) {
 for (const width of [1280, 320]) {
   test.describe(`focus rings in scroll boxes at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 } });
-    // ringCuts focuses each control from script after a key press, which shows :focus-visible in
-    // Chromium only; Firefox matches it only when the focus itself comes from a key
+    // ringCuts focuses from script, which matches :focus-visible in Chromium only
     test.skip(({ browserName }) => browserName !== 'chromium', 'focus from script does not match :focus-visible outside Chromium');
 
     test.beforeEach(async ({ page, testPage }) => {
@@ -162,36 +156,17 @@ for (const width of [1280, 320]) {
   });
 }
 
-// ── The ring of a link that clamps or truncates its text ─────────────────────
-//
-// A Title or a Text with `href` renders an <a>, and so does a Link; with `lineClamp2` or `truncate`
-// it clips its own text. A clip path clips the element's own outline too, and the outline of a link
-// inside it, so a clamp that hides its lower lines with one cut its focus ring down to the line
-// above the text. What a keyboard user needs: Tab to the link and its ring shows on all four sides,
-// on the path of an engine with overflow-clip-margin and on the path of one without it (WebKit),
-// which `withoutClipMargin` takes in the engines that have it. The ring is found by the pixels that
-// change when focus arrives, near each edge of the link's box (from 2px inside it to 6px outside,
-// along the middle half of each side; the corners follow the radius), however it is drawn, so the
-// check does not depend on the font or on the ring's technique. While the link has focus the clamp
-// (the link itself, or the clamped Text around it, `data-cut-box`) still shows nothing of the lines
-// it hides: with the ring turned off (outline and box shadow), so that only text can change, no
-// pixel changes outside the clamp's box, from its very edge. And a clamp that takes focus itself
-// (a Title, Text or Link with `lineClamp2`, a filled one too) draws its ring clear of its own text:
-// a ring drawn inside the box crosses the marks above the first line and the descenders of the last
-// one, and on a filled clamp it sits on the clamp's own fill, where it barely shows. So no pixel
-// inside the clamp's box (1px in from its edge, which antialiasing may touch) changes when it takes
-// focus.
+// Clips cut focus rings: a link shows its whole ring and no hidden line, and a focused clamp's ring is off its text.
 
 type RingSides = { link: string; top: number; right: number; bottom: number; left: number; hidden: number; crossed?: number };
 
-/** Where a ring is looked for, in pixels from the edge of the box: negative inside it. */
+/** How far inside and outside the edge of the box a ring is looked for, in pixels. */
 const RING_BAND = { inside: 2, outside: 6 };
 
 const changedAt = (before: Image, after: Image) => (x: number, y: number) =>
   distance(pixel(before, x, y), pixel(after, x, y)) > 32;
 
-/** For each side of `box` (in the pictures' pixels), the share of the middle half of the side on
- *  which a pixel changes between the two pictures in the ring band. */
+/** The share of each side's middle half where a pixel changes in the ring band. */
 function ringSides(before: Image, after: Image, box: Box) {
   const changed = changedAt(before, after);
   const middle = (from: number, length: number) =>
@@ -242,8 +217,7 @@ async function cutLinkRings(page: Page): Promise<RingSides[]> {
   await page.locator(T('rc-cut-links')).scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
 
-  // the fixtures do what they say: each is a link, a clamp holds more than two lines, a truncated
-  // line is wider than its box, and the block keeps the rings on screen
+  // the fixtures do what they say: each is a link, its text or its clamp's is cut, and its ring has room on screen
   const view = page.viewportSize()!;
   const setup = await page.locator('[data-cut-link]').evaluateAll((els, view) => els.map((el) => {
     const name = el.getAttribute('data-cut-link')!;
@@ -296,7 +270,7 @@ async function cutLinkRings(page: Page): Promise<RingSides[]> {
     await target.evaluate(el => el.getAnimations().forEach(a => a.finish()));
     const after = decodePng(await page.screenshot({ clip, animations: 'disabled' }));
 
-    // the same focus with the ring off: only the text it hides can change outside the clamp's box
+    // with the ring off, only text the clamp hides can change outside its box
     await page.evaluate((css) => {
       const style = document.createElement('style');
       style.id = 'cut-link-ring-off';

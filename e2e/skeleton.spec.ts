@@ -4,8 +4,7 @@ import { decodePng, pixel, distance, type Image } from './pixels';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['SkeletonFixtures', 'ColorAndFieldFixtures'] });
 
-// The skeleton prop and the Skeleton box (fixtures: SkeletonFixtures in e2e/fixtures/test-fixtures.tsx).
-// Colors are read with reduced motion, where the pulse stands still, so two reads of the fill agree.
+// Read with reduced motion, where the pulse stands still.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -71,8 +70,7 @@ test.describe('skeleton on a container', () => {
   });
 
   test('gives the text of a Label a box of its own, so every engine draws the full bar', async ({ page }) => {
-    // WebKit takes a decoration's thickness from the box that holds the text, and the anonymous
-    // box around bare text in a flex container has none: the bar drew as a hairline there
+    // WebKit takes the bar's thickness from the box that holds the text, and a bare text in a flex box has none
     const run = page.getByTestId('skeleton-card').locator('label > .vane-label-text');
     await expect(run).toHaveText('Keep me posted');
     expect(await px(run, 'text-decoration-thickness')).toBeGreaterThan(8);
@@ -371,8 +369,7 @@ test.describe('pulse', () => {
 });
 
 test.describe('Skeleton box', () => {
-  // the line of a Text of its size, on the 4px grid: 16 / 20 / 24 / 28 / 28px (a Text's lg and xl
-  // lines are both 28px, so the two boxes are as tall)
+  // the line of a Text of its size: 16 / 20 / 24 / 28 / 28px, where lg and xl are the same
   test('is one line of text tall at its size, from xs to xl', async ({ page }) => {
     const heights: number[] = [];
     for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
@@ -401,11 +398,7 @@ test.describe('Skeleton box', () => {
 });
 
 test.describe('fields with a placeholder, a prompt or a value under a skeleton', () => {
-  // SkeletonPlaceholderFixtures (e2e/fixtures/step-fixtures.tsx): an Input, a Textarea, a Select
-  // in each shape of a prompt, and a Select and an Input holding a value, outline, ghost and
-  // filled, primary and danger, with the skeleton on the field, on a Card around it, on a Card one
-  // Col further out and on a Field around it, light and dark. A skeleton draws a field as a bar: a
-  // reader sees the fill and nothing on it, so no word of a prompt shows while the page loads.
+  // A skeleton draws a field as a bar, so no word of a value or a prompt may show on it.
   test.use({ sections: ['SkeletonFixtures', 'SkeletonPlaceholderFixtures'] });
 
   const PLACES = ['self', 'card', 'card.col', 'field'] as const;
@@ -418,9 +411,7 @@ test.describe('fields with a placeholder, a prompt or a value under a skeleton',
     fill: number[]; fillAlpha: number; text: string;
   };
 
-  /** Every field in a cell, placed in the cell's screenshot: its box, borders and corner, its
-   *  fill as the canvas resolves it, and the color its text is drawn in (the `::placeholder` of an
-   *  empty Input or Textarea, else `color`). */
+  /** In the cell's screenshot: its box, borders and corner, its fill, and the color its text is drawn in. */
   const readFields = (cell: Locator): Promise<FieldRead[]> => cell.evaluate((c) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
@@ -451,8 +442,7 @@ test.describe('fields with a placeholder, a prompt or a value under a skeleton',
     });
   });
 
-  /** Pixels inside the field's bar (clear of its corners and border) that differ from its fill by
-   *  more than 8 in a channel: the glyphs of a text, or a chevron, drawn over the bar. */
+  /** Pixels inside the bar that differ from its fill by more than 8 in a channel: glyphs or a chevron. */
   const inkOnBar = (img: Image, f: FieldRead) => {
     const inset = Math.max(f.radius, f.borderX) + 1;
     const [x0, x1] = [Math.ceil(f.x + inset), Math.floor(f.x + f.w - inset)];

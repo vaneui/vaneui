@@ -6,11 +6,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// A popup is shown with its anchor as the popover's source, so the browser can put its content
-// after the anchor in the Tab order. Chromium walks that order by itself, but Firefox, from the
-// popup's last control, wraps back to its first instead of going on past the anchor. The library
-// keeps the Tab key in that order in every engine, also where the source was given: here jsdom is
-// given a popover API that takes the source, and the Tab out of the popup must still be taken.
+// Firefox wraps inside the popup, so the library takes the Tab even where the browser was given a source.
 
 const shownPopovers = new WeakSet<Element>();
 const originalMatches = Element.prototype.matches;

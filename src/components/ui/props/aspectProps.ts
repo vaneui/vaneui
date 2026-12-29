@@ -1,6 +1,4 @@
-/**
- * Aspect ratio props
- */
+/** Aspect ratio props */
 
 export interface AspectProps {
   /** Square box (aspect-ratio: 1 / 1) */

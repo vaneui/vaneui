@@ -13,10 +13,7 @@ async function getFlexDirection(locator: Locator): Promise<string> {
   return getStyle(locator, 'flex-direction');
 }
 
-// Breakpoints from tokens.css:
-//   mobile:  48rem = 768px
-//   tablet:  64rem = 1024px
-//   desktop: 80rem = 1280px
+// Breakpoints from tokens.css: mobile 768px, tablet 1024px, desktop 1280px.
 
 const WIDE = { width: 1440, height: 900 };       // above desktop (1280)
 const DESKTOP = { width: 1200, height: 900 };     // below desktop, above tablet
@@ -215,9 +212,7 @@ test.describe('Responsive bug fixes (2026-08-10)', () => {
   });
 });
 
-// ── Section gutter cap ───────────────────────────────────────────────────────
-// A page gutter is bounded by the viewport, not by the section's vertical rhythm,
-// so --px-unit-* caps independently of --py-unit-* from lg up.
+// The screen bounds a page's gutter, so the inline padding stops growing at lg while the block one goes on.
 
 test.describe('Section horizontal gutter', () => {
   const padX = (l: Locator) => getStyle(l, 'padding-left').then(parseFloat);

@@ -3,9 +3,7 @@ import { ThemeProvider } from '../ThemeProvider';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 
-// Categories are mutually exclusive but the boolean-props API cannot express
-// that in types — dev builds must warn when 2+ props of one category are
-// explicitly true, naming the canonical-order winner.
+// Types cannot say that only one prop of a category may be set, so a dev build warns and names the winner.
 describe('conflicting category props dev warning', () => {
   let warnSpy: jest.SpyInstance;
 

@@ -4,14 +4,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-// The grays come from one named ramp. A reader who wants the gray between two surfaces, or a
-// designer who copies the palette, finds a step with a name, not one of thirty lightness values
-// written once each. The ramp is the neutral steps 50 to 950, declared in tokens.css (so the
-// stylesheet and tokens.json both carry it) with the values of the Tailwind palette, so a
-// consumer's own `bg-neutral-500` keeps its color. A gray no step can give (a contrast floor between
-// two steps) is a tuned step: a `--color-neutral-<name>` of its own, with a comment that says why,
-// and only a few of them. Every other gray in tokens.css is a step: `var(--color-neutral-<step>)`
-// or a literal with the lightness of one.
+// Every gray of tokens.css is a named step of one ramp; a tuned step between two says why it is there.
 
 const root = path.resolve(__dirname, '../../..');
 const tokensCss = fs.readFileSync(path.join(root, 'src/components/css/tokens.css'), 'utf-8').replace(/\r\n/g, '\n');
@@ -80,8 +73,7 @@ describe('the neutral ramp', () => {
   });
 
   it('gives every gray of tokens.css as a step of the ramp, not a lightness of its own', () => {
-    // An opaque achromatic oklch() in any --color-* value, the sides of a light-dark() pair and the
-    // colors inside a color-mix() included. White and black are no steps of a ramp and stay as they are.
+    // Any opaque gray in a --color-* value, inside light-dark() and color-mix() too. White and black are no steps.
     expect(rampLightness().length).toBeGreaterThanOrEqual(STEPS.length);
     const steps = rampLightness();
     const problems = declared

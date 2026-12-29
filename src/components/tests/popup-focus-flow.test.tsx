@@ -21,10 +21,7 @@ import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 import { getTabSequence } from '../utils/focusTrap';
 
-// Keyboard and focus model of the popups, over time: where focus goes when a popup opens and closes
-// from the pointer, from focus and from the keyboard, and the order Tab walks with a popup open.
-// jsdom has no showPopover, so the popup Tab order here is the library's own (the one engines
-// without showPopover({ source }) get); e2e/popup-keyboard.spec.ts walks both in a browser.
+// jsdom has no showPopover, so this is the library's own Tab order; e2e/popup-keyboard.spec.ts walks both.
 
 const wrap = (ui: React.ReactElement) => render(<ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>);
 const sleep = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
@@ -35,8 +32,7 @@ beforeEach(() => {
   resetStackCount();
   resetOverlayStack();
   resetEscapeStack();
-  // jsdom has no layout, so every element reports offsetParent === null and counts as not
-  // focusable; report a parent instead (an element in a hidden popup still reports none)
+  // jsdom has no layout, so nothing counts as focusable; report a parent, but none in a hidden popup
   offsetParent = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent');
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
     configurable: true,
@@ -101,10 +97,7 @@ describe('a pointer passing over a hover trigger does not move focus', () => {
 });
 
 describe('focus that moves on is not sent back', () => {
-  // What a Tab press does in a browser: focusout with the next control as relatedTarget, while
-  // document.activeElement is already <body>; React runs the close and its effects inside that
-  // event, before focus lands on the next control. jsdom keeps the field focused, so the test
-  // reports <body> for the duration of the event and watches for a call to focus() on the field.
+  // As a browser does it: <body> has the focus while the popup closes. jsdom would leave the field focused.
   const tabOut = (from: HTMLElement, to: HTMLElement | null) => {
     const activeElement = jest.spyOn(document, 'activeElement', 'get').mockReturnValue(document.body);
     fireEvent.focusOut(from, { relatedTarget: to });

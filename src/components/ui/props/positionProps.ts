@@ -1,6 +1,4 @@
-/**
- * Position props for controlling CSS position property
- */
+/** Position props for controlling CSS position property */
 
 export interface PositionProps {
   /** Relative positioning */

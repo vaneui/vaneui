@@ -5,12 +5,7 @@ import * as library from '../../../index';
 import { themeNodes } from '../../../../e2e/fixtures/catalogue/model';
 import { RECIPES } from '../../../../e2e/fixtures/catalogue/recipes';
 
-/**
- * Every exported component of the library, drawn with props of the test's choice, for tests that
- * hold a rule over all of them. The components come from the exports and their content from the
- * recipes of the e2e catalogue; only the ones that float, which the catalogue leaves out, are drawn
- * here. A new component without either fails `drawComponent`.
- */
+/** Every exported component, drawn with the catalogue's recipes; the floating ones are drawn here. */
 
 const {
   Button, Menu, MenuItem, Modal, ModalBody, ModalCloseButton, ModalFooter, ModalHeader, Overlay, Popup, PopupTrigger,
@@ -110,10 +105,7 @@ export type Drawn = {
   warnings: string[];
 };
 
-/**
- * The ids React generates, a counter in base 32: `«r1a»`, `_r_1a_`, and in React 18 `:r1a:`, which
- * the library turns into `-r1a-` where it needs a name (not `-ring-` and the like in a class).
- */
+/** The ids React generates, in base 32: `«r1a»`, `_r_1a_`, `:r1a:`, and `-r1a-` where a name is needed. */
 const GENERATED_ID = /([:«_-])r_?(?!ing-|ight-|everse-|adius-)[0-9a-v]+([:»_-])/g;
 
 /** Renders into an empty page, reads it and takes it down (with anything the test rendered before). */

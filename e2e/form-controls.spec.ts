@@ -81,8 +81,7 @@ test.describe('Textarea', () => {
     expect(heights).toEqual([56, 72, 76, 80, 96]);
   });
 
-  // a Textarea under an Input in a form had more padding and rounder corners than the Input at sm,
-  // the default size; the Select runs on the Input's ramp too
+  // They sit under each other in a form, so they need the same padding and corners.
   test('has the padding and corners of a Select of the same size', async ({ page }) => {
     for (const size of SIZES) {
       const textarea = page.locator(`[data-testid="textarea-${size}"]`);
@@ -154,8 +153,7 @@ test.describe('Select', () => {
     expect(chevron.x + chevron.width).toBeLessThanOrEqual(field.x + field.width + 1);
   });
 
-  // A style width used to narrow only the <select>, so the chevron stayed 300px away at the
-  // full-width wrapper's edge.
+  // The width has to reach the wrapper, or the chevron stays at the edge of a full-width one.
   for (const testid of ['select-style-width', 'select-field-style-width']) {
     test(`a style width keeps the chevron at the field's trailing edge (${testid})`, async ({ page }) => {
       const field = await box(page.locator(`[data-testid="${testid}"]`));
@@ -166,8 +164,7 @@ test.describe('Select', () => {
     });
   }
 
-  // The browser paints the dropdown list from the option's own colors, so a transparent
-  // default leaves the popup on UA colors instead of the theme's.
+  // The browser paints the list from the option's own colors, so a transparent one shows the browser's.
   test('options carry an opaque themed background and text color', async ({ page }) => {
     const option = page.locator('[data-testid="select-default"] option').first();
     expect(await getStyle(option, 'background-color')).not.toBe('rgba(0, 0, 0, 0)');
@@ -176,8 +173,7 @@ test.describe('Select', () => {
     );
   });
 
-  // The OS-drawn picker gives its options NO layout box, so padding/radius/shadow are inert
-  // there and only text/background color land. base-select makes the list real DOM.
+  // In a list the OS draws, only an option's colors take effect; base-select makes it real DOM.
   test('the dropdown list is real, themed DOM on engines that support base-select', async ({ page }) => {
     const supported = await page.evaluate(() => CSS.supports('appearance', 'base-select') && CSS.supports('overflow-clip-margin', 'content-box'));
     test.skip(!supported, 'engine keeps the OS-drawn picker; the @supports block never applies');
@@ -297,8 +293,7 @@ test.describe('Switch shape', () => {
     expect(await getPx(thumbOf(page, 'switch-sharp'), 'border-top-left-radius')).toBe(0);
   });
 
-  // concentric corners: the knob sits --switch-pad inside the track, so its radius is the
-  // track's less that inset. Equal radii would read as a rounder knob in a squarer track.
+  // The knob sits --switch-pad inside the track, so its radius is smaller by that much.
   test('rounded insets the knob radius from the track radius by the track padding', async ({ page }) => {
     const wrapper = switchWrapper(page, 'switch-rounded');
     const track = await getPx(page.locator('[data-testid="switch-rounded"]'), 'border-top-left-radius');

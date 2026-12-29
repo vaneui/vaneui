@@ -17,17 +17,14 @@ const themeEnd = tokensCss.indexOf('\n}\n');
 const themeBlock = tokensCss.slice(tokensCss.indexOf('@theme {'), themeEnd);
 const rules = [...tokensCss.slice(themeEnd + 2).matchAll(/^([^\s/*{}][^{}]*?)\s*\{([^{}]*)\n\}/gm)]
   .map(m => ({ selectors: m[1].split(',').map(s => s.trim()), body: m[2] }));
-// A scheme rule may also name the data-theme="system" selectors (a region that follows the
-// operating system takes the same declarations as both schemes); `selectors` are the ones it must
-// name besides those.
+// The system selectors may be there too; `selectors` are the ones a rule must name besides them.
 const SYSTEM_SELECTOR = /data-theme="system"/;
 const rule = (selectors: string[]) =>
   rules.find(r => r.selectors.filter(s => !SYSTEM_SELECTOR.test(s)).join() === selectors.join());
 
 const themeTokens = declarations(themeBlock);
 const palette = declarations(paletteCss);
-// A var() is followed to tokens.css's own @theme first (the neutral ramp lives there), then to the
-// Tailwind palette.
+// A var() is looked up in tokens.css first, where the neutral ramp is, then in the Tailwind palette.
 const resolve = (value?: string, depth = 0): string | undefined => {
   const ref = value?.match(/^var\(--([a-z0-9-]+)\)$/);
   if (!ref || depth > 8) return value;
@@ -66,18 +63,14 @@ describe('dark and light scheme tokens', () => {
   });
 
   it('sets --color-bg-raised only in the dark scheme, so raised surfaces keep the page color in light', () => {
-    // unset in @theme and in a light subtree: the rules fall back to --color-bg-primary, resolved on
-    // each component, so a scoped override of the page color still reaches Cards and Buttons
+    // unset in the light scheme, so the rules fall back to --color-bg-primary and an override of it still counts
     expect(themeTokens.has('color-bg-raised')).toBe(false);
     expect(declarations(rule(DARK)!.body).get('color-bg-raised')).toBe('oklch(20.5% 0 0)');
     expect(declarations(rule([...DARK, ...LIGHT])!.body).get('color-bg-secondary')).toContain('oklch(20.5% 0 0)');
   });
 
   it('composes the shadow tokens again on a data-theme subtree, from the @theme strings', () => {
-    // a custom property resolves where it is declared: composed only on :root, a subtree kept
-    // the page's alphas, so a dark subtree drew light shadows and a light island dark ones. That
-    // holds for every composed shadow token of @theme; only the inputs (color and alphas) are left
-    // out. The elevation tokens are checked below, by the value they resolve to in a subtree.
+    // a composed shadow resolves where it is declared, so on :root alone a subtree would keep the page's alphas
     const shadowTokens = [...themeTokens.keys()].filter(name => /^shadow-/.test(name) && !/^shadow-(color|alpha)/.test(name));
     expect(shadowTokens.filter(name => /^shadow-(ui|layout)-/.test(name))).toHaveLength(10);
     const subtree = rule(['[data-theme="dark"]:not(:root)', '[data-theme="light"]:not(:root)']);
@@ -86,21 +79,12 @@ describe('dark and light scheme tokens', () => {
   });
 });
 
-/**
- * The elevation tokens (--shadow-raised, -overlay, -dialog) are the shadows of a <Card shadow>, a
- * Popup and a Modal, with the scheme's alphas. A custom property resolves its var() on the element
- * that declares it, so a token declared on :root alone, or one that reads a shadow composed on
- * :root alone, gives a dark subtree of a light page the light shadow. This reads tokens.css the way
- * a browser computes a custom property, and checks what a page reads in each kind of region.
- */
+/** Read as a browser computes a custom property, in each kind of region: on :root alone a subtree gets it wrong. */
 describe('elevation tokens in a data-theme region', () => {
   type Source = { selector: string; layered: boolean; media: string[]; props: Map<string, string>; order: number };
   interface Env { prefersDark: boolean }
 
-  /** The rules of tokens.css that declare custom properties, in source order. The first @theme
-   *  block is what a build declares on :root and :host in the theme layer; `@theme default
-   *  reference` declares nothing. This is the vars.css build: the plain rules unlayered, @theme and
-   *  `@layer theme` in the theme layer. */
+  /** Custom properties in source order, as in vars.css: plain rules unlayered, @theme in the theme layer. */
   const sources: Source[] = [];
   postcss.parse(tokensCss).walk(node => {
     const isTheme = node.type === 'atrule' && node.name === 'theme';
@@ -134,8 +118,7 @@ describe('elevation tokens in a data-theme region', () => {
     return items.filter(Boolean);
   }
 
-  /** The selectors that can match a light-DOM element: `:host` matches only a shadow host (and
-   *  jsdom does not parse it), so it is dropped, also inside :where() and :is(). */
+  /** `:host` matches a shadow host only, and jsdom cannot parse it, so it is dropped, in :where() and :is() too. */
   function lightDom(list: string): string[] {
     return splitList(list).flatMap(item => {
       if (item.startsWith(':host')) return [];
@@ -146,8 +129,7 @@ describe('elevation tokens in a data-theme region', () => {
     });
   }
 
-  /** Classes, attributes and pseudo-classes of a selector (no ids or types occur in tokens.css):
-   *  :where() counts nothing, :not() and :is() count their argument. */
+  /** Classes, attributes and pseudo-classes: :where() counts nothing, :not() and :is() count their argument. */
   function specificity(selector: string): number {
     const counted = selector.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '').replace(/:(not|is)\(/g, '(');
     return (counted.match(/\[|\.[\w-]|:[\w-]+/g) ?? []).length;
@@ -255,11 +237,7 @@ describe('motion tokens', () => {
   }
 
   it('declares the 250ms duration from before the set in @theme only, so a build emits it only for a class that reads it', () => {
-    // 250ms from before the motion set, and read by nothing: no plain rule declares it, as before
-    // the set existed, when neither stylesheet emitted it. @theme keeps it, for its utility class.
-    // Neither its name nor its class is written out whole in this file, only put together here:
-    // the Tailwind builds (ui.css, and the e2e pages' own build) scan the repository, and declare
-    // a theme variable whose name, or whose utility class, they find in a file.
+    // The name is put together: a Tailwind build declares a theme variable whose name it finds in a file.
     const name = ['--transition-duration', 'regular'].join('-');
     expect(themeTokens.get(name.slice(2))).toBe('250ms');
     const sources = ['tokens.css', 'rules.css', 'vars.css', '../index.css'];
@@ -271,11 +249,7 @@ describe('motion tokens', () => {
   });
 });
 
-/**
- * Text on a fill has to keep WCAG AA contrast (4.5:1) against that fill, in both schemes.
- * 1.6.1 shipped a light 100-level tint on the accent and danger fills and gray-200 on the
- * tertiary fill, which sat at 3.8 to 3.9:1.
- */
+/** Text on a fill keeps 4.5:1 (WCAG AA) against it in both schemes. */
 describe('filled text contrast', () => {
   const APPEARANCES = ['primary', 'secondary', 'tertiary', 'accent', 'success', 'danger', 'warning', 'info'];
   const pairs = declarations(rule([...DARK, ...LIGHT])!.body);

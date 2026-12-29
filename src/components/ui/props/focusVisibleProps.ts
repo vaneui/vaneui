@@ -1,6 +1,4 @@
-/**
- * Focus visible props for controlling focus-visible outlines
- */
+/** Focus visible props for controlling focus-visible outlines */
 
 export interface FocusVisibleProps {
   /** Enable focus-visible outline */

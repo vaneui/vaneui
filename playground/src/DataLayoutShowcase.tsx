@@ -34,8 +34,7 @@ const PLANS = [
   { name: 'Starter', value: '$7,720', share: '6%' },
 ];
 
-/* Table cell alignment, tabular digits, minW0 and divided Row/Col/Stack: the props a data screen
-   needed classes for. */
+/* Table cell alignment, tabular digits, minW0 and divided Row, Col and Stack. */
 export function DataLayoutShowcase() {
   return (
     <Col itemsStretch className="w-full">

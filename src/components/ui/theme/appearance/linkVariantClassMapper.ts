@@ -1,7 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps } from "../../props";
 
-// Link with no explicit appearance uses cascading --link-text (surface-appropriate); explicit appearance uses --app-text.
+// Without an appearance a Link reads --link-text, which fits its surface; with one it reads --app-text.
 export class LinkVariantClassMapper extends BaseClassMapper {
   linkClass: string = "text-(--link-text)";
   standardClass: string = "text-(--app-text)";

@@ -1,8 +1,4 @@
-/**
- * Vertical alignment of table cell content. Set it once on a Table, a section
- * (Thead, Tbody, Tfoot) or a row and every cell inside follows; a cell's own
- * prop wins.
- */
+/** Vertical alignment of table cells. Set on a Table, section or row it reaches every cell; a cell's own wins. */
 
 export interface VerticalAlignProps {
   /** Align cell content to the top of the row (the default) */

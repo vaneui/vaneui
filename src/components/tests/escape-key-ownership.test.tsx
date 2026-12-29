@@ -7,8 +7,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// Escape closes the top layer only when the key is still the layer's to use: not while it ends an
-// IME composition, and not after a widget inside the layer handled it (a combobox closing its list).
+// The key is not the layer's while it ends an IME composition or after a widget in the layer used it.
 
 const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 
@@ -89,8 +88,7 @@ describe('Escape that belongs to something inside the layer', () => {
   });
 });
 
-// U-3: the browser closes a Select's open list on Escape after the key has gone through the page,
-// without preventDefault, so the layer has to see the open list itself (`:open`, which jsdom lacks).
+// The browser closes a Select's list after the key went through the page, so the layer checks `:open`.
 describe('Escape that closes the open list of a Select', () => {
   beforeEach(() => {
     resetStackCount();

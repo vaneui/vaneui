@@ -1,6 +1,6 @@
 import type { TypographyProps } from "../common";
 
-/** Default props for ListItem. No size default so it inherits --fs-unit/--gap-unit from the parent List (like Card/Modal sub-components); pass an explicit size to opt out. */
+/** No size, so an item takes its List's; an explicit size wins. */
 export const listItemDefaults: Partial<TypographyProps> = {
   outline: true,
   fontSans: true,

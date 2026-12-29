@@ -20,18 +20,7 @@ import {
   Text,
 } from '../../src';
 
-/**
- * Role tokens, motion and elevation tokens (design-tokens.spec.ts). The same set of components in
- * three regions: one that follows the page, one `data-theme="dark"` and one `data-theme="light"`.
- * The spec turns the page dark (`<html data-theme="dark">`) for half of its checks, so the regions
- * give the light page, the dark page, a dark subtree in a light page and a light subtree in a dark
- * page. Each token is read where it is declared (a probe the spec adds to the region) and compared
- * with what the component in the same region paints.
- *
- * The `-tw` boxes use the utilities a consumer's Tailwind build generates from the role tokens; the
- * spec reads them in the Tailwind projects only, and leaves them out of the check that the
- * components restyle nothing when a role token is overridden.
- */
+/** The same components in a region that follows the page, a dark and a light one. `-tw` boxes use utilities. */
 export const TOKEN_REGIONS = [
   { id: 'page', theme: undefined },
   { id: 'dark', theme: 'dark' },
@@ -93,12 +82,7 @@ export function DesignTokenFixtures() {
   );
 }
 
-/**
- * The scheme groups of system-scheme.spec.ts. Every group holds the same components; a group's
- * colors are read element by element and compared with another group's. `ref-light` and
- * `ref-dark` are the references; `system` follows the operating system, and holds a dark and a
- * light island of its own; `page` has no scheme of its own and follows the page.
- */
+/** Read element by element against another group. `ref-*` are the references; `system` follows the OS. */
 function SchemeProbeSet({ id }: { id: string }) {
   return (
     <Col data-probe-set={id}>

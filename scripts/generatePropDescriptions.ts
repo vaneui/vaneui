@@ -1,9 +1,4 @@
-/**
- * Script to generate propDescriptions.ts from JSDoc comments in prop interface files.
- *
- * Run with: npm run props:generate
- * Also runs automatically as the first step of `npm run build`.
- */
+/** Writes propDescriptions.ts from the JSDoc of the prop interfaces: npm run props:generate. */
 
 import * as ts from 'typescript';
 import * as fs from 'fs';
@@ -144,11 +139,7 @@ function getJsDocComment(node: ts.Node, sourceFile: ts.SourceFile): string {
 }
 
 function extractPropsFromFile(filePath: string): CategoryDescription | null {
-  // Normalize CRLF -> LF so extracted JSDoc text (and thus the generated
-  // descriptions) is byte-identical regardless of the checkout's line endings.
-  // Without this a Windows (CRLF) checkout emits \r inside descriptions while
-  // CI (LF) emits \n, dirtying the committed file and failing the build's
-  // git-diff drift guard.
+  // A Windows checkout would put \r into the descriptions and fail the build's check for changes.
   const sourceText = fs.readFileSync(filePath, 'utf-8').replace(/\r\n/g, '\n');
   const sourceFile = ts.createSourceFile(
     path.basename(filePath),
@@ -202,10 +193,7 @@ function generatePropDescriptions(): void {
 
   const descriptions: Record<string, CategoryDescription> = {};
 
-  // Read all *Props.ts files. Sort for deterministic ordering: readdirSync
-  // order is filesystem-dependent (NTFS returns sorted entries, ext4 does not),
-  // which would otherwise reorder the generated categories between a local
-  // Windows run and CI and fail the build's git-diff drift guard.
+  // Sorted, since readdirSync's order depends on the file system and the generated file is committed.
   const files = fs.readdirSync(propsDir).filter(f =>
     f.endsWith('Props.ts') && f !== 'propDescriptions.ts'
   ).sort();
@@ -305,13 +293,8 @@ function generatePropDescriptions(): void {
     process.exit(1);
   }
 
-  // Generate the output file
-  // No timestamp in the header: output must be deterministic so the committed
-  // file stays clean across rebuilds (CI guards this with `git diff --exit-code`).
-  const output = `/**
- * Auto-generated prop descriptions from JSDoc comments.
- * DO NOT EDIT MANUALLY - Run 'npm run props:generate' to regenerate.
- */
+  // No timestamp: the generated file is committed and must not change between builds.
+  const output = `// Generated from the JSDoc of the prop interfaces. Do not edit: run \`npm run props:generate\`.
 
 export interface PropDescription {
   description: string;
@@ -325,23 +308,14 @@ export interface CategoryDescription {
 
 export const PropDescriptions: Record<string, CategoryDescription> = ${JSON.stringify(descriptions, null, 2)};
 
-/**
- * Get description for a specific prop within a category
- */
 export function getPropDescription(category: string, prop: string): string | undefined {
   return PropDescriptions[category]?.props[prop]?.description;
 }
 
-/**
- * Get description for a category
- */
 export function getCategoryDescription(category: string): string | undefined {
   return PropDescriptions[category]?.description;
 }
 
-/**
- * Get display name for a category
- */
 export function getCategoryName(category: string): string | undefined {
   return PropDescriptions[category]?.name;
 }

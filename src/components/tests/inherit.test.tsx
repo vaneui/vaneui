@@ -180,9 +180,7 @@ describe('Inherit Appearance Prop', () => {
   });
 
   describe('Card behavior', () => {
-    // Post-simplification: ALL components with a non-inherit appearance now
-    // emit data-appearance/data-variant. Card defaults to primary/outline,
-    // so it emits those data attributes.
+    // Any appearance but inherit writes data-appearance and data-variant.
     it('Card should have data-appearance="primary" by default', () => {
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
@@ -369,16 +367,7 @@ describe('Inherit Appearance Prop', () => {
     });
   });
 
-  // ==========================================================================
-  // COMPOSITION TESTS
-  // Verify that when inherit-mode children are nested inside appearance-setting
-  // parents, the DOM structure guarantees correct CSS variable cascading.
-  //
-  // jsdom cannot compute CSS, but if:
-  //   1. Parent sets data-appearance + data-variant (triggers CSS rule → sets --text-color)
-  //   2. Child has text-(--text-color) class but NO data-appearance (no CSS rule fires)
-  // ...then the child will use the parent's --text-color in a real browser.
-  // ==========================================================================
+  // jsdom resolves no CSS, so these check the DOM: attributes on the parent, only the color class on the child.
 
   describe('Composition: inherit children inside appearance parents', () => {
 
@@ -444,11 +433,7 @@ describe('Inherit Appearance Prop', () => {
         expect(text).toHaveClass('text-(--text-color)');
       });
 
-      // Regression tests for the Pixels Hero.tsx bug: explicit variant/appearance
-      // on descendants of a filled layout must stamp their own data attributes
-      // (which trigger the direct CSS rule), not be silently overridden by a
-      // descendant inheritance selector. Computed-color verification lives in
-      // e2e/variant-inheritance.spec.ts — here we just prove the DOM contract.
+      // An explicit look inside a filled layout keeps its own attributes; e2e/variant-inheritance.spec.ts reads the color.
       it('Text primary outline inside filled Card keeps its outline attributes', () => {
         const { container } = render(
           <ThemeProvider theme={defaultTheme}>
@@ -491,8 +476,7 @@ describe('Inherit Appearance Prop', () => {
         const stack = container.querySelector('div.vane-stack');
         expect(stack).toHaveAttribute('data-appearance', 'primary');
         expect(stack).toHaveAttribute('data-variant', 'outline');
-        // inherit-mode Text inside Stack has no attributes of its own — its
-        // computed color inherits from the Stack via CSS custom properties.
+        // it has no attributes of its own and takes the Stack's color through the custom properties
         const text = container.querySelector('p');
         expect(text).not.toHaveAttribute('data-appearance');
         expect(text).not.toHaveAttribute('data-variant');
@@ -529,8 +513,7 @@ describe('Inherit Appearance Prop', () => {
         );
 
         const text = container.querySelector('p');
-        // Row has no appearance (outline default, no appearance default set to primary for Row)
-        // Text uses root --text-color fallback
+        // Row has no appearance by default, so the text falls back to the root's color
         expect(text).toHaveClass('text-(--text-color)');
         expect(text).not.toHaveAttribute('data-appearance');
       });
@@ -670,13 +653,7 @@ describe('Inherit Appearance Prop', () => {
     });
   });
 
-  // ==========================================================================
-  // CSS RULE VERIFICATION
-  // Parse vars.css to confirm the CSS rules that drive inheritance exist.
-  // This closes the loop: composition tests prove the DOM is correct,
-  // these tests prove the CSS rules that consume the DOM are correct.
-  // Together they guarantee correct visual behavior in a real browser.
-  // ==========================================================================
+  // The tests above cover the DOM; these check that the rules it relies on are in vars.css.
 
   describe('CSS rule verification (vars.css)', () => {
 
@@ -689,8 +666,7 @@ describe('Inherit Appearance Prop', () => {
     });
 
     it('appearance rules should set --app-text intermediates', () => {
-      // Two-axis architecture: appearance rules set --app-* intermediates,
-      // variant rules map them to final --text-color etc.
+      // An appearance rule sets --app-*, and a variant rule turns those into --text-color and the others.
       expect(varsCSS).toMatch(
         /\[data-appearance="primary"\]\s*\{[^}]*--app-text:\s*var\(--color-text-primary\)/
       );
@@ -723,12 +699,7 @@ describe('Inherit Appearance Prop', () => {
     });
 
     it('filled rules should NOT include a descendant inheritance selector', () => {
-      // The old "variant inheritance" descendant selector was removed because
-      // it silently overrode explicit variant/appearance on child elements
-      // (specificity war with the direct [data-variant][data-appearance] rule).
-      // Inheritance is now done via CSS custom-property cascade: filled parents
-      // set vars on themselves, inherit-mode children read them. Explicit props
-      // on a child always win.
+      // No descendant selector: a filled parent sets variables, and an explicit prop on a child always wins.
       const appearances = ['primary', 'secondary', 'tertiary', 'accent', 'success', 'danger', 'warning', 'info'];
       for (const appearance of appearances) {
         expect(varsCSS).not.toContain(
@@ -738,9 +709,7 @@ describe('Inherit Appearance Prop', () => {
     });
 
     it('root should define the full outline-primary palette for inherit-mode fallback', () => {
-      // Components that render in inherit mode (no data-variant / data-appearance)
-      // read their colors from :root. :root must mirror outline-primary so that
-      // e.g. a standalone <Button> looks identical to <Button primary outline>.
+      // A component without the attributes reads :root, so it has to look like primary outline.
       expect(varsCSS).toMatch(/:root,\s*\[data-theme\]\s*\{[^}]*--text-color:\s*var\(--color-text-primary\)/);
       expect(varsCSS).toMatch(/:root,\s*\[data-theme\]\s*\{[^}]*--bg-color:\s*var\(--color-bg-primary\)/);
       expect(varsCSS).toMatch(/:root,\s*\[data-theme\]\s*\{[^}]*--border-color:\s*var\(--color-border-primary\)/);
@@ -748,11 +717,7 @@ describe('Inherit Appearance Prop', () => {
     });
 
     it('root defaults also re-resolve at [data-theme] subtree roots', () => {
-      // Dark-mode contract: custom properties substitute at the declaring
-      // element, so the consumer-variable defaults must be re-declared on
-      // [data-theme] wrappers. Without this, a bare inherit-mode <Text>
-      // inside <div data-theme="dark"> would render the root-resolved LIGHT
-      // color. Computed-color verification lives in e2e/dark-mode.spec.ts.
+      // A custom property resolves where it is declared, so a data-theme wrapper has to declare these again.
       expect(varsCSS).toMatch(/:root,\s*\[data-theme\]\s*\{/);
     });
 
@@ -761,12 +726,6 @@ describe('Inherit Appearance Prop', () => {
       expect(varsCSS).not.toContain('data-appearance="inherit"');
     });
   });
-
-  // ==========================================================================
-  // GRANULAR INHERIT FLAGS
-  // Test the individual inheritSize, inheritColor, inheritBg, inheritBorder
-  // flags and their interaction with component defaults and explicit props.
-  // ==========================================================================
 
   describe('Granular inherit flags', () => {
     it('Link with inheritSize emits text-(length:--fs-em) while keeping link color', () => {
@@ -828,9 +787,7 @@ describe('Inherit Appearance Prop', () => {
       );
       const code = container.querySelector('code');
       expect(code).toHaveAttribute('data-appearance', 'secondary');
-      // Code uses the regular --fs path (no inheritSize default); the
-      // .vane-code rule overrides --spacing locally to 0.25em, so --fs / --py
-      // / --br all resolve in em — proportional to parent context.
+      // .vane-code sets --spacing to 0.25em, so its size, padding and corners follow the text around it.
       expect(code).toHaveClass(FONT_SIZE_CLASS);
     });
 

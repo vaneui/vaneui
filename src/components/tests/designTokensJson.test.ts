@@ -6,21 +6,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 
-// `@vaneui/ui/tokens.json`: the tokens of tokens.css in the Design Tokens Community Group format
-// (2025.10), for tools that read tokens rather than CSS (design tools, native apps, a docs page). The
-// build generates it from tokens.css (`scripts/generateDesignTokens.ts <out>`, run by `npm run build`
-// into dist/tokens.json), so it never drifts from the stylesheet.
-//
-// What a reader of the file needs: it parses; every token has a type and a value valid for it;
-// aliases resolve; every color of the light and the dark scheme is there with the value the
-// stylesheet gives it (scheme colors in a `light` and a `dark` group); the role colors are aliases of
-// the colors they name; and the package ships it at `@vaneui/ui/tokens.json`.
-//
-// Paths the file is read at (the CSS name without its group prefix):
-//   --color-<name>      light.color.<name> and dark.color.<name>
-//   --shadow-<name>     light.shadow.<name> and dark.shadow.<name> (the alphas differ per scheme)
-//   --transition-<name> transition.<name>
-//   --breakpoint-<name> breakpoint.<name>
+// A reader of tokens.json gets every token, typed and valid, with the value the stylesheet gives it.
 
 const root = path.resolve(__dirname, '../../..');
 const tokensCss = fs.readFileSync(path.join(root, 'src/components/css/tokens.css'), 'utf-8').replace(/\r\n/g, '\n');
@@ -241,8 +227,7 @@ const ROLE_TOKENS: Record<string, Record<Scheme, string>> = {
   'on-selected': { light: 'color-text-filled-accent', dark: 'color-text-filled-accent' },
 };
 
-// the chart palette of @vaneui/charts, light and dark side, as tokens.css gives it (--vane-chart-1 to 8,
-// which --color-chart-1 to 8 read): the file holds what the stylesheet holds, whatever the colors are
+// the file holds what tokens.css holds, whatever the colors are
 const CHART_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 describe('tokens.json', () => {
@@ -292,13 +277,11 @@ describe('tokens.json', () => {
 
   describe.each(SCHEMES)('the %s scheme', (scheme) => {
     it('holds every color of tokens.css with the value the stylesheet gives it', () => {
-      // the neutral ramp is exported once, as primitives (the block "the neutral ramp" below); the
-      // raised surface is in both schemes (an alias of bg-primary in the light one, which leaves it unset)
+      // the ramp is exported once, on its own; the light scheme has the raised surface as an alias
       const names = [...themeTokens.keys()].filter(n => n.startsWith('color-') && !n.startsWith('color-neutral-'));
       names.push('color-bg-raised');
       expect(names.length).toBeGreaterThan(80);
-      // A value this test cannot read statically (a relative color, color-mix(), a seed with its
-      // fallback) is only checked for presence and type here; the file has to resolve it itself.
+      // A value this test cannot work out (a relative color, color-mix(), a seed) is checked for its type only.
       let compared = 0;
       const problems = names.flatMap(name => {
         const at = [scheme, 'color', name.slice('color-'.length)];
@@ -344,10 +327,7 @@ describe('tokens.json', () => {
       expect(problems).toEqual([]);
     });
 
-    // Elevation reads as height: a Popup or a Menu sits above a Card, a Modal above both. So the
-    // three shadows differ and rise from raised to overlay to dialog, in offset and in blur; raised
-    // stays the md layout shadow a <Card shadow> paints, and every layer is black at the scheme's
-    // alphas (the dark scheme's are stronger, or the shadow does not show on a dark page).
+    // A Popup sits above a Card and a Modal above both, so the shadows rise in offset and blur.
     it('gives the elevation shadows, rising from raised to overlay to dialog', () => {
       const px = (v: Json) => {
         const r = resolveAlias(file, v).value as Group;
@@ -390,8 +370,7 @@ describe('tokens.json', () => {
     }
   });
 
-  // A tool that reads one scheme finds every token it found in the other: the light scheme holds
-  // the raised surface too (the light page leaves it unset, so it is the page color, bg-primary).
+  // A tool that reads one scheme has to find the same tokens in the other.
   it('holds the same color and shadow keys in the light and the dark scheme', () => {
     const keys = (scheme: Scheme, group: string) => {
       const g = isObject(file[scheme]) ? (file[scheme] as Group)[group] : undefined;
@@ -409,11 +388,7 @@ describe('tokens.json', () => {
     expect(tokenAt(file, 'light.color.bg-raised')?.value).toBe('{light.color.bg-primary}');
   });
 
-  // The hover and pressed tints are not what a browser with relative colors paints: there the
-  // components move their own background one lightness step. A reader of the file has to be told, or
-  // they build hover states the components never show. Each tint says it is the fallback; how the
-  // step is made is told once, on a group that holds them (the scheme's colors, the scheme, or the
-  // file), not in 64 copies of one paragraph.
+  // A reader has to be told the tints are a fallback, or they build hover states the components never show.
   it('describes the hover and pressed tints as the fallback, and tells once, on their group, how the painted step is made', () => {
     const problems = SCHEMES.flatMap(scheme => {
       const group = isObject(file[scheme]) && isObject((file[scheme] as Group).color) ? (file[scheme] as Group).color as Group : {};
@@ -479,10 +454,7 @@ describe('tokens.json', () => {
   });
 
   it('leaves out the 250ms duration from before the set, which is no part of the motion set', () => {
-    // 250ms in @theme from before the set, and read by nothing: the set is the three durations and
-    // the three curves above. The key is put together here, never written out whole, nor the CSS
-    // name: the Tailwind builds (ui.css, and the e2e pages' own build) scan the repository, and
-    // declare a theme variable whose name, or whose utility class, they find in a file.
+    // The key is put together: a Tailwind build declares a theme variable whose name it finds in a file.
     const key = ['duration', 'regular'].join('-');
     expect(tokenAt(file, ['transition', key])).toBeUndefined();
     expect(Object.keys(isObject(file.transition) ? file.transition : {})).not.toContain(key);
@@ -497,20 +469,7 @@ describe('tokens.json', () => {
   });
 });
 
-// ── the groups beyond color, shadow, motion and breakpoints ──────────────────────────────────
-//
-// What a design tool or a native app needs to draw a screen that matches the components: the type
-// scale, spacing, corners, control heights, stacking order, the disabled dimming, border and focus
-// ring widths. The values these tokens hold are compared with what the components paint in
-// e2e/token-export.spec.ts; here the file is read for their presence, type and order.
-//
-// Paths: typography.fontFamily.{sans,heading,mono}, typography.fontWeight.<name>,
-// typography.{text,title,section-title,page-title}.{xs..xl}.{base,tablet,mobile} (composite
-// typography tokens; `base` from 1024px up, `tablet` 768 to 1023px, `mobile` below 768px: the
-// tiers were named `desktop`, `tablet` and `mobile`, and `desktop` read as 1280px and up, where
-// the `desktop` breakpoint starts, while the tier starts at 1024px), spacing.base and spacing.<step>, radius.surface.{xs..xl},
-// radius.control.{xs..xl}, controlHeight.{xs..xl}, zIndex.<name> (one per --z-<name>),
-// opacity.disabled, borderWidth.default, focusRing.width.
+// What a design tool needs beyond colors. The values are compared in e2e/token-export.spec.ts.
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 /** The type scale's tiers by screen width (base: 1024px and up). */
@@ -631,10 +590,7 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
   }
 
   it('sets the lines of Text, Title, SectionTitle and PageTitle in whole pixels on the 4px grid at every size and breakpoint', () => {
-    // CLAUDE.md: "lines on the 4px grid, in whole pixels at every width". A fractional line (25.2px)
-    // is drawn on a different pixel by each engine and puts the next line off the grid; a design
-    // tool that reads the token draws it the same way. The ratio is written to four decimals, so a
-    // whole line comes out within a hundredth of a pixel.
+    // The ratio is written to four decimals, so a whole line comes out within a hundredth of a pixel.
     const problems = TYPE_COMPONENTS.flatMap(c => BREAKPOINTS.flatMap(bp => SIZES.flatMap(size => {
       const at = `typography.${c}.${size}.${bp}`;
       const { fontSize, line } = typeMetrics(at);
@@ -645,8 +601,7 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
   });
 
   it('sets every size of each type scale apart from the next at every breakpoint: no two sizes alike', () => {
-    // CLAUDE.md: "every size is a step apart from the next". Two sizes that paint the same text are
-    // one size under two names, on a phone as on a desktop.
+    // Two sizes that paint the same text are one size under two names.
     const problems = TYPE_COMPONENTS.flatMap(c => BREAKPOINTS.flatMap(bp => {
       const sizes = SIZES.map(size => typeMetrics(`typography.${c}.${size}.${bp}`).fontSize);
       const apart = sizes.every((v, i) => Number.isFinite(v) && (i === 0 || v > sizes[i - 1]));
@@ -674,9 +629,7 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
   });
 
   it('does not say in the description of spacing that every padding, gap or size is a step of the base', () => {
-    // most paddings and gaps are steps of it, but not all: a control's side padding follows its
-    // height, and a Checkbox (15px at sm) or a Tooltip's text are off the 4px steps. A reader who
-    // builds a matching part from the steps alone would miss those, so the claim may say "most".
+    // a control's side padding and a Tooltip's text are off the 4px steps, so the claim may say "most"
     const desc = descriptionAt('spacing');
     expect(desc).not.toBe('');
     // "every padding, gap and size", "all paddings", "each gap" (but not "at every size")
@@ -700,8 +653,7 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
   });
 
   it('gives every z-index of tokens.css as a number with its value', () => {
-    // the names are read from tokens.css, never written out here: the Tailwind builds scan the
-    // repository and declare a theme variable whose name they find in a file
+    // read from tokens.css: a name written in this file would make the Tailwind builds declare it
     const zs = [...tokensCss.matchAll(/^\s*--z-([a-z0-9-]+):\s*([^;]+);/gm)].map(m => [m[1], Number(m[2])] as const);
     expect(zs.length).toBeGreaterThan(0);
     const problems = zs.flatMap(([name, value]) => {
@@ -725,20 +677,13 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
   });
 });
 
-// ── every public token of tokens.css is in the file ─────────────────────────────────────────
-//
-// A custom property tokens.css declares in an @theme block is public (a consumer's Tailwind build
-// turns it into utilities and an app can read it), so a reader of tokens.json finds it too: under
-// the path its group gives it (--color-*, --shadow-*, --transition-*, --breakpoint-*, --z-*), or
-// as a token whose `$extensions["com.vaneui"].css` names it. The ones below are the components'
-// internal units, no tokens a page reads.
+// An app can read every @theme variable of tokens.css, so the file has it too, but these internal units.
 const INTERNAL = new Set([
   'aspect-ratio', 'br-unit', 'fs-unit', 'gap-unit', 'lh', 'py-unit', 'size-unit', 'fs-em', 'fs-base',
   'max-height', 'modal-max-height',
   ['transition', 'duration', 'regular'].join('-'), // the 250ms duration from before the motion set
 ]);
-// The shadow color and alphas (an app composes its own shadows from them) and the font-size units of
-// the five sizes (--fs-unit-xs to xl, what every size step multiplies) are public: tokens.json holds them.
+// The shadow parts and the font-size units are public, so tokens.json holds them.
 const isInternal = (name: string) => INTERNAL.has(name) || /^vane-/.test(name);
 
 describe('tokens.json holds every public token of tokens.css', () => {
@@ -832,18 +777,7 @@ describe('the package ships tokens.json', () => {
   }, 60_000);
 });
 
-// ── what the file was missing: the more-contrast tier, both scrims, the shadow parts, the
-//    font-size units, the serif stack, the Container widths, the surface padding, and the CSS
-//    names of the motion and breakpoint tokens ────────────────────────────────────────────────
-//
-// Paths (new):
-//   moreContrast.light.color.<name>, moreContrast.dark.color.<name>   (--color-<name> under prefers-contrast: more)
-//   overlay.background.light, overlay.background.dark                 (--overlay-bg in each scheme)
-//   containerWidth.<size>                                             (a Container's max-width)
-//   surfacePadding.<size>.<base|tablet|mobile>                        (a Card's padding)
-//   typography.fontFamily.serif                                       (--font-serif)
-// The shadow parts and the font-size units are found by their CSS name (`$extensions`), wherever
-// the file puts them.
+// The more-contrast tier, scrims, shadow parts, size units, serif stack, widths, surface padding and CSS names.
 
 /** The rules of the MORE CONTRAST block of tokens.css: the light values (`:root, :host`) and the pairs. */
 function moreContrastBlock(): { light: Map<string, string>; pairs: Map<string, string> } {

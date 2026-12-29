@@ -3,13 +3,11 @@ import { test, expect, getStyle, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ColorAndFieldFixtures'] });
 
-// Field states the stylesheet draws: the :user-invalid danger look, and the width of an autosize
-// Input or Select (fixtures: ColorAndFieldFixtures in e2e/fixtures/test-fixtures.tsx).
+// The :user-invalid look, and the width of an autosize Input or Select.
 
 const byId = (page: Page, id: string) => page.getByTestId(id);
 
-/** The colours that make up the invalid look: the border (Checkbox, Radio, Switch) and the
- *  inset ring (Input, Textarea, Select). */
+/** The border (Checkbox, Radio, Switch) and the inset ring (Input, Textarea, Select). */
 async function look(locator: Locator) {
   return locator.evaluate(el => {
     const cs = getComputedStyle(el);

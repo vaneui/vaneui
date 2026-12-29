@@ -60,8 +60,7 @@ test.describe('Field self-rendering', () => {
     const xsGap = parseFloat(await getStyle(xsRow, 'column-gap'));
     const xlGap = parseFloat(await getStyle(xlRow, 'column-gap'));
     expect(xsGap).toBeLessThan(xlGap);
-    // the distance between a label and its control, the same in a Field and a Label of the size
-    // (4 / 6 / 8 / 10 / 12px), so a form written with either lines up
+    // the same in a Field and a Label of the size (4 / 6 / 8 / 10 / 12px), so a form with either lines up
     expect(xsGap).toBeCloseTo(4, 0);
     expect(xlGap).toBeCloseTo(12, 0);
   });

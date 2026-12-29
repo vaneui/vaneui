@@ -1,7 +1,4 @@
-/**
- * Border props for controlling component borders. Side toggles compose
- * (borderT+borderL apply both); noBorder resets all.
- */
+/** Border props. Sides add up (borderT and borderL give both), and noBorder removes them all. */
 
 export interface BorderProps {
   /** Enable border on all sides */

@@ -1,9 +1,4 @@
-/**
- * List style props for choosing the marker type on <List>.
- * All six are mutually exclusive. When more than one is set to true,
- * tuple order in ComponentKeys.listStyle determines which wins
- * (listDisc → listDecimal → listCircle → listSquare → listLowerAlpha → listLowerRoman).
- */
+/** The marker of a <List>. Set one: with several the first in ComponentKeys.listStyle wins. */
 export interface ListStyleProps {
   /** Filled bullet, the default for unordered lists (emits list-disc) */
   listDisc?: boolean;

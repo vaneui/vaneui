@@ -1,8 +1,4 @@
-/* The utility classes the playground writes itself (a className), which `@vaneui/ui/css` does not
-   hold: that sheet carries the utilities of the library's own components and no others. Built by
-   the playground's PostCSS config when Vite serves it. It declares no tokens (the theme is inlined),
-   and it names the prebuilt sheet's layers first, in that sheet's order, so a class the library
-   uses too keeps the place the prebuilt sheet gives it. index.tsx loads it before dist/ui.css. */
+/* Playground utilities `ui.css` leaves out. Names that sheet's layers first, so shared classes keep their order. */
 @layer properties, theme, base, components, utilities;
 @import "tailwindcss/theme.css" theme(reference inline);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);

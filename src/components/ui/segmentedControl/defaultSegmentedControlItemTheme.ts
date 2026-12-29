@@ -8,10 +8,7 @@ import { FontFamilyClassMapper, FontStyleClassMapper, FontWeightClassMapper, Tex
 import { SEGMENTED_CONTROL_ITEM_CATEGORIES } from "./SegmentedControlCategories";
 import { segmentedControlItemDefaults } from "./segmentedControlItemDefaults";
 
-// A segment: a <label> around a radio that covers it unseen. The checked segment takes the
-// surface and text color of its appearance and variant; the others show muted text on the
-// track. Colors, the focus ring and the lines between segments are in rules.css. It grows
-// with the track when the control is full width.
+// A <label> around a radio that covers it unseen. Colors, focus ring and dividers are in rules.css.
 export const defaultSegmentedControlItemTheme = new ComponentTheme<SegmentedControlItemProps, SegmentedControlItemTheme>(
   "label",
   "vane-segmented-control-item grow min-h-(--min-h) [&_svg]:pointer-events-none [&_svg]:shrink-0",

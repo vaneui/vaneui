@@ -7,15 +7,7 @@ import {
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['CaptionSurfaceFixtures'] });
 
-// A Table's <caption> renders outside the table's box, on the page or the Card around it. A filled
-// Table's caption took the fill's text color, so it sat on a surface it was not written for: 1.04:1
-// for the default filled Table on the light page, 1.32:1 for the warning one on the dark page and
-// 1.2:1 on a dark Card. The decision (system review, round 2): a filled Table's caption takes the
-// text color of the surface it sits on, as a Text on that surface reads, whatever the Table's
-// appearance: on the page, in a Card, in a filled Card around the table and in a fill inside a fill
-// (fixtures/mark-fixtures.tsx, CaptionSurfaceFixtures). An outline or ghost Table keeps its caption
-// as it was: in the color of a Text of the Table's appearance on the same surface (on a fill, the
-// fill's text, as all typography there). Every caption reads 4.5:1 on its surface.
+// The caption is outside the table's box, so a filled Table's takes the color a Text around it has.
 
 const SURFACES = MARK_SCHEMES.flatMap(scheme => [
   `${scheme}-page`, `${scheme}-card`, ...MARK_FILLS.map(f => `${scheme}-fill-${f}`), `${scheme}-refill-warning`, `${scheme}-refill-accent`,
@@ -31,9 +23,7 @@ test.beforeEach(async ({ page, testPage }) => {
   await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' });
 });
 
-/** Every caption and reference Text: its color as sRGB bytes, its background, and the contrast of
- *  the color against what it sits on (the backgrounds of its ancestors but the table's own,
- *  composited: the caption box is outside the table's box). */
+/** The backgrounds are its ancestors' but the table's own, since the caption is outside that box. */
 async function readCaptions(page: import('@playwright/test').Page): Promise<Record<string, Read>> {
   return page.evaluate(() => {
     type Rgba = [number, number, number, number];
@@ -123,29 +113,7 @@ function toAlpha(color: string) {
   return m[1].endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
 }
 
-// ── The caption of a filled Table, in every look of its own, and what sits in it ────────────────
-//
-// The tests above read a caption with no look of its own. A caption takes a variant and an
-// appearance like any part, and holds more than text: a Link, a Text, a Button. The rules that give
-// what sits on a fill the fill's colors are keyed to the filled element around it, and a filled
-// Table is one, though its caption is drawn outside the table's box: `<Table filled><Caption ghost>`
-// took the Table's fill text through the rule for a ghost component on a fill (near-white on the
-// white page, 1.04:1; 1.1:1 on the dark page, 1.0:1 on a dark Card), and in the default caption a
-// plain Link took the fill's link color (white on the white page), a Link or a Text with an
-// appearance took the caption's ink instead of their appearance, and a ghost Button took the
-// fill's hover and pressed steps (a near-black step under dark text on the light page) and its
-// focus ring (white on the white page). A reader needs what is drawn outside the table's box to
-// read like it does beside the Table (fixtures/mark-fixtures.tsx, FilledTableCaptionFixtures), so,
-// in the light and the dark scheme, on the page, a Card, a filled Card of every appearance and a
-// fill inside a fill, for filled Tables of five appearances:
-// - a caption of every variant (none, outline, filled, ghost) and with an appearance of its own or
-//   none has the text color of a plain Text beside the Table, paints nothing and reads 4.5:1;
-// - a plain Link, a Link and a Text with an appearance and a ghost Button in the default caption
-//   have the colors they have beside the Table, and read 4.5:1 wherever those do;
-// - that ghost Button paints the hover and pressed steps the one beside the Table paints, and its
-//   text reads 4.5:1 on them;
-// - the focus ring of that Link and that Button is the ring they draw beside the Table, at 3:1 on
-//   what is drawn under it.
+// A caption is drawn outside the table's box, so it and what sits in it take no color from the table's fill.
 
 const FCAP_SURFACES = MARK_SCHEMES.flatMap(scheme => CAPTION_SURFACES.map(surface => `${scheme}-${surface}`));
 const MIN_RING = 3;
@@ -154,10 +122,7 @@ const CONTENT = ['link', 'link-danger', 'text-danger', 'button'] as const;
 
 type Paint = { ink: number[]; ground: number[]; ratio: number; background: number };
 
-/** Each element of FilledTableCaptionFixtures matching `selector`, by test id: its text color and
- *  what is drawn under it (the backgrounds of it and its ancestors but a table's, composited: a
- *  caption is drawn outside its table's box) as rgb bytes, their contrast and the alpha of its own
- *  background. With `ring`, the color of its outline in place of its text color. */
+/** By test id: text color (`ring`: outline color) and what is under it, without a table's background, as rgb bytes. */
 async function readPaint(page: import('@playwright/test').Page, selector: string, ring = false): Promise<Record<string, Paint>> {
   return page.evaluate(({ selector, ring }) => {
     type Rgba = [number, number, number, number];

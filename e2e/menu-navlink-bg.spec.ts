@@ -36,8 +36,7 @@ test.describe('NavLink active background', () => {
   });
 });
 
-// A phone navigation menu built from MenuItems marks its page with aria-current="page", and it looked
-// like every other item: MenuItem had no style for it, only for aria-selected (G-1).
+// The item needs a look of its own, or the menu does not show which page is open.
 test.describe('MenuItem marked as the current page', () => {
   test('takes the tint and the weight of an active NavLink', async ({ page }) => {
     const current = page.locator('[data-testid="menu-item-current"]');

@@ -7,11 +7,7 @@ import { defaultIconTheme } from "./defaultIconTheme";
 export const Icon = forwardRef<HTMLSpanElement, IconProps>(
   function Icon(props, ref) {
     const theme = useTheme();
-    // Accessibility policy for the icon wrapper:
-    //  - a named icon (aria-label / aria-labelledby / title) → role="img" so it's announced;
-    //  - otherwise it's decorative → aria-hidden so screen readers skip it (and it doesn't
-    //    double-announce when placed inside an already-labelled Button).
-    // A consumer-set role or aria-hidden always wins.
+    // A named icon is an image; any other is hidden as decoration. The app's own role or aria-hidden wins.
     const hasAccessibleName = Boolean(
       props['aria-label'] || props['aria-labelledby'] || props.title
     );

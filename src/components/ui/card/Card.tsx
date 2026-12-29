@@ -8,12 +8,7 @@ import { defaultCardTheme } from "./defaultCardTheme";
 
 const INTERACTIVE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-// A CardHeader/CardBody/CardFooter among the children switches the Card to compound
-// mode. Children.toArray does not flatten Fragments, so the scan recurses through them;
-// parts are identified by their static marker (survives memo()-style wrappers) instead
-// of reference equality. A part rendered by a consumer component, or one that arrives
-// as a lazy reference from a Server Component, cannot be seen from here: for those the
-// stylesheet decides from the rendered DOM (see the compound Card rule in rules.css).
+// Looks for parts through Fragments, by their marker. For parts it cannot see, rules.css reads the DOM.
 const containsCardPart = (nodes: React.ReactNode): boolean =>
   React.Children.toArray(nodes).some(child => {
     if (!React.isValidElement(child)) return false;
@@ -43,17 +38,12 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     // compound mode: sub-components own padding when present in children
     const isCompoundMode = containsCardPart(children);
 
-    // An explicit padding prop keeps the Card's own inset next to its parts. The marker
-    // tells the DOM-driven compound rule in rules.css to leave such a Card alone.
+    // An explicit padding stays next to parts; the marker tells the compound rule in rules.css to leave it.
     const ownPadding = props.padding || props.paddingX || props.paddingY
       ? { 'data-own-padding': '' }
       : undefined;
 
-    // Only render a keyboard focus ring when Card tag-switches to <a> (href set).
-    // Plain <div> isn't focusable, so the class would be dead. Explicit
-    // noFocusVisible from the user wins; both props otherwise resolve to
-    // focusVisible (first in category enum), so we must skip injection when
-    // noFocusVisible is set.
+    // A focus ring only with an href, which renders an <a>. noFocusVisible wins, so nothing is added then.
     const focusInjection = props.href && !props.noFocusVisible ? { focusVisible: true as const } : undefined;
 
     if (isCompoundMode) {

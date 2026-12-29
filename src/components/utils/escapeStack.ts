@@ -1,16 +1,10 @@
 import { getDescendantOverlays } from './overlayStack';
 
-// Escape closes the TOPMOST overlay. "Topmost" follows the overlay tree, not the
-// push order: React runs child effects before parent effects, so a popup opened
-// inside a modal pushes its handler BEFORE the modal's — firing by push order
-// alone would close the modal instead of the inner popup. We instead fire the
-// most-recently-registered handler whose overlay has no open descendant overlay
-// that also has a handler.
+// Escape closes the topmost overlay by the tree, not by push order: a child's effect runs before its parent's.
 type EscapeHandler = () => void;
 interface EscapeEntry {
   handler: EscapeHandler;
-  /** the layer's element, or how to find it: a portaled Overlay or Modal joins in the render that
-   *  asks it to open, before its element is rendered (stackingContext.ts) */
+  /** or how to find it: a portaled overlay joins before its element is rendered (stackingContext.ts) */
   el: HTMLElement | null | (() => HTMLElement | null);
 }
 
@@ -20,9 +14,7 @@ const elementOf = (entry: EscapeEntry): HTMLElement | null =>
 const stack: EscapeEntry[] = [];
 let listenerAttached = false;
 
-// The open picker of a native control (a Select's list) closes on Escape by itself, after the key
-// has gone through the page, so the layer around the field must leave that key alone; the next one
-// closes the layer. Engines that do not know `:open` throw on it, and the key goes to the layer.
+// A Select's open list closes on Escape by itself. Engines without `:open` throw on it.
 function closesOpenPicker(event: KeyboardEvent): boolean {
   const origin = typeof event.composedPath === 'function' ? event.composedPath()[0] : event.target;
   if (!(origin instanceof Element)) return false;
@@ -37,9 +29,7 @@ function closesOpenPicker(event: KeyboardEvent): boolean {
 
 function handleKeyDown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || stack.length === 0) return;
-  // The key belongs to something else: an IME composition it cancels (some engines report the
-  // key as Escape with keyCode 229 just after the composition ends), a widget inside the layer
-  // that already handled it, such as a combobox closing its list, or a native picker it closes.
+  // The key belongs to an IME (some report 229 after it ends), a widget that handled it, or a native picker.
   if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
   if (closesOpenPicker(event)) return;
 
@@ -55,18 +45,13 @@ function handleKeyDown(event: KeyboardEvent) {
     }
   }
   const entry = chosen ?? stack[stack.length - 1];
-  // a layer that does not close on Escape only keeps it from the layers beneath; what the key
-  // does by default (clearing a search field in the dialog) is left alone
+  // what the key does by default stays, such as clearing a search field
   if (entry.handler === ignoreEscape) return;
   event.preventDefault();
   entry.handler();
 }
 
-/**
- * The handler of a layer that does not close on Escape (a Modal with closeOnEscape off, an
- * Overlay without onClose). It still joins the stack: while it is the topmost layer, Escape stops
- * there instead of closing the layer beneath it.
- */
+/** For a layer that does not close on Escape: it stays in the stack, so the key does not reach the one beneath. */
 export const ignoreEscape: EscapeHandler = () => {};
 
 export function pushEscapeHandler(

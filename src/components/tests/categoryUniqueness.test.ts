@@ -1,10 +1,6 @@
 import { ComponentCategories } from '../../index';
 
-// Category arrays are composed from overlapping builders, and several builders already
-// fold SHAPE in. Spreading it again is invisible at runtime and to the type system —
-// the `as const` union is identical either way — but every consumer that iterates the
-// array sees the category twice. That rendered the shape props twice in the generated
-// docs table and gave React duplicate keys on Modal, Popup and Tooltip.
+// A category listed twice renders its props twice in the docs table and gives React duplicate keys.
 
 describe('Component categories', () => {
   it('should list every component', () => {

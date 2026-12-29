@@ -228,6 +228,10 @@ verdict in the pull request. An alpha published from
 - If a script is genuinely reusable, it belongs in `scripts/`, follows the repo's `tsx` ESM style, and is wired into `package.json` — otherwise it doesn't get committed.
 - Before committing, check `git status` for stray root-level `.js`/`.mjs` files and remove them. Only intended source, tests, config, and `scripts/` entries should be staged.
 
+## Comments Are One Line
+
+A comment has at most 120 characters and says only why, when the code cannot. Make the code clear first: a better name, a small function. No history, no measurements, no retelling of the code; those go in the commit message. A JSDoc has one line for its text and one per tag. `npm run check:comments` (part of `npm test`) fails on a longer one. In a stylesheet a section title is a comment too, and other files name some of them (SURFACE RADIUS, SKELETON): keep those words.
+
 ## Nothing private in GitHub content
 
 Nothing private goes into anything pushed to or posted on GitHub, in public and private repos alike: code comments, committed files, commit messages, branch names, PR titles and descriptions, PR / issue / review comments, and releases and release notes.

@@ -3,11 +3,7 @@ import { test, expect, getFontSize, getStyle } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['label-size-section', 'dark-mode-section'] });
 
-// The whole point of LabelSizeContext is that a nested Input/Checkbox visually
-// adopts the wrapping Label's size. Unit tests pin the propagated `data-size`
-// attribute; this spec pins the user-visible OUTCOME — the child's COMPUTED
-// size actually changes and matches a standalone control of the same size.
-// (Per .claude/rules/e2e-testing.md, computed size scaling is e2e's job.)
+// Unit tests check the `data-size` a Label passes on; this checks the size the control then computes to.
 
 async function boxWidth(page: import('./base').Page, testId: string): Promise<number> {
   return parseFloat(await getStyle(page.locator(`[data-testid="${testId}"]`), 'width'));

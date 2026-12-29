@@ -4,26 +4,7 @@ import { test, expect, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['BHoverFixtures', 'SelectOptionStepFixtures'] });
 
-// Hover and pressed steps on one scale (fixtures: BHoverFixtures in e2e/fixtures/b-fixtures.tsx and
-// SelectOptionStepFixtures in e2e/fixtures/step-fixtures.tsx; for a fill nested three levels deep,
-// BDeepFillHoverFixtures in e2e/fixtures/b-fixtures.tsx, read by the last describe).
-//
-// Every pressable part that tints under the pointer moves its background the same OKLCH lightness
-// step from rest: in light 0.045 hovered and 0.08 pressed, in dark 0.08 and 0.14 (+-0.006), in the
-// tint it hovers to in 1.15.1 (its hue; a neutral one stays grey) and in the direction it moved in
-// 1.15.1 (light: darker, but a filled primary lighter; dark: lighter, but a filled one darker).
-// Breadcrumb links and the segments that are not selected take the same steps from what is under
-// them. Text keeps 4.5:1 at rest, hovered and pressed (an icon 3:1), the press is a step past the
-// hover (1.06:1, the same way), seeded controls keep those guarantees, and a hoverable Table row
-// takes the hover step and no pressed one.
-//
-// What is read is what is painted: the background of the control (of a segment's label, of a table
-// row's first cell) composited over every background under it, in floating point, as the colors
-// resolve, then turned into OKLCH. So the step has to be the control's own background (or that of
-// an element around it), not a pseudo-element. The states are forced with the DevTools protocol on
-// the control and every element around it in its cell (as a pointer sets them), with transitions
-// off, in Chromium (the only engine with the protocol). The last tests but one move a real pointer
-// over a sample of parts and wait for the transition, in every engine (CROSS_ENGINE_SPECS).
+// Every pressable part moves its background one OKLCH step from rest. Read as painted, states forced.
 
 /** Why a test that forces states through the DevTools protocol runs in Chromium only. */
 const CDP_ONLY = 'the states are forced through the DevTools protocol, which only Chromium has';
@@ -42,16 +23,7 @@ const SURFACES = { light: 'the light page', card: 'a light Card', dark: 'the dar
 type Surface = keyof typeof SURFACES;
 const schemeOf = (surface: string): Scheme => (surface === 'light' || surface === 'card' ? 'light' : 'dark');
 
-/** The hue (OKLCH, degrees) each colour appearance hovered to in 1.15.1: on a tint (outline and
- *  ghost) and on a fill, hovered and pressed. The neutral appearances are grey. Measured 2026-12-22
- *  on this harness, where hovered and pressed share one hue.
- *  Warning is the amber of the system review (it was orange, 96 and 45 light, 46 and 45 dark), and
- *  its fill paints two hues 16 degrees apart: one hue for both, held at 73, let either state paint
- *  anywhere from 61 to 85, so a hover that painted the pressed hue (or a press the hover's) passed.
- *  So warning is held per state, with the tolerance of the others, which tells the two fill hues
- *  apart (a hover in the pressed hue is 16 off). Measured 2026-12-25 on a7889ef4, on the page, a
- *  Card and in the third fills: on a tint 96 hovered and 94 to 96 pressed in light, 58 and 58 in
- *  dark; on a fill 81 hovered and 65 pressed in both schemes. */
+/** In OKLCH degrees, as measured in December 2026. Warning is held per state: its fill paints two hues. */
 const HOVER_HUE: Record<Scheme, Record<'tint' | 'filled', Record<string, number | StateHue>>> = {
   light: {
     tint: { accent: 255, success: 163, danger: 18, warning: { hover: 96, pressed: 95 }, info: 204 },
@@ -92,9 +64,7 @@ const hex = (c: number[]) => '#' + c.map(v => Math.round(v * 255).toString(16).p
 type TextRead = { ink: number[]; under: number[]; icon: boolean; text: string };
 type CellRead = { cell: string; paint: number[]; texts: TextRead[] };
 
-/** Runs in the page: per cell matching `selector`, the paint under its control (its background over
- *  every background around it, as floating-point sRGB 0..1) and each of its texts (a field: its
- *  value; an icon-only control: its icon) with its colour composited over the paint under it. */
+/** Runs in the page: per cell the paint under its control, and each of its texts over that paint. */
 function readCells(selector: string): CellRead[] {
   const probe = document.createElement('span');
   document.body.appendChild(probe);
@@ -153,8 +123,7 @@ function readCells(selector: string): CellRead[] {
 
 type States = { rest: CellRead; hover: CellRead; pressed: CellRead };
 
-/** Forces rest, `:hover` and `:hover:active` on the control of every cell matching `selector` and
- *  on each element around it in its cell, with transitions off, and reads each state. */
+/** Forces the state on the control and on each element around it in its cell, with transitions off. */
 async function readStates(page: Page, selector: string): Promise<Map<string, States>> {
   await page.waitForSelector(selector);
   await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' });
@@ -247,8 +216,7 @@ function pressFailures(label: string, states: States): string[] {
   return [`${label}: pressed ${hex(p)} is ${sameWay ? `${step.toFixed(3)}:1 past` : 'back towards rest from'} the hover ${hex(h)} (rest ${hex(r)})`];
 }
 
-/** A filled NavLink or MenuItem that is not current paints nothing at rest and its fill under the
- *  pointer: that is a state change, not a tint step, so it is held only to the text and press rules. */
+/** It paints nothing at rest and its fill under the pointer: a state change, not a tint step. */
 const restsUnpainted = (c: Cell) => c.variant === 'filled' && (c.kind === 'navLink' || c.kind === 'menuItem');
 
 // ── 18, 20, 21: every control that tints ────────────────────────────────────────────────────────
@@ -356,8 +324,7 @@ test.describe('Seeded controls', () => {
 
 // ── 18: options of the open Select list ─────────────────────────────────────────────────────────
 
-/** The paint of an option of the open list (its background over the list's over the surface), in
- *  floating-point sRGB, and its text over it. */
+/** The paint of an option of the open list, composited over the list and the surface, and its text. */
 async function optionRead(select: Locator, value: string): Promise<{ paint: number[]; ink: number[] }> {
   return select.locator(`option[value="${value}"]`).evaluate((option) => {
     const probe = document.createElement('span');
@@ -413,9 +380,7 @@ test.describe('Options of the open Select list', () => {
           await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
           const asCell = (read: { paint: number[]; ink: number[] }): CellRead => ({ cell: id, paint: read.paint, texts: [{ ink: read.ink, under: read.paint, icon: false, text: 'option' }] });
           const states = { rest: asCell(rest), hover: asCell(hover), pressed: asCell(pressed) };
-          // a filled list is the field's fill and stepped to the fill's hover and pressed shades in
-          // 1.15.1 (a filled Button's direction: light darker but primary lighter, dark darker); an
-          // outline or ghost list stepped to the appearance's tint (light darker, dark lighter)
+          // a filled list steps to the fill's shades, an outline or ghost one to the appearance's tint
           failures.push(...stepFailures(id, scheme, direction(scheme, appearance, variant), states));
           failures.push(...textFailures(id, states));
           await page.keyboard.press('Escape');
@@ -432,10 +397,7 @@ test.describe('Options of the open Select list', () => {
 
 type PointerRead = { paint: number[]; background: string; alpha: number };
 
-/** Runs in the page, in any engine (no DevTools protocol): what is painted under an element (its
- *  background over those around it, as floating-point sRGB 0..1), with its own computed background
- *  and that background's alpha. A segment paints on its label. A colour is read through a relative
- *  colour, which Chromium, Firefox and WebKit serialize as `color(srgb ...)`; `rgb()` is read too. */
+/** Runs in any engine, without the DevTools protocol. A segment paints on its label. */
 function pointerRead(el: Element): PointerRead {
   if (!CSS.supports('color', 'color(from red srgb r g b / alpha)')) throw new Error('this engine cannot read a colour as sRGB through a relative colour');
   const probe = document.createElement('span');
@@ -465,8 +427,7 @@ function pointerRead(el: Element): PointerRead {
   return { paint: layers.reverse().reduce((under, layer) => over(layer, under), [1, 1, 1, 1]).slice(0, 3), background, alpha: own[3] };
 }
 
-/** The parts a real pointer is moved over (BPointerHoverFixtures in e2e/fixtures/b-fixtures.tsx),
- *  with the appearance and variant that decide the way their step goes. */
+/** Each with the appearance and variant that decide which way its step goes. */
 const POINTER_PARTS = [
   ['filled-button', 'a filled Button', 'primary', 'filled'],
   ['outline-button', 'an outline Button', 'primary', 'outline'],
@@ -477,12 +438,7 @@ const POINTER_PARTS = [
   ['segment', 'a segment that is not selected', 'plain', 'plain'],
 ] as const;
 
-// The steps above are read with states forced through the DevTools protocol, which only Chromium
-// has. The HOVER AND PRESSED STEPS block of rules.css sits behind an @supports condition that
-// Firefox and WebKit pass too, so they compute the same nested relative-colour formulas; an engine
-// that computed one invalid would paint a hovered control transparent. So these tests move a real
-// pointer, in every engine (b-hover is in CROSS_ENGINE_SPECS): hovered and then pressed, each part
-// paints an opaque background of its own, on the step from what it painted at rest.
+// The steps sit behind an @supports that every engine passes, so a real pointer checks them in each.
 test.describe('Under a real pointer, in every engine', () => {
   test.use({ sections: ['BPointerHoverFixtures'] });
 
@@ -523,9 +479,7 @@ test.describe('Under a real pointer, in every engine', () => {
 /** The appearances of the third fills (BDeepFillHoverFixtures): one fill of each. */
 const B_FILLS = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'];
 
-/** Runs in the page: the paint of the elements `bdf-<scheme>-<surface>-<part>` by surface, as
- *  floating-point sRGB 0..1: the outline Card around each third fill and the outline Card on the
- *  page that holds the twins (`card`) for `around`, the third fills for `fill`. */
+/** Runs in the page: the paint of each outline Card around a third fill (`around`) or of the fill (`fill`). */
 function surfacePaints({ scheme, part }: { scheme: string; part: string }): Record<string, number[]> {
   const probe = document.createElement('span');
   document.body.appendChild(probe);
@@ -565,14 +519,7 @@ function twinFailures(label: string, states: States, twin: States): string[] {
   return out;
 }
 
-// Past the two levels of the stop on a fill (fill > outline Card > fill > outline Card > fill), what
-// sits in the third fill keeps the colors it has in the outline Card around that fill, so a part
-// that paints nothing at rest (a ghost control or field, an outline NavLink or MenuItem, the close
-// button, a Breadcrumb link, a ghost segment) steps from that Card's surface, not from the fill:
-// hovered and pressed it paints the step it paints in an outline Card on the page, and its own text
-// keeps 4.5:1 on it. At rest such a part shows the fill through it under its own text, a gap known
-// since before 1.15.1 (KNOWN_DEEP_FILL in catalogue.spec.ts), so its text is read only hovered and
-// pressed here. Stepped from the fill (c4037df0), its text read as low as 1.25:1 under the pointer.
+// At rest the text is a known gap (KNOWN_DEEP_FILL in catalogue.spec.ts), so it is read hovered and pressed only.
 test.describe('In a fill nested three levels deep', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', CDP_ONLY);
   test.use({ sections: ['BDeepFillHoverFixtures'] });
@@ -604,8 +551,7 @@ test.describe('In a fill nested three levels deep', () => {
         if (!twin) failures.push(`${id}: no twin in an outline Card on the page`);
         else failures.push(...twinFailures(id, states, twin));
       }
-      // the page Card and 8 third fills, each with 8 appearances x (11 ghost kinds + an outline
-      // NavLink and MenuItem) + the close button, a Breadcrumb link and a ghost segment
+      // the page Card and 8 third fills, 8 appearances x (11 ghost kinds, a NavLink, a MenuItem) + 3 more
       expect(reads.size).toBe(9 * (8 * 13 + 3));
       expect(failures).toEqual([]);
     });

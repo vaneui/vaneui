@@ -3,9 +3,7 @@ import { test, expect, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['GridFixtures'] });
 
-// Desktop-first ramps with a tablet intermediate: grids step down across the desktop / tablet
-// (≤1024px) / mobile (≤768px) tiers (Grid6: 6 → 4 → 2, Grid4: 4 → 2). `noCollapse` keeps the
-// count, `autoFit` lays out by the grid's own width.
+// Grids step down on a tablet (≤1024px) and a phone (≤768px), unless `noCollapse` or `autoFit` is set.
 
 async function columnCount(page: Page, testid: string): Promise<number> {
   return page.locator(`[data-testid="${testid}"]`).evaluate((el) => {
@@ -49,8 +47,7 @@ test.describe('noCollapse', () => {
 });
 
 test.describe('autoFit', () => {
-  // 12rem columns with a 16px gap: 1 in 150px (narrower than one column, no overflow),
-  // 2 in 600px, and 4 in 1000px, where 5 would fit but a Grid4 stops at 4.
+  // 12rem columns with a 16px gap: 1 in 150px, 2 in 600px, and 4 in 1000px, where 5 would fit.
   for (const viewport of [1300, 600]) {
     test(`fits the columns to the grid's own width at a ${viewport}px viewport`, async ({ page }) => {
       await page.setViewportSize({ width: viewport, height: 800 });

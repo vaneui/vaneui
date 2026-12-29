@@ -9,10 +9,7 @@ test.use({
   ],
 });
 
-// B1/B4: a bottom-placed popup whose anchor is pinned to the viewport bottom is
-// flipped up by the browser (position-try-fallbacks). data-placement — which
-// drives the arrow — must follow the ACTUAL rendered side, not the requested
-// one. Before the fix it stayed "bottom-start" and the arrow pointed away.
+// The browser flips a popup that has no room below, and data-placement has to follow the side drawn.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -47,8 +44,7 @@ test.describe('Popup arrow / data-placement flip (B1/B4)', () => {
     const arrowBox = await arrow.boundingBox();
     expect(popupBox).not.toBeNull();
     expect(arrowBox).not.toBeNull();
-    // flipped-up popup → arrow on the popup's BOTTOM half, pointing down toward
-    // the anchor below (driven by [data-placement^="top"] in rules.css)
+    // the arrow is on the popup's bottom half and points down at the anchor
     const arrowCenterY = arrowBox!.y + arrowBox!.height / 2;
     const popupMidY = popupBox!.y + popupBox!.height / 2;
     expect(arrowCenterY).toBeGreaterThan(popupMidY);
@@ -150,8 +146,7 @@ test.describe('Popup positioning bug fixes (2026-08-10)', () => {
     expect(p.top).toBeGreaterThanOrEqual(a.bottom - 2);
   });
 
-  // The arrow tip, not the popup edge, sits `offset` (4px) from the anchor. Before, the tip reached
-  // past the edge by half the arrow's diagonal and touched or overlapped the anchor (3px at xl).
+  // The arrow's tip, not the popup's edge, sits `offset` (4px) from the anchor.
   async function arrowGap(page: import('./base').Page, id: string, side: 'below' | 'right') {
     await page.locator(`[data-testid="${id}-anchor"]`).click();
     const popup = page.locator(`[data-testid="${id}-popup"]`);

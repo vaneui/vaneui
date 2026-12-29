@@ -1,6 +1,4 @@
-/**
- * Text decoration props for controlling text underline/strikethrough
- */
+/** Text decoration props for controlling text underline/strikethrough */
 
 export interface TextDecorationProps {
   /** Add underline decoration below text */

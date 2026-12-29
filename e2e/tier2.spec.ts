@@ -3,8 +3,7 @@ import { test, expect, getStyle, getFontSize, type Locator } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['tier2-section', 'progress-section', 'field-self-render-section'] });
 
-// Field, Alert, Spinner and Tooltip in a real browser: association and live-region
-// semantics that jsdom can assert, plus the computed geometry it cannot.
+// Field, Alert, Spinner and Tooltip: roles and names, and the geometry jsdom cannot see.
 
 const WIDE = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -61,10 +60,7 @@ test.describe('Alert', () => {
     expect(await padX(alert)).toBe(10);
   });
 
-  // text one step below body text on the 4px line grid, a rounded radius of its own, tighter than a
-  // Card's of its size (squircle by default, at the squircle factor where the browser draws one),
-  // the padding of a Popup of its size, a gap between icon and message that widens at every size
-  // (two sizes with one gap would be one size under two names), and an icon 2px larger than the text
+  // two sizes with one gap would be one size under two names
   const SIZES = {
     xs: { fs: 12, line: 16, radius: 6, gap: 4, pad: 8, icon: 14 },
     sm: { fs: 14, line: 20, radius: 7, gap: 6, pad: 12, icon: 16 },
@@ -159,9 +155,7 @@ test.describe('Spinner', () => {
     expect(radius).toBe('50%');
   });
 
-  // The ring paints in currentColor, and appearance only reaches --text-color through a
-  // variant. Without one every appearance rendered the same inherited color, and the class
-  // list was identical either way, so only the computed color catches it.
+  // The ring paints in currentColor, which an appearance reaches only through a variant.
   test('paints each appearance in a different color', async ({ page }) => {
     const ringColor = (testid: string) =>
       getStyle(page.locator(`[data-testid="${testid}"]`), 'border-top-color');
@@ -176,9 +170,7 @@ test.describe('Spinner', () => {
     expect(danger).not.toBe(success);
   });
 
-  // A filled Spinner paints no fill, so its ring is the color of a plain Text of its appearance on
-  // what it sits on, at 3:1 there: on the light and dark page, a Card and every fill, straight and
-  // one Col deeper (filled-typography.spec.ts, "filled parts").
+  // A filled Spinner's ring is the color of a plain Text of its appearance: tested in filled-typography.spec.ts.
 
   // the reason a bare Spinner must NOT resolve an appearance of its own
   test('a bare Spinner inherits the surface it sits on', async ({ page }) => {
@@ -187,9 +179,7 @@ test.describe('Spinner', () => {
     expect(await getStyle(spinner, 'border-top-color')).toBe(await getStyle(badge, 'color'));
   });
 
-  // Button renders the Spinner component now, so the two cannot drift apart in CSS.
-  // What can still drift is the size: Spinner defaults to md, so the button has to
-  // forward its own size or a sm button gets an oversized ring.
+  // A Spinner is md by default, so the Button has to pass on its own size.
   test('Button loading renders a Spinner at the button size', async ({ page }) => {
     const ring = page.locator('[data-testid="tier2-button-loading"] .vane-spinner');
     const spinner = page.locator('[data-testid="tier2-spinner-sm"]');

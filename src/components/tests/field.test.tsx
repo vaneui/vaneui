@@ -573,8 +573,7 @@ describe('Inline control row alignment', () => {
   });
 
   it("should carry the label's font metrics, so the control's line box matches the label's", () => {
-    // The checkbox/switch wrapper is h-[calc(var(--lh)*var(--fs))]. As a sibling of the label it
-    // inherits both from the row, so the row must resolve them exactly as .vane-label does.
+    // The wrapper is as tall as one line of the label, so the row has to set the label's --lh and --fs.
     expect(cssVar('.vane-label', '--lh')).toBeTruthy();
     expect(cssVar('.vane-field-control-row', '--lh')).toBe(cssVar('.vane-label', '--lh'));
     for (const size of SIZES) {
@@ -599,11 +598,7 @@ describe('Field text on a filled surface', () => {
     expect(container.querySelector('.vane-field-error')).toHaveTextContent('Required');
   });
 
-  // Their color on a fill (the fill's text color) and in a filled part that paints nothing (a
-  // Label, List or Caption: their own colors, as in an outline one) is read in a browser, by the
-  // computed color: filled-typography.spec.ts, "the messages of a Field in a filled part". Jest
-  // has no cascade, and the test that stood here pinned the text of the rule's selector
-  // (`[data-variant="filled"] :is(...)`, any filled ancestor), which held that rule to the bug.
+  // Jest has no cascade: the colors are read in e2e/filled-typography.spec.ts.
 
   it('should keep the pinned help and error colors off a filled surface', () => {
     const { container } = render(<Field label="Email" description="No spam" error="Required"><Input/></Field>);
@@ -698,9 +693,7 @@ describe('Field validity and disabled state', () => {
     expect(error).toHaveTextContent('Required');
   });
 
-  // `error={errors.email ?? ''}` and `error={message}` with an empty message are common ways to
-  // say "no error". An empty string used to count as an error: the control went invalid, an
-  // empty error element was rendered and aria-describedby pointed at it.
+  // `error={errors.email ?? ''}` means no error: no invalid control, no empty message, no aria-describedby.
   describe('an empty string is no error and no description', () => {
     it.each([
       ['a child control', <Field label="Email" error=""><Input /></Field>],

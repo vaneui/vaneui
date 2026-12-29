@@ -35,10 +35,7 @@ export function parseColorMappings(): Map<string, string> {
   return mappings;
 }
 
-/**
- * Get the Tailwind color name for a CSS variable.
- * Returns the color name like "blue-300" or "gray-50"
- */
+/** Such as "blue-300" or "gray-50" */
 export function getTailwindColor(cssVar: string, mappings: Map<string, string>): string {
   return mappings.get(cssVar) ?? 'unknown';
 }

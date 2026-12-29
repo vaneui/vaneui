@@ -61,10 +61,7 @@ import {
 } from '../../src';
 import { namedInUrl } from './sections';
 
-/* Fixtures for "B": one scale for the paddings, radii, sizes and hover steps of the library
-   (b-surfaces.spec.ts, b-sizes.spec.ts, b-hover.spec.ts). Each section is drawn only when
-   `?sections=` names it: the surfaces hold five open Modals and Popups, the hover section about a
-   thousand controls, and only those specs read them. */
+/* Drawn only when `?sections=` names them: about a thousand controls and five open Modals, read by three specs. */
 
 export const B_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 export const B_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
@@ -137,13 +134,7 @@ function OpenModal({ size }: { size: string }) {
   );
 }
 
-/**
- * The surfaces at every size (`b-*-<size>`): a plain Card, a Card of parts, a Modal of parts, a
- * Popup, an Alert with an icon and a title, an Alert with a plain message, an Accordion with an open
- * item and a Menu dropdown. The `rounded` copies (`b-r-*-<size>`) show the plain corner radius; the
- * defaults draw squircles. Panel text (`b-panel-*`) sits in an md Popup, an md Accordion's content
- * and, for comparison, an md Card.
- */
+/** As `b-*-<size>`; the `rounded` copies (`b-r-*-<size>`) show the plain radius, and `b-panel-*` the panel text. */
 export function BSurfaceFixtures() {
   if (!namedInUrl('BSurfaceFixtures')) return <section data-testid="b-surface-section" />;
   return (
@@ -274,8 +265,7 @@ export function BSurfaceFixtures() {
         </Row>
       </Section>
 
-      {/* Modals last: they are fixed and cover the page, but are read only for their styles and
-          their close button's box */}
+      {/* last, because they are fixed and cover the page */}
       {B_SIZES.map(size => <OpenModal key={size} size={size} />)}
     </section>
   );
@@ -283,11 +273,7 @@ export function BSurfaceFixtures() {
 
 // ── Part 2: sizes ───────────────────────────────────────────────────────────────────────────────
 
-/**
- * Every control and token at every size (`b-<kind>-<size>`), the form labels and fields, tables,
- * skeletons next to a one-line Text, the section, chevron and error icons, the field backgrounds in
- * light and dark, and a strip of every text component at xs (`b-floor`).
- */
+/** Every control and token at every size (`b-<kind>-<size>`), and every text component at xs (`b-floor`). */
 export function BSizeFixtures() {
   if (!namedInUrl('BSizeFixtures')) return <section data-testid="b-size-section" />;
   return (
@@ -339,8 +325,7 @@ export function BSizeFixtures() {
           </Row>
         ))}
 
-        {/* the page headings at every size, on the page (no Card or Modal around them, which would
-            set them at the panel scale); each one line, so its box is its line */}
+        {/* On the page: a Card or Modal would set them at the panel scale. Each is one line, so its box is its line. */}
         <Col data-testid="b-headings">
           {B_SIZES.map(size => (
             <React.Fragment key={size}>
@@ -438,11 +423,7 @@ export function BSizeFixtures() {
         </Col>
       </Section>
 
-      {/* field backgrounds: the text fields and the toggles off, on the page and on a Card; a
-          read-only and a filled text field and a filled Switch paint surfaces of their own. (The
-          SegmentedControl track is the tertiary gray, not the field background.) A primary
-          outline or ghost Checkbox, Radio and Switch, off and on: checked, they keep the field
-          background too. The Select has a second option, so its list is a list. */}
+      {/* field backgrounds, and beside them the fields that paint a surface of their own */}
       {(['light', 'dark'] as const).map(scheme => (
         <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
           <Section primary data-testid={`b-fieldbg-page-${scheme}`}>
@@ -508,16 +489,13 @@ export function BSizeFixtures() {
 /** The typography components whose lines CLAUDE.md puts on the 4px grid. */
 export const B_TYPE_KINDS = ['text', 'title', 'sectionTitle', 'pageTitle'] as const;
 
-/** The contexts that set a scale of their own (each also one `Col` deeper, `<context>-col`): the
- *  page, a Card and each of its parts, each part of a Modal, a Popup, an Accordion's content and an
- *  Alert of each size. */
+/** The contexts that set a scale of their own; `<context>-col` is the same one `Col` deeper. */
 export const B_TYPE_CONTEXTS = [
   'page', 'card', 'card-header', 'card-body', 'card-footer', 'modal-header', 'modal-body', 'modal-footer',
   'popup', 'accordion', ...B_SIZES.map(size => `alert-${size}`),
 ] as const;
 
-/** Every typography component at every size, marked `data-type-scale="<context>/<kind>-<size>"`,
- *  straight in the context and again one `Col` deeper (`<context>-col`). */
+/** Every typography component at every size, marked `data-type-scale="<context>/<kind>-<size>"`. */
 function TypeSet({ ctx }: { ctx: string }) {
   const set = (where: string) => B_SIZES.flatMap(size => {
     const mark = (kind: string) => ({ 'data-type-scale': `${where}/${kind}-${size}` });
@@ -536,12 +514,7 @@ function TypeSet({ ctx }: { ctx: string }) {
   );
 }
 
-/**
- * The type scale in every context (b-sizes.spec.ts, "Every text on the type scale"): Text, Title,
- * SectionTitle and PageTitle at every size on the page, in a Card, in each Card part, in each part
- * of a Modal held open in place, in a Popup held open, in an Accordion's open content and in an
- * Alert of each size, straight in the context and one Col deeper.
- */
+/** The type scale in every context of B_TYPE_CONTEXTS. */
 export function BTypeScaleFixtures() {
   if (!namedInUrl('BTypeScaleFixtures')) return <section data-testid="b-type-scale-section" />;
   return (
@@ -593,8 +566,7 @@ export const B_HOVER_SURFACES = ['light', 'card', 'dark', 'raised'] as const;
 
 type Draw = (flags: Record<string, boolean>, id: string) => React.ReactNode;
 
-/** Every pressable control that tints under the pointer, by kind, drawn in every appearance and
- *  variant. The fields (ghost and filled) come after. */
+/** In every appearance and variant. The fields (ghost and filled) come after. */
 export const B_HOVER_KINDS: ReadonlyArray<readonly [string, Draw]> = [
   ['button', f => <Button {...f}>Save changes</Button>],
   ['iconButton', (f, id) => <IconButton {...f} aria-label={`Add ${id}`}><Star /></IconButton>],
@@ -612,8 +584,7 @@ export const B_FIELD_KINDS: ReadonlyArray<readonly [string, Draw]> = [
   ['textarea', (f, id) => <Textarea {...f} wFit aria-label={id} rows={1} defaultValue="Ships in two days" />],
 ];
 
-/** The controls that carry no appearance of their own: the close button of a Modal, a Breadcrumb
- *  link, a segment that is not selected, and the row of a hoverable Table. */
+/** The controls that carry no appearance of their own. */
 const B_PLAIN_KINDS: ReadonlyArray<readonly [string, Draw]> = [
   ['modalClose', () => <ModalCloseButton />],
   ['breadcrumb', (_f, id) => <Breadcrumb><BreadcrumbItem href={`#${id}`}>Projects</BreadcrumbItem><BreadcrumbItem>Report</BreadcrumbItem></Breadcrumb>],
@@ -686,13 +657,7 @@ function SeedCells({ scheme }: { scheme: string }) {
   );
 }
 
-/**
- * Every pressable control that tints under the pointer, in every appearance and variant
- * (`bh-<surface>-<appearance>-<variant>-<kind>`), on the light page, a light Card, the dark page and
- * a dark Card; the plain controls (`bh-<surface>-plain-<kind>`); and seeded accent Buttons
- * (`bh-seed-<scheme>-<seed>-<variant>`). About 4,000 elements, drawn only when `?sections=` names
- * the section. The controls for a real pointer are in BPointerHoverFixtures.
- */
+/** `bh-<surface>-<appearance>-<variant>-<kind>`. About 4,000 elements, drawn only when `?sections=` names them. */
 export function BHoverFixtures() {
   if (!namedInUrl('BHoverFixtures')) return <section data-testid="b-hover-section" />;
   return (
@@ -711,15 +676,10 @@ export function BHoverFixtures() {
   );
 }
 
-/** The parts a real pointer is moved over in every engine (`bh-pointer-<scheme>-<part>`), on the
- *  light and the dark page: a filled, an outline and a ghost Button, a NavLink, a ghost field, a
- *  Breadcrumb link and a segment that is not selected. */
+/** The parts a real pointer is moved over in every engine (`bh-pointer-<scheme>-<part>`). */
 export const B_POINTER_PARTS = ['filled-button', 'outline-button', 'ghost-button', 'navlink', 'ghost-field', 'breadcrumb', 'segment'] as const;
 
-/**
- * The controls of B_POINTER_PARTS, in a section of their own, so the spec that runs in Firefox and
- * WebKit loads only them. Drawn only when `?sections=` names the section, like the other B sections.
- */
+/** A section of its own, so the spec that runs in Firefox and WebKit loads only these. */
 export function BPointerHoverFixtures() {
   if (!namedInUrl('BPointerHoverFixtures')) return <section data-testid="b-pointer-hover-section" />;
   return (
@@ -748,9 +708,7 @@ export function BPointerHoverFixtures() {
 
 // ── Part 3: a third nested fill ─────────────────────────────────────────────────────────────────
 
-/** The parts that paint nothing at rest, so they step from the surface under them: every ghost
- *  kind, an outline NavLink and MenuItem, the close button of a Modal, a Breadcrumb link and the
- *  segment of a ghost SegmentedControl that is not selected. */
+/** The parts that paint nothing at rest, so they step from the surface under them. */
 const B_DEEP_KINDS: ReadonlyArray<readonly [string, string, string, Draw]> = [
   ...B_APPEARANCES.flatMap(appearance => [...B_HOVER_KINDS, ...B_FIELD_KINDS].map(([kind, draw]) => [appearance, 'ghost', kind, draw] as const)),
   ...B_APPEARANCES.flatMap(appearance => B_HOVER_KINDS.filter(([kind]) => kind === 'navLink' || kind === 'menuItem').map(([kind, draw]) => [appearance, 'outline', kind, draw] as const)),
@@ -784,17 +742,10 @@ function DeepCells({ scheme, surface }: { scheme: string; surface: string }) {
   );
 }
 
-/** The appearance of the outer fills around a third fill, as in the catalogue's `deep-` modes: the
- *  ink fill, or the accent fill around an ink one. */
+/** The ink fill, or the accent fill around an ink one, as in the catalogue's `deep-` modes. */
 const deepOuterOf = (fill: string) => (fill === 'primary' ? 'accent' : 'primary');
 
-/**
- * The parts that paint nothing at rest in a fill nested three levels deep (fill > outline Card >
- * fill > outline Card > fill, the outer fills of another appearance), one such fill per appearance,
- * in the light and the dark scheme, and the same parts in an outline Card on the page
- * (`bdf-<scheme>-card-...`), their twins. The outline Card around each third fill is
- * `bdf-<scheme>-<fill>-around`, the page Card `bdf-<scheme>-card-around`.
- */
+/** In a fill nested three levels deep, and as twins in an outline Card on the page (`bdf-<scheme>-card-...`). */
 export function BDeepFillHoverFixtures() {
   if (!namedInUrl('BDeepFillHoverFixtures')) return <section data-testid="b-deep-fill-hover-section" />;
   return (

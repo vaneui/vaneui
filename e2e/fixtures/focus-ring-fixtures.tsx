@@ -38,13 +38,7 @@ const SCHEMES = ['light', 'dark', 'raised'] as const;
 const FIELD_APPEARANCES = ['default', ...APPEARANCES] as const;
 const FIELD_VARIANTS = ['outline', 'ghost', 'filled'] as const;
 
-/**
- * Every text field and SegmentedControl in each variant and appearance, each marked
- * `data-ring="<surface>/<control>-<variant>-<appearance>"`. A field draws its focus line on its
- * own background, and a segment its ring on the control's track: a ghost one paints neither, so
- * the line is seen on the surface around it (on a filled Card, the fill), and a filled one paints
- * its own appearance's fill under it.
- */
+/** A field draws its focus line on its own background, a segment on the track; a ghost one on the surface around it. */
 function FieldRings({ at }: { at: string }) {
   return (
     <Row flexWrap>
@@ -94,8 +88,7 @@ function RingControls({ at }: { at: string }) {
       </SegmentedControl>
       <Input aria-label="Name" placeholder="Name" {...ring('input')} />
       <Card href="#ring" sm {...ring('card-link')}><Text>Plan</Text></Card>
-      {/* an outline and a ghost Accordion, each item open on a Button: the row draws the ring the
-          Button draws (`<surface>/accordion-summary`, marked on the item, whose first stop is its row) */}
+      {/* the row draws the ring the Button draws; the item is marked, and its first stop is its row */}
       <Accordion>
         <AccordionItem title="Plan" defaultOpen {...ring('accordion-summary')}>
           <Button {...ring('accordion-button')}>Change</Button>
@@ -192,25 +185,11 @@ function RingSurfaces({ scheme }: { scheme: string }) {
       </Accordion>
     </>
   );
-  // On a dark Card: each surface in a Card of its own. One Card around all of them made every
-  // focus change in it cost about 150ms (its whole subtree laid out again), 270s a sweep.
+  // Each in a Card of its own: in one Card every focus change laid the whole subtree out again (150ms).
   return <Col>{scheme === 'raised' ? React.Children.map(surfaces.props.children, (surface) => <Card>{surface}</Card>) : surfaces}</Col>;
 }
 
-/**
- * Focus rings against the surface they are drawn on (focus-ring-contrast.spec.ts): every control
- * that draws a ring, on the page, on a Card, inside a filled Card of every appearance (also one
- * wrapper deeper, and in an outline Card on the fill), on two seed colours, a filled Section,
- * Alert and Accordion; on the light page, the dark page and a dark Card. The text fields and the
- * SegmentedControl are there in every variant and appearance (FieldRings).
- *
- * About 23,000 elements, half the whole harness, so the section draws them only when a spec names
- * it in `?sections=`, as InvalidFieldFocusFixtures does: the whole harness, which the phone-width
- * pass (phone-widths.spec.ts) and the page-wide axe scan (accessibility.spec.ts) read, does not pay
- * for them. With them it took about 12s to render in Chromium, and Firefox did not load it in 90s.
- * The rest of the harness draws every control here; the clickable Chip (a span with
- * `role="button"`) is in `icon-sizing-badge-chip`.
- */
+/** Every control that draws a ring, on every surface. About 23,000 elements, so drawn only when named. */
 export function FocusRingFixtures() {
   const named = namedInUrl('FocusRingFixtures');
   return (
@@ -224,11 +203,7 @@ export function FocusRingFixtures() {
   );
 }
 
-/**
- * The surfaces of the focus sweep that hold its text fields: the page, a Card, a filled Card of
- * every appearance, two seed colours and a filled Section. On a dark Card (`raised`) each surface
- * sits in a Card of its own, as in RingSurfaces.
- */
+/** On a dark Card (`raised`) each surface sits in a Card of its own, as in RingSurfaces. */
 function FieldSurfaces({ scheme, children }: { scheme: string; children: (at: string) => React.ReactNode }) {
   const surfaces: [string, (content: React.ReactNode) => React.ReactNode][] = [
     ['page', (content) => content],
@@ -250,16 +225,7 @@ function FieldSurfaces({ scheme, children }: { scheme: string; children: (at: st
   );
 }
 
-/**
- * Every text field invalid, in each variant and appearance, each marked
- * `data-invalid-ring="<surface>/<how>/<control>-<variant>-<appearance>"`: by the `invalid` prop
- * (`prop`), and by `:user-invalid` (`user`: required and empty, in a form the spec submits).
- * Next to those, a read-only Select left invalid the same way, outline and filled, marked
- * `data-readonly-invalid="<surface>/user/select-readonly-<variant>-<appearance>"`, which the
- * field-edge sweep (contrast-sweep.spec.ts) reads and the focus sweep does not: a `<select>` has no
- * native read-only, so it is still validated and turns :user-invalid; a read-only Input or Textarea
- * is barred from validation and never does.
- */
+/** By the prop (`prop`) and by `:user-invalid` (`user`). Only a Select can be read-only and :user-invalid. */
 function InvalidFieldRings({ at }: { at: string }) {
   const cases = (how: 'prop' | 'user') => FIELD_VARIANTS.flatMap((variant) => FIELD_APPEARANCES.map((appearance) => {
     const look = { [variant]: true, ...(appearance === 'default' ? {} : { [appearance]: true }) };
@@ -294,14 +260,7 @@ function InvalidFieldRings({ at }: { at: string }) {
   );
 }
 
-/**
- * Focus on an invalid field against the surface it is drawn on (focus-ring-contrast.spec.ts):
- * every text field, invalid by the prop and by :user-invalid, in each variant and appearance, on
- * each surface of the focus sweep, on the light page, the dark page and a dark Card. About 6,300
- * fields, so the section draws them only when a spec names it in `?sections=` (as the catalogue
- * draws only with `?catalogue=`): the whole harness, which the page-wide axe scan reads, does not
- * pay for them.
- */
+/** About 6,300 fields, so drawn only when a spec names the section in `?sections=`. */
 export function InvalidFieldFocusFixtures() {
   const named = namedInUrl('InvalidFieldFocusFixtures');
   return (
@@ -317,11 +276,7 @@ export function InvalidFieldFocusFixtures() {
   );
 }
 
-/**
- * Text fields and a segment with `--focus-color` set on the element itself (the violet the docs
- * show, #7c3aed), through `style` and through a className, in each variant, each marked `data-custom-focus="<surface>/<control>-<how>-<variant>"`.
- * A Select's className goes to the wrapper around it, so the Select is here with `style` only.
- */
+/** Through `style` and through a className, which goes to a Select's wrapper, so that has `style` only. */
 function CustomFocusControls({ at }: { at: string }) {
   const style = { '--focus-color': '#7c3aed' } as React.CSSProperties;
   return (
@@ -351,15 +306,7 @@ function CustomFocusControls({ at }: { at: string }) {
   );
 }
 
-/**
- * Invalid text fields with `--focus-color` set on the field itself (the same violet), in each
- * variant, each marked `data-custom-focus-invalid="<surface>/<how>/<control>-<set>-<variant>"`:
- * invalid by the `invalid` prop (`prop`), and by `:user-invalid` (`user`: required and empty, in a
- * form the spec submits); the color set through `style`, and through a className (`class`) where
- * the className reaches the field. An invalid Input (by the prop: it renders its error icon in a
- * wrapper) and a Select give their className to the wrapper around the field, so those are here
- * with `style` only; a Textarea, and an Input that is only :user-invalid, take both.
- */
+/** A className goes to the wrapper of an invalid Input or a Select, so those have `style` only. */
 function CustomFocusInvalidFields({ at }: { at: string }) {
   const style = { '--focus-color': '#7c3aed' } as React.CSSProperties;
   const cases = (how: 'prop' | 'user') => FIELD_VARIANTS.map((variant) => {
@@ -392,11 +339,7 @@ function CustomFocusInvalidFields({ at }: { at: string }) {
   );
 }
 
-/**
- * A `--focus-color` set on a control (focus-ring-contrast.spec.ts): on the page and on a filled
- * accent Card, in the light and the dark scheme. Valid controls (CustomFocusControls), and invalid
- * text fields (CustomFocusInvalidFields).
- */
+/** On the page and on a filled accent Card, in both schemes. */
 export function CustomFocusColorFixtures() {
   return (
     <section data-testid="custom-focus-section">
@@ -418,13 +361,7 @@ export function CustomFocusColorFixtures() {
   );
 }
 
-/**
- * Every valid text field, toggle and segment in each variant and appearance, each marked
- * `data-valid-ring="<surface>/<control>-<variant>-<appearance>"` (focus-ring-contrast.spec.ts, focus
- * on a valid field): an outline field already draws a 3:1 line at rest, so its focus has to change
- * its look by 3:1 too, not only turn the line blue. The surfaces are the page, a Card and a Col in
- * a Card (one wrapper deeper), on the light page, the dark page and a dark Card.
- */
+/** An outline field draws a 3:1 line at rest, so its focus has to change the look by 3:1 too. */
 function ValidFieldRings({ at }: { at: string }) {
   const mark = (control: string, variant: string, appearance: string) => ({ 'data-valid-ring': `${at}/${control}-${variant}-${appearance}` });
   return (
@@ -477,11 +414,7 @@ export function ValidFieldFocusFixtures() {
   );
 }
 
-/**
- * One of each component whose theme gives it a transition, focusable where it can be, marked
- * `data-focus-transition="<scheme>/<kind>"` (focus-transition.spec.ts): the focus ring shows at
- * once, while the colors still fade.
- */
+/** One of each component with a transition, marked `data-focus-transition="<scheme>/<kind>"`. */
 function FocusTransitionControls({ at }: { at: string }) {
   const mark = (kind: string) => ({ 'data-focus-transition': `${at}/${kind}` });
   return (

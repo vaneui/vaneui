@@ -4,9 +4,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-// CHANGELOG.md is a page people read (vaneui.com/docs/reference/changelog), so its notes stay short
-// and in plain words. The rules are in CONTRIBUTING.md under "Release Notes"; the measurements and
-// the reasoning behind a change belong in its pull request.
+// People read it on the site, so its notes stay short and plain. The rules are in CONTRIBUTING.md.
 
 const changelog = fs.readFileSync(path.resolve(__dirname, '../../../CHANGELOG.md'), 'utf-8').replace(/\r\n/g, '\n');
 

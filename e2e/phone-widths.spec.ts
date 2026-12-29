@@ -2,15 +2,11 @@ import { test, expect, withoutClipMargin, type Locator, type Page } from './base
 import { findSpills } from './spills';
 import { decodePng } from './pixels';
 
-// The phone pass. Most specs run at the default 1280px viewport, so a component that only breaks
-// on a phone (a label that cannot wrap, a control that cannot shrink, a token wider than the
-// column) passed every check until someone opened it on a phone. These tests render at the two
-// common phone widths and report anything that runs out of its box.
+// At the two common phone widths, nothing may run out of its box.
 
 const PHONES = [320, 375];
 
-// Intentional cases the component check leaves alone, each with the reason. `match` is found in the
-// owner or the part that runs out of it.
+// Each with the reason. `match` is found in the owner or in the part that runs out of it.
 const ALLOWED: { match: string; reason: string }[] = [
   {
     match: 'button[data-testid="text-run-wrapped',
@@ -28,9 +24,7 @@ const isAllowed = (s: { owner: string; content: string }) =>
   ALLOWED.some(a => s.owner.includes(a.match) || s.content.includes(a.match));
 
 test.describe('every fixture at phone widths', () => {
-  // the whole harness: every fixture section but the ones drawn only when a spec names them
-  // (FocusRingFixtures, InvalidFieldFocusFixtures, FillToggleFixtures) and the catalogue, whose
-  // own `phone` sweep runs every component at 320px (see "Fixture sections" in e2e-testing.md)
+  // every section but those drawn only when named, and the catalogue, which has a phone sweep of its own
   for (const width of PHONES) {
     test(`no component's own text or parts run out of it at ${width}px`, async ({ page, testPage }) => {
       test.slow();
@@ -64,17 +58,9 @@ test.describe('phone layouts', () => {
   }
 });
 
-// ── Content stress (fixtures/phone-fixtures.tsx, ContentStressFixtures) ──────
-//
-// Content as long and as varied as real content gets: URLs, API keys, long compound words and CJK
-// text in every component that shows text, values longer than their field, Vietnamese capitals with
-// stacked marks under truncation, an ordered list that counts past 999, and an open Tooltip and
-// Menu. What a phone reader needs from each: the text breaks inside the box that shows it, nothing
-// that should wrap is cut off unread, and the page does not scroll sideways.
+// On a phone long content breaks inside its box, nothing is cut off unread, and the page stays in place.
 
-/** Boxes under the selector (and open popups) that cut their content although nothing asks them to:
- *  their content is wider than they are, and they are not a field, a scroll box meant to scroll
- *  sideways, or text that ends in an ellipsis or a line clamp on purpose. */
+/** Not a field, a box meant to scroll sideways, or text that ends in an ellipsis or a line clamp. */
 function findCutContent(selector: string) {
   const cut: { box: string; scrollWidth: number; clientWidth: number }[] = [];
   const boxes = [
@@ -180,9 +166,7 @@ test.describe('content stress', () => {
         await select.scrollIntoViewIfNeeded();
         const field = (await select.boundingBox())!;
         const chevron = (await select.locator('~ .vane-select-chevron').boundingBox())!;
-        // from just before the chevron to 12px past the field's border: the value draws nothing
-        // there. Not to the screen's edge: WebKit's overlay scrollbar fades in there after a
-        // scroll and out again while the two screenshots are taken.
+        // 12px past the field and no more: WebKit's overlay scrollbar fades in and out at the screen's edge.
         const right = Math.min(width, field.x + field.width + 12);
         const clip = { x: chevron.x - 2, y: field.y, width: right - (chevron.x - 2), height: field.height };
         expect(await changedBy(page, select, clip, { color: 'transparent' }), 'the value shows under the chevron or past the border').toBe(0);
@@ -190,11 +174,9 @@ test.describe('content stress', () => {
     });
   }
 
-  /** The innermost boxes that clip text in each `[data-stress-marks]` element, compared with and
-   *  without their clipping at the start of their first line and in the 8px above it. */
+  /** The innermost boxes that clip text, compared with and without their clipping. */
   const stressMarksCut = async (page: Page) => {
-    // the innermost boxes that clip text inside each marked element: the element itself, or the
-    // label, segment or list item text inside it
+    // the element itself, or the label, segment or list item text inside it that clips
     const targets = await page.evaluate(() => {
       const names: string[] = [];
       for (const root of Array.from(document.querySelectorAll('[data-stress-marks]'))) {
@@ -234,8 +216,7 @@ test.describe('content stress', () => {
     expect(await stressMarksCut(page)).toEqual([]);
   });
 
-  // the same check on the path of an engine without overflow-clip-margin (WebKit), in the engines
-  // that have the property (see withoutClipMargin in base.ts)
+  // the path of an engine without overflow-clip-margin (WebKit), run in the engines that have it
   test('truncated and clamped text keeps the marks stacked above its first line where the engine has no overflow-clip-margin', async ({ page, testPage }) => {
     await open(page, testPage, 375);
     test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
@@ -272,20 +253,7 @@ test.describe('content stress', () => {
   }
 });
 
-// ── Marks above truncated and clamped text (fixtures/phone-fixtures.tsx, TruncatedMarksFixtures) ──
-//
-// Hidden overflow clips at the box, and the box of a truncated line is its line height: the marks
-// Vietnamese stacks above its capitals (Ẩ, Ổ) reach past a tight line and are cut, so "Ẩn" reads
-// "Ấn". A heading takes the line of the screen's width (a PageTitle at md is 28px on a phone and 32px
-// on a tablet), a panel's Title the panel's line and a Text in an Alert the Alert's, so every size is
-// drawn on a phone, a tablet and a desktop. Every other component that takes `truncate` and
-// `lineClamp2` is drawn too (a Link, a Label), since a reader meets the same cut marks in any of
-// them; Code is left out: a truncated or clamped Code cuts the marks above its first line, as in
-// 1.19.1; follow-up for 1.20.1. What a reader needs: no pixel of a mark above the first
-// line is cut, in every engine, by the text's own clip or by a box around it (the content of an
-// open Accordion, which clips while it animates its height). An engine without overflow-clip-margin
-// (WebKit) clips the box as hidden overflow does, at the line box; the second test takes that path
-// in the engines that have the property, so the check of that path runs wherever the spec runs.
+// Hidden overflow cuts the marks Vietnamese stacks above its capitals, so "Ẩn" reads "Ấn".
 
 const MARK_WIDTHS = [
   { device: 'phone', width: 375 },
@@ -293,9 +261,7 @@ const MARK_WIDTHS = [
   { device: 'desktop', width: 1280 },
 ] as const;
 
-/** In the page: marks the innermost boxes that clip text inside each `[data-marks]` element (the
- *  element itself, or a span inside it that cuts its text) with `data-marks-target`, and returns
- *  their names. A root in which nothing clips its text comes back as `<name>: ...`. */
+/** In the page: marks the innermost boxes that clip text with `data-marks-target` and returns their names. */
 function markTargets(): string[] {
   const names: string[] = [];
   for (const root of Array.from(document.querySelectorAll('[data-marks]'))) {
@@ -312,10 +278,7 @@ function markTargets(): string[] {
   return names;
 }
 
-/** In the page: turns off the clips of an element (`self`), of the boxes around it (`around`), of
- *  both (`all`), or turns them back on (`none`). A clip is an overflow clip, a clip path, paint containment
- *  and the clip of a `<details>` element's content (::details-content), which an Accordion clips
- *  while it animates its height. With no clip a mark is drawn whole, whatever box would cut it. */
+/** In the page: turns off the clips of the element, of the boxes around it, of both, or of neither. */
 type Unclip = 'self' | 'around' | 'all' | 'none';
 function unclip([selector, mode]: [string, Unclip]) {
   const STYLE = 'marks-unclip-style';
@@ -335,11 +298,7 @@ function unclip([selector, mode]: [string, Unclip]) {
   document.head.appendChild(style);
 }
 
-/** For each target, the pixels of the start of its first line and of the room above it that a clip
- *  hides: its own (a truncated or clamped box) or that of a box around it (the content of an open
- *  Accordion). The screenshot with the clips is compared with one without the target's own clip, one
- *  without the clips around it and one without any. The room above is half the font size, at least 8px; the ellipsis at the end of
- *  the line and the lines a clamp hides below are not compared. */
+/** For each target, the pixels a clip hides at the start of its first line and in the room above it. */
 async function cutMarks(page: Page, names: string[]): Promise<string[]> {
   const cut: string[] = [];
   for (const name of names) {
@@ -375,30 +334,20 @@ async function cutMarks(page: Page, names: string[]): Promise<string[]> {
   return cut;
 }
 
-// How far the marks reach depends on the font: the page draws the fixtures in the machine's
-// `system-ui`, and a glyph a font lacks in another font. With CI's fonts Firefox cut 10 to 12 pixels
-// of a PageTitle xl at 1280px, which drew whole with the fonts of a development machine. So the room
-// above the first line is also checked in the installed family whose stacked capitals reach
-// highest, among families an app may set its headings and text in (`--font-heading`,
-// `--font-sans`), serif and sans, and those of CI's image (FreeSerif, FreeSans, Liberation).
+// The font decides how far marks reach, so the tallest installed one is checked too; the Free* ones are CI's.
 const MARK_FONTS = [
   'FreeSerif', 'FreeSans', 'DejaVu Serif', 'DejaVu Sans', 'Noto Serif', 'Noto Sans', 'Liberation Serif',
   'Liberation Sans', 'Times New Roman', 'Georgia', 'Arial', 'Helvetica Neue', 'Segoe UI', 'Inter',
 ];
 
-/** In the page: the installed families of those given, each with how far the stacked capitals of
- *  Vietnamese set in it (at 600, the weight of the headings) reach above the top of their line on
- *  the tightest line of the scale, 60px text on a 64px line (a PageTitle xl on a desktop), the
- *  highest first. The top of the glyphs is read from the pixels a canvas draws, so it is the
- *  glyphs' own whatever the font's metrics say; the top of the line from where the family puts its
- *  baseline in a 64px line. A family that is not installed draws in the fallback, which is not the
- *  same for two generic families, so it is left out. */
+/** In the page: the installed families, tallest first, with how far stacked capitals rise above 60px text on a 64px line. */
 function marksHeights(families: string[]): { family: string; above: number }[] {
   const STACKED = 'ẨẪỔỖẤẦẬẾỀỂỄỆỐỒỘỚỜỞỠỢẮẰẲẴẶỨỪỬỮỰ';
   const ctx = document.createElement('canvas').getContext('2d')!;
   const width = (font: string) => { ctx.font = font; return ctx.measureText('mmmmmmmmmmlli WwQq@#').width; };
   const out: { family: string; above: number }[] = [];
   for (const family of families) {
+    // a family that is not installed draws in the fallback, which differs between the two
     if (width(`40px "${family}", monospace`) !== width(`40px "${family}", serif`)) continue;
     const canvas = document.createElement('canvas');
     canvas.width = 2400;
@@ -429,13 +378,7 @@ function drawMarksIn(family: string) {
   document.head.appendChild(style);
 }
 
-/** What a reader sees of the box of each `[data-marks-layout]` element (fixtures/phone-fixtures.tsx,
- *  the last panel of TruncatedMarksFixtures): its margins and paddings (top, right, bottom, left),
- *  where its text starts and, when it paints a background or a border, the box it paints. A top is
- *  read from the bottom of the element before it (from the top of its parent's content for the
- *  first), so an element that moves does not move the ones after it in the reading; a left from
- *  the start of the panel around them. `kind` is what the fixture sets: a margin class (16px), a
- *  padding class (8px) or a box it paints. */
+/** A top is read from the element before it, so one that moves does not move the ones after it in the reading. */
 type OwnBox = {
   kind: string;
   margin: number[];
@@ -510,8 +453,7 @@ test.describe('marks above truncated and clamped text', () => {
   const targets = async (page: Page) => {
     const names = await page.evaluate(markTargets);
     expect(names.filter(n => n.includes(':'))).toEqual([]);
-    // 30 headings on the page, 14 Titles in panels, 50 Texts in Alerts, 4 Links and 2 Labels, 13 in
-    // the panel of what the room must not change
+    // 30 headings, 14 Titles in panels, 50 Texts in Alerts, 4 Links, 2 Labels and 13 with a box of their own
     expect(names.length).toBeGreaterThanOrEqual(113);
     return names;
   };
@@ -544,8 +486,7 @@ test.describe('marks above truncated and clamped text', () => {
       expect(await cutMarks(page, await targets(page))).toEqual([]);
     });
 
-    // the same two checks in the font whose marks reach highest, so they do not pass or fail with
-    // the fonts of the machine
+    // in the installed font whose marks reach highest: the page's own may draw them low, and hide a clip that cuts them
     test(`no pixel of the marks above the first line is cut in the font whose marks reach highest, on a ${device} (${width}px)`, async ({ page, testPage }) => {
       test.slow();
       await open(page, testPage, width);
@@ -561,11 +502,7 @@ test.describe('marks above truncated and clamped text', () => {
       expect(await cutMarks(page, await targets(page)), `drawn in ${tallest.family}`).toEqual([]);
     });
 
-    // The room an engine without overflow-clip-margin takes above the first line must not move
-    // anything a reader sees: a margin or padding class of the app's own keeps its value and the
-    // text stays where it is, and a box the element paints (a filled Text's fill, a Blockquote's
-    // start border) keeps its top and height. Each element is compared with itself on the path
-    // with the property.
+    // The room above the first line moves neither an app's own margin or padding, nor the text, nor a painted box.
     test(`the room above the first line keeps the margin and padding classes, the text and the painted box where they are where the engine has no overflow-clip-margin, on a ${device} (${width}px)`, async ({ page, testPage }) => {
       await open(page, testPage, width);
       const own = await page.evaluate(ownBoxes);
@@ -580,21 +517,11 @@ test.describe('marks above truncated and clamped text', () => {
   }
 });
 
-// ── The ends of truncated and clamped text (fixtures/phone-fixtures.tsx, TruncatedEndsFixtures) ──
-//
-// A truncated line clips only across (`overflow: clip visible`). A clamp hides the lines below its
-// last one with a clip path and takes layout containment on both paths; where the engine has no
-// overflow-clip-margin (WebKit) it clips only across too. What a reader needs from each, in every
-// engine and on both paths: a truncated line ends in an ellipsis and draws no text past its box; a
-// clamp draws nothing below its box and ends its last line in an ellipsis; the lines a clamp hides
-// add no room to scroll to a scroll box around it. The ellipsis is found by its ink, three dots no
-// taller than those of an ellipsis the page draws in the same font, so the check holds in any font.
+// A cut line ends in an ellipsis and draws nothing past its box, and the lines a clamp hides add no room to scroll.
 
 type InkRun = { left: number; right: number; top: number; bottom: number };
 
-/** The runs of columns that hold ink in a picture, from left to right, each with the rows its ink
- *  reaches. The background is the color most pixels have; a pixel is ink when it is at least 40% as
- *  far from it as the pixel farthest from it. */
+/** The runs of columns that hold ink, from left to right, each with the rows it reaches; the commonest color is no ink. */
 function inkRuns(png: Buffer): InkRun[] {
   const { width: w, height: h, data: d } = decodePng(png);
   const counts = new Map<number, number>();
@@ -626,8 +553,7 @@ function inkRuns(png: Buffer): InkRun[] {
   return runs;
 }
 
-/** In the page: draws "…" in the font of the element, black on white, at the top left of the
- *  screen, and returns the area that holds it. */
+/** In the page: draws "…" in the font of the element at the top left of the screen, and returns the area that holds it. */
 function drawReferenceEllipsis(el: Element) {
   const s = getComputedStyle(el);
   const span = document.createElement('span');
@@ -644,10 +570,7 @@ function drawReferenceEllipsis(el: Element) {
   return { x: Math.floor(r.left), y: Math.floor(r.top), width: Math.ceil(r.width), height: Math.ceil(r.height) };
 }
 
-/** Why the ink of a line does not end in an ellipsis (`runs`, from a picture of the line), or null
- *  when it does: its last three runs are dots, each no wider and no taller than a dot of the
- *  reference ellipsis (`reference`, the page's "…" in the same font) by more than 2px, side by side
- *  on one row, within one and a half times the reference's width. */
+/** Why the ink of a line does not end in three dots like those of the page's own ellipsis, or null when it does. */
 function notAnEllipsis(runs: InkRun[], reference: InkRun[]): string | null {
   if (reference.length !== 3) return `the page draws "…" in this font as ${reference.length} marks, not three dots`;
   const size = (r: InkRun) => ({ width: r.right - r.left + 1, height: r.bottom - r.top + 1 });
@@ -697,9 +620,7 @@ test.describe('the ends of truncated and clamped text', () => {
     return notAnEllipsis(runs, inkRuns(reference));
   };
 
-  /** In the page: marks the element that holds the text of each element with the attribute (the
-   *  element itself, or the label, list item text or segment run inside it), read from where its
-   *  text is and not from how it clips, with `data-ends-target`, and returns their names. */
+  /** In the page: marks what holds the text with `data-ends-target`, found by the text and not by how it clips. */
   const targetsOf = (attribute: string) => (page: Page) => page.evaluate((attr) => {
     const names: string[] = [];
     for (const root of Array.from(document.querySelectorAll(`[${attr}]`))) {
@@ -801,8 +722,7 @@ test.describe('the ends of truncated and clamped text', () => {
       const wrong: string[] = [];
       for (const box of await boxes.all()) {
         const name = await box.getAttribute('data-ends-scroll');
-        // the box's room to scroll with the clamp's text, and with the words of its first two
-        // lines only, which the clamp shows whole and hides nothing of
+        // the room to scroll with all of the clamp's text, and with only the two lines it shows
         const room = await box.evaluate((scroller) => {
           const clamp = scroller.querySelector('[data-ends-scroll-clamp]')!;
           const walker = document.createTreeWalker(clamp, NodeFilter.SHOW_TEXT, {

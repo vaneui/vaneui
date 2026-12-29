@@ -4,14 +4,7 @@ import { ThemeProvider } from '../ThemeProvider';
 import { ComponentKeys } from '../ui/props';
 import { Text, Title, PageTitle, SectionTitle, Link, Blockquote, ListItem, List } from '../ui/typography';
 
-// Text roles: `lead`, `label`, `caption` and `metric` on Text, each the props a page would write out
-// for that use of body text. A role must render exactly what its props render (the same element,
-// classes and data attributes), leave nothing of its own on the element, give way to a prop of the
-// same category set next to it, resolve two roles like any other category (canonical order, a dev
-// warning), and come from a ThemeProvider default too. Other typography takes no roles.
-//
-// The roles are passed as spread objects here, so this file runs (and fails) on code that does not
-// know them yet; textRoleTypes.test.tsx checks that TypeScript accepts them as JSX props.
+// A role renders what its props render. Passed as spread objects, so this runs on code without the types.
 
 const ROLES = {
   lead: { lg: true, secondary: true },

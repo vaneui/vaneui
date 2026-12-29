@@ -4,12 +4,7 @@ import { SYSTEM_REGIONS } from './fixtures/system-fixtures';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ElevationFixtures'] });
 
-// Elevation reads as height (fixtures/system-fixtures.tsx, ElevationFixtures). A Popup, a Menu
-// dropdown, a Tooltip and the open list of a Select float above the page and its Cards, and a Modal
-// above everything: so the three shadow tokens rise from --shadow-raised to --shadow-overlay to
-// --shadow-dialog, in offset and in blur, and each floating surface paints its token at every size
-// by default. A <Card shadow> keeps its shadow by size, the md one being --shadow-raised. Checked in
-// a light and a dark data-theme region, and in print, where a dark region prints as a light one.
+// The shadows rise from raised to overlay to dialog, in offset and blur, at every size and in print.
 
 type Region = typeof SYSTEM_REGIONS[number];
 

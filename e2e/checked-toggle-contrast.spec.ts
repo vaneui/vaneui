@@ -3,28 +3,16 @@ import { test, expect, getBg, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['CheckedToggleFixtures', 'FillToggleFixtures', 'ProgressContrastFixtures'] });
 
-// A checked Checkbox, Radio or Switch has to stay readable in every variant and appearance, on a
-// light and on a dark page: the mark against its box, and the box against the page. Two bugs hid
-// here. A `ghost` Checkbox kept a `filled` wrapper, so it drew a white mark on a white box.
-// And a checked `outline` or `ghost` box took its page-colored fill as border color, which
-// left the mark floating with no box around it (a Switch kept that bug longer: its thumb showed
-// as a lone dot with no track). For a Switch the box is the track and the mark is the thumb.
-//
-// 3:1 is the WCAG minimum for the parts of a control that are needed to identify its state.
+// The mark against its box (a Switch's thumb, its track), and the box against the page: 3:1 (WCAG).
 
 const MIN_CONTRAST = 3;
 
-// `card` is a Card on the light page, `raised` a Card on the dark page (one step lighter than the
-// page since 1.8.2): the four surfaces of status-marks.spec.ts
+// `card` is a Card on the light page, `raised` one on the dark page.
 const SCHEMES = ['light', 'card', 'dark', 'raised'] as const;
 const SURFACE = { light: 'light page', card: 'light Card', dark: 'dark page', raised: 'dark Card' } as const;
 const VARIANTS = ['filled', 'outline', 'ghost'] as const;
 const APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 const KINDS = ['checkbox', 'indeterminate', 'radio', 'switch'] as const;
-
-// The secondary and danger fills sat under 3:1 on a dark Card (2.8 and 2.7:1) and were pinned
-// here; they read 3.03 and 3.76:1 since the system review (measured 2026-12-25 on 1f9c88f6), so
-// every box is held to 3:1 again.
 
 type Measured = {
   /** how many overlay marks are visible (the check, the dash, the dot or the thumb): exactly one */
@@ -35,8 +23,7 @@ type Measured = {
   boxVsPage: number;
 };
 
-/** Contrast of every checked-toggle fixture (or, with `unchecked-toggle-`, of every unchecked one),
- *  keyed by its id (`checkbox-light-ghost-primary`). */
+/** Keyed by the fixture's id (`checkbox-light-ghost-primary`). `unchecked-toggle-` reads the unchecked ones. */
 async function measureToggles(page: Page, prefix = 'checked-toggle-'): Promise<Record<string, Measured>> {
   return page.evaluate((prefix) => {
     // a canvas resolves any CSS color (oklch, light-dark, rgb) to sRGB bytes
@@ -141,9 +128,7 @@ for (const scheme of SCHEMES) {
   }
 }
 
-// An unchecked Checkbox or Radio and an off Switch are shown only by their edge (and the Switch by its
-// track and knob). Their gray edge was 1.4:1 on a white Card and on a dark one, and the off track
-// of a filled Switch 1.3:1, so an unchecked box in a settings matrix all but vanished (U-10).
+// These are shown only by their edge, and a Switch by its track and knob.
 const UNCHECKED_KINDS = ['checkbox', 'radio', 'switch'] as const;
 
 for (const scheme of SCHEMES) {
@@ -174,14 +159,9 @@ test('the three surfaces really differ (light page, dark page, dark Card)', asyn
   expect(new Set([light, dark, raised]).size).toBe(3);
 });
 
-// On a fill. A filled Card (or Alert, or Section) of a color paints the same color as a checked
-// toggle of that appearance: an accent box on an accent Card was 1.0:1, an "on" Switch on it a lone
-// knob with no track, and a box of another color 1.0 to 1.2:1 on most fills. Every toggle look sits
-// in a filled Card of every appearance (fixtures/preference-fixtures.tsx), light and dark.
+// A filled Card paints the color of a checked toggle of its appearance, so the box needs another edge there.
 
-/** For every toggle on a fill, keyed by its id (`checkbox-light-accent-filled-accent`): the box
- *  against the filled Card it sits in (its fill or its border, whichever stands out more), the mark
- *  against the box, and the visible marks. */
+/** Keyed by its id (`checkbox-light-accent-filled-accent`): the box against its Card, and its mark. */
 async function measureOnFills(page: Page, prefix: string): Promise<Record<string, Measured>> {
   return page.evaluate((prefix) => {
     const canvas = document.createElement('canvas');
@@ -280,11 +260,7 @@ test.describe('toggles on a filled Card', () => {
   }
 });
 
-// Progress. The value is where the fill meets the track, so the fill has to stand out from the
-// track by 3:1, and from the surface around the bar. In the dark scheme the fill was the filled
-// shade of its appearance, 2.3 to 2.9:1 on the neutral track for every appearance but primary; on a
-// filled Card of its own color the fill was the Card's color. Checked on the light and dark page, on
-// a dark Card and on a filled Card of every appearance.
+// The value is where the fill meets the track, so the fill stands out by 3:1 from both track and surface.
 
 test.describe('Progress on every surface', () => {
   test.beforeEach(async ({ page }) => {
@@ -334,8 +310,7 @@ test.describe('Progress on every surface', () => {
       return out;
     });
     expect(Object.keys(measured).length).toBe(2 * 10 * 9);
-    // and against the surface: where the value meets the start of the bar. A Progress on a Card of
-    // its own color drew its value in the Card's color, so the empty track read as the value.
+    // and against the surface: else the empty track reads as the value on a Card of its color
     const tooFaint = Object.entries(measured).flatMap(([id, m]) => [
       ...(m.fillVsTrack < MIN_CONTRAST ? [`${id}: fill on track ${m.fillVsTrack}`] : []),
       ...(m.fillVsSurface < MIN_CONTRAST ? [`${id}: fill on its surface ${m.fillVsSurface}`] : []),
@@ -343,13 +318,7 @@ test.describe('Progress on every surface', () => {
     expect(tooFaint).toEqual([]);
   });
 
-  // When the system asks for more contrast, the edges of surfaces, fields and toggles reach 3:1, but
-  // a Progress kept its light track: the bar was the value on a track that hardly stands out from
-  // the page, so a reader who asked for more contrast could not tell an empty bar from no bar, nor
-  // where a nearly full one ends. Under `prefers-contrast: more`, in both schemes and every
-  // appearance: the value against the track 3:1 on every surface, and the track against the page
-  // and a Card 3:1, by its own color or by an edge of at least 1px (a border, an outline or an
-  // inset shadow) that reaches 3:1 there.
+  // With more contrast an empty bar must differ from no bar, so the track shows too, by its color or a 1px edge.
   test('with more contrast the value meets the track at 3:1, and the track shows on the page and a Card at 3:1', async ({ page }) => {
     await page.emulateMedia({ contrast: 'more' });
     const measured = await page.evaluate(() => {

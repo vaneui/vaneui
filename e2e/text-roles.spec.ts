@@ -3,13 +3,7 @@ import { test, expect, getContrastRatio, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['TextRoleFixtures', 'PhoneFixtures'] });
 
-// Text roles: `lead`, `label`, `caption` and `metric` on Text name four uses of body text, each the
-// props a page would otherwise write out (fixtures/text-role-fixtures.tsx):
-//   lead = lg secondary, label = sm fontMedium, caption = xs secondary,
-//   metric = xl fontSemibold tabularNums.
-// A role Text must read exactly like the Text written with those props, on the page, in a Card and
-// one wrapper deeper in a Card (the Card's panel scale reaches both alike); a prop of the same
-// category next to the role wins over it; and every role keeps 4.5:1 in the dark scheme.
+// A role reads like the props it stands for, everywhere; a prop of the same category wins over it.
 
 const ROLES = ['lead', 'label', 'caption', 'metric'] as const;
 const CONTEXTS = [

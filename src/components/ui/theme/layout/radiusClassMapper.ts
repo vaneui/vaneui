@@ -1,15 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, ShapeKey } from "../../props";
 
-/**
- * Border radius theme - outputs consumer class rounded-(--br) for rounded shapes.
- * CSS variable values (--br-unit) are now set via CSS rules
- * in vars.css using semantic classes and data attributes.
- *
- * pill and sharp shapes use fixed Tailwind classes. squircle reads its radius from
- * --br-squircle, which rules.css sets to --br, or to a larger radius with
- * `corner-shape: squircle` where the browser supports it (SQUIRCLE in rules.css).
- */
+/** rounded reads --br, squircle --br-squircle (SQUIRCLE in rules.css); pill and sharp are fixed. */
 export class RadiusClassMapper extends BaseClassMapper implements Record<ShapeKey, string> {
   /** Pill shape - fully rounded corners */
   pill: string = "rounded-full";

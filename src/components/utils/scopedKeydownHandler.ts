@@ -6,11 +6,7 @@ export interface ScopedKeydownHandlerOptions {
   onKeyDown?: (event: React.KeyboardEvent<HTMLElement>) => void;
 }
 
-// Typeahead state is module-scoped (shared by every handler instance) because
-// focus moves between siblings as keys are pressed — each keydown lands on a
-// different element's handler, so a per-handler buffer could never accumulate.
-// Only one roving-focus group holds keyboard focus at a time; the parent check
-// resets the buffer when focus moves to a different group.
+// Shared by all handlers, since each key press lands on another item. A new parent resets it.
 const TYPEAHEAD_RESET_MS = 500;
 let typeaheadBuffer = '';
 let typeaheadExpiresAt = 0;
@@ -41,14 +37,12 @@ function getTypeaheadIndex(
   typeaheadExpiresAt = now + TYPEAHEAD_RESET_MS;
   typeaheadBuffer += key.toLowerCase();
 
-  // repeated presses of the same character cycle through matches instead of
-  // accumulating into an unmatchable prefix ("dd")
+  // the same character again goes on to the next match
   const chars = typeaheadBuffer.split('');
   const isRepeat = chars.every((ch) => ch === chars[0]);
   const query = isRepeat ? chars[0] : typeaheadBuffer;
 
-  // search wraps, starting AFTER the focused item; the focused item itself is
-  // checked last so a longer prefix that still matches it keeps focus in place
+  // starts after the focused item and checks that one last, so a longer prefix that still fits stays on it
   for (let i = 1; i <= siblings.length; i++) {
     const candidateIndex = (currentIndex + i) % siblings.length;
     const text = (siblings[candidateIndex].textContent || '').trim().toLowerCase();

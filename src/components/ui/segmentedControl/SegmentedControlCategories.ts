@@ -1,7 +1,6 @@
 import { LAYOUT_CORE, VISUAL_CORE, VARIANT, SHAPE, PADDING, MARGIN, WIDTH, TYPOGRAPHY_STYLE_CORE } from "../props/categoryBuilders";
 
-/** Categories for the SegmentedControl track (`role="radiogroup"`). Its size, appearance, variant
- *  and shape also reach its segments; the track itself stays a neutral surface. */
+/** Categories of the track, which stays neutral. Size, appearance, variant and shape reach the segments too. */
 export const SEGMENTED_CONTROL_CATEGORIES = [
   ...LAYOUT_CORE,
   ...VISUAL_CORE,

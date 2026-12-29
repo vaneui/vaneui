@@ -3,10 +3,7 @@ import { test, expect, getStyle, getBg, getColor, getSegmentSurface, TRANSPARENT
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['SegmentedControlFixtures'] });
 
-// SegmentedControl (fixtures: SegmentedControlFixtures in e2e/fixtures/test-fixtures.tsx). A
-// segment's data-testid lands on its radio, so `segment()` steps up to the <label>. The selected
-// surface is the control's sliding indicator where anchor positioning works (Chromium), so the
-// tests read it with `selectedBg()`; e2e/anchor-effects.spec.ts covers the indicator itself.
+// A segment's data-testid is on its radio, and with anchor positioning the selected surface is the control's.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -302,8 +299,7 @@ test.describe('SegmentedControl contrast', () => {
         return [r, g, b, a / 255];
       };
       const over = (top: number[], bottom: number[]) => [0, 1, 2].map(i => top[i] * top[3] + bottom[i] * (1 - top[3]));
-      // the color behind an element: its own background over those of its ancestors, on white,
-      // with the control's sliding indicator between a segment that is its anchor and the control
+      // the backgrounds behind an element on white, with the sliding indicator between segment and control
       const backdrop = (el: Element) => {
         const layers: number[][] = [];
         for (let node: Element | null = el; node; node = node.parentElement) {

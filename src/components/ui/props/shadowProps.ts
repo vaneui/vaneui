@@ -1,6 +1,4 @@
-/**
- * Shadow props for controlling drop shadows
- */
+/** Shadow props for controlling drop shadows */
 
 export interface ShadowProps {
   /** Enable drop shadow at the component's size */

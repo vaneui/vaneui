@@ -3,8 +3,7 @@ import type { CategoryProps, GapKey } from "../../props";
 
 type FixedGapKey = Exclude<GapKey, 'gap' | 'noGap'>;
 
-/* Per-item List spacing via sibling-margin selectors reading --gap, so it scales with size. A plain gap utility can't: <ul> isn't a flex container, and making it one breaks list-style-position.
-   A fixed step (gapXs-gapXl) reads the ramp step instead. The classes are written out in full for the stylesheet scan. */
+/* A margin between items that reads --gap, since a <ul> is no flex container. Whole class names, for Tailwind. */
 export class ListGapClassMapper extends BaseClassMapper implements Record<FixedGapKey, string> {
   /** Sibling margin + nested-list margin using the shared --gap CSS variable */
   base: string = '[&>li:not(:first-child)]:mt-(--gap) [&>li>ul]:mt-(--gap) [&>li>ol]:mt-(--gap)';

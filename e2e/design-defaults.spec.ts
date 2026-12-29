@@ -9,20 +9,9 @@ test.use({
   ],
 });
 
-// The default look of 1.10: checks that need a real browser.
-// - Checkbox, Radio and Switch take the pointer in a 24px area around a smaller box (up and down it
-//   stops at the line the control sits on, so it adds nothing to a scroll box).
-// - A focused text field draws its border in the focus color with a halo, an invalid one in the
-//   danger color, instead of an outline outside the border; `noFocusVisible` turns both off.
-// - With prefers-contrast: more, secondary and tertiary text reach 7:1 and surface borders 3:1, in
-//   every appearance and with seed colors.
-// - An outline status Alert shows its status: in its icon and title, or in the text of a plain message.
+// The default look, where it needs a real browser: hit areas, field focus, more contrast, status Alerts.
 
-/**
- * Leaves only a copy of the control (with its wrapper and marks) on the page, in the middle of the
- * viewport: the fixture page keeps popups open in the top layer and packs controls close together,
- * and either would cover the area under test. The copy is a native input, so a click still toggles it.
- */
+/** Popups left open and controls close by would cover the area under test. The copy is native, so it toggles. */
 async function isolate(page: Page, id: string): Promise<Locator> {
   await page.evaluate((testId) => {
     const control = document.querySelector(`[data-testid="${testId}"]`)!;
@@ -35,8 +24,7 @@ async function isolate(page: Page, id: string): Promise<Locator> {
   return page.getByTestId(id);
 }
 
-/** How far from the control's center the hit area reaches up and down, read off the area itself:
- *  about 12px, or half the line the control sits on when that is shorter (1lh in the CSS). */
+/** About 12px, or half the line the control sits on when that is shorter. */
 async function blockReach(control: Locator): Promise<[up: number, down: number]> {
   return control.evaluate((el) => {
     const box = el.getBoundingClientRect();
@@ -68,8 +56,7 @@ test.describe('24px targets', () => {
       const control = await isolate(page, id);
       const box = (await control.boundingBox())!;
       expect(box.width).toBeLessThan(24);
-      // the area just inside 24px across belongs to the input, up and down to its line, and nothing
-      // past 13px does
+      // the area just inside 24px across belongs to the input, up and down to its line; past 13px nothing does
       const [up, down] = (await blockReach(control)).map(r => r - 0.5);
       for (const r of [up, down]) {
         expect(r).toBeGreaterThan(box.height / 2);
@@ -221,10 +208,7 @@ test.describe('more contrast', () => {
   });
 });
 
-// A Card, an Accordion, a Popup and a Modal, and a Section or a layout box with `border`, draw their
-// edge in the border color of their appearance. With more contrast only the neutral border color got
-// stronger: a status Card's border read 1.44 to 1.92:1 on the light page and, in blue, 2.62 to 2.90:1
-// in the dark scheme. The Alert, which has more surfaces to sit on, is in alert-tint.spec.ts.
+// With more contrast a status border must get stronger too, not the neutral one alone.
 test.describe('more contrast on the outline surfaces', () => {
   test.use({ sections: ['SurfaceBorderFixtures'] });
 
@@ -233,8 +217,7 @@ test.describe('more contrast on the outline surfaces', () => {
   const SEEDS = { accent: '#facc15', success: '#f8fafc', danger: '#0f172a', warning: '#10b981', info: '#7c3aed' };
 
   type Edge = { border: Rgba; text: Rgba; width: number };
-  /** The border and text color of every surface, by `<scheme>/<appearance>/<surface>`, and what the
-   *  page and a primary Card paint in each scheme. */
+  /** Keyed `<scheme>/<appearance>/<surface>`, with what the page and a primary Card paint in each scheme. */
   const edges = (page: Page) => page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
@@ -288,11 +271,7 @@ test.describe('more contrast on the outline surfaces', () => {
     expect(wrong).toEqual([]);
   });
 
-  // The focus color is a mid tone that a fill can match: in it an accent Divider or Table line on an
-  // accent Card is the fill's own blue, 1.00:1. A Divider and a row line have the fill on both sides.
-  // A Card's border has the fill outside and the Card's own surface inside, so its edge shows when the
-  // border stands out from one of them. The fill alone would not hold: the border of an accent Card on
-  // the accent fill is 1.00:1 on that fill in the light scheme, and 4.82:1 on the Card's own surface.
+  // The focus color can match the fill it lies on. A Card's border may stand out from either of its sides.
   test('a status Divider, Table line and Card border show straight on a filled Card, light and dark', async ({ page, testPage }) => {
     await page.emulateMedia({ contrast: 'more' });
     await page.goto(testPage);

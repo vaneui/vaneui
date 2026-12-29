@@ -7,8 +7,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// Escape closes only the topmost layer. A topmost layer that does not close on Escape keeps it:
-// the dialog beneath it must not close in its place.
+// A top layer that does not close on Escape keeps the key: the dialog under it must not close instead.
 
 const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 const pressEscape = () => fireEvent.keyDown(document, { key: 'Escape' });
@@ -151,8 +150,7 @@ describe('Escape with a top layer that does not close on it', () => {
   });
 });
 
-// An Overlay's Escape entry is pushed once per open. Re-pushing it whenever an inline onClose
-// changes identity (any render of its parent) would move it above a Modal opened after it.
+// A new onClose on every render must not move the Overlay's Escape entry above a Modal opened later.
 describe('Escape with an Overlay whose onClose is an inline function', () => {
   beforeEach(() => {
     resetStackCount();

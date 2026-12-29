@@ -12,8 +12,7 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
   function AvatarGroup({ max, total, children, ...props }, ref) {
     const theme = useTheme();
     const groupTheme = theme?.avatarGroup ?? defaultAvatarGroupTheme;
-    // the group's resolved size (explicit prop > theme default) is the avatars' size default; the
-    // group's built-in size gives way to a ThemeProvider default for Avatar
+    // the group's size is the avatars' default; its built-in size gives way to a provider default for Avatar
     const passed = resolvePassedSize(props, groupTheme, groupTheme, { size: null, chosen: false });
     const size = useMemo(() => ({ size: passed.size, chosen: passed.chosen }), [passed.size, passed.chosen]);
 
@@ -22,8 +21,7 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
     const shown = items.slice(0, limit);
     const count = Math.max(typeof total === 'number' && Number.isFinite(total) ? Math.floor(total) : 0, items.length);
     const rest = count - shown.length;
-    // The "+N" avatar is one picture named for the people it stands for. The stylesheet sets a
-    // long count smaller from its length (--vane-avatar-chars), so it stays inside the circle.
+    // One picture named for the people it stands for. A long count gets smaller text (--vane-avatar-chars).
     const restLabel = `+${rest}`;
 
     return (

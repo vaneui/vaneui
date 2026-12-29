@@ -1,13 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, LetterSpacingKey } from "../../props";
 
-/**
- * LetterSpacingClassMapper handles letter-spacing/tracking for typography
- * components. Mirrors LineHeightClassMapper: emits the consumer class
- * `tracking-(--ls)` by default, where --ls is set per-component in rules.css.
- * When inheritSize is active (and not overridden by responsive), emits
- * `tracking-[inherit]` so letter-spacing cascades from the parent.
- */
+/** --ls; with inheritSize the spacing comes from the parent, unless the size is responsive. */
 export class LetterSpacingClassMapper extends BaseClassMapper implements Record<LetterSpacingKey, string> {
   /** Tighter letter spacing (-0.05em) */
   trackingTighter: string = "tracking-tighter";

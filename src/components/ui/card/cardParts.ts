@@ -1,7 +1,6 @@
-/* Static marker identifying Card's structural parts (CardHeader, CardBody, CardFooter) from an element type without rendering it; a marker survives memo() wrappers where reference equality would not. */
+/* Marks CardHeader, CardBody and CardFooter: a marker survives memo(), which comparing types does not. */
 
-// Symbol.for: a registry symbol survives duplicate copies of the library in
-// one bundle, where per-module symbols (like reference equality) would not.
+// Symbol.for is the same symbol in every copy of the library in one bundle.
 const CARD_PART = Symbol.for('vaneui.card.part');
 
 /** Tags a component as a Card structural part. */

@@ -3,9 +3,7 @@ import { test, expect, getStyle, getSvgWidth } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['label-size-section', 'dark-mode-section'] });
 
-// A5: an error-state input shows a non-color cue (an alert-icon ELEMENT, not a
-// CSS background-image) in addition to the red border (SC 1.4.1), and is marked
-// aria-invalid. The icon is the customizable `inputErrorIcon` sub-theme.
+// An error shows by more than color (SC 1.4.1): an icon element, `inputErrorIcon`, and aria-invalid.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -14,13 +12,11 @@ test.beforeEach(async ({ page, testPage }) => {
 
 test.describe('Error input cue (A5)', () => {
   test('renders a non-color alert-icon element the normal input lacks', async ({ page }) => {
-    // the error input is wrapped so the icon can overlay it; the icon is a real
-    // <svg> element, not a background image
+    // the icon is a real <svg> in the wrapper, not a background image
     const errWrapper = page.locator('.vane-input-wrapper', { has: page.locator('[data-testid="err-input"]') });
     await expect(errWrapper.locator('.vane-input-error-icon svg')).toBeVisible();
 
-    // the OK input keeps the wrapper (so the <input> node survives a validity flip),
-    // but it holds no icon and generates no box
+    // the OK input keeps the wrapper, so its <input> survives a flip, but the wrapper has no box
     const okWrapper = page.locator('.vane-input-wrapper', { has: page.locator('[data-testid="ok-input"]') });
     await expect(okWrapper).toHaveCount(1);
     await expect(okWrapper.locator('.vane-input-error-icon')).toHaveCount(0);
@@ -30,8 +26,7 @@ test.describe('Error input cue (A5)', () => {
   test('the error icon is decorative (aria-hidden) and uses the danger color token', async ({ page }) => {
     const icon = page.locator('.vane-input-error-icon').first();
     await expect(icon).toHaveAttribute('aria-hidden', 'true');
-    // the icon color is text-(--vane-danger-ink), the danger text token (svg follows via fill=currentColor):
-    // a distinct danger color, NOT the normal input text color — token-driven, not hardcoded
+    // the icon takes the danger token, not the input's text color
     const iconColor = await getStyle(icon, 'color');
     const normalText = await getStyle(page.locator('[data-testid="ok-input"]'), 'color');
     expect(iconColor).not.toBe(normalText);
@@ -42,8 +37,7 @@ test.describe('Error input cue (A5)', () => {
     await expect(page.locator('[data-testid="ok-input"]')).not.toHaveAttribute('aria-invalid');
   });
 
-  // Class-name and geometry assertions both pass on a glyph whose subpaths wind the
-  // wrong way, so the shape itself is sampled: disc filled, stem and dot cut through.
+  // Subpaths that wind the wrong way fill the disc, which no class or size shows, so the shape is sampled.
   test('the alert glyph reads as an exclamation mark, not a solid disc', async ({ page }) => {
     const samples = await page.locator('.vane-input-error-icon svg').first().evaluate(async (svg) => {
       const clone = svg.cloneNode(true) as SVGSVGElement;
@@ -75,8 +69,7 @@ test.describe('Error input cue (A5)', () => {
   });
 
   test('the error icon scales with the input size prop (no fixed size)', async ({ page }) => {
-    // the icon svg sizes to h-1/2 of the input-height overlay box, so it scales
-    // with the input's size (no per-size CSS block, no fixed value)
+    // half the input's height, so it scales with the input's size
     const xsWidth = await getSvgWidth(page.locator('.vane-input-wrapper', { has: page.locator('[data-testid="err-input-xs"]') }));
     const xlWidth = await getSvgWidth(page.locator('.vane-input-wrapper', { has: page.locator('[data-testid="err-input-xl"]') }));
     expect(xlWidth).toBeGreaterThan(xsWidth);

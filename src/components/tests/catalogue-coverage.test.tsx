@@ -4,11 +4,7 @@ import { themeNodes, axesOf } from '../../../e2e/fixtures/catalogue/model';
 import { RECIPES, EXEMPT, LINK_EXEMPT } from '../../../e2e/fixtures/catalogue/recipes';
 import { entriesOf, keyOf } from '../../../e2e/fixtures/catalogue/CatalogueFixtures';
 
-// The e2e catalogue (e2e/fixtures/catalogue) draws every component in every appearance, variant and
-// state, and catalogue.spec.ts runs every sweep over it: light, dark, fills, forced colors, print,
-// right to left and a phone. Its entries come from the theme, so this test makes sure nothing falls
-// out of it: every exported component and every theme node is drawn by a recipe, or is exempt with
-// a reason. A new component fails here until it has a recipe.
+// The sweeps of catalogue.spec.ts see only what a recipe draws, so each component needs one or a reason.
 
 const isComponent = (name: string, value: unknown) =>
   /^[A-Z]/.test(name) && (typeof value === 'function' || (typeof value === 'object' && value !== null && '$$typeof' in value));
@@ -54,13 +50,9 @@ describe('the catalogue draws the whole library', () => {
     expect(new Set(button.map(keyOf)).size).toBe(button.length);
   });
 
-  // A state the theme has no category for (SegmentedControl `readOnly`, Field `disabled`) lives in a
-  // prop alone; the theme cannot list it, so a prop that changes what a component renders must be
-  // one of the recipe's states, or no sweep ever sees it.
+  // A state that lives in a prop alone is not in the theme, so a prop that changes the render has to be listed.
   it.each(recipes.map(([name]) => name))('draws every state prop that changes %s', (name) => {
-    // Not a state: `readonly` and `disabled` passed through to an element the browser ignores them
-    // on (a `<p>`, a `<div>`, `readonly` on a `<button>`), and the `data-*` mirror every component
-    // writes for its boolean props, which no stylesheet rule reads on its own.
+    // No state: attributes the browser ignores on that element, and the data-* mirror of boolean props.
     const html = (flags: Record<string, boolean>) => {
       const { container, unmount } = render(<>{RECIPES[name].draw({ flags, state: null, label: 'Save changes', id: 'probe' })}</>);
       container.querySelectorAll('[data-disabled], [data-readonly], [data-invalid]').forEach(el => {
@@ -88,11 +80,7 @@ describe('the catalogue draws the whole library', () => {
     }
   });
 
-  // A component that turns into a link with `href` can paint its own tints under the pointer as a
-  // link: a linked Badge, Chip or Card tints itself on hover. The sweeps only see what a recipe
-  // draws, so a recipe that draws it without `href` never hovers that link (the catalogue drew no
-  // linked Badge, Chip or Card while their tints on a fill were being fixed). Each such node is
-  // drawn as a link by some recipe, or LINK_EXEMPT says why not.
+  // A linked Badge, Chip or Card tints on hover, which the sweeps see only if a recipe draws it with `href`.
   it('draws as a link every component that turns into one with href, or says why not', () => {
     type Linkable = { getTag(props: Record<string, unknown>): unknown; base: string; defaults: object };
     const isTheme = (value: unknown): value is Linkable =>

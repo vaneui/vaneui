@@ -60,15 +60,7 @@ const Icon = () => (
   </svg>
 );
 
-/**
- * Phone pass: components the way a page puts them on a phone, with the long names, tokens and
- * labels real data has. `phone-widths.spec.ts` renders this section at 320 and 375px and checks
- * that nothing runs out of its box. Each block follows the docs: where they say how to make a
- * pattern fit a phone (`minW0` with `truncate`, `flexWrap`, `mobileStack`), the block does that;
- * everywhere else the library is expected to fit on its own.
- *
- * A new component or prop adds its everyday use here, with content as long as real content gets.
- */
+/** Components as a page puts them on a phone, with content as long as real data gets. A new one is added here. */
 export function PhoneFixtures() {
   return (
     <section data-testid="phone-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -264,9 +256,7 @@ export function PhoneFixtures() {
         <ListItem icon={<Icon />}>Single sign-on with any identity provider that supports the standard protocols</ListItem>
       </List>
 
-      {/* a KPI card with the text roles: a label, a large figure, a caption and a lead under it
-          (text-roles.spec.ts reads it at 320px; the role props are spread so this file builds
-          before Text takes them) */}
+      {/* the text roles, as in a KPI card; spread, so this file builds before Text takes them */}
       <Card data-testid="phone-text-roles">
         <Text {...{ label: true }} data-testid="phone-role-label">Recurring revenue this quarter, all workspaces</Text>
         <Text {...{ metric: true }} data-testid="phone-role-metric">$1,284,903.50</Text>
@@ -285,15 +275,7 @@ const CJK = '设置通知偏好以便在每个共享项目中接收每周活动�
 const VI = 'Ảnh Ứng dụng Ẩn Ổ đĩa Ở Ẫm Ỗ Ặc';
 const ORDERED_START = { start: 998 };
 
-/**
- * Content stress (phone-widths.spec.ts, "content stress"): content as long and as varied as real
- * content gets, in every component that shows text, at 320 and 375px. A URL, an API key and a
- * long compound word break inside the box that shows them; CJK text wraps by character; a long
- * selected option stays inside its Select; truncated and clamped text keeps the marks stacked
- * above Vietnamese capitals; the numbers of a long ordered list stay inside their Card; and the
- * open Tooltip and Menu wrap their text instead of cutting it. `data-stress-marks` marks the
- * elements whose stacked marks the spec compares with and without clipping.
- */
+/** URLs, keys, long words, CJK, stacked marks and long lists in every component that shows text, on a phone. */
 export function ContentStressFixtures() {
   return (
     <section data-testid="content-stress-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -369,7 +351,7 @@ export function ContentStressFixtures() {
         <PageTitle truncate data-stress-marks="page-title">{VI} {VI}</PageTitle>
         <Link href="#vi" truncate data-stress-marks="link">{VI} {VI}</Link>
         <Link href="#vi" lineClamp2 data-stress-marks="link-clamp">{VI} {VI} {VI} {VI} {VI}</Link>
-        {/* no data-stress-marks: a truncated or clamped Code cuts the marks above its first line, as in 1.19.1; follow-up for 1.20.1 */}
+        {/* no data-stress-marks: a truncated or clamped Code still cuts the marks above its first line */}
         <Row>
           <Code truncate minW0>Ẩn Ổ {VI} {VI}</Code>
         </Row>
@@ -423,29 +405,11 @@ export function ContentStressFixtures() {
   );
 }
 
-/** Vietnamese capitals that stack a second mark over a circumflex (Ẩ, Ẫ, Ổ, Ỗ): the highest marks
- *  the script draws above its capitals, at the start of the line, where the check reads. */
+/** The highest marks the script draws above its capitals, at the start of the line, where the check reads. */
 const VI_STACKED = 'Ẩn Ổ Ẫm Ỗ Ặc Ẩ Ổ Ẫ Ỗ Ảnh Ứng dụng đĩa';
 const TYPE_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
-/**
- * Marks above truncated and clamped text (phone-widths.spec.ts, "marks above truncated and clamped
- * text"): every size of Title, SectionTitle and PageTitle on the page, the Title of a panel (a Card,
- * a Col in a Card, an Accordion's content) and every size of Text in every size of Alert, each with
- * `truncate` and with `lineClamp2`, holding Vietnamese capitals whose stacked marks reach above the
- * line box, and the other components that take the same props: a Link and a Label holding text
- * only (not Code: a truncated or clamped Code cuts the marks above its first line, as in 1.19.1;
- * follow-up for 1.20.1). The spec draws them on a phone, a tablet and a desktop, where the headings
- * take the line of that width, and compares each with and without its own clip and the clips of the boxes
- * around it (an open Accordion's content clips while it animates). `data-marks` names the elements
- * it compares. A last panel holds what the room above the first line must not change: a Title and
- * a Text with a margin or a padding class of the app's own, a filled Text, a Blockquote (they
- * paint their box) and a Label with a padding class
- * (`data-marks-layout`, compared with and without overflow-clip-margin).
- *
- * The headings sit in plain blocks, not a flex column, so turning a box's clipping off for the
- * comparison changes no layout above it.
- */
+/** The headings sit in plain blocks, not a flex column, so turning off a box's clipping moves nothing above it. */
 export function TruncatedMarksFixtures() {
   const one = `${VI_STACKED} ${VI_STACKED}`;
   const several = `${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED}`;
@@ -511,8 +475,7 @@ export function TruncatedMarksFixtures() {
         </Alert>
       ))}
 
-      {/* the other components that take truncate and lineClamp2: a Link (on the page's line and in a
-          Title) and a Label holding text only, in a Col. No Code: a truncated or clamped Code cuts the marks above its first line, as in 1.19.1; follow-up for 1.20.1 */}
+      {/* the other components that truncate and clamp; Code still cuts the marks above its first line, so it is not here */}
       <div data-testid="marks-other">
         <Col>
           <Link href="#marks" truncate data-marks="link-truncate">{one}</Link>
@@ -529,11 +492,7 @@ export function TruncatedMarksFixtures() {
         </Col>
       </div>
 
-      {/* what the room above the first line must leave as it is, in a panel: a margin or a padding
-          class of the app's own (Tailwind's mt-4, 16px, and pt-2, 8px, in the utilities layer, as
-          an app's build writes them), a filled Text, which paints its box, a Blockquote,
-          whose start border runs the height of its box, and a Label with a padding class. `data-marks-layout` names them for the
-          comparison of the two paths (with and without overflow-clip-margin). */}
+      {/* what the room above the first line must not change: an app's own margin or padding class, and a painted box */}
       <Card data-testid="marks-own-box">
         <Col>
           <Title truncate className="mt-4" data-marks="class-title-margin-truncate" data-marks-layout="margin">{one}</Title>
@@ -555,23 +514,10 @@ export function TruncatedMarksFixtures() {
   );
 }
 
-/** Plain text for the ends of truncated and clamped lines: no punctuation, no marks above the
- *  letters and no letter that reaches below the baseline (g, j, p, q, y), so the last ink of a line
- *  is its ellipsis and no line reaches into the line below it. */
+/** No punctuation, marks or descenders: the last ink of a line is its ellipsis, and no line reaches into the next. */
 const ENDS_TEXT = 'Each release note tells which modules were added at the start of the month and how the tests were run on the last build of the site';
 
-/**
- * The ends of truncated and clamped text (phone-widths.spec.ts, "the ends of truncated and clamped
- * text"), in boxes 15rem wide on the page, so what is past their inline end is the page. A
- * truncated Text, Title, NavLink label, ListItem and segment labels with no room (`data-ends`)
- * draw an ellipsis and no text past their box. A `lineClamp2` Text, Title and ListItem holding
- * four lines and more (`data-ends-clamp`) draw nothing below their box and end their second line
- * in an ellipsis. A Col and a Card with a fixed height that scroll (`data-ends-scroll`) end in a
- * `lineClamp2` Text holding many lines (`data-ends-scroll-clamp`): the lines it hides add no room
- * to scroll. In the Card the content before the clamp is a `noShrink` Col taller than the Card, and
- * the clamp is `noShrink`, so the Card scrolls in every engine and font, whatever the engine does
- * with the minimum height of a flex item.
- */
+/** `noShrink` in the Card: it scrolls whatever an engine does with the minimum height of a flex item. */
 export function TruncatedEndsFixtures() {
   const many = `${ENDS_TEXT} ${ENDS_TEXT}`;
   return (

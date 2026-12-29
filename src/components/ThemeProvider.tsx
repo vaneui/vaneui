@@ -5,10 +5,7 @@ import { defaultTheme } from './defaultTheme';
 import { copyNode, deepClone, deepMerge, mergeDefaults, resolveOverriddenDefaults, snapshotDefaults } from "./utils/deepMerge";
 import { withBothNames } from "./ui/props";
 
-// dev-only: a customization key that matches no theme node is silently
-// discarded by the duck-typed descent below — the #1 trap is the flat form
-// `{ button: { filled: true } }` for components with sub-themes, which need
-// `{ button: { main: { filled: true } } }`
+// the usual mistake is `{ button: { filled: true } }`, which has to name the part: `button.main`
 const warnDeadCustomization = (option: string, path: string, hint: string): void => {
   if (process.env.NODE_ENV !== 'production') {
     console.warn(
@@ -40,11 +37,7 @@ const CUSTOMIZATION_SLOTS = {
 
 type CustomizationSlot = keyof typeof CUSTOMIZATION_SLOTS;
 
-/* Applies a themeDefaults / extraClasses object to a theme tree without writing to it: a node
-   that takes a customization is copied, and so is each ancestor on the way to it. Everything
-   off that path is returned by reference, so the base theme (a parent provider's, or
-   defaultTheme) stays untouched and its nodes keep their warm class caches. Returns the node
-   itself when nothing below it changed. */
+/* Copies only the changed nodes and their ancestors, so the base theme and its class caches stay as they are. */
 function withCustomization<T>(
   themeNode: T,
   customization: unknown,
@@ -103,8 +96,7 @@ export function ThemeProvider(
         ? defaultTheme
         : parentTheme ?? defaultTheme;
 
-      // fast path: nothing to customize — reuse the base theme by reference.
-      // Keeps context identity stable across re-renders.
+      // keeps the context's identity across renders
       if (themeObject === undefined &&
           themeDefaults === undefined &&
           extraClasses === undefined &&
@@ -112,16 +104,12 @@ export function ThemeProvider(
         return baseTheme;
       }
 
-      // Structural sharing: no step below writes to baseTheme. Each one copies the
-      // nodes it changes (and their ancestors) and shares the rest by reference, so a
-      // provider costs a handful of objects instead of a clone of the whole tree.
-      // deepMerge is copy-on-write along the paths of its source.
+      // No step writes to baseTheme: each copies what it changes and shares the rest.
       let finalTheme = themeObject
         ? deepMerge(baseTheme, themeObject)
         : baseTheme;
 
-      // themeOverride may mutate anything it is handed, so it is the one input that
-      // still gets a private clone of the whole tree
+      // themeOverride may change anything it is given, so it gets a copy of the whole tree
       if (typeof themeOverride === 'function') {
         const clone = deepClone(finalTheme);
         const before = snapshotDefaults(clone);

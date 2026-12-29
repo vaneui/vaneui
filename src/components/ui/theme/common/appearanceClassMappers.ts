@@ -33,7 +33,7 @@ export const textAppearance = new SimpleConsumerClassMapper({ base: textConsumer
 /** Border color appearance — alwaysOutput so border has a color even without an explicit appearance prop */
 export const borderAppearance = new SimpleConsumerClassMapper({ base: borderConsumerClass, alwaysOutput: true }, 'border');
 
-/** Ring color appearance — alwaysOutput so ring has a color even without an explicit appearance prop (symmetric with border) */
+/** always written, as for a border, so a ring has a color without an appearance too */
 export const ringAppearance = new SimpleConsumerClassMapper({ base: ringConsumerClass, alwaysOutput: true }, 'ring');
 
 /** Focus-visible outline appearance */

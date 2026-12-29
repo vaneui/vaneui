@@ -74,8 +74,7 @@ test.describe('Non-inherit components use their own CSS rule', () => {
   test('Divider inside filled Card uses alpha-white divider color (not transparent)', async ({ page }) => {
     const divider = page.locator('[data-testid="vi-divider-filled"]');
 
-    // Divider defaults to inherit → reads --divider-color from filled Card
-    // which is oklch(1 0 0 / 15%), not transparent
+    // inside a filled Card a Divider reads --divider-color, which must not be transparent
     const dividerBg = await getBg(divider);
     expect(dividerBg).not.toBe('rgba(0, 0, 0, 0)');
     expect(dividerBg).not.toBe('transparent');

@@ -14,16 +14,7 @@ import {
   defaultTheme,
 } from '../../index';
 
-// A read-only toggle must not report a change. The browser fires `click` with the
-// flipped `checked` before the click is cancelled, and React builds onChange for
-// checkboxes and radios from that click, so cancelling the click alone still handed
-// the flipped value to onChange and a controlled form stored it.
-//
-// The controlled cases assert the handler and the state, not the DOM `checked`: jsdom
-// undoes a cancelled checkbox click by toggling `checked` again instead of restoring
-// the saved value, which lands on the wrong side once React has already put the
-// controlled value back. Browsers restore the saved value; the e2e spec
-// (readonly-toggles.spec.ts) checks the rendered box there.
+// React builds onChange from the click, so cancelling is not enough. jsdom's own `checked` is wrong here.
 
 const wrap = (ui: ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 

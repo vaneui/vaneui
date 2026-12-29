@@ -8,7 +8,6 @@ export const switchWrapperDefaults: Partial<SwitchProps> = {
   itemsCenter: true,
   justifyCenter: true,
   filled: true,
-  // Centre the track on the row: a Switch sits at the end of a settings row or next to
-  // a one-line label, and the track is shorter than a line of text.
+  // In the middle of the row: the track is shorter than a line of text.
   alignSelfCenter: true,
 };

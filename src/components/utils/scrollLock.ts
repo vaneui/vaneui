@@ -7,9 +7,7 @@ let originalStyles: {
   paddingRight: string;
 } | null = null;
 
-// The width the page loses when the lock hides its scrollbar. A gutter reserved with
-// `scrollbar-gutter: stable` on the root stays when the scrollbar goes, so the page does not move
-// and needs no padding (innerWidth - clientWidth still reports the gutter).
+// What the page loses with its scrollbar. With `scrollbar-gutter: stable` the room stays, so nothing moves.
 function getScrollbarWidth(): number {
   const gutter = getComputedStyle(document.documentElement).getPropertyValue('scrollbar-gutter');
   if (gutter.includes('stable')) return 0;

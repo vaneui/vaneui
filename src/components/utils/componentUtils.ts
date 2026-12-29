@@ -6,8 +6,7 @@ import {
   readKey,
 } from '../ui/props';
 
-/** The key a category resolves to: the first one the props turn on, else the first default that is on
- *  and that no prop turns off. A renamed key is read under both names and returned as the new one. */
+/** The key of a category: the first the props turn on, else the first default they do not turn off. */
 export function pickFirstTruthyKeyByCategory<T extends ComponentCategoryKey>(
   props: Record<string, unknown>,
   defaults: Record<string, unknown>,
@@ -38,11 +37,7 @@ export function pickFirstTruthyKeyByCategory<T extends ComponentCategoryKey>(
 /** Categories whose side toggles compose (union) instead of being one-of. */
 export const MULTI_VALUE_CATEGORIES = new Set<string>(['border', 'margin']);
 
-/**
- * Collect every active key for a composable category (border/margin). Explicit
- * truthy props win over defaults as a set; a `no*` reset (noBorder/noMargin) in
- * the selection overrides all side toggles.
- */
+/** Every active side of border or margin. Props win over defaults, and a `no*` reset over all sides. */
 export function collectTruthyKeysByCategory<T extends ComponentCategoryKey>(
   props: Record<string, unknown>,
   defaults: Record<string, unknown>,

@@ -7,9 +7,7 @@ import { BreadcrumbItemContext } from "./BreadcrumbContext";
 import { defaultBreadcrumbTheme } from "./defaultBreadcrumbTheme";
 import { defaultBreadcrumbListTheme } from "./defaultBreadcrumbListTheme";
 
-// The items of the trail, with the items inside Fragments (a conditional group of crumbs) taken
-// out of them, so each one gets its own place. Children.toArray does not flatten Fragments; the
-// key of a Fragment prefixes the keys of its items, so two Fragments cannot give the same key.
+// The items of the trail, also those inside Fragments, whose key prefixes theirs so that none repeats.
 const trailItems = (nodes: React.ReactNode, prefix = ''): { key: string; item: React.ReactElement }[] =>
   Children.toArray(nodes).flatMap((child, index) => {
     if (!isValidElement(child)) return [];
@@ -27,8 +25,7 @@ export const Breadcrumb = forwardRef<HTMLElement, BreadcrumbProps>(
     const mainTheme = theme?.breadcrumb?.main ?? defaultBreadcrumbTheme;
     const listTheme = theme?.breadcrumb?.list ?? defaultBreadcrumbListTheme;
 
-    // each item learns its place in the trail: the first has no separator before it, and the
-    // last is the current page unless some item sets `current` itself
+    // the first item has no separator, and the last is the current page unless another sets `current`
     const items = trailItems(children);
     const explicitCurrent = items.some(({ item }) => (item.props as { current?: unknown }).current !== undefined);
 

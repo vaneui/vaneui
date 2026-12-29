@@ -29,14 +29,7 @@ const CURSOR = ['cursor'] as const;
 /** Letter spacing property for text tracking */
 const LETTER_SPACING = ['letterSpacing'] as const;
 
-/**
- * Categories for typography components like Text, Title, Link.
- *
- * Intentionally uses `RESPONSIVE` instead of the broader `COMMON_MODIFIERS`
- * (which would also pull in `transparent`). Typography components are
- * background-less by design — see `typographyClassMappers.ts` and
- * `defaultLinkTheme.ts` — so the `transparent` prop has no meaning here.
- */
+/** Without `transparent`: a `filled` Text or title gets its background from rules.css, not from a class. */
 export const TYPOGRAPHY_CATEGORIES = [
   ...TYPOGRAPHY_FULL,
   ...TEXT_WRAP,
@@ -60,38 +53,19 @@ export const TYPOGRAPHY_CATEGORIES = [
   ...SR_ONLY,
 ] as const;
 
-/**
- * Text = typography categories plus the text roles (`lead`, `label`, `caption`, `metric`). A role
- * stands for props of other categories (`caption` = `xs secondary`, see `TEXT_ROLES`), which
- * ComponentTheme resolves before the class mappers run, so no mapper reads it. The headings, Link,
- * Blockquote and the lists keep `TYPOGRAPHY_CATEGORIES` and take no role.
- */
+/** Typography plus the text roles, which ComponentTheme turns into other props (TEXT_ROLES). */
 export const TEXT_CATEGORIES = [
   ...TYPOGRAPHY_CATEGORIES,
   ...TEXT_ROLE,
 ] as const;
 
-/**
- * Blockquote = typography categories plus the `border` category, so its
- * inline-start accent is a real, prop-driven `borderStart` (toggleable via
- * `noBorder`, colored by the appearance system) rather than a hardcoded base
- * class. Paired with the per-side border mapper in defaultBlockquoteTheme.
- */
+/** Typography plus `border`, for the accent of `borderStart`. */
 export const BLOCKQUOTE_CATEGORIES = [
   ...TYPOGRAPHY_CATEGORIES,
   ...BORDER,
 ] as const;
 
-/**
- * Categories for the List component — typography plus list-specific styling
- * (marker style/position, inter-item gap, marker-indent padding) and the
- * filled/transparent background pair.
- *
- * ListItem does NOT use this array — it registers the narrower
- * `LIST_ITEM_CATEGORIES` (see `../listItem/ListItemCategories.ts`), because
- * its theme has no mappers for the List-only deltas and `ListItemProps`
- * cannot express them.
- */
+/** Typography plus markers, gap, indent and background. ListItem has a list of its own, as it handles fewer. */
 export const LIST_CATEGORIES = [
   ...TYPOGRAPHY_FULL,
   ...FONT_VARIANT_NUMERIC,

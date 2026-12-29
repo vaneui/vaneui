@@ -3,10 +3,7 @@ import { test, expect, getStyle, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['tier2-section', 'TextRunFixtures', 'TooltipFixtures'] });
 
-// A boxed label wraps each run of its own text in a span (.vane-text-run) and the stylesheet trims
-// that span to the capital height, then pads it back to one line. The capitals end up centered in
-// the component and nothing changes size. Every case has a "-plain" twin whose text sits in a span
-// of the fixture's own: the component leaves that alone, so the twin is the untrimmed layout.
+// The capitals sit in the middle and nothing changes size. The "-plain" twins are the untrimmed layout.
 
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const RUN = '.vane-text-run';
@@ -23,11 +20,7 @@ async function px(loc: Locator, property: string): Promise<number> {
 }
 const byId = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
 
-/**
- * Space above the capitals minus space below the baseline, inside `root`. A probe as tall as a
- * capital and standing on the baseline goes into the element that holds the text, is measured and
- * taken out again.
- */
+/** Above the capitals minus below the baseline, measured with a probe as tall as a capital. */
 async function capitalOffset(root: Locator, textHolder: string): Promise<number> {
   return root.evaluate((el, selector) => {
     const holder = el.querySelector(selector) as HTMLElement;
@@ -77,8 +70,7 @@ test.describe('Text run', () => {
     test(`${id} is the size of its untrimmed twin`, async ({ page }) => {
       const trimmed = await boxOf(byId(page, id));
       const plain = await boxOf(byId(page, `${id}-plain`));
-      // One line is the same height to the layout unit: a difference of 1/64px per label adds up in a
-      // long menu and moves the end of its scroll range. Several lines keep the rounding of the trim.
+      // A difference of 1/64px per label adds up in a long menu; several lines keep the trim's rounding.
       const tolerance = id === 'text-run-wrapped' ? 0.05 : 0;
       expect(Math.abs(trimmed.height - plain.height)).toBeLessThanOrEqual(tolerance);
       expect(Math.abs(trimmed.width - plain.width)).toBeLessThanOrEqual(0.05);
@@ -128,8 +120,7 @@ test.describe('Text run next to scrolling', () => {
 
   test('a truncated NavLink label keeps its ellipsis and cannot be scrolled', async ({ page }) => {
     const label = byId(page, 'text-run-nav-link-truncated').locator('.vane-nav-link-label');
-    // clip, not hidden: a hidden box scrolls for a text search or a selection drag. The block axis
-    // may stay visible, so the marks a script stacks above its capitals are not cut (phone-widths.spec)
+    // clip, not hidden, which would scroll for a text search. The block axis stays free for stacked marks.
     expect(await getStyle(label, 'overflow-x')).toBe('clip');
     expect(['clip', 'visible']).toContain(await getStyle(label, 'overflow-y'));
     expect(await getStyle(label, 'text-overflow')).toBe('ellipsis');

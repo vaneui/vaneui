@@ -1,6 +1,4 @@
-/**
- * Word break props for controlling how text breaks to prevent overflow
- */
+/** Word break props for controlling how text breaks to prevent overflow */
 
 export interface WordBreakProps {
   /** Reset breaking - overflow-wrap and word-break normal */

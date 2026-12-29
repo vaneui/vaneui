@@ -257,8 +257,7 @@ describe('Icon Component Tests', () => {
       const icon = container.querySelector('span') as HTMLElement;
 
       expect(icon).toHaveAttribute('data-appearance', 'primary');
-      // outline is the default variant — paired with `border`, this paints
-      // the border color but not a fill.
+      // outline is the default: with `border` it paints a border and no fill
       expect(icon).toHaveAttribute('data-variant', 'outline');
       expect(icon).toHaveClass('border-(--border-color)');
       expect(icon).toHaveClass('rounded-(--br)');
@@ -408,9 +407,7 @@ describe('Icon Component Tests', () => {
 
   describe('Transparent', () => {
     it('suppresses the bg-(--bg-color) class when transparent is set with an appearance', () => {
-      // The transparent prop is consumed by SimpleConsumerClassMapper in the
-      // background category — when set, it causes the bg consumer class to
-      // be omitted (rather than emitting an explicit bg-transparent class).
+      // `transparent` leaves the background class out; it adds no bg-transparent.
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
           <Icon primary filled transparent><TestSvg /></Icon>

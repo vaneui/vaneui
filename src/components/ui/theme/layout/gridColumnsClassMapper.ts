@@ -1,14 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, GridColumnsKey } from "../../props";
 
-/**
- * Grid2-6 column count. By default a grid drops to fewer columns below 1024px and 768px (the
- * `max-tablet:` and `max-mobile:` classes of each theme). `noCollapse` keeps its own count there;
- * `autoFit` replaces the count at every width with as many columns as fit into the grid's own
- * width. The track lists (`--vane-grid-all`, `--vane-grid-fit`) are declared on `.vane-grid` in
- * rules.css, from the count each grid sets (`--vane-grid-n`). The classes are written out in full:
- * the stylesheet build finds them by scanning this file.
- */
+/** Column count of Grid2-6. Whole class names, since the Tailwind build finds them in this file. */
 export class GridColumnsClassMapper extends BaseClassMapper implements Record<GridColumnsKey, string> {
   /** The grid's own column count below 1024px and 768px too */
   noCollapse: string = "max-tablet:grid-cols-(--vane-grid-all) max-mobile:grid-cols-(--vane-grid-all)";

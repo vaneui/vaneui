@@ -7,51 +7,23 @@ import { findSpills } from './spills';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['CatalogueFixtures'] });
 
-// The catalogue sweep. Every component of the library, in every appearance, variant and state its
-// theme accepts (e2e/fixtures/catalogue, built from the theme), runs through every mode the
-// earlier reviews found bugs in: the light page, the dark page, a dark Card, filled Cards, forced
-// colors, print, right to left and a 320px phone. The checks are what a reader needs from any
-// component (text at 4.5:1, a state that shows, an edge, focus, a mirrored layout, nothing past its
-// box), so a new component or appearance is checked without a test naming it.
-//
-// A failure names the cell: `cat-<mode>-<recipe>--<appearance>--<variant>--<state>` (`_` = default).
-// A gap that is known and still open goes in KNOWN below with the reason, at its measured value.
+// Every component in every appearance, variant and state of its theme, on every surface and in every mode.
 
-// ── known and open ───────────────────────────────────────────────────────────────────────────────
-// Cells a check leaves out, each with the reason and what was measured. Never lower a threshold for
-// a cell: list it here, so the gap stays visible and a fix removes the line.
+// Known and open. Never lower a threshold for a cell: list it here with the reason and what was measured.
 
-/** The components that paint no surface of their own (the typography, a Label, a MenuLabel). Their
- *  `filled` cells used to be left out of the text checks: `filled` gave them the text color of a
- *  fill of that appearance with no fill under it, 1.0 to 1.4:1 on the page. Body text and labels
- *  reach 4.5:1 in every appearance and variant, so those cells are checked like every other one:
- *  filled typography paints its own fill (e2e/filled-typography.spec.ts), and a filled Label,
- *  List or MenuLabel takes the text color an outline one of its appearance has in the same place
- *  (its appearance's text off a fill, the fill's text on one). The states sweep still leaves them
- *  out, as they have no state of their own. */
+/** The states sweep leaves out their `filled` cells, which have no state of their own; the text checks do not. */
 const SURFACELESS = ['text', 'title', 'sectionTitle', 'pageTitle', 'blockquote', 'list', 'listItem', 'label', 'menuLabel'];
 /** A selector that matches no element: no filled text is left out of the text checks any more. */
 const KNOWN_FILLED_TEXT = ':not(*)';
 
-/** A Button, Badge, Chip or Kbd keeps its label on one line, so the 87-character label of the
- *  phone sweep runs past a 320px phone. Waiting on a decision: wrap the label, or end it in an
- *  ellipsis. Pinned at the most it was measured to run out (px), and the page width with them. A
- *  linked Badge or Chip runs out as far as the plain one. The Chip's label is set at 500 inside the
- *  Badge's inline padding since the one scale for sizes, 14px further (measured with that weight and
- *  padding on 2026-12-22; it was 380). */
+/** One-line labels run past a 320px phone: to wrap or to cut is undecided. In px, at the most measured. */
 const KNOWN_ONE_LINE_LABELS: Record<string, number> = { button: 402, badge: 285, chip: 394, kbd: 351, linkedBadge: 285, linkedChip: 394 };
 const KNOWN_PHONE_PAGE_WIDTH = 694;
 
-/** A read-only toggle (Checkbox, Radio, RadioGroup, Switch, SegmentedControl) keeps the colors of
- *  an editable one, the maintainer's pick (2026-12-18) over the 70% fade, which took its edge to
- *  2.2:1. The state is in aria-readonly, the default cursor and no hover; there is no native
- *  read-only look to follow (a native checkbox ignores `readonly`). */
+/** A read-only toggle looks like an editable one on purpose: at 70% opacity its edge fell to 2.2:1. */
 const QUIET_ON_SCREEN = new Set(['checkbox--readOnly', 'radio--readOnly', 'radioGroup--readOnly', 'switch--readOnly', 'segmentedControl--readOnly']);
 
-/** Gaps older than the painted-text sweep below, which found them (the released stylesheet
- *  measures the same). `items` matches `<recipe>--<variant>`, `part` the component the text sits in, and each state
- *  gives the ratio measured per appearance (`*`: any). A reading at or above it is not reported;
- *  one below it is: the gaps may shrink, never grow. */
+/** The ratio measured per appearance and state (`*`: any). A gap may shrink, never grow. */
 type KnownPaintedGap = {
   modes: RegExp;
   items: RegExp;
@@ -60,54 +32,10 @@ type KnownPaintedGap = {
   hover?: Record<string, number>;
   pressed?: Record<string, number>;
 };
-/** Three levels deep (fill > outline Card > fill > outline Card > fill) what sits in the innermost
- *  fill keeps the colors it has in the outline Card around that fill. The stop that lets an outline
- *  surface on a fill start over, and a fill inside it hand its text color on again, is written out
- *  level by level in each rule of rules.css (`:not(:where(...))`) for two levels: its second clause
- *  (a fill, an outline surface, a fill, an outline surface, then anything) reaches into the third
- *  fill too. Two levels (fill > outline Card > fill) hold.
- *
- *  At rest that is a gap: the typography, a Link, a Label, a field's messages, a Breadcrumb, a
- *  Table, an outline NavLink or MenuItem and every ghost component but a toggle keep their own text
- *  on the third fill (1.0 to 4.18:1: an accent Text on the danger fill 1.43:1, a ghost Button
- *  4.15:1; measured 2026-12-19 on every light fill). Waiting on a decision: a stop that holds at any
- *  depth, or two levels as the documented limit. Pinned per fill at the lowest reading (`floor`)
- *  and at the number of readings under 4.5:1 the gap covers in the mode (`count`): the gap may
- *  shrink, never grow. Measured 2026-12-28 on 67bb7d0e: 1259 on every fill but the warning one,
- *  453 on that; lowest 1.0:1 on every fill. 67bb7d0e grew them by 33 (12 on the warning fill) and
- *  by nothing else: a filled Label, List and MenuLabel, which paint no fill, now stop in the third
- *  fill as an outline one does (the documented two-level stop), where they took the fill's text
- *  before. The new readings are exactly the filled cells of the deep catalogue, each under 4.5:1 on
- *  that fill: `list--<appearance>--filled` (8 appearances x 2 items), `label--<appearance>--filled`
- *  (8) and `menuLabel--{_,<appearance>}--filled` (9); on the warning fill only the tertiary,
- *  success and info ones (4 x 3). Read by diffing the readings under the rules.css of 417033d3 and
- *  of 67bb7d0e: none went away. Before it every fill read 1226 and the warning one 441; the pins
- *  were 1227 to 1229 and 449 (measured 2026-12-25 on 499d1393, loose by one to three, eight on
- *  the warning fill). 1.15.1 had 1234 to 1237 (1236 on the warning fill) and a lowest of 1.05:1 on the success
- *  fill, 1.07:1 on the others (measured 2026-12-24 on db127d8d and 62e2b44e). The floor fell
- *  because the light secondary text is now the secondary fill's own gray (neutral-600, where the
- *  text was 51%): the description of a secondary filled Field reads 1.0:1 on its fill in every
- *  third fill, and on the secondary third fill every secondary text does too. The warning count
- *  fell because that fill is now amber under dark text, where most text kept dark reads.
- *
- *  Under the pointer and pressed it is no gap: a part in the third fill steps from the surface of
- *  the outline Card around that fill (the fill hands on that Card's step surface, rules.css), so it
- *  paints the tint it paints in that Card, under its own text, and a selected or current surface
- *  keeps its own tint (checked below). Measured 2026-12-24 on 62e2b44e and 2026-12-25 on
- *  499d1393: no reading under 4.5:1 hovered or pressed in any of the eight fills, where 1.15.1 had
- *  51 and 51 in each (the counts pinned before the one scale for hover steps; lowest 1.1:1 on the
- *  ink fill, 2.53:1 on the secondary one, 3.69 to 4.18:1 on the others) and c4037df0, which stepped
- *  from the fill itself, 99 and 120 on the ink fill, 162 and 243 on the secondary one, 180 and
- *  none on the success one, 54 and none on the info one. So the gap covers the rest state only: a
- *  text under 4.5:1 hovered or pressed in a third fill fails like any other, and b-hover.spec.ts
- *  ("In a fill nested three levels deep") checks the steps themselves.
- *  A later fix may move the rest readings: a pin is a ceiling on the count and a floor on the
- *  ratio, so a reading that improves keeps it valid, and a re-pin reads the new values from the
- *  `measured` annotation of each deep test. */
+/** rules.css stops at two levels, so in a third fill the text keeps its own colors. May shrink, not grow. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
-// 1226 + 33 filled Label, List and MenuLabel cells that keep the two-level stop since 67bb7d0e
-// (441 + 12 on the warning fill); see the comment above
+// count: readings under 4.5:1 in the third fill; floor: the lowest of them
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin }> = {
   primary: { rest: { floor: 1.0, count: 1259 } },
   accent: { rest: { floor: 1.0, count: 1259 } },
@@ -124,9 +52,7 @@ const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).
   rest: { '*': pin.rest.floor },
 }));
 
-/** No hover or pressed tint is pinned: an interactive item keeps its text at 4.5:1 under the
- *  pointer and pressed, in every appearance and variant, on the page, a dark Card and every fill
- *  (the maintainer's decision, 2026-12-19, which ended the tint-step gaps of 1.13.2). */
+/** No tint is pinned: text keeps 4.5:1 under the pointer and pressed, everywhere. */
 const KNOWN_PAINTED_GAPS: KnownPaintedGap[] = [
   ...KNOWN_DEEP_FILL_GAPS,
 ];
@@ -158,16 +84,7 @@ const cellOf = async (page: Page, target: string) =>
 
 const APPEARANCE_NAMES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'];
 
-/** A `<caption>` is drawn outside its table's box: the browser paints the table's background on
- *  the table grid only, and the caption sits on the surface around the table (a filled Table on the
- *  light page shows its caption on white above the dark grid). Hit-testing and the element's box
- *  still count the caption inside the `<table>`, so axe takes the table's fill for the caption's
- *  background (it read the caption of the default filled Table, #0a0a0a on the white page, as
- *  "on #171717"). This paints under each caption in the scope what the browser draws there: the
- *  caption's own background over the backgrounds of its ancestors but its own table (a table it is
- *  nested in counts), on the white canvas. The caption's color is left as it is, so axe then reads
- *  that color on the surface a reader sees it on, and a caption that does not reach 4.5:1 there
- *  still fails. */
+/** A caption sits outside its table's painted box, but axe takes the table's fill for its background. */
 async function paintCaptionGround(page: Page, scope: string) {
   const painted = await page.evaluate((scope) => {
     type Rgba = [number, number, number, number];
@@ -224,31 +141,17 @@ test.describe('text contrast', () => {
   }
 });
 
-// ── text on what is painted under it: at rest, under the pointer, pressed ──────────────────────────
-// axe reads the color under a text from the computed styles. Where the surface is a pseudo-element
-// (the selected segment of a SegmentedControl, drawn by the control's ::before at its anchor) it
-// cannot tell, and returns the text as `incomplete`, which the sweep above does not count: a ghost
-// SegmentedControl on a fill showed its selected label at 1.6 to 2.2:1 unnoticed. And axe sees the
-// page at rest, so the tints a component paints under the pointer and while pressed were never
-// measured (a ghost field or Accordion row on the ink fill fell to 1.04:1 on hover).
-// Here every text of every entry is measured against the color the browser paints under it: the
-// most common pixel of its line box (or of a field's content box) in a screenshot. The pointer and
-// the press are forced on one control of each cell at a time (`:hover`, then `:hover` with
-// `:active`, through the DevTools protocol), on the control and every part around it in its cell,
-// as a real pointer over the control sets them.
+// axe cannot read a ::before surface, nor a hovered or pressed one, so this reads the painted pixels.
 
 /** What a reader points at and presses: controls, links, an Accordion row, a body row of a Table. */
 const POINTABLE = 'a[href], button, input:not([type=hidden]), select, textarea, summary, tbody > tr';
 
 const PAINTED_MODES = ['light', 'dark', 'raised', ...APPEARANCE_NAMES.map(a => `fill-${a}`), ...APPEARANCE_NAMES.map(a => `fill-dark-${a}`)];
 
-/** A text of a cell: its color (with the opacity it is drawn at), its boxes on the page and the
- *  component it sits in (its first `vane-` class). */
+/** Its color with the opacity it is drawn at, its boxes, and its component (the first `vane-` class). */
 type PaintedText = { cell: string; part: string; text: string; ink: number[]; boxes: Box[] };
 
-/** Lays the cells out four to a row (the catalogue's single column made pages 200,000px tall to
- *  screenshot) and lets a pass leave out the cells it does not read. Colors do not depend on where
- *  a cell sits; the sweep checks every cell still sits on the surface of its mode. */
+/** Four cells to a row: a single column made pages 200,000px tall to screenshot. */
 async function compactCells(page: Page, mode: string) {
   await page.addStyleTag({ content: `
     [data-testid="cat-page-${mode}"] div:has(> [data-cat]) { width: 976px; }
@@ -268,8 +171,7 @@ async function compactCells(page: Page, mode: string) {
   expect(outside, 'cells laid out past the surface of the mode').toBe(0);
 }
 
-/** Every text of the shown cells of a scope, but the cells `skip` names and disabled ones (WCAG
- *  1.4.3 leaves out the text of an inactive component). */
+/** But the cells `skip` names and disabled ones (WCAG 1.4.3 leaves those out). */
 async function textsIn(page: Page, scope: string, skip: string): Promise<PaintedText[]> {
   return page.evaluate(({ scope, skip }) => {
     const canvas = document.createElement('canvas');
@@ -355,8 +257,7 @@ const contrastOf = (a: number[], b: number[]) => {
 
 type PaintedRead = PaintedText & { under: number[]; ratio: number };
 
-/** Each text against the color painted under it: screenshots of the page one viewport at a time,
- *  and the most common pixel of the text's boxes (the glyphs cover a minority of a line box). */
+/** Against the most common pixel of its boxes: the glyphs cover a minority of a line box. */
 async function readPainted(page: Page, texts: PaintedText[]): Promise<PaintedRead[]> {
   const read: PaintedRead[] = [];
   const left = new Set(texts.map((_, i) => i));
@@ -392,8 +293,7 @@ async function readPainted(page: Page, texts: PaintedText[]): Promise<PaintedRea
   return read;
 }
 
-/** Forces pseudo-classes on the n-th control of every cell of a scope and the parts around it in
- *  its cell, and leaves out the cells with no n-th control. Returns the forced nodes, for `release`. */
+/** On the n-th control of every cell and the parts around it. Returns the forced nodes, for `release`. */
 async function pointAt(page: Page, cdp: CDPSession, scope: string, n: number, classes: string[]): Promise<number[]> {
   await page.evaluate(({ scope, n, pointable }) => {
     for (const cell of Array.from(document.querySelectorAll(`[data-testid^="cat-${scope}-"]`))) {
@@ -425,12 +325,9 @@ async function shotOfPage(page: Page) {
   return decodePng(await page.screenshot({ animations: 'disabled' }));
 }
 
-/** Reads a mode at rest, then with the pointer on (and pressing) the first, second... control of
- *  every cell. Returns each text below 4.5:1, with the state it was read in. */
+/** Returns each text below 4.5:1 with the state it was read in. */
 async function readTints(page: Page, mode: string, { only, states = ['rest', 'hover', 'pressed'] }: { only?: string; states?: string[] } = {}) {
-  // no cell is left out: a filled MenuLabel takes the text color an outline one has in the same
-  // place, the fill's text on a fill, on a primary fill too (its default cell there was left out
-  // while its filled text was another appearance's)
+  // no cell is left out: a filled MenuLabel takes the text color an outline one has in the same place
   const skip = [KNOWN_FILLED_TEXT, ...(only ? [`:not(${only})`] : [])].join(', ');
   if (only) await page.evaluate((only) => document.querySelectorAll(`[data-cat]:not(${only})`).forEach(el => el.setAttribute('data-cat-only', '')), only);
   await page.addStyleTag({ content: '[data-cat-only] { display: none !important; }' });
@@ -487,8 +384,7 @@ test.describe('text on what is painted under it', () => {
   test.describe.configure({ timeout: 300_000 });
   test.use({ viewport: { width: 1280, height: 4000 } });
 
-  // the selected segment of a SegmentedControl is drawn by the control's ::before (anchor
-  // positioning), which axe cannot see: each label against the surface painted under it
+  // the control's ::before draws the selected segment, which axe cannot see
   for (const mode of PAINTED_MODES) {
     test(`every SegmentedControl label reaches 4.5:1 on the surface painted under it (${mode})`, async ({ page, testPage }) => {
       await open(page, testPage, mode);
@@ -500,12 +396,7 @@ test.describe('text on what is painted under it', () => {
     });
   }
 
-  // A Table's caption renders outside the table's box, on the surface around it, so a filled
-  // Table's caption takes the text color of that surface, as a Text there reads (the system review,
-  // round 2). It took the fill's text color, 1.0 to 4.25:1 on the page, a dark Card and the fills
-  // (KNOWN_CAPTION pinned it until 2026-12-25; table-caption.spec.ts checks the colors themselves).
-  // Every caption of every Table entry, at rest, on the page, a dark Card, every fill and a fill in
-  // a fill (refill-*). Three levels deep a caption is part of KNOWN_DEEP_FILL with every Table text.
+  // A caption sits on the surface around its table, so it takes the text color of that surface.
   for (const mode of [...PAINTED_MODES, ...APPEARANCE_NAMES.map(a => `refill-${a}`)]) {
     test(`every Table caption reaches 4.5:1 on the surface it sits on (${mode})`, async ({ page, testPage }) => {
       await open(page, testPage, mode);
@@ -530,12 +421,7 @@ test.describe('text on what is painted under it', () => {
     });
   }
 
-  // A surface that paints its own background on a fill (an outline Card) starts over, and a fill
-  // inside it hands its own text color on again: what sits in that fill reads as on any fill. The
-  // stop is written into each rule level by level, so it is measured at two levels (fill > outline
-  // Card > fill) and three (fill > outline Card > fill > outline Card > fill), with every entry in
-  // the innermost fill, at rest, under the pointer and pressed. The outer fills are of another
-  // appearance (CatalogueFixtures), so colors taken from them would show.
+  // Each rule writes the stop level by level, so two and three levels of fills are measured.
   for (const depth of ['refill', 'deep'] as const) {
     for (const fill of APPEARANCE_NAMES) {
       const mode = `${depth}-${fill}`;
@@ -550,8 +436,7 @@ test.describe('text on what is painted under it', () => {
         expect(counted.hover).toBeGreaterThan(2000);
         expect(counted.pressed).toBeGreaterThan(2000);
         expect(low).toEqual([]);
-        // the third level is a known gap at rest (KNOWN_DEEP_FILL): it may cover fewer texts, never
-        // more; under the pointer and pressed it covers none
+        // the third level is a known gap at rest: it may cover fewer texts, never more
         const pin = KNOWN_DEEP_FILL[fill];
         if (depth === 'deep' && pin) {
           expect({ rest: known.rest, hover: known.hover, pressed: known.pressed }, 'texts under 4.5:1 that a known gap covers, more than measured')
@@ -561,13 +446,7 @@ test.describe('text on what is painted under it', () => {
     }
   }
 
-  // A selected or current item paints a surface of its own at rest: the selected segment of a
-  // SegmentedControl, an active NavLink, a current MenuItem. In the third fill too its label reads
-  // on that surface, which the known gap above (KNOWN_DEEP_FILL, a count per fill) must not hide:
-  // in 1.15.1 every one of them read 7.26:1 or more there, in every appearance and variant. Only a
-  // ghost NavLink or MenuItem is left out: it paints no surface when active or current (its weight
-  // shows the state), so its label sits on the fill in its own text color as the resting one does,
-  // part of that gap since before 1.15.1 (1.05 to 4.18:1, the same in 1.15.1 and since).
+  // These paint a surface of their own, so the gap above must not hide them. A ghost item paints none.
   const SELECTED_AT_REST = [
     '[data-cat="segmentedControl"]',
     '[data-cat="navLink"][data-cat-state="active"]:not([data-cat-variant="ghost"])',
@@ -589,8 +468,7 @@ test.describe('text on what is painted under it', () => {
         .map(cell => [cell.getAttribute('data-testid')!, cell.querySelector('label:has(input:checked)')?.textContent?.trim() ?? ''])));
       const texts = (await textsIn(page, mode, KNOWN_FILLED_TEXT)).filter(t => !(t.cell in selected) || t.text === selected[t.cell]);
       const reads = await readPainted(page, texts);
-      // 9 appearances: a SegmentedControl in 4 variants and 4 enabled states, a NavLink and a
-      // MenuItem in 3 variants, each with one label on its selected or current surface
+      // 9 appearances: a SegmentedControl in 4 variants and 4 states, a NavLink and a MenuItem in 3 variants
       expect(cells.length).toBeGreaterThanOrEqual(198);
       expect(reads.map(r => r.cell).sort()).toEqual([...cells].sort());
       const low = reads.filter(r => r.ratio < 4.5)
@@ -600,28 +478,12 @@ test.describe('text on what is painted under it', () => {
   }
 });
 
-// ── a pressed step beyond the hover ─────────────────────────────────────────────────────────────
-// A control that paints a tint under the pointer paints another one while pressed, further from its
-// rest color and the same way: darker after darker, lighter after lighter. A press that paints the
-// hover tint again (a status outline Button in the light scheme, a NavLink, a linked Card, Chip or
-// Badge, an Accordion row), or the rest color (a dark accent or danger outline Button), shows the
-// reader nothing on the press. Read on what is painted, as the text above: the most common pixel of
-// the control's box inside its edge, at rest, with `:hover` forced and with `:hover` and `:active`,
-// on the control and every part around it in its cell. A Table row tints under the pointer but is
-// not pressed (a click on it does nothing), and a disabled or loading control takes the pointer (to
-// show not-allowed and a Tooltip) but paints no tint under it or pressed (native-states.spec checks
-// that), so they are left out. A control whose paint the pointer does not change is not read either
-// (a read-only field: its own describe below checks it keeps its paint pressed too). The
-// fields are in: a ghost or filled field paints a hover tint, so its press is a step beyond it too.
+// A press is a step past the hover, the same way. A Table row and a disabled control take no press.
 
-/** The least step between the hover and the pressed paint (luminance contrast): just under the
- *  primary outline Button's in the light scheme (#f5f5f5 to #ededed, 1.07:1), the smallest press
- *  step the library drew on 2026-12-19. */
+/** In luminance contrast, just under the smallest step the library drew (#f5f5f5 to #ededed, 1.07:1). */
 const MIN_PRESS_STEP = 1.06;
 
-/** The box of the n-th pointable control of every shown cell of a scope, inside its edge (3px in,
- *  past a 1px border or ring and the curve of a corner) and inside the parts that clip it. Read
- *  through `readPainted` with no ink, so `under` is the color painted there. */
+/** 3px in, past a border and the curve of a corner. Read with no ink, so `under` is the paint there. */
 async function controlBoxes(page: Page, scope: string, n: number): Promise<PaintedText[]> {
   return page.evaluate(({ scope, n, pointable }) => {
     const out: { cell: string; part: string; text: string; ink: number[]; boxes: { x: number; y: number; width: number; height: number }[] }[] = [];
@@ -647,9 +509,7 @@ async function controlBoxes(page: Page, scope: string, n: number): Promise<Paint
   }, { scope, n, pointable: POINTABLE });
 }
 
-/** Reads the paint of each control of a mode at rest, under the pointer and pressed, one control
- *  of every cell at a time. Returns the controls whose press is no step beyond their hover, and how
- *  many controls paint a hover step at all. */
+/** The controls whose press is no step beyond their hover, and how many paint a hover step at all. */
 async function readPressSteps(page: Page, mode: string) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('DOM.enable');
@@ -702,18 +562,7 @@ test.describe('a pressed step beyond the hover', () => {
   }
 });
 
-// ── a read-only field under the pointer and pressed ──────────────────────────────────────────────
-// A read-only field keeps its look under the pointer and while pressed: its value can be selected,
-// so it takes the pointer, but it takes no input, and a step under the pointer would say it does.
-// The pressed-step sweep above leaves out a control whose paint the pointer does not change, so a
-// read-only field that kept its rest paint under the pointer and took a step when pressed slipped
-// through: a ghost one on a fill held the fill's hover step at rest and under the pointer and took
-// the fill's pressed step (`<Card accent filled><Input ghost readOnly /></Card>`: oklch(0.488 0.243
-// 264.4) at rest and hovered, oklch(0.424 0.199 265.6) pressed, measured 2026-12-19). Read on every
-// read-only Input, Select and Textarea of the catalogue (plain, with sections and in a Field), in
-// every appearance and variant, on the page, a dark Card and every fill in both schemes, with
-// `:hover` and then `:hover` and `:active` forced on the field and the parts around it in its cell:
-// the paint under the field (its background over those around it), its text color and its line.
+// A read-only field takes no input, so a step would mislead. The sweep above skips an unchanged hover.
 
 type FieldLook = { cell: string; field: string; paint: number[]; color: string; border: string; shadow: string };
 
@@ -800,11 +649,7 @@ test.describe('a read-only field under the pointer and pressed', () => {
   }
 });
 
-// ── a surface on a fill ──────────────────────────────────────────────────────────────────────────
-// On a fill, what paints no surface of its own takes the fill's text color. A surface that paints
-// its own background inside the fill (an outline Card, an outline Alert, a Popup rendered in place)
-// starts over: what sits in it looks as it does in a Card on the page. A rule that reaches through
-// it turned a danger Text, a ghost Button and an accent NavLink in such a Card into plain ink.
+// A surface that paints its own background inside a fill starts over: what sits in it looks as on the page.
 
 /** Per cell (keyed without its scope), the colors of everything it draws. */
 async function looksOf(page: Page, scope: string): Promise<Map<string, string>> {
@@ -846,43 +691,12 @@ test.describe('an outline surface on a fill', () => {
   }
 });
 
-// ── states on screen ─────────────────────────────────────────────────────────────────────────────
-// A state the theme accepts (disabled, invalid, read-only) or a recipe draws (checked, active, open)
-// changes what the component looks like. One that changes nothing is a prop that does nothing.
-//
-// A state shown by its text weight alone (a ghost NavLink that is active, a ghost MenuItem that is
-// the current page: 600 against 400) shows only where the page's font has a face for that weight or
-// the browser makes one up. CI's browser image has neither DejaVu nor Inter, so the harness's
-// `ui-sans-serif, system-ui, sans-serif` resolves to a font with a regular face only (WenQuanYi Zen
-// Hei), and the browser makes up no bold face for 600 there: it draws exactly like 400 (with the
-// image's font folders here, 400 to 700 drew alike and 800 did not). Such a cell is checked by its
-// computed styles instead, and only when the page shows that its font draws the two weights the
-// same (`weightOnlyState`); it is recorded in an annotation and a notice in the log.
-//
-// Only a step across the line between 500 and 600 is let off (the lighter weight 500 or less, the
-// heavier 600 or more), and only when the page draws the text alike at both weights, pixel for
-// pixel. In a font with faces on both sides of that line, a weight of 500 or less draws a face of
-// 500 or less and one of 600 or more a face of 600 or more (in Inter or Segoe UI, 600 draws the
-// semibold face), so such a step draws with two faces. A font with a regular face only draws it
-// with one face, and shows it only where the browser makes up a bold face, which Chromium does for
-// a weight more than 200 above the face's own: in CI's WenQuanYi Zen Hei (a 500 face) 600 and 700
-// draw like 400 and 800 does not; in a 400 face (IPAGothic, Unifont, also in CI's image) 600 draws
-// like 400 and 700 draws apart. A step on one side of the line (400 to 500, 600 to 700) is never
-// let off. The check compares the pixels of the fonts it runs with: to see what CI sees, run it
-// with CI's fonts (`.claude/rules/e2e-testing.md`).
+// A state must change the look. CI's fonts draw 400 and 600 alike, so a change of weight alone is let off there.
 
-/** A text of a state cell whose weight is all that changed: the two weights and the font family it
- *  asks for (`weightOnlyState` adds the fonts the page drew it in). */
+/** The two weights and the family asked for; `weightOnlyState` adds the fonts the page drew it in. */
 type WeightOnly = { text: string; from: string; to: string; family: string };
 
-/** Whether a state cell's only change is one its font cannot draw: in the computed styles of every
- *  element of the cell and of their ::before, ::after, ::marker and ::placeholder, the one property
- *  that differs from the base is `font-weight` (custom properties are left out: they paint nothing
- *  themselves), a shown text changed weight, every shown text that did went from a weight of 500 or
- *  less to one of 600 or more (or back), and each of them draws the same at both weights in its own
- *  font, rendered in the page (canvas pixels and advance width). Null otherwise: a cell whose styles
- *  equal its base's, or differ in anything else, or whose step stays on one side of the line
- *  between 500 and 600, or whose font draws the two weights apart, is not let off. */
+/** Null unless weight is all that changed, across the line of 500 to 600, and the font draws both alike. */
 async function weightOnlyState(page: Page, cellId: string, baseId: string): Promise<{ texts: WeightOnly[]; drawn: string[] } | null> {
   const texts = await page.evaluate(async ({ cellId, baseId }) => {
     const cell = document.querySelector(`[data-testid="${cellId}"]`);
@@ -900,8 +714,7 @@ async function weightOnlyState(page: Page, cellId: string, baseId: string): Prom
           if (!name.startsWith('--') && a.getPropertyValue(name) !== b.getPropertyValue(name)) differ.add(name);
         }
         if (a.fontWeight === b.fontWeight) continue;
-        // the text this box draws: its own text nodes or a field's value, a pseudo-element's quoted
-        // content, a placeholder
+        // the text this box draws: its own text nodes, a field's value, a pseudo-element's content, a placeholder
         const text = pseudo === null
           ? (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value
             : Array.from(el.childNodes).filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent ?? '').join(''))
@@ -912,8 +725,7 @@ async function weightOnlyState(page: Page, cellId: string, baseId: string): Prom
       }
     });
     if (differ.size !== 1 || !differ.has('font-weight') || !reweighted.length) return null;
-    // a step across the line between 500 and 600, which a font with faces on both sides of it
-    // draws with two faces (see above)
+    // across the line between 500 and 600, which a font with faces on both sides draws with two faces
     const regularToBold = ({ from, to }: { from: string; to: string }) => {
       const [lighter, heavier] = [parseFloat(from), parseFloat(to)].sort((x, y) => x - y);
       return lighter <= 500 && heavier >= 600;
@@ -976,9 +788,7 @@ test('every state changes how the component looks', async ({ page, testPage }) =
   const cells = (await cellsOf(page, 'fc-light')).filter(c => c.state && !QUIET_ON_SCREEN.has(`${c.recipe}--${c.state}`)
     && !(SURFACELESS.includes(c.recipe) && c.variant === 'filled'));
   for (const cell of cells) {
-    // two renders of the same cell match to the bit, so a light tint (the gray of a read-only
-    // field, 10 steps off white) counts as a change here; it has to cover at least 50 pixels (a
-    // 7px square), so an antialiased edge or a caret is not a state
+    // two renders match to the bit; at least 50 pixels, so an antialiased edge or a caret is not a state
     const changed = changedPixels(await shot(page.getByTestId(cell.id)), await shot(page.getByTestId(baseOf(cell))), 6);
     if (changed >= 50) continue;
     // a weight change the page's font cannot draw (see above): checked by its computed weight
@@ -989,8 +799,7 @@ test('every state changes how the component looks', async ({ page, testPage }) =
       const note = `${cell.id}: ${weights} is the only change from its base (${changed}px), and the page's font draws the two weights the same `
         + `(font-family: ${families}; drawn in ${weight.drawn.join(', ') || 'an unknown font'}). Checked by its computed weight.`;
       test.info().annotations.push({ type: 'state shown by weight alone', description: note });
-      // the CI reporter prints a passing test's output but not its annotations; a line of its own
-      // that starts with ::notice is a notice on the GitHub Actions run
+      // the CI reporter prints no annotations; a line that starts with ::notice is one on the Actions run
       console.log(`\n::notice title=Catalogue state shown by weight alone::${note}`);
       continue;
     }
@@ -999,13 +808,9 @@ test('every state changes how the component looks', async ({ page, testPage }) =
   expect(same).toEqual([]);
 });
 
-// ── forced colors ────────────────────────────────────────────────────────────────────────────────
-// A Windows contrast theme repaints every color in a few system colors and drops shadows and
-// gradients. Whatever showed a state, an edge or focus with them is gone unless the library draws
-// it again. Read in pixels, with a light and a dark system palette, on a light and a dark page.
+// A contrast theme drops shadows and gradients, so what showed a state with them must be drawn again.
 
-/** The states a reader must be able to tell from the base. A read-only field looks like an editable
- *  one in forced colors, which the browser does too for native fields. */
+/** A read-only field looks like an editable one in forced colors, as a native one does. */
 const QUIET_STATES = new Set(['readOnly']);
 
 type Cell = { id: string; recipe: string; variant: string; state: string };
@@ -1049,8 +854,7 @@ async function edgeTargets(page: Page, scope: string): Promise<{ cell: string; i
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 
-/** Puts keyboard focus on the first focusable element of a cell by pressing Tab from the stop
- *  before it; returns false when the cell has nothing focusable. */
+/** Presses Tab from the stop before it. False when the cell has nothing focusable. */
 async function tabInto(page: Page, cellId: string): Promise<boolean> {
   const ready = await page.evaluate(({ cellId, focusable }) => {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -1107,8 +911,7 @@ for (const palette of ['light', 'dark'] as const) {
           const off = page.getByTestId(baseOf(cell));
           const [onImg, offImg] = [await shot(on), await shot(off)];
           const changed = changedPixels(onImg, offImg);
-          // a state shows when it repaints at least 8% of the control, or most of its ink (text that
-          // turns GrayText): more than a change of text weight
+          // at least 8% of the control or most of its ink: more than a change of text weight
           const box = await boxIn(off, await controlOf(off));
           const ink = inkShare(offImg, box, pixel(offImg, 0, 0)) * box.width * box.height;
           const needed = Math.max(24, Math.min(0.08 * box.width * box.height, 0.6 * ink));
@@ -1184,10 +987,7 @@ test('keyboard focus shows on everything that takes it (normal colors)', async (
   expect(hidden).toEqual([]);
 });
 
-// ── print ────────────────────────────────────────────────────────────────────────────────────────
-// A browser prints backgrounds only where `print-color-adjust: exact` asks for them, on white paper,
-// and in the light scheme. Read from the computed styles under print media: the text of every
-// entry against what prints under it, and every state against its base, on paper as on screen.
+// Paper is white, the scheme light, and a background prints only with `print-color-adjust: exact`.
 
 type PrintRead = { text: string[]; lost: string[]; texts: number; states: number };
 
@@ -1226,14 +1026,11 @@ async function readPrint(page: Page, scope: string): Promise<PrintRead> {
     };
     const under = (el: Element | null): Rgba => {
       const layers: Rgba[] = [];
-      // a <caption> is drawn outside its table's box, on the surface around the table (paper
-      // under a filled Table): the table's own background is not under it, a table it is nested
-      // in is
+      // a caption sits on the surface around its table, so the table's own background is not under it
       const outside = el?.closest('caption')?.parentElement;
       for (let node = el; node; node = node.parentElement) {
         if (node === outside) continue;
-        // a SegmentedControl draws its selected surface as its own ::before, above its track and
-        // under the checked segment
+        // a SegmentedControl draws its selected surface as its own ::before, under the checked segment
         if (node.classList.contains('vane-segmented-control') && el?.closest('.vane-segmented-control-item:has(> :checked)')) {
           const surface = printedBg(node, '::before');
           if (surface) { layers.push(surface); if (surface[3] >= 1) break; }
@@ -1243,8 +1040,7 @@ async function readPrint(page: Page, scope: string): Promise<PrintRead> {
       }
       return layers.reduceRight<Rgba>((base, layer) => over(layer, base), paper);
     };
-    /** What a cell looks like: per element its text color, background, edge and opacity, once as
-     *  the screen shows it and once as it prints. */
+    /** Per element its text color, background, edge and opacity, on the screen or as it prints. */
     const look = (cell: Element, print: boolean) => Array.from(cell.querySelectorAll('*'), el => {
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') return '';
@@ -1253,8 +1049,7 @@ async function readPrint(page: Page, scope: string): Promise<PrintRead> {
         const width = cs.getPropertyValue(`border-${side.toLowerCase()}-width`);
         return width === '0px' ? '' : `${width} ${cs.getPropertyValue(`border-${side.toLowerCase()}-color`)}`;
       }).join('|');
-      // backgrounds and shadows print only where print-color-adjust asks for them (Chromium prints
-      // a box-shadow anyway; other engines drop it with the backgrounds)
+      // Chromium prints a box-shadow anyway; other engines drop it with the backgrounds
       const shadow = print && cs.printColorAdjust !== 'exact' ? '' : cs.boxShadow;
       return [el.tagName, cs.color, String(bg), edge, cs.opacity, shadow, cs.outlineStyle === 'none' ? '' : cs.outlineColor,
         el.getBoundingClientRect().width.toFixed(0), el.textContent?.length ?? 0].join(' ');
@@ -1312,18 +1107,13 @@ test.describe('print', () => {
   }
 });
 
-// ── right to left ────────────────────────────────────────────────────────────────────────────────
-// Under `dir="rtl"` a component is the mirror image of itself: every box it draws, and every line
-// of its text, sits where the LTR one sits measured from the other edge. Drawings inside an svg are
-// not compared (a check mark is not mirrored), the svg box is.
+// Every box and line of text mirrors. A drawing inside an svg does not (a check mark); the svg's box does.
 
 test('every entry mirrors under dir="rtl"', async ({ page, testPage }) => {
   test.setTimeout(180_000);
   await open(page, testPage, 'rtl');
   const off = await page.evaluate(() => {
-    // Inline boxes and the words of a line are left out: bidi orders a run of Latin words in an RTL
-    // line left to right, as it should. What must mirror is every other box, and where the text of
-    // each one sits in it (the extent of its lines).
+    // Without inline boxes and words: bidi orders a run of Latin words left to right, as it should.
     const boxes = (cell: Element) => {
       const c = cell.getBoundingClientRect();
       const out: { what: string; left: number; right: number }[] = [];
@@ -1367,9 +1157,7 @@ test('every entry mirrors under dir="rtl"', async ({ page, testPage }) => {
   expect(off.found).toEqual([]);
 });
 
-// ── phone ────────────────────────────────────────────────────────────────────────────────────────
-// Every component with a long label at 320px: nothing runs out of its box, and the page does not
-// scroll sideways.
+// Nothing runs out of its box, and the page does not scroll sideways.
 
 test('every entry fits a 320px phone with long content', async ({ page, testPage }) => {
   await page.setViewportSize({ width: 320, height: 800 });

@@ -75,8 +75,7 @@ test.describe('Select picker placement', () => {
     await page.keyboard.press('Escape');
   });
 
-  // U-2: with a little room below, the list squeezed in there (one option and a half, scrolling)
-  // instead of opening above, where all five fit
+  // opening below would leave room for one option and a half
   test('opens above when only a sliver of the list fits below', async ({ page }) => {
     await page.locator('[data-testid="select-place-low"]').click();
 
@@ -108,8 +107,7 @@ test.describe('Select picker placement', () => {
   });
 });
 
-// U-3: the browser closes the list after the key has gone through the page, so the Modal's own
-// Escape handler saw it too and closed the dialog with everything typed in it
+// the browser closes the list after the key has gone through the page, so the Modal sees Escape too
 test.describe('Select picker in a Modal', () => {
   test('Escape closes the open list and leaves the dialog open; the next Escape closes the dialog', async ({ page }) => {
     await page.locator('[data-testid="sim-open"]').click();
@@ -173,14 +171,12 @@ test.describe('Select picker appearance', () => {
       page.locator('[data-testid="select-sharp"] option').first(), 'border-top-left-radius',
     )).toBe('0px');
 
-    // rounded is unchanged, and pill deliberately keeps it: the field's own radius is
-    // effectively infinite and would swallow the option rows
+    // pill keeps it on purpose: the field's own radius would swallow the option rows
     expect(parseFloat(await pickerRadius('select-rounded'))).toBeGreaterThan(0);
     expect(await pickerRadius('select-pill')).toBe(await pickerRadius('select-rounded'));
   });
 
-  // 1.10.0 painted the highlighted option of an outline field in the list's own color (an outline
-  // field does not tint on hover, and its options inherited that), so keyboard focus was invisible
+  // an outline field does not tint on hover, but its options must, or keyboard focus cannot be seen
   test('the option under the pointer or keyboard focus is tinted on an outline field', async ({ page }) => {
     const select = page.locator('[data-testid="select-default"]');
     const optionBg = (value: string) => getStyle(select.locator(`option[value="${value}"]`), 'background-color');
@@ -191,9 +187,7 @@ test.describe('Select picker appearance', () => {
     await select.locator('option[value="b"]').hover();
     const hovered = await optionBg('b');
     expect(hovered).not.toBe(list);
-    // the hover step every pressable part takes, in the tint of the field's appearance (primary,
-    // so grey): 0.045 OKLCH lightness (+-0.006) darker than the list it sits on in the light
-    // scheme, as a Menu item under the pointer
+    // 0.045 OKLCH darker than the list in the light scheme, within 0.006, as a MenuItem under the pointer
     const [listL] = await oklchOf(page, list);
     await expect.poll(async () => {
       const [L] = await oklchOf(page, await optionBg('b'));
@@ -253,15 +247,7 @@ test.describe('Select picker appearance', () => {
   });
 });
 
-// ── an option under the pointer and pressed ─────────────────────────────────────────────────────
-// The open list of a Select is a list of choices like a Menu, and a MenuItem paints a pressed step
-// beyond its hover step (2026-12). An option tinted under the pointer and painted that tint again
-// while pressed, so the press showed nothing. Like every control that tints: pressed, an option
-// paints a step at least 1.06:1 past its hover paint, further from its rest paint (darker after
-// darker, lighter after lighter), and its text keeps 4.5:1 on both. A disabled option paints
-// neither. Read in every appearance and variant (SelectOptionStepFixtures), on the light page, the
-// dark page and a dark Card, with `:hover` and then `:hover` and `:active` forced on an option of
-// the open list (Chromium: the forced states come from the DevTools protocol).
+// As on a MenuItem, a press goes at least 1.06:1 past the hover, and the text keeps 4.5:1 on both.
 
 const MIN_PRESS_STEP = 1.06;
 const OPTION_TEXT = 4.5;
@@ -271,8 +257,7 @@ const OPTION_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'succe
 
 type Paint = { paint: number[]; ink: number[] };
 
-/** The paint of an option of the open list and its text over it: the option's background over the
- *  list's (`::picker(select)`) over the surface around the field, as the colors resolve. */
+/** The option over the list (`::picker(select)`) over the surface around the field, as painted. */
 async function optionPaint(page: Page, id: string, value: string): Promise<Paint> {
   return page.getByTestId(id).locator(`option[value="${value}"]`).evaluate((option) => {
     for (const animation of option.getAnimations()) animation.finish();

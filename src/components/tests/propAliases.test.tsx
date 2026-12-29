@@ -4,9 +4,7 @@ import { ComponentKeys, ThemeProvider } from '../../index';
 import { PropDescriptions } from '../ui/props';
 import { COMPONENTS, draw, drawComponent, firstOf, type Drawn, type UntypedProps } from './utils/everyComponent';
 
-// Some props got a second, clearer name: the old name stays and is deprecated. The rule is the same
-// for every component, so these tests walk all of them: a component that does something with the old
-// name must do the same with the new one, whichever of the two an app writes.
+// The old name and the new one do the same on every component, so these tests walk all of them.
 
 // each test draws every component several times
 jest.setTimeout(60_000);

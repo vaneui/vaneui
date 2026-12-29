@@ -6,11 +6,7 @@ import { render } from '@testing-library/react';
 
 import * as Vane from '../../index';
 
-/**
- * CLAUDE.md names the components whose `href` renders an `<a>`. It used to say every component
- * does, while Section, Container, Grid*, Alert, Divider, Icon, Kbd, Mark, Table, List and others
- * render their own element with an `href` attribute, which is not a link.
- */
+/** CLAUDE.md names the components whose `href` renders an <a>; an `href` on any other element is no link. */
 const claudeMd = fs.readFileSync(path.resolve(__dirname, '../../../CLAUDE.md'), 'utf-8');
 const sentence = claudeMd.match(/`href` renders an `<a>` on these components only: ([^.]+?), and `Link` is always an `<a>`\./)?.[1];
 const documented = [...(sentence ?? '').matchAll(/`(\w+)`/g)].map(m => m[1]);

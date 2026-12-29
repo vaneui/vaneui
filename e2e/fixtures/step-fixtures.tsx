@@ -26,9 +26,7 @@ import {
 } from '../../src';
 import { namedInUrl } from './sections';
 
-/* Fixtures for the steps a control paints under the pointer and while pressed, where the catalogue
-   does not reach: the seeded palettes (a --seed-* colour derives the tints of its appearance) and the
-   close button of an open Modal. */
+/* Steps the catalogue does not reach: the seeded palettes and the close button of an open Modal. */
 
 const Star = () => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -45,8 +43,7 @@ export const SEED_STEP_SURFACES = ['light', 'card', 'dark', 'raised'] as const;
 
 type Kind = readonly [string, (flags: Record<string, boolean>, id: string) => React.ReactNode];
 
-/** Every control that paints a step under the pointer, by kind. A NavLink at rest, current and
- *  selected; a MenuItem at rest and current. */
+/** A NavLink at rest, current and selected; a MenuItem at rest and current. */
 const KINDS: readonly Kind[] = [
   ['button', f => <Button {...f}>Save changes</Button>],
   ['iconButton', (f, id) => <IconButton {...f} aria-label={`Add ${id}`}><Star /></IconButton>],
@@ -90,13 +87,7 @@ function SeedStepCells({ surface }: { surface: string }) {
   return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 230px)', gap: 4 }}>{cells}</div>;
 }
 
-/**
- * Every control that paints a hover and a pressed step (Button, IconButton, a linked Chip and
- * Badge, NavLink and MenuItem at rest, current and selected, the Accordion row, ghost and filled
- * fields), in each appearance a seed colours and each variant, on the light page, a light Card,
- * the dark page and a dark Card. Unseeded until the spec sets the `--seed-*` colours on the
- * section, one seed at a time. Large, so drawn only when `?sections=` names it.
- */
+/** The spec sets one `--seed-*` colour at a time on the section. Large, so drawn only when named. */
 export function SeedStepFixtures() {
   if (!namedInUrl('SeedStepFixtures')) return <section data-testid="seed-step-section" />;
   return (
@@ -113,10 +104,7 @@ export function SeedStepFixtures() {
   );
 }
 
-/**
- * An open Modal with its close button, in the light and the dark scheme. Closed until the spec
- * presses a button, so nothing makes the page inert at load.
- */
+/** Closed until the spec presses a button, so nothing makes the page inert at load. */
 export function ModalCloseFixtures() {
   const [open, setOpen] = useState<'light' | 'dark' | null>(null);
   const modal = (scheme: 'light' | 'dark') => (
@@ -162,11 +150,7 @@ function SelectOptionCells({ surface }: { surface: string }) {
   );
 }
 
-/**
- * A Select in every appearance and variant (`sos-<surface>-<variant>-<appearance>`), on the light
- * page, the dark page and a dark Card, for the steps an option of its open list paints under the
- * pointer and while pressed. Each list holds a disabled option, which paints neither.
- */
+/** `sos-<surface>-<variant>-<appearance>`. Each list holds a disabled option, which paints no step. */
 export function SelectOptionStepFixtures() {
   return (
     <section data-testid="select-option-step-section">
@@ -188,17 +172,12 @@ const PLACEHOLDER_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', '
 const PLACEHOLDER_VARIANTS = ['outline', 'ghost', 'filled'] as const;
 /** The appearances a read-only field is drawn in on a fill: a neutral one and a colour one. */
 const PLACEHOLDER_READONLY_ON_FILL = ['primary', 'success'] as const;
-/** The fills besides the eight filled Cards: a filled Alert and a filled Section, each in a neutral
- *  and a colour appearance. */
+/** A filled Alert and a filled Section, each in a neutral and a colour appearance. */
 const PLACEHOLDER_OTHER_FILLS = [['alert', 'success'], ['alert', 'primary'], ['section', 'warning'], ['section', 'secondary']] as const;
 
 type PlaceholderVariant = typeof PLACEHOLDER_VARIANTS[number];
 
-/**
- * One look of a field: an Input, a Textarea and a Select showing their placeholder, and an Input
- * holding a value, `phs-<kind>-<scheme>-<variant>-<appearance>-<surface>` with kind `input`,
- * `textarea`, `select` or `value`, and `.readonly` after the variant of a read-only field.
- */
+/** `phs-<kind>-<scheme>-<variant>-<appearance>-<surface>`; kind `value` is an Input that holds a value. */
 function PlaceholderSet({ scheme, surface, variant, appearance, readOnly = false }: {
   scheme: string; surface: string; variant: PlaceholderVariant; appearance: string; readOnly?: boolean;
 }) {
@@ -216,8 +195,7 @@ function PlaceholderSet({ scheme, surface, variant, appearance, readOnly = false
   );
 }
 
-/** The fields of one surface: every variant in every appearance, and the read-only fields in the
- *  appearances given. */
+/** Every variant in every appearance, and the read-only fields in the appearances given. */
 function PlaceholderSurface({ scheme, surface, variants = PLACEHOLDER_VARIANTS, readOnly = [] }: {
   scheme: string; surface: string; variants?: readonly PlaceholderVariant[]; readOnly?: readonly string[];
 }) {
@@ -233,17 +211,7 @@ function PlaceholderSurface({ scheme, surface, variants = PLACEHOLDER_VARIANTS, 
   );
 }
 
-/**
- * Fields showing their placeholder on a fill (`placeholder-contrast.spec.ts`): an Input, a Textarea
- * and a Select, with an Input holding a value next to them, in every variant and appearance on each
- * of the eight filled Cards (surface `card.<fill>`), read-only ones in a neutral and a colour
- * appearance, and a Field that renders a ghost Input (kind `field`) on the success Card; ghost
- * fields in every appearance on a filled Alert and a filled Section (`alert.<fill>`,
- * `section.<fill>`). Light and dark. The spec reads them at rest, under the pointer and pressed.
- * About 6,600 elements, and only that spec reads them, so drawn only when `?sections=` names the
- * section. The whole page keeps a ghost, outline and filled field of each kind in every appearance
- * (PlaceholderContrastFixtures).
- */
+/** On every filled Card, a filled Alert and a filled Section. About 6,600 elements, so drawn only when named. */
 export function PlaceholderFillFixtures() {
   if (!namedInUrl('PlaceholderFillFixtures')) return <section data-testid="placeholder-fill-section" />;
   return (
@@ -276,13 +244,7 @@ export function PlaceholderFillFixtures() {
   );
 }
 
-/**
- * Fields showing their placeholder off a fill (`placeholder-contrast.spec.ts`): an Input, a Textarea
- * and a Select, with an Input holding a value next to them, in every variant and appearance, and
- * read-only, on the page (surface `page`) and on a Card (`card`), light and dark. The spec reads them
- * at rest, under the pointer and pressed. About 2,300 elements that only that spec reads, so drawn
- * only when `?sections=` names the section.
- */
+/** On the page and on a Card. About 2,300 elements that one spec reads, so drawn only when named. */
 export function PlaceholderStateFixtures() {
   if (!namedInUrl('PlaceholderStateFixtures')) return <section data-testid="placeholder-state-section" />;
   return (
@@ -305,19 +267,11 @@ export function PlaceholderStateFixtures() {
 
 /** A neutral and a status appearance: the prompt of each takes its own placeholder color. */
 const SKELETON_PLACEHOLDER_APPEARANCES = ['primary', 'danger'] as const;
-/** Where the skeleton is: on the field itself, on a Card around it, on a Card with a Col between
- *  the two, and on a Field around it. */
+/** On the field itself, on a Card around it, on a Card with a Col between, and on a Field around it. */
 const SKELETON_PLACEHOLDER_PLACES = ['self', 'card', 'card.col', 'field'] as const;
 type SkeletonPlace = typeof SKELETON_PLACEHOLDER_PLACES[number];
 
-/**
- * One look of a field under a skeleton, `skp-<kind>-<scheme>-<variant>-<appearance>-<place>`: kinds
- * `input` and `textarea` show their placeholder; `select` shows the prompt of its `placeholder`
- * prop, `select.option` a selected disabled option of its own and `select.optgroup` a selected
- * option in a disabled optgroup (the two shapes of a prompt the stylesheet knows); `value.select`
- * and `value.input` hold a value. Under a Field each control has a Field of its own, with the
- * skeleton on the Field.
- */
+/** `skp-<kind>-<scheme>-<variant>-<appearance>-<place>`. `select.*` are the shapes of a prompt. */
 function SkeletonPlaceholderSet({ scheme, place, variant, appearance }: {
   scheme: string; place: SkeletonPlace; variant: PlaceholderVariant; appearance: string;
 }) {
@@ -359,8 +313,7 @@ function SkeletonPlaceholderSet({ scheme, place, variant, appearance }: {
   );
 }
 
-/** Every variant and appearance of one place, light or dark, in a cell the spec takes one
- *  screenshot of, `skp-cell-<scheme>-<place>`. */
+/** One cell, one screenshot: `skp-cell-<scheme>-<place>`. */
 function SkeletonPlaceholderCell({ scheme, place }: { scheme: string; place: SkeletonPlace }) {
   const sets = PLACEHOLDER_VARIANTS.flatMap(variant => SKELETON_PLACEHOLDER_APPEARANCES.map(appearance => (
     <SkeletonPlaceholderSet key={`${variant}-${appearance}`} scheme={scheme} place={place} variant={variant} appearance={appearance} />
@@ -371,14 +324,7 @@ function SkeletonPlaceholderCell({ scheme, place }: { scheme: string; place: Ske
   return <Row flexWrap data-testid={cell}>{sets}</Row>;
 }
 
-/**
- * Fields showing a placeholder, a Select's prompt or a value under a skeleton (`skeleton.spec.ts`):
- * an Input, a Textarea, a Select in each prompt shape, and a Select and an Input holding a value,
- * outline, ghost and filled, in a neutral and a status appearance, with the skeleton on the field,
- * on a Card around it, on a Card one Col further out and on a Field around it, light and dark. A
- * skeleton draws a field as a bar with no text in it. Only that spec reads them, so drawn only when
- * `?sections=` names the section.
- */
+/** A skeleton draws a field as a bar with no text in it. One spec reads these, so drawn only when named. */
 export function SkeletonPlaceholderFixtures() {
   if (!namedInUrl('SkeletonPlaceholderFixtures')) return <section data-testid="skeleton-placeholder-section" />;
   return (

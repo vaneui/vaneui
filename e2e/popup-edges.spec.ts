@@ -3,12 +3,7 @@ import { test, expect, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PopupEdgeFixtures'] });
 
-// A popup opened toward a screen edge from a trigger near it. A fit-width Popup shrank into the
-// sliver beside its trigger (73px) and broke its words mid-word instead of opening past the other
-// edge of its trigger, as a Menu already did. And a popup or menu taller than the room on both sides
-// of its trigger has to keep the trigger in view and scroll: WebKit kept such a menu as tall as its
-// items, over its trigger.
-// Runs on Firefox and WebKit in CI too (CROSS_ENGINE_SPECS in playwright.config.ts).
+// A popup near a screen edge keeps its words whole, keeps its trigger in view and scrolls when too tall.
 
 type Box = { left: number; top: number; right: number; bottom: number; width: number; height: number };
 
@@ -24,8 +19,7 @@ const frames = (page: Page, count = 2) => page.evaluate((n) => new Promise<void>
   const next = () => { if (n-- > 0) requestAnimationFrame(next); else done(); };
   next();
 }), count);
-/** Whether an item shows inside the scroll box of its popup and inside the window: whole, or cut by no
- *  more than `cut` of its height. */
+/** Inside its popup's scroll box and the window: whole, or cut by no more than `cut` of its height. */
 const isInView = (item: Locator, cut = 0) => item.evaluate((el, share) => {
   const box = el.closest('.vane-popup-scroll')!.getBoundingClientRect();
   const r = el.getBoundingClientRect();
@@ -43,8 +37,7 @@ function expectOnScreenAndOffTrigger(popup: Box, trigger: Box, view: { width: nu
   expect(covers, 'the popup leaves its trigger in view').toBe(false);
 }
 
-/** What is wrong with the place of a popup, in words: it sits 4px from its trigger (or its own offset), on the
- *  side asked for or the one across, inside the window, and aligned as asked where that fits. */
+/** In words: 4px (or its offset) from the trigger, on the side asked for or across, in the window, aligned. */
 const misplaced = (popup: Box, trigger: Box, place: string, view: { width: number; height: number }, offset = 4): string[] => {
   const [, side, align] = /^place(Top|Bottom|Left|Right)(Start|End)?$/.exec(place)!;
   const block = side === 'Top' || side === 'Bottom';
@@ -65,9 +58,7 @@ const misplaced = (popup: Box, trigger: Box, place: string, view: { width: numbe
   return wrong;
 };
 
-/** What is wrong with the place of a list that is longer than the room beside its trigger, in words: it is where
- *  `misplaced` wants it, and as tall as the room on the roomier side, or as its own limit where that is less. A
- *  list on the left or right hangs from its trigger's top edge or stands on its bottom edge. */
+/** In words: placed as `misplaced` wants, and as tall as the roomier side or its own limit, if less. */
 const wrongWhenLong = async (popup: Locator, trigger: Locator, place: string, { limit = Infinity, offset = 4 } = {}): Promise<string[]> => {
   const [p, t, view] = [await boxOf(popup), await boxOf(trigger), await viewportOf(popup.page())];
   const wrong = misplaced(p, t, place, view, offset);
@@ -79,8 +70,7 @@ const wrongWhenLong = async (popup: Locator, trigger: Locator, place: string, { 
   if (!(await popup.locator('.vane-popup-scroll').evaluate((el) => el.scrollHeight > el.clientHeight + 1))) wrong.push('does not scroll inside');
   return wrong;
 };
-/** Whether a list on the left or right of a trigger that is above or below the window reaches out to it, and only to
- *  the edge that is nearer to the window. */
+/** Beside a trigger outside the window, it reaches only to the edge nearer to the window. */
 const reachesOut = (popup: Box, trigger: Box) => Math.abs(trigger.bottom <= 0 ? popup.top - trigger.bottom : popup.bottom - trigger.top) <= 1;
 const onAnEdge = (popup: Box, trigger: Box) => Math.abs(popup.top - trigger.top) <= 1 || Math.abs(popup.bottom - trigger.bottom) <= 1;
 
@@ -107,8 +97,7 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
         const p = await boxOf(popup);
         expectOnScreenAndOffTrigger(p, t, view);
 
-        // how wide the content wants to be: its longest word (min-content) and its one-line
-        // width (max-content), measured on a copy that nothing constrains
+        // min-content (the longest word) and max-content (one line), measured on a copy that nothing constrains
         const { actual, minContent, maxContent, floor, calcSize } = await popup.evaluate((el) => {
           const scroll = el.querySelector('.vane-popup-scroll') as HTMLElement;
           const measure = (width: string) => {
@@ -131,8 +120,7 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
         });
         // no word is broken across lines
         expect(actual).toBeGreaterThanOrEqual(minContent - 1);
-        // the content's own width, up to half the screen; without calc-size() at least the
-        // size's minimum width
+        // the content's width, up to half the screen; without calc-size() at least the size's minimum
         const half = view.width / 2 - 16;
         const want = calcSize ? Math.min(maxContent, half) : Math.min(maxContent, floor, half);
         expect(actual).toBeGreaterThanOrEqual(want - 1);
@@ -153,8 +141,7 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
         const t = await boxOf(trigger);
         const p = await boxOf(popup);
         expectOnScreenAndOffTrigger(p, t, view);
-        // beside the trigger, and as tall as the room from the trigger's top edge down or from its
-        // bottom edge up, whichever is larger
+        // as tall as the room from the trigger's top edge down or from its bottom edge up, whichever is larger
         expect(p.left).toBeGreaterThanOrEqual(t.right - 0.5);
         expect(p.height).toBeGreaterThanOrEqual(Math.max(view.height - t.top, t.bottom) - 2);
         if (id === 'side-down') expect(Math.abs(p.top - t.top)).toBeLessThanOrEqual(1);
@@ -191,9 +178,7 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
       })).toBe(true);
     });
 
-    // WebKit runs a popup's position-try options again from the first one on any style change
-    // inside it (an item's hover color), and under that option the scroll box did not overflow, so
-    // a scrolled menu jumped back to its top as the pointer crossed its items.
+    // WebKit retries the first position option on any style change inside, which sent a scrolled menu to its top.
     for (const [id, testId] of [['mid', 'edge-mid-menu'], ['side-down', 'edge-side-down-popup']] as const) {
       test(`${id}: a scrolled menu keeps its scroll position while the pointer moves over its items`, async ({ page }) => {
         await page.getByTestId(`edge-${id}-trigger`).click();
@@ -224,9 +209,7 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
   });
 }
 
-// A popup given a width of its own (matchWidth, a width or a max-width) keeps it: the rule that
-// grows a fit-width popup to its content (up to half the screen) left its words running past a
-// 12rem popup and a matchWidth list, under a horizontal scroll bar.
+// matchWidth, a width or a max-width is kept: such a popup must not grow to its content.
 test.describe('A popup with a width of its own', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -252,17 +235,7 @@ test.describe('A popup with a width of its own', () => {
   }
 });
 
-// A popup taller than the room beside its trigger scrolls inside itself. WebKit runs its position
-// options again from the first, uncapped one on every style change inside it (a hover, a focus, a
-// scroll), and under that option there is nothing to scroll, so the list went back to its top: while
-// the popup opened, after that (the script waited for an animationend, which WebKit does not send for
-// an animation that is cut off) and each time the page scrolled, the window resized or a row arrived.
-// Chromium drops no scroll position, but it draws an anchored box in its new place one frame after the
-// page scrolled: measured before that, the popup was held where it had been, over its trigger.
-// Popups on triggers in the page: a menu above its trigger and a menu beside it, open over 600 and 50ms,
-// a plain popup of links at the default duration, and two menus with a limit of their own (320px), which
-// the room beside the trigger is smaller than: with a limit, the uncapped option still leaves something to
-// scroll, so WebKit cut a scroll position near the end of the list and kept one near its start.
+// WebKit retries its position options on every style change inside; without a cap, the scroll is lost.
 test.describe('A popup that scrolls inside', () => {
   test.use({ sections: ['PopupScrollFixtures'], viewport: { width: 1000, height: 480 } });
 
@@ -270,14 +243,12 @@ test.describe('A popup that scrolls inside', () => {
     const popup = page.getByTestId(`scroll-${id}-popup`);
     return { popup, trigger: page.getByTestId(`scroll-${id}-trigger`), scroll: popup.locator('.vane-popup-scroll') };
   };
-  /** Scrolls the page until the trigger is `top` px from the top of the window. 236px is a little under the
-   *  middle: more room above it than below, until the page scrolls by 60px. */
+  /** 236px is a little under the middle: more room above than below, until the page scrolls by 60px. */
   const placeTrigger = async (page: Page, id: string, top = 236) => {
     await partsOf(page, id).trigger.evaluate((el, to) => window.scrollBy(0, el.getBoundingClientRect().top - to), top);
     await frames(page);
   };
-  // far enough down to tell, and within what every popup here can scroll; Firefox rounds it to a
-  // device pixel
+  // within what every popup here can scroll; Firefox rounds it to a device pixel
   const DOWN = 40;
   const scrollDown = (scroll: Locator) => scroll.evaluate((el, top) => { el.scrollTop = top; }, DOWN);
   const isDown = (scrollTop: number) => Math.abs(scrollTop - DOWN) <= 1;
@@ -293,8 +264,7 @@ test.describe('A popup that scrolls inside', () => {
 
   // three times: now and then WebKit does send the animationend of the shortest animation
   const OPENINGS = ['first', 'second', 'third'];
-  /** A menu that opens moves focus to an item and scrolls its list there, on a busy machine also after a short
-   *  open animation is over: a scroll or a key before that is lost. */
+  /** An opening menu moves focus to an item and scrolls to it: a scroll or a key before that is lost. */
   const focusIsInside = (page: Page) => page.waitForFunction(() => !!document.activeElement?.closest('.vane-popup'));
 
   for (const id of ['menu', 'side', 'plain', 'clamped'] as const) {
@@ -324,8 +294,7 @@ test.describe('A popup that scrolls inside', () => {
         await look('the pointer over a row once it is open');
         expect.soft(seen.filter(([, scrollTop]) => !isDown(scrollTop)), `${opening} opening: the list, scrolled down by ${DOWN}px, went elsewhere`).toEqual([]);
 
-        // at rest it has the box it would have without the animation, which draws it at 95% of that
-        // and up: its edge on its trigger's edge, 4px away from it, and data-placement names the side
+        // the opening animation draws it at 95%, so its box is read once that is over
         const t = await boxOf(trigger);
         const p = await boxOf(popup);
         const [edge, gap] = id === 'side' ? [p.bottom - t.bottom, p.left - t.right] : [p.left - t.left, t.top - p.bottom];
@@ -367,8 +336,7 @@ test.describe('A popup that scrolls inside', () => {
         const drawn = await watchDrawn(scroll);
         await change();
         await frames(page, 6);
-        // it does not jump, not even for the frame in which the popup moves (three rows fit: there is
-        // nothing left to scroll)
+        // not even for the frame in which the popup moves (with three rows left there is nothing to scroll)
         if (what !== 'only three rows are left') {
           expect.soft((await drawn.jsonValue()).filter((scrollTop) => !isDown(scrollTop)), `${what}: the list, scrolled down by ${DOWN}px, was drawn elsewhere`).toEqual([]);
         }
@@ -385,8 +353,7 @@ test.describe('A popup that scrolls inside', () => {
     });
   }
 
-  // a wheel or a flick scrolls the page in every frame for a while: the popup is let go and held again
-  // many times, the last one after the page has stopped
+  // a wheel scrolls in every frame, so the popup is let go and held again many times
   for (const id of ['menu', 'side'] as const) {
     test(`${id}: it is beside its trigger, at its scroll position, once a page that scrolled for many frames stops`, async ({ page }) => {
       const { popup, trigger, scroll } = partsOf(page, id);
@@ -432,8 +399,7 @@ test.describe('A popup that scrolls inside', () => {
       const keys = [['Home', 'Saved filter 1'], ['End', 'Zoom to fit'], ['Home', 'Saved filter 1'], ['z', 'Zoom to fit']] as const;
       for (const opening of OPENINGS) {
         await trigger.focus();
-        // ArrowUp on the closed trigger opens the menu on its last item; a letter goes to the next item
-        // that starts with it
+        // ArrowUp opens the menu on its last item; a letter goes to the next item that starts with it
         await page.keyboard.press('ArrowUp');
         await check(`${opening} opening, ArrowUp on the trigger`, 'Zoom to fit');
         for (const [key, item] of keys) {
@@ -453,8 +419,7 @@ test.describe('A popup that scrolls inside', () => {
     });
   }
 
-  // The limit is 320px. In the short window the room beside the trigger is less, in the tall one more: there
-  // the limit alone makes the menu scroll.
+  // The limit is 320px: more than the room in the short window, less than it in the tall one.
   for (const id of ['clamped', 'limited'] as const) {
     for (const [height, less] of [[480, 'less'], [900, 'more']] as const) {
       test(`${id}: with ${less} room than its own limit, its last item stays in view when it is opened with ArrowUp, after End and while the pointer moves over its rows`, async ({ page }) => {
@@ -520,17 +485,13 @@ test.describe('A popup that scrolls inside', () => {
     });
   }
 
-  // A popup is let go, placed and held again only when something that decides its place has changed, and its
-  // list is scrolled by script only where the browser lost its position. At the end of every opening, and each
-  // time anything on the page scrolled, the script sent the list to its end and back: a smooth scroll or a
-  // wheel turn that was under way stopped there.
+  // A script that sends the list to its end and back stops a smooth scroll that is under way.
   test.describe('while its list is still scrolling', () => {
     const setRows = async (page: Page, rows: number) => {
       await page.evaluate((detail) => { window.dispatchEvent(new CustomEvent('fixture:rows', { detail })); }, rows);
       await frames(page);
     };
-    /** Waits until the list has stood still for 300ms and 12 frames (a busy machine draws few), and tells how
-     *  far down it is. */
+    /** Still for 300ms and 12 frames, since a busy machine draws few. Returns how far down it is. */
     const comesToRest = (scroll: Locator) => scroll.evaluate((el) => new Promise<number>((done) => {
       let last = el.scrollTop;
       let since = performance.now();
@@ -632,8 +593,7 @@ test.describe('A popup that scrolls inside', () => {
         const at = await comesToRest(scroll);
         await expect(last).toBeFocused();
         const when = `the page scrolled by ${by}px`;
-        // WebKit loses the position of a popup that moves, and with it the scroll that is under way: the list
-        // may stop where it was, but goes no further back
+        // WebKit loses a moving popup's scroll: the list may stop where it was, but goes no further back
         if (browserName === 'webkit' && by) {
           if (at < before - 1) wrong.push(`${when}: the list went back from ${before} to ${at}`);
         } else if (!(await isInView(last))) wrong.push(`${when}: the last item is out of view`);
@@ -697,9 +657,7 @@ test.describe('A popup that scrolls inside', () => {
     });
   });
 
-  // A popup is measured where it is drawn, and a page may animate every change of a style. Then the popup was
-  // measured on its way and held there, over its trigger or out of the window. Its place is never animated;
-  // the app's own transitions are.
+  // A page may animate every style change: the popup's place is never animated, the app's own colors are.
   test.describe('with a transition on everything', () => {
     const openMenu = async (page: Page, id: string) => {
       const { popup, trigger } = partsOf(page, id);
@@ -759,9 +717,7 @@ test.describe('A popup that scrolls inside', () => {
       ` });
       const { popup, trigger } = partsOf(page, 'menu');
       await placeTrigger(page, 'menu');
-      /** Waits until the popup is in this state, gives the page a tone, and tells a few frames later what runs on
-       *  the popup and on its first item, each by the property it animates. In the page: the popup opens and
-       *  closes in 600ms, and a busy machine needs a good part of that for a call from here. */
+      /** In the page: the popup opens and closes in 600ms, too short for calls from here on a busy machine. */
       const runningAs = (state: string, tone?: string) => page.evaluate(([wanted, name]) => new Promise<Record<'state' | 'popup' | 'item', string[]>>((done) => {
         const runningOn = (el: Element | null | undefined) => (el?.getAnimations() ?? [])
           .filter((a) => a.playState === 'running')
@@ -804,8 +760,7 @@ test.describe('A popup that scrolls inside', () => {
     });
   });
 
-  // The list of a plain popup grows to 20rem and scrolls from there on: a limit of its size, not of the popup
-  // itself, which the browser places again only when it is let go and held as one that the room makes shorter.
+  // A popup's 20rem limit is on its list, not on the popup, so the browser places the popup again only when let go.
   test('centred: a long popup of links beside its trigger stays inside the window as the page scrolls', async ({ page, browserName }) => {
     const { popup, trigger } = partsOf(page, 'centred');
     const view = await viewportOf(page);
@@ -818,8 +773,7 @@ test.describe('A popup that scrolls inside', () => {
     await placeTrigger(page, 'centred');
     await open();
     expect((await boxOf(popup)).height, 'it is as tall as its own limit').toBeLessThan(view.height - 100);
-    // Firefox 150 and WebKit 26 keep a centred popup in the window only when its trigger is not in the scrolled
-    // page, also as it opens: there it goes where they put one, near the middle of the window
+    // Firefox 150 and WebKit 26 keep a centred popup in the window only if its trigger is not in the page's scroll
     const pushes = browserName === 'chromium';
     for (const top of pushes ? [376, 40, 236] : [376, 296, 236]) {
       await trigger.evaluate((el, to) => window.scrollBy(0, el.getBoundingClientRect().top - to), top);
@@ -835,8 +789,7 @@ test.describe('A popup that scrolls inside', () => {
     }
   });
 
-  // Such a list is placed by script, which has to keep it beside its trigger, with the room there, whatever moves
-  // the trigger and however quickly.
+  // The script places such a list, and has to keep it beside its trigger however fast that moves.
   test.describe('when its trigger moves', () => {
     const placeOf = (id: string) => (id === 'side' ? 'placeRightStart' : 'placeBottomStart');
     const openAt = async (page: Page, id: string, top?: number) => {
@@ -852,15 +805,13 @@ test.describe('A popup that scrolls inside', () => {
       const { popup, trigger } = partsOf(page, id);
       return wrongWhenLong(popup, trigger, placeOf(id), { limit });
     };
-    /** What stands above the trigger grows without scrolling the page: some browsers scroll by as much, to keep
-     *  what is on the screen in place. */
+    /** Some browsers scroll by as much as the content above grows, to keep what is on screen in place. */
     const withoutScrollAnchoring = (page: Page) => page.addStyleTag({ content: 'html { overflow-anchor: none; }' });
     const addBanner = (trigger: Locator, height: number) => trigger.evaluate((el, px) => {
       el.closest('section')!.insertAdjacentHTML('afterbegin', `<p style="height: ${px}px; margin: 0">New: saved views</p>`);
     }, height);
 
-    // A pick adds a chip before the trigger, a banner arrives above it, a panel opens over 300ms: no scroll and no
-    // resize tells of it. (A trigger that a transform moves is left out: Firefox moves no popup with one.)
+    // No scroll and no resize tells of these. A trigger moved by a transform is left out: Firefox cannot follow it.
     for (const id of ['menu', 'side']) {
       test(`${id}: it goes with a trigger that the layout moves, and its list stays where it was scrolled to`, async ({ page }) => {
         const { popup, trigger, scroll } = partsOf(page, id);
@@ -921,9 +872,7 @@ test.describe('A popup that scrolls inside', () => {
       expect(await isInView(last), 'the last item is in view').toBe(true);
     });
 
-    // A turn of a wheel that does not scroll smoothly, a held key: the page jumps, and again a few frames later. The
-    // list kept the height or the place it had before the last step. 320px is the limit of the second menu: the room
-    // is more than that at first, and less after some of these.
+    // The page jumps, and again a few frames later. 320px is more than the room after some of these steps.
     for (const [id, limit] of [['items', Infinity], ['limited', 320], ['side', Infinity]] as const) {
       test(`${id}: it is beside its trigger, with the room there, after the page scrolled by a few quick steps`, async ({ page }) => {
         const { trigger } = partsOf(page, id);
@@ -949,9 +898,7 @@ test.describe('A popup that scrolls inside', () => {
       });
     }
 
-    // The page scrolls and its trigger stays where it is, in a header that sticks to the top of the window. Tied to
-    // such a trigger, the list went with the page in Firefox, out of the window. (By the wheel: Firefox moved no list
-    // when a script called `scrollBy`.)
+    // Tied to a trigger in a sticky header, the list left the window in Firefox. Only a real wheel shows it.
     test('items: it stays under a trigger that sticks to the top of the window, and its list where it was scrolled to, as the page scrolls', async ({ page }) => {
       const { popup, trigger, scroll } = partsOf(page, 'items');
       await page.addStyleTag({ content: '[data-testid="popup-scroll-section"] { height: 2000px; }' });
@@ -1016,8 +963,7 @@ test.describe('A popup that scrolls inside', () => {
     }
   });
 
-  // A list that scrolls because the room is short has all its height again as soon as it fits: a filter leaves a few
-  // rows, the window grows, its trigger scrolls to where the room is.
+  // A filter leaves a few rows, the window grows, or the trigger scrolls to where the room is.
   for (const id of ['items', 'side']) {
     test(`${id}: it has all its height again when its rows or the room let it`, async ({ page }) => {
       const { popup, trigger, scroll } = partsOf(page, id);
@@ -1081,10 +1027,7 @@ test.describe('A popup that scrolls inside', () => {
   });
 });
 
-// On a scrolled page WebKit places a popup one page scroll away from its trigger when the trigger sits in
-// another fixed box: an item of a menu, a button in a fixed bar or a dialog. The library looked for that
-// only along the axis the popup opens on, so a submenu opened 300px over its item on a page scrolled
-// down by 300px, and a popup under a button of a bar went as far left on a page scrolled sideways.
+// WebKit places a popup one page scroll away from a trigger that sits in another fixed box.
 test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', () => {
   test.use({ sections: ['PopupBesideFixtures'], viewport: { width: 1000, height: 480 } });
 
@@ -1165,10 +1108,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     });
   }
 
-  // The room WebKit gives such a popup differs by axis: the window's on one and the page's on the other,
-  // once the page is only a little larger than the window that way. And a right-to-left page reaches to the
-  // left of where it starts, to negative scroll offsets. Both sent popups off the screen, or left them 300px
-  // from their trigger, the ones with no placement of their own (under the trigger) and tooltips too.
+  // WebKit's room for it differs by axis, and a right-to-left page scrolls to negative offsets.
   const PAGES: [string, { width: number; height: number }, Parameters<typeof scrollPage>[1], Record<string, number>[]][] = [
     ['a little wider than the window and scrolled down', { width: 375, height: 667 }, { width: 385, x: 0, y: 700 }, [{ right: 16, bottom: 16 }, { left: 16, bottom: 16 }, { right: 16, top: 16 }]],
     ['a little wider than the window and scrolled down and to its end', { width: 375, height: 667 }, { width: 385, x: 10, y: 700 }, [{ right: 16, bottom: 16 }, { left: 16, top: 300 }]],
@@ -1188,8 +1128,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
         for (const bar of bars) {
           const { popup, trigger } = await openBar(page, bar);
           const place = bar.place ?? (bar.kind === 'tooltip' ? 'placeTop' : 'placeBottom');
-          // one centred beside its trigger that has no room on that side is kept in the window by the browser,
-          // over its trigger
+          // with no room on that side, the browser keeps a centred one in the window, over its trigger
           const over = /^place(Left|Right)$/.test(place) && popup.left < trigger.right && popup.right > trigger.left;
           wrong.push(...misplaced(popup, trigger, place, view)
             .filter((mistake) => !over || mistake.startsWith('out of'))
@@ -1201,9 +1140,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     });
   }
 
-  // A page scrolled by a little: WebKit moves a menu under a button in a fixed header by as much, so it lies over
-  // the button. That was taken for a popup that has no room beside its trigger and is pushed into the window. Only
-  // one on the left or right can be: above or below its trigger there always is a side with some room.
+  // Only a popup on the left or right can be pushed into the window over its trigger; these must not be.
   test.describe('a long menu above or below a button in a fixed header or footer', () => {
     const MENUS: Bar[] = [
       { kind: 'menu', place: 'placeBottomStart', rows: 40, at: { left: 400, top: 14 } },
@@ -1289,9 +1226,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     expect(wrong).toEqual([]);
   });
 
-  // A wide table, a board, a bar of filters on a phone: the browsers work out how wide a popup tied to its trigger may
-  // be from where that was before anything scrolled (Firefox), or when the popup opened. A long menu was then as narrow
-  // as a menu can be, with its labels on three lines, or got narrower as the box scrolled under it.
+  // Browsers size a popup from where its trigger was before anything scrolled, so a menu came out too narrow.
   test.describe('a long menu on a button that is scrolled into view sideways', () => {
     const DESKTOP = { width: 1000, height: 480 };
     const PHONE = { width: 375, height: 667 };
@@ -1388,11 +1323,9 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       });
     }
 
-    // On the left or right of its button a menu cannot keep its width everywhere: it lay over the button, which nobody
-    // could see or press then, where neither side had that much room.
+    // Where neither side has the room, the menu gets narrower instead of covering its button.
     test.describe('beside it, where neither side has room for the width it had', () => {
-      /** What is wrong with a menu that was this wide when it opened, in words: it is beside its button with the room
-       *  there, over no part of it, and as wide as it was, or as the roomier side where neither has room for that. */
+      /** In words: beside its button, over no part of it, and as wide as it was or as the roomier side. */
       const wrongWidth = async (page: Page, place: string, opened: number) => {
         const { popup, trigger } = barParts(page);
         const wrong = await wrongWhenLong(popup, trigger, place);
@@ -1414,10 +1347,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
 
         test('it is as wide as the roomier side as its button scrolls there, and as wide as before when that scrolls back', async ({ page }) => {
           await scrollPage(page, { width: PHONE.width, x: 0, y: 0 });
-          // (no stop has less than half the screen on its roomier side: a menu is that wide at least with calc-size(), in Chromium)
-          // A label shows whole beside its button as the menu opens. How many of the stops have less room than that is up to
-          // the font, so a paragraph goes there too: it fills the room beside its button in any font, and three stops
-          // have less than that and one has more.
+          // Labels depend on the font, so a paragraph goes in too: it fills the room beside the button in any font.
           for (const [first, place, start, ...rest] of [
             [LABEL, 'placeRightStart', 20, 100, 200, 290, 120, 20], [LABEL, 'placeLeftStart', 290, 200, 100, 20, 185, 290],
             [PARAGRAPH, 'placeRightStart', 60, 100, 200, 290, 120, 60], [PARAGRAPH, 'placeLeftStart', 250, 200, 100, 20, 185, 250],
@@ -1466,8 +1396,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     });
   });
 
-  // With `wFull` a popup is as wide as the place the browser has for it, up to the edge of the window. A long one,
-  // tied to its button by the script, was as wide as the window instead: it lay over a button that it was beside.
+  // As wide as the room beside its button, not as the window, which would cover the button.
   test.describe('a long popup with `wFull`', () => {
     // there is more room on the left of the button: one that was asked for on the right stays there, as a short one does
     const at = { left: 600, top: 220 };
@@ -1476,8 +1405,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       ['beside its button', [{ place: 'placeRightStart', full: 'wFull', at }]],
       ['with a max-width of its own, less than the room there or more', [300, 700].map((maxWidth) => ({ place: 'placeRightStart', full: 'wFull', maxWidth, at }))],
     ];
-    /** `turns`: there is less room at the edge or on the side that was asked for than a menu needs, so it goes to the
-     *  other one, and takes the room there. */
+    /** `turns`: the side asked for has less room than a menu needs, so it goes to the other one. */
     const asWideAsAShortOne = (what: string, bars: Bar[], { turns, dir }: { turns?: boolean; dir?: 'rtl' } = {}) =>
       test(`${what}: it takes the width that a short one takes there`, async ({ page }) => {
         const view = await viewportOf(page);
@@ -1572,8 +1500,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     });
   });
 
-  // A long list on the left or right of its trigger hangs from its trigger's top edge or stands on its bottom edge,
-  // with the room there: it never fills the window over its trigger's other side.
+  // It hangs from its trigger's top edge or stands on its bottom edge, and never fills the other side.
   test.describe('a long menu on the left or right of a button', () => {
     const PLACES = ['placeRightStart', 'placeRightEnd', 'placeLeftStart', 'placeLeftEnd'];
     // the bar as a part of the page, which scrolls with it
@@ -1664,10 +1591,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     });
   });
 
-  /** The check Popup.tsx makes is answered as in a browser without anchor positioning (before Safari 26 and
-   *  Firefox 147), and so are the ones of the stylesheet: the script places every popup. Safari before 26 does not
-   *  read `justify-self` and `align-self` on a box between two insets either. (Not like Safari 18.3 and older: their
-   *  `fit-content` is as wide as the window lets it be, not as the insets do.) */
+  /** As in Safari before 26 and Firefox before 147: no anchor positioning, so the script places every popup. */
   const withoutAnchorPositioning = async (page: Page, testPage: string) => {
     await page.addInitScript(() => {
       const supports = CSS.supports.bind(CSS) as (...args: string[]) => boolean;
@@ -1677,6 +1601,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     await page.route('**/*.css', async (route) => {
       const response = await route.fetch();
       const body = (await response.text()).replace(/\(anchor-name:/g, () => { checks++; return '(no-anchor-name:'; });
+      // Safari before 26 does not read justify-self and align-self on a box between two insets either
       await route.fulfill({ response, body: `${body}\n.vane-popup { justify-self: auto !important; align-self: auto !important; }` });
     });
     await page.goto(testPage);
@@ -1688,9 +1613,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     await closeBar(page);
   };
 
-  // On a phone a popup beside its trigger often has room on neither side. The browsers push it into the window,
-  // on the side asked for and level with its trigger, over the trigger. On a scrolled page the library took such
-  // a popup for a shifted one, and where the script places it, it ran off the side of the screen.
+  // The browser pushes such a popup into the window, over its trigger, and the script has to do the same.
   test.describe('with room for it on neither side of the trigger', () => {
     const WIDTH = 262;
     const PLACES = ['Right', 'Left'].flatMap((side) => ['Start', '', 'End'].map((align) => `place${side}${align}`));
@@ -1735,8 +1658,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       ] as [string, Parameters<typeof scrollPage>[1]][]) {
         test(`a popup beside its trigger is pushed into the window on a page ${where}`, async ({ page, browserName }) => {
           await scrollPage(page, size);
-          // WebKit 26 gives it the room of the whole page downwards: at the bottom of the window it runs out of
-          // it on a page that is not scrolled, where no script looks at its place
+          // WebKit 26 gives it the whole page downwards, and on a page that is not scrolled no script checks its place
           const spots = browserName === 'webkit' && !size.x && !size.y ? SPOTS.filter((at) => !('bottom' in at)) : SPOTS;
           await expectPushedIn(page, { spots });
         });
@@ -1771,8 +1693,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     });
   });
 
-  // Where the script gives a popup a place on the screen, one on the left or right of its button lay over it when its
-  // words did not fit beside it on one line: a hover card on a phone covered the button it belongs to.
+  // On a phone a hover card must not cover the button it belongs to.
   test.describe('a popup beside its button, placed on the screen by the script', () => {
     const LABEL = 'Invoices that are due this week';
     /** More than the window holds on one line, in any font. */
@@ -1780,8 +1701,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     const LONG_TEXT = Array(12).fill(LABEL).join(', ');
     const softly = expect.configure({ soft: true, timeout: 2000 });
 
-    /** What is wrong with the popup, in words: it is beside its button with its gap, over no part of it, as wide as
-     *  its content (`content` px) or as the roomier side where that is less, and all its words show. */
+    /** In words: beside its button, over no part of it, as wide as its content or the roomier side. */
     const wrongBeside = async (page: Page, { place, rows = 3 }: Bar, content = Infinity) => {
       const { popup, trigger } = barParts(page);
       const [p, t, view] = [await boxOf(popup), await boxOf(trigger), await viewportOf(page)];
@@ -1936,8 +1856,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     for (const by of [40, -70]) {
       await page.evaluate((top) => window.scrollBy(0, top), by);
       await frames(page, 6);
-      // the last item has focus: with more room under the trigger it stays in view, with less the
-      // submenu gets shorter and may cut it, as every scroll box does
+      // the last item has focus: with more room it stays in view, with less the submenu may cut it
       if (by > 0) expect.soft(await isInView(last), `the page scrolled by ${by}px: the item with focus is in view`).toBe(true);
       await check(`after the page scrolled by ${by}px`);
     }
@@ -1957,8 +1876,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       const last = popup.locator('.vane-popup-scroll button').last();
       await popup.locator('.vane-popup-scroll').evaluate((el) => { el.scrollTop = el.scrollHeight; });
       await frames(page, 4);
-      // Chromium tries no more than five position options, and the ones that cap a centred popup come
-      // after five others: there it stays in the window at its own size, over its trigger
+      // Chromium tries five position options at most, and the ones that cap a centred popup come later
       const wrong = misplaced(await boxOf(popup), await boxOf(trigger), 'placeBottom', await viewportOf(page));
       expect.soft(browserName === 'chromium' ? wrong.filter((what) => what.startsWith('out of')) : wrong).toEqual([]);
       expect.soft(await isInView(last), 'its last row is in view').toBe(true);
@@ -1969,10 +1887,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     });
   }
 
-  // A popup placed by script above or below its trigger was as tall as the room there, whatever its own limit
-  // said: a menu held to 320px filled an 856px room. The browser places the others: they are the control.
-  // 200px is less than any room here, 600px more than some; a popup of links has a limit by its size too,
-  // which only clampHeight moves.
+  // The popup's own limit holds where the script places it too. 200px is less than any room here.
   const LIMITS = {
     menu: [{ by: 'clampHeight', max: 200 }, { by: 'clampHeight', max: 600 }, { by: 'style', max: 200 }, { by: 'style', max: 600 }, { by: 'class', max: 200 }],
     popup: [{ by: 'clampHeight', max: 200 }, { by: 'clampHeight', max: 600 }, { by: 'style', max: 200 }, { by: 'class', max: 200 }],

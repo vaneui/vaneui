@@ -43,3 +43,5 @@ looked there. A line that does not apply is skipped with the reason.
   does; a claim about a browser names the version. The CHANGELOG entry says it in one or two plain
   sentences for someone who uses the library (`CONTRIBUTING.md`, "Adding an entry"); measurements, color
   values and browser versions go in the pull request.
+- **Comments.** One line of 120 characters at most, saying why, and only where the code cannot
+  (`npm run check:comments`). No history and no retelling of the code or the test name.

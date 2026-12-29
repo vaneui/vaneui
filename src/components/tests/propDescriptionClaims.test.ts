@@ -8,28 +8,14 @@ import { ComponentKeys, DeprecatedKeys, PropDescriptions } from '../ui/props';
 import { ComponentTheme } from '../ui/theme/common/ComponentTheme';
 import { defaultTheme } from '../defaultTheme';
 
-// The descriptions of the prop categories and of their props are the text of the docs' props tables
-// and of the editor's hover card, so a reader takes a CSS property they name at its word: "disables
-// pointer events" tells a reader that a Tooltip around a disabled Button cannot open, and "removes
-// max-height" that a max-height of their own stops applying. Each claim here is read from what the
-// category's class mappers emit, on every theme node of the default theme that takes the category:
-// the classes a key adds (the classes with it, less the classes with its category left out), and the
-// CSS those classes set, compiled with Tailwind (utilities) or read from rules.css and tokens.css
-// (the library's own marker classes). A description that names a property no class of its category
-// sets is wrong for every component that takes it.
-//
-// What counts as naming a property: a CSS property's own name (`align-self`, `min-width: 0`,
-// `field-sizing: content`), or its name in words (`pointer events`, `line height`) where the words
-// are the whole name of a property the classes could set. A key whose classes the test cannot read
-// (a class neither Tailwind nor the library's stylesheets know) is left out, and listed.
+// Readers take a CSS property a description names at its word, so a class of its category has to set it.
 
 const root = path.resolve(__dirname, '../../..');
 const cssDir = path.join(root, 'src/components/css');
 const RULES_CSS = fs.readFileSync(path.join(cssDir, 'rules.css'), 'utf8');
 const TOKENS_CSS = fs.readFileSync(path.join(cssDir, 'tokens.css'), 'utf8');
 
-// Tailwind's compiler, as a consumer's build runs it (read through Jest: ts-jest resolves packages
-// the way Node's CommonJS does, which does not see the package's types)
+// Read through Jest, whose resolver does not see the package's types.
 interface Stylesheet { path: string; base: string; content: string }
 interface CompileOptions { base: string; loadStylesheet(id: string, base: string): Promise<Stylesheet> }
 interface TailwindApi {
@@ -130,8 +116,7 @@ beforeAll(async () => {
   const emitted = new Set<string>();
   for (const keys of byKey.values()) for (const classes of keys.values()) for (const c of classes) emitted.add(c);
 
-  // the utilities, compiled as a consumer's Tailwind build compiles them (with the library's tokens,
-  // which register the breakpoints and the theme variables the classes read)
+  // compiled as a consumer's build does, with the library's tokens for the breakpoints and theme variables
   const input = `@import "tailwindcss/theme.css"; @import "./tokens.css"; @import "tailwindcss/utilities.css";`;
   const compiler = await compile(input, { base: cssDir, loadStylesheet });
   const add = (cls: string, decls: Decl[]) => css.set(cls, [...(css.get(cls) ?? []), ...decls]);
@@ -142,8 +127,7 @@ beforeAll(async () => {
     add(names[0], declarationsOf(rule));
   });
 
-  // the library's own classes, from rules.css and tokens.css: a class in the last compound of a
-  // selector is the element the rule styles; anywhere before it, an ancestor of what it styles
+  // a class in the last compound of a selector is the element the rule styles; before it, an ancestor
   for (const sheet of [RULES_CSS, TOKENS_CSS]) {
     postcss.parse(sheet).walkRules(rule => {
       const decls = (rule.nodes as ChildNode[]).filter(n => n.type === 'decl').map(n => n as unknown as { prop: string; value: string });
@@ -185,12 +169,7 @@ const covers = (named: string, set: string) => set === named || set.startsWith(`
 /** Words that begin a property's name and read as a verb in a sentence ("align items to the start"). */
 const VERB_FIRST = new Set(['align', 'justify', 'place', 'break']);
 
-/**
- * The CSS properties a text names for its own element: their own names, a single-word one only in a
- * declaration (`(min-width: 0)`, `` `flex: 1 1 0%` ``), and hyphenated ones in words ("pointer
- * events"). A property of another element ("the parent's align-items", "independent of the parent's
- * align-items") is not named for this one.
- */
+/** The properties a text names for its own element: a single-word one only in a declaration. */
 function namedProperties(text: string): string[] {
   const lower = text.toLowerCase()
     .replace(/\bindependent of [^.;]+/g, ' ')

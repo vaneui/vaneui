@@ -1,10 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps } from "../../props";
 
-/**
- * Constrain-width class mapper for popup/floating components.
- * Emits a min-width class consuming the --popup-min-w CSS variable when constrainWidth is true.
- */
+/** A minimum width from --popup-min-w, with constrainWidth. */
 export class MinWidthClassMapper extends BaseClassMapper {
   /** Apply size-dependent minimum width */
   constrainWidth: string = "min-w-(--popup-min-w)";

@@ -137,8 +137,7 @@ import type { ThProps } from './ui/table/ThProps';
 import type { TdProps } from './ui/table/TdProps';
 import type { CaptionProps } from './ui/table/CaptionProps';
 import type { DeepPartial } from "./utils/deepPartial";
-// type-only import: ComponentKeys is referenced exclusively in `typeof` type
-// queries below, so nothing is emitted at runtime
+// used in `typeof` types only, so nothing is loaded at runtime
 import type { ComponentKeys, ComponentCategoryKey } from "./ui/props/keys";
 
 export interface ThemeProps {
@@ -274,59 +273,20 @@ export interface ThemeProps {
 
 export type PartialTheme = DeepPartial<ThemeProps>;
 
-// ---------------------------------------------------------------------------
-// Derived customization types
-//
-// ThemeProps above is the single source of truth for the theme tree shape.
-// ThemeDefaults and ThemeExtraClasses are DERIVED from it with the recursive
-// mapped types below: every ComponentTheme<P, T> leaf maps to its
-// customization payload, and nested sub-theme records (button.main,
-// modal.content, ...) recurse. A component or sub-theme added to (or removed
-// from) ThemeProps is reflected in both types by construction — there is no
-// hand-written mirror left to drift out of sync.
-// ---------------------------------------------------------------------------
+// Both customization types are derived from ThemeProps, so a new component is in them by itself.
 
 /** Boolean prop flags of a component's props type, as an all-boolean bag. */
 type BooleanKeys<T> = {
   [K in keyof T as T[K] extends boolean | undefined ? K : never]: boolean;
 };
 
-/**
- * Every flag the category engine can extract: the union of all values of all
- * categories in ComponentKeys ('primary', 'md', 'filled', 'disabled', ...).
- */
+/** Every flag of every category: 'primary', 'md', 'filled', 'disabled' and the others. */
 type CategoryFlagKey = (typeof ComponentKeys)[ComponentCategoryKey][number];
 
-/**
- * themeDefaults payload for one component: any of its boolean props. This is
- * intentionally the full boolean key space of P (category flags plus boolean
- * props like Button's `loading`) — defaults merge into
- * ComponentTheme.defaults, which is consulted by the category extractor and
- * passed to tagFunction.
- */
+/** themeDefaults of one component: any of its boolean props, so Button's `loading` too, as tagFunction reads them. */
 type ThemeDefaultsLeaf<P> = Partial<BooleanKeys<P>>;
 
-/**
- * extraClasses payload for one component: extra CSS classes keyed by prop
- * flag. Keys are narrowed to the component's boolean props that some category
- * can actually extract, because the runtime applies extraClasses only to
- * extracted category values (see ComponentTheme.getClasses) — a key no
- * category can produce (e.g. Button's `loading`, NavLink's `active`) is dead
- * configuration, so it is rejected at compile time.
- *
- * Precision note: this narrows to `keys of P ∩ global category-flag union`,
- * not to the flags of the component's exact categories array. ComponentTheme's
- * type parameters do not carry the categories tuple (the constructor argument
- * is widened to `readonly ComponentCategoryKey[]` and stored privately), so
- * per-component category narrowing would require either a third ComponentTheme
- * type parameter threaded through every theme file or a hand-written
- * path→categories type map — the kind of mirror this derivation exists to
- * delete. In practice each Props type mirrors its categories array (the
- * categories⊆props direction is compile-time enforced by
- * propsCategoriesAlignment.test.ts), so the residual over-acceptance is
- * limited to flags whose prop interface is on P while the category is absent
- * from the component's categories array.
- */
+/** extraClasses of one component: only props of a category, since classes apply to category values alone. */
 type ThemeExtraClassesLeaf<P> = Partial<Record<Extract<keyof BooleanKeys<P>, CategoryFlagKey>, string>>;
 
 /** Recursive walk of a ThemeProps subtree mapping every theme leaf to its themeDefaults payload. */
@@ -343,16 +303,10 @@ type DeriveThemeExtraClasses<T> = {
     : DeriveThemeExtraClasses<T[K]>;
 };
 
-/**
- * Per-component default boolean props, applied via ThemeProvider's
- * `themeDefaults` prop. Derived from ThemeProps (see above).
- */
+/** Default boolean props per component, for ThemeProvider's `themeDefaults`. */
 export type ThemeDefaults = DeriveThemeDefaults<ThemeProps>;
 
-/**
- * Per-component extra CSS classes keyed by category flag, applied via
- * ThemeProvider's `extraClasses` prop. Derived from ThemeProps (see above).
- */
+/** Extra CSS classes per component and prop, for ThemeProvider's `extraClasses`. */
 export type ThemeExtraClasses = DeriveThemeExtraClasses<ThemeProps>;
 
 export type MergeStrategy = 'merge' | 'replace';

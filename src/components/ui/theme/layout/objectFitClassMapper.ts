@@ -1,9 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, ObjectFitKey } from "../../props";
 
-/**
- * Object fit theme for controlling how replaced elements (images, videos) fit their container.
- */
+/** How an image or video fits its box. */
 export class ObjectFitClassMapper extends BaseClassMapper implements Record<ObjectFitKey, string> {
   /** Cover - image covers container, may be cropped */
   objectCover: string = "object-cover";

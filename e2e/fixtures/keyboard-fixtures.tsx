@@ -23,19 +23,14 @@ import {
 
 const longText = 'Archived conversations keep their replies, files and labels. '.repeat(12);
 
-/**
- * Popups with real keys (popup-keyboard.spec.ts): every way a popup opens (a click, the pointer,
- * focus, a Tooltip, a Menu, inside a Modal, one popup inside another), each between two buttons,
- * so the spec can walk Tab and Shift+Tab into, through and out of it. Closed at load.
- */
+/** Every way a popup opens, each between two buttons, so Tab can walk into, through and out of it. */
 export function PopupKeyboardFixtures() {
   const [modalOpen, setModalOpen] = useState(false);
   const [fixedOpen, setFixedOpen] = useState(false);
   return (
     <section data-testid="popup-keyboard-section">
       <Col>
-        {/* Tab from the first button reaches the link and then the second in an engine that Tabs to
-            every control (WebKit can leave buttons and links out; the spec skips there). */}
+        {/* WebKit can leave buttons and links out of the Tab order; the spec skips there. */}
         <Row flexWrap>
           <Button data-testid="pk-probe-a">Probe</Button>
           <Link href="#probe" data-testid="pk-probe-link">Probe link</Link>
@@ -234,12 +229,7 @@ const LINK_SENTENCE = 'Release notes for every module that was added, moved or r
   + 'reached the stable channel and the preview channel of the site, for every team that reads them.';
 const LINK_TEXT = `${LINK_SENTENCE} ${LINK_SENTENCE} ${LINK_SENTENCE}`;
 
-/**
- * Focus rings in the library's own scroll boxes (focus-ring-clip.spec.ts): a scroll box clips what
- * its content draws outside it, and a control's focus ring is drawn 2 to 4px outside the control.
- * Each box holds full-width controls at its edges. Closed at load; the spec opens each one. Last,
- * links that clamp (`lineClamp2`) or truncate their text, whose own clip must not cut their ring.
- */
+/** A scroll box clips what its content draws outside, and a focus ring is drawn 2 to 4px outside a control. */
 export function FocusRingClipFixtures() {
   const [modalOpen, setModalOpen] = useState(false);
   return (
@@ -312,9 +302,7 @@ export function FocusRingClipFixtures() {
         </Row>
       </Col>
 
-      {/* Links that clamp or truncate their text (a Title or a Text with href renders an <a>, and a
-          Link, and a link in a clamped Text), after a button to Tab from: a focused one shows its
-          ring on every side. The block pads them so their rings are on screen at the edges of a phone. */}
+      {/* links whose ring no clip may cut, theirs or a clamp's around them; the padding keeps it on a phone's screen */}
       <Col data-testid="rc-cut-links" style={{ padding: '1.5rem' }}>
         <Button data-testid="rc-cut-links-start">Before the links</Button>
         <Title href="#rc-cut" lineClamp2 data-cut-link="Title lineClamp2">{LINK_TEXT}</Title>
@@ -325,8 +313,7 @@ export function FocusRingClipFixtures() {
         <Title href="#rc-cut" truncate data-cut-link="Title truncate">{LINK_TEXT}</Title>
         <Text href="#rc-cut" truncate data-cut-link="Text truncate">{LINK_TEXT}</Text>
         <Link href="#rc-cut" truncate data-cut-link="Link truncate">{LINK_TEXT}</Link>
-        {/* a link on the first line of a clamped paragraph in a Card: the link takes focus, the
-            paragraph (`data-cut-box`) clamps the text, and its clip path holds the link's ring too */}
+        {/* the link takes focus here, and the clip path of the clamped paragraph around it must leave room for its ring */}
         <Card>
           <Text sm lineClamp2 data-cut-box="Link in a Text sm lineClamp2 in a Card">
             Notes: <Link href="#rc-cut" data-cut-link="Link in a Text sm lineClamp2 in a Card">read them</Link> {LINK_TEXT}

@@ -39,10 +39,7 @@ import type {
   HeightProps
 } from "../props";
 
-/**
- * IconButton component props.
- * Same prop types as Button — designed for icon-only buttons with square aspect ratio.
- */
+/** The props of a Button, for a square button with only an icon. */
 export type IconButtonProps = BaseProps &
   AsProps &
   SizeProps &

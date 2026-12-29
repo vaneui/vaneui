@@ -10,13 +10,7 @@ type NameSource = { labelledBy: string } | { label: string };
 const sameSource = (a: NameSource, b: NameSource) =>
   ('labelledBy' in a ? a.labelledBy : `\0${a.label}`) === ('labelledBy' in b ? b.labelledBy : `\0${b.label}`);
 
-/**
- * Where a popup opened from a field (a text field, a textarea, a select or a combobox) takes its
- * name. A field referenced by `aria-labelledby` lends its value, not its label (the accessible name
- * rules read an embedded control's value), so the popup takes the field's own name instead: the
- * elements its `aria-labelledby` points at, its `aria-label`, its `<label>` elements (each given an
- * id when it has none), or its title or placeholder. Undefined when the field has no name.
- */
+/** The elements that name a field. By `aria-labelledby` a field lends its value, so the popup needs its label. */
 function fieldNameSource(field: HTMLElement, fallbackId: string): NameSource | undefined {
   const labelledBy = field.getAttribute('aria-labelledby')?.trim();
   if (labelledBy) return { labelledBy };
@@ -31,19 +25,7 @@ function fieldNameSource(field: HTMLElement, fallbackId: string): NameSource | u
   return hint ? { label: hint } : undefined;
 }
 
-/**
- * Names a popup after the element that opens it. Returns the props to spread on the popup, or none
- * when `enabled` is false (the popup has a name of its own).
- *
- * A button or a link names the popup with its own text: the popup's `aria-labelledby` points at it.
- * The trigger keeps the id it has; only a trigger without one is given `fallbackId`. The id is read
- * from, and when missing set on, the trigger element itself: the trigger may be wrapped (a Tooltip
- * around a Button), so the props of the element the caller holds do not say what id the real
- * element has. `declaredId` is the id those props do declare, used for the first render.
- *
- * A field lends its value, not its name, so a popup opened from one takes the field's label instead
- * (see `fieldNameSource`).
- */
+/** Names a popup after its opener. The id is read from the element itself, which may be wrapped. */
 export function useTriggerLabelId(
   triggerRef: RefObject<HTMLElement | null>,
   declaredId: string | undefined,

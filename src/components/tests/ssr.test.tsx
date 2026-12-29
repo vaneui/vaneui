@@ -1,12 +1,4 @@
-/**
- * @jest-environment node
- *
- * SSR smoke test: every exported component must render via renderToString
- * with no DOM available (no window/document). This catches module-scope DOM
- * access, render-time browser API reads, and portal-guard regressions for
- * the whole public API — the rest of the suite runs in jsdom where SSR
- * breakage is structurally invisible.
- */
+/** @jest-environment node */
 import * as fs from 'fs';
 import * as path from 'path';
 import { renderToString } from 'react-dom/server';
@@ -148,8 +140,7 @@ describe('SSR rendering', () => {
   });
 
   it('should render SSR-open portaled components as null on the server without throwing', () => {
-    // portal target (document.body) cannot exist server-side; rendering
-    // inline would guarantee a hydration mismatch — these must emit nothing
+    // the server has no document.body, and markup in place would not match on hydration, so nothing is rendered
     const modalHtml = renderSSR(
       <Modal open title="Dialog">Body</Modal>
     );
@@ -231,8 +222,7 @@ describe('SSR rendering', () => {
   });
 
   it('should give a field trigger the ARIA of a field in the server markup', () => {
-    // aria-expanded is not allowed on a textbox; the first render must not wait for the
-    // client to measure the element the Input renders
+    // a textbox takes no aria-expanded, and the first render must not wait for the client to measure the element
     const html = renderSSR(
       <PopupTrigger triggerOnFocus popup={<Text>Content</Text>}>
         <Input aria-label="Search" />

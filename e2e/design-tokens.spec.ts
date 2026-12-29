@@ -5,18 +5,7 @@ import { test, expect, getStyle, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['DesignTokenFixtures'] });
 
-// Design tokens a page can read: role colors (C1), motion (C3) and elevation (C4).
-//
-// Each token names what a component already paints, so a page that builds its own surface, text or
-// chart from the token matches the components next to it. A token is read where a page would read
-// it (a probe element in the region, `background-color: var(--color-surface)`), and compared with
-// what the component in the same region paints, in four places: the light page, the dark page, a
-// dark subtree in a light page and a light subtree in a dark page (fixtures/design-token-fixtures.tsx).
-// The tokens are additive: overriding one restyles no component, and an app's own value of one of
-// these names wins over the library's (the block "an app's own value of a token wins"). Two motion
-// names are older than the rest and read by the components, --transition-duration and
-// --transition-timing: they are not page tokens, and an app's value of them times the components
-// exactly where it did in 1.14.0 (the last block of this file).
+// A role token must match what the component next to it paints. Setting one restyles no component.
 
 type Region = 'page' | 'dark' | 'light';
 interface Context { label: string; pageTheme?: 'dark'; region: Region; scheme: 'light' | 'dark' }
@@ -28,8 +17,7 @@ const CONTEXTS: Context[] = [
   { label: 'in a light subtree of a dark page', pageTheme: 'dark', region: 'light', scheme: 'light' },
 ];
 
-/** Opens the harness, sets `<html data-theme>` and the root seed when asked, and finishes the
- *  color transitions that starts. */
+/** Sets `<html data-theme>` and the root seed when asked, and finishes the transitions that starts. */
 async function open(page: Page, testPage: string, pageTheme?: 'dark', seedAccent?: string) {
   await page.goto(testPage);
   await page.waitForSelector('[data-testid="design-tokens-section"]');
@@ -77,8 +65,7 @@ async function expectSameColor(page: Page, actual: string, expected: string, wha
   expect(off, `${what}: token ${actual} (${a}) against ${expected} (${b})`).toBeLessThanOrEqual(1);
 }
 
-/** The first series of @vaneui/charts under the seed of `region`: the seed's hue and chroma at a
- *  lightness that reads on the region's scheme (at most 0.6 on light, at least 0.62 on dark). */
+/** The seed's hue and chroma, at a lightness of at most 0.6 in light and at least 0.62 in dark. */
 async function seededChart1(page: Page, region: Region) {
   return page.evaluate((region) => {
     const probe = document.createElement('div');
@@ -120,9 +107,7 @@ const ROLE_TOKENS: { token: string; el: string; property: string; part?: 'placeh
   { token: '--color-on-selected', el: 'checkbox-on', property: 'color', part: 'next', what: "a checked Checkbox's mark" },
 ];
 
-// The chart palette of @vaneui/charts (`--vane-chart-1` to `8`), light and dark side, as tokens.css
-// gives it: the light side in its first @theme block, the dark side in the scheme pair. Read here,
-// not copied, so the check is that the page tokens are the palette, whatever its colors.
+// The chart palette, light and dark side, read from tokens.css and not copied.
 const tokensCss = readFileSync(fileURLToPath(new URL('../src/components/css/tokens.css', import.meta.url)), 'utf8');
 const chartSide = (n: number, scheme: 'light' | 'dark') => {
   if (scheme === 'light') return tokensCss.match(new RegExp(`^\\s*--vane-chart-${n}:\\s*([^;]+);`, 'm'))?.[1].trim() ?? '';
@@ -200,8 +185,7 @@ test.describe('role tokens name what the components paint', () => {
       // the charts derive their first series from the seed, held to a lightness that reads on the page
       const chart = await readToken(page, 'page', '--color-chart-1');
       const seededChart = await page.evaluate(() => {
-        // the first series of @vaneui/charts under a seed: the seed's hue and chroma at a lightness
-        // that reads on the page (at most 0.6 on light, at least 0.62 on dark)
+        // the seed's hue and chroma, at a lightness of at most 0.6 in light and at least 0.62 in dark
         const probe = document.createElement('div');
         probe.style.backgroundColor = 'light-dark(oklch(from var(--seed-accent) min(l, 0.6) c h), oklch(from var(--seed-accent) max(l, 0.62) c h))';
         document.querySelector('[data-testid="tok-page"]')!.appendChild(probe);
@@ -217,8 +201,7 @@ test.describe('role tokens name what the components paint', () => {
     });
   }
 
-  // A seed set on a data-theme element that is not the root (a dark island with its own accent)
-  // reaches the selected colors and the first chart series read inside it, and stays inside it.
+  // A seed on a data-theme element that is not the root holds inside it and stays there.
   for (const ctx of [
     { label: 'a dark subtree of a light page', pageTheme: undefined, region: 'dark' as const, scheme: 'dark' as const },
     { label: 'a light subtree of a dark page', pageTheme: 'dark' as const, region: 'light' as const, scheme: 'light' as const },
@@ -261,8 +244,7 @@ test.describe('role tokens name what the components paint', () => {
   });
 
   test('overriding every role token restyles no component', async ({ page, testPage }) => {
-    // The role tokens describe the components; the components do not read them. A page that sets
-    // one for its own surfaces must not recolor a Card, a field or a toggle.
+    // The components do not read the role tokens, so a page that sets one must not recolor them.
     await open(page, testPage);
     const snapshot = () => page.evaluate(() => {
       const els = Array.from(document.querySelectorAll('[data-testid="design-tokens-section"] *'))
@@ -289,8 +271,7 @@ test.describe('role tokens name what the components paint', () => {
 
 test.describe('role tokens as Tailwind utilities', () => {
   test('bg-surface-raised, text-ink-secondary, border-line and bg-chart-3 paint the tokens', async ({ page, testPage }, testInfo) => {
-    // A consumer's own Tailwind build generates these from the tokens; the prebuilt stylesheet
-    // carries only what the components use, so the check runs in the Tailwind pipelines.
+    // Only a consumer's own Tailwind build generates these; the prebuilt stylesheet has what the components use.
     test.skip(testInfo.project.name === 'prebuilt', 'the prebuilt stylesheet has no utilities the components do not use');
     for (const ctx of CONTEXTS) {
       await open(page, testPage, ctx.pageTheme);
@@ -311,8 +292,7 @@ test.describe('role tokens as Tailwind utilities', () => {
 });
 
 test.describe('motion tokens', () => {
-  // A page animates its own elements with the library's timing: a slow step for larger moves, and
-  // an enter and an exit curve. The existing duration and curve keep their values.
+  // The duration and curve from before the set keep their values.
   test('the durations and curves exist with their values in this build', async ({ page, testPage }) => {
     await open(page, testPage);
     const read = (token: string, property: string) => page.evaluate(({ token, property }) => {
@@ -338,12 +318,7 @@ test.describe('motion tokens', () => {
     expect(found).toEqual(expected);
   });
 
-  // A 250ms duration is in @theme from before the motion set and nothing reads it. It is not part
-  // of the set: the stylesheet declares it only where a class reads it (a consumer's utility class
-  // for it, through Tailwind's theme layer), as before the set existed, when neither stylesheet
-  // emitted it. Neither its name nor its class is written out whole in this file, only put
-  // together below: the Tailwind builds (ui.css, and these pages' own build) scan the repository,
-  // and declare a theme variable whose name, or whose utility class, they find in a file.
+  // Never write this name whole: the Tailwind builds scan the repository and declare a variable they find.
   const OLD_DURATION = ['--transition-duration', 'regular'].join('-');
   test('the 250ms duration from before the set is declared only where something reads it', async ({ page, testPage }) => {
     await open(page, testPage);
@@ -417,10 +392,7 @@ test.describe('elevation tokens are the shadows the components paint', () => {
       }
     });
 
-    // A <Card shadow> keeps the md layout shadow at its default size, with the scheme's alphas
-    // (0.1 and 0.06 light, 0.4 and 0.25 dark). The floating surfaces sit higher: a Popup and a Menu
-    // dropdown paint a deeper shadow than the Card, and a Modal a deeper one than both (offset and
-    // blur, elevation.spec.ts checks every size).
+    // A Popup and a Menu dropdown are deeper than the Card, and a Modal deeper than both.
     test(`a <Card shadow> paints the md layout shadow and the overlays paint deeper ones ${ctx.label}`, async ({ page, testPage }) => {
       await open(page, testPage, ctx.pageTheme);
       const [a, b] = ctx.scheme === 'light' ? ['0.1', '0.06'] : ['0.4', '0.25'];
@@ -443,35 +415,9 @@ test.describe('elevation tokens are the shadows the components paint', () => {
   }
 });
 
-// ── An app's own value of a token wins ───────────────────────────────────────────────────────
-//
-// The names above are common ones, and an app may already declare one for its own elements, from
-// before the library had it. That value stays the app's: the library declares these names for a
-// page that has none of its own, and an app's declaration wins over it wherever the app makes it.
-// Two forms are checked, each in the `theme` cascade layer and outside any layer:
-//
-// - A Tailwind v4 app's `@theme { --color-surface: ... }` is emitted as `@layer theme { :root,
-//   :host { ... } }`. Its value is the one read at the root of the page: on a page without
-//   data-theme, under `<html data-theme="dark">`, and under `<html data-theme="system">` while the
-//   system prefers light and while it prefers dark.
-// - An app that sets a scheme's colors the way the docs show it declares them on `:root[data-theme],
-//   [data-theme]:not(:root)` as well (and the light value on `:root`). Its value is the one read
-//   inside a data-theme="dark" and a data-theme="light" subtree.
-//
-// In a Tailwind app's own build the app's @theme is not a rule of its own: the build merges it
-// into the `:root, :host` rule it writes at the start of the theme layer, ahead of the library's
-// rules. The Tailwind project checks that form too, by writing the app's values into that rule.
-//
-// --color-chart-1 is checked with and without --seed-accent: a seed derives the library's first
-// series, not the app's. The app's CSS is a <style> added after the library's stylesheet; with
-// `@layer theme` it joins the page's theme layer, which the library's stylesheet names first.
-// (A <style> is the place an app's own stylesheet takes: after the library's, as the docs say.)
+// An app's own value of a token wins at the root, in the theme layer or outside any layer.
 
-/** Every token the library declares for a page's own elements, the property a page reads it
- *  with, and a value an app could give it: two sets (0 and 1), none of them the library's. The
- *  motion tokens here are the four new names; --transition-duration and --transition-timing, which
- *  the components read since before the set existed, keep the place 1.14.0 gave them (the last
- *  block of this file), so an app's value of them does not win everywhere the new names' does. */
+/** Values an app could give, none of them the library's. The two older motion names are in the last block. */
 const APP_TOKENS: { token: string; property: string; value: (set: 0 | 1) => string }[] = [
   ...[
     '--color-surface', '--color-surface-raised', '--color-surface-overlay',
@@ -504,8 +450,7 @@ function appCss(rules: { selector: string; set: 0 | 1 }[], layer: AppLayer, toke
   return layer ? `@layer ${layer} {\n${body}\n}` : body;
 }
 
-/** Adds the app's stylesheet after the library's. A layered one must join the layer the library's
- *  stylesheet named first (the cascade orders layers by where they are first named). */
+/** Added after the library's stylesheet, which named the `theme` layer first. */
 async function addAppCss(page: Page, css: string, layer: AppLayer) {
   await page.addStyleTag({ content: css });
   if (layer) {
@@ -522,9 +467,7 @@ async function addAppCss(page: Page, css: string, layer: AppLayer) {
   await page.evaluate(() => document.getAnimations().forEach(a => a.finish()));
 }
 
-/** Writes the app's values (`[token, value]` pairs) into the rule a Tailwind build writes `@theme`
- *  into: the first `:root, :host` rule of the theme layer of the page's stylesheet, where the build
- *  merges an app's theme variables with the library's. */
+/** The first `:root, :host` rule of the theme layer, where a Tailwind build merges both sets of variables. */
 async function mergeIntoBuildTheme(page: Page, tokens: (readonly [string, string])[]) {
   const rule = await page.evaluate((tokens) => {
     const find = (rules: CSSRuleList, inTheme: boolean): CSSStyleRule | null => {
@@ -610,10 +553,7 @@ test.describe("an app's own value of a token wins over the library's", () => {
     }
 
     if (layer === 'theme') {
-      // How a Tailwind app's @theme really reaches the page: its build merges the app's theme
-      // variables into the one `:root, :host` rule it writes at the start of the theme layer, ahead
-      // of whatever the library's stylesheets put in that layer. The app's values are written into
-      // that rule of the page's stylesheet, in place, and must still be the ones read.
+      // A Tailwind build merges the app's @theme into one rule ahead of the library's; its values must still win.
       for (const root of ROOTS) {
         test(`merged into the build's own @theme rule (a Tailwind app's @theme as its build writes it), at the root ${root.label}`, async ({ page, testPage }, testInfo) => {
           test.skip(testInfo.project.name === 'prebuilt', "the prebuilt stylesheet is not built with an app's @theme; an app adds its own stylesheet after it (the cases above)");
@@ -644,15 +584,11 @@ test.describe("an app's own value of a token wins over the library's", () => {
     }
   }
 
-  // The components do not read these names, so an app's value of every one of them restyles no
-  // component: the colors, shadows and motion of everything in the section and of the Popup, Menu
-  // and Modal are the same with and without it. (--transition-duration and --transition-timing,
-  // which the components read, are not among them: the last block of this file.)
+  // No component reads these names. --transition-duration and --transition-timing are in the last block.
 
   async function snapshot(page: Page) {
     const read = (settle: boolean) => page.evaluate((settle) => {
-      // the section is read with no focus left over from closing an overlay (it goes back to the
-      // trigger, which then looks focused); an open overlay is read as the same steps leave it
+      // focus goes back to the trigger when an overlay closes, so it is taken off before the read
       if (settle) (document.activeElement as HTMLElement | null)?.blur?.();
       document.getAnimations().forEach(a => a.finish());
       const els = Array.from(document.querySelectorAll(['[data-testid="design-tokens-section"] *', ...['popup', 'menu', 'modal'].flatMap(o => [`[data-testid$="-${o}"]`, `[data-testid$="-${o}"] *`])].join(', ')))
@@ -691,19 +627,7 @@ test.describe("an app's own value of a token wins over the library's", () => {
   }
 });
 
-// ── --transition-duration and --transition-timing stay where 1.14.0 declared them ────────────────
-//
-// The components time their transitions and animations with these two since before the page
-// tokens existed, and an app may set them already. 1.14.0 declared them on `:root, :host`: in the
-// theme layer of the prebuilt ui.css, and outside any layer in vars.css (the Tailwind pipeline,
-// whose build also writes them into its own @theme rule). So whether an app's value of them timed
-// the components depended on the pipeline and on where the app put it, and an upgrade must not
-// change that: the maintainer's ask was "additive, nothing changes on its own". The four new
-// motion names are page tokens (the blocks above); these two are not.
-//
-// RELEASED is what a build of 1.14.0 (1c17b35f) gave, measured in Chromium on a Button on the page
-// and in a dark subtree, with an app's value of 500ms and a curve of its own in each place: 'app'
-// where the app's value timed the Button, 'library' where it kept 200ms on the library's curve.
+// --transition-duration and --transition-timing must stay where 1.14.0 declared them, or an app's timing changes.
 
 type Timing = 'app' | 'library';
 const APP_MOTION = { duration: '500ms', timing: 'cubic-bezier(0.1, 0.5, 0.6, 0.7)' };
@@ -777,8 +701,7 @@ test.describe("an app's value of --transition-duration and --transition-timing t
     test.skip(testInfo.project.name === 'prebuilt', "the prebuilt stylesheet is not built with an app's @theme; an app's own build is a stylesheet next to it (the case above)");
     await open(page, testPage);
     await mergeIntoBuildTheme(page, [['--transition-duration', APP_MOTION.duration], ['--transition-timing', APP_MOTION.timing]]);
-    // 1.14.0: vars.css declared them again outside any layer, so the build's @theme value did not
-    // reach the components
+    // vars.css declares them outside any layer, so the build's @theme value does not reach the components
     expect(await buttonTiming(page)).toEqual(expectedTiming('library'));
   });
 });

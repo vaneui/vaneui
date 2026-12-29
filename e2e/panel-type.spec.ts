@@ -3,8 +3,7 @@ import { test, expect, getFontSize } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PanelTypeFixtures'] });
 
-// Title and Text inside a Card or Modal, and the Breadcrumb text at every size
-// (fixtures: PanelTypeFixtures in e2e/fixtures/test-fixtures.tsx).
+// Title and Text inside a Card or Modal, and the Breadcrumb text at every size.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);

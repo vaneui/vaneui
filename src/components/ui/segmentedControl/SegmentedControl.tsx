@@ -9,8 +9,7 @@ import { SegmentedControlContext } from "./SegmentedControlContext";
 import { defaultSegmentedControlTheme } from "./defaultSegmentedControlTheme";
 import { segmentedControlDefaults } from "./segmentedControlDefaults";
 
-// the categories the segments follow. A segment takes what is set on the control, or what the
-// control's theme defaults change from the library's, so a segmentedControl.item default still applies
+// a segment takes what is set on the control or changed in its theme, so an item default still applies
 const ITEM_CATEGORIES = ['size', 'appearance', 'variant', 'shape'] as const;
 
 export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps>(
@@ -20,8 +19,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
     const field = useContext(FieldControlContext);
     const theme = useTheme();
     const mainThemeBase = theme?.segmentedControl?.main ?? defaultSegmentedControlTheme;
-    // inside a Field (or a Label) the enclosing size becomes the control's size default, and with
-    // it the segments'; an explicit size prop still wins
+    // a Field's or Label's size is the default of the control and its segments; an explicit size prop wins
     const labelSize = usePassedLabelSize();
     const mainTheme = useMemo(
       () => withLabelSizeDefault(mainThemeBase, labelSize.size, labelSize.chosen),
@@ -30,8 +28,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
     const { name, value, defaultValue, onChange, disabled: ownDisabled, readOnly: ownReadOnly, required: ownRequired, invalid: ownInvalid, ...rest } = props;
     const disabled = ownDisabled ?? field?.disabled;
     const required = ownRequired ?? field?.required;
-    // readOnly keeps the selection, and invalid (or a Field's error) marks the group invalid; the
-    // control's own props win over the Field's
+    // readOnly keeps the selection, invalid marks the group; the control's own props win over the Field's
     const readOnly = (ownReadOnly ?? field?.readOnly) || undefined;
     const invalid = (ownInvalid ?? field?.invalid) || undefined;
     // radios are only mutually exclusive when they share a name
@@ -71,8 +68,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
             theme={mainTheme}
             role="radiogroup"
             aria-disabled={disabled || undefined}
-            // radiogroup supports these states in ARIA 1.2; rules.css stops a read-only control reacting to the pointer and
-            // rings an invalid one
+            // a radiogroup may have these states in ARIA 1.2; how they look is in rules.css
             aria-readonly={readOnly}
             aria-required={required || undefined}
             aria-invalid={invalid}

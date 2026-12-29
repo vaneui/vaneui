@@ -7,17 +7,14 @@ import { LabelSizeChosenContext, LabelSizeContext, resolvePassedSize, usePassedL
 import { defaultLabelTheme } from "./defaultLabelTheme";
 import { LABEL_TEXT_CLASS, wrapTextRuns } from "../../utils/textRuns";
 
-// Set inside a Label: a Label is a size source for its controls, so a (nested) Label inside
-// another one keeps its own default instead of taking the outer Label's size
+// A Label inside another one keeps its own size default, since a Label hands its size down.
 const InsideLabelContext = createContext(false);
 
 export const Label = forwardRef<HTMLLabelElement, LabelProps>(
   function Label(props, ref) {
     const theme = useTheme();
     const labelThemeBase = theme?.label ?? defaultLabelTheme;
-    // inside a Field (or a RadioGroup option in one) the Field's size becomes the Label's size
-    // default, so an option written as <Label row><Radio/> ...</Label> follows the Field; an
-    // explicit size prop still wins
+    // a Label in a Field, also an option of a RadioGroup there, takes the Field's size; an explicit size wins
     const enclosing = usePassedLabelSize();
     const insideLabel = useContext(InsideLabelContext);
     const fieldSize = insideLabel ? null : enclosing.size;
@@ -27,10 +24,7 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
     );
     warnSemanticTagOverride('Label', props, ['label']);
 
-    // propagate resolved size to nested Input/Checkbox via LabelSizeContext —
-    // a scalar value, so no theme fork and no memo needed (context compares
-    // the string by value). Whether it was chosen goes with it: the Label's built-in sm gives
-    // way to a size a ThemeProvider set for the control.
+    // a string in a context, so no theme is copied; the built-in sm gives way to a provider default
     const passed = resolvePassedSize(props, labelThemeBase, labelTheme, { size: fieldSize, chosen: enclosing.chosen });
     const resolvedSize = passed.size ?? 'md';
 

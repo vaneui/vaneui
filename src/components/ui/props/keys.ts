@@ -1,5 +1,4 @@
-// Import shared building blocks from categoryBuilders (no circular dependencies)
-// Import for local use
+// imported for use here too
 import {
   LAYOUT_CORE,
   ALIGN_SELF,
@@ -316,15 +315,13 @@ export type AppearanceCategoryKey = typeof APPEARANCE_CATEGORY[number];
 /** Type for all component category keys */
 export type ComponentCategoryKey = typeof COMPONENT_PROPS_CATEGORY[number];
 
-/** Component property keys mapping categories to their available values. A renamed key is listed under
- *  both names, the new one first (DeprecatedKeys in deprecatedKeys.ts maps the old names to the new). */
+/** Every category and its props. A renamed prop is there under both names, the new one first. */
 export const ComponentKeys = {
   /** Color appearance options */
   appearance: ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info', 'inheritAppearance'] as const,
-  /** Border visibility: composable side toggles (borderT+borderL apply both) + noBorder reset. borderStart/borderEnd are logical (inline-start/end, RTL-aware). */
+  /** Border sides, which add up, and the noBorder reset. borderStart and borderEnd follow the text direction. */
   border: ['border', 'borderT', 'borderB', 'borderL', 'borderR', 'borderX', 'borderY', 'borderStart', 'borderEnd', 'noBorder'] as const,
-  /** Breakpoint below which Row/Stack stacks into a column (desktop-first: that tier and below).
-      Widest-first so combining several resolves to the widest = their union (laptopStack ⊃ tabletStack ⊃ mobileStack). */
+  /** Widest first, so that several together act as the widest (laptopStack, then tabletStack, mobileStack). */
   breakpoint: ['laptopStack', 'desktopStack', 'tabletStack', 'mobileStack'] as const,
   /** Which form control a Field renders itself; absent means the control is passed as a child */
   control: ['textInput', 'textarea', 'select', 'checkbox', 'switch', 'radioGroup', 'radiogroup'] as const,
@@ -340,7 +337,7 @@ export const ComponentKeys = {
   fontWeight: ['fontThin', 'fontExtralight', 'fontLight', 'fontNormal', 'fontMedium', 'fontSemibold', 'fontBold', 'fontExtrabold', 'fontBlack'] as const,
   /** Spacing between flex/grid items: gap (follows the component size), a fixed step gapXs-gapXl, or noGap (disabled) */
   gap: ['gap', 'gapXs', 'gapSm', 'gapMd', 'gapLg', 'gapXl', 'noGap'] as const,
-  /** Hide elements at specific breakpoint sizes. Widest-first so combining several resolves to the widest = their union. */
+  /** Widest first, so that several together act as the widest. */
   hide: ['laptopHide', 'desktopHide', 'tabletHide', 'mobileHide'] as const,
   /** Show elements only below a breakpoint, the reverse of hide. Widest-first, like hide. */
   show: ['laptopShow', 'desktopShow', 'tabletShow', 'mobileShow'] as const,
@@ -375,7 +372,7 @@ export const ComponentKeys = {
   shadow: ['shadow', 'shadowXs', 'shadowSm', 'shadowMd', 'shadowLg', 'shadowXl', 'noShadow'] as const,
   /** Focus-visible outline visibility: focusVisible (show) or noFocusVisible (hide) */
   focusVisible: ['focusVisible', 'noFocusVisible'] as const,
-  /** Border radius shape: pill (fully rounded), sharp (no radius), rounded (medium radius), squircle (smooth corners where supported, else rounded) */
+  /** Corners: pill, sharp (none), rounded, squircle (smooth where supported, else rounded). */
   shape: ['pill', 'sharp', 'rounded', 'squircle'] as const,
   /** Size scale from extra-small to extra-large */
   size: ['xs', 'sm', 'md', 'lg', 'xl'] as const,
@@ -383,7 +380,7 @@ export const ComponentKeys = {
   textAlign: ['textLeft', 'textCenter', 'textRight', 'textJustify', 'textStart', 'textEnd'] as const,
   /** Line breaking (text-wrap): textBalance evens out the lines of a heading, textPretty avoids a lone last word */
   textWrap: ['textBalance', 'textPretty'] as const,
-  /** Text role (Text only): lead (lg secondary), label (sm fontMedium), caption (xs secondary), metric (xl fontSemibold tabularNums) */
+  /** Text only: lead (lg secondary), label (sm fontMedium), caption (xs secondary), metric (xl, semibold). */
   textRole: ['lead', 'label', 'caption', 'metric'] as const,
   /** Text decoration: underline, strikethrough (lineThrough), none (noUnderline), overline */
   textDecoration: ['underline', 'lineThrough', 'noUnderline', 'overline'] as const,
@@ -475,17 +472,13 @@ export const ComponentKeys = {
   striped: ['striped'] as const,
   /** Table body row under the pointer takes a hover background */
   hoverable: ['hoverable'] as const,
-  /** Row and Col: one pill slides to the NavLink under the pointer or keyboard focus and rests on
-   *  the current one (CSS anchor positioning; without it the links keep their own tints) */
+  /** Row and Col: one pill slides to the NavLink under the pointer or focus and rests on the current one. */
   glide: ['glide'] as const,
   /** Accordion: several items can be open at once (without it opening one closes the others) */
   multiple: ['multiple'] as const,
-  /** Grid2-6 columns: `noCollapse` keeps the column count at every width (no drop below 1024 and
-   *  768px); `autoFit` fits as many columns as are --grid-min wide into the grid's own width, at
-   *  most the grid's count */
+  /** Grid2-6: `noCollapse` keeps the column count at every width; `autoFit` fits columns of at least --grid-min. */
   gridColumns: ['noCollapse', 'autoFit'] as const,
-  /** Loading placeholder: the component keeps its size and shape, its content is hidden, and
-   *  every component inside a skeleton container becomes a placeholder too */
+  /** Loading placeholder: the size and shape stay, the content is hidden, and every component inside follows. */
   skeleton: ['skeleton'] as const,
   /** Mark highlight sweeps in from the inline start as the mark scrolls into view */
   scrollHighlight: ['scrollHighlight'] as const,
@@ -656,9 +649,7 @@ export type ShadowKey = typeof ComponentKeys.shadow[number];
 /** Shape keys for border radius: pill, sharp, rounded */
 export type ShapeKey = typeof ComponentKeys.shape[number];
 
-// ============================================================================
-// Internal Styling State Keys (for theme implementation, not user-facing props)
-// ============================================================================
+// Styling states: for themes, not props an app writes.
 
 /** Base state - default resting appearance */
 export const BASE = 'base' as const;
@@ -683,13 +674,11 @@ export const ModeKeys = {
 /** Type for mode keys - internal styling states */
 export type ModeKey = typeof ModeKeys.mode[number];
 
-// ============================================================================
-// Theme Class Keys (for internal theme implementation)
-// ============================================================================
+// Class keys, for themes only.
 
 /** Common responsive breakpoint keys used across all themes (includes 'base' for non-responsive mode) */
 export const RESPONSIVE_BREAKPOINT_KEYS = ['base', 'desktop', 'tablet', 'mobile'] as const;
-/** Type for responsive breakpoint class keys - used by GapClassMapper, PyClassMapper, PxClassMapper, FontSizeClassMapper */
+/** A key of the responsive class mappers: gap, padding and font size. */
 export type ResponsiveBreakpointClassKey = typeof RESPONSIVE_BREAKPOINT_KEYS[number];
 /** Left padding theme class key */
 export type PlClassKey = 'pl';

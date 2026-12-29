@@ -6,12 +6,7 @@ import {
   ThemeProvider, defaultTheme,
 } from '../../index';
 
-/*
- * State over time: what a component shows after the page around it changed while it was open or
- * after a click. Each case starts from a state, changes one thing a real app changes (an element
- * remounted by a new key, a list item removed, a controlled prop the browser changed on click), and
- * checks what the user sees next.
- */
+/* What a component shows after the page around it changed while it was open or after a click. */
 
 /** The anchor names popups put on an element, without the stylesheet's own `var(...)` entry. */
 const anchorNames = (el: HTMLElement) =>

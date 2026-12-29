@@ -1,10 +1,4 @@
-/**
- * Base prop interfaces - manually maintained
- *
- * Each prop interface is defined in its own file for better organization.
- * Component-specific props (ButtonProps, BadgeProps, etc.) are defined
- * in their respective component files (button.tsx, badge.tsx, etc.)
- */
+/** The props all components share. A component's own props are next to the component. */
 
 // Base props
 export * from './baseProps';

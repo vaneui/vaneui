@@ -13,16 +13,7 @@ import type { ButtonProps } from '../ui/button';
 import type { BadgeProps } from '../ui/badge';
 import type React from 'react';
 
-// P2-4 regression tests for the ComponentTheme class-resolution engine:
-// 1. getClasses and getComponentConfig resolve through ONE shared path
-//    (extraction + `inherit` appearance expansion) — previously the expansion
-//    lived only in getComponentConfig and the entry points could disagree.
-// 2. DOM-prop construction skips theme-consumed keys via a precomputed omit
-//    set instead of a per-possible-key delete loop — output must be unchanged.
-// 3. The per-instance resolution cache (WeakMap-keyed by theme identity) must
-//    NEVER leak across deepClone / deepMerge / withDefaults boundaries: every
-//    clone produced by ThemeProvider customization starts cold and resolves
-//    classes from ITS customized state, never from the source's warm cache.
+// Both entry points resolve alike, and a customized clone never reads the cache of its source.
 
 type AnyComponentProps = { className?: string; children?: React.ReactNode; tag?: React.ElementType };
 
@@ -31,8 +22,7 @@ function expectAgreement<P extends AnyComponentProps, T extends object>(
   props: P
 ): void {
   const { finalClasses } = theme.getComponentConfig(props);
-  // no className in props => finalClasses is exactly the merged theme classes,
-  // so both entry points must resolve the identical class list
+  // without a className the result is exactly the merged theme classes
   expect(finalClasses).toBe(twMerge(...theme.getClasses(props)));
 }
 
@@ -49,8 +39,7 @@ describe('getClasses / getComponentConfig agreement', () => {
   });
 
   it('agrees for typography components that default to the inherit appearance', () => {
-    // Text/Label resolve appearance=inherit by default — the path where the
-    // two entry points historically diverged (expansion in config only)
+    // Text and Label resolve appearance=inherit, which both entry points have to expand
     expectAgreement(defaultTheme.text, {});
     expectAgreement(defaultTheme.text, { inheritAppearance: true, fontBold: true });
     expectAgreement(defaultTheme.text, { primary: true });
@@ -79,11 +68,9 @@ describe('getClasses / getComponentConfig agreement', () => {
     );
 
     const textTheme = captured!.text;
-    // Text defaults to appearance=inherit, which expands to inheritColor/Bg/Border.
-    // The render path always honored extraClasses keyed on the expanded flags...
+    // inheritAppearance expands to inheritColor, inheritBg and inheritBorder, whose extra classes count
     expect(textTheme.getComponentConfig({}).finalClasses).toContain('inherit-color-probe');
-    // ...and since P2-4 the public getClasses resolves through the same path
-    // (before the fix it skipped the expansion and missed this class)
+    // getClasses expands it too
     expect(textTheme.getClasses({})).toContain('inherit-color-probe');
     expectAgreement(textTheme, {});
   });
@@ -152,8 +139,7 @@ describe('per-instance resolution cache safety', () => {
     const second = theme.getClasses({ primary: true, lg: true });
 
     expect(second).toEqual(first);
-    // fresh array per call — a caller mutating the result must not corrupt
-    // subsequent resolutions
+    // a fresh array per call, so a caller that changes it breaks nothing
     expect(second).not.toBe(first);
     second.push('caller-corruption');
     expect(theme.getClasses({ primary: true, lg: true })).toEqual(first);
@@ -165,16 +151,14 @@ describe('per-instance resolution cache safety', () => {
     expect(warm).toContain('vane-badge');
 
     const clone = deepClone(base);
-    // mutate the clone BEFORE its first resolution — its lazily built state
-    // must reflect the mutation; a cache inherited from the warm base would not
+    // changed before its first resolution, which a cache taken over from the base would not show
     (clone as { base: string }).base = 'probe-base-class';
 
     expect(clone.getClasses({})).toContain('probe-base-class');
     expect(clone.getClasses({})).not.toContain('vane-badge');
     // the warm base instance is unaffected
     expect(base.getClasses({})).toEqual(warm);
-    // and the clone's DOM-prop path works (omit set is derived per instance,
-    // not a structurally-copied — and therefore broken — Set)
+    // the set of omitted props is derived per clone, since a copied Set is broken
     const config = clone.getComponentConfig({ primary: true });
     expect(config.finalProps as Record<string, unknown>).not.toHaveProperty('primary');
   });
@@ -188,10 +172,7 @@ describe('per-instance resolution cache safety', () => {
     const { container } = render(
       <ThemeProvider
         themeOverride={(theme) => {
-          // in-place mutation of the CLONED mapper node inside the provider's
-          // useMemo — strictly before children render against the clone.
-          // (probe name deliberately has no utility prefix so twMerge passes
-          // it through instead of conflict-resolving it against text color)
+          // before the children render. The name has no utility prefix, so twMerge leaves it alone
           theme.button.main.themes.size.text.base = 'probe-fs-override';
           return theme;
         }}
@@ -269,9 +250,7 @@ describe('per-category fallback and class-string caches', () => {
   type Config = ReturnType<ComponentTheme<AnyComponentProps, object>['getComponentConfig']>;
   const dataSize = (config: Config) => (config.finalProps as Record<string, unknown>)['data-size'];
 
-  // Prop sets that reach every branch of the per-category resolution: explicit keys, `false`
-  // turning a default off (and the own-default and variant fallbacks after it), padding resets,
-  // composing border/margin sides, `undefined` values, the inherit appearance and className.
+  // Every branch: explicit keys, `false` on a default, resets, sides that add up, `undefined`, inherit, className.
   const propSets: Record<string, unknown>[] = [
     {},
     { lg: true },

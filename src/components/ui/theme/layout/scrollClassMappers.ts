@@ -1,11 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, ScrollFadeKey, ScrollHighlightKey, ScrollProgressKey, ScrollShadowKey } from "../../props";
 
-/*
- * Scroll-driven effects. Each class is a marker: the effect lives in rules.css (SCROLL EFFECTS),
- * behind @supports for scroll timelines, so a browser without them renders the component as it
- * does without the prop.
- */
+/* Marker classes: the effects are in rules.css (SCROLL EFFECTS), where scroll timelines are supported. */
 
 /** Mark highlight that sweeps in from the inline start as the mark scrolls into view */
 export class ScrollHighlightClassMapper extends BaseClassMapper implements Record<ScrollHighlightKey, string> {

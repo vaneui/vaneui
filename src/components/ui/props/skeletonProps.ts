@@ -1,8 +1,6 @@
-/**
- * Skeleton prop: the loading placeholder state
- */
+/** Skeleton prop: the loading placeholder state */
 
 export interface SkeletonProps {
-  /** Show the component as a loading placeholder in its own size and shape. On a container, every component inside it becomes a placeholder too */
+  /** Show as a loading placeholder in its own size and shape, with every component inside it */
   skeleton?: boolean;
 }

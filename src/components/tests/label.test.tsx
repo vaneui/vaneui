@@ -185,8 +185,6 @@ describe('Label Component Tests', () => {
 
       const label = container.querySelector('label');
       expect(label).toBeInTheDocument();
-      // Note: Testing that flex layout and wrap properties are supported
-      // Actual class application depends on theme configuration
     });
 
     it('should support justify and items alignment', () => {
@@ -257,9 +255,7 @@ describe('Label Component Tests', () => {
     });
 
     it('should not paint a background for any appearance (color-only label)', () => {
-      // Label is a form label, not a filled surface: an appearance colors the
-      // text only and must never emit the background consumer class. Regression
-      // guard for the outline `tertiary` gray-box bug.
+      // A Label paints no surface, so an appearance colors its text and adds no background class.
       const appearances = ['tertiary', 'secondary', 'success', 'danger'] as const;
 
       appearances.forEach(appearance => {

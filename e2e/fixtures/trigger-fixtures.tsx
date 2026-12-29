@@ -33,12 +33,7 @@ function Case({ id, open, children }: { id: string; open: OpenWith; children: Re
 const popupOf = (id: string) => ({ 'data-testid': `ta-${id}-popup` }) as Record<string, unknown>;
 const panel = <Text>Popup content</Text>;
 
-/**
- * Trigger ARIA: the attributes a Menu, PopupTrigger or Tooltip adds to the element that opens it
- * depend on what that element is. A button gets aria-expanded and aria-haspopup, a text field only
- * aria-controls (a combobox gets the full set), and a Tooltip goes to the button of a Menu or a
- * PopupTrigger it wraps. Every case renders closed; trigger-aria.spec.ts opens each one and scans it.
- */
+/** What a trigger gets depends on what it is: a button, a text field, a combobox or a Menu in a Tooltip. */
 export function TriggerAriaFixtures() {
   return (
     <Col tag="section" data-testid="trigger-aria-section">

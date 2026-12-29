@@ -3,8 +3,7 @@ import { test, expect, getStyle, getBg, getFontSize, isVisibleColor, TRANSPARENT
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['AccordionFixtures'] });
 
-// Accordion (fixtures: AccordionFixtures in e2e/fixtures/test-fixtures.tsx). Every item is a
-// native <details>; the browser owns the open state, the keyboard and the single-open grouping.
+// Every item is a native <details>, so the browser owns the open state, the keyboard and the grouping.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);

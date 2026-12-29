@@ -5,23 +5,7 @@ import { STATUS, SYSTEM_REGIONS } from './fixtures/system-fixtures';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['SystemColorFixtures'] });
 
-// The colors of the system, read the way a reader tells them apart (fixtures/system-fixtures.tsx):
-//
-// - Warning and danger are two messages. A filled warning is an amber or yellow fill under dark
-//   text, at least twice as light as a filled danger, so the two differ by lightness, which every
-//   reader sees, not by hue alone, which a reader with a red-green deficiency does not. Its tint,
-//   text and border lean the same way, away from danger's red.
-// - The five filled status colors (accent, success, danger, warning, info) stay apart under
-//   protanopia and deuteranopia (color-vision.ts: Machado 2009, OKLab distance times 100): every
-//   pair of success, danger and warning by 10 at least, every pair of the five by 8.
-// - Secondary and tertiary text are two levels, 1.25:1 apart at least, and each keeps 4.5:1 where
-//   it is painted (the page, a Card, its own tint, a linked Card under the pointer and pressed).
-//   Primary and secondary text are two levels too, 1.25:1 apart at least (system review, round 2:
-//   under more contrast in the dark scheme the secondary text was neutral-200, 1.21:1 from the
-//   primary, and read as primary).
-// - No text under 11px: the smallest Code, Kbd and Mark included.
-//
-// Each check runs in a light and a dark data-theme region, with and without prefers-contrast: more.
+// Warning and danger differ by lightness, status fills stay apart for colorblind readers, no text under 11px.
 
 type Region = typeof SYSTEM_REGIONS[number];
 const MODES = [
@@ -37,8 +21,7 @@ async function openPage(page: Page, testPage: string, mode: Mode) {
   await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' });
 }
 
-/** What an element paints: its text color and the background under it (its own and its ancestors',
- *  composited the way the browser paints them), as sRGB bytes. */
+/** Its text color and the background under it, composited as the browser paints them, as sRGB bytes. */
 async function readPaint(page: Page, testId: string): Promise<{ fg: Rgba; bg: Rgba }> {
   const { fg, bg } = await page.locator(`[data-testid="${testId}"]`).evaluate((el) => {
     el.getAnimations({ subtree: true }).forEach(a => a.finish());

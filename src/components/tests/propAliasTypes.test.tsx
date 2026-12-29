@@ -8,10 +8,7 @@ import type {
   SelectProps, TdProps, TextareaProps, ThemeDefaults, ThemeExtraClasses, TooltipProps,
 } from '../../index';
 
-// What TypeScript lets an app write once props have a new and a deprecated name. This file fails to
-// compile, in Jest and in `npm run type-check`, while a rule below does not hold, and the error names
-// the components that break it: the rules are held over every exported component, read from the
-// package's own types. propAliases.test.tsx checks what the names do.
+// It does not compile while a rule is broken, and the error names the components.
 
 // ---- every component ----
 
@@ -254,8 +251,7 @@ describe('what an app writes with the new names, and wrote with the old ones', (
       <Td key={5} {...forCell} />, <Select key={6} {...forSelect} />,
     ]).toHaveLength(6);
 
-    // The same for every component, but Field, whose radioGroup is on or off and no attribute.
-    // Some components take children or a defaultValue of a narrower type than a <div>.
+    // For every component but Field, whose radioGroup is a flag. Some narrow children or defaultValue.
     type Shared<P, H> = Exclude<keyof P & keyof H, 'children' | 'defaultValue'>;
     type Refused<P, H> = { [K in Shared<P, H>]: H[K] extends P[K] ? never : K }[Shared<P, H>];
     type Refusing = { [C in ComponentName]: [Refused<PropsOf<C>, React.HTMLAttributes<HTMLElement>>] extends [never] ? never : C }[ComponentName];

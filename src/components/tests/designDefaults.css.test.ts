@@ -24,8 +24,7 @@ function splitSelectors(list: string): string[] {
   return [...out, list.slice(start)].map(s => s.trim());
 }
 
-// A scheme rule may also name the data-theme="system" selectors: a region that follows the
-// operating system takes the same declarations as both schemes.
+// A region that follows the system takes the declarations of both schemes, so its selectors may be there.
 const SYSTEM_SELECTOR = /data-theme="system"/;
 const SYSTEM = [':root[data-theme="system"]', '[data-theme="system"]', ':host([data-theme="system"])'];
 
@@ -55,8 +54,7 @@ function contrastBlock(): string {
   throw new Error('unclosed @media block');
 }
 
-// Neutral grays only (chroma 0): for an achromatic OKLCH colour the linear RGB channels are L^3,
-// so the relative luminance is L^3 too.
+// Grays only: the linear channels of a gray OKLCH color are L^3, and so is its luminance.
 function luminance(color: string): number {
   if (/^(#fff|#ffffff|white)$/i.test(color)) return 1;
   const m = color.match(/^oklch\(([\d.]+)% 0 0\)$/);
@@ -99,9 +97,7 @@ describe('more contrast (prefers-contrast: more)', () => {
   });
 
   it('reaches a data-theme="system" region (root, subtree and shadow host) with the same pairs as dark and light', () => {
-    // a region that follows the operating system takes the scheme pairs and, under more contrast,
-    // the raised pairs, through the same rules as the dark and light selectors, so the ordering
-    // above holds for it too
+    // a region that follows the system uses the same rules, so the order above holds for it too
     const schemeRule = findRule(tokensCss, DATA_THEME)!.selectors;
     const contrastRule = findRule(block, DATA_THEME)!.selectors;
     for (const selector of SYSTEM) {
@@ -182,18 +178,14 @@ describe('text field focus', () => {
   it('draws the border in the focus color with a halo instead of an outline outside the border', () => {
     const body = ruleBody(rulesCss.slice(componentsEnd), [`${field}:focus-visible`])!;
     expect(body).toContain('outline: none;');
-    // a 1px line inside the field's edge and a 3px halo around it. Their colors are checked in a
-    // browser, where they resolve: at 3:1 on every surface and variant, and in the --focus-color a
-    // user sets on the field (e2e/focus-ring-contrast.spec.ts)
+    // a 1px line inside the edge and a 3px halo; their colors are checked in e2e/focus-ring-contrast.spec.ts
     expect(body).toMatch(/box-shadow:\s*inset 0 0 0 1px [^;]+,\s*0 0 0 3px [^;]+;/);
   });
 
   it('keeps the danger color on an invalid field, through the prop or :user-invalid', () => {
     const body = ruleBody(rulesCss.slice(componentsEnd), [`${field}:is([data-status="error"], :user-invalid):focus-visible`])!;
     expect(body).toContain('var(--vane-danger-ink)');
-    // what focus adds to an invalid field may take another color: the danger color is a mid tone a
-    // fill matches (on the danger fill, 1.1:1), and a focused invalid field has to show focus at 3:1
-    // on every surface (e2e/focus-ring-contrast.spec.ts, "focus on an invalid field")
+    // the halo may take another color, since danger can match the fill (e2e/focus-ring-contrast.spec.ts)
   });
 
   it('applies only to a field that carries the focusVisible marker, so noFocusVisible turns it off', () => {
@@ -227,8 +219,7 @@ describe('tertiary text', () => {
 });
 
 describe('the edge of an unchecked Checkbox, Radio and Switch', () => {
-  // WCAG 1.4.11: the parts that show where a control is reach 3:1 against what is around it. An
-  // unchecked box, an off track and the knob of an outline Switch are drawn only by these colors.
+  // WCAG 1.4.11: only these colors draw an unchecked box, an off track and an outline Switch's knob.
   const theme = declarations(tokensCss.slice(tokensCss.indexOf('@theme {'), tokensCss.indexOf('\n}\n')));
 
   it('reaches 3:1 on the page and on a raised Card, in both schemes', () => {

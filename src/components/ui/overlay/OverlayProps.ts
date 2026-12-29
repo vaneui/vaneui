@@ -18,15 +18,7 @@ import type {
   HeightProps,
 } from "../props";
 
-/**
- * Overlay component props.
- *
- * Overlay is a plain backdrop scrim: it renders a fixed, full-viewport layer
- * with a semi-transparent background (--overlay-bg). It intentionally does NOT
- * take appearance/variant/shadow/ring — a fullscreen inset-0 scrim can't show a
- * box-shadow or a filled/appearance background, so those props would be inert.
- * Use `transparent` to suppress the scrim, `blur` for a backdrop blur.
- */
+/** A full-screen scrim: `transparent` hides it, `blur` blurs what is behind. No appearance, shadow or ring. */
 export type OverlayProps = BaseProps &
   AsProps &
   SizeProps &
@@ -47,8 +39,7 @@ export type OverlayProps = BaseProps &
     open?: boolean;
     /** Called when overlay background is clicked */
     onClose?: () => void;
-    /** Render inside portal to document.body (default: true). With false and `absolute`, the
-     *  overlay covers its nearest positioned ancestor instead of the screen. */
+    /** Render at the end of <body> (default: true). With false and `absolute` it covers its positioned ancestor. */
     portal?: boolean;
     /** Keep DOM mounted when closed (default: false) */
     keepMounted?: boolean;

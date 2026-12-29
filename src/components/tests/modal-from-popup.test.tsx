@@ -7,9 +7,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// A Modal opened from a button inside a popup belongs to that popup: a press inside the dialog is
-// not a press outside the popup, so neither closes (the Modal is rendered inside the popup's
-// content and would unmount with it).
+// The Modal is rendered inside the popup, so a press in it must not close the popup and unmount both.
 describe('Modal opened from inside a PopupTrigger popup', () => {
   beforeEach(() => {
     jest.useFakeTimers();

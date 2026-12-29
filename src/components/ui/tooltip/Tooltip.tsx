@@ -13,13 +13,11 @@ import { defaultTooltipTheme } from "./defaultTooltipTheme";
 const POPUP_CALLBACKS = new Set(['onEnterComplete', 'onExitComplete']);
 const isHandler = (key: string) => /^on[A-Z]/.test(key);
 
-/* A Menu or PopupTrigger that uses <Tooltip> as its trigger clones its ref, handlers and aria
-   attributes onto the Tooltip element; they describe the trigger, so they pass through to the child. */
+/* A Menu or PopupTrigger puts its trigger's props on this Tooltip; they go on to the child. */
 const isTriggerProp = (key: string) =>
   key.startsWith('aria-') || key === 'closeMenuOnClick' || (isHandler(key) && !POPUP_CALLBACKS.has(key));
 
-/* Content that renders nothing: a conditional tooltip (`content={isTruncated ? text : undefined}`)
-   then shows no empty bubble and does not describe its trigger. */
+/* Content that renders nothing, so no empty bubble shows and nothing describes the trigger. */
 const isEmptyContent = (content: React.ReactNode) =>
   content === undefined || content === null || content === '' || typeof content === 'boolean';
 
@@ -43,9 +41,7 @@ export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
     // pushed as defaults rather than props so every visual aspect stays themeable
     const childThemeDefaults = useMemo(() => ({ popup: tooltipTheme.defaults }), [tooltipTheme]);
 
-    // A Tooltip around a Menu or a PopupTrigger describes the button that opens it, so it moves
-    // onto that button. Cloned onto the Menu, its aria-describedby, handlers and ref went to the
-    // menu's popup (and PopupTrigger dropped them), and the button got no tooltip at all.
+    // Around a Menu or PopupTrigger it moves onto their button, or it would describe the popup.
     const slot = triggerSlotOf(children);
     const slotTrigger = slot ? (children.props as Record<string, unknown>)[slot] : undefined;
     if (slot && isValidElement(slotTrigger)) {
@@ -61,8 +57,7 @@ export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
       else directPopupProps[key] = value;
     }
 
-    // role=tooltip switches PopupTrigger to describedby semantics: no haspopup/expanded;
-    // data-tooltip opts the popup into the label-sized rules in rules.css
+    // role=tooltip makes the popup describe its trigger; data-tooltip gives it the label size in rules.css
     const tooltipPopupProps = { role: 'tooltip' as const, 'data-tooltip': '', ...directPopupProps, ...popupProps };
 
     // compose forwarded handlers with the child's own, so neither replaces the other

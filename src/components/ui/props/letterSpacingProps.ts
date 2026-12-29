@@ -1,6 +1,4 @@
-/**
- * Letter spacing props for controlling text tracking
- */
+/** Letter spacing props for controlling text tracking */
 
 export interface LetterSpacingProps {
   /** Tighter letter spacing (-0.05em) */

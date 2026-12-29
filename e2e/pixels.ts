@@ -1,10 +1,7 @@
 import { inflateSync } from 'node:zlib';
 import type { Locator } from '@playwright/test';
 
-/**
- * Pixel helpers for specs that read what the user sees (forced-colors.spec, catalogue.spec):
- * element screenshots decoded to RGBA, and measures of ink, edges and changed pixels.
- */
+/** Element screenshots decoded to RGBA, with measures of ink, edges and changed pixels. */
 
 export type Image = { width: number; height: number; data: Uint8Array };
 
@@ -63,8 +60,7 @@ export async function shot(locator: Locator): Promise<Image> {
   return decodePng(await locator.screenshot({ animations: 'disabled' }));
 }
 
-/** Pixels that differ by more than `threshold` in a channel between two images of the same size;
- *  Infinity when the sizes differ (the state changed the layout, which shows). */
+/** By more than `threshold` in a channel; Infinity when the sizes differ, since that shows too. */
 export function changedPixels(a: Image, b: Image, threshold = 32): number {
   if (a.width !== b.width || a.height !== b.height) return Infinity;
   let changed = 0;
@@ -76,8 +72,7 @@ export function changedPixels(a: Image, b: Image, threshold = 32): number {
 
 export type Box = { x: number; y: number; width: number; height: number };
 
-/** The box of `target` inside `cell`, in the cell screenshot's pixels: every pixel the target
- *  touches, so a 1px edge at a fractional position is inside it. */
+/** In the screenshot's pixels: every one the target touches, so a 1px edge at a fraction is inside. */
 export async function boxIn(cell: Locator, target: Locator): Promise<Box> {
   const [c, t] = [await cell.boundingBox(), await target.boundingBox()];
   const x = Math.floor(t!.x - c!.x), y = Math.floor(t!.y - c!.y);
@@ -96,10 +91,7 @@ export function inkShare(img: Image, box: Box, paper: number[]): number {
   return all ? ink / all : 0;
 }
 
-/** For each side of `box`, the share of the middle half of that side with ink on one of the pixel
- *  lines at the edge: the three just inside it and two outside (an outline drawn at offset 0), since
- *  a screenshot starts on a whole pixel and the box may not (corners are left out: they follow the
- *  radius). */
+/** The share of each side with ink, corners left out: three pixel lines inside the edge and two outside. */
 export function edgeInk(img: Image, box: Box, paper: number[]): Record<'top' | 'right' | 'bottom' | 'left', number> {
   const side = (points: Array<[number, number][]>) =>
     points.filter(line => line.some(([x, y]) => distance(pixel(img, x, y), paper) > 64)).length / points.length;

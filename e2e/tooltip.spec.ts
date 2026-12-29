@@ -3,10 +3,7 @@ import { test, expect, getStyle, getFontSize, getBg, getColor, type Locator, typ
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ArrowFlipFixtures', 'TooltipFixtures'] });
 
-// Tooltip is a label, not a panel: its text, padding and radius follow its own size (text a step larger
-// at every size, never over a Button of the same size, Button's padding ramp), it does not shrink with
-// the viewport, long hints wrap inside a width cap, it stays on screen next to an anchor at the viewport
-// edge, and it is filled in ink.
+// A label, not a panel: it does not shrink with the viewport and stays on screen at its edge.
 
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
@@ -84,8 +81,7 @@ test.describe('Tooltip label scale', () => {
     expect(await px(tooltip, 'padding-top')).toBe(desktop);
   });
 
-  // A Popup is a panel like a Card: its own text reads at the panel scale (14px on a 20px line),
-  // not at the Tooltip's label scale and not at the page's 16px.
+  // A Popup is a panel like a Card, so its text is 14px on a 20px line.
   test('other popups set their text at the panel scale, not the Tooltip\'s', async ({ page }) => {
     const text = page.locator('[data-testid="arrow-flip-popup"] .vane-text');
     expect(await getStyle(text, 'font-size')).toBe('14px');

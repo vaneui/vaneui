@@ -113,8 +113,7 @@ describe('Avatar', () => {
       ['élodie durand', 'ÉD'],
       ['𝒜lice Bob', '𝒜B'],
       ['   ', ''],
-      // whole letters as a reader sees them: an accent typed as a separate mark, a flag, an emoji
-      // with a skin tone joined to another, a Hangul syllable typed as its letters
+      // whole letters as a reader sees them: a separate accent, a flag, a joined emoji, a Hangul syllable
       ['e\u0301lodie durand', '\u00c9D'],
       ['Zoe\u0308 e\u0301mile', 'Z\u00c9'],
       ['\u{1F1EB}\u{1F1F7} Team', '\u{1F1EB}\u{1F1F7}T'],

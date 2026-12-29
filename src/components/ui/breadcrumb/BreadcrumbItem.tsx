@@ -17,8 +17,7 @@ export const BreadcrumbItem = forwardRef<HTMLElement, BreadcrumbItemProps>(
       ? trail.separator ?? separatorTheme.themes.separatorElement()
       : null;
 
-    // the <li> is structure only (its layout comes from the list theme); className, ref and
-    // the rest of the props go to the link or text
+    // className, ref and the other props go to the link or text; the <li> is structure only
     return (
       <li>
         {separator !== null ? (

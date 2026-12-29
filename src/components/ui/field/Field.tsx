@@ -26,14 +26,11 @@ const LAYOUT_KEYS = new Set<string>(
 const CONTROL_COMPONENTS = new Set<unknown>(Object.values(FIELD_CONTROLS).map(d => d.Component));
 // Children that are a group of radios: not labelable, so the label names them by reference
 const GROUP_COMPONENTS = new Set<unknown>([FIELD_CONTROLS.radioGroup.Component, SegmentedControl]);
-// A text field's value takes the alignment (an amount aligned right): a form control does not
-// inherit text-align, so on the wrapper it changed nothing. Toggles and radios keep it on the
-// wrapper, where it aligns their label text.
+// A form control does not inherit text-align, so a text field gets it itself and the others on the wrapper.
 const TEXT_ALIGN_KEYS = new Set<string>(ComponentKeys.textAlign);
 const ALIGNED_CONTROLS = new Set<string>(['textInput', 'textarea', 'select']);
 
-// Help and error text are the size of the label and of the control's text (12/14/14/14/16px): a larger
-// Field is taller, not louder, and 12px under 14px controls read as fine print.
+// As large as the label and the control's text: a larger Field is taller, not louder.
 const HELP_SIZE: Record<string, string> = { xs: 'xs', sm: 'sm', md: 'sm', lg: 'sm', xl: 'md' };
 
 // In children mode these reach the child control through context; they mean nothing on the wrapper div.
@@ -45,9 +42,7 @@ const CONTROL_ONLY_KEYS = new Set([
   'prefix', 'startSection', 'suffix', 'endSection', 'autosize', 'resizeY', 'resizeX', 'resize', 'resizeNone',
 ]);
 
-// Props only some rendered controls take: sections on Input and Select (end only on Input,
-// where the chevron does not hold it), autosize on Input, Textarea and Select, the resize handle
-// on Textarea.
+// Props that only some controls take: prefix and suffix, autosize, the resize handle.
 const TEXT_CONTROL = new Set<string>(['textInput']);
 const SECTION_CONTROLS = new Set<string>(['textInput', 'select']);
 const TEXTAREA_CONTROL = new Set<string>(['textarea']);
@@ -177,8 +172,7 @@ export const Field = forwardRef<FieldElement, FieldProps>(
     const errorId = `${controlId}-error`;
 
     const hasLabel = label !== undefined && label !== null && label !== false;
-    // an empty string is no message: `error={errors.email ?? ''}` must leave the field valid,
-    // render no empty element and add no id to aria-describedby
+    // `error={errors.email ?? ''}` means no message: a valid field, no empty element, no aria-describedby
     const hasDescription = description !== undefined && description !== null && description !== false && description !== '';
     const hasError = error !== undefined && error !== null && error !== false && error !== '';
     // error={true} marks the field invalid without a message, so no empty error element is rendered
@@ -209,16 +203,14 @@ export const Field = forwardRef<FieldElement, FieldProps>(
       : false;
     const fieldDisabled = (rest as { disabled?: boolean }).disabled === true || childDisabled;
 
-    // Field's own size becomes the control's default, reusing Label's channel so
-    // controls already wired for <Label> need no second lookup.
+    // The Field's size is the control's default, handed down the way a Label does it.
     const resolvedSize = pickFirstTruthyKeyByCategory(
       rest as Record<string, unknown>,
       fieldTheme.defaults as Record<string, unknown>,
       'size'
     ) ?? 'sm';
     const helpSize = HELP_SIZE[resolvedSize];
-    // a size prop or a ThemeProvider default of the Field is chosen; the Field's built-in sm gives
-    // way to a size a ThemeProvider set for the control
+    // chosen by a prop or a provider default; the built-in sm gives way to a provider default for the control
     const sizeChosen = pickFirstTruthyKeyByCategory(rest as Record<string, unknown>, {}, 'size') !== undefined
       || fieldTheme.hasCustomDefault('size');
 
@@ -232,8 +224,7 @@ export const Field = forwardRef<FieldElement, FieldProps>(
     const authorDirection = pickFirstTruthyKeyByCategory(rest as Record<string, unknown>, {}, 'flexDirection');
     const inline = control?.descriptor.layout === 'inline' && !authorDirection;
 
-    // a radio group (self-rendered, or a child RadioGroup or SegmentedControl) never claims
-    // controlId; aria-labelledby covers it
+    // a radio group is named by aria-labelledby and never takes controlId
     const isRadioGroup = control
       ? control.key === 'radioGroup'
       : Children.toArray(children).some(c => isValidElement(c) && GROUP_COMPONENTS.has(c.type));

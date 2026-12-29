@@ -1,12 +1,8 @@
 import { ComponentKeys } from '../ui/props';
 
-// Enforces the prop naming law (see .claude/rules/naming-law.md). Guards against
-// the `light`-means-font-weight class of mistake by requiring every category to
-// be classified, and every prefixed category's values to carry their prefix.
+// See .claude/rules/naming-law.md: every category is classified, and prefixed values carry their prefix.
 
-// Prefixed (Tailwind-utility mirroring): value must start with the prefix (or be
-// the single `no*` negation). The prefix, not the full class, is enforced — so
-// logical/suffix divergences (borderStart -> border-s, alignSelf* -> self-*) pass.
+// A value starts with the prefix or is the one `no*`; the rest of the class may differ (borderStart, border-s).
 const PREFIXED_CATEGORIES: Record<string, string> = {
   fontWeight: 'font', fontFamily: 'font',
   listStyle: 'list', listPosition: 'list',
@@ -52,8 +48,7 @@ const SEMANTIC_CATEGORIES = new Set<string>([
   'scrollProgress',
   'scrollShadow',
   'scrollFade',
-  // Text roles (lead, label, caption, metric): a use of body text that stands for several props
-  // at once (lead = lg secondary), named for the use, not for one utility
+  // a text role stands for several props (lead = lg secondary), so its name is the use
   'textRole',
 ]);
 

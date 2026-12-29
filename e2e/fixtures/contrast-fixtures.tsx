@@ -127,8 +127,7 @@ function Swatches({ scheme }: { scheme: Scheme }) {
   );
 }
 
-/** What a filled surface (a filled Card) holds: the text components inherit the fill's text color,
- *  the boxed ones paint their own surface. */
+/** The text components inherit the fill's text color, the boxed ones paint their own surface. */
 function OnFill({ scheme }: { scheme: Scheme }) {
   return (
     <Row flexWrap itemsStart>
@@ -147,13 +146,7 @@ function OnFill({ scheme }: { scheme: Scheme }) {
   );
 }
 
-/**
- * Contrast sweep: `contrast-sweep.spec.ts` runs the axe contrast rule (4.5:1 for text) over each
- * scheme: the light page, the dark page and a dark Card (the raised surface), each with the
- * components on the surface and inside a filled Card of every appearance.
- *
- * A new component or appearance that shows text goes in `Swatches`.
- */
+/** Read by contrast-sweep.spec.ts. A new component or appearance that shows text goes in `Swatches`. */
 export function ContrastFixtures() {
   return (
     <section data-testid="contrast-section">

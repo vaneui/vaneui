@@ -3,9 +3,7 @@ import { test, expect } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PopupTriggerFixtures'] });
 
-// R9: a hover/focus-triggered popup and its trigger form one focus group —
-// moving focus INTO the popup must keep it open (so keyboard users can reach
-// its content), and it closes only when focus leaves the whole group.
+// A popup and its trigger are one focus group: it closes only when focus leaves both.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);

@@ -3,13 +3,7 @@ import { test, expect, getStyle, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['BSizeFixtures', 'BSurfaceFixtures'] });
 
-// Sizes on one scale (fixtures: BSizeFixtures and BSurfaceFixtures in e2e/fixtures/b-fixtures.tsx).
-// The controls are 24 / 32 / 36 / 40 / 48 tall, and what sits next to them takes the same steps:
-// NavLink, MenuItem and Avatar as tall as a Button, a Chip as tall as a Badge, line heights on the
-// 4px grid, one icon size per control size, no text under 11px, one dark field background, one
-// font weight per role, and the close button of a Modal one size below its Modal. Each check reads
-// the value a reader sees (a box, a computed style) at every size, and each "the same as" is read
-// from both elements.
+// The controls are 24 / 32 / 36 / 40 / 48 tall, and what sits next to them takes the same steps.
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 type Size = typeof SIZES[number];
@@ -275,16 +269,11 @@ test.describe('One icon size per control size', () => {
 // ── 16. One dark field background ───────────────────────────────────────────────────────────────
 
 test.describe('One field background', () => {
-  /** A primary outline or ghost Checkbox, Radio and Switch, off and checked, on the page, and
-   *  checked on a Card: checked, they keep the field background they paint off (a checked toggle
-   *  of another appearance paints that appearance's tint). */
+  /** Checked, a primary one keeps the field background it paints off; others paint their tint. */
   const PRIMARY_TOGGLES = ['checkbox', 'radio', 'switch'].flatMap(kind => ['outline', 'ghost'].flatMap(variant => [
     `${kind}-primary-${variant}`, `${kind}-primary-${variant}-checked`, `card-${kind}-primary-${variant}-checked`,
   ]));
-  /** The fields and toggles that paint the field background: the outline primary text fields, the
-   *  box of an unchecked Checkbox and Radio in every variant, the track of an outline or ghost
-   *  Switch (a filled one paints its own grey), and a primary outline or ghost toggle checked as
-   *  well as off; on the page and on a Card. */
+  /** Outline primary text fields, unchecked boxes, outline and ghost Switch tracks, and primary toggles. */
   const FORM_FIELDS = [
     'input', 'textarea', 'select', 'checkbox', 'checkbox-outline', 'checkbox-ghost', 'radio', 'radio-outline', 'radio-ghost', 'switch-outline', 'switch-ghost',
     'card-input', 'card-textarea', 'card-select', 'card-checkbox', 'card-radio', 'card-switch-outline',
@@ -299,13 +288,8 @@ test.describe('One field background', () => {
     }
   });
 
-  // An app changes a color the way CLAUDE.md documents it: the light value on :root (the light
-  // region here has no data-theme) and a light-dark() pair on the data-theme elements, after the
-  // VaneUI stylesheet. --color-bg-form is the field background, so its value reaches every text
-  // field and toggle that paints it, on the page and on a Card, together; --color-bg-primary is the
-  // page, so its value changes the page and the Card and no field. A read-only field (the tertiary
-  // gray), a filled one (its fill) and a filled Switch (the toggle gray) paint surfaces of their
-  // own and follow neither. Read as 8-bit sRGB, so every color format compares alike.
+  // An app's --color-bg-form reaches every field and no surface; its --color-bg-primary does the reverse.
+
   /** Fields that paint a surface of their own. */
   const OWN_SURFACES = ['input-readonly', 'input-filled', 'switch'];
   const SCHEMES = ['light', 'dark'] as const;
@@ -331,23 +315,17 @@ test.describe('One field background', () => {
     return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)).join(',');
   }, color);
   const idsOf = (keys: string[]) => SCHEMES.flatMap(scheme => keys.map(k => `b-fieldbg-${scheme}-${k}`));
-  /** Declares a token, with transitions off first: a field and a Switch transition their
-   *  background, so a color read right after the declaration is a step of that transition. */
+  /** Transitions go off first, or a color read right after the declaration is a step of one. */
   const override = async (page: Page, token: string, value: Pair) => {
     await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; }' });
     await page.addStyleTag({ content: declare(token, value) });
   };
 
-  // The open list of an outline primary Select is a raised surface, like a Menu dropdown and a
-  // Card (the page color in the light scheme, one step above the page in the dark one), not the
-  // field color the field paints: an app's --color-bg-form moves the field and leaves the list
-  // with the other raised surfaces, and an app's --color-bg-primary moves the list with them.
+  // The open list is a raised surface: it moves with a Card, which --color-bg-form does not reach.
+
   /** The Selects whose list is read: on the page and on a Card. */
   const SELECTS = ['select', 'card-select'];
-  /** What the list of each Select paints, as 8-bit sRGB: an option that is not selected (what an
-   *  engine that draws the list itself paints it with too), and the list box itself
-   *  (`::picker(select)`) where the engine draws one: `appearance: base-select` with the
-   *  `overflow-clip-margin` its rules lean on, the condition of the block in rules.css. */
+  /** As 8-bit sRGB: an option that is not selected, and the `::picker(select)` box where the engine draws one. */
   const lists = (page: Page) => page.evaluate((ids) => {
     const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
     const rgb = (color: string) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)).join(','); };
@@ -462,12 +440,7 @@ test.describe('One font weight per role', () => {
   });
 });
 
-// ── Five sizes, five steps ──────────────────────────────────────────────────────────────────────
-//
-// A size prop a reader moves from one step to the next changes what they see: two sizes that paint
-// the same box, gap or text are one size under two names, and a step of half a pixel is drawn
-// blurred or rounded differently by each engine. So each of these runs up at every step, in whole
-// pixels where the box is drawn on its own, on a desktop and on a phone.
+// Five sizes, five steps: a size that paints like its neighbor is one size under two names.
 
 const rising = (xs: number[]) => xs.every((x, i) => i === 0 || x > xs[i - 1]);
 const whole = (n: number) => Math.abs(n - Math.round(n)) < 0.02;
@@ -523,14 +496,7 @@ for (const viewport of [1280, 375]) {
   });
 }
 
-// ── The headings: whole lines on the 4px grid, every size a step ────────────────────────────────
-//
-// CLAUDE.md: "lines on the 4px grid, in whole pixels at every width" and "every size is a step apart
-// from the next". A heading's line is the box it is drawn in: a fractional one (25.2px) puts every
-// line after it off the grid and is drawn on a different pixel by each engine, and two sizes that
-// set the same text on a phone are one size there. Title, SectionTitle and PageTitle each change
-// their size per width (desktop from 1024px, tablet from 768px, phone below), so each is read on a
-// desktop, a tablet and a phone, on the page (a Card would set a Title at the panel scale).
+// Headings: whole lines on the 4px grid and a step per size, on a desktop, a tablet and a phone.
 
 const HEADINGS = [
   { name: 'Title', id: 'b-title' },
@@ -558,28 +524,14 @@ for (const viewport of [1280, 900, 375]) {
   });
 }
 
-// ── Every text on the type scale, in every context that sets one ────────────────────────────────
-//
-// CLAUDE.md: "no text under 11px, the lines of Text, Title, SectionTitle and PageTitle on the 4px
-// grid, in whole pixels at every width", and every size a step apart from the next. Two scales broke
-// it: a Title in a Card, Modal, Popup or Accordion content at md was 18px on a 26px line, and a
-// sized Text in an Alert took a shifted size and kept its own size's line ratio (12px on 17.14px,
-// 16 on 24.89, 18 on 25.2; in an xl Alert 16 on 22.86 and 20 on 31.11), with `<Text xs>` at 8 to
-// 10px in an xs, sm or md Alert. Decided: the panel md Title is 18px on a 24px line, and every
-// Text size in every Alert size has a whole line on the 4px grid, no shorter than its text, with
-// no text under 11px. Each typography component at every size, in every context that sets a scale
-// (B_TYPE_CONTEXTS in fixtures/b-fixtures.tsx, BTypeScaleFixtures: the page, a Card and its parts,
-// a Modal's parts, a Popup, an Accordion's content, an Alert of each size), straight in it and one
-// Col deeper, on a desktop, a tablet and a phone.
+// Every text on the type scale, in every context of B_TYPE_CONTEXTS, straight in it and one Col deeper.
 
 const TYPE_KINDS = ['text', 'title', 'sectionTitle', 'pageTitle'] as const;
 const TYPE_CONTEXTS = [
   'page', 'card', 'card-header', 'card-body', 'card-footer', 'modal-header', 'modal-body', 'modal-footer',
   'popup', 'accordion', ...SIZES.map(size => `alert-${size}`),
 ].flatMap(ctx => [ctx, `${ctx}-col`]);
-/** The panels: an unsized (md) Text there is the size of a `Text sm`, 14px, by design (CLAUDE.md:
- *  "an unsized Text, List or Blockquote is 14px, the size of `Text sm` ... md is the default, so it is
- *  14px there too"), so md may equal sm for a Text in these contexts and nowhere else. */
+/** In a panel an unsized Text is the size of `Text sm`, so md may equal sm here and nowhere else. */
 const PANEL_CONTEXT = /^(card|modal|popup|accordion)/;
 
 type TypeReading = { id: string; font: number; line: number };
@@ -633,28 +585,14 @@ for (const viewport of [1280, 900, 375]) {
   });
 }
 
-// ── Badge dot: whole pixels, centered ───────────────────────────────────────────────────────────
-//
-// The dot was sized in em (half the text size before the text, 0.625em with no text), so with the
-// Badge's text at 11 / 12 / 14 / 16 / 18px a dot-only Badge was 6.875 / 7.5 / 8.75 / 10 / 11.25px
-// and a dot next to text 5.5 / 6 / 7 / 8 / 9px: a circle on fractional pixels, drawn soft and of a
-// size no other mark has. Decided: both are a whole number of pixels, a dot-only Badge 7 / 8 / 9 /
-// 10 / 11px and a dot with text 6 / 6 / 7 / 8 / 9px, and the dot is centered on the Badge in
-// layout: the center of its box within half a pixel of the Badge's (vertically for a dot before
-// the text, both ways for a dot-only Badge). An odd dot in an even Badge (7px in the 24px Badge at
-// md, 9px in the 32px one at xl) cannot sit on whole pixels and be centered at once, so the layout
-// box is what is checked, not the pixels the browser paints (fixtures: b-badgedot-*, b-dotonly-*).
+// The layout box is checked: an odd dot in an even Badge cannot sit on whole pixels and be centered at once.
 
 const DOT_ONLY = [7, 8, 9, 10, 11];
 const DOT_WITH_TEXT = [6, 6, 7, 8, 9];
 
 type Box = { x: number; y: number; width: number; height: number };
 
-/** A Badge and its dot as layout boxes (getBoundingClientRect), in viewport pixels. Where the
- *  Badge draws a ::before (the dot before the text), the dot is read from a stand-in: an element
- *  given every computed property of the ::before, put where the ::before is while the ::before is
- *  hidden ([data-dot-stand-in] below), so it is laid out as the ::before is. Where it draws none,
- *  the Badge is the dot (a dot-only Badge). */
+/** The dot before the text is a ::before with no box to read, so a stand-in with its styles takes its place. */
 const dotBox = (badge: Locator) => badge.evaluate(el => {
   const box = (r: DOMRect) => ({ x: r.x, y: r.y, width: r.width, height: r.height });
   const before = getComputedStyle(el, '::before');

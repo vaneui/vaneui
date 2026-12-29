@@ -16,20 +16,7 @@ import {
   defaultTheme,
 } from '../../index';
 
-/**
- * Focus-ring coverage for interactive components.
- *
- * The `focusVisible` prop maps to `focus-visible:outline-2 focus-visible:outline-offset-2`
- * (FocusVisibleClassMapper). Two patterns are validated here:
- *
- * 1. **Always-on**: NavLink / MenuItem / Link default to `focusVisible: true`
- *    because they are always interactive (button or anchor).
- * 2. **Conditional**: Badge / Card / Chip / Code / Row / Col / Stack only
- *    inject `focusVisible: true` when `href` is set, since their default
- *    tag (`span`/`div`/`code`) is not focusable and the class would be dead.
- *
- * Users can opt out anywhere via `noFocusVisible`.
- */
+/** Always on for NavLink, MenuItem and Link; on the others only with `href`, since a span takes no focus. */
 
 const FOCUS_RING_CLASSES = ['focus-visible:outline-2', 'focus-visible:outline-offset-2'];
 
@@ -61,8 +48,7 @@ describe('Focus ring defaults — always-on (NavLink, MenuItem, Link)', () => {
   });
 
   it('MenuItem renders focus-visible outline classes by default', () => {
-    // Render MenuItem directly. Wrapping in <Menu> would portal it outside
-    // the container; the focus-ring class lives on the MenuItem itself.
+    // Without a <Menu>, which would portal it out of the container.
     const { container } = render(wrap(<MenuItem>Edit</MenuItem>));
     const menuItem = container.querySelector('.vane-menu-item');
     expect(menuItem).toBeInTheDocument();

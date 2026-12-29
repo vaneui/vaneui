@@ -1,8 +1,4 @@
-/**
- * Text roles (Text only): one prop for a use of body text, standing for the props a page would
- * write out for it. A prop of the same category set next to a role wins over the role
- * (`<Text caption danger>` is `xs danger`).
- */
+/** Text roles (Text only): one prop for a use of body text. A prop of the same category next to it wins. */
 
 export interface TextRoleProps {
   /** Intro paragraph under a heading: large secondary text (lg secondary) */

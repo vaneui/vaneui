@@ -1,7 +1,4 @@
-/**
- * Inherit color props for controlling text color inheritance
- * from a parent typography ancestor via CSS variable cascade.
- */
+/** Take the text color from the typography around it. */
 export interface InheritColorProps {
   /** Inherit text color from parent via CSS variable cascade (suppresses data-appearance emission) */
   inheritColor?: boolean;

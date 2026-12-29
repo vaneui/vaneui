@@ -20,15 +20,12 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const checkTheme = theme?.checkbox.check ?? defaultCheckboxCheckTheme;
     const indeterminateTheme = theme?.checkbox.indeterminate ?? defaultCheckboxIndeterminateTheme;
     const inputRef = useRef<HTMLInputElement>(null);
-    // the forwarded ref lands on the <input>, as for Radio and Switch, so `.checked`, `.focus()`
-    // and field registration by ref reach the control; the internal ref still drives `indeterminate`
+    // the ref is the <input>, so `.checked`, `.focus()` and form libraries work; ours sets `indeterminate`
     const mergedInputRef = useMergedRef(ref, inputRef);
     // off, by its prop or a <fieldset disabled>, a click a script dispatches changes nothing
     useDisabledInputClickGuard(inputRef);
 
-    // inside a Label, the Label's resolved size becomes the size default for
-    // the sized sub-themes (wrapper + input; check/indeterminate have no size
-    // category — they scale via CSS variables). Explicit size props still win.
+    // a Label's size is the default of the wrapper and the input; an explicit size prop wins
     const labelSize = usePassedLabelSize();
     const wrapperTheme = useMemo(
       () => withLabelSizeDefault(wrapperThemeBase, labelSize.size, labelSize.chosen),
@@ -51,10 +48,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       ...remainingProps
     } = props;
 
-    // A click clears `indeterminate` in the browser, and React only puts `checked` back. A controlled
-    // checkbox shows its props: the dash comes back when the owner keeps the mixed state (a "select
-    // all" over rows that cannot all be selected) or takes no change; the effect below clears it
-    // when the owner does. An uncontrolled checkbox is left to the browser.
+    // A click clears `indeterminate` in the browser, so a controlled checkbox puts back what its props say.
     const controlled = checked !== undefined;
     // native readOnly is inert on checkbox inputs — cancel activation so aria-readonly stays truthful
     const handleClick = useCallback((event: MouseEvent<HTMLInputElement>) => {
@@ -85,8 +79,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const inputProps = {
       type: "checkbox" as const,
       checked, defaultChecked, name, value, onBlur, onFocus, required,
-      // read-only reports no change: React builds onChange from the click, which carries the
-      // flipped `checked` before handleClick cancels it, so a controlled form would store it
+      // React takes onChange from the click before it is cancelled, so a read-only one gets none
       onChange: readOnly ? undefined : onChange,
       onClick: handleClick,
       id, tabIndex, 'aria-label': ariaLabel,

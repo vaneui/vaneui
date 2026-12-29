@@ -4,8 +4,7 @@ import { DIRECTIONS, SCREENS, SECTION_FIELDS } from './fixtures/prop-name-fixtur
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PropNameFixtures'] });
 
-// The renamed props where the browser decides the result, each with its new and its deprecated name
-// under the same checks (fixtures/prop-name-fixtures.tsx).
+// Each renamed prop under its new and its old name, where the browser decides the result.
 
 async function open(page: Page, testPage: string, width: number) {
   await page.setViewportSize({ width, height: 900 });

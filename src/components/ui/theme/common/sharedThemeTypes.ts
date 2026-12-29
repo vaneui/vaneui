@@ -115,8 +115,7 @@ export interface BasicFlexLayoutComponentTheme extends BaseComponentTheme {
   typography: { textAlign: TextAlignClassMapper };
 }
 
-// breakpoint support adds responsive flex-direction switching (Stack, Row, Col);
-// focusVisible is wired so href tag-switches to <a> render a keyboard ring.
+// Stack, Row and Col can change direction below a breakpoint and, with an href, show a focus ring.
 export interface FlexLayoutComponentTheme extends BaseComponentTheme {
   size: LayoutSizeClassMapper & { breakpoint: BreakpointClassMapper };
   appearance: LayoutAppearanceClassMappers;

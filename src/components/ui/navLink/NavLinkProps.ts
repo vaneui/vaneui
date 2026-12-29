@@ -40,9 +40,6 @@ import type {
   HeightProps,
 } from "../props";
 
-/**
- * NavLink component props
- */
 export type NavLinkProps = BaseProps &
   AsProps &
   SizeProps &

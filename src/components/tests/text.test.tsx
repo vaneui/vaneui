@@ -244,8 +244,7 @@ describe('Text Component Tests', () => {
       );
 
       const text = container.querySelector('p');
-      // CSS-based approach: data-attribute + consumer class
-      // CSS sets --text-color: for typography components with data-expect(text).toHaveAttribute('data-', 'true');
+      // no data-appearance of its own, so --text-color comes from the element around it or from the root
       expect(text).toHaveClass('text-(--text-color)');
     });
 
@@ -403,8 +402,7 @@ describe('Text Component Tests', () => {
       expect(anchor).toHaveClass('text-(--text-color)'); // primary color
       expect(anchor).toHaveClass('font-semibold'); // font weight
       expect(anchor).toHaveAttribute('data-size', 'lg');
-      // Note: the FONT_SIZE_CLASS utility appears to be conflicting with text-(--text-color)
-      // The font size is still applied via the CSS variable, but the utility class is not present
+      // the font-size class is there too: text-(--text-color) sets only the color and does not replace it
       expect(anchor).toHaveClass('font-sans'); // default font family
       expect(anchor).toHaveClass('leading-(--lh)'); // CSS variable line height (primary overrides inherit appearance, so no inheritSize)
     });

@@ -50,8 +50,7 @@ test.describe('Z-Index Stacking', () => {
 
     test('uses z-(--z-index) class that resolves to z-index: var(--z-index)', async ({ page }) => {
       const overlay = page.locator('[data-testid="z-overlay-standalone"]');
-      // The class z-(--z-index) compiles to { z-index: var(--z-index) }
-      // Combined with --z-index: 201, the computed z-index should be 201
+      // z-(--z-index) reads the variable, which the Overlay sets to 201
       const computedZ = await getZIndex(overlay);
       const inlineVar = parseInt(await getCSSVar(overlay, '--z-index'), 10);
       expect(computedZ).toBe(inlineVar);
@@ -273,16 +272,14 @@ test.describe('Nested-overlay behavior bug fixes (2026-08-10)', () => {
     expect(await present(page, 'mb-popup')).toBe(false); // inner popup closed
   });
 
-  // BUG-09: a Modal whose opener removed itself has nothing to return focus to. It must not
-  // send focus to the first focusable element of the page instead: that scrolls to the top.
+  // With no opener left, focus must not go to the page's first control, which scrolls to the top.
   test('closing a Modal whose opener is gone does not jump to the top of the page', async ({ page }) => {
     const open = page.locator('[data-testid="mb-rf-open"]');
     await open.scrollIntoViewIfNeeded();
     const scrollBefore = await page.evaluate(() => window.scrollY);
     expect(scrollBefore).toBeGreaterThan(0);
 
-    // opened from the keyboard: a mouse press would also dismiss an unrelated open tooltip on the
-    // page, and that tooltip's own focus handling would then race with what is checked here
+    // by keyboard: a mouse press would also close another open tooltip, whose focus handling interferes
     await open.focus();
     await page.keyboard.press('Enter');
     await page.locator('[data-testid="mb-rf-modal"]').waitFor({ state: 'visible' });

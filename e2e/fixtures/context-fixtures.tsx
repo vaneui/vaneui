@@ -54,10 +54,7 @@ import {
   Tooltip,
 } from '../../src';
 
-/* Fixtures for the states a page sets from outside a component: a <fieldset disabled> that
-   disables the controls in it natively, and an error that turns a field invalid while a width
-   from the page sizes it. Inline styles and the <style> below stand in for a consumer's own
-   classes, since the prebuilt stylesheet has no arbitrary utilities. */
+/* States a page sets from outside. Inline styles, since the prebuilt stylesheet has no arbitrary utilities. */
 
 const PlusIcon = () => (
   <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -68,12 +65,10 @@ const PlusIcon = () => (
 // A fieldset that draws nothing of its own, so the twins differ only in the disabled state.
 const BARE_FIELDSET: React.CSSProperties = { border: 0, margin: 0, padding: 0, minWidth: 0 };
 
-/** Marks the twin around a control whose own click handler ran (`data-clicked`): a disabled one
- *  must run none. */
+/** Marks the twin around a control whose own click handler ran: a disabled one must run none. */
 const clicked = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.closest('[data-ns], [data-dp], [data-pp], [data-tp]')?.setAttribute('data-clicked', '');
 
-/** Marks the twin around a toggle whose own change handler ran (`data-changed`): a disabled one
- *  must run none. */
+/** Marks the twin around a toggle whose own change handler ran: a disabled one must run none. */
 const changed = (e: React.ChangeEvent<HTMLElement>) => e.currentTarget.closest('[data-tp]')?.setAttribute('data-changed', '');
 
 /** Each control once with every way of disabling it. `d` is the disabled prop. */
@@ -89,8 +84,7 @@ const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: str
   ['input-invalid', d => <Input disabled={d} invalid aria-label="Email" defaultValue="ada@" />],
   ['select', d => <Select disabled={d} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
   ['textarea', d => <Textarea disabled={d} aria-label="Bio" defaultValue="Hello" />],
-  // a ghost or filled field tints under the pointer while it is on, and keeps its surface while it
-  // is off; on a fill a ghost field takes the fill's own hover step (FILL STEPS) while it is on
+  // a ghost or filled field tints under the pointer while it is on, and not while it is off
   ['input-ghost', d => <Input ghost disabled={d} aria-label="Name" defaultValue="Ada" />],
   ['input-filled', d => <Input filled disabled={d} aria-label="Name" defaultValue="Ada" />],
   ['select-ghost', d => <Select ghost disabled={d} aria-label="Plan"><option>Free</option><option>Team</option></Select>],
@@ -125,9 +119,7 @@ const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: str
   ['field-textarea', d => <Field disabled={d} label="Bio"><Textarea defaultValue="Hello" /></Field>],
   ['field-checkbox', d => <Field disabled={d} checkbox label="Subscribe" description="One mail a week" />],
   ['field-switch', d => <Field disabled={d} switch label="Notifications" />],
-  // the boxed components that render a native <button> through `tag`, and the Modal's close button
-  // (a native <button>) in the header and footer it sits in; a form in a dialog that is saving
-  // turns them off with the fieldset around it
+  // components that render a native <button> through `tag`, which a <fieldset disabled> turns off
   ['chip-button', d => <Chip tag="button" disabled={d} onClick={clicked}>Filter</Chip>],
   ['badge-button', d => <Badge tag="button" disabled={d} onClick={clicked}>New</Badge>],
   ['code-button', d => <Code tag="button" disabled={d} onClick={clicked}>npm run build</Code>],
@@ -137,9 +129,7 @@ const NATIVE_STATE_CASES: ReadonlyArray<readonly [string, (d: boolean, name: str
   ['chip-button-in-row', d => <Row><Text>Status</Text><Chip tag="button" disabled={d} onClick={clicked}>Open</Chip></Row>],
 ];
 
-/** Disabled states that only a prop sets (a <fieldset disabled> does not reach a segment of its own,
- *  an Accordion row or a link), and a disabled control in a disabled parent, which must be dimmed
- *  once. `d` is the disabled prop; the links lead to `#ns-navigated`. */
+/** A <fieldset disabled> does not reach these. In a disabled parent a control must be dimmed once. */
 const DISABLED_PROP_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
   ['segment', d => (
     <SegmentedControl aria-label="View" defaultValue="list">
@@ -153,8 +143,7 @@ const DISABLED_PROP_CASES: ReadonlyArray<readonly [string, (d: boolean, name: st
       <SegmentedControlItem value="board" disabled={d}>Board</SegmentedControlItem>
     </SegmentedControl>
   )],
-  // the item is a <details>, which cannot be disabled natively: its onClick ran on a click on the
-  // row of a disabled item
+  // a <details> cannot be disabled natively, so its onClick ran on a click on the row
   ['accordion-item', d => <Accordion><AccordionItem title="Billing" disabled={d} onClick={clicked}><Text>Plans and invoices</Text></AccordionItem></Accordion>],
   ['label-disabled-input', d => <Label disabled={d}>Name<Input disabled={d} defaultValue="Ada" /></Label>],
   ['field-disabled-input', d => <Field disabled={d} label="Email"><Input disabled={d} defaultValue="ada@example.com" /></Field>],
@@ -170,9 +159,7 @@ const DISABLED_PROP_CASES: ReadonlyArray<readonly [string, (d: boolean, name: st
   ['menu-item-link', d => <Col role="menu" aria-label="Pages" noGap><MenuItem href="#ns-navigated" disabled={d} onClick={clicked}>Docs</MenuItem></Col>],
 ];
 
-/** A read-only ghost or filled field, which keeps its surface under the pointer like a disabled
- *  one. `r` is the readOnly prop. The ghost fields on the page are accent: the hover step of a
- *  primary ghost field is the gray of a read-only one, so there a hover step showed nothing. */
+/** On the page they are accent: a primary ghost field's hover step is the gray of a read-only one. */
 const READ_ONLY_HOVER_CASES: ReadonlyArray<readonly [string, (r: boolean) => React.ReactNode]> = [
   ['input-ghost', r => <Input ghost accent readOnly={r} aria-label="Name" defaultValue="Ada" />],
   ['input-filled', r => <Input filled readOnly={r} aria-label="Name" defaultValue="Ada" />],
@@ -186,9 +173,7 @@ const READ_ONLY_HOVER_CASES: ReadonlyArray<readonly [string, (r: boolean) => Rea
   ['textarea-ghost-on-fill', r => <Card filled accent><Textarea ghost readOnly={r} aria-label="Bio" defaultValue="Hello" /></Card>],
 ];
 
-/** Every control three times: disabled by its prop, by a <fieldset disabled> around it, and by
- *  both. The spec compares the last two with the first, element by element. Then the states only
- *  a prop sets, disabled and enabled (`data-dp`). */
+/** Disabled by its prop, by a <fieldset disabled> and by both. The spec compares the last two with the first. */
 export function NativeStateFixtures() {
   return (
     <section data-testid="native-state-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -225,9 +210,7 @@ export function NativeStateFixtures() {
   );
 }
 
-/** A disabled or loading Button, IconButton, NavLink or MenuItem (`data-pp-case`), each next to its
- *  enabled twin (`data-pp="enabled"`): it takes no click and paints no step under the pointer or
- *  pressed. The links lead to `#ns-navigated`. */
+/** Each next to its enabled twin (`data-pp="enabled"`). The links lead to `#ns-navigated`. */
 const POINTER_OFF_CASES: ReadonlyArray<readonly [string, (off: boolean) => React.ReactNode]> = [
   ['button-loading', off => <Button loading={off} onClick={clicked}>Save</Button>],
   ['button-loading-filled', off => <Button filled loading={off} onClick={clicked}>Save</Button>],
@@ -241,11 +224,7 @@ const POINTER_OFF_CASES: ReadonlyArray<readonly [string, (off: boolean) => React
   ['nav-link-disabled-link', off => <NavLink href="#ns-navigated" disabled={off} onClick={clicked}>Docs</NavLink>],
   ['menu-item-disabled', off => <Col role="menu" aria-label="Actions" noGap><MenuItem disabled={off} onClick={clicked}>Rename</MenuItem></Col>],
   ['menu-item-disabled-link', off => <Col role="menu" aria-label="Pages" noGap><MenuItem href="#ns-navigated" disabled={off} onClick={clicked}>Docs</MenuItem></Col>],
-  // The boxed components that take `disabled` (Chip, Badge, Code, Kbd, Mark) and the Modal's close
-  // button, in each form a page clicks them: a clickable Chip (a span with role="button"), one
-  // rendered as a <button> or a <div> through `tag`, a linked one, and the plain element with an
-  // onClick. Read by native-states.spec.ts ("A disabled Chip, Badge, Code, Kbd, Mark, Link or
-  // ModalCloseButton and the pointer").
+  // components that take `disabled`, in each form a page clicks: a span, a <button>, a <div> and a link
   ['chip-clickable-disabled', off => <Chip disabled={off} onClick={clicked}>Filter</Chip>],
   ['chip-button-disabled', off => <Chip tag="button" disabled={off} onClick={clicked}>Filter</Chip>],
   ['chip-div-disabled', off => <Chip tag="div" disabled={off} onClick={clicked}>Filter</Chip>],
@@ -260,17 +239,12 @@ const POINTER_OFF_CASES: ReadonlyArray<readonly [string, (off: boolean) => React
   ['mark-disabled', off => <Mark disabled={off} onClick={clicked}>highlighted</Mark>],
   ['modal-close-disabled', off => <ModalCloseButton disabled={off} onClick={clicked} />],
   ['modal-close-labelled-disabled', off => <ModalCloseButton disabled={off} onClick={clicked}>Cancel</ModalCloseButton>],
-  // A Link with an onClick and no href (an action that reads as a link: "Resend code") is an <a>
-  // that cannot be disabled natively; a linked one renders a placeholder link while disabled.
+  // An <a> cannot be disabled natively; a linked one renders a placeholder link while disabled.
   ['link-disabled', off => <Link disabled={off} onClick={clicked}>Resend code</Link>],
   ['link-href-disabled', off => <Link href="#ns-navigated" disabled={off} onClick={clicked}>Read the docs</Link>],
 ];
 
-/** A Checkbox, Radio or Switch (`data-tp-case`), on its own, in a Label, in a Field and in a
- *  RadioGroup, four times: disabled by its prop (`data-tp="prop"`), by a <fieldset disabled> around
- *  it (`native`), by both, and enabled. A click that reaches one changes its checked state, and its
- *  handlers mark the twin (`data-clicked`, `data-changed`). `d` is the disabled prop. Read by
- *  native-states.spec.ts ("A disabled Checkbox, Radio or Switch and the pointer"). */
+/** Disabled by its prop, by a <fieldset disabled>, by both, and enabled. A click that arrives marks the twin. */
 const TOGGLE_POINTER_CASES: ReadonlyArray<readonly [string, (d: boolean, name: string) => React.ReactNode]> = [
   ['checkbox', d => <Checkbox disabled={d} aria-label="Public" onChange={changed} onClick={clicked} />],
   ['checkbox-checked', d => <Checkbox disabled={d} aria-label="Public" defaultChecked onChange={changed} onClick={clicked} />],
@@ -290,8 +264,7 @@ const TOGGLE_POINTER_CASES: ReadonlyArray<readonly [string, (d: boolean, name: s
   )],
 ];
 
-/** A disabled or loading control with a cursor prop of its own (`data-pc-case`, the cursor it asks
- *  for in `data-pc-cursor`): the prop wins over the not-allowed cursor of the off state. */
+/** The cursor prop wins over the not-allowed cursor of the off state. */
 const POINTER_CURSOR_CASES: ReadonlyArray<readonly [string, string, React.ReactNode]> = [
   ['button-disabled-wait', 'wait', <Button disabled cursorWait>Save</Button>],
   ['button-loading-wait', 'wait', <Button loading cursorWait>Save</Button>],
@@ -311,8 +284,7 @@ const POINTER_CURSOR_CASES: ReadonlyArray<readonly [string, string, React.ReactN
   ['modal-close-disabled-wait', 'wait', <ModalCloseButton disabled cursorWait />],
 ];
 
-/** A Tooltip around a disabled or loading control (`data-pt-case`), which says why the action is
- *  off, and around its enabled twin (`data-pt="enabled"`). */
+/** Around a control that is off, and around its enabled twin (`data-pt="enabled"`). */
 const POINTER_TOOLTIP_CASES: ReadonlyArray<readonly [string, (off: boolean, id: string) => React.ReactNode]> = [
   ['button-disabled', (off, id) => <Tooltip content="Connect a printer first" data-testid={id}><Button disabled={off}>Print</Button></Tooltip>],
   ['button-loading', (off, id) => <Tooltip content="Saving your changes" data-testid={id}><Button loading={off}>Save</Button></Tooltip>],
@@ -367,8 +339,7 @@ const POINTER_TOOLTIP_CASES: ReadonlyArray<readonly [string, (off: boolean, id: 
   )],
 ];
 
-/** Disabled and loading controls and the pointer: no click and no tint, the not-allowed cursor
- *  unless a cursor prop asks for another, and a Tooltip around them that still opens on hover. */
+/** No click, no tint and the not-allowed cursor, while a Tooltip around them still opens on hover. */
 export function DisabledPointerFixtures() {
   return (
     <section data-testid="disabled-pointer-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -437,8 +408,7 @@ export function InvalidWidthFixtures() {
   );
 }
 
-/** The copy of a panel behind the plain HTML wrappers a form brings, and the nested text of a
- *  document: every unsized Text, List level and Title must read at the panel's size. */
+/** Behind the plain HTML wrappers a form brings, every unsized text must read at the panel's size. */
 function PanelCopy({ id }: { id: string }) {
   return (
     <>
@@ -488,8 +458,7 @@ export function PanelWrapperFixtures() {
   );
 }
 
-/** Every component that shows text, on a page whose body font is a serif: none of them may take
- *  the page font, except the prose components that are meant to (none today). */
+/** On a page whose body font is a serif: none of these may take the page font. */
 export function PageFontFixtures() {
   return (
     <section data-testid="page-font-section" style={{ fontFamily: 'serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -527,8 +496,7 @@ export function PageFontFixtures() {
   );
 }
 
-/** The same components with no scheme of their own, in a light island and in a dark island. The
- *  spec renders them with the OS asking for light, then for dark: the page decides, not the OS. */
+/** Rendered with the OS asking for light, then for dark: the page decides, not the OS. */
 function SchemeSet() {
   return (
     <Col>
@@ -558,9 +526,7 @@ export function SchemeFixtures() {
   );
 }
 
-/** Popups opened from a trigger at a screen edge, with their placement toward that edge: the room
- *  beside the trigger is a sliver, so the popup has to open past the trigger's other edge. One case
- *  at a time is open (a click opens it, the next click outside closes it). */
+/** The room beside the trigger is a sliver, so the popup opens past the other edge. One is open at a time. */
 const EDGE_CASES: ReadonlyArray<{ id: string; place: Record<string, true>; at: React.CSSProperties; wide?: boolean }> = [
   { id: 'right-bottom-start', place: { placeBottomStart: true }, at: { right: 8, top: 40 } },
   { id: 'right-top-start', place: { placeTopStart: true }, at: { right: 8, bottom: 40 } },
@@ -597,8 +563,7 @@ export function PopupEdgeFixtures() {
           </PopupTrigger>
         </div>
       ))}
-      {/* menus beside a trigger on the left edge, taller than the screen: one hangs down from the
-          trigger's top edge (more room below it), the other stands on its bottom edge */}
+      {/* taller than the screen: one hangs down from the trigger's top edge, the other stands on its bottom edge */}
       {SIDE_CASES.map(({ id, top }) => (
         <div key={id} style={{ position: 'fixed', left: 8, top, zIndex: 1 }}>
           <Menu placeRightStart noAnimation data-testid={`edge-${id}-popup`} trigger={<Button data-testid={`edge-${id}-trigger`}>Saved</Button>}>
@@ -606,8 +571,7 @@ export function PopupEdgeFixtures() {
           </Menu>
         </div>
       ))}
-      {/* popups given a width of their own (the trigger's, a width, a max-width) keep it, and their
-          words wrap inside it instead of running past it */}
+      {/* a popup given a width of its own keeps it and wraps its words inside it */}
       <Row style={{ position: 'fixed', left: '30%', top: 8, zIndex: 1 }}>
         {OWN_WIDTH_CASES.map(({ id, popupProps, triggerStyle }) => (
           <PopupTrigger
@@ -632,14 +596,7 @@ export function PopupEdgeFixtures() {
   );
 }
 
-/** Popups that scroll inside themselves, on triggers in the page, so the popup has to move when the
- *  page scrolls (popup-edges.spec.ts). A menu above or below its trigger, a menu beside it, a plain
- *  popup of links, and two menus with a limit of their own (320px, by `clampHeight` and by a max-height);
- *  one opens over 600ms and one over 50ms, longer and shorter than any default. In the second row a menu
- *  with every default, one that animates every change of its style, and a popup of links centred beside its
- *  trigger, which its own size (20rem) stops, not the window. The window event `fixture:rows` changes
- *  their rows, also while they are open: `add` adds one at the end, as rows that arrive late do, `few`
- *  leaves the first three, as a filter does, and a number gives every popup that many. */
+/** Popups that scroll inside themselves and move with the page. The `fixture:rows` event changes their rows. */
 const SCROLL_CASES = [
   { id: 'menu', popupProps: { placeBottomStart: true, transitionDuration: 600 }, rows: 30, row: 1 },
   { id: 'side', popupProps: { placeRightStart: true, transitionDuration: 50 }, rows: 30, row: 1 },
@@ -697,14 +654,7 @@ export function PopupScrollFixtures() {
   );
 }
 
-/** Popups whose trigger sits in another fixed box, for a page that is scrolled (popup-edges.spec.ts):
- *  two submenus of a short menu, one that fits the window and one longer than it, and a popup on a
- *  button in a fixed bar. The window event `fixture:bar` moves the bar to a place on the screen and says
- *  what opens there: a popup of links (the default), a menu or a tooltip, its placement (none: its own
- *  default) and its distance to the button, its number of rows and the text of the first one, or a text that wraps
- *  in place of the links, a width of its own, its trigger's or all there is, a max-width of its own, an arrow, and a
- *  height limit of its own, given in one of three ways; each time it is a new popup, which knows nothing of the last
- *  one. */
+/** Popups whose trigger sits in another fixed box. The `fixture:bar` event moves the bar and says what opens. */
 type Bar = {
   at: React.CSSProperties;
   kind?: 'popup' | 'menu' | 'tooltip';

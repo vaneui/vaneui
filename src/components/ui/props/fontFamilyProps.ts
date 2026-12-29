@@ -1,6 +1,4 @@
-/**
- * Font family props for controlling text font
- */
+/** Font family props for controlling text font */
 
 export interface FontFamilyProps {
   /** Sans-serif font family, the default (emits font-sans) */

@@ -21,8 +21,7 @@ const entries = await glob([
   "src/index.ts",
   "src/components/ui/*/index.ts",
   "src/components/ui/typography/index.ts",
-  // per-component typography entries back the explicit ./text, ./title, ...
-  // subpath exports; common/ is internal shared machinery, not an entry
+  // for the ./text, ./title, ... subpath exports; common/ is internal and no entry
   "src/components/ui/typography/*/index.ts",
   "!src/components/ui/typography/common/index.ts",
   "src/components/ui/props/index.ts",
@@ -30,18 +29,10 @@ const entries = await glob([
   "src/components/ui/layout.tsx",
 ]);
 
-/*
- * A runtime import of React itself, in the ESM or the CJS output. Hooks, context and forwardRef
- * come from there, so a module that has one runs only on the client. `react/jsx-runtime` does not
- * count: JSX alone also renders in a React Server Component.
- */
+/* React itself, whose hooks and context run on the client only. The JSX runtime does not count. */
 const RUNTIME_REACT_IMPORT = /\bfrom\s*['"]react['"]|\bimport\s*['"]react['"]|\brequire\(\s*['"]react['"]\s*\)/;
 
-/**
- * Adds 'use client' only to chunks that import React itself at runtime. A chunk whose only React
- * import is the JSX runtime (the icon parts of a theme, which hold an SVG) stays a plain module, so
- * a Server Component that reads `defaultTheme` gets the theme node, not a client reference.
- */
+/** 'use client' only on chunks that import React itself, so a Server Component can read `defaultTheme`. */
 function useClientPlugin() {
   return {
     name: "use-client",

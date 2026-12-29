@@ -1,28 +1,6 @@
 import { test, expect } from './base';
 
-// A focus ring shows where the keyboard is, so it needs 3:1 against the surface it is drawn on
-// (WCAG 2.4.7 and 1.4.11). axe does not check focus indicators, and the rings were only ever looked
-// at on the page and in an outline Card: on a filled Card a control's ring took its own
-// appearance's focus color, which is the accent fill itself.
-//
-// Here every control that draws a ring gets keyboard focus on the page, on a Card, inside a filled
-// Card of every appearance (also one wrapper deeper, and in an outline Card on the fill), on two
-// seed colours, in a filled Section, Alert and Accordion, in the light scheme, the dark scheme and
-// on a dark Card (fixtures/focus-ring-fixtures.tsx). The ring's color is measured against the
-// surface under it: the nearest background behind an outline drawn outside the control, the
-// control's own background behind one drawn inside it (or a field's inset line).
-//
-// The text fields (Input, Textarea, Select) and the SegmentedControl are there in every variant
-// and appearance. A field draws its focus line on its own background and a segment its ring on
-// the control's track, in the appearance's focus color: a ghost one paints no background, so on a
-// fill that line sat on the fill, which the focus color can match (a ghost Input on the accent
-// fill measured 1.0:1, 1.0 to 3.0:1 on the dark fills), and a filled field drew it on its own
-// fill, with a halo at half strength around it (1.0 to 3.0:1, on the page and a Card 1.8 to 2.6:1).
-// The ring of a warning segment measured 2.93:1 on its track in the light scheme.
-//
-// After the sweep: the ring of the focused option in an open Select list (every Select of the
-// sweep), focus on an invalid field (InvalidFieldFocusFixtures), and a --focus-color set on a
-// control (CustomFocusColorFixtures).
+// A focus ring needs 3:1 against the surface it is drawn on (WCAG 2.4.7, 1.4.11), which axe does not check.
 
 test.use({ sections: ['FocusRingFixtures'] });
 
@@ -108,9 +86,7 @@ for (const scheme of SCHEMES) {
           const inside = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth) <= 0;
           surface = inside ? surfaceOf(drawn) : surfaceOf(drawn.parentElement);
         } else {
-          // a field: its border line drawn inside it in the focus color (an inset ring), and a halo
-          // around it. Either one shows the focus when it reaches the ratio against what it is drawn
-          // on: the line on the field's own background, the halo on the surface around the field.
+          // a field's line counts against its own background, its halo against the surface around it; either is enough
           surface = surfaceOf(drawn);
           let best = -1;
           for (const layer of style.boxShadow.split(/,(?![^(]*\))/)) {
@@ -137,8 +113,7 @@ for (const scheme of SCHEMES) {
       return out;
     }, scheme);
 
-    // the sweep only means something while it reaches the controls: every text field and
-    // SegmentedControl in each variant and appearance on each of the 13 surfaces too
+    // fewer rings than this means the sweep no longer reaches every control on the 13 surfaces
     expect(rings.length).toBeGreaterThan(1700);
     expect(rings.filter((r) => /\/(input|textarea|select|segment)-(outline|ghost|filled)-\w+$/.test(r.id)).length).toBe(13 * 4 * 3 * 9);
     const faint = rings.filter((r) => r.ratio < MIN_RING_CONTRAST - 0.005).map((r) => `${r.id}: ${r.note ?? `${r.ratio}:1 ${r.ring} on ${r.surface}`}`);
@@ -146,23 +121,11 @@ for (const scheme of SCHEMES) {
   });
 }
 
-// ── The Accordion row ────────────────────────────────────────────────────────────────────────────
-// Reached with Tab, an Accordion row (its summary) draws the ring every control draws: a 2px solid
-// line in the color the Button in its open item draws, at 3:1 against the row it is drawn in. The
-// row has no appearance of its own, so a ring color keyed on an appearance never reached it (1.13.2
-// drew the browser's default outline there), and a ring taken from the fill around the Accordion
-// was drawn on the outline Accordion's own surface, which a fill does not reach (the fill's text
-// color on white). It is the one focusable part with no appearance whose theme maps `focusVisible`
-// through the appearance; the Breadcrumb item, the other part without one, is in the sweep above.
-// The Accordion clips its rows to its corners, so the ring sits inside the row; focus-ring-clip.spec.ts
-// checks that none of it is cut off. Every Accordion of the sweep: an outline and a ghost one on each
-// of the 13 surfaces, and the filled accent one.
+// An Accordion's row has no appearance, but draws the same ring as a Button, inside the row it is on.
 
 for (const scheme of SCHEMES) {
   test(`an Accordion row reached with Tab draws the ring the Button in its item draws, at 3:1 (${scheme})`, async ({ page, testPage }) => {
-    // 27 Accordions, each reached with two real Tab presses: about 80s alone and 100s next to
-    // this spec's other tests on four workers (2026-12-22, Chromium), and over 120s in a full run
-    // on four workers, so room for a busy machine
+    // 27 Accordions with two real Tab presses each take about 100s, and more on a busy machine
     test.setTimeout(300_000);
     await page.goto(testPage);
     await page.waitForSelector(`[data-testid="ring-${scheme}"]`);
@@ -216,11 +179,7 @@ for (const scheme of SCHEMES) {
   });
 }
 
-// ── Measures shared by the tests below ───────────────────────────────────────────────────────────
-// A ring is read where it is painted: at a distance from the element's border edge (negative
-// inside it), over what is under it there (the element's own surface inside, the surface around it
-// outside). The probes run 0.5 to 3.5px each way, so a 1px line, a 2px outline drawn inside and a
-// 3px halo outside are each read on their own pixels.
+// A ring is read where it is painted, from 0.5 to 3.5px inside and outside the border edge.
 
 type Rgba = [number, number, number, number];
 type Look = {
@@ -293,8 +252,7 @@ function installRingKit() {
       border: { color: toRgba(style.borderTopColor), width: style.borderTopStyle === 'none' ? 0 : parseFloat(style.borderTopWidth) },
     };
   };
-  /** The color shown `at` px from the border edge (negative inside): the surface there, then the
-   *  layers that cover it, the first box-shadow layer on top and the outline over everything. */
+  /** The surface `at` px from the border edge (negative inside), under the shadow layers and the outline. */
   const shownAt = (look: Look, at: number, inside: Rgba, outside: Rgba): Rgba => {
     let shown = at < 0 ? inside : outside;
     const layers = [...look.layers].reverse();
@@ -317,18 +275,10 @@ function installRingKit() {
 const NO_TRANSITIONS = '*, *::before, *::after { transition: none !important; }';
 /** The focus color CustomFocusColorFixtures sets on its controls (the violet the docs show). */
 const CUSTOM_FOCUS_COLOR = '#7c3aed';
-/** The least difference, in some channel, between a field's look and another of it that a user can
- *  tell apart: the threshold pixels.ts counts a changed pixel by. */
+/** The threshold pixels.ts counts a changed pixel by. */
 const MIN_CHANNEL_CHANGE = 32;
 
-// The option under keyboard focus in an open Select list draws a ring inside it, on the option's
-// own background (the list's hover step): the tint alone was 1.09:1 on the list, and forced colors
-// drop tints. The list is the field's: an outline or ghost field opens a list of the page's or the
-// raised surface, a filled field a list of its own fill. A ring in the color of a ring around the
-// field (the fill's text color on a fill) was white on the white list of a field on the ink fill,
-// and the focus color sat at 1.15 to 2.98:1 on a filled list's hover step. Every Select of the
-// sweep above (each variant and appearance on each of the 13 surfaces) is opened from the keyboard
-// and the option after the selected one focused with the arrow key.
+// An option's tint is no cue on its own (1.09:1), so it draws a ring, at 3:1 on its own background.
 for (const scheme of SCHEMES) {
   test(`the option under keyboard focus in an open Select list shows a ring at ${MIN_RING_CONTRAST}:1 on the option (${scheme})`, async ({ page, testPage }) => {
     // 351 lists, each opened and closed with the keyboard
@@ -379,22 +329,7 @@ for (const scheme of SCHEMES) {
   });
 }
 
-// An invalid field (the `invalid` prop, or :user-invalid) shows focus too. Its danger color is a
-// mid tone, which a fill can match, and its resting look already draws the danger line, so what
-// shows focus is only what focus changes: a filled invalid field on the light page showed focus at
-// 2.8:1 at most, ghost and filled ones on the fills at 1.2 to 2.9:1, and an outline one kept the
-// same line at rest and focused, so only a 2.8:1 halo told them apart (1.44 to 1.57:1 on the
-// fills). Every text field, invalid both ways, in each variant and appearance on each surface of
-// the sweep above, is focused in turn and compared with itself at rest, pixel by pixel across its
-// edge (the probes above):
-// (b) focus changes its look: some pixel moves by more than 32 in a channel (the threshold
-//     pixels.ts counts a changed pixel by);
-// (a) what focus changes reaches 3:1 against what it is drawn on, read as the sweep above reads a
-//     line and a halo (the field's own surface inside its edge, the surface around it outside).
-// A line that is the same at rest is not focus. Valid fields meet the same bar today: their focus
-// line moves from the edge color to the focus color, at 3:1 on the field.
-// The danger look itself (the line color, the icon, aria-invalid) is checked in design-defaults,
-// field-states and input-error.
+// An invalid field draws its danger line at rest too, so only what focus changes counts, at 3:1.
 test.describe('focus on an invalid field', () => {
   test.use({ sections: ['InvalidFieldFocusFixtures'] });
 
@@ -448,8 +383,7 @@ test.describe('focus on an invalid field', () => {
         return out;
       }, scheme);
 
-      // the sweep only means something while it reaches the fields: 13 surfaces, invalid two ways,
-      // three controls, three variants, nine appearances, every one invalid and focused
+      // 13 surfaces, invalid two ways, three controls, three variants, nine appearances
       expect(fields.length).toBe(13 * 2 * 3 * 3 * 9);
       expect(fields.filter((f) => f.note).map((f) => `${f.id}: ${f.note}`)).toEqual([]);
       const unchanged = fields.filter((f) => !f.changed).map((f) => f.id);
@@ -460,17 +394,7 @@ test.describe('focus on an invalid field', () => {
   }
 });
 
-// ── Focus on a valid field ───────────────────────────────────────────────────────────────────────
-// An outline field draws a 3:1 line at rest, so a focus that only turns that line the focus color
-// (neutral-500 to blue-600 is 1.23:1) and adds a halo at half strength (1.9 to 2.6:1 against the
-// surface around the field) is hard to see: the sweep above passes it, since the blue line reaches
-// 3:1 on the field's own background, but a reader compares the focused field with the field at rest.
-// So what focus changes has to stand out by 3:1 both from what it is drawn on and from what was
-// there before focus, somewhere around the field (WCAG 2.4.13's change of contrast): each probe
-// across the field's edge, focused against at rest. On the page, on a Card and one wrapper deeper in
-// a Col, in the light and the dark scheme and on a dark Card, with and without more contrast; the
-// toggles and the segments too, whose rings are drawn on the surface already. Filled surfaces are
-// left to the sweep above.
+// What focus changes has to stand out by 3:1 from the field at rest too, not only from the surface around it.
 test.describe('focus on a valid field', () => {
   test.use({ sections: ['ValidFieldFocusFixtures'] });
 
@@ -529,12 +453,7 @@ test.describe('focus on a valid field', () => {
   }
 });
 
-// A focus color set on a control, `style={{ '--focus-color': ... }}` or
-// `className="[--focus-color:...]"` (the docs show both on an Input), draws its focus in that
-// color: in 1.13.2 the line and halo of every Input, Textarea and Select and the ring of a
-// SegmentedControl segment were var(--focus-color). Whatever a focused control adds to its look at
-// rest (a line, a halo, an outline) is that color, in each variant, on the page and on a fill,
-// light and dark. (The Select option ring is left out: 1.13.2 drew none.)
+// A --focus-color set on a control, by `style` or a className, colors all its focus. The docs show both.
 test.describe('a --focus-color set on a control', () => {
   test.use({ sections: ['CustomFocusColorFixtures'] });
 
@@ -549,7 +468,7 @@ test.describe('a --focus-color set on a control', () => {
       const controls = await page.evaluate(({ root, custom }) => {
         const kit = (window as unknown as { ringKit: Kit }).ringKit;
         const want = kit.toRgba(custom);
-        // the halo is the color at part strength: compare the hue channels only
+        // alpha is left out: only the hue tells whose color the halo is
         const isWanted = (c: Rgba) => [0, 1, 2].every((i) => Math.abs(c[i] - want[i]) <= 4);
         const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="custom-focus-${root}"] [data-custom-focus]`));
         const drawnBy = (el: HTMLElement) => el.closest<HTMLElement>('.vane-segmented-control-item') ?? el;
@@ -587,23 +506,7 @@ test.describe('a --focus-color set on a control', () => {
     });
   }
 
-  // On an invalid field (the `invalid` prop, or :user-invalid) the focus is its halo: the line is
-  // the cue that the field is invalid, and focus leaves it as it is at rest (focus on an invalid
-  // field, above). A --focus-color set on the field sets the color of that halo alone. Every Input,
-  // Textarea and Select invalid both ways, in each variant, on the page and on the filled accent
-  // Card, light and dark; the color set through `style`, and through a className where the
-  // className reaches the field (a Textarea, and an Input that is only :user-invalid). The field's
-  // look is read as the tests above read it: its inset box-shadow layers are the line, its outer
-  // layers with a spread the halo. The line expected on focus is the one the same field draws at
-  // rest, read before any field is focused, not the danger token: where the plain danger color
-  // does not reach 3:1 on the field (a filled field, an outline one on a dark fill) the line is a
-  // tint of it, at 3:1 (the field-edge sweep in contrast-sweep.spec.ts). That line at rest is still
-  // the invalid cue, and on every surface: it is not the line the field's valid twin draws at rest
-  // (the same control, variant, `--focus-color` and surface in CustomFocusControls), some pixel of
-  // it differing by more than MIN_CHANNEL_CHANGE in a channel. A field that is only :user-invalid
-  // has no other cue on screen (the `invalid` prop adds an error icon to an Input, not to a Textarea
-  // or a Select). Measured 2026-12-20: an invalid filled field on the dark page drew rgb(64 39 38)
-  // where its valid twin drew rgb(58 58 58), 20 apart at most, both ways of being invalid.
+  // On an invalid field it colors the halo alone: the line stays the invalid cue and must not change.
   for (const scheme of ['light', 'dark'] as const) {
     test(`sets the halo of a focused invalid field, whose line stays its invalid line at rest (${scheme})`, async ({ page, testPage }) => {
       await page.goto(testPage);
@@ -641,8 +544,7 @@ test.describe('a --focus-color set on a control', () => {
           if (!invalid) return note(id.includes('/user/') ? 'not :user-invalid after a submit attempt' : 'no aria-invalid');
           const twin = twinRest[i];
           if (!twin) return note('no valid twin');
-          // the invalid cue: the line at rest, on the pixels inside the edge it covers, against what
-          // the valid twin shows on the same pixels
+          // the invalid cue: the line at rest against what the valid twin shows on the same pixels
           const restLines = linesOf(rest[i].look);
           const covered = kit.probes.filter((at) => at < 0 && (-at < rest[i].look.border.width
             || restLines.some((line) => -at - rest[i].look.border.width < line.spread)));
@@ -681,8 +583,7 @@ test.describe('a --focus-color set on a control', () => {
         return out;
       }, { root: scheme, custom: CUSTOM_FOCUS_COLOR, minChange: MIN_CHANNEL_CHANGE });
 
-      // two surfaces, three variants; invalid by the prop: an Input, a Textarea and a Select with
-      // `style` and a Textarea with a className; :user-invalid: those and an Input with a className
+      // two surfaces, three variants; 4 fields invalid by the prop and 5 by :user-invalid
       expect(fields.length).toBe(2 * 3 * (4 + 5));
       const wrong = fields.filter((f) => !f.ok).map((f) => `${f.id}: ${f.parts}`);
       expect(wrong, `want the halo in ${CUSTOM_FOCUS_COLOR}, and the line at rest, unlike the valid field's, kept on focus`).toEqual([]);

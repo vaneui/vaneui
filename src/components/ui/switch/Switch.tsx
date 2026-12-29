@@ -23,9 +23,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     // off, by its prop or a <fieldset disabled>, a click a script dispatches changes nothing
     useDisabledInputClickGuard(inputRef);
 
-    // inside a Label, the Label's resolved size becomes the size default for the
-    // sized sub-themes (wrapper + input; the thumb has no size category — it
-    // scales via CSS variables). Explicit size props still win.
+    // a Label's size is the default of the wrapper and the input; an explicit size prop wins
     const labelSize = usePassedLabelSize();
     const wrapperTheme = useMemo(
       () => withLabelSizeDefault(wrapperThemeBase, labelSize.size, labelSize.chosen),
@@ -36,8 +34,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       [inputThemeBase, labelSize.size, labelSize.chosen]
     );
 
-    // the track's geometry lives on the wrapper, so a size set on the input (as for Checkbox and Radio) must reach it;
-    // the library default is skipped so a switch.wrapper size default still applies
+    // the wrapper sets the track's size, so it takes the input's; the default would beat a switch.wrapper default
     const inputSize = pickFirstTruthyKeyByCategory(
       rawProps as unknown as Record<string, unknown>,
       switchInputTheme.defaults as unknown as Record<string, unknown>,
@@ -78,8 +75,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       type: "checkbox" as const,
       role: "switch",
       checked, defaultChecked, name, value, onBlur, onFocus, required,
-      // read-only reports no change: React builds onChange from the click, which carries the
-      // flipped `checked` before handleClick cancels it, so a controlled form would store it
+      // React takes onChange from the click before it is cancelled, so a read-only one gets none
       onChange: readOnly ? undefined : onChange,
       onClick: handleClick,
       id, tabIndex, 'aria-label': ariaLabel,

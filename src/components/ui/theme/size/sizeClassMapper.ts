@@ -2,11 +2,7 @@ import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps } from "../../props";
 import { SizeKey, ComponentKeys } from "../../props";
 
-/**
- * Size theme - can operate in two modes:
- * 1. Default mode: outputs consumer class size-(--size), with CSS variable values set in vars.css
- * 2. Custom mode: outputs custom classes for each size (e.g., max-width classes)
- */
+/** One class that reads --size, or a class of its own for each size. */
 export class SizeClassMapper extends BaseClassMapper implements Record<SizeKey, string> {
   /** Extra-small size variant */
   xs: string = "";

@@ -7,9 +7,7 @@ import { RadiusClassMapper, WidthClassMapper } from "../theme/layout";
 import { SEGMENTED_CONTROL_CATEGORIES } from "./SegmentedControlCategories";
 import { segmentedControlDefaults } from "./segmentedControlDefaults";
 
-// The track: a neutral surface whatever the appearance, which colors the selected segment
-// (none with `ghost`, see rules.css).
-// Its padding and corners follow the size (rules.css), so the control is as tall as a Button.
+// The track, neutral whatever the appearance (none with `ghost`), as tall as a Button (rules.css).
 export const defaultSegmentedControlTheme = new ComponentTheme<SegmentedControlProps, SegmentedControlTheme>(
   "div",
   "vane-segmented-control",

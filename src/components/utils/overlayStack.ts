@@ -1,41 +1,18 @@
-// Central registry of currently-open overlays (Popup / Menu / Modal / Overlay)
-// and their parent → child relationships. Several overlay behaviors break
-// without a shared view of the open set because each overlay portals its
-// content to document.body as a sibling, so DOM ancestry alone can't tell that
-// a child popup "belongs to" the popup that opened it:
-//
-//  - close-on-click-outside: a click inside a portaled child popup must NOT
-//    count as "outside" its parent (otherwise interacting with a submenu
-//    closes the menu).
-//  - background inert: a Modal must inert the page behind it, but NOT the
-//    overlays portaled to body that belong to it (e.g. an in-modal menu).
-//  - focus traversal: a Modal's focus trap needs to see focusables in the
-//    overlays portaled out of it.
-//
-// The registry is module-global (one document = one overlay tree), mirroring
-// escapeStack / scrollLock.
+// The open overlays and who opened whom: portals make them siblings in <body>, so the DOM cannot tell.
 
 export interface OverlayStackEntry {
   /** The overlay's outermost rendered element (its portal root). */
   el: HTMLElement;
   /** The parent overlay's element, if this overlay was opened from inside another. */
   parent: HTMLElement | null;
-  /**
-   * The element inside `el` that holds the overlay's own content, when that is not `el` itself:
-   * a Modal registers its backdrop, and the dialog is the backdrop's child.
-   */
+  /** The element with the content, when it is not `el` itself: a Modal registers its backdrop. */
   content: HTMLElement | null;
 }
 
 const entries: OverlayStackEntry[] = [];
 const listeners = new Set<() => void>();
 
-/**
- * Subscribe to register/unregister changes. Used by the background-inert pass
- * so an open dialog re-reconciles when a sibling overlay (e.g. a stacked modal
- * or an in-modal popup) opens or closes, and is never left inert.
- * Returns an unsubscribe function.
- */
+/** Called when an overlay opens or closes, so that a dialog can update what is inert. Returns the unsubscribe. */
 export function subscribeOverlayStack(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -47,13 +24,7 @@ function notifyOverlayStackChange(): void {
   for (const listener of listeners) listener();
 }
 
-/**
- * Register an open overlay. Returns an unregister function.
- * `parent` is the element of the overlay this one was opened from (or null for
- * a top-level overlay) — typically resolved via {@link findOverlayContaining}
- * on the new overlay's anchor/trigger. `content` is the element inside `el` that
- * holds the overlay's content when it is not `el` itself (a dialog in its backdrop).
- */
+/** Registers an open overlay and returns the unregister. `parent` is the overlay it was opened from. */
 export function registerOverlay(
   el: HTMLElement,
   parent: HTMLElement | null = null,
@@ -77,10 +48,7 @@ export function getActiveOverlayPortals(): HTMLElement[] {
   return entries.map((e) => e.el);
 }
 
-/**
- * The innermost registered overlay whose element contains `node`, or null.
- * Used to resolve a new overlay's parent from its anchor/trigger element.
- */
+/** The innermost overlay that contains `node`, or null. */
 export function findOverlayContaining(node: Node | null): HTMLElement | null {
   if (!node) return null;
   let best: HTMLElement | null = null;
@@ -93,12 +61,7 @@ export function findOverlayContaining(node: Node | null): HTMLElement | null {
   return best;
 }
 
-/**
- * True if `target` is inside `rootEl` OR inside any overlay that descends from
- * `rootEl` through the registered parent chain. This is the "family" test for
- * close-on-click-outside: a click in a child/grandchild popup is inside the
- * family of its ancestor, even though the DOM portals make them body siblings.
- */
+/** Whether `target` is in `rootEl` or in an overlay opened from it, so that a click there is not outside. */
 export function isInOverlayFamily(target: Node, rootEl: HTMLElement): boolean {
   if (rootEl.contains(target)) return true;
   for (const entry of entries) {
@@ -138,11 +101,7 @@ export function getDescendantOverlays(rootEl: HTMLElement): HTMLElement[] {
   return out;
 }
 
-// ── Outside presses ──────────────────────────────────────────────────────────
-// A popup closes on the press (mousedown) outside it; the click that follows lands on what is
-// beneath, often the backdrop of the Modal the popup was opened in. The popup records the press
-// that dismissed it, so that backdrop can ignore the click: one click outside closes one layer,
-// as Escape does.
+// The press outside that closed a popup, so that a Modal's backdrop ignores its click: one click, one layer.
 const outsidePressDismissals = new WeakMap<Event, HTMLElement[]>();
 
 /** Record that `event` (a native mousedown outside `el`) closed the overlay `el`. */
@@ -157,13 +116,7 @@ export function getOutsidePressDismissals(event: Event): HTMLElement[] {
   return outsidePressDismissals.get(event) ?? [];
 }
 
-// ── Openers ──────────────────────────────────────────────────────────────────
-// The element each overlay was opened from: a popup's anchor, or the element
-// that had focus when a dialog trapped it. Unlike the open set above, this is
-// kept for as long as the overlay's element exists, because returning focus
-// needs it while the overlay is closing or already closed: a menu item that
-// opened a dialog is gone when the dialog closes, and the menu's own trigger
-// is the element to go back to.
+// What each overlay was opened from. Kept after it closes, since that is when focus goes back.
 const openers = new WeakMap<HTMLElement, () => HTMLElement | null>();
 
 /** Record how to find the element `el` (an overlay's root, or a dialog) was opened from. */
@@ -187,11 +140,7 @@ export function getOverlayOpener(el: HTMLElement): HTMLElement | null {
   return openers.get(el)?.() ?? null;
 }
 
-/**
- * The open overlays that were opened from an element in the page (popups, menus and tooltips, not
- * a Modal), each with that element, in the order they opened. Their content follows the element
- * in the Tab order.
- */
+/** The open overlays with an anchor, in the order they opened. In the Tab order each follows its anchor. */
 export function getOpenAnchoredOverlays(): { el: HTMLElement; anchor: HTMLElement }[] {
   const out: { el: HTMLElement; anchor: HTMLElement }[] = [];
   for (const entry of entries) {
@@ -207,17 +156,11 @@ export function findOverlayOpener(node: Node | null): HTMLElement | null {
   return overlay ? openers.get(overlay)?.() ?? null : null;
 }
 
-/**
- * True when `node` sits in an overlay that is not open right now: one that is
- * closing (still mounted for its exit) or kept mounted while closed. Focus
- * sent there would be lost when the overlay unmounts, or never land at all.
- */
+/** Whether `node` is in an overlay that is closing or closed, where focus would be lost. */
 export function isInClosedOverlay(node: Node): boolean {
   const overlay = findKnownOverlay(node);
   if (!overlay) return false;
-  // A popup registers its own element. A Modal registers its backdrop and names the dialog, the
-  // element known here, as its content. Any other registered ancestor (an Overlay around a popup
-  // rendered in place, say) says nothing about whether this overlay is open.
+  // a Modal registers its backdrop, with the dialog as its content; other registered ancestors say nothing
   return !entries.some((entry) => entry.el === overlay || entry.content === overlay);
 }
 

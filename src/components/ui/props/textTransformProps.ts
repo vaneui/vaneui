@@ -1,6 +1,4 @@
-/**
- * Text transform props for controlling text case
- */
+/** Text transform props for controlling text case */
 
 export interface TextTransformProps {
   /** Transform text to uppercase */

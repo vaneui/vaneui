@@ -7,8 +7,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// A dialog opened from a menu item: the item is gone when the dialog closes (its menu closed
-// behind it), so focus has to go back to the menu's trigger instead.
+// The menu item is gone when the dialog closes, so focus goes to the menu's trigger.
 describe('Modal focus return through a closed menu', () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -23,8 +22,7 @@ describe('Modal focus return through a closed menu', () => {
 
   const settle = () => act(() => { jest.advanceTimersByTime(400); });
 
-  // The Modal is declared BEFORE the Menu, so its effects run first and it sees the menu item
-  // (not the menu trigger) as the focused element when it opens.
+  // The Modal comes before the Menu, so its effects run first and see the item, not the trigger, in focus.
   function ConfirmFromMenu({ keepMounted = false }: { keepMounted?: boolean }) {
     const [open, setOpen] = useState(false);
     return (

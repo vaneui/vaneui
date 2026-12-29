@@ -19,9 +19,7 @@ test.describe('Border-color inheritance via CSS variables', () => {
     const standaloneBg = await getStyle(standalone, 'background-color');
     const inheritedBg = await getStyle(inherited, 'background-color');
 
-    // Divider uses bg-(--divider-color). Inside a danger filled Card,
-    // --divider-color is alpha-white (oklch(1 0 0 / 15%)), different from
-    // standalone divider which uses --color-border-primary (gray-200).
+    // Inside a filled Card the divider is alpha-white, not --color-border-primary.
     expect(inheritedBg).not.toBe(standaloneBg);
   });
 
@@ -30,8 +28,7 @@ test.describe('Border-color inheritance via CSS variables', () => {
 
     const dividerBg = await getStyle(divider, 'background-color');
 
-    // Filled Card sets --border-color to transparent, but --divider-color
-    // uses alpha-white so the divider remains visible.
+    // A filled Card's --border-color is transparent, but its --divider-color is not.
     expect(dividerBg).not.toBe('rgba(0, 0, 0, 0)');
     expect(dividerBg).not.toBe('transparent');
   });
@@ -74,8 +71,7 @@ test.describe('Border-color inheritance via CSS variables', () => {
     const dangerFilledBg = await getStyle(page.locator('[data-testid="divider-inherit-danger"]'), 'background-color');
     const successFilledBg = await getStyle(page.locator('[data-testid="divider-inherit-success"]'), 'background-color');
 
-    // Outline divider (info) uses --color-border-info, which differs from
-    // filled dividers that use alpha-white --divider-color.
+    // An outline divider uses --color-border-info, a filled one alpha-white.
     expect(infoOutlineBg).not.toBe(dangerFilledBg);
 
     // Both filled dividers use the same alpha-white --divider-color

@@ -1,6 +1,4 @@
-/**
- * Font weight props for controlling text weight
- */
+/** Font weight props for controlling text weight */
 
 export interface FontWeightProps {
   /** Thin font weight (100), emits font-thin */

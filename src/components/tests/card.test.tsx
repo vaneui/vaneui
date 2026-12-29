@@ -88,8 +88,7 @@ describe('Card Component Tests', () => {
         </ThemeProvider>
       );
 
-      // When tag is explicitly set, it should use that tag
-      // The tagFunction only applies when tag is not explicitly provided
+      // an explicit tag wins over the one `href` picks
       const card = container.querySelector('article.vane-card');
       expect(card).toBeInTheDocument();
       expect(card?.tagName.toLowerCase()).toBe('article');
@@ -1083,9 +1082,7 @@ describe('Card Component Tests', () => {
     });
   });
 
-  // Compound mode must not depend on the parts being the Card's direct React children:
-  // a fragment, a memo() wrapper or a consumer component in between used to leave the
-  // Card's own padding in place, doubling the inset.
+  // A fragment, a memo() or a component around the parts must not bring the Card's own padding back.
   describe('Compound mode through fragments and wrapper components', () => {
     const PADDING_CLASSES = [
       'px-(--px-desktop)', 'max-tablet:px-(--px-tablet)', 'max-mobile:px-(--px-mobile)',
@@ -1164,8 +1161,7 @@ describe('Card Component Tests', () => {
     });
 
     it('matches that rule when the parts come from a wrapper component', () => {
-      // React cannot see through a consumer component (or a server-rendered child), so the
-      // Card keeps its padding classes; the DOM-driven rule is what removes the inset.
+      // React cannot see through these, so the classes stay and the rule in the stylesheet removes the inset.
       const Sections = () => (
         <>
           <CardHeader>Header</CardHeader>

@@ -85,8 +85,7 @@ describe('Button Component Tests', () => {
         </ThemeProvider>
       );
 
-      // aria-disabled pattern: an <a> WITHOUT href — never a natively
-      // disabled <button>, which would leave the tab order
+      // an <a> without href, not a disabled <button>, which leaves the tab order
       const anchor = container.querySelector('a');
       expect(anchor).toBeInTheDocument();
       expect(anchor).not.toHaveAttribute('href');
@@ -131,8 +130,7 @@ describe('Button Component Tests', () => {
         </ThemeProvider>
       );
 
-      // Loading sets disabled=true, which combined with href renders the
-      // placeholder anchor (no href, no native disabled, stays focusable)
+      // loading disables it, and with href that gives an <a> without href that stays focusable
       const anchor = container.querySelector('a');
       expect(anchor).toBeInTheDocument();
       expect(anchor).not.toHaveAttribute('href');
@@ -208,8 +206,7 @@ describe('Button Component Tests', () => {
         expect(btn).not.toHaveClass('shadow-(--shadow-base)');
       });
 
-      // Note: borders would only be visible when the border prop is enabled
-      // The default button theme has noBorder as default, so border classes don't show by default
+      // A Button has noBorder by default, so no border class shows here.
     });
 
     it('should demonstrate ring functionality works for buttons when ring prop is enabled', () => {
@@ -588,8 +585,7 @@ describe('Button Component Tests', () => {
         </ThemeProvider>
       );
 
-      // the children stay direct children (rules.css makes them transparent, not hidden, so the
-      // button is still announced as "Save"); the spinner overlay is added after them
+      // the children stay direct children and transparent, so the name is still "Save"; the spinner comes after
       const button = container.querySelector('button') as HTMLElement;
       const children = Array.from(button.children);
       expect(children.map(child => child.tagName.toLowerCase())).toEqual(['svg', 'span', 'span']);
@@ -599,8 +595,7 @@ describe('Button Component Tests', () => {
       expect(container.querySelector('span.invisible')).not.toBeInTheDocument();
     });
 
-    // The children used to move into a hidden label span while loading, so React mounted them
-    // again: a child's state (an animated icon, a counter) reset on every save.
+    // Moved into another element, the children would mount again and lose their state on every save.
     it('should keep the children mounted, with their state, when loading flips', () => {
       const mounts = jest.fn();
       function Glyph() {

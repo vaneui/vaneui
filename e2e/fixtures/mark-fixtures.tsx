@@ -22,15 +22,7 @@ import {
 } from '../../src';
 import { namedInUrl } from './sections';
 
-/**
- * Marks that show a status or a state by their paint alone (status-marks.spec.ts), and the
- * caption of a Table on every surface (table-caption.spec.ts).
- *
- * The four surfaces of the 3:1 checks: the light page, a light Card, the dark page and a dark
- * Card (a primary Section in a `data-theme` region, and a Card on it), and a filled Card of every
- * appearance in both schemes. Both sections draw only when `?sections=` names
- * them (`namedInUrl`).
- */
+/** Marks that show a state by their paint alone, and Table captions, on every surface. Drawn only when named. */
 export const MARK_APPEARANCES = ['_', 'primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 export const MARK_FILLS = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 export const MARK_VARIANTS = ['outline', 'ghost', 'filled'] as const;
@@ -39,12 +31,9 @@ export const MARK_SURFACES = ['light-page', 'light-card', 'dark-page', 'dark-car
 export const MARK_SCHEMES = ['light', 'dark'] as const;
 /** The NavLink indicators: the bar of a squircle item and the edge of a sharp one. */
 export const NAV_INDICATORS = ['start', 'bottom', 'start-sharp', 'bottom-sharp'] as const;
-/** The states a NavLink or MenuItem shows by painting itself (its fill, or the tint of an outline
- *  item): the current page (`active`, `aria-current="page"`), a selected item (`aria-selected`), an
- *  open submenu (`aria-expanded`), and the pill of a `glide` Col resting on the current link. */
+/** The current page, a selected item, an open submenu, and the pill of a `glide` Col on the current link. */
 export const CURRENT_KINDS = ['nav-current', 'nav-selected', 'nav-glide', 'menu-current', 'menu-selected', 'menu-open'] as const;
-/** The variants whose current item paints a surface: an outline item its tint, a filled one its
- *  fill. A ghost item shows the current page by its weight. */
+/** A ghost item is left out: it shows the current page by its weight. */
 export const CURRENT_VARIANTS = ['outline', 'filled'] as const;
 
 type Look = Record<string, boolean>;
@@ -109,9 +98,7 @@ function MarkSet({ id, onFill }: { id: string; onFill?: boolean }) {
   );
 }
 
-/** The status marks on the light page, a light Card, the dark page and a dark Card, and in a
- *  filled Card of every appearance in both schemes (all but the Spinner, which is drawn on every
- *  fill in FilledPartFixtures, filled-typography-fixtures.tsx). */
+/** The status marks on every surface but the Spinner on fills, which FilledPartFixtures draws. */
 export function StatusMarkFixtures() {
   if (!namedInUrl('StatusMarkFixtures')) return <section data-testid="status-mark-section" />;
   return (
@@ -137,12 +124,7 @@ export function StatusMarkFixtures() {
   );
 }
 
-/** The selected segments that paint a filled warning surface (warning-segments.spec.ts), by what
- *  draws it: a filled warning segment in a ghost control, which has no track (`in-ghost`); a filled
- *  warning segment with its own look in an outline and in a filled control, which paints its
- *  surface itself in every engine (`own-in-outline`, `own-in-filled`); and a filled warning control,
- *  whose sliding indicator draws it with anchor positioning and the segment itself without
- *  (`filled-warning`). */
+/** By what draws it: a ghost control has no track, and a segment with its own look paints itself in every engine. */
 export const WARNING_SEGMENT_LOOKS = ['in-ghost', 'own-in-outline', 'own-in-filled', 'filled-warning'] as const;
 const WARNING_SEGMENT_PROPS: Record<(typeof WARNING_SEGMENT_LOOKS)[number], { control: Look; item: Look }> = {
   'in-ghost': { control: { ghost: true }, item: { warning: true, filled: true } },
@@ -165,9 +147,7 @@ function WarningSegmentSet({ id }: { id: string }) {
   );
 }
 
-/** The selected filled warning segments on the four surfaces (the light and dark page, a light and
- *  a dark Card) and in a filled Card of every appearance in both schemes. Drawn only when
- *  `?sections=` names it, like the status marks. */
+/** On the page and a Card in both schemes, and in a filled Card of every appearance. Drawn only when named. */
 export function WarningSegmentFixtures() {
   if (!namedInUrl('WarningSegmentFixtures')) return <section data-testid="warning-segment-section" />;
   return (
@@ -217,8 +197,7 @@ function CaptionSet({ id }: { id: string }) {
   );
 }
 
-/** Tables of every appearance and variant with a caption, on the light and dark page, a light and
- *  a dark Card, a filled Card of every appearance in both schemes, and a fill inside a fill. */
+/** In every appearance and variant, on every surface and on a fill inside a fill. */
 export function CaptionSurfaceFixtures() {
   if (!namedInUrl('CaptionSurfaceFixtures')) return <section data-testid="caption-surface-section" />;
   return (
@@ -259,15 +238,12 @@ export function CaptionSurfaceFixtures() {
 export const CAPTION_VARIANTS = ['_', 'outline', 'filled', 'ghost'] as const;
 /** A caption's own appearance (`_`: none, the default secondary). */
 export const CAPTION_OWN_APPEARANCES = ['_', 'danger'] as const;
-/** The appearances of the filled Tables (`_`: none, the default primary): fills under light text
- *  and under dark text (the amber warning fill, the dark scheme's ink fill). */
+/** `_`: none. Fills under light text and under dark text. */
 export const CAPTION_TABLE_APPEARANCES = ['_', 'accent', 'secondary', 'danger', 'warning'] as const;
-/** The surfaces a filled Table sits on in each scheme: the page, a Card, a filled Card of each
- *  appearance and a fill inside a fill of another appearance. */
+/** Also a fill inside a fill of another appearance. */
 export const CAPTION_SURFACES = ['page', 'card', ...MARK_FILLS.map(f => `fill-${f}`), 'refill-warning', 'refill-accent'] as const;
 
-/** What a caption may hold besides its text: a plain Link, a Link and a Text with an appearance,
- *  and a ghost Button, each marked `<where>-<part>` (`link`, `link-danger`, `text-danger`, `button`). */
+/** What a caption may hold besides its text, each marked `<where>-<part>`. */
 function CaptionContent({ where }: { where: string }) {
   return (
     <>
@@ -278,11 +254,7 @@ function CaptionContent({ where }: { where: string }) {
   );
 }
 
-/** On one surface: a plain Text (what a caption there reads like), a filled Table of each
- *  appearance with a caption of every variant and appearance of its own
- *  (`fcap-<id>-cap-<table>-<variant>-<own>`), and the content a caption may hold, beside the
- *  Tables (`fcap-<id>-beside-*`, in a plain Text, with a ghost Button after it) and in the default
- *  caption of a filled Table of each appearance (`fcap-<id>-in-<table>-*`). */
+/** `-cap-`: the captions, `-beside-`: the content in a plain Text, `-in-`: the content in a filled Table's caption. */
 function FilledCaptionSet({ id }: { id: string }) {
   const t = (name: string) => `fcap-${id}-${name}`;
   return (
@@ -318,14 +290,7 @@ function FilledCaptionSet({ id }: { id: string }) {
   );
 }
 
-/**
- * The caption of a filled Table (table-caption.spec.ts, "the caption of a filled Table"). A
- * caption is drawn outside the table's box, on what holds the Table, so a filled Table's caption
- * and what sits in it read like a Text beside the Table, whatever the caption's own variant. In the
- * light and the dark scheme, on the page (`fcap-surface-<scheme>-page`, a primary Section), a Card
- * on it (`-card`), a filled Card of each appearance (`-fill-<appearance>`) and a fill inside a fill
- * (`-refill-warning`, `-refill-accent`). Drawn only when `?sections=` names it.
- */
+/** A caption is drawn on what holds the Table, so it reads like a Text there. Drawn only when `?sections=` names it. */
 export function FilledTableCaptionFixtures() {
   if (!namedInUrl('FilledTableCaptionFixtures')) return <section data-testid="filled-table-caption-section" />;
   return (

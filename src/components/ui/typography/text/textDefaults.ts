@@ -8,7 +8,6 @@ export const textDefaults: Partial<TypographyProps> = {
   textStart: true,
   outline: true,
   inheritAppearance: true,
-  // reset the UA <p> margin (was the base-string `m-0`); consumers can opt into
-  // margin/marginY/marginT/etc. now that Text carries the margin category
+  // without the browser's margin; the margin props bring one back
   noMargin: true,
 };

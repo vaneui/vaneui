@@ -1,6 +1,4 @@
-/**
- * Padding props for controlling internal spacing
- */
+/** Padding props for controlling internal spacing */
 
 export interface PaddingProps {
   /** Enable internal padding */

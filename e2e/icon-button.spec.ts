@@ -40,10 +40,7 @@ test.describe('IconButton: square footprint + size scaling', () => {
 });
 
 test.describe('IconButton stays square inside a flex-stretch parent', () => {
-  // A flex-column parent with the default align-items: stretch (the docs demo
-  // harness shape) would stretch an auto-width IconButton to the full container
-  // width. wFit pins the width to fit-content so the button keeps its square
-  // footprint at every size instead of rendering as a full-width bar.
+  // A column stretches its items, but wFit keeps the button square.
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
   test('each size renders square (not stretched to the 320px container)', async ({ page }) => {
@@ -66,10 +63,7 @@ test.describe('IconButton stays square inside a flex-stretch parent', () => {
 });
 
 test.describe('IconButton and Button height parity (per size)', () => {
-  // Both Button and IconButton pin min-height to the shared --min-h control
-  // height, so an icon-only IconButton lines up with a text Button of the same
-  // size when mixed in a row. (Before this, IconButton was icon-driven and ran
-  // ~0.3*fs shorter than the text-line-driven Button at every size.)
+  // Both have the shared --min-h, so they line up in a row.
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
   test('iconbutton height equals button height at every size', async ({ page }) => {

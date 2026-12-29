@@ -3,17 +3,7 @@ import { COMPONENT, defaultTheme, themeDefaults, type ThemeExtraClasses } from '
 // Utility to compare sets irrespective of order
 const toSorted = (arr: string[]) => [...arr].sort();
 
-/**
- * Tailwind classes that correspond to VaneUI boolean props.
- * These must NEVER appear in a component's base class string —
- * use the defaults object with the boolean prop instead.
- *
- * Allowed exceptions (comment with reason in base class):
- * - Child selectors: [&_svg]:pointer-events-none (applies to children, not self)
- * - Conditional selectors: hover:underline, has-[input]:cursor-pointer
- * - CSS resets: appearance-none, ring-transparent
- * - Structural classes with no prop: align-middle, aspect-square
- */
+/** Each has a boolean prop, so it belongs in the defaults, not in a base class. Child selectors are fine. */
 const REPLACEABLE_CLASSES: Record<string, string> = {
   // items
   'items-start': 'itemsStart', 'items-end': 'itemsEnd', 'items-center': 'itemsCenter',
@@ -109,8 +99,7 @@ describe('Theme structure consistency', () => {
   });
 
   test('ThemeExtraClasses contains all items from COMPONENT (including checkbox nested structure)', () => {
-    // This literal is intentionally exhaustive; TypeScript will error if ThemeExtraClasses
-    // is missing any key found in COMPONENT, providing compile-time safety.
+    // Complete on purpose: TypeScript reports a component that ThemeExtraClasses lacks.
     const allExtraClasses: ThemeExtraClasses = {
       button: {},
       iconButton: {},
@@ -182,13 +171,7 @@ describe('Theme structure consistency', () => {
   });
 
   test('No replaceable Tailwind classes in component base class strings', () => {
-    // Base class strings should use boolean prop defaults instead of hardcoded
-    // Tailwind classes when a corresponding boolean prop exists.
-    //
-    // Exceptions (not flagged):
-    // - Child selectors like [&_svg]:pointer-events-none
-    // - Conditional selectors like hover:underline, has-[...]:cursor-pointer
-    // - Classes inside arbitrary value brackets like [--icon-size:...]
+    // A class with a boolean prop belongs in the defaults; child, conditional and bracket classes are fine.
     const violations: string[] = [];
 
     function checkBase(name: string, base: string) {
@@ -227,9 +210,7 @@ describe('Theme structure consistency', () => {
   });
 
   test('themeDefaults aggregator covers every component in defaultTheme', () => {
-    // Every leaf ComponentTheme in defaultTheme must have a corresponding entry
-    // in the themeDefaults aggregator (theme/defaults.ts). This ensures all
-    // component defaults are customizable via ThemeProvider's themeDefaults prop.
+    // A component missing from theme/defaults.ts cannot be changed through themeDefaults.
     const missing: string[] = [];
 
     for (const key of Object.keys(defaultTheme)) {

@@ -96,8 +96,7 @@ describe('NavLink indicator', () => {
     expect(el.className).not.toContain('vane-indicator');
   });
 
-  // An edge shadow follows the border radius and bends into a crescent on a rounded item, so every
-  // shape but sharp gets the straight bar of the marker class instead (rules.css) and no rail.
+  // An edge shadow bends with a round corner, so every shape but sharp gets the bar of the marker class.
   it.each([
     ['rounded (the default)', {}],
     ['pill', { pill: true }],

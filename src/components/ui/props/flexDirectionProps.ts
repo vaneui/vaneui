@@ -1,6 +1,4 @@
-/**
- * Flex direction props for controlling flex layout direction
- */
+/** Flex direction props for controlling flex layout direction */
 
 export interface FlexDirectionProps {
   /** Flex direction row (horizontal) */

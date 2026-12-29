@@ -11,10 +11,7 @@ import {
   type FieldControlProps,
 } from '../../index';
 
-// Field wires its own controls through context. A control the library does not ship (a plain
-// <input>, a masked input, a date picker) got none of it: the label pointed at no element and
-// the control had no aria-describedby and no aria-invalid. `useFieldControlProps` is the public
-// way to take that wiring by hand.
+// `useFieldControlProps` gives a control the library does not ship the wiring a Field gives its own.
 
 const wrap = (ui: ReactElement) => render(<ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>);
 
@@ -194,8 +191,7 @@ describe('useFieldControlProps', () => {
     expect(input).not.toHaveAttribute('aria-describedby');
   });
 
-  // A masked input built on Input to keep its styling takes the wiring from the hook and then
-  // from Input itself. The ids used to be listed twice, so the help text was read twice.
+  // The hook and the Input both add the ids, and a screen reader must not read the help text twice.
   it('describes a custom control built on Input by each message once', () => {
     function MaskedInput(props: InputHTMLAttributes<HTMLInputElement>) {
       return <Input {...useFieldControlProps(props)} />;

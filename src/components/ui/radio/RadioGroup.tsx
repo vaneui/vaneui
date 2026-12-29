@@ -15,8 +15,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
     // the group resets the Field context for its Radios, so it forwards the Field's control state itself
     const field = useContext(FieldControlContext);
     const theme = useTheme();
-    // inside a Field (or a Label) the enclosing size becomes the group's size default, so its gap
-    // follows the Field like the label and the radios do; an explicit size prop still wins
+    // a Field's or Label's size is the group's default, so its gap follows; an explicit size prop wins
     const labelSize = usePassedLabelSize();
     const groupThemeBase = theme?.radioGroup ?? defaultRadioGroupTheme;
     const groupTheme = useMemo(
@@ -32,9 +31,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
     const invalid = ownInvalid ?? (field?.invalid || undefined);
     // radios are only mutually exclusive when they share a name, so fall back to a generated one
     const generatedName = useId();
-    // only a size chosen on the group itself (its prop, or a ThemeProvider default for it that no
-    // chosen Field size outranks) cascades: the group's built-in default must not outrank a nearer
-    // Label or the radios' own default, and a Field's size reaches the radios through the Labels
+    // only a size chosen on the group reaches its radios; a Field's size reaches them through the Labels
     const ownSize = pickFirstTruthyKeyByCategory(props as Record<string, unknown>, {}, 'size');
     const providerSize = groupThemeBase.hasCustomDefault('size') && !(labelSize.size && labelSize.chosen)
       ? pickFirstTruthyKeyByCategory({}, groupTheme.defaults as Record<string, unknown>, 'size')

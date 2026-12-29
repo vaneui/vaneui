@@ -6,11 +6,7 @@ interface PrevState {
   prevAriaHidden: string | null;
 }
 
-// Every open dialog that neutralizes a child of <body> holds it here. Dialogs open and close in
-// any order (a nested one unmounts after its parent's exit, siblings close in one commit), so the
-// state to restore is recorded once, by the first dialog that holds the element, and put back
-// only when the last one lets go. A per-dialog snapshot would record what an earlier dialog wrote
-// as the page's own state, and a later cleanup would "restore" aria-hidden after every dialog closed.
+// Dialogs close in any order, so the first one records the state of an element and the last one restores it.
 interface Hold {
   original: PrevState;
   holders: Set<object>;
@@ -42,32 +38,7 @@ function release(el: HTMLElement, holder: object): void {
   else el.setAttribute('aria-hidden', original.prevAriaHidden);
 }
 
-// While `enabled`, neutralize the page BEHIND a modal dialog: every direct
-// child of document.body that is not the dialog's own portal — nor an overlay
-// portaled out of it (e.g. an in-modal menu) — gets `inert` + aria-hidden, so
-// AT browse-mode and stray focus can't reach background content. The Tab focus
-// trap alone only guards the first/last boundary; it does not neutralize the
-// background for assistive tech.
-//
-// The set is reconciled REACTIVELY, not snapshotted once: a MutationObserver
-// catches body children added after the dialog opens (late toasts/portals),
-// and an overlay-stack subscription re-runs the pass when another overlay
-// registers/unregisters — so a sibling overlay (a stacked modal, or an in-modal
-// popup that registers after this effect ran) is released rather than left
-// inert. Prior `inert`/`aria-hidden` values are captured and restored once no
-// open dialog holds the element any more (see `holds` above).
-//
-// Portals VaneUI did not render (another library's popover, a toast container)
-// are not in the overlay stack. Two ways keep them live:
-//  - the `data-vane-overlay` attribute on the portal's own element, when that
-//    element is a direct child of document.body;
-//  - `useOverlayRegistration()`, which registers any element.
-//
-// A registered overlay that is not a child of <body> (a toast region rendered in
-// place inside the app root, or a popup with `portal={false}`) stays usable, but
-// the body child around it is not spared whole: the pass goes down the path to
-// the overlay and neutralizes every sibling along it, so the rest of the page is
-// still inert. Those containers are watched for children added later too.
+// Makes the page behind an open dialog inert, but for the overlays that belong to it or were registered.
 
 /** A direct child of document.body carrying this attribute is never made inert by a Modal. */
 export const OVERLAY_ATTRIBUTE = 'data-vane-overlay';
@@ -135,12 +106,10 @@ export function useInertBackground(
 
     reconcile();
     const unsubscribe = subscribeOverlayStack(reconcile);
-    // observe only direct-child add/remove on body; our own setAttribute calls
-    // don't mutate childList, so this never feeds back into itself
+    // direct children only; our own setAttribute calls do not change childList
     const observer = new MutationObserver(reconcile);
     observer.observe(document.body, { childList: true });
-    // and the marker attribute being set or removed after the dialog opened; the filter keeps
-    // this to that one attribute, so the `inert`/`aria-hidden` written above do not come back here
+    // only the marker attribute, so that the `inert` and `aria-hidden` set above do not come back here
     const markerObserver = new MutationObserver(reconcile);
     markerObserver.observe(document.body, { attributes: true, attributeFilter: [OVERLAY_ATTRIBUTE], subtree: true });
 

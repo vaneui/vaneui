@@ -106,8 +106,7 @@ describe('Link Component Tests', () => {
       const outlineLink = outlineContainer.querySelector('a');
       const filledLink = filledContainer.querySelector('a');
 
-      // Default `link` appearance — both variants use the cascading --link-text
-      // variable, which is set per-variant by CSS rules.
+      // without an appearance both variants read --link-text, which the variant rules set
       expect(outlineLink).toHaveClass('text-(--link-text)');
       expect(filledLink).toHaveClass('text-(--link-text)');
     });
@@ -123,10 +122,7 @@ describe('Link Component Tests', () => {
           </ThemeProvider>
         );
         const link = container.querySelector('a')!;
-        // Explicit appearance overrides the default `link` cascade. Link uses
-        // --app-text directly (set by [data-appearance="..."] rules) — Link
-        // has no data-variant default, so the standard --text-color path
-        // (which the variant rule binds) wouldn't fire on the element.
+        // Link has no variant, so an explicit appearance reaches it as --app-text, not as --text-color
         expect(link).toHaveClass('text-(--app-text)');
         expect(link).not.toHaveClass('text-(--link-text)');
         expect(link).toHaveAttribute('data-appearance', appearance);
@@ -564,8 +560,7 @@ describe('External Link Behavior', () => {
       // stays in the tab order per the aria-disabled pattern
       expect(link).toHaveAttribute('tabindex', '0');
       expect(link).not.toHaveAttribute('disabled');
-      // click/keydown suppression is wired by resolveDisabledLink (covered in
-      // disabled-link.test.tsx); the dropped href already prevents navigation
+      // disabled-link.test.tsx covers the click and key handling
     });
 
     it('renders a normal link when not disabled', () => {

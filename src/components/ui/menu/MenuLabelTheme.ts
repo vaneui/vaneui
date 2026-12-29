@@ -3,7 +3,7 @@ import type { BorderClassMapper, RingClassMapper, FocusVisibleClassMapper, Radiu
 import type { PxClassMapper, PyClassMapper, GapClassMapper, FontSizeClassMapper, LineHeightClassMapper } from "../theme/size";
 import type { SimpleConsumerClassMapper, ShadowAppearanceClassMapper, DisabledOpacityClassMapper } from "../theme/appearance";
 
-/* MenuLabel: non-interactive heading with NO background mapper — it inherits the menu's background (tests assert no bg-*); `transparent` is therefore absent from its categories. */
+/* A heading in a menu, with no background of its own. */
 export interface MenuLabelTheme extends BaseTypographyComponentTheme {
   size: {
     px: PxClassMapper;

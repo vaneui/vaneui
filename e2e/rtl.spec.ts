@@ -3,19 +3,7 @@ import { test, expect, getStyle, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['rtl-section', 'dark-portal-section'] });
 
-// ── RTL: logical utilities flip under dir="rtl" ──────────────────────────────
-//
-// The theme layer emits LOGICAL direction utilities for start/end-intent
-// styling — List indent `ps-(--pl)`, Blockquote accent `border-s-3` +
-// `ps-(--pl)`, ListItem icon margin `me-(--gap)`, and the direction-aware
-// `text-start` / `text-end` alignment props. In LTR these resolve identically
-// to the old physical utilities (left/right), which the LTR control fixtures
-// and the pre-existing LTR suites (new-components, no-global-reset) pin. Under
-// `dir="rtl"` the computed styles must land on the mirrored physical side.
-// `textLeft` / `textRight` keep PHYSICAL semantics by policy and must NOT flip.
-//
-// Fixtures: `rtl-section` in test-fixtures.tsx renders the same elements once
-// as LTR controls and once inside a `dir="rtl"` wrapper.
+// Start and end styles flip under dir="rtl"; `textLeft` and `textRight` never do.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -27,9 +15,7 @@ async function getPx(locator: Locator, property: string): Promise<number> {
   return parseFloat(await getStyle(locator, property));
 }
 
-/** Distance from the element's box edges to its rendered text content edges.
- *  getComputedStyle returns the keyword (`start`) for logical text-align, so
- *  visual alignment is asserted geometrically instead. (Local helper.) */
+/** getComputedStyle gives only the keyword for a logical text-align, so the text is measured. */
 async function getTextOffsets(locator: Locator): Promise<{ fromLeft: number; fromRight: number }> {
   return locator.evaluate((el) => {
     const range = document.createRange();
@@ -40,9 +26,7 @@ async function getTextOffsets(locator: Locator): Promise<{ fromLeft: number; fro
   });
 }
 
-// Geometry tolerances: the hugged edge is sub-pixel; the far edge of a short
-// line inside a full-width box is hundreds of px. Generous margins keep the
-// assertions robust against font metric differences.
+// The hugged edge is within a pixel, and the far edge of a short line hundreds away, in any font.
 const HUG_PX = 5;
 const FAR_PX = 20;
 
@@ -90,9 +74,7 @@ test.describe('Blockquote accent under RTL', () => {
 // ── ListItem icon: gap on the inline end (me-(--gap)), pulled into the marker gutter on the inline start ──
 
 test.describe('ListItem icon margin under RTL', () => {
-  // The icon wrapper is an internal span rendered by ListItem (not reachable
-  // via its own data-testid) — located as a class descendant of the testid'd
-  // ListItem, same pattern as the shared getSvgWidth descendant query.
+  // The icon's wrapper has no data-testid, so it is found by its class.
   test('icon-to-text gap flips to margin-left under RTL (margin-inline-end)', async ({ page }) => {
     const icon = page.locator('[data-testid="rtl-list-item-icon"] .vane-list-item-icon');
     expect(await getPx(icon, 'margin-left')).toBeGreaterThan(0);
@@ -132,8 +114,7 @@ test.describe('Text alignment under RTL', () => {
   });
 
   test('textStart resolves as the logical start keyword under RTL', async ({ page }) => {
-    // Chromium keeps the logical keyword in computed style ('start'); a future
-    // engine resolving it physically would report 'right' — both are correct.
+    // 'start' in Chromium; an engine that reports the physical side is right too.
     const align = await getStyle(page.locator('[data-testid="rtl-text-start"]'), 'text-align');
     expect(['start', 'right']).toContain(align);
   });
@@ -154,11 +135,7 @@ test.describe('Text alignment under RTL', () => {
   });
 });
 
-// ── Direction-driven variables: NavLink indicator, Switch thumb travel ───────
-//
-// Both flip through a custom property (--vane-inline-sign) set by the nearest dir attribute, so a
-// dir="ltr" region inside an RTL page keeps the LTR indicator edge and thumb travel. Not :dir(rtl):
-// a build for older browsers lowers it to a :lang() list (the `next` project checks that build).
+// Not :dir(rtl), which a build for older browsers turns into a list of languages.
 
 test.describe('NavLink indicator and Switch thumb follow the element\'s own direction', () => {
   /** The inset rail of an active indicatorStart NavLink: +2px on the left edge, -2px on the right */
@@ -197,18 +174,9 @@ test.describe('NavLink indicator and Switch thumb follow the element\'s own dire
   });
 });
 
-// ── RTL sweep (fixtures/rtl-fixtures.tsx, RtlSweepFixtures) ──────────────────
-//
-// What a right-to-left reader needs from every component, not one case per bug: text starts at
-// the right with no alignment prop, a chevron points along the reading direction, the submenu
-// opens toward the inline end with the arrow key that points there, a component inside an island
-// of the other direction follows its own region, and code reads as written inside Arabic text.
-// The `next` project runs this spec on the stylesheet as a Next.js build lowers it.
+// Text, chevrons, submenus, islands of the other direction and code, as a right-to-left reader needs them.
 
-/** Where an element's text sits in its box, or in the box of the element `container` selects
- *  among its ancestors (for a component as wide as its text, the column it sits in): the distance
- *  from each edge to the text (text nodes only, so a checkbox or an icon beside the text does not
- *  count). */
+/** The distance from each edge to the text alone; `container` for a component as wide as its text. */
 async function textSide(locator: Locator, container?: string): Promise<{ fromLeft: number; fromRight: number; width: number; align: string }> {
   return locator.evaluate((el, container) => {
     const range = document.createRange();
@@ -237,9 +205,7 @@ async function textSide(locator: Locator, container?: string): Promise<{ fromLef
   }, container);
 }
 
-/** What an element draws, row by row: for each row of its screenshot, the horizontal extent (as
- *  fractions of its width) of the pixels that differ from its most common color (the background),
- *  or null for a row with none. */
+/** Per row of a screenshot, the extent of what differs from its most common color, or null for none. */
 async function inkRows(page: Page, locator: Locator): Promise<({ left: number; right: number } | null)[]> {
   const png = await locator.screenshot();
   return page.evaluate(async (src) => {
@@ -285,8 +251,7 @@ async function inkSpan(page: Page, locator: Locator): Promise<{ left: number; ri
   return { left: Math.min(...rows.map(r => r!.left)), right: Math.max(...rows.map(r => r!.right)) };
 }
 
-/** Which way a chevron points: +1 right, -1 left. Its tip is the middle of its inked rows, and its
- *  open end the top and bottom ones. */
+/** +1 right, -1 left: the tip is the middle of its inked rows, the open end the top and bottom ones. */
 async function chevronPoints(page: Page, svg: Locator): Promise<number> {
   const rows = (await inkRows(page, svg)).map((r, y) => r && { y, x: (r.left + r.right) / 2 }).filter(r => r !== null);
   expect(rows.length, 'the chevron draws nothing').toBeGreaterThan(2);

@@ -37,8 +37,7 @@ export type ProgressValueProps =
     value?: number;
     /** Ignored while `scrollProgress` is set */
     indeterminate?: boolean;
-    /** The fill follows the page's scroll position, empty at the top and full at the bottom. The bar is
-     *  decorative (`aria-hidden`, no value announced) and hidden in browsers without scroll-driven animations */
+    /** The fill follows the page scroll. Decorative (`aria-hidden`), and hidden without scroll-driven animations. */
     scrollProgress: true;
   };
 

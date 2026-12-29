@@ -1,4 +1,4 @@
-/* Composes a consumer handler with an internal one so a consumer prop never silently replaces internal behavior. Consumer runs first; internal always runs (but respects event.defaultPrevented to opt out). */
+/* Runs the app's handler first and then ours, unless it called preventDefault. */
 export function composeEventHandlers<E>(
   consumer: ((event: E) => void) | undefined,
   internal: (event: E) => void

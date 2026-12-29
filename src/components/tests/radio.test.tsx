@@ -202,8 +202,7 @@ describe('Radio Component Tests', () => {
       const {container} = renderRadio(<Radio value="pro" readOnly />);
 
       const input = container.querySelector('input[type="radio"]') as HTMLInputElement;
-      // ARIA does not allow aria-readonly on a radio (only on its radiogroup), so the
-      // input carries the native attribute and the styling hook, never the ARIA state
+      // ARIA has no aria-readonly on a radio, only on its group, so the input has the native attribute
       expect(input).not.toHaveAttribute('aria-readonly');
       expect(input).toHaveAttribute('readonly');
       expect(input).toHaveAttribute('data-readonly', 'true');
@@ -236,8 +235,7 @@ describe('Radio Component Tests', () => {
       expect(onChange).toHaveBeenCalled();
     });
 
-    // The input keeps the pointer (a Tooltip around it opens on hover), so what matters is that it
-    // is disabled, shows the not-allowed cursor and takes no click.
+    // The input keeps the pointer for a Tooltip, so it has to be disabled and take no click itself.
     it('should support disabled: a disabled input with the not-allowed cursor, a dimmed wrapper, and no click selects it', async () => {
       const onChange = jest.fn();
       const {container} = renderRadio(<Radio disabled value="pro" onChange={onChange} />);
@@ -434,8 +432,7 @@ describe('Radio Component Tests', () => {
       expect(inputsOf(container)[0]).toHaveAttribute('data-size', 'lg');
     });
 
-    // The gap between the options comes from the group's data-size. It used to stay md in every
-    // Field, while the Field's label and radios followed the Field's size.
+    // The gap between the options comes from the group's data-size, so the group has to follow its Field.
     it.each(['xs', 'sm', 'lg', 'xl'] as const)('should take the size of a %s Field around it', (size) => {
       const fieldProps = { [size]: true };
       const selfRendered = renderRadio(

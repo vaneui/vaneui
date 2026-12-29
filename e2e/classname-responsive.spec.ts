@@ -3,9 +3,7 @@ import { test, expect, getStyle, getFontSize, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ThemeEngineFixtures'] });
 
-// A responsive component repeats its padding, gap and font size in `max-tablet:` and
-// `max-mobile:` classes. A className that overrides one of those values has to hold below
-// the breakpoints too, not on desktop only.
+// A responsive component repeats its padding, gap and font size per width; a className must win at every one.
 
 const WIDTHS = [
   { name: 'desktop', width: 1440 },

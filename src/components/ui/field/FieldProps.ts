@@ -10,8 +10,7 @@ export type FieldControlType =
   | 'date' | 'time' | 'datetime-local' | 'month' | 'week'
   | 'file' | 'range' | 'color';
 
-// `size` is dropped: a numeric native size beside the xs-xl scale is a trap. `radioGroup` is a string
-// attribute React types on every element; here it is the control
+// No native `size`, a number next to the xs-xl scale, and no native `radioGroup`, which is a control here.
 type ControlAttributes =
   CleanHTMLProps<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'onChange' | 'onBlur' | 'onFocus' | 'radioGroup'>
   & Pick<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'rows' | 'cols'>
@@ -19,8 +18,7 @@ type ControlAttributes =
 
 type ControlElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-// ColProps also brings onChange/onBlur/onFocus + children/className; handle both like `type` above.
-// Its aspect-ratio props are left out: a Field sizes to its label, control and messages.
+// FieldProps declares the events, BaseProps children and className. No aspect ratio: a Field fits its parts.
 type CleanedColProps = Omit<CleanHTMLProps<ColProps, 'type' | 'onChange' | 'onBlur' | 'onFocus' | 'radioGroup'>, keyof AspectProps>;
 
 /** Field component props */
@@ -29,11 +27,11 @@ export type FieldProps = BaseProps & CleanedColProps & ControlProps & ControlAtt
   label?: React.ReactNode;
   /** Help text below the control, linked with aria-describedby. An empty string renders nothing */
   description?: React.ReactNode;
-  /** Error text below the control; its presence also marks the control invalid. `true` marks it invalid with no text; an empty string is no error */
+  /** Error text below the control, which it marks invalid. `true` marks it with no text; an empty string is no error. */
   error?: React.ReactNode;
   /** Marks the control invalid without showing error text (cross-field checks, server errors shown elsewhere) */
   invalid?: boolean;
-  /** Which control to render; omit to pass the control as a child. `radiogroup` is the old spelling of `radioGroup` and does the same */
+  /** Which control to render; leave it out to pass one as a child. `radiogroup` is the old name of `radioGroup`. */
   type?: FieldControlType;
   /** Change handler for the rendered control */
   onChange?: React.ChangeEventHandler<ControlElement>;

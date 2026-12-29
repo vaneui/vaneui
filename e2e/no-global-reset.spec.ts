@@ -3,11 +3,7 @@ import { test, expect, getStyle } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['no-global-reset', 'inherit-success-filled', 'responsive-section'] });
 
-// The shipped stylesheet must not globally reset the consumer's page: the
-// preflight is scoped to [data-vane-type] subtrees (scripts/scopePreflight.ts).
-// Bare elements OUTSIDE VaneUI components keep their user-agent styles;
-// elements INSIDE VaneUI components get the normalizations the library
-// relies on.
+// The reset applies inside [data-vane-type] only: a bare element of the page keeps its browser styles.
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   await page.waitForSelector('[data-testid="no-global-reset"]');
@@ -17,8 +13,7 @@ test.describe('No global page reset', () => {
   test('bare h1 outside VaneUI keeps user-agent margins and sizing', async ({ page }) => {
     const h1 = page.locator('[data-testid="bare-h1"]');
 
-    // UA default: h1 is 2em with block margins — the old global preflight
-    // zeroed both
+    // in the browser's own styles an h1 is 2em with block margins
     const fontSize = parseFloat(await getStyle(h1, 'font-size'));
     const marginTop = parseFloat(await getStyle(h1, 'margin-top'));
     expect(fontSize).toBeGreaterThan(24);
@@ -43,8 +38,7 @@ test.describe('No global page reset', () => {
   });
 
   test('headings INSIDE VaneUI components still get the scoped normalization', async ({ page }) => {
-    // PageTitle renders an h1 with data-vane-type — preflight margin
-    // zeroing must still apply within VaneUI subtrees
+    // an h1 of the library still loses its margins
     const vaneHeading = page.locator('[data-vane-type] h1, h1[data-vane-type]').first();
     const marginTop = parseFloat(await getStyle(vaneHeading, 'margin-top'));
     expect(marginTop).toBe(0);

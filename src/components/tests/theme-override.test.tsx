@@ -29,9 +29,7 @@ describe('Theme Override Tests', () => {
 
     it('should apply classes appended to the top-level component base via themeOverride', () => {
       const overrideFunc = (theme: ThemeProps) => {
-        // Appending to the component's top-level `base` is the documented
-        // themeOverride pattern for always-on classes; `base` must be writable
-        // for this to type-check (regression for a readonly `base`).
+        // the documented way to add a class for good, so `base` has to be writable in the types
         theme.button.main.base += ' uppercase tracking-wide';
         return theme;
       };

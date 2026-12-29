@@ -50,9 +50,7 @@ test.describe('Menu', () => {
   });
 
   test('menu content has role="menu"', async ({ page }) => {
-    // The menu-section contains multiple always-open menus (the original +
-    // one per size-variant fixture used by the padding tests). Pick the first
-    // so this stays a smoke test of the menu's ARIA shape, not a count assertion.
+    // The first of several open menus: this checks the ARIA shape, not how many there are.
     const menu = page.locator('[data-testid="menu-section"] [role="menu"]').first();
     await expect(menu).toBeVisible();
     await expect(menu).toHaveAttribute('aria-orientation', 'vertical');
@@ -65,16 +63,7 @@ test.describe('Menu', () => {
   });
 });
 
-// ── Computed padding regression guard ─────────────────────────────────────────
-// Pixel values below derive from the CSS variable pipeline at the default
-// Tailwind spacing (--spacing = 0.25rem = 4px at 16px root). If any of these
-// numbers break, something in rules.css has shifted:
-//   • popup frame py  = .vane-popup[data-menu-dropdown][data-size] --py-unit × 4
-//   • popup frame px  = aspect-ratio(1) × same
-//   • menu item py    = .vane-menu-item[data-size] --py-unit × 4
-//   • menu item px    = aspect-ratio(2) × same
-// Menu item size comes from Menu's ThemeProvider propagation (Menu.tsx) since
-// the MenuItems in these fixtures have no explicit size prop.
+// In px, from the --py-unit of each part in rules.css. The items take their size from the Menu.
 test.describe('Menu padding scales with size', () => {
   const expected: Record<'xs'|'sm'|'md'|'lg'|'xl', {
     framePy: number; framePx: number;
@@ -104,15 +93,13 @@ test.describe('Menu padding scales with size', () => {
     });
   }
 
-  // concentric corners: an item one inset (padding + border) inside the dropdown has the
-  // dropdown's corners less that inset; 1.10.0 gave it the corners of its own height
+  // An item's corners are the dropdown's less the inset between them.
   for (const size of ['xs', 'sm', 'md', 'lg', 'xl'] as const) {
     test(`menu ${size}: item corners are the dropdown's less its inset`, async ({ page }) => {
       const frame = page.locator(`[data-testid="menu-frame-${size}"]`);
       const item = page.locator(`[data-testid="menu-inherit-${size}"]`);
       const px = async (el: typeof frame, property: string) => parseFloat(await getStyle(el, property));
-      // the inset as laid out: the item's offset from the dropdown's outer edge (its border and
-      // padding; the scroll box between them gives back the room it takes for focus rings)
+      // From the dropdown's outer edge; the scroll box between them gives back its room for focus rings.
       const frameBox = (await frame.boundingBox())!;
       const itemBox = (await item.boundingBox())!;
       const inset = itemBox.y - frameBox.y;
@@ -126,9 +113,7 @@ test.describe('Menu padding scales with size', () => {
     });
   }
 
-  // Safari 26 dropped the stylesheet's registered defaults (the border style, the shadow layers) on
-  // an element with position-try-fallbacks, which every anchored dropdown has: the open Menu had no
-  // border and no shadow there.
+  // Safari 26 drops registered defaults on an element with position-try-fallbacks: no border, no shadow.
   test('an open dropdown draws its border and shadow', async ({ page }) => {
     const frame = page.locator('[data-testid="menu-frame-md"]');
     expect(await getStyle(frame, 'position-try-fallbacks')).not.toBe('none');
@@ -166,8 +151,7 @@ test.describe('Menu padding scales with size', () => {
   });
 });
 
-// A row menu on the last row of a table opens next to the bottom-right corner of the screen: there is
-// no room under its trigger nor right of its start edge, so it has to go above and to the other side.
+// There is no room under the trigger nor to its right, so the menu goes above and to the other side.
 test.describe('Menu near a screen edge', () => {
   test.use({ sections: ['menu-section', 'MenuEdgeFixtures'] });
 
@@ -203,8 +187,7 @@ test.describe('Menu near a screen edge', () => {
     });
   }
 
-  // a menu a little way in from the right edge: the room right of its trigger's start edge is wider
-  // than the menu's smallest size but narrower than its longest item
+  // the room is wider than the menu's smallest size but narrower than its longest item
   test('a menu near the right edge keeps its items on one line and lines up with the end of its trigger', async ({ page }) => {
     const supported = await page.evaluate(() =>
       CSS.supports('anchor-name', '--a') && CSS.supports('min-width', 'calc-size(max-content, size)'));
@@ -254,8 +237,7 @@ test.describe('Menu near a screen edge', () => {
     await page.keyboard.press('End');
     const last = page.locator('[data-testid="edge-tall-item-39"]');
     await expect(last).toBeFocused();
-    // the last item is scrolled into the menu's scroll box and is on screen. Read from the boxes:
-    // WebKit's IntersectionObserver reports nothing visible inside a popup that took a position-try option
+    // Read from the boxes: WebKit's IntersectionObserver sees nothing in a popup that took a position-try option
     await expect.poll(() => last.evaluate((el) => {
       const box = el.closest('.vane-popup-scroll')!.getBoundingClientRect();
       const r = el.getBoundingClientRect();

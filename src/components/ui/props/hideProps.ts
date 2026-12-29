@@ -1,10 +1,7 @@
 import type { ShowProps } from './showProps';
 import type { SkeletonProps } from './skeletonProps';
 
-/**
- * Hide props for responsive element visibility. They also carry `show` and `skeleton`, which
- * every category list that takes `hide` takes as well (LAYOUT_CORE and the explicit lists).
- */
+/** Hide props. They carry `show` and `skeleton` too, as every list with `hide` takes both. */
 
 export interface HideProps extends ShowProps, SkeletonProps {
   /** Hide element on mobile devices and below (max-mobile: 48rem) */

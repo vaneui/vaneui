@@ -25,9 +25,7 @@ describe('Checkbox Component Tests', () => {
       const wrapper = container.querySelector('span.inline-grid');
       expect(wrapper).toBeInTheDocument();
       expect(wrapper).toHaveClass('inline-grid', 'items-center', 'justify-center');
-      // self-start (align-self) pins the one-line-tall wrapper to the top of the
-      // flex line so the checkbox stays centered on the FIRST text row inside a
-      // multi-line Label. See alignSelf prop + checkboxWrapperDefaults.
+      // pins the one-line wrapper to the first row of a Label with several lines
       expect(wrapper).toHaveClass('self-start');
 
       const checkbox = wrapper?.querySelector('input[type="checkbox"]');
@@ -234,9 +232,7 @@ describe('Checkbox Component Tests', () => {
       expect(checkbox).toHaveClass('border-(--border-color)');
     });
 
-    // The mark takes its color from the wrapper's variant and the box from the input's. When
-    // `ghost` reached only the input, the wrapper stayed `filled` and drew a white mark on the
-    // white ghost box.
+    // The mark takes its color from the wrapper and the box from the input, so both need the variant.
     it.each(['filled', 'outline', 'ghost'] as const)('sends %s to the wrapper as well as the input', (variant) => {
       const {container} = render(
         <ThemeProvider theme={defaultTheme}>
@@ -579,9 +575,7 @@ describe('Checkbox Component Tests', () => {
       expect(wrapper).toHaveClass('opacity-(--disabled-opacity)');
     });
 
-    // The input keeps the pointer (a Tooltip around it opens on hover), so what matters is that it
-    // is disabled, shows the not-allowed cursor and takes no click; whether its pointer events are
-    // on is the browser's to check (e2e/disabled-tooltip.spec.ts, e2e/native-states.spec.ts).
+    // Whether pointer events reach the disabled input is the browser's to check (e2e/native-states.spec.ts).
     it('should disable the input and give it the not-allowed cursor but not the disabled opacity, and no click checks it', async () => {
       const onChange = jest.fn();
       const {container} = render(
@@ -666,8 +660,7 @@ describe('Checkbox Component Tests', () => {
     });
   });
 
-  // The ref is the native control, as for Radio and Switch: code that reads `.checked`,
-  // calls `.focus()` or registers the field by ref needs the <input>, not the wrapper span.
+  // Code that reads `.checked` or registers the field by ref needs the <input>, not the wrapper.
   describe('Ref forwarding', () => {
     it('forwards an object ref to the <input>', () => {
       const ref = createRef<HTMLInputElement>();

@@ -1,20 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './base';
 
-// Automated accessibility gate: axe scans the whole fixture page, so a fixture added to a section
-// that draws in full is scanned with no test of its own. Fails on serious/critical violations.
-// Not on that page: the sections drawn only when a spec names them in `?sections=`
-// (FocusRingFixtures, InvalidFieldFocusFixtures, FillToggleFixtures, large sweeps that only their
-// own spec reads) and the catalogue (drawn only with `?catalogue=`, where axe checks contrast
-// alone). A control kind that appears only there needs a plain copy on the whole page, such as the
-// clickable Chip below (see "Fixture sections" in .claude/rules/e2e-testing.md).
-//
-// The color-contrast rule is excluded here: this page holds fixtures that are low on purpose
-// (bare dark subtrees with no surface, placeholder probes, disabled labels). Contrast is gated by
-// contrast-sweep.spec.ts, which runs the axe rule at 4.5:1 over every text component in every
-// appearance and variant on the light page, the dark page, a dark Card and inside filled Cards,
-// and by the specs for the pairs axe cannot read: filled-contrast, tint-contrast,
-// checked-toggle-contrast, placeholder-contrast and the dark grid in dark-mode.
+// axe on the whole fixture page, but for color contrast: contrast-sweep.spec.ts checks that.
 
 type Violation = {
   id: string;
@@ -50,10 +37,7 @@ test.describe('axe accessibility scan', () => {
   });
 });
 
-// The scan above sees the page with every on-demand overlay closed. Each overlay type is opened here
-// and the page scanned again, so what only exists while it is open is checked too: the dialog's
-// name, the menu's structure, the scroll box of a long menu, the inert background of a Modal.
-// The rest of the harness is in the scan above, so these pages hold only the overlay fixtures.
+// The dialog's name, a menu's structure and a Modal's inert page exist only while an overlay is open.
 test.describe('axe accessibility scan with an overlay open', () => {
   test.use({ sections: ['OverlayBehaviorFixtures'] });
 

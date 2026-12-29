@@ -1,7 +1,4 @@
-/**
- * Margin props for controlling external spacing.
- * The value is size-driven (scales with the component's size prop, like gap).
- */
+/** Margin props. The value follows the component's size, like the gap. */
 
 export interface MarginProps {
   /** Enable margin on all sides */

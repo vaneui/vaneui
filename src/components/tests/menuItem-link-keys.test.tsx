@@ -6,10 +6,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// A MenuItem with href is a link: Enter on it is the browser's own link key, so Ctrl/Cmd+Enter
-// opens it in a new tab and Shift+Enter in a new window. The item leaves Enter to the browser,
-// whose click carries the modifier keys; a click of its own would drop them. Space is a menu key
-// and still activates the item.
+// Enter is left to the browser, whose click carries Ctrl, Cmd or Shift; Space still activates the item.
 
 const wrap = (ui: React.ReactElement) => render(<ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>);
 

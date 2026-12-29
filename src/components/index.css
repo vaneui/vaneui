@@ -1,14 +1,8 @@
-/* Expanded form of `@import "tailwindcss"` WITHOUT the global preflight:
-   importing a component library must not reset the consumer's page. The
-   preflight normalizations VaneUI's components rely on are applied scoped
-   to [data-vane-type] subtrees via the generated file below (regenerated
-   by scripts/scopePreflight.ts as part of the CSS build). */
+/* Tailwind without its global preflight, which would reset the app's page; a scoped one is imported below. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "./css/generated-scoped-preflight.css" layer(base);
-/* The utilities of the library's own components and no others: the scan reads the component
-   source, not the repository, so a class only a test, a fixture, the playground or a doc names
-   adds no weight to `@vaneui/ui/css`. */
+/* Scans the component source only, so a class a test, a fixture or a doc names adds no weight. */
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./**/*.{ts,tsx}";
 @source not "./tests";
@@ -22,10 +16,7 @@
 @import "./css/tokens.css" layer(theme);
 @import "./css/rules.css";
 
-/* The breakpoints are tokens an app may read (tokens.json names them), so this sheet declares them
-   on the root: a build declares a variable of @theme only where a rule reads it, and this rule reads
-   them. Nothing reads the variable it sets. @vaneui/ui/vars leaves them to the app's own build,
-   which @vaneui/ui/tokens registers them with. */
+/* tokens.json names the breakpoints, and a build declares only a theme variable that a rule reads. */
 @layer theme {
     :where(:root, :host) { --vane-breakpoints: var(--breakpoint-mobile) var(--breakpoint-tablet) var(--breakpoint-desktop); }
 }

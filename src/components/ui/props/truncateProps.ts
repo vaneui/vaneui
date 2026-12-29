@@ -1,6 +1,4 @@
-/**
- * Truncate props for controlling text overflow with ellipsis
- */
+/** Truncate props for controlling text overflow with ellipsis */
 
 export interface TruncateProps {
   /** Single line truncation with ellipsis */

@@ -21,13 +21,13 @@ export interface PopupTriggerProps {
   triggerOnHover?: boolean;
   /** Open popup on focus (for inputs with autocomplete/suggestions) */
   triggerOnFocus?: boolean;
-  /** Delay before showing on hover in ms (default: 0). Keyboard focus (triggerOnHover or triggerOnFocus) shows the popup at once */
+  /** Delay in ms before showing on hover (default: 0). Keyboard focus shows the popup at once. */
   openDelay?: number;
   /** Delay before hiding on hover in ms (default: 150) */
   closeDelay?: number;
   /** Props passed to the internal Popup component */
   popupProps?: Partial<Omit<PopupProps, 'open' | 'onClose' | 'anchorRef' | 'children'>>;
-  /** Override the generated popup id for aria-controls (default: auto-generated). An id in `popupProps` takes its place */
+  /** Id of the popup, for aria-controls (default: generated). An id in `popupProps` takes its place. */
   popupId?: string;
   /** Prevent popup from opening (default: false) */
   disabled?: boolean;

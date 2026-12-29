@@ -5,8 +5,7 @@ import type { RadioGroupProps } from "./RadioGroupProps";
 import { RADIO_GROUP_CATEGORIES } from "./RadioCategories";
 import { radioGroupDefaults } from "./radioGroupDefaults";
 
-// Reuses Col's mappers (a RadioGroup is a flex column) but as a `ui` element, so
-// its gap follows the control ladder instead of the looser layout one.
+// Col's mappers, as a `ui` element, so its gap follows the controls and not the looser layout one.
 export const defaultRadioGroupTheme = new ComponentTheme<RadioGroupProps, ColTheme>(
   "div",
   "",

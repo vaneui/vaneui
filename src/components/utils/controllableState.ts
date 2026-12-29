@@ -4,7 +4,7 @@ interface UseControllableStateOptions<T> {
   value?: T;
   defaultValue: T;
   onChange?: (value: T) => void;
-  /* Set when the component propagates changes through a separate channel (e.g. onClose) this hook can't observe; suppresses the false "controlled but no handler" warning for the open+onClose pattern. */
+  /* Changes are reported another way (onClose), so a missing handler here is no mistake. */
   hasExternalHandler?: boolean;
 }
 
@@ -36,10 +36,7 @@ export function useControllableState<T>({
         !onChangeRef.current &&
         !hasExternalHandlerRef.current
       ) {
-        // controlled with NO handler of any kind wired: the change can't take
-        // effect (e.g. `open`/`value` set without onOpenChange/onChange/onClose)
-        // — a silent no-op that leaves a Modal stuck open. Mirror React's
-        // controlled-input warning so the mistake is visible.
+        // a controlled value that nothing can change would leave a Modal open without a word, so warn as React does
         console.warn(
           'VaneUI: a controlled value changed but no onChange handler is wired, so the change is a no-op. ' +
           'Provide the handler (e.g. onClose / onOpenChange / onChange), or omit `open`/`value` for uncontrolled mode.'

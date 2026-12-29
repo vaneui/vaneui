@@ -22,12 +22,7 @@ export default {
     '\\.d\\.ts$'
   ],
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
-  // Measure coverage over the WHOLE library, not just the files the tests
-  // happen to import. Without this, Jest only instruments files reached by the
-  // test run, so a brand-new untested module is silently excluded from the
-  // denominator and cannot lower the global percentages — defeating the
-  // regression gate. Barrels (index.ts) are pure re-exports, generated prop
-  // descriptions are data, and the .d.ts/test files carry no shippable logic.
+  // The whole library, so that a new module without tests lowers the numbers. Barrels and data are out.
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/**/*.d.ts',
@@ -36,11 +31,7 @@ export default {
     '!src/setupTests.ts',
     '!src/components/ui/props/propDescriptions.ts',
   ],
-  // Enforced only when coverage is collected (CI runs `npm test -- --coverage`
-  // on one matrix leg). Re-baselined against the whole-library denominator
-  // above — measured lines 96.7%, statements 96.3%, functions 89.3%, branches
-  // 84.1%; thresholds sit a few points below to guard regressions without
-  // failing on every small change.
+  // Only when coverage is collected. A few points below what is measured, to catch a drop.
   coverageThreshold: {
     global: {
       lines: 95,

@@ -54,10 +54,7 @@ export const deepMerge = <T extends object>(
   return output;
 };
 
-// NOTE: deliberately NO visited/identity map — theme nodes shared between
-// components (e.g. a mapper tree used by several ComponentThemes) MUST be
-// forked per occurrence, because themeOverride callbacks mutate cloned nodes
-// in place and rely on per-component isolation.
+// No map of visited nodes, on purpose: overrides edit clones in place, so a shared node needs a copy per use.
 export const deepClone = <T extends object>(source: T): T => {
   if (Array.isArray(source)) {
     return source.map(item => (isObject(item) ? deepClone(item) : item)) as unknown as T;
@@ -120,9 +117,7 @@ export const mergeDefaults = (
 
 type ComponentThemeNode = { defaults: Record<string, boolean>; extraClasses: Record<string, string> };
 
-/* The tree with every component theme in it (a node with `defaults`, `base` and `themes`) replaced by
-   what `change` returns for it. The parents of a replaced one are copied, never written to. A
-   component theme holds no other one, so the walk stops there. */
+/* The tree with each component theme replaced by what `change` returns. Parents are copied, never written to. */
 const mapComponentThemes = <T>(tree: T, change: (node: ComponentThemeNode) => ComponentThemeNode): T => {
   if (!isObject(tree)) return tree;
   if (isObject(tree.defaults) && 'base' in tree && 'themes' in tree) {
@@ -147,16 +142,7 @@ export const snapshotDefaults = (tree: object): Map<object, Record<string, boole
   return before;
 };
 
-/**
- * A `themeOverride` may replace a node's defaults with a spread (`{ ...defaults, lg: true }`) or edit
- * them in place. The old key of the group (`sm`) stays true next to the new one, and the canonical
- * key order then picked the old one, so `lg`, `ghost` or `danger` did nothing. A key the override
- * turned on wins over the keys of its group that were on before, as in `themeDefaults`.
- * A renamed key it changed under one name, in the defaults or the extra classes, changes under both.
- *
- * Returns the theme. A node that changes is copied, never written to: the override may have frozen the
- * theme it returned, or built the node itself and use it elsewhere.
- */
+/** A key a `themeOverride` turns on wins over its group's earlier keys. Changed nodes are copied, never edited. */
 export const resolveOverriddenDefaults = <T extends object>(theme: T, before: Map<object, Record<string, boolean>>): T =>
   mapComponentThemes(theme, node => {
     let defaults = withBothNames(node.defaults);

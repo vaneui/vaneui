@@ -2,8 +2,7 @@
 
 export const LAYOUT_CORE = ['size', 'hide', 'show', 'skeleton', 'items', 'justify', 'position', 'display', 'overflow'] as const;
 export const LAYOUT_FLEX = ['wrap', 'gap', 'flexDirection', 'flex', 'shrink'] as const;
-// Per-item cross-axis alignment (align-self). Opt-in per component (not part of
-// LAYOUT_CORE) so a child can override its parent's align-items.
+// align-self for a child that differs from its parent's align-items. A component opts in.
 export const ALIGN_SELF = ['alignSelf'] as const;
 // Per-item inline-axis alignment within a grid area (justify-self). Opt-in.
 export const JUSTIFY_SELF = ['justifySelf'] as const;
@@ -118,8 +117,7 @@ export const ICON_CATEGORIES = [
   'width', 'responsiveWidth', 'height', 'shrink', 'transition', 'transparent',
 ] as const;
 
-// Grid excludes breakpoint/shadow/ring/textAlign — no corresponding mappers on a grid container.
-// Wrap in a Card/Section if needed.
+// A Grid has no mappers for breakpoint, shadow, ring and textAlign.
 const LAYOUT_BOX_CATEGORIES = [
   ...LAYOUT_FULL,
   ...PADDING,
@@ -150,9 +148,7 @@ export const CONTAINER_CATEGORIES = [
   ...SCROLL_SHADOW,
 ] as const;
 
-// Adds `focusVisible` (excluded from VISUAL_DECORATION_LAYOUT by default) so
-// Row/Stack can render a keyboard focus ring when href turns the tag into <a>.
-// Col mirrors this in its own COL_CATEGORIES.
+// With `focusVisible`, for a Row or Stack whose href renders an <a>. Col has its own list.
 export const RESPONSIVE_LAYOUT_CATEGORIES = [
   ...LAYOUT_FULL,
   ...BREAKPOINT,

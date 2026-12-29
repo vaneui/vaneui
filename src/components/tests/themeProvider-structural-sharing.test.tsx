@@ -7,13 +7,7 @@ import type { ThemeProps, ThemeProviderProps } from '../themeTypes';
 import { deepClone, deepMerge, mergeDefaults, resolveOverriddenDefaults, snapshotDefaults } from '../utils/deepMerge';
 import { Button, Card, Menu, MenuItem, Tooltip } from '../../index';
 
-// A customized ThemeProvider used to deep-clone the whole theme tree (about 2,700
-// objects) before applying anything. It now copies only the nodes on a customized
-// path and shares every other node with its base theme by reference. These tests
-// pin the three properties that must hold together:
-//   1. only the customized path is copied,
-//   2. the base theme (a parent provider's, or defaultTheme) is never written to,
-//   3. the resulting tree equals what the whole-tree clone produced.
+// A provider copies only the customized path, never writes to its base, and gives what a full clone gives.
 
 type ProviderOptions = Omit<ThemeProviderProps, 'children'>;
 type AnyNode = Record<string, unknown>;
@@ -57,8 +51,7 @@ function captureTheme(tree: (probe: React.ReactElement) => React.ReactElement): 
   return captured;
 }
 
-// defaultTheme is the base of every root and every mergeStrategy="replace" provider.
-// Frozen for this whole file: a provider that writes to it fails loudly.
+// Frozen for this file, so a provider that writes to it fails.
 deepFreeze(defaultTheme);
 
 describe('ThemeProvider structural sharing', () => {
@@ -302,8 +295,7 @@ describe('ThemeProvider never writes to its base theme', () => {
   });
 });
 
-// The previous algorithm, kept here as the reference: clone the whole base tree, then
-// merge and patch the clone in place.
+// The reference: clone the whole tree, then merge and patch the clone in place.
 function referenceTheme(base: ThemeProps, options: ProviderOptions): ThemeProps {
   const applyInPlace = (
     themeNode: unknown,

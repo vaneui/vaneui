@@ -85,11 +85,11 @@ export type InputProps = BaseProps &
   WordBreakProps &
   AutosizeProps &
   CleanHTMLProps<React.InputHTMLAttributes<HTMLInputElement>> & {
-  /** Content at the start edge inside the field: an icon, a text such as "https://", or a small button. The field reserves its width. With a section, className, width, flex grow and shrink (flex1, flexAuto, flexNone, noShrink), visibility and the sizing part of style go on the wrapper, as on Select */
+  /** Content at the start, inside the field: an icon, a text such as "https://" or a small button. */
   prefix?: React.ReactNode;
   /** @deprecated Use `prefix`. It does the same, and `prefix` wins when both are given. */
   startSection?: React.ReactNode;
-  /** Content at the end edge inside the field: an icon, a unit such as "kg", or a small button (clear, show password, copy). The field reserves its width */
+  /** Content at the end, inside the field: an icon, a unit such as "kg" or a small button. */
   suffix?: React.ReactNode;
   /** @deprecated Use `suffix`. It does the same, and `suffix` wins when both are given. */
   endSection?: React.ReactNode;
