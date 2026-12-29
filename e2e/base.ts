@@ -198,3 +198,32 @@ export async function middleOnScreen(page: Page, control: Locator): Promise<{ x:
   expect(point.x >= 0 && point.x < view.width && point.y >= 0 && point.y < view.height, 'the point under the pointer is on screen').toBe(true);
   return point;
 }
+
+/**
+ * In the page: rewrites the stylesheets as an engine without overflow-clip-margin reads them.
+ * @returns false when this engine is one already
+ */
+export function withoutClipMargin(): boolean {
+  if (!CSS.supports('overflow-clip-margin', '1px')) return false;
+  type Parent = CSSStyleSheet | CSSGroupingRule;
+  const visit = (parent: Parent) => {
+    const rules = parent.cssRules;
+    for (let i = rules.length - 1; i >= 0; i--) {
+      const rule = rules[i];
+      if (rule instanceof CSSSupportsRule && /overflow-clip-margin/i.test(rule.conditionText)) {
+        const condition = rule.conditionText.replace(/\(\s*overflow-clip-margin\s*:[^()]*\)/gi, '(vane-unsupported-property: 1)');
+        const inner = Array.from(rule.cssRules).map(r => r.cssText).join('\n');
+        parent.deleteRule(i);
+        if (CSS.supports(condition)) {
+          parent.insertRule(`@media all { ${inner} }`, i);
+          visit(parent.cssRules[i] as CSSGroupingRule);
+        }
+        continue;
+      }
+      if (rule instanceof CSSStyleRule && rule.style.getPropertyValue('overflow-clip-margin')) rule.style.removeProperty('overflow-clip-margin');
+      if ('cssRules' in rule) visit(rule as CSSGroupingRule);
+    }
+  };
+  for (const sheet of Array.from(document.styleSheets)) visit(sheet);
+  return true;
+}

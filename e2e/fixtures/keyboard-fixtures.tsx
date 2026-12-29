@@ -17,6 +17,7 @@ import {
   PopupTrigger,
   Row,
   Text,
+  Title,
   Tooltip,
 } from '../../src';
 
@@ -222,6 +223,12 @@ export function PopupKeyboardFixtures() {
 
 const RING_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
+/** Long enough to run past two lines, or one, at every width from 320 to 1280px. */
+const LINK_SENTENCE = 'Release notes for every module that was added, moved or retired this year, with the steps '
+  + 'to upgrade each one, the tests that were run on the last build, and the dates on which each change '
+  + 'reached the stable channel and the preview channel of the site, for every team that reads them.';
+const LINK_TEXT = `${LINK_SENTENCE} ${LINK_SENTENCE} ${LINK_SENTENCE}`;
+
 /** A scroll box clips what its content draws outside, and a focus ring is drawn 2 to 4px outside a control. */
 export function FocusRingClipFixtures() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -293,6 +300,17 @@ export function FocusRingClipFixtures() {
             </AccordionItem>
           </Accordion>
         </Row>
+      </Col>
+
+      {/* links whose own clip must not cut their ring; the padding keeps the rings on screen at the edges of a phone */}
+      <Col data-testid="rc-cut-links" style={{ padding: '1.5rem' }}>
+        <Button data-testid="rc-cut-links-start">Before the links</Button>
+        <Title href="#rc-cut" lineClamp2 data-cut-link="Title lineClamp2">{LINK_TEXT}</Title>
+        <Text href="#rc-cut" lineClamp2 data-cut-link="Text lineClamp2">{LINK_TEXT}</Text>
+        <Link href="#rc-cut" lineClamp2 data-cut-link="Link lineClamp2">{LINK_TEXT}</Link>
+        <Title href="#rc-cut" truncate data-cut-link="Title truncate">{LINK_TEXT}</Title>
+        <Text href="#rc-cut" truncate data-cut-link="Text truncate">{LINK_TEXT}</Text>
+        <Link href="#rc-cut" truncate data-cut-link="Link truncate">{LINK_TEXT}</Link>
       </Col>
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} noAnimation data-testid="rc-modal" aria-label="Settings">

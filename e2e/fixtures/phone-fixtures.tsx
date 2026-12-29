@@ -350,6 +350,12 @@ export function ContentStressFixtures() {
         <SectionTitle truncate data-stress-marks="section-title">{VI} {VI}</SectionTitle>
         <PageTitle truncate data-stress-marks="page-title">{VI} {VI}</PageTitle>
         <Link href="#vi" truncate data-stress-marks="link">{VI} {VI}</Link>
+        <Link href="#vi" lineClamp2 data-stress-marks="link-clamp">{VI} {VI} {VI} {VI} {VI}</Link>
+        <Row>
+          <Code truncate minW0 data-stress-marks="code">Ẩn Ổ {VI} {VI}</Code>
+        </Row>
+        <Label truncate data-stress-marks="label">{VI} {VI}</Label>
+        <Label lineClamp2 data-stress-marks="label-clamp">{VI} {VI} {VI} {VI} {VI}</Label>
         <Blockquote lineClamp2 data-stress-marks="blockquote-clamp">{VI} {VI} {VI} {VI} {VI}</Blockquote>
         <List>
           <ListItem truncate data-stress-marks="list-item">{VI} {VI}</ListItem>
@@ -467,6 +473,104 @@ export function TruncatedMarksFixtures() {
           </Col>
         </Alert>
       ))}
+
+      {/* the other components that truncate and clamp; minW0 lets a Code shrink in its Row */}
+      <div data-testid="marks-other">
+        {TYPE_SIZES.map(size => {
+          const sized = { [size]: true };
+          return (
+            <Fragment key={size}>
+              <Row>
+                <Code {...sized} truncate minW0 data-marks={`code-${size}-truncate`}>{one}</Code>
+              </Row>
+              <Row>
+                <Code {...sized} lineClamp2 minW0 data-marks={`code-${size}-clamp`}>{several}</Code>
+              </Row>
+            </Fragment>
+          );
+        })}
+        <Col>
+          <Link href="#marks" truncate data-marks="link-truncate">{one}</Link>
+          <Link href="#marks" lineClamp2 data-marks="link-clamp">{several}</Link>
+          {/* a Link takes the line height around it: in a heading, the heading's tight line */}
+          <Title>
+            <Link href="#marks" block truncate data-marks="title-link-truncate">{one}</Link>
+          </Title>
+          <Title>
+            <Link href="#marks" lineClamp2 data-marks="title-link-clamp">{several}</Link>
+          </Title>
+          <Label truncate data-marks="label-truncate">{one}</Label>
+          <Label lineClamp2 data-marks="label-clamp">{several}</Label>
+        </Col>
+      </div>
+
+      {/* what the room above the first line must not change: an app's own margin or padding class, and a painted box */}
+      <Card data-testid="marks-own-box">
+        <Col>
+          <Title truncate className="mt-4" data-marks="class-title-margin-truncate" data-marks-layout="margin">{one}</Title>
+          <Title lineClamp2 className="mt-4" data-marks="class-title-margin-clamp" data-marks-layout="margin">{several}</Title>
+          <Title truncate className="pt-2" data-marks="class-title-padding-truncate" data-marks-layout="padding">{one}</Title>
+          <Title lineClamp2 className="pt-2" data-marks="class-title-padding-clamp" data-marks-layout="padding">{several}</Title>
+          <Text truncate className="mt-4" data-marks="class-text-margin-truncate" data-marks-layout="margin">{one}</Text>
+          <Text lineClamp2 className="mt-4" data-marks="class-text-margin-clamp" data-marks-layout="margin">{several}</Text>
+          <Text truncate className="pt-2" data-marks="class-text-padding-truncate" data-marks-layout="padding">{one}</Text>
+          <Text lineClamp2 className="pt-2" data-marks="class-text-padding-clamp" data-marks-layout="padding">{several}</Text>
+          <Text primary filled truncate data-marks="filled-text-truncate" data-marks-layout="paints">{one}</Text>
+          <Text primary filled lineClamp2 data-marks="filled-text-clamp" data-marks-layout="paints">{several}</Text>
+          <Blockquote truncate data-marks="blockquote-truncate" data-marks-layout="paints">{one}</Blockquote>
+          <Blockquote lineClamp2 data-marks="blockquote-clamp" data-marks-layout="paints">{several}</Blockquote>
+          <Code truncate minW0 data-marks="code-truncate" data-marks-layout="paints">{one}</Code>
+          <Label lineClamp2 className="pt-2" data-marks="class-label-padding-clamp" data-marks-layout="padding">{several}</Label>
+        </Col>
+      </Card>
+    </section>
+  );
+}
+
+/** No punctuation, marks or descenders: the last ink of a line is its ellipsis, and no line reaches into the next. */
+const ENDS_TEXT = 'Each release note tells which modules were added at the start of the month and how the tests were run on the last build of the site';
+
+/** `noShrink` in the Card: it scrolls whatever an engine does with the minimum height of a flex item. */
+export function TruncatedEndsFixtures() {
+  const many = `${ENDS_TEXT} ${ENDS_TEXT}`;
+  return (
+    <section data-testid="truncated-ends-section">
+      <Col data-testid="ends-truncate" style={{ width: '15rem' }}>
+        <Text truncate data-ends="text">{ENDS_TEXT}</Text>
+        <Title truncate data-ends="title">{ENDS_TEXT}</Title>
+        <Col noGap>
+          <NavLink href="#ends" data-ends="nav-link">{ENDS_TEXT}</NavLink>
+        </Col>
+        <List>
+          <ListItem truncate data-ends="list-item">{ENDS_TEXT}</ListItem>
+        </List>
+        <SegmentedControl aria-label="Release notes" defaultValue="modules" wFull data-ends="segment">
+          <SegmentedControlItem value="modules">Modules added this month</SegmentedControlItem>
+          <SegmentedControlItem value="tests">Tests run on the last build</SegmentedControlItem>
+          <SegmentedControlItem value="site">Notes about the site</SegmentedControlItem>
+        </SegmentedControl>
+      </Col>
+
+      <Col data-testid="ends-clamp" style={{ width: '15rem' }}>
+        <Text lineClamp2 data-ends-clamp="text">{many}</Text>
+        <Title lineClamp2 data-ends-clamp="title">{many}</Title>
+        <List>
+          <ListItem lineClamp2 data-ends-clamp="list-item">{many}</ListItem>
+        </List>
+      </Col>
+
+      <Col overflowYAuto tabIndex={0} role="region" aria-label="Release notes in a column" data-ends-scroll="col" style={{ width: '15rem', height: '8rem' }}>
+        <Text>Each release note tells which modules were added this month</Text>
+        <Text>The tests were run on the last build of the site</Text>
+        <Text lineClamp2 data-ends-scroll-clamp>{many}</Text>
+      </Col>
+      <Card overflowYAuto tabIndex={0} role="region" aria-label="Release notes in a card" data-ends-scroll="card" style={{ width: '15rem', height: '10rem' }}>
+        <Col noShrink style={{ height: '12rem' }}>
+          <Title>Release notes</Title>
+          <Text>Each release note tells which modules were added this month</Text>
+        </Col>
+        <Text lineClamp2 noShrink data-ends-scroll-clamp>{many}</Text>
+      </Card>
     </section>
   );
 }
