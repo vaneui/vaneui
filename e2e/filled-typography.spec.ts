@@ -1,5 +1,5 @@
 import { test, expect } from './base';
-import { CONTENT_APPEARANCES, CONTENT_SURFACES, ITEM_CONTENT, PART_CONTENT } from './fixtures/filled-typography-fixtures';
+import { CONTENT_APPEARANCES, CONTENT_SURFACES, FIELD_PARTS, ITEM_CONTENT, ITEM_DOTS, ITEM_STATES, PART_CONTENT } from './fixtures/filled-typography-fixtures';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['FilledTypographyFixtures'] });
@@ -98,7 +98,7 @@ const near = (a: number[], b: number[], tolerance = 3) => a.every((channel, i) =
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   // the last surface of whichever section the test draws
-  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"], [data-testid="nested-part-dark-info.deep"], [data-testid="part-link-dark-fill-warning"], [data-testid="beside-dark-fill-info"], [data-testid="in-part-dark-painted"]');
+  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"], [data-testid="nested-part-dark-info.deep"], [data-testid="part-link-dark-fill-warning"], [data-testid="beside-dark-fill-info"], [data-testid="in-part-dark-painted"], [data-testid="field-msg-dark-fill-primary"], [data-testid="item-dot-dark-fill-primary"]');
 });
 
 for (const scheme of SCHEMES) {
@@ -1152,4 +1152,352 @@ test.describe('what sits in a filled part', () => {
     }
     expect(problems).toEqual([]);
   });
+});
+
+// ── The messages of a Field in a filled part ────────────────────────────────────────────────────
+//
+// A Field's description and error pin the secondary and the danger appearance, tuned for the page,
+// and take the text color of a fill they sit on (a filled Card, Row or Section, or the Field itself
+// given a filled look), as every text that paints no surface of its own does. The rule that did it
+// was keyed to any filled element around the Field, so in a filled Label, List or Caption, which
+// paint nothing, the messages took the part's own text color: in `<Label danger filled>` on the
+// light page the description was danger text, in `<Label accent filled>` both messages accent
+// text, where an outline Label leaves them as they are. field.test.tsx pinned that rule's selector
+// text, so it could not be narrowed with the others. Such a part is no fill for what sits in it
+// (fixtures/filled-typography-fixtures.tsx, FilledFieldMessageFixtures). In the light and the dark
+// scheme, on the page, a Card and a filled accent, warning and primary Card, straight on the
+// surface and one Col deeper:
+// - straight on the surface the description has the color of a secondary Text there and the error
+//   that of a danger Text (their own colors off a fill, the fill's text color on one), and in a
+//   filled Row or a Field given `accent filled`, the text color of that fill; each reads 4.5:1;
+// - in a Label, List, ListItem or Caption that paints nothing, filled or outline, in four
+//   appearances, straight in the part and one Col deeper, they look as they do straight on the
+//   same surface, and read where those do.
+
+/** The description and the error of every Field of FilledFieldMessageFixtures in a scheme
+ *  (`<data-msg-field>#description|error`), the reference Texts (`ref:<data-msg-ref>`) and the
+ *  elements that paint a fill under a Field (`fill:<data-msg-fill>`, read for their own text
+ *  color), each with its color composited over what is drawn under it and its contrast there. */
+async function readFieldMessages(page: import('@playwright/test').Page, scheme: string) {
+  return page.evaluate((scheme) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    type Rgba = [number, number, number, number];
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const luminance = (c: Rgba) => {
+      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    };
+    /** what is drawn under `el`, its own background included, but a caption's table (a caption is
+     *  drawn outside the table's box) */
+    const groundOf = (el: Element): Rgba => {
+      const caption = el.closest('caption');
+      const chain: Element[] = [];
+      for (let n: Element | null = el; n; n = n.parentElement) if (!(caption && n === caption.parentElement)) chain.unshift(n);
+      return chain.reduce<Rgba>((under, n) => over(toRgba(getComputedStyle(n).backgroundColor), under), [255, 255, 255, 1]);
+    };
+    const read = (id: string, el: Element) => {
+      const ground = groundOf(el);
+      const ink = over(toRgba(getComputedStyle(el).color), ground);
+      return { id, ink: ink.slice(0, 3).map(Math.round), contrast: contrast(ink, ground), paints: toRgba(getComputedStyle(el).backgroundColor)[3] > 0 };
+    };
+    const out: { id: string; ink: number[]; contrast: number; paints: boolean }[] = [];
+    for (const field of Array.from(document.querySelectorAll<HTMLElement>(`[data-msg-field^="${scheme}-"]`))) {
+      for (const [part, selector] of [['description', '.vane-field-description'], ['error', '.vane-field-error']]) {
+        const el = field.querySelector(selector);
+        if (el) out.push(read(`${field.dataset.msgField}#${part}`, el));
+      }
+    }
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(`[data-msg-ref^="${scheme}-"]`))) out.push(read(`ref:${el.dataset.msgRef}`, el));
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(`[data-msg-fill^="${scheme}-"]`))) out.push(read(`fill:${el.dataset.msgFill}`, el));
+    return out;
+  }, scheme);
+}
+
+test.describe('the messages of a Field in a filled part', () => {
+  test.use({ sections: ['FilledFieldMessageFixtures'] });
+
+  for (const scheme of SCHEMES) {
+    test(`the description and the error of a Field have the color of a secondary and a danger Text beside them, and the text color of a filled Row or Field they sit in, and read 4.5:1 (${scheme})`, async ({ page }) => {
+      const readings = new Map((await readFieldMessages(page, scheme)).map(r => [r.id, r]));
+      const problems: string[] = [];
+      let compared = 0;
+      for (const surface of CONTENT_SURFACES) {
+        const where = `${scheme}-${surface}`;
+        for (const part of ['description', 'error']) {
+          const ref = readings.get(`ref:${where}/${part}`);
+          if (!ref) { problems.push(`${where}: no ${part} reference`); continue; }
+          for (const depth of ['beside', 'beside-col']) {
+            const r = readings.get(`${where}/${depth}#${part}`);
+            if (!r) { problems.push(`${where}/${depth}#${part}: not drawn`); continue; }
+            compared++;
+            if (!near(r.ink, ref.ink, 2)) problems.push(`${r.id}: rgb(${r.ink.join(', ')}), a Text of its appearance beside it rgb(${ref.ink.join(', ')})`);
+            if (r.contrast < MIN_TEXT) problems.push(`${r.id}: ${r.contrast}:1`);
+          }
+          for (const host of ['row-filled-accent', 'self-filled-accent']) {
+            const fill = readings.get(`fill:${where}/${host}`);
+            const r = readings.get(`${where}/${host}#${part}`);
+            if (!fill || !r) { problems.push(`${where}/${host}#${part}: not drawn`); continue; }
+            compared++;
+            if (!fill.paints) problems.push(`${where}/${host}: paints no fill`);
+            if (!near(r.ink, fill.ink, 2)) problems.push(`${r.id}: rgb(${r.ink.join(', ')}), the fill's text rgb(${fill.ink.join(', ')})`);
+            if (r.contrast < MIN_TEXT) problems.push(`${r.id}: ${r.contrast}:1 on the fill`);
+          }
+        }
+      }
+      // 5 surfaces x 2 messages x (2 depths + 2 fills)
+      expect(compared).toBe(CONTENT_SURFACES.length * 2 * 4);
+      expect(problems).toEqual([]);
+    });
+
+    test(`the description and the error of a Field in a Label, List, ListItem or Caption that paints nothing, filled or outline, look as they do straight on the surface, and read where those do (${scheme})`, async ({ page }) => {
+      const readings = new Map((await readFieldMessages(page, scheme)).map(r => [r.id, r]));
+      const problems: string[] = [];
+      let compared = 0;
+      for (const [id, r] of readings) {
+        if (!new RegExp(`^${scheme}-[\\w-]+/(${FIELD_PARTS.join('|')})-`).test(id)) continue;
+        const [where, rest] = id.split('/');
+        const beside = readings.get(`${where}/beside#${rest.split('#')[1]}`);
+        if (!beside) { problems.push(`${id}: nothing straight on the surface`); continue; }
+        compared++;
+        if (!near(r.ink, beside.ink, 2)) problems.push(`${id}: rgb(${r.ink.join(', ')}) at ${r.contrast}:1, straight on the surface rgb(${beside.ink.join(', ')}) at ${beside.contrast}:1`);
+        else if (beside.contrast >= MIN_TEXT && r.contrast < MIN_TEXT) problems.push(`${id}: ${r.contrast}:1, straight on the surface ${beside.contrast}:1`);
+      }
+      // 5 surfaces x (3 parts x 4 appearances + the ListItem with none) x 2 variants x 2 depths x 2 messages
+      expect(compared).toBe(CONTENT_SURFACES.length * ((FIELD_PARTS.length - 1) * CONTENT_APPEARANCES.length + 1) * 2 * 2 * 2);
+      expect(problems).toEqual([]);
+    });
+  }
+});
+
+// ── A dot on the fill of a filled NavLink or MenuItem ───────────────────────────────────────────
+//
+// A filled NavLink or MenuItem paints its fill under the pointer, pressed, and while it is the
+// current page, selected or open (and in a `glide` Row or Col the pill paints it under the link
+// it rests on or moves to); at rest it paints nothing. A dot-only Badge shows its status by the dot
+// alone, so it reaches 3:1 against what it sits on (BADGE DOT EDGE): on a fill it draws a 1px edge
+// in the fill's text color. A filled NavLink or MenuItem is no layout fill, so a dot on its fill
+// drew no edge and kept the edge of the surface around the item: a green dot on the black current
+// item 2.21:1, on the accent and the danger fill 1.01 to 1.15:1, a dot of the item's own
+// appearance 1.0 to 1.39:1 (the primary item pressed paints the dot's own color), the amber
+// warning dot 1.7 to 2.91:1 with its warning edge; in the dark scheme 1.0 to 2.73:1. The same
+// mistake one variant over: an outline item paints its tint there, and a filled dot of the item's
+// accent or danger appearance read 2.25 to 2.79:1 on the dark tint.
+// So, in the light and the dark scheme, on the page, a Card and a filled accent, warning and
+// primary Card, for a NavLink and a MenuItem in four appearances (none, accent, danger, warning),
+// filled and outline (fixtures/filled-typography-fixtures.tsx, FilledItemDotFixtures):
+// - a dot-only Badge (outline success, filled warning, filled of the item's own appearance) shows
+//   at 3:1 against what it sits on: the item's fill or tint while it is current, selected, open,
+//   under a glide pill, hovered or pressed, and the surface at rest, where a filled item's dots look
+//   as an outline item's do;
+// - a Badge with a dot and text paints its own surface, so its dot shows at 3:1 on it and its text
+//   reads 4.5:1 there (it holds on an item that paints, and is checked so that a fix for the
+//   dot-only Badge keeps it);
+// - each state is drawn: the item (or the pill) paints under the dots;
+// - the label of every item reads 4.5:1 on what it sits on. In a glide Col the pill leaves the
+//   current link for a hovered or pressed one, and the current link then paints nothing; a filled
+//   one kept its label (and a ghost Badge in it) in its fill's text color on the surface: white on
+//   the light page 1:1, on the filled warning Card 1.45:1, the warning item's dark text on the
+//   accent Card 2.86:1; in the dark scheme the primary item's dark text on the page 1.1:1, the
+//   accent and danger items' white text on the filled primary Card 1.26:1. An outline current link
+//   there reads as before.
+// A Checkbox or a focus ring inside such an item is not checked: a NavLink is a link and a MenuItem
+// a button or link, and a control inside one is nested interactive content.
+
+/** A child of an item of FilledItemDotFixtures: its colors composited over what is drawn under it
+ *  (`ground`: the item's fill or tint, or the glide pill under a link, over the surface), the
+ *  contrast it shows (a dot-only Badge: its dot or its edge against the ground; a Badge with text:
+ *  `dot`, its dot on the Badge, and `ink`, its text there) and whether the item paints under it. */
+type ItemDot = { id: string; item: string; child: string; paints: boolean; colors: Record<string, number[]>; ratio: number; ink?: number };
+
+async function readItemDots(page: import('@playwright/test').Page, scheme: string, labels = false) {
+  return page.evaluate(({ scheme, labels }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    type Rgba = [number, number, number, number];
+    const toRgba = (color: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1) as Rgba;
+    const luminance = (c: Rgba) => {
+      const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: Rgba, b: Rgba) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    };
+    const rgb = (c: Rgba) => c.slice(0, 3).map(Math.round);
+    const COLOR = /(?:rgba?|oklch|oklab|lab|lch|color|hsla?)\([^()]*\)/g;
+    /** the colors of the layers of a box-shadow that draw an edge (a spread or an offset of 1px) */
+    const edgeColors = (value: string) => value === 'none' ? [] : value.split(/,(?![^()]*\))/).flatMap(layer => {
+      const color = layer.match(COLOR)?.[0];
+      const [x = 0, y = 0, , spread = 0] = layer.replace(COLOR, '').match(/-?[\d.]+px/g)?.map(parseFloat) ?? [];
+      return color && (Math.abs(x) >= 1 || Math.abs(y) >= 1 || spread >= 1) ? [toRgba(color)] : [];
+    }).filter(c => c[3] > 0);
+    /** the glide pill under a link: the ::before of a link of its Col that paints and is placed on
+     *  this link's box (every link's ::before sits on the pill; the one the pill belongs to paints) */
+    const pillUnder = (link: HTMLElement): Rgba | null => {
+      const col = link.parentElement;
+      if (!col?.classList.contains('vane-glide')) return null;
+      for (const other of Array.from(col.children)) {
+        const s = getComputedStyle(other, '::before');
+        if (s.content === 'none' || toRgba(s.backgroundColor)[3] === 0) continue;
+        const box = [[s.left, link.offsetLeft], [s.top, link.offsetTop], [s.width, link.offsetWidth], [s.height, link.offsetHeight]] as const;
+        if (box.every(([a, b]) => Math.abs(parseFloat(a) - b) <= 1)) return toRgba(s.backgroundColor);
+      }
+      return null;
+    };
+    /** what an element paints: its background, or the glide pill under a link that clears its own */
+    const paintOf = (n: Element): Rgba => {
+      const own = toRgba(getComputedStyle(n).backgroundColor);
+      const pill = own[3] === 0 && n instanceof HTMLElement && n.classList.contains('vane-nav-link') ? pillUnder(n) : null;
+      return pill ?? own;
+    };
+    const groundOf = (el: Element): Rgba => {
+      const chain: Element[] = [];
+      for (let n = el.parentElement; n; n = n.parentElement) chain.unshift(n);
+      return chain.reduce<Rgba>((under, n) => over(paintOf(n), under), [255, 255, 255, 1]);
+    };
+    document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
+    const out: ItemDot[] = [];
+    if (labels) {
+      // the label of each item: its text over the item's paint (or the pill under it) on the surface
+      for (const item of Array.from(document.querySelectorAll<HTMLElement>(`[data-item^="${scheme}-"]`))) {
+        const label = item.querySelector(':scope > .vane-nav-link-label, :scope > .vane-text-run')!;
+        const ground = groundOf(label);
+        const ink = over(toRgba(getComputedStyle(label).color), ground);
+        out.push({ id: `${item.dataset.item}#label`, item: item.dataset.item!, child: 'label', paints: paintOf(item)[3] > 0, colors: { ink: rgb(ink), ground: rgb(ground) }, ratio: contrast(ink, ground) });
+      }
+      return out;
+    }
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(`[data-on-item^="${scheme}-"]`))) {
+      const id = el.dataset.onItem!;
+      const item = el.closest<HTMLElement>('[data-item]')!;
+      const child = id.split('#')[1];
+      const ground = groundOf(el);
+      const s = getComputedStyle(el);
+      const base = { id, item: item.dataset.item!, child, paints: paintOf(item)[3] > 0 };
+      if (child.startsWith('dot')) {
+        const dot = over(toRgba(s.backgroundColor), ground);
+        const edges = edgeColors(s.boxShadow).map(c => over(c, ground));
+        out.push({ ...base, colors: { dot: rgb(dot), edge: rgb(edges[edges.length - 1] ?? ground), ground: rgb(ground) }, ratio: Math.max(contrast(dot, ground), ...edges.map(e => contrast(e, ground))) });
+      } else {
+        const badge = over(toRgba(s.backgroundColor), ground);
+        const dot = over(toRgba(getComputedStyle(el, '::before').backgroundColor), badge);
+        const ink = over(toRgba(s.color), badge);
+        out.push({ ...base, colors: { dot: rgb(dot), ink: rgb(ink), badge: rgb(badge), ground: rgb(ground) }, ratio: contrast(dot, badge), ink: contrast(ink, badge) });
+      }
+    }
+    return out;
+  }, { scheme, labels }) as Promise<ItemDot[]>;
+}
+
+/** The dots of `readings` that do not show: a dot-only Badge under 3:1 on what it sits on, a
+ *  Badge with text whose dot is under 3:1 on it or whose text is under 4.5:1 there; and an item's
+ *  label (`readItemDots(page, scheme, true)`) under 4.5:1 on what it sits on. */
+const dotProblems = (readings: ItemDot[], state = '') => readings.flatMap(r => {
+  const paint = Object.entries(r.colors).map(([k, c]) => `${k} rgb(${c.join(', ')})`).join(', ');
+  if (r.child === 'label') return r.ratio < MIN_TEXT ? [`${r.id}${state}: ${r.ratio}:1 (${paint})`] : [];
+  if (r.child.startsWith('dot')) return r.ratio < 3 ? [`${r.id}${state}: ${r.ratio}:1 (${paint})`] : [];
+  return [
+    ...(r.ratio < 3 ? [`${r.id}${state}: its dot ${r.ratio}:1 on the Badge (${paint})`] : []),
+    ...(r.ink! < MIN_TEXT ? [`${r.id}${state}: its text ${r.ink}:1 on the Badge (${paint})`] : []),
+  ];
+});
+
+/** Items in a scheme: 5 surfaces x 4 appearances x 2 variants x (5 NavLinks + 4 MenuItems). */
+const ITEMS = CONTENT_SURFACES.length * CONTENT_APPEARANCES.length * 2 * (ITEM_STATES.navLink.length + ITEM_STATES.menuItem.length);
+/** The states of an item, from its id (`<scheme>-<surface>/<kind>-<variant>-<appearance>-<state>`). */
+const stateOfItem = (item: string) => item.match(/-(rest|current|selected|open|glide-current|glide-rest)$/)![1];
+
+test.describe('a dot on a filled item', () => {
+  test.use({ sections: ['FilledItemDotFixtures'] });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' });
+  });
+
+  for (const scheme of SCHEMES) {
+    test(`a dot-only Badge in a NavLink or MenuItem shows at 3:1 on the fill or tint of a current, selected or open item and under a glide pill, and at rest on the surface, where a filled item's dots look as an outline item's (${scheme})`, async ({ page }) => {
+      const readings = await readItemDots(page, scheme);
+      expect(readings).toHaveLength(ITEMS * ITEM_DOTS.length);
+      const problems = dotProblems(readings);
+      // each state that paints is drawn: the item (or the pill) paints under its dots
+      for (const r of readings) if (!/rest$/.test(r.item) && !r.paints) problems.push(`${r.id}: the ${stateOfItem(r.item)} item paints nothing under it`);
+      // at rest a filled item paints nothing: its dots look as an outline item's
+      const byId = new Map(readings.map(r => [r.id, r]));
+      let twins = 0;
+      for (const r of readings) {
+        if (!/-filled-.*rest#/.test(r.id)) continue;
+        const twin = byId.get(r.id.replace('-filled-', '-outline-'));
+        if (!twin) { problems.push(`${r.id}: no outline item beside it`); continue; }
+        twins++;
+        if (Object.keys(r.colors).some(k => !near(r.colors[k], twin.colors[k], 2))) problems.push(`${r.id}: ${JSON.stringify(r.colors)}, in the outline item ${JSON.stringify(twin.colors)}`);
+      }
+      // 5 surfaces x 4 appearances x 3 items at rest x the dots
+      expect(twins).toBe(CONTENT_SURFACES.length * CONTENT_APPEARANCES.length * 3 * ITEM_DOTS.length);
+      expect(problems).toEqual([]);
+    });
+
+    test(`a dot-only Badge in a NavLink or MenuItem shows at 3:1 on the fill or tint it paints hovered and pressed, also in a glide Col where the pill moves to it and leaves the current link (${scheme})`, async ({ page }) => {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `[data-item^="${scheme}-"][data-item$="rest"]` });
+      expect(nodeIds).toHaveLength(ITEMS / 3);
+      const problems: string[] = [];
+      for (const [state, classes] of [['hovered', ['hover']], ['pressed', ['hover', 'active']]] as const) {
+        await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [...classes] })));
+        // the items at rest, now hovered or pressed, and the current link of a glide Col, which
+        // the pill leaves for the hovered one
+        const readings = (await readItemDots(page, scheme)).filter(r => /(rest|glide-current)$/.test(r.item));
+        expect(readings).toHaveLength(ITEMS / 9 * 4 * ITEM_DOTS.length);
+        problems.push(...dotProblems(readings, ` ${state}`));
+        for (const r of readings) if (/rest$/.test(r.item) && !r.paints) problems.push(`${r.id} ${state}: the item paints nothing under it`);
+      }
+      await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] })));
+      await cdp.detach();
+      expect(problems).toEqual([]);
+    });
+
+    test(`the label of a NavLink or MenuItem reads 4.5:1 on what it sits on at rest, current, selected, open, hovered and pressed, and so does the current link of a glide Col while the pill is on a hovered or pressed link (${scheme})`, async ({ page }) => {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `[data-item^="${scheme}-"][data-item$="rest"]` });
+      expect(nodeIds).toHaveLength(ITEMS / 3);
+      const problems: string[] = [];
+      for (const [state, classes] of [['', []], [' hovered', ['hover']], [' pressed', ['hover', 'active']]] as const) {
+        await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [...classes] })));
+        const readings = await readItemDots(page, scheme, true);
+        expect(readings).toHaveLength(ITEMS);
+        problems.push(...dotProblems(readings, state));
+      }
+      await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] })));
+      await cdp.detach();
+      expect(problems).toEqual([]);
+    });
+  }
 });

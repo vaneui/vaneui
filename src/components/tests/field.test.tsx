@@ -599,12 +599,11 @@ describe('Field text on a filled surface', () => {
     expect(container.querySelector('.vane-field-error')).toHaveTextContent('Required');
   });
 
-  it('should re-point both to the surface text color under any filled ancestor', () => {
-    const selector = '[data-variant="filled"] :is(.vane-field-description, .vane-field-error)';
-    const start = rulesCss.indexOf(selector);
-    expect(start).toBeGreaterThan(-1);
-    expect(rulesCss.slice(start, rulesCss.indexOf('}', start))).toContain('--text-color: inherit;');
-  });
+  // Their color on a fill (the fill's text color) and in a filled part that paints nothing (a
+  // Label, List or Caption: their own colors, as in an outline one) is read in a browser, by the
+  // computed color: filled-typography.spec.ts, "the messages of a Field in a filled part". Jest
+  // has no cascade, and the test that stood here pinned the text of the rule's selector
+  // (`[data-variant="filled"] :is(...)`, any filled ancestor), which held that rule to the bug.
 
   it('should keep the pinned help and error colors off a filled surface', () => {
     const { container } = render(<Field label="Email" description="No spam" error="Required"><Input/></Field>);

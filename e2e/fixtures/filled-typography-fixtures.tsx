@@ -703,3 +703,184 @@ export function FilledPartContentFixtures() {
     </section>
   );
 }
+
+// ── The messages of a Field in a filled part that paints nothing ────────────────────────────────
+
+/** The parts a Field is drawn in (the parts of CONTENT_PARTS that can hold a form: a Label, a List,
+ *  a ListItem with no appearance and a Table's Caption), by kind. */
+export const FIELD_PARTS = ['label', 'list', 'listItem', 'caption'] as const;
+
+/** A Field around an Input, with a description and an error, marked `data-msg-field="<id>"` on its
+ *  wrapper. */
+const MessageField = ({ id }: { id: string }) => (
+  <Field label="Email" description="We never share it" error="Enter an address" data-msg-field={id}>
+    <Input type="email" defaultValue="ada@" />
+  </Field>
+);
+
+/** On one surface: a Field straight on it (`<scheme>-<surface>/beside`) and one Col deeper
+ *  (`beside-col`); a secondary and a danger Text (`data-msg-ref="<scheme>-<surface>/description|error"`);
+ *  a Field in a filled accent Row (`row-filled-accent`) and a Field given `accent filled` itself
+ *  (`self-filled-accent`), both fills that paint, marked `data-msg-fill` on the element that paints;
+ *  and the same Field in every part of FIELD_PARTS in every appearance of CONTENT_APPEARANCES (the
+ *  ListItem in none), filled and outline side by side, straight in the part and one Col deeper
+ *  (`<kind>-<variant>-<appearance>[-col]`). */
+function FieldMessageSet({ where }: { where: string }) {
+  const lookOf = (variant: string, appearance: string): Look => appearance === '_' ? { [variant]: true } : { [variant]: true, [appearance]: true };
+  return (
+    <Col>
+      <Row flexWrap itemsStart>
+        <MessageField id={`${where}/beside`} />
+        <Col wFit><MessageField id={`${where}/beside-col`} /></Col>
+        {/* a Text of the appearance of each message, straight on the surface: the color a message
+            has off a fill (a description is secondary text, an error danger text) */}
+        <Col wFit noGap>
+          <Text sm secondary data-msg-ref={`${where}/description`}>We never share it</Text>
+          <Text sm danger data-msg-ref={`${where}/error`}>Enter an address</Text>
+        </Col>
+        {/* fills that paint: a filled Row around the Field, and the Field itself given a filled look */}
+        <Row accent filled wFit data-msg-fill={`${where}/row-filled-accent`}><MessageField id={`${where}/row-filled-accent`} /></Row>
+        <Field accent filled wFit label="Email" description="We never share it" error="Enter an address" data-msg-field={`${where}/self-filled-accent`} data-msg-fill={`${where}/self-filled-accent`}>
+          <Input type="email" defaultValue="ada@" />
+        </Field>
+      </Row>
+      <Row flexWrap itemsStart>
+        {FIELD_PARTS.flatMap(kind => (kind === 'listItem' ? ['_'] : CONTENT_APPEARANCES).flatMap(appearance => (['filled', 'outline'] as const).flatMap(variant => ['', '-col'].map(depth => {
+          const id = `${where}/${kind}-${variant}-${appearance}${depth}`;
+          const field = <MessageField id={id} />;
+          return <React.Fragment key={id}>{CONTENT_PARTS[kind](lookOf(variant, appearance), depth ? <Col wFit>{field}</Col> : field)}</React.Fragment>;
+        }))))}
+      </Row>
+    </Col>
+  );
+}
+
+/**
+ * The description and the error of a Field (filled-typography.spec.ts, "the messages of a Field
+ * in a filled part"). Off a fill they keep their own colors; on a fill they take the fill's text
+ * color; in a Label, List, ListItem or Caption that paints nothing, filled or outline, they look
+ * as they do straight on the same surface. In the light and the dark scheme, on the page
+ * (`field-msg-<scheme>-page`, a primary Section), a Card on it (`-card`), and a filled accent,
+ * warning and primary Card (`-fill-<appearance>`). Drawn only when `?sections=` names it.
+ */
+export function FilledFieldMessageFixtures() {
+  if (!namedInUrl('FilledFieldMessageFixtures')) return <section data-testid="filled-field-message-section" />;
+  return (
+    <section data-testid="filled-field-message-section">
+      {SCHEMES.map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm data-testid={`field-msg-${scheme}-page`}>
+            <FieldMessageSet where={`${scheme}-page`} />
+            <Card data-testid={`field-msg-${scheme}-card`}>
+              <FieldMessageSet where={`${scheme}-card`} />
+            </Card>
+            {(['accent', 'warning', 'primary'] as const).map(appearance => (
+              <Card key={appearance} {...{ [appearance]: true }} filled data-testid={`field-msg-${scheme}-fill-${appearance}`}>
+                <FieldMessageSet where={`${scheme}-fill-${appearance}`} />
+              </Card>
+            ))}
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// ── What sits on the fill of a filled NavLink or MenuItem ───────────────────────────────────────
+
+/** The states of a NavLink and a MenuItem drawn by their attributes: at rest (`rest`; hovered and
+ *  pressed are forced on it), the current page (`current`: `active`, `aria-current="page"`), a
+ *  selected item (`selected`: `aria-selected="true"`), an open submenu (`open`, MenuItem:
+ *  `aria-expanded="true"`), and in a `glide` Col the current link the pill rests on
+ *  (`glide-current`) and a link at rest beside it (`glide-rest`), which the pill moves to when it
+ *  is hovered. */
+export const ITEM_STATES: Record<'navLink' | 'menuItem', readonly string[]> = {
+  navLink: ['rest', 'current', 'selected', 'glide-current', 'glide-rest'],
+  menuItem: ['rest', 'current', 'selected', 'open'],
+};
+/** What an item holds, each marked `data-on-item="<item id>#<child>"`: a dot-only Badge in outline
+ *  success (`dot`), filled warning (`dot-warning`) and filled in the item's own appearance
+ *  (`dot-own`; primary for an item with none), and a Badge with a dot and text, outline success
+ *  (`lead`) and ghost success (`lead-ghost`). */
+export const ITEM_DOTS = ['dot', 'dot-warning', 'dot-own', 'lead', 'lead-ghost'] as const;
+
+function ItemDots({ id, appearance }: { id: string; appearance: string }) {
+  const mark = (child: string) => ({ 'data-on-item': `${id}#${child}` });
+  const own: Look = { [appearance === '_' ? 'primary' : appearance]: true };
+  return (
+    <>
+      <Badge dot success aria-label="Online" {...mark('dot')} />
+      <Badge dot warning filled aria-label="Away" {...mark('dot-warning')} />
+      <Badge dot filled {...own} aria-label="New" {...mark('dot-own')} />
+      <Badge dot success {...mark('lead')}>Live</Badge>
+      <Badge dot success ghost {...mark('lead-ghost')}>Live</Badge>
+    </>
+  );
+}
+
+/** On one surface: a NavLink and a MenuItem in every state of ITEM_STATES, in every appearance of
+ *  CONTENT_APPEARANCES, filled and outline, each holding ITEM_DOTS and marked
+ *  `data-item="<scheme>-<surface>/<kind>-<variant>-<appearance>-<state>"`. */
+function ItemDotSet({ where }: { where: string }) {
+  const lookOf = (variant: string, appearance: string): Look => appearance === '_' ? { [variant]: true } : { [variant]: true, [appearance]: true };
+  return (
+    <Row flexWrap itemsStart>
+      {CONTENT_APPEARANCES.flatMap(appearance => (['filled', 'outline'] as const).map(variant => {
+        const look = lookOf(variant, appearance);
+        const id = (kind: string, state: string) => `${where}/${kind}-${variant}-${appearance}-${state}`;
+        const item = (kind: string, state: string) => ({ 'data-item': id(kind, state) });
+        const dots = (kind: string, state: string) => <ItemDots id={id(kind, state)} appearance={appearance} />;
+        return (
+          <React.Fragment key={`${variant}-${appearance}`}>
+            <Col noGap wFit>
+              <NavLink {...look} href="#item" {...item('navLink', 'rest')}>Inbox {dots('navLink', 'rest')}</NavLink>
+              <NavLink {...look} href="#item" active {...item('navLink', 'current')}>Inbox {dots('navLink', 'current')}</NavLink>
+              <NavLink {...look} href="#item" aria-selected="true" {...item('navLink', 'selected')}>Inbox {dots('navLink', 'selected')}</NavLink>
+            </Col>
+            <Col glide noGap wFit>
+              <NavLink {...look} href="#item" active {...item('navLink', 'glide-current')}>Inbox {dots('navLink', 'glide-current')}</NavLink>
+              <NavLink {...look} href="#item-other" {...item('navLink', 'glide-rest')}>Drafts {dots('navLink', 'glide-rest')}</NavLink>
+            </Col>
+            <Col role="menu" aria-label={`Actions ${where} ${variant} ${appearance}`} noGap wFit>
+              <MenuItem {...look} href="#item" {...item('menuItem', 'rest')}>Archive {dots('menuItem', 'rest')}</MenuItem>
+              <MenuItem {...look} href="#item" aria-current="page" {...item('menuItem', 'current')}>Archive {dots('menuItem', 'current')}</MenuItem>
+              <MenuItem {...look} aria-selected="true" {...item('menuItem', 'selected')}>Archive {dots('menuItem', 'selected')}</MenuItem>
+              <MenuItem {...look} aria-haspopup="menu" aria-expanded="true" {...item('menuItem', 'open')}>Archive {dots('menuItem', 'open')}</MenuItem>
+            </Col>
+          </React.Fragment>
+        );
+      }))}
+    </Row>
+  );
+}
+
+/**
+ * Dots on the fill a filled NavLink or MenuItem paints (filled-typography.spec.ts, "a dot on a
+ * filled item"): hovered, pressed, current, selected or open, and in a `glide` Col under the pill,
+ * the item paints its fill (or the pill does), and a dot-only Badge in it sits on that fill. At
+ * rest the item paints nothing. In the light and the dark scheme, on the page
+ * (`item-dot-<scheme>-page`, a primary Section), a Card on it (`-card`), and a filled accent,
+ * warning and primary Card (`-fill-<appearance>`). Drawn only when `?sections=` names it.
+ */
+export function FilledItemDotFixtures() {
+  if (!namedInUrl('FilledItemDotFixtures')) return <section data-testid="filled-item-dot-section" />;
+  return (
+    <section data-testid="filled-item-dot-section">
+      {SCHEMES.map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm data-testid={`item-dot-${scheme}-page`}>
+            <ItemDotSet where={`${scheme}-page`} />
+            <Card data-testid={`item-dot-${scheme}-card`}>
+              <ItemDotSet where={`${scheme}-card`} />
+            </Card>
+            {(['accent', 'warning', 'primary'] as const).map(appearance => (
+              <Card key={appearance} {...{ [appearance]: true }} filled data-testid={`item-dot-${scheme}-fill-${appearance}`}>
+                <ItemDotSet where={`${scheme}-fill-${appearance}`} />
+              </Card>
+            ))}
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
