@@ -313,8 +313,8 @@ export function FocusRingClipFixtures() {
       </Col>
 
       {/* Links that clamp or truncate their text (a Title or a Text with href renders an <a>, and a
-          Link), after a button to Tab from: a focused one shows its ring on every side. The block
-          pads them so their rings are on screen at the edges of a phone. */}
+          Link, and a link in a clamped Text), after a button to Tab from: a focused one shows its
+          ring on every side. The block pads them so their rings are on screen at the edges of a phone. */}
       <Col data-testid="rc-cut-links" style={{ padding: '1.5rem' }}>
         <Button data-testid="rc-cut-links-start">Before the links</Button>
         <Title href="#rc-cut" lineClamp2 data-cut-link="Title lineClamp2">{LINK_TEXT}</Title>
@@ -323,6 +323,13 @@ export function FocusRingClipFixtures() {
         <Title href="#rc-cut" truncate data-cut-link="Title truncate">{LINK_TEXT}</Title>
         <Text href="#rc-cut" truncate data-cut-link="Text truncate">{LINK_TEXT}</Text>
         <Link href="#rc-cut" truncate data-cut-link="Link truncate">{LINK_TEXT}</Link>
+        {/* a link on the first line of a clamped paragraph in a Card: the link takes focus, the
+            paragraph (`data-cut-box`) clamps the text, and its clip path holds the link's ring too */}
+        <Card>
+          <Text sm lineClamp2 data-cut-box="Link in a Text sm lineClamp2 in a Card">
+            Notes: <Link href="#rc-cut" data-cut-link="Link in a Text sm lineClamp2 in a Card">read them</Link> {LINK_TEXT}
+          </Text>
+        </Card>
       </Col>
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} noAnimation data-testid="rc-modal" aria-label="Settings">

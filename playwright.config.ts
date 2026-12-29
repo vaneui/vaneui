@@ -108,6 +108,12 @@ const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme|alert-tint)\.spec\.ts$/;
 //                       paint a hovered control transparent. Its real-pointer
 //                       tests run everywhere; the tests that force states
 //                       through the DevTools protocol skip off Chromium
+//   focus-ring-clip   — the focus ring of a clamped or truncated link shows on
+//                       every side while the clamp shows none of the lines it
+//                       hides; clip paths, overflow-clip-margin (WebKit has
+//                       none) and focus rings are each engine's own. The
+//                       scroll-box block focuses from script and runs on
+//                       Chromium only
 //   warning-segments  — the selected filled warning segment holds 3:1 by its
 //                       edge; without anchor positioning the segment paints
 //                       its surface itself (the rule's second selector), with
@@ -115,7 +121,7 @@ const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme|alert-tint)\.spec\.ts$/;
 //                       only, no layout
 // CSS-pipeline specs (resolved colors/sizes/contrast/css-noise) stay
 // Chromium-only: they validate the stylesheet build, not engine behavior.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover|warning-segments)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover|warning-segments|focus-ring-clip)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',

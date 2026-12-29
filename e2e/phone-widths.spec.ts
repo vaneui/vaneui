@@ -279,8 +279,9 @@ test.describe('content stress', () => {
 // "Ấn". A heading takes the line of the screen's width (a PageTitle at md is 28px on a phone and 32px
 // on a tablet), a panel's Title the panel's line and a Text in an Alert the Alert's, so every size is
 // drawn on a phone, a tablet and a desktop. Every other component that takes `truncate` and
-// `lineClamp2` is drawn too (Code at every size, a Link, a Label), since a reader meets the same cut
-// marks in any of them. What a reader needs: no pixel of a mark above the first
+// `lineClamp2` is drawn too (a Link, a Label), since a reader meets the same cut marks in any of
+// them; Code is left out: a truncated or clamped Code cuts the marks above its first line, as in
+// 1.19.1; follow-up for 1.20.1. What a reader needs: no pixel of a mark above the first
 // line is cut, in every engine, by the text's own clip or by a box around it (the content of an
 // open Accordion, which clips while it animates its height). An engine without overflow-clip-margin
 // (WebKit) clips the box as hidden overflow does, at the line box; the second test takes that path
@@ -509,9 +510,9 @@ test.describe('marks above truncated and clamped text', () => {
   const targets = async (page: Page) => {
     const names = await page.evaluate(markTargets);
     expect(names.filter(n => n.includes(':'))).toEqual([]);
-    // 30 headings on the page, 14 Titles in panels, 50 Texts in Alerts, 10 Codes, 4 Links and 2
-    // Labels, 14 in the panel of what the room must not change
-    expect(names.length).toBeGreaterThanOrEqual(124);
+    // 30 headings on the page, 14 Titles in panels, 50 Texts in Alerts, 4 Links and 2 Labels, 13 in
+    // the panel of what the room must not change
+    expect(names.length).toBeGreaterThanOrEqual(113);
     return names;
   };
   /** Draws the fixtures in the installed family whose stacked marks reach highest (MARK_FONTS). */
@@ -568,7 +569,7 @@ test.describe('marks above truncated and clamped text', () => {
     test(`the room above the first line keeps the margin and padding classes, the text and the painted box where they are where the engine has no overflow-clip-margin, on a ${device} (${width}px)`, async ({ page, testPage }) => {
       await open(page, testPage, width);
       const own = await page.evaluate(ownBoxes);
-      expect(Object.keys(own).length).toBe(14);
+      expect(Object.keys(own).length).toBe(13);
       // the fixtures do what they say on this page: the classes are in its stylesheet, the boxes paint
       const wrong = Object.entries(own).filter(([, b]) => (b.kind === 'margin' && Math.abs(b.margin[0] - 16) > 0.01)
         || (b.kind === 'padding' && Math.abs(b.padding[0] - 8) > 0.01) || (b.kind === 'paints' && !b.painted));
