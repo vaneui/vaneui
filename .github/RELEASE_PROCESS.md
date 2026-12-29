@@ -9,7 +9,7 @@ workflows do.
 
 | Push to | Workflow | Result |
 |---------|----------|--------|
-| a pull request against `main` or `prod` | `test.yml` | Unit tests on React 18 and 19, build, package checks, browser tests. Nothing is published. |
+| a pull request against `main` or `prod` | `test.yml` | Unit tests on React 18 and 19, build, package checks, browser tests. A draft runs none of them until it is marked ready for review. Nothing is published. |
 | `main` | `npm-publish.yml` | A pre-release on the `alpha` dist-tag. |
 | `prod` | `npm-publish-stable.yml` | The stable release on `latest`, a `vX.Y.Z` git tag and a GitHub release. |
 
@@ -20,7 +20,8 @@ There is no workflow that bumps the version. The version in `package.json` and t
 
 Both publish workflows run the same gate before `npm publish`:
 
-1. Browser tests (`npm run test:e2e`) in the Playwright container, on Chromium, Firefox and WebKit.
+1. Browser tests in the Playwright container, on Chromium, Firefox and WebKit, in twelve jobs
+   (`npm run test:e2e:shard`).
 2. `npm test` (type check and unit tests).
 3. `npm run build`.
 4. `npm pack --dry-run` and `npm run check:package` (the exports map and the shipped types).
