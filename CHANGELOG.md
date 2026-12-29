@@ -10,8 +10,7 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
-Focus shows at once, filled text paints its fill, sizes step apart and the prebuilt stylesheet is
-smaller to download.
+Focus shows at once, filled text paints its fill, sizes step apart and `@vaneui/ui/css` is smaller.
 
 ### Added
 
@@ -27,11 +26,11 @@ smaller to download.
 - With more contrast, a `Progress` track is gray with an edge.
 - Sizes step apart in `Checkbox`, `Radio`, `Alert` gaps, `Tooltip` text, and `Title` and
   `SectionTitle` on a phone.
-- A `Spinner` at `lg` or `xl` is larger, also in a loading `Button`.
+- A `Spinner` at `lg` or `xl` is larger.
 - A `Badge`'s text is set like a `Chip`'s and its dot in whole pixels, both larger from `md` up.
-- Text and title lines are on the 4px grid everywhere, a `Table`'s first row whole pixels; no `Text`
-  is under 11px.
-- `--color-chart-2` to `--color-chart-4` follow the new palette of `@vaneui/charts`.
+- Text and title lines are on the 4px grid, a `Table`'s first row whole pixels; no `Text` is under
+  11px.
+- `--color-chart-2` to `--color-chart-4` follow the new `@vaneui/charts` palette.
 - `@vaneui/ui/css` holds only the components' utilities; a bare `transition` in it runs on their
   timing.
 
@@ -45,8 +44,9 @@ smaller to download.
   leaves filled ones readable.
 - The editor describes eight props and `NavLink` indicators correctly.
 - `tokens.json` no longer calls every padding and gap a `spacing.base` step.
-- Marks above truncated or clamped text show whole in Safari, large headings and an open
-  `Accordion`.
+- Marks above truncated or clamped text show whole in Safari, large headings, an open `Accordion`,
+  `Code`, `Link` and `Label`.
+- A clamped link's focus ring shows whole.
 
 ### Upgrading
 

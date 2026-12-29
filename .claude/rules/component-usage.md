@@ -704,10 +704,11 @@ undoes it below an ancestor that set it.
 A flex item does not shrink below its content's width, so a `Col` holding a long name or email in
 a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Grids, `Section` and
 `Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis. A truncated or
-clamped text keeps the accents above its first line (`Å`, `É`, the stacked marks of Vietnamese)
-and keeps its margin, padding and box, so a class of yours (`mt-4`) still wins and nothing moves.
-The lines a clamped text hides add no room to scroll to a scroll box around it, and a clamped
-text has no baseline, so in a `Row itemsBaseline` it lines up by its bottom edge:
+clamped text (the typography, `Code`, `Link` and `Label`) keeps the accents above its first line
+(`Å`, `É`, the stacked marks of Vietnamese) and keeps its margin, padding and box, so a class of
+yours (`mt-4`) still wins and nothing moves. A clamped link shows its whole focus ring. The lines a
+clamped text hides add no room to scroll to a scroll box around it, and a clamped text has no
+baseline, so in a `Row itemsBaseline` it lines up by its bottom edge:
 
 ```tsx
 <Row>

@@ -778,8 +778,8 @@
     .vane-list-item-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; overflow: hidden; }
     /* Truncated and clamped text clips without scrolling, so it keeps its marks (see TRUNCATED AND
        CLAMPED TEXT below); this lets it shrink in a flex row as a hidden box did. */
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate,
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label, .vane-list-item-text, .vane-nav-link-label).truncate,
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
     .vane-list-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-list-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
     .vane-list-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
@@ -3821,26 +3821,34 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
    None of these boxes scrolls, so they lose the automatic minimum width of one: the components
    layer gives them `min-width: 0` (a utility still wins). The NavLink label and a segment's text
    clip across the same way (a segment's in the components layer). */
-:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate {
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label, .vane-list-item-text, .vane-nav-link-label).truncate {
     overflow: clip visible;
 }
-:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
 .vane-list-item-clamp {
     clip-path: inset(-0.5em 0 0);
     contain: layout;
 }
 @supports (overflow-clip-margin: 1px) {
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
     .vane-list-item-clamp {
         overflow: clip;
         overflow-clip-margin: 0.5em;
     }
 }
 @supports not (overflow-clip-margin: 1px) {
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
     .vane-list-item-clamp {
         overflow: clip visible;
     }
+}
+/* A clip path also clips the element's own outline, so while a clamp (a Text, Title or Link with
+   `href`) or a control inside it has keyboard focus, the clip path reaches out past the focus ring:
+   the library's ring is 2px wide 2px off the box, a browser's own ring on a link stays inside 6px.
+   The lines below show at most 6px past the box, under the ring, while it has focus. */
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):is(:focus-visible, :has(:focus-visible)),
+.vane-list-item-clamp:has(:focus-visible) {
+    clip-path: inset(min(-0.5em, -6px) -6px -6px);
 }
 
 /* The widest number of an ordered List, in ch (see the List rules in the components layer). It must
