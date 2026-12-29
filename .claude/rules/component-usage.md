@@ -709,7 +709,8 @@ clamped `Text`, `Title`, `SectionTitle`, `PageTitle`, `Blockquote`, `ListItem`, 
 Vietnamese) and keeps its margin, padding and box, so a class of yours (`mt-4`) still wins and
 nothing moves. A focused clamped link draws its ring outside its box and clips at its box while
 focused, so tall marks above its first line can be cut then. A link inside a clamped text, on its
-first line, shows its whole ring. Nothing the clamp hides shows. The lines a
+first line, shows its whole ring; in a browser without `overflow-clip-margin` (Safari), a link at
+the start or end of the line loses that side of it. Nothing the clamp hides shows. The lines a
 clamped text hides add no room to scroll to a scroll box around it, and a clamped text has no
 baseline, so in a `Row itemsBaseline` it lines up by its bottom edge:
 
