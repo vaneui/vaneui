@@ -11,7 +11,7 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 ## Unreleased
 
 Focus shows at once, filled text paints its fill, sizes step apart, and the prebuilt stylesheet is
-smaller.
+smaller to download.
 
 ### Added
 
@@ -22,7 +22,8 @@ smaller.
 
 - Focus rings and a field's focus line and halo show at once and in full, also on a `Card`.
 - A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
-  `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` has the text color of an outline one.
+  `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` looks like an outline one, content
+  included.
 - With more contrast, a `Progress` track is gray with an edge.
 - Sizes step apart: a `Checkbox` or `Radio` at `sm`, the gap of an `Alert` at `xs`, `Tooltip` text
   from `md` up and a `Spinner` at `lg` and `xl`.
