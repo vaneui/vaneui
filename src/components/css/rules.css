@@ -776,12 +776,10 @@
        so the marker sits on its first line. */
     .vane-list-item-text { display: inline-block; max-inline-size: 100%; vertical-align: top; }
     .vane-list-item-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; overflow: hidden; }
-    /* Truncated and clamped text clips without scrolling where the browser can keep its marks (see
-       TRUNCATED AND CLAMPED TEXT below), so it shrinks in a flex row as a hidden box did. */
-    @supports (overflow-clip-margin: 1px) {
-        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate,
-        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
-    }
+    /* Truncated and clamped text clips without scrolling, so it keeps its marks (see TRUNCATED AND
+       CLAMPED TEXT below); this lets it shrink in a flex row as a hidden box did. */
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate,
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
     .vane-list-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-list-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
     .vane-list-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
@@ -1742,9 +1740,9 @@
        has no room left ends in an ellipsis. Its padding keeps the tails of the letters. */
     .vane-segmented-control { max-inline-size: 100%; }
     .vane-segmented-control-item { min-inline-size: 0; }
-    .vane-segmented-control-item > .vane-text-run { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
-    /* only across: marks stacked above a capital (Vietnamese) reach past the trimmed text box */
-    @supports (overflow-clip-margin: 1px) { .vane-segmented-control-item > .vane-text-run { overflow: clip visible; } }
+    /* Clipped only across: marks stacked above a capital (Vietnamese) reach past the trimmed text
+       box. A browser without overflow: clip drops the second value and keeps the hidden overflow. */
+    .vane-segmented-control-item > .vane-text-run { min-inline-size: 0; overflow: hidden; overflow: clip visible; text-overflow: ellipsis; }
 
     /* The radio covers its segment unseen, so a click, a tap and the arrow keys work as on any
        radio group. A segment that is not selected shows muted text on the track. */
@@ -3805,47 +3803,40 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
 /* TRUNCATED AND CLAMPED TEXT KEEPS ITS MARKS — unlayered, because `truncate` and `line-clamp-*` are
    utilities whose `overflow: hidden` beats any layered rule. Hidden overflow clips at the box, and
    the box is the line height: the marks a script stacks above its capitals (Vietnamese "Ẩ", "Ổ")
-   reach past it and were cut, so "Ẩn" read "Ấn". A truncated line now clips only its inline axis.
-   A clamp has to clip below its last line, so it clips at a margin a quarter of the font size wider,
-   and the clip path takes the sides and the bottom back to the box. Both lose the automatic minimum
-   width of a box that scrolls, so the components layer gives them `min-width: 0` (a utility still
-   wins). Browsers without overflow-clip-margin take the block below. */
+   reach past it and were cut, so "Ẩn" read "Ấn". In the font whose marks reach highest they rise a
+   third of the font size above the tightest line of the scale (a PageTitle xl, 60px text on a 64px
+   line), so a clip leaves half the font size of room above the box. None of the rules below
+   touches a margin, a padding or the box the text paints: an app's own classes keep their values
+   and nothing moves.
+   A truncated line clips only its inline axis, in every browser (`overflow: clip`: Chrome 90,
+   Firefox 81, Safari 16; an older one drops the value and keeps the hidden overflow). A clamp has
+   to hide the lines below its last one. With overflow-clip-margin it clips at a margin half the
+   font size wider, and the clip path takes the sides and the bottom back to the box. Without it
+   (Safari) a clip stops at the box, so the clamp clips only across, as a truncated line does, and
+   the clip path alone hides the lines below; layout containment keeps those lines from adding room
+   to scroll to a scroll box around it (a Popup, a Modal's body, the page). Containment also takes
+   its baseline away, so in a row that aligns its items on their baselines a clamp sits by its
+   bottom edge there.
+   None of these boxes scrolls, so they lose the automatic minimum width of one: the components
+   layer gives them `min-width: 0` (a utility still wins). The NavLink label and a segment's text
+   clip across the same way (a segment's in the components layer). */
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate {
+    overflow: clip visible;
+}
 @supports (overflow-clip-margin: 1px) {
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate {
-        overflow: clip visible;
-    }
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
     .vane-list-item-clamp {
         overflow: clip;
-        overflow-clip-margin: 0.25em;
-        clip-path: inset(-0.25em 0 0);
+        overflow-clip-margin: 0.5em;
+        clip-path: inset(-0.5em 0 0);
     }
 }
-/* Without overflow-clip-margin (Safari) the text keeps its hidden overflow, which clips at the
-   padding box, and gets the same room above its first line from the box instead: a quarter of the
-   font size of padding above it, taken back by a negative margin of the same size. The box reaches
-   higher and nothing moves: its lines stay where they were, on the 4px grid, and so does what is
-   around it (in a flex or grid container, and in block flow as long as the margin next to it is
-   not larger than its own). A margin prop (marginT, marginY, margin) keeps its size less the room.
-   A margin or padding the element sets inline would undo the balance, so such an element keeps
-   the old clip. The NavLink label and a segment's text add the room to the padding that gives back
-   their text box trim (TEXT RUNS in the components layer). */
 @supports not (overflow-clip-margin: 1px) {
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text).truncate:not([style*="margin"], [style*="padding"]),
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):not([style*="margin"], [style*="padding"]),
-    .vane-list-item-clamp,
-    .vane-nav-link-label.truncate,
-    .vane-segmented-control-item > .vane-text-run {
-        padding-block-start: 0.25em;
-        margin-block-start: -0.25em;
-    }
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote).truncate:not([style*="margin"], [style*="padding"]):is(.m-\(--margin\), .my-\(--margin\), .mt-\(--margin\)),
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):not([style*="margin"], [style*="padding"]):is(.m-\(--margin\), .my-\(--margin\), .mt-\(--margin\)) {
-        margin-block-start: calc(var(--margin) - 0.25em);
-    }
-    @supports (text-box: trim-both cap alphabetic) {
-        .vane-nav-link-label.truncate,
-        .vane-segmented-control-item > .vane-text-run { padding-block-start: calc((1lh - 1cap) / 2 + 0.25em); }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    .vane-list-item-clamp {
+        overflow: clip visible;
+        clip-path: inset(-0.5em 0 0);
+        contain: layout;
     }
 }
 

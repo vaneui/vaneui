@@ -704,9 +704,10 @@ undoes it below an ancestor that set it.
 A flex item does not shrink below its content's width, so a `Col` holding a long name or email in
 a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Grids, `Section` and
 `Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis. A truncated or
-clamped text keeps the accents above its first line (`Å`, `É`): where the browser has no
-`overflow-clip-margin` (Safari) it takes that room from its padding and gives it back with a
-negative margin, so nothing moves, unless its `style` sets a margin or padding:
+clamped text keeps the accents above its first line (`Å`, `É`, the stacked marks of Vietnamese)
+and keeps its margin, padding and box, so a class of yours (`mt-4`) still wins and nothing moves.
+Where the browser has no `overflow-clip-margin` (Safari) a clamped text has no baseline, so in a
+`Row itemsBaseline` it lines up by its bottom edge:
 
 ```tsx
 <Row>

@@ -11,22 +11,23 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 ## Unreleased
 
 Focus shows at once, filled text paints its fill, sizes step apart and the prebuilt stylesheet is
-smaller.
+smaller to download.
 
 ### Added
 
-- `tokens.json` adds more contrast colors, the shadow parts, font size steps, container
+- `tokens.json` adds more contrast colors, shadow parts, font size steps, container
   widths, `Card` padding and the serif font; motion and breakpoints name their CSS variable.
 
 ### Changed
 
-- Focus rings and a field's focus line and halo show at once, in full.
+- Focus rings and a field's focus show at once, in full.
 - A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
   `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` looks like an outline one, content
   included.
 - With more contrast, a `Progress` track is gray with an edge.
-- Sizes step apart in `Checkbox`, `Radio`, the `Alert` gap, `Tooltip` text, `Spinner`, and `Title`
-  and `SectionTitle` on a phone.
+- Sizes step apart in `Checkbox`, `Radio`, `Alert` gaps, `Tooltip` text, and `Title` and
+  `SectionTitle` on a phone.
+- A `Spinner` at `lg` or `xl` is larger, also in a loading `Button`.
 - A `Badge`'s text is set like a `Chip`'s and its dot in whole pixels, both larger from `md` up.
 - Text and title lines are on the 4px grid everywhere, a `Table`'s first row whole pixels; no `Text`
   is under 11px.
@@ -36,16 +37,16 @@ smaller.
 
 ### Fixed
 
-- On a fill, a `Spinner` or `Caption` takes the fill's text color, and a `List` with
+- On a fill, a `Spinner` or `Caption` takes the fill's text color; a `List` with
   `transparent={false}` keeps its own.
 - A filled `Table`'s caption, what sits in it and a filled `ListItem`'s marker no longer take the
   fill's colors.
 - A dot-only `Badge` or `Progress` shows on a highlighted `NavLink` or `MenuItem`; the `glide` pill
   leaves filled ones readable.
-- The editor describes eight props and the `NavLink` indicators as they work.
+- The editor describes eight props and `NavLink` indicators correctly.
 - `tokens.json` no longer calls every padding and gap a `spacing.base` step.
-- Marks above the first line of truncated or clamped text in Safari, and of an open `Accordion`'s
-  content, show whole.
+- Marks above truncated or clamped text show whole in Safari, large headings and an open
+  `Accordion`.
 
 ### Upgrading
 
