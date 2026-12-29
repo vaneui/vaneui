@@ -52,6 +52,17 @@ smaller to download.
 - With `@vaneui/ui/css`, a Tailwind class in `className` or `extraClasses` that worked only because
   the sheet happened to hold it may stop working: use your own Tailwind build or `style`.
 
+## 1.19.1
+
+`2026-12-28`
+
+### Fixed
+
+- `Menu` and `Popup`: a long list stays beside its trigger, fits the window and keeps its scroll position
+  while the page moves. In Safari a submenu opens beside its item on a scrolled page.
+- `Popup`, `Tooltip` and `Menu`: in some older Safari and Firefox versions, a long text on the left or
+  right of the trigger wraps beside it instead of covering it.
+
 ## 1.19.0
 
 `2026-12-27`
