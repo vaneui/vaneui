@@ -32,3 +32,19 @@ export class PyClassMapper extends BaseClassMapper implements Record<ResponsiveB
     return [];
   }
 }
+
+/**
+ * Vertical padding of a table cell: --py above and --vane-cell-pb below, which rules.css sets to
+ * --py less the half of the bottom line a cell of the first row carries alone (a collapsed table
+ * draws each line half inside the cells on either side of it), so that row is a whole number of
+ * pixels tall and every row below it starts on a pixel. The top padding stays --py.
+ */
+export class TableCellPyClassMapper extends PyClassMapper {
+  /** Bottom padding: --py, trimmed in a first-row cell */
+  end: string = "pb-(--vane-cell-pb)";
+
+  getClasses(extractedKeys: CategoryProps): string[] {
+    const classes = super.getClasses(extractedKeys);
+    return classes.includes(this.base) ? [...classes, this.end] : classes;
+  }
+}

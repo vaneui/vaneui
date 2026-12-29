@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import {
   Accordion,
   AccordionItem,
@@ -367,6 +368,13 @@ export function ContentStressFixtures() {
         <SectionTitle truncate data-stress-marks="section-title">{VI} {VI}</SectionTitle>
         <PageTitle truncate data-stress-marks="page-title">{VI} {VI}</PageTitle>
         <Link href="#vi" truncate data-stress-marks="link">{VI} {VI}</Link>
+        <Link href="#vi" lineClamp2 data-stress-marks="link-clamp">{VI} {VI} {VI} {VI} {VI}</Link>
+        {/* no data-stress-marks: a truncated or clamped Code cuts the marks above its first line, as in 1.19.1; follow-up for 1.20.1 */}
+        <Row>
+          <Code truncate minW0>Ẩn Ổ {VI} {VI}</Code>
+        </Row>
+        <Label truncate data-stress-marks="label">{VI} {VI}</Label>
+        <Label lineClamp2 data-stress-marks="label-clamp">{VI} {VI} {VI} {VI} {VI}</Label>
         <Blockquote lineClamp2 data-stress-marks="blockquote-clamp">{VI} {VI} {VI} {VI} {VI}</Blockquote>
         <List>
           <ListItem truncate data-stress-marks="list-item">{VI} {VI}</ListItem>
@@ -411,6 +419,199 @@ export function ContentStressFixtures() {
           <MenuItem>{CJK}</MenuItem>
         </Menu>
       </Row>
+    </section>
+  );
+}
+
+/** Vietnamese capitals that stack a second mark over a circumflex (Ẩ, Ẫ, Ổ, Ỗ): the highest marks
+ *  the script draws above its capitals, at the start of the line, where the check reads. */
+const VI_STACKED = 'Ẩn Ổ Ẫm Ỗ Ặc Ẩ Ổ Ẫ Ỗ Ảnh Ứng dụng đĩa';
+const TYPE_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+
+/**
+ * Marks above truncated and clamped text (phone-widths.spec.ts, "marks above truncated and clamped
+ * text"): every size of Title, SectionTitle and PageTitle on the page, the Title of a panel (a Card,
+ * a Col in a Card, an Accordion's content) and every size of Text in every size of Alert, each with
+ * `truncate` and with `lineClamp2`, holding Vietnamese capitals whose stacked marks reach above the
+ * line box, and the other components that take the same props: a Link and a Label holding text
+ * only (not Code: a truncated or clamped Code cuts the marks above its first line, as in 1.19.1;
+ * follow-up for 1.20.1). The spec draws them on a phone, a tablet and a desktop, where the headings
+ * take the line of that width, and compares each with and without its own clip and the clips of the boxes
+ * around it (an open Accordion's content clips while it animates). `data-marks` names the elements
+ * it compares. A last panel holds what the room above the first line must not change: a Title and
+ * a Text with a margin or a padding class of the app's own, a filled Text, a Blockquote (they
+ * paint their box) and a Label with a padding class
+ * (`data-marks-layout`, compared with and without overflow-clip-margin).
+ *
+ * The headings sit in plain blocks, not a flex column, so turning a box's clipping off for the
+ * comparison changes no layout above it.
+ */
+export function TruncatedMarksFixtures() {
+  const one = `${VI_STACKED} ${VI_STACKED}`;
+  const several = `${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED}`;
+  return (
+    <section data-testid="truncated-marks-section">
+      {/* the page's headings, every size, at the line of the screen's width */}
+      <div data-testid="marks-headings">
+        {TYPE_SIZES.map(size => {
+          const sized = { [size]: true };
+          return (
+            <Fragment key={size}>
+              <Title {...sized} truncate data-marks={`title-${size}-truncate`}>{one}</Title>
+              <Title {...sized} lineClamp2 data-marks={`title-${size}-clamp`}>{several}</Title>
+              <SectionTitle {...sized} truncate data-marks={`section-title-${size}-truncate`}>{one}</SectionTitle>
+              <SectionTitle {...sized} lineClamp2 data-marks={`section-title-${size}-clamp`}>{several}</SectionTitle>
+              <PageTitle {...sized} truncate data-marks={`page-title-${size}-truncate`}>{one}</PageTitle>
+              <PageTitle {...sized} lineClamp2 data-marks={`page-title-${size}-clamp`}>{several}</PageTitle>
+            </Fragment>
+          );
+        })}
+      </div>
+
+      {/* the Title of a panel, which takes the panel's line at every width */}
+      <Card data-testid="marks-panel-card">
+        {TYPE_SIZES.map(size => {
+          const sized = { [size]: true };
+          return (
+            <Fragment key={size}>
+              <Title {...sized} truncate data-marks={`panel-title-${size}-truncate`}>{one}</Title>
+              <Title {...sized} lineClamp2 data-marks={`panel-title-${size}-clamp`}>{several}</Title>
+            </Fragment>
+          );
+        })}
+      </Card>
+      {/* one wrapper deeper, and in an Accordion's content, a panel that is drawn open without a click */}
+      <Card data-testid="marks-panel-col">
+        <Col>
+          <Title truncate data-marks="panel-col-title-truncate">{one}</Title>
+          <Title lineClamp2 data-marks="panel-col-title-clamp">{several}</Title>
+        </Col>
+      </Card>
+      <Accordion data-testid="marks-panel-accordion">
+        <AccordionItem title="Tiêu đề" defaultOpen>
+          <Title truncate data-marks="accordion-title-truncate">{one}</Title>
+          <Title lineClamp2 data-marks="accordion-title-clamp">{several}</Title>
+        </AccordionItem>
+      </Accordion>
+
+      {/* every size of Text in every size of Alert, which gives each its own line */}
+      {TYPE_SIZES.map(alertSize => (
+        <Alert key={alertSize} {...{ [alertSize]: true }} data-testid={`marks-alert-${alertSize}`}>
+          <Col>
+            {TYPE_SIZES.map(size => {
+              const sized = { [size]: true };
+              return (
+                <Fragment key={size}>
+                  <Text {...sized} truncate data-marks={`alert-${alertSize}-text-${size}-truncate`}>{one}</Text>
+                  <Text {...sized} lineClamp2 data-marks={`alert-${alertSize}-text-${size}-clamp`}>{several}</Text>
+                </Fragment>
+              );
+            })}
+          </Col>
+        </Alert>
+      ))}
+
+      {/* the other components that take truncate and lineClamp2: a Link (on the page's line and in a
+          Title) and a Label holding text only, in a Col. No Code: a truncated or clamped Code cuts the marks above its first line, as in 1.19.1; follow-up for 1.20.1 */}
+      <div data-testid="marks-other">
+        <Col>
+          <Link href="#marks" truncate data-marks="link-truncate">{one}</Link>
+          <Link href="#marks" lineClamp2 data-marks="link-clamp">{several}</Link>
+          {/* a Link takes the line height around it: in a heading, the heading's tight line */}
+          <Title>
+            <Link href="#marks" block truncate data-marks="title-link-truncate">{one}</Link>
+          </Title>
+          <Title>
+            <Link href="#marks" lineClamp2 data-marks="title-link-clamp">{several}</Link>
+          </Title>
+          <Label truncate data-marks="label-truncate">{one}</Label>
+          <Label lineClamp2 data-marks="label-clamp">{several}</Label>
+        </Col>
+      </div>
+
+      {/* what the room above the first line must leave as it is, in a panel: a margin or a padding
+          class of the app's own (Tailwind's mt-4, 16px, and pt-2, 8px, in the utilities layer, as
+          an app's build writes them), a filled Text, which paints its box, a Blockquote,
+          whose start border runs the height of its box, and a Label with a padding class. `data-marks-layout` names them for the
+          comparison of the two paths (with and without overflow-clip-margin). */}
+      <Card data-testid="marks-own-box">
+        <Col>
+          <Title truncate className="mt-4" data-marks="class-title-margin-truncate" data-marks-layout="margin">{one}</Title>
+          <Title lineClamp2 className="mt-4" data-marks="class-title-margin-clamp" data-marks-layout="margin">{several}</Title>
+          <Title truncate className="pt-2" data-marks="class-title-padding-truncate" data-marks-layout="padding">{one}</Title>
+          <Title lineClamp2 className="pt-2" data-marks="class-title-padding-clamp" data-marks-layout="padding">{several}</Title>
+          <Text truncate className="mt-4" data-marks="class-text-margin-truncate" data-marks-layout="margin">{one}</Text>
+          <Text lineClamp2 className="mt-4" data-marks="class-text-margin-clamp" data-marks-layout="margin">{several}</Text>
+          <Text truncate className="pt-2" data-marks="class-text-padding-truncate" data-marks-layout="padding">{one}</Text>
+          <Text lineClamp2 className="pt-2" data-marks="class-text-padding-clamp" data-marks-layout="padding">{several}</Text>
+          <Text primary filled truncate data-marks="filled-text-truncate" data-marks-layout="paints">{one}</Text>
+          <Text primary filled lineClamp2 data-marks="filled-text-clamp" data-marks-layout="paints">{several}</Text>
+          <Blockquote truncate data-marks="blockquote-truncate" data-marks-layout="paints">{one}</Blockquote>
+          <Blockquote lineClamp2 data-marks="blockquote-clamp" data-marks-layout="paints">{several}</Blockquote>
+          <Label lineClamp2 className="pt-2" data-marks="class-label-padding-clamp" data-marks-layout="padding">{several}</Label>
+        </Col>
+      </Card>
+    </section>
+  );
+}
+
+/** Plain text for the ends of truncated and clamped lines: no punctuation, no marks above the
+ *  letters and no letter that reaches below the baseline (g, j, p, q, y), so the last ink of a line
+ *  is its ellipsis and no line reaches into the line below it. */
+const ENDS_TEXT = 'Each release note tells which modules were added at the start of the month and how the tests were run on the last build of the site';
+
+/**
+ * The ends of truncated and clamped text (phone-widths.spec.ts, "the ends of truncated and clamped
+ * text"), in boxes 15rem wide on the page, so what is past their inline end is the page. A
+ * truncated Text, Title, NavLink label, ListItem and segment labels with no room (`data-ends`)
+ * draw an ellipsis and no text past their box. A `lineClamp2` Text, Title and ListItem holding
+ * four lines and more (`data-ends-clamp`) draw nothing below their box and end their second line
+ * in an ellipsis. A Col and a Card with a fixed height that scroll (`data-ends-scroll`) end in a
+ * `lineClamp2` Text holding many lines (`data-ends-scroll-clamp`): the lines it hides add no room
+ * to scroll. In the Card the content before the clamp is a `noShrink` Col taller than the Card, and
+ * the clamp is `noShrink`, so the Card scrolls in every engine and font, whatever the engine does
+ * with the minimum height of a flex item.
+ */
+export function TruncatedEndsFixtures() {
+  const many = `${ENDS_TEXT} ${ENDS_TEXT}`;
+  return (
+    <section data-testid="truncated-ends-section">
+      <Col data-testid="ends-truncate" style={{ width: '15rem' }}>
+        <Text truncate data-ends="text">{ENDS_TEXT}</Text>
+        <Title truncate data-ends="title">{ENDS_TEXT}</Title>
+        <Col noGap>
+          <NavLink href="#ends" data-ends="nav-link">{ENDS_TEXT}</NavLink>
+        </Col>
+        <List>
+          <ListItem truncate data-ends="list-item">{ENDS_TEXT}</ListItem>
+        </List>
+        <SegmentedControl aria-label="Release notes" defaultValue="modules" wFull data-ends="segment">
+          <SegmentedControlItem value="modules">Modules added this month</SegmentedControlItem>
+          <SegmentedControlItem value="tests">Tests run on the last build</SegmentedControlItem>
+          <SegmentedControlItem value="site">Notes about the site</SegmentedControlItem>
+        </SegmentedControl>
+      </Col>
+
+      <Col data-testid="ends-clamp" style={{ width: '15rem' }}>
+        <Text lineClamp2 data-ends-clamp="text">{many}</Text>
+        <Title lineClamp2 data-ends-clamp="title">{many}</Title>
+        <List>
+          <ListItem lineClamp2 data-ends-clamp="list-item">{many}</ListItem>
+        </List>
+      </Col>
+
+      <Col overflowYAuto tabIndex={0} role="region" aria-label="Release notes in a column" data-ends-scroll="col" style={{ width: '15rem', height: '8rem' }}>
+        <Text>Each release note tells which modules were added this month</Text>
+        <Text>The tests were run on the last build of the site</Text>
+        <Text lineClamp2 data-ends-scroll-clamp>{many}</Text>
+      </Col>
+      <Card overflowYAuto tabIndex={0} role="region" aria-label="Release notes in a card" data-ends-scroll="card" style={{ width: '15rem', height: '10rem' }}>
+        <Col noShrink style={{ height: '12rem' }}>
+          <Title>Release notes</Title>
+          <Text>Each release note tells which modules were added this month</Text>
+        </Col>
+        <Text lineClamp2 noShrink data-ends-scroll-clamp>{many}</Text>
+      </Card>
     </section>
   );
 }

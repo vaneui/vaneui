@@ -16,6 +16,7 @@ import {
   ThemeProvider,
   defaultTheme
 } from '../../index';
+import { focusRingFadeProblems } from './utils/classAssertions';
 
 describe('Linkable Components Tests', () => {
 
@@ -29,7 +30,8 @@ describe('Linkable Components Tests', () => {
 
       const span = container.querySelector('span');
       expect(span).toBeInTheDocument();
-      expect(span).toHaveClass('w-fit', 'h-fit', 'transition');
+      expect(span).toHaveClass('w-fit', 'h-fit');
+      expect(focusRingFadeProblems(span!)).toEqual([]); // its colors fade, a focus ring would not
       expect(span).toHaveTextContent('Status Badge');
       
       const anchor = container.querySelector('a');
@@ -45,7 +47,8 @@ describe('Linkable Components Tests', () => {
 
       const anchor = container.querySelector('a');
       expect(anchor).toBeInTheDocument();
-      expect(anchor).toHaveClass('w-fit', 'h-fit', 'transition');
+      expect(anchor).toHaveClass('w-fit', 'h-fit');
+      expect(focusRingFadeProblems(anchor!)).toEqual([]); // its colors fade on hover, its focus ring shows at once
       expect(anchor).toHaveAttribute('href', '/filter?status=active');
       expect(anchor).toHaveTextContent('Active Status');
       

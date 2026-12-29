@@ -1,0 +1,27 @@
+/* The utility classes the fixtures and specs write themselves (a className, a class set from a
+   spec), for the prebuilt pipeline's page. `@vaneui/ui/css` holds the utilities of the library's own
+   components and no others, so the classes a fixture adds come from this sheet, built by the
+   repository's PostCSS config when Vite builds the harness. It declares no tokens: the theme is
+   inlined and tokens.css is a reference (its breakpoints for `max-tablet:`), so the page's tokens
+   and the components' rules stay those of the prebuilt sheet. The harness loads it before that
+   sheet, and it names the prebuilt sheet's layers first, in the prebuilt sheet's order: so the
+   layers keep their order, and a class the library uses too (a `hover:` or `active:` class a spec
+   names) is read where the prebuilt sheet puts it. Loaded after it, such a copy moved the hover
+   rule past the pressed one, and a pressed control painted its hover step. */
+@layer properties, theme, base, components, utilities;
+@import "tailwindcss/theme.css" theme(reference inline);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@reference "../../src/components/css/tokens.css";
+@source "../";
+
+/* The margin and padding classes of an app's own on a truncated or clamped Title and Text
+   (TruncatedMarksFixtures in phone-fixtures.tsx), Tailwind's `mt-4` and `pt-2`. An app's Tailwind
+   build writes them after the library's `m-0` and `p-0` in the utilities layer (a side after the
+   shorthand), so there they win over the theme's reset. The copies the `@source` above makes for
+   this page come before the prebuilt sheet's `m-0` and `p-0` and lose to them, so they are
+   written once more here, a class heavier: in the utilities layer, winning over the library's
+   own utilities as in an app's build. */
+@layer utilities {
+  .mt-4.mt-4 { margin-top: 1rem; }
+  .pt-2.pt-2 { padding-top: 0.5rem; }
+}

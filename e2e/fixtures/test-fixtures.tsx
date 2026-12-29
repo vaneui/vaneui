@@ -80,23 +80,24 @@ import { ThemedComponent } from '../../src/components/themedComponent';
 import { defaultInputTheme } from '../../src/components/ui/input';
 import { useThemedFieldControlProps } from '../../src/components/ui/field/FieldContext';
 import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/ui/label/LabelSizeContext';
-import { PhoneFixtures, ContentStressFixtures } from './phone-fixtures';
+import { PhoneFixtures, ContentStressFixtures, TruncatedMarksFixtures, TruncatedEndsFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
 import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
 import { TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
-import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures } from './focus-ring-fixtures';
+import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
+import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures, NestedFilledPartFixtures, FilledPartLinkFixtures, BesideFillFixtures, FilledPartContentFixtures, FilledFieldMessageFixtures, FilledItemDotFixtures, FilledItemProgressFixtures } from './filled-typography-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, PopupScrollFixtures, PopupBesideFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
 import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './system-fixtures';
-import { CaptionSurfaceFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
+import { CaptionSurfaceFixtures, FilledTableCaptionFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
 import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
-import { BSurfaceFixtures, BSizeFixtures, BHoverFixtures, BPointerHoverFixtures, BDeepFillHoverFixtures } from './b-fixtures';
+import { BSurfaceFixtures, BSizeFixtures, BTypeScaleFixtures, BHoverFixtures, BPointerHoverFixtures, BDeepFillHoverFixtures } from './b-fixtures';
 
 // Simple SVG icon for testing
 export const StarIcon = () => (
@@ -3779,7 +3780,6 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Spinner data-testid="tier2-spinner-sm" sm aria-label="Loading small" />
           <Spinner data-testid="tier2-spinner-danger" danger aria-label="Loading danger" />
           <Spinner data-testid="tier2-spinner-success" success aria-label="Loading success" />
-          <Spinner data-testid="tier2-spinner-filled-danger" danger filled aria-label="Loading on a danger fill" />
           {/* a bare Spinner has to keep inheriting, or it disappears on a filled surface */}
           <Badge filled info data-testid="tier2-spinner-badge">
             <Spinner xs data-testid="tier2-spinner-on-fill" aria-label="Loading on fill" /> Syncing
@@ -4515,6 +4515,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <SeedStepFixtures />
         <BSurfaceFixtures />
         <BSizeFixtures />
+        <BTypeScaleFixtures />
         <BHoverFixtures />
         <BPointerHoverFixtures />
         <BDeepFillHoverFixtures />
@@ -4533,12 +4534,24 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <NarrowContentFixtures />
         <PhoneFixtures />
         <ContentStressFixtures />
+        <TruncatedMarksFixtures />
+        <TruncatedEndsFixtures />
         <ContrastFixtures />
         <CatalogueFixtures />
         <ForcedColorFixtures />
         <PrintFixtures />
         <FillToggleFixtures />
         <ProgressContrastFixtures />
+        <FilledTypographyFixtures />
+        <FilledPartFixtures />
+        <NestedFilledPartFixtures />
+        <FilledListFixtures />
+        <FilledPartLinkFixtures />
+        <BesideFillFixtures />
+        <FilledPartContentFixtures />
+        <FilledFieldMessageFixtures />
+        <FilledItemDotFixtures />
+        <FilledItemProgressFixtures />
         <SurfaceBorderFixtures />
         <BlockLayoutPropsFixtures />
         <AccordionFixtures />
@@ -4548,6 +4561,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <FocusRingFixtures />
         <InvalidFieldFocusFixtures />
         <CustomFocusColorFixtures />
+        <ValidFieldFocusFixtures />
+        <FocusTransitionFixtures />
         <RtlSweepFixtures />
         <PortalContextFixtures />
         <NativeStateFixtures />
@@ -4566,6 +4581,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <TokenExportFixtures />
         <StatusMarkFixtures />
         <CaptionSurfaceFixtures />
+        <FilledTableCaptionFixtures />
         <WarningSegmentFixtures />
         <TextRoleFixtures />
         <PropNameFixtures />

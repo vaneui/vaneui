@@ -241,11 +241,9 @@ const ROLE_TOKENS: Record<string, Record<Scheme, string>> = {
   'on-selected': { light: 'color-text-filled-accent', dark: 'color-text-filled-accent' },
 };
 
-// the chart palette of @vaneui/charts, light and dark side
-const CHART_PALETTE: Record<Scheme, string[]> = {
-  light: ['#155dfc', '#ff6900', '#00bba7', '#fe9a00', '#f6339a', '#00a63e', '#7f22fe', '#e7000b'],
-  dark: ['#2b7fff', '#f54900', '#009689', '#e17100', '#f6339a', '#00a63e', '#8e51ff', '#fb2c36'],
-};
+// the chart palette of @vaneui/charts, light and dark side, as tokens.css gives it (--vane-chart-1 to 8,
+// which --color-chart-1 to 8 read): the file holds what the stylesheet holds, whatever the colors are
+const CHART_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 describe('tokens.json', () => {
   it('is written by scripts/generateDesignTokens.ts, the way the build runs it', () => {
@@ -335,12 +333,13 @@ describe('tokens.json', () => {
       expect(problems).toEqual([]);
     });
 
-    it('gives the chart palette as color-chart-1 to 8', () => {
-      const problems = CHART_PALETTE[scheme].flatMap((hex, i) => {
-        const at = `${scheme}.color.chart-${i + 1}`;
+    it('gives the chart palette as color-chart-1 to 8, with the values tokens.css gives it', () => {
+      const problems = CHART_SLOTS.flatMap(n => {
+        const at = `${scheme}.color.chart-${n}`;
+        const css = cssValue(`vane-chart-${n}`, scheme);
         const token = tokenAt(file, at);
         if (!token) return [`${at} is missing`];
-        return sameColor(colorOf(file, token.value), hexToOklch(hex)) ? [] : [`${at} is not ${hex}`];
+        return sameColor(colorOf(file, token.value), cssColor(css)) ? [] : [`${at} is not ${css}`];
       });
       expect(problems).toEqual([]);
     });
@@ -411,22 +410,50 @@ describe('tokens.json', () => {
   });
 
   // The hover and pressed tints are not what a browser with relative colors paints: there the
-  // components move their own background one lightness step (HOVER AND PRESSED STEPS in rules.css).
-  // A reader of the file has to be told, or they build hover states the components never show.
-  it('describes the hover and pressed tints as the fallback, and how the painted step is made', () => {
+  // components move their own background one lightness step. A reader of the file has to be told, or
+  // they build hover states the components never show. Each tint says it is the fallback; how the
+  // step is made is told once, on a group that holds them (the scheme's colors, the scheme, or the
+  // file), not in 64 copies of one paragraph.
+  it('describes the hover and pressed tints as the fallback, and tells once, on their group, how the painted step is made', () => {
     const problems = SCHEMES.flatMap(scheme => {
       const group = isObject(file[scheme]) && isObject((file[scheme] as Group).color) ? (file[scheme] as Group).color as Group : {};
       const names = Object.keys(group).filter(k => /^bg-(filled-)?(hover|active)(-|$)/.test(k));
       if (names.length === 0) return [`${scheme}.color holds no hover or pressed token`];
-      return names.flatMap(name => {
+      const perToken = names.flatMap(name => {
         const desc = isObject(group[name]) ? (group[name] as Group).$description : undefined;
-        if (typeof desc !== 'string' || !/fallback/i.test(desc) || !/lightness|step/i.test(desc)) {
-          return [`${scheme}.color.${name}: $description ${JSON.stringify(desc)} does not say it is the fallback and how the step is made`];
-        }
-        return [];
+        return typeof desc === 'string' && /fallback/i.test(desc) ? [] : [`${scheme}.color.${name}: $description ${JSON.stringify(desc)} does not say it is the fallback`];
       });
+      const told = [`${scheme}.color`, scheme, ''].some(at => {
+        const desc = at ? descriptionAt(at) : (typeof file.$description === 'string' ? file.$description : '');
+        return /hover/i.test(desc) && /press/i.test(desc) && /lightness/i.test(desc) && /step/i.test(desc);
+      });
+      return [...perToken, ...(told ? [] : [`no group around ${scheme}.color tells how the hover and pressed step is made`])];
     });
     expect(problems).toEqual([]);
+  });
+
+  it('names no source file in a $description: a reader of the file has no rules.css, tokens.css or generator script', () => {
+    const named: string[] = [];
+    const walk = (node: Json | undefined, at: string[]) => {
+      if (!isObject(node)) return;
+      if (typeof node.$description === 'string' && /\b[\w./-]+\.(css|tsx?|mjs|cjs)\b/.test(node.$description)) {
+        named.push(`${at.join('.') || '(the file)'}: ${node.$description.match(/\b[\w./-]+\.(css|tsx?|mjs|cjs)\b/)![0]}`);
+      }
+      for (const [key, child] of Object.entries(node)) if (!key.startsWith('$')) walk(child, [...at, key]);
+    };
+    walk(file, []);
+    expect(named).toEqual([]);
+  });
+
+  it('repeats no long explanation token by token: a text over 60 characters appears at most 5 times', () => {
+    const count = new Map<string, number>();
+    const walk = (node: Json | undefined) => {
+      if (!isObject(node)) return;
+      if (typeof node.$description === 'string' && node.$description.length > 60) count.set(node.$description, (count.get(node.$description) ?? 0) + 1);
+      for (const [key, child] of Object.entries(node)) if (!key.startsWith('$')) walk(child);
+    };
+    walk(file);
+    expect([...count].filter(([, n]) => n > 5).map(([text, n]) => `${n} times: ${text.slice(0, 80)}...`)).toEqual([]);
   });
 
   it('gives the motion tokens as durations and curves', () => {
@@ -592,12 +619,71 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
     expect(problems).toEqual([]);
   });
 
+  /** The font size (px) and line height (px, the ratio times the size) of a type token. */
+  function typeMetrics(at: string): { fontSize: number; line: number } {
+    const token = tokenAt(file, at);
+    const v = token && resolveAlias(file, token.value).value;
+    if (!isObject(v)) return { fontSize: NaN, line: NaN };
+    const fs = resolveAlias(file, v.fontSize).value;
+    const fontSize = isObject(fs) && typeof fs.value === 'number' ? (fs.unit === 'rem' ? fs.value * 16 : fs.unit === 'px' ? fs.value : NaN) : NaN;
+    const ratio = Number(resolveAlias(file, v.lineHeight).value);
+    return { fontSize, line: fontSize * ratio };
+  }
+
+  it('sets the lines of Text, Title, SectionTitle and PageTitle in whole pixels on the 4px grid at every size and breakpoint', () => {
+    // CLAUDE.md: "lines on the 4px grid, in whole pixels at every width". A fractional line (25.2px)
+    // is drawn on a different pixel by each engine and puts the next line off the grid; a design
+    // tool that reads the token draws it the same way. The ratio is written to four decimals, so a
+    // whole line comes out within a hundredth of a pixel.
+    const problems = TYPE_COMPONENTS.flatMap(c => BREAKPOINTS.flatMap(bp => SIZES.flatMap(size => {
+      const at = `typography.${c}.${size}.${bp}`;
+      const { fontSize, line } = typeMetrics(at);
+      const onGrid = Number.isFinite(line) && Math.abs(line - Math.round(line)) < 0.01 && Math.round(line) % 4 === 0;
+      return onGrid ? [] : [`${at}: ${fontSize}px on a ${Math.round(line * 100) / 100}px line`];
+    })));
+    expect(problems).toEqual([]);
+  });
+
+  it('sets every size of each type scale apart from the next at every breakpoint: no two sizes alike', () => {
+    // CLAUDE.md: "every size is a step apart from the next". Two sizes that paint the same text are
+    // one size under two names, on a phone as on a desktop.
+    const problems = TYPE_COMPONENTS.flatMap(c => BREAKPOINTS.flatMap(bp => {
+      const sizes = SIZES.map(size => typeMetrics(`typography.${c}.${size}.${bp}`).fontSize);
+      const apart = sizes.every((v, i) => Number.isFinite(v) && (i === 0 || v > sizes[i - 1]));
+      return apart ? [] : [`typography.${c}.*.${bp}: ${sizes.join(' / ')}px`];
+    }));
+    expect(problems).toEqual([]);
+  });
+
+  it('gives no line of a type scale shorter than its text', () => {
+    // a line height under the font size draws the lines of a wrapped heading into each other
+    const problems = TYPE_COMPONENTS.flatMap(c => BREAKPOINTS.flatMap(bp => SIZES.flatMap(size => {
+      const at = `typography.${c}.${size}.${bp}`;
+      const { fontSize, line } = typeMetrics(at);
+      return line >= fontSize ? [] : [`${at}: ${fontSize}px on a ${Math.round(line * 100) / 100}px line`];
+    })));
+    expect(problems).toEqual([]);
+  });
+
   it('gives the spacing base, 4px, and steps on it', () => {
     expect(pxOf('spacing.base')).toBe(4);
     const group = isObject(file.spacing) ? file.spacing as Group : {};
     const steps = Object.keys(group).filter(k => !k.startsWith('$') && k !== 'base').map(k => pxOf(`spacing.${k}`));
     expect(steps.length).toBeGreaterThanOrEqual(5);
     expect(steps.filter(v => !(v > 0) || Math.abs(v / 4 - Math.round(v / 4)) > 1e-6)).toEqual([]);
+  });
+
+  it('does not say in the description of spacing that every padding, gap or size is a step of the base', () => {
+    // most paddings and gaps are steps of it, but not all: a control's side padding follows its
+    // height, and a Checkbox (15px at sm) or a Tooltip's text are off the 4px steps. A reader who
+    // builds a matching part from the steps alone would miss those, so the claim may say "most".
+    const desc = descriptionAt('spacing');
+    expect(desc).not.toBe('');
+    // "every padding, gap and size", "all paddings", "each gap" (but not "at every size")
+    const universal = desc.match(/(?<!\b(?:at|in|for)\s)\b(?:every|all|each|any)\s+(?:of\s+)?(?:the\s+)?(?:paddings?|gaps?|sizes?)\b/i);
+    expect(universal?.[0] ?? null).toBeNull();
+    // a padding or gap named without a quantifier ("the base paddings and gaps multiply") claims it of all of them too
+    if (/\b(?:paddings?|gaps?)\b/i.test(desc)) expect(desc).toMatch(/\b(?:most|many|some|usually|except|but|not)\b/i);
   });
 
   it('gives the corner of a surface and of a control at every size, rising with the size', () => {
@@ -648,10 +734,12 @@ describe('tokens.json: type, spacing, corners, heights, layers and widths', () =
 // internal units, no tokens a page reads.
 const INTERNAL = new Set([
   'aspect-ratio', 'br-unit', 'fs-unit', 'gap-unit', 'lh', 'py-unit', 'size-unit', 'fs-em', 'fs-base',
-  'shadow-color', 'shadow-alpha', 'shadow-alpha-soft', 'max-height', 'modal-max-height',
+  'max-height', 'modal-max-height',
   ['transition', 'duration', 'regular'].join('-'), // the 250ms duration from before the motion set
 ]);
-const isInternal = (name: string) => INTERNAL.has(name) || /^vane-/.test(name) || /^fs-unit-/.test(name);
+// The shadow color and alphas (an app composes its own shadows from them) and the font-size units of
+// the five sizes (--fs-unit-xs to xl, what every size step multiplies) are public: tokens.json holds them.
+const isInternal = (name: string) => INTERNAL.has(name) || /^vane-/.test(name);
 
 describe('tokens.json holds every public token of tokens.css', () => {
   const themeBlocks = [...tokensCss.matchAll(/^@theme[^{]*\{([\s\S]*?)\n\}/gm)].map(m => m[1]);
@@ -742,4 +830,185 @@ describe('the package ships tokens.json', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   }, 60_000);
+});
+
+// ── what the file was missing: the more-contrast tier, both scrims, the shadow parts, the
+//    font-size units, the serif stack, the Container widths, the surface padding, and the CSS
+//    names of the motion and breakpoint tokens ────────────────────────────────────────────────
+//
+// Paths (new):
+//   moreContrast.light.color.<name>, moreContrast.dark.color.<name>   (--color-<name> under prefers-contrast: more)
+//   overlay.background.light, overlay.background.dark                 (--overlay-bg in each scheme)
+//   containerWidth.<size>                                             (a Container's max-width)
+//   surfacePadding.<size>.<base|tablet|mobile>                        (a Card's padding)
+//   typography.fontFamily.serif                                       (--font-serif)
+// The shadow parts and the font-size units are found by their CSS name (`$extensions`), wherever
+// the file puts them.
+
+/** The rules of the MORE CONTRAST block of tokens.css: the light values (`:root, :host`) and the pairs. */
+function moreContrastBlock(): { light: Map<string, string>; pairs: Map<string, string> } {
+  const start = tokensCss.indexOf('@media (prefers-contrast: more)');
+  if (start < 0) throw new Error('tokens.css has no @media (prefers-contrast: more) block');
+  let depth = 0;
+  let end = start;
+  for (let i = tokensCss.indexOf('{', start); i < tokensCss.length; i++) {
+    if (tokensCss[i] === '{') depth++;
+    if (tokensCss[i] === '}' && --depth === 0) { end = i; break; }
+  }
+  const inner = tokensCss.slice(tokensCss.indexOf('{', start) + 1, end);
+  const ruleList = [...inner.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ selectors: m[1].split(',').map(x => x.trim()), body: m[2] }));
+  const light = ruleList.find(r => r.selectors.join() === ':root,:host');
+  const pair = ruleList.find(r => r.selectors.includes('[data-theme="dark"]'));
+  return { light: declarations(light?.body ?? ''), pairs: declarations(pair?.body ?? '') };
+}
+
+/** Every token whose `$extensions["com.vaneui"].css` names the property, with its path. */
+function tokensNamed(css: string): Token[] {
+  const out: Token[] = [];
+  const walk = (node: Json | undefined, at: string[], inherited?: string) => {
+    if (!isObject(node)) return;
+    const type = typeof node.$type === 'string' ? node.$type : inherited;
+    if ('$value' in node) {
+      const ext = isObject(node.$extensions) ? (node.$extensions as Group)['com.vaneui'] : undefined;
+      if (isObject(ext) && ext.css === css) out.push({ path: at, type, value: node.$value });
+      return;
+    }
+    for (const [key, child] of Object.entries(node)) if (!key.startsWith('$')) walk(child, [...at, key], type);
+  };
+  walk(file, []);
+  return out;
+}
+const cssOf = (at: string): string | undefined => {
+  let node: Json | undefined = file;
+  for (const part of at.split('.')) node = isObject(node) ? (node as Group)[part] : undefined;
+  const ext = isObject(node) && isObject((node as Group).$extensions) ? ((node as Group).$extensions as Group)['com.vaneui'] : undefined;
+  return isObject(ext) && typeof ext.css === 'string' ? ext.css : undefined;
+};
+
+describe('tokens.json: the more-contrast tier', () => {
+  const block = moreContrastBlock();
+  const names = [...block.light.keys()].filter(n => n.startsWith('color-'));
+  const sideOf = (name: string, scheme: Scheme) => {
+    const pair = block.pairs.get(name) ?? '';
+    const m = pair.match(/^light-dark\((.+), (.+)\)$/);
+    return scheme === 'light' ? block.light.get(name)! : (m ? m[2] : pair);
+  };
+
+  it('finds the colors the block changes (the secondary and tertiary text, the borders, the toggle edges)', () => {
+    expect(names).toEqual(expect.arrayContaining(['color-text-secondary', 'color-text-tertiary', 'color-border-primary', 'color-border-form', 'color-border-toggle']));
+  });
+
+  it.each(SCHEMES)('gives each of them under moreContrast.%s.color, with the value the block gives it', (scheme) => {
+    const problems = names.flatMap(name => {
+      const at = `moreContrast.${scheme}.color.${name.slice('color-'.length)}`;
+      const token = tokenAt(file, at);
+      if (!token) return [`${at} is missing`];
+      if (token.type !== 'color') return [`${at} is a ${token.type}, not a color`];
+      const css = followVar(sideOf(name, scheme), scheme, new Set());
+      return sameColor(colorOf(file, token.value), cssColor(css)) ? [] : [`${at} is not ${css}`];
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it('gives the role colors that read them (ink-secondary, ink-tertiary, ink-placeholder, line, line-strong) as aliases into the tier', () => {
+    const problems = SCHEMES.flatMap(scheme => Object.entries(ROLE_TOKENS)
+      .filter(([, target]) => names.includes(target[scheme]))
+      .flatMap(([role, target]) => {
+        const at = `moreContrast.${scheme}.color.${role}`;
+        const token = tokenAt(file, at);
+        const expected = `{moreContrast.${scheme}.color.${target[scheme].slice('color-'.length)}}`;
+        return token?.value === expected ? [] : [`${at} is ${JSON.stringify(token?.value)}, expected ${expected}`];
+      }));
+    expect(problems).toEqual([]);
+  });
+
+  it('holds the same keys in both schemes, and says when it applies', () => {
+    const keys = (scheme: Scheme) => {
+      const g = isObject(file.moreContrast) && isObject((file.moreContrast as Group)[scheme]) && isObject(((file.moreContrast as Group)[scheme] as Group).color)
+        ? ((file.moreContrast as Group)[scheme] as Group).color as Group : {};
+      return Object.keys(g).filter(k => !k.startsWith('$')).sort();
+    };
+    expect(keys('light').length).toBeGreaterThan(0);
+    expect(keys('dark')).toEqual(keys('light'));
+    expect(descriptionAt('moreContrast')).toMatch(/prefers-contrast:\s*more|more contrast/i);
+  });
+});
+
+describe('tokens.json: the scrim, the shadow parts, the font-size units and the serif stack', () => {
+  it('gives the scrim of both schemes: overlay.background.light at 50% black and overlay.background.dark at 70%', () => {
+    const scrim = (scheme: Scheme) => {
+      const token = tokenAt(file, `overlay.background.${scheme}`);
+      if (!token) return { missing: `overlay.background.${scheme}` };
+      const c = colorOf(file, token.value);
+      return { type: token.type, black: c.l < 0.01 && c.c < 0.01, alpha: Math.round(c.alpha * 100) / 100, css: cssOf(`overlay.background.${scheme}`) };
+    };
+    expect({ light: scrim('light'), dark: scrim('dark') }).toEqual({
+      light: { type: 'color', black: true, alpha: 0.5, css: '--overlay-bg' },
+      dark: { type: 'color', black: true, alpha: 0.7, css: '--overlay-bg' },
+    });
+  });
+
+  it('gives --shadow-color as a color, black', () => {
+    const tokens = tokensNamed('--shadow-color');
+    expect(tokens.length).toBeGreaterThan(0);
+    for (const t of tokens) {
+      const c = t.type === 'color' ? colorOf(file, t.value) : undefined;
+      expect({ at: t.path.join('.'), type: t.type, black: !!c && c.l < 0.01 && c.c < 0.01 }).toEqual({ at: t.path.join('.'), type: 'color', black: true });
+    }
+  });
+
+  it.each([
+    ['--shadow-alpha', { light: 0.1, dark: 0.4 }],
+    ['--shadow-alpha-soft', { light: 0.06, dark: 0.25 }],
+  ] as const)('gives %s as a number in each scheme, with the alpha of that scheme', (css, alphas) => {
+    const tokens = tokensNamed(css);
+    const inScheme = (scheme: Scheme) => tokens.filter(t => t.path.includes(scheme)).map(t => ({ type: t.type, value: resolveAlias(file, t.value).value }));
+    expect({ light: inScheme('light'), dark: inScheme('dark') }).toEqual({
+      light: [{ type: 'number', value: alphas.light }],
+      dark: [{ type: 'number', value: alphas.dark }],
+    });
+  });
+
+  it('gives the font-size unit of each size (--fs-unit-xs to xl) as a number with its value', () => {
+    const units = SIZES.map(size => {
+      const tokens = tokensNamed(`--fs-unit-${size}`);
+      return { size, found: tokens.length, type: tokens[0]?.type, value: tokens[0] && resolveAlias(file, tokens[0].value).value };
+    });
+    expect(units).toEqual(SIZES.map(size => ({ size, found: 1, type: 'number', value: Number(themeTokens.get(`fs-unit-${size}`)) })));
+  });
+
+  it('gives the serif stack of fontSerif as typography.fontFamily.serif, named --font-serif', () => {
+    const token = tokenAt(file, 'typography.fontFamily.serif');
+    const tailwindSerif = (palette.get('font-serif') ?? '').split(',')[0].trim().replace(/^["']|["']$/g, '');
+    const value = token && resolveAlias(file, token.value).value;
+    const first = Array.isArray(value) ? String(value[0]) : String(value ?? '').split(',')[0].trim();
+    expect({ type: token?.type, css: cssOf('typography.fontFamily.serif'), first }).toEqual({ type: 'fontFamily', css: '--font-serif', first: tailwindSerif });
+  });
+});
+
+describe('tokens.json: Container widths and surface padding', () => {
+  it('gives containerWidth.xs to xl, the max-width of a Container at each size, named by its custom property', () => {
+    const widths = SIZES.map(size => ({ size, type: typeOf(`containerWidth.${size}`), px: pxOf(`containerWidth.${size}`), css: cssOf(`containerWidth.${size}`) }));
+    const CONTAINER: Record<string, string> = { xs: '3xl', sm: '4xl', md: '5xl', lg: '6xl', xl: '7xl' };
+    expect(widths).toEqual(SIZES.map(size => ({
+      size, type: 'dimension', px: parseFloat(palette.get(`container-${CONTAINER[size]}`) ?? 'NaN') * 16, css: `--container-${CONTAINER[size]}`,
+    })));
+  });
+
+  it('gives surfacePadding at every size and tier: the padding of a Card (12/16/24/32/40 from 1024px up, 12/16/20/24/32 on a tablet, 8/12/16/20/24 on a phone)', () => {
+    const PADDING = { base: [12, 16, 24, 32, 40], tablet: [12, 16, 20, 24, 32], mobile: [8, 12, 16, 20, 24] } as const;
+    const tiers = Object.keys(PADDING) as (keyof typeof PADDING)[];
+    const got = Object.fromEntries(tiers.map(tier => [tier, SIZES.map(size => pxOf(`surfacePadding.${size}.${tier}`))]));
+    expect(got).toEqual(PADDING);
+    expect(SIZES.map(size => typeOf(`surfacePadding.${size}.base`))).toEqual(SIZES.map(() => 'dimension'));
+  });
+});
+
+describe('tokens.json: every motion and breakpoint token names its custom property', () => {
+  it.each(['transition', 'breakpoint'])('%s.*', (group) => {
+    const tokens = tokensOf(isObject(file[group]) ? file[group] as Group : {}, [group]);
+    expect(tokens.length).toBeGreaterThan(0);
+    expect(tokens.map(t => ({ at: t.path.join('.'), css: cssOf(t.path.join('.')) })))
+      .toEqual(tokens.map(t => ({ at: t.path.join('.'), css: `--${group}-${t.path[1]}` })));
+  });
 });

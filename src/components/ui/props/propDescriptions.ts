@@ -16,10 +16,10 @@ export interface CategoryDescription {
 export const PropDescriptions: Record<string, CategoryDescription> = {
   "disabled": {
     "name": "Disabled",
-    "description": "Disabled state for interactive components.\nApplies reduced opacity, not-allowed cursor, and disables pointer events.",
+    "description": "Disabled state for interactive components.\nDims the component and shows a not-allowed cursor. It still takes the pointer, so a Tooltip around it opens on hover, but a click does nothing.",
     "props": {
       "disabled": {
-        "description": "Disable the component — reduces opacity, changes cursor to not-allowed, and prevents interaction"
+        "description": "Disable the component: it is dimmed, shows a not-allowed cursor and takes no clicks"
       }
     }
   },
@@ -61,16 +61,16 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Appearance props for controlling component colors",
     "props": {
       "primary": {
-        "description": "Primary color appearance (gray)"
+        "description": "Primary color appearance (neutral ink, the main text color)"
       },
       "secondary": {
-        "description": "Secondary color appearance (gray)"
+        "description": "Secondary color appearance (neutral gray, a step quieter than primary)"
       },
       "tertiary": {
-        "description": "Tertiary color appearance"
+        "description": "Tertiary color appearance (softer neutral gray, a step quieter than secondary)"
       },
       "accent": {
-        "description": "Accent color appearance (rose)"
+        "description": "Accent color appearance (blue)"
       },
       "success": {
         "description": "Success color appearance (green)"
@@ -85,7 +85,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
         "description": "Info color appearance (cyan)"
       },
       "inheritAppearance": {
-        "description": "Inherit appearance from parent — suppresses own data-appearance/data-variant, uses parent's CSS variables"
+        "description": "Take the colors of the component around it, instead of an appearance of its own"
       }
     }
   },
@@ -118,7 +118,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Blur props for controlling backdrop blur effect",
     "props": {
       "backdropBlur": {
-        "description": "Enable backdrop blur effect — emits backdrop-blur"
+        "description": "Blur what is behind the component by --overlay-blur, 4px by default (= `backdrop-blur-(--overlay-blur)`)"
       },
       "noBackdropBlur": {
         "description": "Disable backdrop blur effect"
@@ -310,7 +310,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "flex": {
     "name": "Flex",
-    "description": "Flex-grow/shrink shorthand props for controlling how a flex item\ndistributes free space along its parent's main axis.\nThese map to Tailwind's `flex` shorthand utilities and are mutually\nexclusive — only one value is active at a time.",
+    "description": "Flex-grow/shrink shorthand props for controlling how a flex item\ndistributes free space along its parent's main axis.\nThese map to Tailwind's `flex` shorthand utilities and are mutually\nexclusive: only one value is active at a time.",
     "props": {
       "flex1": {
         "description": "Take up remaining space (= `flex-1`, i.e. `flex: 1 1 0%`)"
@@ -340,16 +340,16 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Font family props for controlling text font",
     "props": {
       "fontSans": {
-        "description": "Sans-serif font family (default) — emits font-sans"
+        "description": "Sans-serif font family, the default (emits font-sans)"
       },
       "fontSerif": {
-        "description": "Serif font family — emits font-serif"
+        "description": "Serif font family (emits font-serif)"
       },
       "fontMono": {
-        "description": "Monospace font family — emits font-mono"
+        "description": "Monospace font family (emits font-mono)"
       },
       "fontHeading": {
-        "description": "Heading font family (defaults to sans, customizable via --font-heading) — emits font-heading"
+        "description": "Heading font family, sans by default and set with --font-heading (emits font-heading)"
       }
     }
   },
@@ -382,31 +382,31 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Font weight props for controlling text weight",
     "props": {
       "fontThin": {
-        "description": "Thin font weight (100) — emits font-thin"
+        "description": "Thin font weight (100), emits font-thin"
       },
       "fontExtralight": {
-        "description": "Extra light font weight (200) — emits font-extralight"
+        "description": "Extra light font weight (200), emits font-extralight"
       },
       "fontLight": {
-        "description": "Light font weight (300) — emits font-light"
+        "description": "Light font weight (300), emits font-light"
       },
       "fontNormal": {
-        "description": "Normal font weight (400) — emits font-normal"
+        "description": "Normal font weight (400), emits font-normal"
       },
       "fontMedium": {
-        "description": "Medium font weight (500) — emits font-medium"
+        "description": "Medium font weight (500), emits font-medium"
       },
       "fontSemibold": {
-        "description": "Semibold font weight (600) — emits font-semibold"
+        "description": "Semibold font weight (600), emits font-semibold"
       },
       "fontBold": {
-        "description": "Bold font weight (700) — emits font-bold"
+        "description": "Bold font weight (700), emits font-bold"
       },
       "fontExtrabold": {
-        "description": "Extra bold font weight (800) — emits font-extrabold"
+        "description": "Extra bold font weight (800), emits font-extrabold"
       },
       "fontBlack": {
-        "description": "Black font weight (900) — emits font-black"
+        "description": "Black font weight (900), emits font-black"
       }
     }
   },
@@ -508,13 +508,13 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "indicator": {
     "name": "Indicator",
-    "description": "Indicator props: a line that marks the active item, drawn with inset shadows (no layout shift)",
+    "description": "Indicator props: a line that marks the active item, with no layout shift: a bar inside the item, or\non a sharp item an inset shadow on its edge",
     "props": {
       "indicatorStart": {
-        "description": "1px rail on the start edge that turns into a 2px accent mark when active or selected"
+        "description": "Marks the active or selected item at its start: on a squircle, rounded or pill item a 3px bar inside the start edge, half the item's height; on a sharp item a 1px rail along the start edge that turns into a 2px accent mark"
       },
       "indicatorBottom": {
-        "description": "1px accent bar on the bottom edge while active, for tab bars"
+        "description": "Marks the active or selected item at its bottom, for tab bars: on a squircle, rounded or pill item a 2px bar under the label; on a sharp item a 2px accent bar on the bottom edge"
       }
     }
   },
@@ -667,10 +667,10 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "List position props for controlling list-style-position.\n`listInside` places markers inline with content (compact, wraps with text).\n`listOutside` hangs markers outside the content box (traditional, aligns\nmulti-line text under the first character). Mutually exclusive.",
     "props": {
       "listInside": {
-        "description": "Place list markers inside the content area — emits list-inside"
+        "description": "Place list markers inside the content area (emits list-inside)"
       },
       "listOutside": {
-        "description": "Hang list markers outside the content area — emits list-outside"
+        "description": "Hang list markers outside the content area (emits list-outside)"
       }
     }
   },
@@ -679,22 +679,22 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "List style props for choosing the marker type on <List>.\nAll six are mutually exclusive. When more than one is set to true,\ntuple order in ComponentKeys.listStyle determines which wins\n(listDisc → listDecimal → listCircle → listSquare → listLowerAlpha → listLowerRoman).",
     "props": {
       "listDisc": {
-        "description": "Filled bullet — default for unordered lists — emits list-disc"
+        "description": "Filled bullet, the default for unordered lists (emits list-disc)"
       },
       "listDecimal": {
-        "description": "Arabic numerals — default for ordered lists — emits list-decimal"
+        "description": "Arabic numerals, the default for ordered lists (emits list-decimal)"
       },
       "listCircle": {
-        "description": "Hollow circle — typically 2nd-depth unordered marker — emits list-[circle]"
+        "description": "Hollow circle, the usual marker of a second-level unordered list (emits list-[circle])"
       },
       "listSquare": {
-        "description": "Filled square — typically 3rd-depth unordered marker — emits list-[square]"
+        "description": "Filled square, the usual marker of a third-level unordered list (emits list-[square])"
       },
       "listLowerAlpha": {
-        "description": "Lowercase letters a, b, c — typically 2nd-depth ordered marker — emits list-[lower-alpha]"
+        "description": "Lowercase letters a, b, c, the usual marker of a second-level ordered list (emits list-[lower-alpha])"
       },
       "listLowerRoman": {
-        "description": "Lowercase roman i, ii, iii — typically 3rd-depth ordered marker — emits list-[lower-roman]"
+        "description": "Lowercase roman numerals i, ii, iii, the usual marker of a third-level ordered list (emits list-[lower-roman])"
       }
     }
   },
@@ -991,10 +991,10 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "ring": {
     "name": "Ring",
-    "description": "Ring props for the always-on inset ring (emits ring-inset). Not the focus\nindicator — that is focusVisible.",
+    "description": "Ring props for the always-on inset ring (emits ring-inset). Not the focus\nindicator: that is focusVisible.",
     "props": {
       "insetRing": {
-        "description": "Enable the inset ring — emits ring-inset"
+        "description": "Enable the inset ring (emits ring-inset)"
       },
       "noInsetRing": {
         "description": "Disable the inset ring"
@@ -1210,7 +1210,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
         "description": "Add strikethrough/line-through decoration across text"
       },
       "noUnderline": {
-        "description": "Remove ALL text-decoration — underline, line-through, and overline (text-decoration: none)"
+        "description": "Remove every text decoration: underline, line-through and overline (text-decoration: none)"
       },
       "overline": {
         "description": "Add overline decoration above text"
@@ -1315,7 +1315,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Variant props for controlling component style variations",
     "props": {
       "filled": {
-        "description": "Filled variant - solid background with contrasting text color"
+        "description": "Filled variant - solid background with contrasting text color. A Label, List, MenuLabel, Caption or Spinner paints no fill and has the text color of an outline one (a List with `transparent={false}` paints its fill)"
       },
       "outline": {
         "description": "Outline variant - transparent background with border and colored text (default)"

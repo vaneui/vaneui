@@ -1,10 +1,12 @@
 import React from 'react';
 import {
   Badge,
+  Button,
   Caption,
   Card,
   Col,
   Divider,
+  Link,
   MenuItem,
   NavLink,
   Row,
@@ -108,7 +110,8 @@ function MarkSet({ id, onFill }: { id: string; onFill?: boolean }) {
 }
 
 /** The status marks on the light page, a light Card, the dark page and a dark Card, and in a
- *  filled Card of every appearance in both schemes (all but the Spinner). */
+ *  filled Card of every appearance in both schemes (all but the Spinner, which is drawn on every
+ *  fill in FilledPartFixtures, filled-typography-fixtures.tsx). */
 export function StatusMarkFixtures() {
   if (!namedInUrl('StatusMarkFixtures')) return <section data-testid="status-mark-section" />;
   return (
@@ -241,6 +244,113 @@ export function CaptionSurfaceFixtures() {
             <Card warning filled>
               <Card accent filled data-testid={`caption-surface-${scheme}-refill-accent`}>
                 <CaptionSet id={`${scheme}-refill-accent`} />
+              </Card>
+            </Card>
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// ── The caption of a filled Table ───────────────────────────────────────────────────────────────
+
+/** A caption's own variant (`_`: none, the default). */
+export const CAPTION_VARIANTS = ['_', 'outline', 'filled', 'ghost'] as const;
+/** A caption's own appearance (`_`: none, the default secondary). */
+export const CAPTION_OWN_APPEARANCES = ['_', 'danger'] as const;
+/** The appearances of the filled Tables (`_`: none, the default primary): fills under light text
+ *  and under dark text (the amber warning fill, the dark scheme's ink fill). */
+export const CAPTION_TABLE_APPEARANCES = ['_', 'accent', 'secondary', 'danger', 'warning'] as const;
+/** The surfaces a filled Table sits on in each scheme: the page, a Card, a filled Card of each
+ *  appearance and a fill inside a fill of another appearance. */
+export const CAPTION_SURFACES = ['page', 'card', ...MARK_FILLS.map(f => `fill-${f}`), 'refill-warning', 'refill-accent'] as const;
+
+/** What a caption may hold besides its text: a plain Link, a Link and a Text with an appearance,
+ *  and a ghost Button, each marked `<where>-<part>` (`link`, `link-danger`, `text-danger`, `button`). */
+function CaptionContent({ where }: { where: string }) {
+  return (
+    <>
+      See <Link href={`#${where}`} data-testid={`${where}-link`}>notes</Link>,{' '}
+      <Link danger href={`#${where}`} data-testid={`${where}-link-danger`}>alerts</Link>,{' '}
+      <Text as="span" danger data-testid={`${where}-text-danger`}>late</Text>
+    </>
+  );
+}
+
+/** On one surface: a plain Text (what a caption there reads like), a filled Table of each
+ *  appearance with a caption of every variant and appearance of its own
+ *  (`fcap-<id>-cap-<table>-<variant>-<own>`), and the content a caption may hold, beside the
+ *  Tables (`fcap-<id>-beside-*`, in a plain Text, with a ghost Button after it) and in the default
+ *  caption of a filled Table of each appearance (`fcap-<id>-in-<table>-*`). */
+function FilledCaptionSet({ id }: { id: string }) {
+  const t = (name: string) => `fcap-${id}-${name}`;
+  return (
+    <>
+      <Text data-testid={t('text')}>Plain text</Text>
+      <Row flexWrap itemsStart>
+        {CAPTION_TABLE_APPEARANCES.flatMap(table => CAPTION_VARIANTS.flatMap(variant => CAPTION_OWN_APPEARANCES.map((own) => {
+          const look: Look = { ...(variant === '_' ? undefined : { [variant]: true }), ...(own === '_' ? undefined : { [own]: true }) };
+          return (
+            <Table key={`${table}-${variant}-${own}`} {...lookOf(table, 'filled')} wFit>
+              <Caption {...look} data-testid={t(`cap-${table}-${variant}-${own}`)}>Q3 revenue</Caption>
+              <Tbody><Tr><Td>Halcyon</Td><Td>$120</Td></Tr></Tbody>
+            </Table>
+          );
+        })))}
+      </Row>
+      <Row flexWrap itemsStart>
+        <Row itemsStart wFit>
+          <Text><CaptionContent where={t('beside')} /></Text>
+          <Button ghost data-testid={t('beside-button')}>Export</Button>
+        </Row>
+        {CAPTION_TABLE_APPEARANCES.map(table => (
+          <Table key={table} {...lookOf(table, 'filled')} wFit>
+            <Caption>
+              <CaptionContent where={t(`in-${table}`)} />{' '}
+              <Button ghost data-testid={t(`in-${table}-button`)}>Export</Button>
+            </Caption>
+            <Tbody><Tr><Td>Halcyon</Td><Td>$120</Td></Tr></Tbody>
+          </Table>
+        ))}
+      </Row>
+    </>
+  );
+}
+
+/**
+ * The caption of a filled Table (table-caption.spec.ts, "the caption of a filled Table"). A
+ * caption is drawn outside the table's box, on what holds the Table, so a filled Table's caption
+ * and what sits in it read like a Text beside the Table, whatever the caption's own variant. In the
+ * light and the dark scheme, on the page (`fcap-surface-<scheme>-page`, a primary Section), a Card
+ * on it (`-card`), a filled Card of each appearance (`-fill-<appearance>`) and a fill inside a fill
+ * (`-refill-warning`, `-refill-accent`). Drawn only when `?sections=` names it.
+ */
+export function FilledTableCaptionFixtures() {
+  if (!namedInUrl('FilledTableCaptionFixtures')) return <section data-testid="filled-table-caption-section" />;
+  return (
+    <section data-testid="filled-table-caption-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {MARK_SCHEMES.map(scheme => (
+        <div key={scheme} data-theme={scheme}>
+          <Section primary sm data-testid={`fcap-surface-${scheme}-page`}>
+            <FilledCaptionSet id={`${scheme}-page`} />
+            <Card data-testid={`fcap-surface-${scheme}-card`}>
+              <FilledCaptionSet id={`${scheme}-card`} />
+            </Card>
+            {MARK_FILLS.map(fill => (
+              <Card key={fill} {...{ [fill]: true }} filled data-testid={`fcap-surface-${scheme}-fill-${fill}`}>
+                <FilledCaptionSet id={`${scheme}-fill-${fill}`} />
+              </Card>
+            ))}
+            {/* a fill inside a fill of another appearance */}
+            <Card secondary filled>
+              <Card warning filled data-testid={`fcap-surface-${scheme}-refill-warning`}>
+                <FilledCaptionSet id={`${scheme}-refill-warning`} />
+              </Card>
+            </Card>
+            <Card warning filled>
+              <Card accent filled data-testid={`fcap-surface-${scheme}-refill-accent`}>
+                <FilledCaptionSet id={`${scheme}-refill-accent`} />
               </Card>
             </Card>
           </Section>

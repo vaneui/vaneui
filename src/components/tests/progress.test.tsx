@@ -3,6 +3,7 @@ import { createRef, type ReactElement } from 'react';
 import { render } from '@testing-library/react';
 
 import { Progress, ThemeProvider, defaultTheme } from '../../index';
+import { fades } from './utils/classAssertions';
 
 const renderProgress = (ui: ReactElement) =>
   render(<ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>);
@@ -47,12 +48,14 @@ describe('Progress Component Tests', () => {
       expect(bar).toHaveClass('h-(--size)', 'bg-(--vane-progress-track)', 'overflow-hidden', 'rounded-full', 'w-full', 'm-0');
     });
 
-    it('should style the fill with its default props: filled, full size, transition', () => {
+    it('should style the fill with its default props: filled, full size, sliding to a new value', () => {
       const { container } = renderProgress(<Progress value={40} aria-label="Upload" />);
       const fill = getFill(container);
       expect(fill).toHaveAttribute('data-appearance', 'accent');
       expect(fill).toHaveAttribute('data-variant', 'filled');
-      expect(fill).toHaveClass('bg-(--bg-color)', 'w-full', 'h-full', 'rounded-full', 'transition');
+      expect(fill).toHaveClass('bg-(--bg-color)', 'w-full', 'h-full', 'rounded-full');
+      // the fill moves by a translation (below), and slides there when the value changes
+      expect({ translate: fades(fill, 'translate'), color: fades(fill, 'background-color') }).toEqual({ translate: true, color: true });
     });
 
     it('should slide the fill in by the unfilled share, toward the inline start of its own region', () => {

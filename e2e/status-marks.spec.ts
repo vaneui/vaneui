@@ -16,9 +16,10 @@ test.use({ sections: ['StatusMarkFixtures'] });
 //   of the fill's own appearance was the fill's color (1.0:1), and an outline dot (its text color)
 //   1.06 to 2.97:1 on most fills, where the toggles on a fill draw their edge in the fill's text.
 // - The dot before a Badge's text is drawn in the text color, on the Badge's own background.
-// - An outline or ghost Spinner is a ring in its text color. A filled one is the text color of a
-//   fill of its appearance, for a Spinner placed on such a fill, as filled typography is: on the
-//   page it is that light color on purpose (the catalogue leaves filled typography out the same way).
+// - A Spinner is a ring in its text color in every variant. A filled one paints no fill, so it
+//   takes the text color of its appearance on what it sits on, as an outline one does: it drew the
+//   light text of a fill there (a filled danger ring white on the light page, 1.0 to 1.04:1). On a
+//   fill every Spinner takes the fill's text color: filled-typography.spec.ts, "filled parts".
 // - An active NavLink's indicator (the bar of a squircle item, the edge of a sharp one) marks the
 //   current page in the accent mark color, on the item's own surface. On a filled item that is the
 //   fill: 1.1 to 2.74:1 (the accent mark on an accent fill 1.39:1), so a filled item's mark is its
@@ -163,9 +164,9 @@ test.describe('the dot before a Badge\'s text', () => {
 
 test.describe('a Spinner', () => {
   for (const surface of MARK_SURFACES) {
-    test(`an outline or ghost one shows at 3:1 on ${SURFACE_NAME[surface]}, in every appearance`, async ({ page }) => {
+    test(`shows at 3:1 on ${SURFACE_NAME[surface]}, in every appearance and variant`, async ({ page }) => {
       const measured = await markContrast(page, `[data-testid^="mark-${surface}-spinner-"]`);
-      expect(low(measured, idsOf('spinner', surface, ['outline', 'ghost']))).toEqual([]);
+      expect(low(measured, idsOf('spinner', surface))).toEqual([]);
     });
   }
 });

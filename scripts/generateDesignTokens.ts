@@ -3,6 +3,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { FocusVisibleClassMapper } from "../src/components/ui/theme/layout/focusVisibleClassMapper.js";
+import { defaultContainerTheme } from "../src/components/ui/container/defaultContainerTheme.js";
 import { textDefaults } from "../src/components/ui/typography/text/textDefaults.js";
 import { titleDefaults } from "../src/components/ui/typography/title/titleDefaults.js";
 import { sectionTitleDefaults } from "../src/components/ui/typography/sectionTitle/sectionTitleDefaults.js";
@@ -23,11 +24,18 @@ import { pageTitleDefaults } from "../src/components/ui/typography/pageTitle/pag
  *   --transition-<name> transition.<name>
  *   --breakpoint-<name> breakpoint.<name>
  *   --z-<name>          zIndex.<name>
+ *   --color-<name>      moreContrast.light.color.<name> and moreContrast.dark.color.<name>, for the
+ *                       colors the MORE CONTRAST block changes (prefers-contrast: more), with the role
+ *                       colors that read them as aliases into the tier
  * and the groups a design tool needs to draw what the components paint, read from rules.css and the
- * typography defaults: typography (families, weights, the type scale of Text, Title, SectionTitle and
- * PageTitle per size and breakpoint), spacing, radius (a surface's and a control's corner per size),
- * controlHeight, opacity, borderWidth and focusRing. Every other public token of tokens.css sits in one
- * of them with `$extensions["com.vaneui"].css` naming its custom property.
+ * typography defaults: typography (families, weights, the font-size units, the type scale of Text,
+ * Title, SectionTitle and PageTitle per size and breakpoint), spacing, radius (a surface's and a
+ * control's corner per size), controlHeight, containerWidth, surfacePadding, opacity, borderWidth,
+ * focusRing and overlay. Every other public token of tokens.css sits in one of them with
+ * `$extensions["com.vaneui"].css` naming its custom property; so do the shadow color and alphas
+ * (light.shadow.color, light.shadow.alpha, ...), the motion and the breakpoint tokens.
+ *
+ * No `$description` names a source file: a reader of tokens.json has no rules.css or tokens.css.
  *
  * Both schemes hold the same keys: a color one scheme leaves unset (the light page leaves the raised
  * surface unset) is an alias of the color a role token falls back to there. Every gray of a scheme is
@@ -307,21 +315,20 @@ function unsetFallback(name: string): string {
   throw new Error(`tokens.css: --${name} is unset in a scheme and no token falls back from it`);
 }
 
-/** The hover and pressed tints, which a browser with relative colors does not paint as they are. */
+/** The hover and pressed tints, which a browser with relative colors does not paint as they are.
+ *  Each tint says so in a line; how the painted step is made is told once, on the scheme's colors. */
 const STEP_TOKEN = /^bg-(filled-)?(hover|active)(-|$)/;
-function stepDescription(key: string): string {
-  const pressed = /active/.test(key);
-  return `The ${pressed ? "pressed" : "hover"} tint: the fallback, painted only where the browser has no relative colors. `
-    + "Elsewhere a component moves its own rest background one OKLCH lightness step in the hue of this tint and the direction it goes from the rest color: "
-    + (pressed ? "0.08 in the light scheme and 0.14 in the dark one" : "0.045 in the light scheme and 0.08 in the dark one")
-    + ", and its text moves just enough to keep 4.5:1 (HOVER AND PRESSED STEPS in rules.css).";
-}
+const stepDescription = (key: string) => `The ${/active/.test(key) ? "pressed" : "hover"} tint: the fallback without relative colors.`;
+const STEPS_TOLD = "The hover and pressed tints (bg-hover-*, bg-active-*, bg-filled-hover-*, bg-filled-active-*) are the fallback, "
+  + "painted only where the browser has no relative colors. Elsewhere a component moves its own rest background one OKLCH "
+  + "lightness step in the hue of its tint and the direction it goes from the rest color: 0.045 hovered and 0.08 pressed in "
+  + "the light scheme, 0.08 and 0.14 in the dark one, and its text moves just enough to keep 4.5:1.";
 
 function colorGroup(scheme: Scheme): Group {
   const own = colorNames(scheme);
   const all = [...new Set([...own, ...SCHEMES.flatMap(colorNames)])];
   const tokens = new Set(all);
-  const group: Group = { $type: "color" };
+  const group: Group = { $type: "color", $description: `The colors of the ${scheme} scheme. ${STEPS_TOLD}` };
   for (const name of all) {
     const key = name.slice("color-".length);
     const token: Group = {
@@ -331,6 +338,57 @@ function colorGroup(scheme: Scheme): Group {
     };
     if (STEP_TOKEN.test(key)) token.$description = stepDescription(key);
     group[key] = token;
+  }
+  return group;
+}
+
+// ── more contrast ─────────────────────────────────────────────────────────────────────────────
+/** The rules of the MORE CONTRAST block (`@media (prefers-contrast: more)`): the light values on
+ *  `:root, :host` and the light-dark() pairs on the data-theme elements. */
+function moreContrastRules(): { light: Map<string, string>; pairs: Map<string, string> } {
+  const start = tokensCss.indexOf("@media (prefers-contrast: more)");
+  if (start === -1) throw new Error("tokens.css: no @media (prefers-contrast: more) block");
+  const open = tokensCss.indexOf("{", start);
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < tokensCss.length; i++) {
+    if (tokensCss[i] === "{") depth++;
+    else if (tokensCss[i] === "}" && --depth === 0) { end = i; break; }
+  }
+  if (end === -1) throw new Error("tokens.css: unclosed @media (prefers-contrast: more) block");
+  const inner = tokensCss.slice(open + 1, end).replace(/\/\*[\s\S]*?\*\//g, "");
+  const blocks = [...inner.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ selectors: m[1].split(",").map(x => x.trim()), body: m[2] }));
+  const light = blocks.find(b => b.selectors.join() === ":root,:host");
+  const pair = blocks.find(b => b.selectors.includes('[data-theme="dark"]'));
+  if (!light || !pair) throw new Error("tokens.css: the more-contrast block has no :root, :host rule or no data-theme pairs");
+  return { light: declarations(light.body), pairs: declarations(pair.body) };
+}
+
+/** The colors under prefers-contrast: more, in both schemes: each color the block changes, with the
+ *  value it gives it there, and each scheme color that is var() of one of them (the role colors) as
+ *  an alias into the tier. */
+function moreContrastGroup(): Group {
+  const { light, pairs: mcPairs } = moreContrastRules();
+  const names = [...light.keys()].filter(n => n.startsWith("color-"));
+  for (const name of names) if (!mcPairs.has(name)) throw new Error(`tokens.css: --${name} has a light value under more contrast but no pair`);
+  const group: Group = {
+    $description: "The colors that change when the system asks for more contrast (prefers-contrast: more), in each scheme: "
+      + "secondary and tertiary text a step stronger, the edges of surfaces, fields and toggles at 3:1 on the page. Every color not listed keeps its scheme value.",
+  };
+  for (const scheme of SCHEMES) {
+    const tokens = new Set([...names, ...SCHEMES.flatMap(colorNames)]);
+    const color: Group = { $type: "color" };
+    for (const name of names) {
+      const value = scheme === "light" ? light.get(name)! : darkSide(mcPairs.get(name)!);
+      color[name.slice("color-".length)] = { $value: colorToken(value, scheme, tokens) };
+    }
+    for (const name of colorNames(scheme)) {
+      const ref = parseVar(rawValue(name, scheme) ?? "");
+      if (ref && names.includes(ref.name) && !names.includes(name)) {
+        color[name.slice("color-".length)] = { $value: `{moreContrast.${scheme}.color.${ref.name.slice("color-".length)}}` };
+      }
+    }
+    group[scheme] = { color };
   }
   return group;
 }
@@ -380,9 +438,23 @@ function shadowLayer(layer: string, scheme: Scheme): Json {
   };
 }
 
+/** The parts every shadow is composed of: its color (RGB channels in tokens.css) and its two alphas,
+ *  which the dark scheme deepens, for an app that composes shadows of its own. */
+function shadowParts(scheme: Scheme): Group {
+  const channels = (rawValue("shadow-color", scheme) ?? "").split(/\s+/).map(Number);
+  if (channels.length !== 3 || channels.some(Number.isNaN)) throw new Error("tokens.css: --shadow-color is not three RGB channels");
+  const hex = "#" + channels.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+  return {
+    // the custom property holds RGB channels, not a color: the description says how a shadow reads it
+    color: { $type: "color", $value: colorValue(hexToOklch(hex)), $description: "The color of every shadow layer. Its custom property holds the color's RGB channels, which a shadow reads as rgb(var(--shadow-color) / var(--shadow-alpha)).", $extensions: cssName("shadow-color") },
+    alpha: { $type: "number", $value: number("shadow-alpha", scheme), $description: "The alpha of a shadow's main layer.", $extensions: cssName("shadow-alpha") },
+    "alpha-soft": { $type: "number", $value: number("shadow-alpha-soft", scheme), $description: "The alpha of a shadow's soft second layer.", $extensions: cssName("shadow-alpha-soft") },
+  };
+}
+
 function shadowGroup(scheme: Scheme): Group {
   const names = [...theme.keys()].filter(n => n.startsWith("shadow-") && !/^shadow-(color|alpha)/.test(n));
-  const group: Group = { $type: "shadow" };
+  const group: Group = { $type: "shadow", ...shadowParts(scheme) };
   for (const name of names) {
     const value = rawValue(name, scheme)!;
     const ref = parseVar(value);
@@ -418,13 +490,13 @@ function transitionGroup(): Group {
     const key = name.slice("transition-".length);
     const ref = parseVar(value);
     if (ref && motion.has(ref.name)) {
-      group[key] = { $type: key.startsWith("timing") ? "cubicBezier" : "duration", $value: `{transition.${ref.name.slice("transition-".length)}}` };
+      group[key] = { $type: key.startsWith("timing") ? "cubicBezier" : "duration", $value: `{transition.${ref.name.slice("transition-".length)}}`, $extensions: cssName(name) };
       continue;
     }
     const duration = value.match(/^([\d.]+)(ms|s)$/);
     const curve = value.match(/^cubic-bezier\(([^)]+)\)$/);
-    if (duration) group[key] = { $type: "duration", $value: { value: Number(duration[1]), unit: duration[2] } };
-    else if (curve) group[key] = { $type: "cubicBezier", $value: curve[1].split(",").map(v => Number(v.trim())) };
+    if (duration) group[key] = { $type: "duration", $value: { value: Number(duration[1]), unit: duration[2] }, $extensions: cssName(name) };
+    else if (curve) group[key] = { $type: "cubicBezier", $value: curve[1].split(",").map(v => Number(v.trim())), $extensions: cssName(name) };
     else throw new Error(`tokens.css: a transition value this script cannot read: --${name}: ${value}`);
   }
   return group;
@@ -433,7 +505,7 @@ function transitionGroup(): Group {
 function breakpointGroup(): Group {
   const group: Group = { $type: "dimension" };
   for (const [name, value] of theme) {
-    if (name.startsWith("breakpoint-")) group[name.slice("breakpoint-".length)] = { $value: length(value) };
+    if (name.startsWith("breakpoint-")) group[name.slice("breakpoint-".length)] = { $value: length(value), $extensions: cssName(name) };
   }
   return group;
 }
@@ -613,10 +685,10 @@ function sizedDecls(base: string, size: string): Map<string, string> {
 // ── typography ────────────────────────────────────────────────────────────────────────────────
 const camelToKebab = (key: string) => key.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
 
-/** The font families: the Tailwind sans and mono stacks, and the heading font of tokens.css. */
+/** The font families: the Tailwind sans, serif and mono stacks, and the heading font of tokens.css. */
 function fontFamilies(): Group {
   const group: Group = { $type: "fontFamily" };
-  for (const name of ["sans", "heading", "mono"]) {
+  for (const name of ["sans", "serif", "heading", "mono"]) {
     const cssVar = `font-${name}`;
     const value = theme.get(cssVar) ?? palette.get(cssVar);
     if (value === undefined) throw new Error(`no --${cssVar} in tokens.css or the Tailwind theme`);
@@ -637,7 +709,8 @@ function fontWeights(): Group {
 }
 
 /** The type scale of a typography component: its size and line height from rules.css, its family,
- *  weight and tracking from its defaults, per size and breakpoint (responsive ones step down). */
+ *  weight and tracking from its defaults, per size and breakpoint (responsive ones step down, and
+ *  take --lh-tablet and --lh-mobile where a size rule sets them). */
 function typeScale(cls: string, defaults: Record<string, unknown>): Group {
   const on = (re: RegExp) => Object.keys(defaults).filter(k => defaults[k] === true && re.test(k));
   const family = on(/^font[A-Z][a-z]+$/).map(k => camelToKebab(k).slice("font-".length)).find(n => theme.has(`font-${n}`) || palette.has(`font-${n}`)) ?? "sans";
@@ -660,12 +733,24 @@ function typeScale(cls: string, defaults: Record<string, unknown>): Group {
           fontSize: dimension(fontSize),
           fontWeight: `{typography.fontWeight.${weight}}`,
           letterSpacing: dimension(ls.u === "em" ? ls.v * fontSize : ls.v),
-          lineHeight: round(num(decls.get("lh") ?? "var(--lh-base)", decls), 4),
+          lineHeight: round(num((responsive ? decls.get(`lh-${TIER[bp].css}`) : undefined) ?? decls.get("lh") ?? "var(--lh-base)", decls), 4),
         },
       };
     }
     group[size] = sizeGroup;
   }
+  return group;
+}
+
+/** The font-size unit of each size (--fs-unit-xs to xl): a text component of that size is the unit
+ *  times half the spacing base (8 at md, 16px). */
+function fontSizeUnits(): Group {
+  const base = px("var(--fs-base)");
+  const group: Group = {
+    $type: "number",
+    $description: `The font-size unit of each size: Text, Link, List, Label and the table cells of a size are the unit times ${round(base, 3)}px (16px at md).`,
+  };
+  for (const size of SIZES) group[size] = { $value: num(theme.get(`fs-unit-${size}`)!), $extensions: cssName(`fs-unit-${size}`) };
   return group;
 }
 
@@ -680,11 +765,13 @@ function typographyGroup(): Group {
     $description: "The type scale of Text, Title, SectionTitle and PageTitle on a page, per size and screen width (base on screens 1024px and up, tablet 768 to 1023px, mobile below 768px); in a Card, a Modal or a Popup a Title and an unsized Text read a step smaller.",
     fontFamily: fontFamilies(),
     fontWeight: fontWeights(),
+    fontSizeUnit: fontSizeUnits(),
     lineHeight: { base: { $type: "number", $value: round(num(theme.get("lh-base")!), 4), $description: "The line height of UI text (20 / 14).", $extensions: cssName("lh-base") } },
     letterSpacing: Object.fromEntries(["base", "display"].map(name => [name, {
       $type: "number",
       $value: evaluate(theme.get(`ls-${name}`)!).v,
-      $description: `In em, a share of the font size: ${name === "base" ? "body text, links and Title" : "SectionTitle"}.`,
+      // the custom property holds a length in em, not a number: the description says how to read it as one
+      $description: `In em, a share of the font size: ${name === "base" ? "body text, links and Title" : "SectionTitle and PageTitle"}. Its custom property holds it as a length in em, which calc(var(--ls-${name}) / 1em) gives as this number.`,
       $extensions: cssName(`ls-${name}`),
     }])),
   };
@@ -699,7 +786,7 @@ function spacingGroup(): Group {
   const unit = px(base);
   const group: Group = {
     $type: "dimension",
-    $description: "The spacing base every padding, gap and size multiplies, and steps of it named by the multiplier, as the spacing utilities are (4 is 16px).",
+    $description: `The spacing base (${unit}px) and steps of it named by the multiplier, as the spacing utilities are (4 is ${4 * unit}px). Most paddings and gaps are the base times a step or a half step; the side padding of a control follows its height and can fall between the steps, and a few sizes, such as the box of a Checkbox, are off them.`,
     base: { $value: length(base), $extensions: cssName("spacing") },
   };
   for (const n of [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24]) group[String(n)] = { $value: dimension(n * unit) };
@@ -731,6 +818,40 @@ function radiusGroup(): Group {
     scale: { $type: "number", $value: num(theme.get("br-scale")!), $description: "Multiplies every corner radius; pill and sharp keep their shape. A control's squircle already reaches half its height at 1, so above about 0.84 the scale changes no control: above 1 it rounds the surfaces only (2 makes them twice as round), below 1 it sharpens everything (0 is square).", $extensions: cssName("br-scale") },
     squircleScale: { $type: "number", $value: num(theme.get("squircle-scale")!), $description: "A squircle corner's radius as a multiple of the rounded one, where corner-shape is supported.", $extensions: cssName("squircle-scale") },
   };
+}
+
+/** The max-width of a Container at each size: the class its size gives it names a Tailwind container width. */
+function containerWidthGroup(): Group {
+  const mapper = defaultContainerTheme.themes.size.maxWidth as unknown as Record<string, string>;
+  const group: Group = { $type: "dimension", $description: "The max-width of a Container at each size." };
+  for (const size of SIZES) {
+    const m = String(mapper[size] ?? "").match(/^max-w-([a-z0-9]+)$/);
+    const name = m ? `container-${m[1]}` : undefined;
+    const value = name ? palette.get(name) : undefined;
+    if (!name || value === undefined) throw new Error(`the Container's ${size} size gives ${mapper[size]}, no Tailwind container width`);
+    group[size] = { $value: length(value), $extensions: cssName(name) };
+  }
+  return group;
+}
+
+/** The padding of a Card (and a Modal, which pads on the same curve) at each size and screen tier. */
+function surfacePaddingGroup(): Group {
+  const unit = px(palette.get("spacing")!);
+  const group: Group = {
+    $type: "dimension",
+    $description: "The padding of a Card and a Modal on every side, per size and screen width (base on screens 1024px and up, tablet 768 to 1023px, mobile below 768px).",
+  };
+  for (const size of SIZES) {
+    const decls = sizedDecls(".vane-card", size);
+    const sizeGroup: Group = {};
+    for (const bp of BREAKPOINTS) {
+      const step = decls.get(`py-unit-${TIER[bp].css}`);
+      if (step === undefined) throw new Error(`rules.css: .vane-card[data-size="${size}"] sets no --py-unit-${TIER[bp].css}`);
+      sizeGroup[bp] = { $value: dimension(num(step, decls) * unit) };
+    }
+    group[size] = sizeGroup;
+  }
+  return group;
 }
 
 function controlHeightGroup(): Group {
@@ -768,7 +889,11 @@ function overlayGroup(): Group {
   const modalDefault = parseVar(theme.get("modal-width")!);
   width.default = { $value: `{overlay.modalWidth.${modalDefault?.name.slice("modal-width-".length)}}`, $extensions: cssName("modal-width") };
   return {
-    background: { $type: "color", $value: colorValue(parseColor(theme.get("overlay-bg")!)), $description: "The scrim behind a Modal or an Overlay.", $extensions: cssName("overlay-bg") },
+    background: {
+      $type: "color",
+      $description: "The scrim behind a Modal or an Overlay, in each scheme.",
+      ...Object.fromEntries(SCHEMES.map(scheme => [scheme, { $value: colorValue(parseColor(rawValue("overlay-bg", scheme)!)), $extensions: cssName("overlay-bg") }])),
+    },
     blur: { $type: "dimension", $value: length(theme.get("overlay-blur")!), $description: "The backdrop blur of an Overlay with blur.", $extensions: cssName("overlay-blur") },
     modalWidth: width,
   };
@@ -776,7 +901,7 @@ function overlayGroup(): Group {
 
 // ── the file ──────────────────────────────────────────────────────────────────────────────────
 const file: Group = {
-  $description: "VaneUI design tokens, generated from tokens.css and rules.css. Scheme colors and shadows are in the light and dark groups, the neutral ramp they alias in palette.",
+  $description: "VaneUI design tokens. Scheme colors and shadows are in the light and dark groups, the neutral ramp they alias in palette, and the colors that change under more contrast in moreContrast.",
 };
 file.palette = paletteGroup();
 for (const scheme of SCHEMES) {
@@ -786,12 +911,15 @@ for (const scheme of SCHEMES) {
     shadow: shadowGroup(scheme),
   };
 }
+file.moreContrast = moreContrastGroup();
 file.transition = transitionGroup();
 file.breakpoint = breakpointGroup();
 file.typography = typographyGroup();
 file.spacing = spacingGroup();
 file.radius = radiusGroup();
 file.controlHeight = controlHeightGroup();
+file.containerWidth = containerWidthGroup();
+file.surfacePadding = surfacePaddingGroup();
 file.zIndex = zIndexGroup();
 const disabled = evaluate(theme.get("disabled-opacity")!);
 file.opacity = { disabled: { $type: "number", $value: disabled.v, $description: "A disabled control is dimmed once, to this opacity.", $extensions: cssName("disabled-opacity") } };

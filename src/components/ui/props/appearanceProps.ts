@@ -3,13 +3,13 @@
  */
 
 export interface AppearanceProps {
-  /** Primary color appearance (gray) */
+  /** Primary color appearance (neutral ink, the main text color) */
   primary?: boolean;
-  /** Secondary color appearance (gray) */
+  /** Secondary color appearance (neutral gray, a step quieter than primary) */
   secondary?: boolean;
-  /** Tertiary color appearance */
+  /** Tertiary color appearance (softer neutral gray, a step quieter than secondary) */
   tertiary?: boolean;
-  /** Accent color appearance (rose) */
+  /** Accent color appearance (blue) */
   accent?: boolean;
   /** Success color appearance (green) */
   success?: boolean;
@@ -19,6 +19,6 @@ export interface AppearanceProps {
   warning?: boolean;
   /** Info color appearance (cyan) */
   info?: boolean;
-  /** Inherit appearance from parent — suppresses own data-appearance/data-variant, uses parent's CSS variables */
+  /** Take the colors of the component around it, instead of an appearance of its own */
   inheritAppearance?: boolean;
 }

@@ -2,6 +2,9 @@ import ReactDOM from 'react-dom/client';
 import { TestHarness } from './test-fixtures';
 import { sectionsFromUrl } from './sections';
 
+// The utilities the fixtures add themselves (className), which the prebuilt sheet does not hold.
+// First, so that a class the library uses too keeps the place the prebuilt sheet gives it.
+import './fixture-utilities.css';
 // Import VaneUI pre-built CSS
 import '../../dist/ui.css';
 

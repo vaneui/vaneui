@@ -243,14 +243,24 @@
     .vane-icon :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
 
     /* Inline-annotation family (Badge/Chip/Code/Kbd/Mark): font one step below body text, and none under 11px.
-       Badge: 16 / 20 / 24 / 28 / 32px tall, 11px text on 14px lines at xs, 12px text with 16px lines at sm
-       and md, inset 6 / 8 / 10 / 12 / 14px at the sides. */
-    .vane-badge { --lh: calc(16 / 12); --py-unit: 1; --aspect-ratio: 2.5; --br-unit: 0.25; }
+       Badge: 16 / 20 / 24 / 28 / 32px tall, inset 6 / 8 / 10 / 12 / 14px at the sides, its text set like a
+       Chip of its height: 11 / 12 / 14 / 16 / 18px on 14 / 16 / 20 / 24 / 24px lines (md set 12px like sm,
+       and xl 14px like lg). */
+    .vane-badge { --lh: calc(20 / 14); --py-unit: 0.5; --aspect-ratio: 5; --br-unit: 0.25; }
     .vane-badge[data-size="xs"] { --fs-unit: 5.5; --lh: calc(14 / 11); --py-unit: 0.25; --aspect-ratio: 6;   --gap-unit: 0.75; }
     .vane-badge[data-size="sm"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 0.5;  --aspect-ratio: 4;   --gap-unit: 1; }
-    .vane-badge[data-size="md"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1;    --aspect-ratio: 2.5; --gap-unit: 1; }
-    .vane-badge[data-size="lg"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 1;    --aspect-ratio: 3;   --gap-unit: 1.5; }
-    .vane-badge[data-size="xl"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 1.5;  --aspect-ratio: calc(7 / 3); --gap-unit: 1.5; }
+    .vane-badge[data-size="md"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 0.5;  --aspect-ratio: 5;   --gap-unit: 1; }
+    .vane-badge[data-size="lg"] { --fs-unit: 8; --lh: 1.5;           --py-unit: 0.5;  --aspect-ratio: 6;   --gap-unit: 1.5; }
+    .vane-badge[data-size="xl"] { --fs-unit: 9; --lh: calc(24 / 18); --py-unit: 1;    --aspect-ratio: 3.5; --gap-unit: 1.5; }
+    /* BADGE DOT SIZE. The dot before a Badge's text is half its text, and a dot-only Badge (the
+       Badge is the dot) 0.625em, each rounded to the nearest whole pixel: 6 / 6 / 7 / 8 / 9px and
+       7 / 8 / 9 / 10 / 11px from xs to xl. In em alone they were circles on fractional pixels, drawn
+       soft (5.5px at xs, a dot-only Badge 6.875 / 7.5 / 8.75 / 10 / 11.25px). A browser without
+       round() keeps the em sizes. */
+    .vane-badge-dot { --vane-badge-dot: 0.5em; --vane-badge-dot-only: 0.625em; }
+    @supports (width: round(1em, 1px)) {
+        .vane-badge-dot { --vane-badge-dot: round(0.5em, 1px); --vane-badge-dot-only: round(0.625em, 1px); }
+    }
 
     /* Chip: as tall as a Badge of its size (16 / 20 / 24 / 28 / 32px) and inset like one at the sides
        (6 / 8 / 10 / 12 / 14px), its text 11 / 12 / 14 / 16 / 18px on 14 / 16 / 20 / 24 / 24px lines. */
@@ -432,10 +442,11 @@
     /* Fades toward the list's own surface; 70% matches the contrast the pinned token gave. */
     .vane-select option:disabled { color: color-mix(in oklab, var(--text-color) 70%, var(--select-list-bg)); }
 
-    /* Checkbox height = size-unit * spacing. xs lifted off 12px (too small) to 14px; sm and md 16px. */
+    /* Checkbox height = size-unit * spacing: 14 / 15 / 16 / 18 / 20px, every size a step of its own
+       (sm and md were both 16px). xs lifted off 12px (too small) to 14px. */
     .vane-checkbox[data-size] { --br-unit: 0.25; --br: calc(var(--size-unit) * var(--br-unit) * var(--spacing) * var(--br-scale)); }
     .vane-checkbox[data-size="xs"] { --size-unit: 3.5; }
-    .vane-checkbox[data-size="sm"] { --size-unit: 4; }
+    .vane-checkbox[data-size="sm"] { --size-unit: 3.75; }
     .vane-checkbox[data-size="md"] { --size-unit: 4; }
     .vane-checkbox[data-size="lg"] { --size-unit: 4.5; }
     .vane-checkbox[data-size="xl"] { --size-unit: 5; }
@@ -443,7 +454,7 @@
     /* Radio: same size ramp as the checkbox. Circular by default, so --br only applies when a consumer opts into `rounded`. */
     .vane-radio[data-size] { --br-unit: 0.25; --br: calc(var(--size-unit) * var(--br-unit) * var(--spacing) * var(--br-scale)); }
     .vane-radio[data-size="xs"] { --size-unit: 3.5; }
-    .vane-radio[data-size="sm"] { --size-unit: 4; }
+    .vane-radio[data-size="sm"] { --size-unit: 3.75; }
     .vane-radio[data-size="md"] { --size-unit: 4; }
     .vane-radio[data-size="lg"] { --size-unit: 4.5; }
     .vane-radio[data-size="xl"] { --size-unit: 5; }
@@ -557,10 +568,18 @@
     .vane-table { line-height: var(--lh-base); }
 
     /* No cell size default: un-sized cells carry no [data-size] and follow the table/row cascade; an explicit size (below) overrides. */
-    .vane-table-cell { --aspect-ratio: 1.5; --py-unit: var(--tbl-py-unit, 2.5); --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --py: calc(var(--py-unit) * var(--spacing)); --px: calc(var(--aspect-ratio) * var(--py-unit) * var(--spacing)); --fs: calc(var(--fs-unit) * var(--fs-base)); --cell-lh: var(--tbl-lh, 1.5); line-height: var(--cell-lh); }
+    .vane-table-cell { --aspect-ratio: 1.5; --py-unit: var(--tbl-py-unit, 2.5); --fs-unit: var(--tbl-fs-unit, var(--fs-unit-md)); --py: calc(var(--py-unit) * var(--spacing)); --vane-cell-pb: calc(var(--py) - var(--vane-cell-trim, 0px)); --px: calc(var(--aspect-ratio) * var(--py-unit) * var(--spacing)); --fs: calc(var(--fs-unit) * var(--fs-base)); --cell-lh: var(--tbl-lh, 1.5); line-height: var(--cell-lh); }
     .vane-table-cell[data-size] { --aspect-ratio: 1.5; }
     /* A header cell is a quarter taller (10px above and below at sm), so the header row stands apart. */
     .vane-table-head .vane-table-cell { --py: calc(var(--py-unit) * 1.25 * var(--spacing)); }
+    /* A collapsed table draws each line half inside the cells on either side of it. A cell of the
+       first row has no line above it (in a table with no top border of its own), so its bottom line
+       alone made it half a pixel taller than its padding and text (31.5px for an xs header cell),
+       and every row below it started between two pixels. That cell gives the half back from its
+       bottom padding (--vane-cell-pb, its pb- class); the top padding stays --py. */
+    .vane-table:not([class*="border-t-"], [class*="border-y-"], [class~="border-[length:var(--bw)]"]) > :is(.vane-table-head, .vane-table-body, .vane-table-foot):not(:is(.vane-table-head, .vane-table-body, .vane-table-foot) ~ *) > .vane-table-row:first-child > .vane-table-cell[class*="border-b-"]:not([class*="border-t-"], [class*="border-y-"], [class~="border-[length:var(--bw)]"]) {
+        --vane-cell-trim: calc(var(--bw) / 2);
+    }
     /* Vertical alignment of cell content: alignTop/alignMiddle/alignBottom/alignBaseline set --vane-cell-align on a
        Table, a section, a row or a cell, and the nearest one wins. A nested table starts at the top again. */
     .vane-table { --vane-cell-align: top; }
@@ -583,9 +602,69 @@
        there does: the element that holds the Table hands its own text color down, and the table's
        fill and appearance do not reach the caption. It took the fill's text color, 1.04:1 for the
        default filled Table on the light page. An outline or ghost Table's caption keeps the Table's
-       text color, which reads on the same surface. */
-    :has(> .vane-table[data-variant="filled"]) { --vane-caption-ink: var(--text-color); }
-    .vane-table[data-variant="filled"] > .vane-table-caption { --text-color: var(--vane-caption-ink); }
+       text color, which reads on the same surface.
+       What sits in the caption is drawn there too, so the caption starts over as a painted outline
+       surface on a fill does (ON A FILL), back to what holds the Table. It takes from that element
+       what the Table's siblings get there: the colors a variant hands its content, the ring around
+       a control (FOCUS RING ON A FILL) and what a surface hands its content (near SKELETON). The
+       stop on a fill takes in the caption itself, and what is in it while no fill holds the Table
+       or the Table sits under the stop; under a fill around the Table, what is in the caption takes
+       that fill's colors from the caption, as beside the Table. A ghost caption took the Table's
+       fill text (1.04:1 on the light page), and a Link, a Text or a ghost Button in a caption the
+       fill's colors, hover and pressed steps and focus ring. */
+    :has(> .vane-table[data-variant="filled"]) {
+        --vane-caption-ink: var(--text-color);
+        --vane-caption-bg-color: var(--bg-color);
+        --vane-caption-bg-hover-color: var(--bg-hover-color);
+        --vane-caption-bg-active-color: var(--bg-active-color);
+        --vane-caption-border-color: var(--border-color);
+        --vane-caption-ring-color: var(--ring-color);
+        --vane-caption-divider-color: var(--divider-color);
+        --vane-caption-focus-color: var(--focus-color);
+        --vane-caption-accent-color: var(--accent-color);
+        --vane-caption-checked-bg-color: var(--checked-bg-color);
+        --vane-caption-link-text: var(--link-text);
+        --vane-caption-ring-on-fill: var(--vane-ring-on-fill);
+        --vane-caption-step-surface: var(--vane-step-surface);
+        --vane-caption-skeleton-surface: var(--vane-skeleton-surface);
+        --vane-caption-skeleton-ink: var(--vane-skeleton-ink);
+        --vane-caption-fill-ink: var(--vane-fill-ink);
+        --vane-caption-fill-divider: var(--vane-fill-divider);
+        --vane-caption-table-stripe: var(--vane-table-stripe);
+        --vane-caption-table-hover: var(--vane-table-hover);
+        --vane-caption-table-stripe-hover: var(--vane-table-stripe-hover);
+        --vane-caption-alert-gray: var(--vane-alert-gray);
+        --vane-caption-alert-lift: var(--vane-alert-lift);
+        --vane-caption-alert-step: var(--vane-alert-step);
+    }
+    /* the ring a child of that element takes (FOCUS RING ON A FILL) */
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))):has(> .vane-table[data-variant="filled"]) { --vane-caption-ring-on-fill: var(--vane-fill-ink); }
+    [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\):has(> .vane-table[data-variant="filled"]) { --vane-caption-ring-on-fill: initial; }
+    .vane-table[data-variant="filled"] > .vane-table-caption {
+        --text-color: var(--vane-caption-ink);
+        --bg-color: var(--vane-caption-bg-color);
+        --bg-hover-color: var(--vane-caption-bg-hover-color);
+        --bg-active-color: var(--vane-caption-bg-active-color);
+        --border-color: var(--vane-caption-border-color);
+        --ring-color: var(--vane-caption-ring-color);
+        --divider-color: var(--vane-caption-divider-color);
+        --focus-color: var(--vane-caption-focus-color);
+        --accent-color: var(--vane-caption-accent-color);
+        --checked-bg-color: var(--vane-caption-checked-bg-color);
+        --link-text: var(--vane-caption-link-text);
+        --vane-ring-on-fill: var(--vane-caption-ring-on-fill);
+        --vane-step-surface: var(--vane-caption-step-surface);
+        --vane-skeleton-surface: var(--vane-caption-skeleton-surface);
+        --vane-skeleton-ink: var(--vane-caption-skeleton-ink);
+        --vane-fill-ink: var(--vane-caption-fill-ink);
+        --vane-fill-divider: var(--vane-caption-fill-divider);
+        --vane-table-stripe: var(--vane-caption-table-stripe);
+        --vane-table-hover: var(--vane-caption-table-hover);
+        --vane-table-stripe-hover: var(--vane-caption-table-stripe-hover);
+        --vane-alert-gray: var(--vane-caption-alert-gray);
+        --vane-alert-lift: var(--vane-caption-alert-lift);
+        --vane-alert-step: var(--vane-caption-alert-step);
+    }
 
     /* Grid columns (GridColumnsClassMapper). Each GridN sets its count; `noCollapse` keeps it at
        every width with --vane-grid-all, and `autoFit` lays out --vane-grid-fit: columns at least
@@ -697,12 +776,10 @@
        so the marker sits on its first line. */
     .vane-list-item-text { display: inline-block; max-inline-size: 100%; vertical-align: top; }
     .vane-list-item-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; overflow: hidden; }
-    /* Truncated and clamped text clips without scrolling where the browser can keep its marks (see
-       TRUNCATED AND CLAMPED TEXT below), so it shrinks in a flex row as a hidden box did. */
-    @supports (overflow-clip-margin: 1px) {
-        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate,
-        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
-    }
+    /* Truncated and clamped text clips without scrolling, so it keeps its marks (see TRUNCATED AND
+       CLAMPED TEXT below); this lets it shrink in a flex row as a hidden box did. */
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label, .vane-list-item-text, .vane-nav-link-label).truncate,
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
     .vane-list-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-list-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
     .vane-list-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
@@ -763,14 +840,14 @@
     .vane-stack[data-size="xl"] { --py-unit: 8; --py-unit-desktop: 8; --py-unit-tablet: 6;   --py-unit-mobile: 4; }
     /* Alert is a message strip, not a panel: text one step below body text, 12 / 14 / 14 / 16 /
        18px on lines of 16 / 20 / 20 / 24 / 28px (the 4px grid), a leading icon 2px larger than the
-       text, the padding of a Popup of its size (16px at md, ramping down with the viewport), an 8px
-       gap at md and corners of its own, 6 / 7 / 8 / 10 / 12px, tighter than a Card's at every size:
+       text, the padding of a Popup of its size (16px at md, ramping down with the viewport), a gap of
+       4 / 6 / 8 / 12 / 16px (xs and sm were both 6px) and corners of its own, 6 / 7 / 8 / 10 / 12px, tighter than a Card's at every size:
        an Alert sits among Cards and in them, and is not one more. */
     .vane-alert {
         --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 2; --gap-unit: 2; --icon-size: calc(var(--fs) + 2px);
         --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3; --py-unit-mobile: 2.5;
     }
-    .vane-alert[data-size="xs"] { --fs-unit: 6; --alert-lh: calc(16 / 12); --br-unit: 1.5;  --gap-unit: 1.5; --py-unit: 2; --py-unit-desktop: 2; --py-unit-tablet: 2;   --py-unit-mobile: 1.5; }
+    .vane-alert[data-size="xs"] { --fs-unit: 6; --alert-lh: calc(16 / 12); --br-unit: 1.5;  --gap-unit: 1;   --py-unit: 2; --py-unit-desktop: 2; --py-unit-tablet: 2;   --py-unit-mobile: 1.5; }
     .vane-alert[data-size="sm"] { --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 1.75; --gap-unit: 1.5; --py-unit: 3; --py-unit-desktop: 3; --py-unit-tablet: 2.5; --py-unit-mobile: 2; }
     .vane-alert[data-size="md"] { --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 2;    --gap-unit: 2;   --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3;   --py-unit-mobile: 2.5; }
     .vane-alert[data-size="lg"] { --fs-unit: 8; --alert-lh: 1.5;           --br-unit: 2.5;  --gap-unit: 3;   --py-unit: 5; --py-unit-desktop: 5; --py-unit-tablet: 4;   --py-unit-mobile: 3; }
@@ -786,22 +863,37 @@
        and Row wrappers at any depth, such as a Col of title and description above a Row of buttons)
        follows the Alert's size like bare text does: md is the Alert's text size and every other size
        keeps its step from md, so a `sm` line stays one step below. --alert-fs-step is the Alert's
-       distance from body text. A md Text has the Alert's own line height (--alert-lh), so its first
-       line is the leading icon's line box. The scope ends at any other component (a Button, a Card), whose text
+       distance from body text. No text there is under 11px (5.5 units): an xs Text was 8px in an xs
+       Alert and 10px in a sm or md one, and a sm Text 10px in an xs one, so those two sizes share the
+       11px floor there. Every size takes a line of its own Alert size on the 4px grid, in whole
+       pixels and no shorter than its text (--alert-lh-xs to --alert-lh-xl): the step kept the line
+       ratio of the Text's own size, which gave 17.14, 24.89 and 25.2px lines (12px on 17.14 in a md
+       Alert). A md Text has the Alert's own line height (--alert-lh), so its first line is the
+       leading icon's line box. The scope ends at any other component (a Button, a Card), whose text
        keeps its own size. :scope keeps these above the Text's own size rules. */
     .vane-alert { --alert-fs-step: calc(var(--fs-unit) - var(--fs-unit-md)); }
+    /* 11 / 12 / 14 / 16 / 18px text from xs to xl in a sm or md Alert, on 16 / 16 / 20 / 24 / 28px lines */
+    .vane-alert, .vane-alert[data-size="sm"], .vane-alert[data-size="md"] {
+        --alert-lh-xs: calc(16 / 11); --alert-lh-sm: calc(16 / 12); --alert-lh-lg: 1.5; --alert-lh-xl: calc(28 / 18);
+    }
+    /* 11 / 11 / 12 / 14 / 16px on 16 / 16 / 16 / 20 / 24px */
+    .vane-alert[data-size="xs"] { --alert-lh-xs: calc(16 / 11); --alert-lh-sm: calc(16 / 11); --alert-lh-lg: calc(20 / 14); --alert-lh-xl: 1.5; }
+    /* 12 / 14 / 16 / 18 / 20px on 16 / 20 / 24 / 28 / 28px, the page's Text */
+    .vane-alert[data-size="lg"] { --alert-lh-xs: calc(16 / 12); --alert-lh-sm: calc(20 / 14); --alert-lh-lg: calc(28 / 18); --alert-lh-xl: calc(28 / 20); }
+    /* 14 / 16 / 18 / 20 / 22px on 20 / 24 / 28 / 28 / 32px */
+    .vane-alert[data-size="xl"] { --alert-lh-xs: calc(20 / 14); --alert-lh-sm: 1.5; --alert-lh-lg: calc(28 / 20); --alert-lh-xl: calc(32 / 22); }
     /* One wrapper deep, for browsers without @scope */
-    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xs"] { --fs-unit: calc(var(--fs-unit-xs) + var(--alert-fs-step)); }
-    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="sm"] { --fs-unit: calc(var(--fs-unit-sm) + var(--alert-fs-step)); }
+    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xs"] { --fs-unit: max(5.5, calc(var(--fs-unit-xs) + var(--alert-fs-step))); --lh: var(--alert-lh-xs); }
+    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="sm"] { --fs-unit: max(5.5, calc(var(--fs-unit-sm) + var(--alert-fs-step))); --lh: var(--alert-lh-sm); }
     :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--alert-lh); }
-    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); }
-    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); }
+    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); --lh: var(--alert-lh-lg); }
+    :is(.vane-alert, .vane-alert > :is(.vane-col, .vane-stack, .vane-row)) > .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); --lh: var(--alert-lh-xl); }
     @scope (.vane-alert) to (:not(:scope, .vane-col, .vane-stack, .vane-row, form, fieldset, .vane-text) > :not(:scope)) {
-        :scope .vane-text[data-size="xs"] { --fs-unit: calc(var(--fs-unit-xs) + var(--alert-fs-step)); }
-        :scope .vane-text[data-size="sm"] { --fs-unit: calc(var(--fs-unit-sm) + var(--alert-fs-step)); }
+        :scope .vane-text[data-size="xs"] { --fs-unit: max(5.5, calc(var(--fs-unit-xs) + var(--alert-fs-step))); --lh: var(--alert-lh-xs); }
+        :scope .vane-text[data-size="sm"] { --fs-unit: max(5.5, calc(var(--fs-unit-sm) + var(--alert-fs-step))); --lh: var(--alert-lh-sm); }
         :scope .vane-text[data-size="md"] { --fs-unit: calc(var(--fs-unit-md) + var(--alert-fs-step)); --lh: var(--alert-lh); }
-        :scope .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); }
-        :scope .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); }
+        :scope .vane-text[data-size="lg"] { --fs-unit: calc(var(--fs-unit-lg) + var(--alert-fs-step)); --lh: var(--alert-lh-lg); }
+        :scope .vane-text[data-size="xl"] { --fs-unit: calc(var(--fs-unit-xl) + var(--alert-fs-step)); --lh: var(--alert-lh-xl); }
     }
 
     /* Modal and Popup are floating surfaces: the viewport is their whole budget on a phone,
@@ -866,46 +958,66 @@
        desktop), so a settings or dashboard screen is not led by a landing-page heading. lg and xl
        are the hero sizes (PageTitle 48 and 60px), for a landing page that asks for them. */
 
-    /* Title */
+    /* Title: 14 / 16 / 18 / 20 / 24px from xs to xl on a desktop, 22px at xl on a tablet, and
+       14 / 15 / 16 / 18 / 20px on a phone, larger at every step at every width (sm and md were both
+       16px on a phone). Its lines are whole pixels on the 4px grid at every width: 20 / 24 / 28 / 28
+       / 32px, 28px at xl on a tablet, 20 / 20 / 24 / 24 / 28px on a phone (one ratio per size gave
+       24.89 and 25.2px lines there). --lh-tablet and --lh-mobile hold the line of the smaller
+       screens, which a responsive Title takes below 1024 and 768px (after the Title rules). */
     .vane-title {
-        --lh: calc(28 / 18);
+        --lh: calc(28 / 18); --lh-tablet: calc(28 / 18); --lh-mobile: 1.5;
         --fs-unit-desktop: 9; --fs-unit-tablet: 9; --fs-unit-mobile: 8;
         --ls: var(--ls-base);
     }
-    .vane-title[data-size="xs"] { --fs-unit-desktop: 7;  --fs-unit-tablet: 7;  --fs-unit-mobile: 7;  --lh: calc(20 / 14); }
-    .vane-title[data-size="sm"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 8;  --lh: 1.5; }
-    .vane-title[data-size="md"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;  --lh: calc(28 / 18); }
-    .vane-title[data-size="lg"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4; }
-    .vane-title[data-size="xl"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10; --lh: calc(32 / 24); }
+    .vane-title[data-size="xs"] { --fs-unit-desktop: 7;  --fs-unit-tablet: 7;  --fs-unit-mobile: 7;   --lh: calc(20 / 14); --lh-tablet: calc(20 / 14); --lh-mobile: calc(20 / 14); }
+    .vane-title[data-size="sm"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 7.5; --lh: 1.5;           --lh-tablet: 1.5;           --lh-mobile: calc(20 / 15); }
+    .vane-title[data-size="md"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;   --lh: calc(28 / 18); --lh-tablet: calc(28 / 18); --lh-mobile: 1.5; }
+    .vane-title[data-size="lg"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;   --lh: 1.4;           --lh-tablet: 1.4;           --lh-mobile: calc(24 / 18); }
+    .vane-title[data-size="xl"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10;  --lh: calc(32 / 24); --lh-tablet: calc(28 / 22); --lh-mobile: 1.4; }
+    @media (width < 64rem) { .vane-title[data-responsive] { --lh: var(--lh-tablet); } }
+    @media (width < 48rem) { .vane-title[data-responsive] { --lh: var(--lh-mobile); } }
 
-    /* SectionTitle */
+    /* SectionTitle: 16 / 18 / 20 / 30 / 36px from xs to xl on a desktop, 28 and 32px at lg and xl
+       on a tablet, and 15 / 16 / 18 / 24 / 28px on a phone (xs and sm were both 16px there). Its
+       lines are whole pixels on the 4px grid at every width: 24 / 28 / 28 / 36 / 40px, 32 and 36px
+       at lg and xl on a tablet, 20 / 24 / 24 / 28 / 32px on a phone (one ratio per size gave 25.2,
+       28.8 and 33.6px lines there), with --lh-tablet and --lh-mobile as on a Title. */
     .vane-section-title {
-        --lh: 1.4;
+        --lh: 1.4; --lh-tablet: 1.4; --lh-mobile: calc(24 / 18);
         --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;
         --ls: var(--ls-display);
     }
-    .vane-section-title[data-size="xs"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 8;  --lh: 1.5; }
-    .vane-section-title[data-size="sm"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;  --lh: calc(28 / 18); }
-    .vane-section-title[data-size="md"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4; }
-    .vane-section-title[data-size="lg"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12; --lh: 1.2; }
-    .vane-section-title[data-size="xl"] { --fs-unit-desktop: 18; --fs-unit-tablet: 16; --fs-unit-mobile: 14; --lh: calc(40 / 36); }
+    .vane-section-title[data-size="xs"] { --fs-unit-desktop: 8;  --fs-unit-tablet: 8;  --fs-unit-mobile: 7.5; --lh: 1.5;           --lh-tablet: 1.5;           --lh-mobile: calc(20 / 15); }
+    .vane-section-title[data-size="sm"] { --fs-unit-desktop: 9;  --fs-unit-tablet: 9;  --fs-unit-mobile: 8;   --lh: calc(28 / 18); --lh-tablet: calc(28 / 18); --lh-mobile: 1.5; }
+    .vane-section-title[data-size="md"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;   --lh: 1.4;           --lh-tablet: 1.4;           --lh-mobile: calc(24 / 18); }
+    .vane-section-title[data-size="lg"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12;  --lh: 1.2;           --lh-tablet: calc(32 / 28); --lh-mobile: calc(28 / 24); }
+    .vane-section-title[data-size="xl"] { --fs-unit-desktop: 18; --fs-unit-tablet: 16; --fs-unit-mobile: 14;  --lh: calc(40 / 36); --lh-tablet: calc(36 / 32); --lh-mobile: calc(32 / 28); }
+    @media (width < 64rem) { .vane-section-title[data-responsive] { --lh: var(--lh-tablet); } }
+    @media (width < 48rem) { .vane-section-title[data-responsive] { --lh: var(--lh-mobile); } }
 
-    /* PageTitle */
+    /* PageTitle: 20 / 24 / 30 / 48 / 60px from xs to xl on a desktop, 20 / 22 / 28 / 40 / 48px on a
+       tablet and 18 / 20 / 24 / 32 / 36px on a phone. Its lines are whole pixels on the 4px grid at
+       every width: 28 / 32 / 36 / 52 / 64px on a desktop, 28 / 28 / 32 / 44 / 52px on a tablet and
+       24 / 28 / 28 / 36 / 40px on a phone (one ratio per size gave 52.8 and 63px lines on a desktop
+       and 25.2 to 50.4px ones below it), with --lh-tablet and --lh-mobile as on a Title. */
     .vane-page-title {
-        --lh: 1.2;
+        --lh: 1.2; --lh-tablet: calc(32 / 28); --lh-mobile: calc(28 / 24);
         --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12;
         --ls: var(--ls-display);
     }
-    .vane-page-title[data-size="xs"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4; }
-    .vane-page-title[data-size="sm"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10; --lh: calc(32 / 24); }
-    .vane-page-title[data-size="md"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12; --lh: 1.2; }
-    .vane-page-title[data-size="lg"] { --fs-unit-desktop: 24; --fs-unit-tablet: 20; --fs-unit-mobile: 16; --lh: 1.1; }
-    .vane-page-title[data-size="xl"] { --fs-unit-desktop: 30; --fs-unit-tablet: 24; --fs-unit-mobile: 18; --lh: 1.05; }
+    .vane-page-title[data-size="xs"] { --fs-unit-desktop: 10; --fs-unit-tablet: 10; --fs-unit-mobile: 9;  --lh: 1.4;           --lh-tablet: 1.4;           --lh-mobile: calc(24 / 18); }
+    .vane-page-title[data-size="sm"] { --fs-unit-desktop: 12; --fs-unit-tablet: 11; --fs-unit-mobile: 10; --lh: calc(32 / 24); --lh-tablet: calc(28 / 22); --lh-mobile: 1.4; }
+    .vane-page-title[data-size="md"] { --fs-unit-desktop: 15; --fs-unit-tablet: 14; --fs-unit-mobile: 12; --lh: 1.2;           --lh-tablet: calc(32 / 28); --lh-mobile: calc(28 / 24); }
+    .vane-page-title[data-size="lg"] { --fs-unit-desktop: 24; --fs-unit-tablet: 20; --fs-unit-mobile: 16; --lh: calc(52 / 48); --lh-tablet: 1.1;           --lh-mobile: 1.125; }
+    .vane-page-title[data-size="xl"] { --fs-unit-desktop: 30; --fs-unit-tablet: 24; --fs-unit-mobile: 18; --lh: calc(64 / 60); --lh-tablet: calc(52 / 48); --lh-mobile: calc(40 / 36); }
+    @media (width < 64rem) { .vane-page-title[data-responsive] { --lh: var(--lh-tablet); } }
+    @media (width < 48rem) { .vane-page-title[data-responsive] { --lh: var(--lh-mobile); } }
 
     /* Title and Text inside a Card or Modal, a Popup (not a Tooltip, which is a label) or an
        Accordion's content: a panel reads at a smaller scale than the page.
-       A Title there runs 14/16/18/20/24px from xs to xl (18px by default instead of 24px) at
-       every width (--panel-fs-unit and --panel-lh per size below). An unsized Text, List or
+       A Title there runs 14/16/18/20/24px from xs to xl (18px by default instead of 24px) on
+       20/24/24/28/32px lines, the 4px grid (the md one was 26px), at every width (--panel-fs-unit
+       and --panel-lh per size below). An unsized Text, List or
        Blockquote is 14px instead of 16px, the size of `Text sm` (list items take the List's
        size); one with xs, sm, lg or xl keeps it, so a `Text sm` already used for card copy does
        not shrink. They count when they sit directly in the surface or one of its parts, or inside
@@ -919,7 +1031,7 @@
        Card keeps the page size. A Card in a Card is a scope of its own, and the nearer one wins. */
     .vane-title[data-size="xs"] { --panel-fs-unit: 7;  --panel-lh: calc(20 / 14); }
     .vane-title[data-size="sm"] { --panel-fs-unit: 8;  --panel-lh: calc(24 / 16); }
-    .vane-title[data-size="md"] { --panel-fs-unit: 9;  --panel-lh: calc(26 / 18); }
+    .vane-title[data-size="md"] { --panel-fs-unit: 9;  --panel-lh: calc(24 / 18); }
     .vane-title[data-size="lg"] { --panel-fs-unit: 10; --panel-lh: calc(28 / 20); }
     .vane-title[data-size="xl"] { --panel-fs-unit: 12; --panel-lh: calc(32 / 24); }
     @scope (.vane-card, .vane-modal, .vane-popup:not([data-tooltip]), .vane-accordion-content) to (:not(:scope, .vane-card-header, .vane-card-body, .vane-card-footer, .vane-modal-header, .vane-modal-header > .contents, .vane-modal-body, .vane-modal-footer, .vane-popup-scroll, .vane-col, .vane-stack, .vane-row, .vane-grid, form, fieldset, .vane-text, .vane-list, .vane-list-item, .vane-blockquote) > :not(:scope)) {
@@ -1140,16 +1252,17 @@
     .vane-popup[data-menu-dropdown].vane-squircle > .vane-popup-scroll > .vane-menu-item.vane-squircle { --br: var(--vane-menu-item-br); }
     .vane-popup[data-menu-dropdown].vane-squircle > .vane-popup-scroll > .vane-menu-item.vane-squircle { --br-squircle: var(--vane-menu-item-br-squircle); }
 
-    /* Tooltip: a label, not a panel. Text 2px under a Button's of the same size, never under 11px
-       (11/12/12/12/14px) on 14/16/16/16/20px lines, Button's padding ramp and radius, so a tooltip is
-       2 to 4px shorter than that Button (22px at xs); no viewport ramp, and a width cap so long hints wrap.
+    /* Tooltip: a label, not a panel. Text 11 / 12 / 13 / 14 / 15px, larger at every step (sm, md and lg
+       were all 12px), never under 11px, on 14 / 16 / 16 / 20 / 20px lines, about Button's padding ramp
+       and radius, so a tooltip is 2 to 4px shorter than a Button of its size (22px at xs); no viewport
+       ramp, and a width cap so long hints wrap.
        Text size is set here, not by a theme mapper; the other popups take the panel scale (above). */
     .vane-popup[data-tooltip] { --lh: 1.4; --aspect-ratio: 2; font-size: var(--fs); line-height: var(--lh); max-width: min(var(--tooltip-max-w), calc(100vw - 1rem)); }
     .vane-popup[data-tooltip][data-size="xs"] { --fs-unit: 5.5; --lh: calc(14 / 11); --py-unit: 1;   --py-unit-desktop: 1;   --py-unit-tablet: 1;   --py-unit-mobile: 1;   --br-unit: 1.25; --tooltip-max-w: 16rem; }
     .vane-popup[data-tooltip][data-size="sm"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 1.5; --py-unit-desktop: 1.5; --py-unit-tablet: 1.5; --py-unit-mobile: 1.5; --br-unit: 1.5;  --tooltip-max-w: 20rem; }
-    .vane-popup[data-tooltip][data-size="md"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 2;   --py-unit-desktop: 2;   --py-unit-tablet: 2;   --py-unit-mobile: 2;   --br-unit: 2;    --tooltip-max-w: 24rem; }
-    .vane-popup[data-tooltip][data-size="lg"] { --fs-unit: 6; --lh: calc(16 / 12); --py-unit: 2.5; --py-unit-desktop: 2.5; --py-unit-tablet: 2.5; --py-unit-mobile: 2.5; --br-unit: 2.25; --tooltip-max-w: 28rem; }
-    .vane-popup[data-tooltip][data-size="xl"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3;   --py-unit-mobile: 3;   --br-unit: 2.75; --tooltip-max-w: 32rem; }
+    .vane-popup[data-tooltip][data-size="md"] { --fs-unit: 6.5; --lh: calc(16 / 13); --py-unit: 2;   --py-unit-desktop: 2;   --py-unit-tablet: 2;   --py-unit-mobile: 2;   --br-unit: 2;    --tooltip-max-w: 24rem; }
+    .vane-popup[data-tooltip][data-size="lg"] { --fs-unit: 7; --lh: calc(20 / 14); --py-unit: 2.25; --py-unit-desktop: 2.25; --py-unit-tablet: 2.25; --py-unit-mobile: 2.25; --br-unit: 2.25; --tooltip-max-w: 28rem; }
+    .vane-popup[data-tooltip][data-size="xl"] { --fs-unit: 7.5; --lh: calc(20 / 15); --py-unit: 3;   --py-unit-desktop: 3;   --py-unit-tablet: 3;   --py-unit-mobile: 3;   --br-unit: 2.75; --tooltip-max-w: 32rem; }
 
     /* ANIMATIONS — driven by data-state from useTransition */
 
@@ -1390,12 +1503,13 @@
     [data-loading="true"] {
         position: relative;
     }
-    /* Ring is 1em square, so the size prop reaches it through --fs. */
-    .vane-spinner[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
-    .vane-spinner[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
-    .vane-spinner[data-size="md"] { --fs-unit: var(--fs-unit-md); }
-    .vane-spinner[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
-    .vane-spinner[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
+    /* Ring is 1em square, so the size prop reaches it through --fs: 12 / 14 / 16 / 20 / 24px, whole
+       pixels at every step (it followed the text sizes, 18 and 20px at lg and xl). */
+    .vane-spinner[data-size="xs"] { --fs-unit: 6; }
+    .vane-spinner[data-size="sm"] { --fs-unit: 7; }
+    .vane-spinner[data-size="md"] { --fs-unit: 8; }
+    .vane-spinner[data-size="lg"] { --fs-unit: 10; }
+    .vane-spinner[data-size="xl"] { --fs-unit: 12; }
     /* Button's loading state renders this same Spinner, so there is one ring in the library.
        The 2px floor is load-bearing: browsers floor border-width to whole pixels, so a bare
        0.125em paints a 1px hairline at xs and sm. */
@@ -1425,6 +1539,27 @@
         --vane-progress-ink: var(--vane-fill-ink);
         --vane-progress-on-fill: color-mix(in oklab, var(--vane-fill-ink) 20%, transparent);
         --vane-progress-track: var(--vane-progress-on-fill, var(--color-border-primary));
+    }
+    /* With more contrast (MORE CONTRAST in tokens.css) that neutral border turns 3:1 on the page and
+       met the value at 1.0 to 2.75:1. There the track is a light gray (the gray an outline Alert
+       hands its parts, --vane-alert-gray, when it sits in one) with a 1px edge in the border, under
+       the value, which reaches 3:1 on the page and a Card; on a fill the edge is the fill's text. */
+    @media (prefers-contrast: more) {
+        .vane-progress {
+            --vane-progress-track: var(--vane-progress-on-fill, var(--vane-alert-gray, var(--color-bg-tertiary)));
+            box-shadow: inset 0 0 0 1px var(--vane-item-ink, var(--vane-fill-ink, var(--color-border-primary)));
+        }
+    }
+    /* A NavLink or MenuItem that paints its fill or tint (current, selected or open, under the
+       pointer or pressed, under a glide pill) hands its text color on (--vane-item-ink, BADGE DOT
+       EDGE), and a Progress in it sits on what it paints. On a filled one that is a fill, so the
+       Progress takes the item's text color as on any fill: it kept the colors of the surface
+       around the item, 1.0 to 2.9:1 on the item's fill. An outline or ghost one paints a tint, on
+       which the Progress keeps its colors; with more contrast the edge above is the item's text
+       color in every variant (the gray border was 2.4:1 on a dark tint). */
+    :is(.vane-nav-link, .vane-menu-item)[data-variant="filled"] .vane-progress {
+        --vane-progress-ink: var(--vane-item-ink, var(--vane-fill-ink));
+        --vane-progress-on-fill: color-mix(in oklab, var(--vane-item-ink, var(--vane-fill-ink)) 20%, transparent);
     }
     .vane-progress-fill[data-variant="filled"] {
         --bg-color: var(--vane-progress-ink, color-mix(in oklab, var(--app-bg-filled), var(--app-text) var(--vane-dark-mix)));
@@ -1544,7 +1679,11 @@
     /* A disabled summary takes no hover or pressed tint (its not-allowed cursor is in NATIVE DISABLED). */
     .vane-accordion-item[data-disabled="true"] > .vane-accordion-summary { --bg-hover-color: transparent; --bg-active-color: transparent; }
     /* Opening animates the height, where the engine can (::details-content, and `interpolate-size` for
-       auto): elsewhere the item opens at once. No animation with reduced motion. */
+       auto): elsewhere the item opens at once. No animation with reduced motion. The content box
+       clips only while its height moves: an open item lets go once it has grown (the clip turns off
+       at the end of the height's transition, and comes back at once when the item closes), so what
+       its content draws above its first line (the marks of a Vietnamese capital, the focus ring of a
+       control at the top) is not cut. */
     @media (prefers-reduced-motion: no-preference) {
         .vane-accordion-item { interpolate-size: allow-keywords; }
         .vane-accordion-item::details-content {
@@ -1552,7 +1691,11 @@
             overflow-y: clip;
             transition: block-size var(--transition-duration, 200ms) var(--transition-timing, ease), content-visibility var(--transition-duration, 200ms) var(--transition-timing, ease) allow-discrete;
         }
-        .vane-accordion-item[open]::details-content { block-size: auto; }
+        .vane-accordion-item[open]::details-content {
+            block-size: auto;
+            overflow-y: visible;
+            transition: block-size var(--transition-duration, 200ms) var(--transition-timing, ease), content-visibility var(--transition-duration, 200ms) var(--transition-timing, ease) allow-discrete, overflow-y var(--transition-duration, 200ms) step-end allow-discrete;
+        }
     }
 
     /* SegmentedControl: the track is as tall as a Button of its size (its padding plus a segment),
@@ -1597,9 +1740,9 @@
        has no room left ends in an ellipsis. Its padding keeps the tails of the letters. */
     .vane-segmented-control { max-inline-size: 100%; }
     .vane-segmented-control-item { min-inline-size: 0; }
-    .vane-segmented-control-item > .vane-text-run { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
-    /* only across: marks stacked above a capital (Vietnamese) reach past the trimmed text box */
-    @supports (overflow-clip-margin: 1px) { .vane-segmented-control-item > .vane-text-run { overflow: clip visible; } }
+    /* Clipped only across: marks stacked above a capital (Vietnamese) reach past the trimmed text
+       box. A browser without overflow: clip drops the second value and keeps the hidden overflow. */
+    .vane-segmented-control-item > .vane-text-run { min-inline-size: 0; overflow: hidden; overflow: clip visible; text-overflow: ellipsis; }
 
     /* The radio covers its segment unseen, so a click, a tap and the arrow keys work as on any
        radio group. A segment that is not selected shows muted text on the track. */
@@ -1848,6 +1991,23 @@
         /* the pressed tint while the hovered link is pressed */
         .vane-glide > .vane-nav-link:not([data-disabled="true"]):hover:active::before {
             background-color: var(--bg-active-color);
+        }
+        /* What a link paints is what the pill paints under it (--vane-item-ink, BADGE DOT EDGE): the
+           link with keyboard focus paints, and a current or selected one the pill has left for a
+           hovered or focused link paints nothing. A filled one there takes the text of a filled
+           link at rest, the fill's text color around it else its appearance's: it kept the light
+           text of its fill on the light page (1.0:1). */
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible {
+            --vane-item-ink: var(--text-color);
+        }
+        .vane-glide:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover) > .vane-nav-link:not(:hover),
+        .vane-glide:has(> .vane-nav-link:not([data-disabled="true"]):focus-visible) > .vane-nav-link:not(:hover, :focus-visible) {
+            --vane-item-ink: initial;
+        }
+        .vane-glide:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover) > .vane-nav-link[data-variant="filled"]:is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]):not(:hover),
+        .vane-glide:has(> .vane-nav-link:not([data-disabled="true"]):focus-visible) > .vane-nav-link[data-variant="filled"]:is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]):not(:hover, :focus-visible) {
+            --text-color: var(--vane-fill-ink, var(--app-text));
+            --link-text: var(--vane-fill-ink, var(--color-text-link));
         }
         @media (prefers-reduced-motion: no-preference) {
             /* with no link to rest on, the pill holds its place for one transition (a discrete step
@@ -2387,9 +2547,10 @@
        The fill's own text color is read on the fill, so a filled surface placed directly in another
        one rings in its own text color. The line and halo of a ghost field and the ring of a ghost
        SegmentedControl's segment have no surface of their own under them either, so they take this
-       color too (--focus-color); the halo of a filled field and of an invalid field as well. */
-    [data-vane-type="layout"][data-variant="filled"] { --vane-fill-ink: var(--app-text-filled); }
-    [data-vane-type="layout"][data-variant="filled"] > * { --vane-ring-on-fill: var(--vane-fill-ink); }
+       color too (--focus-color); the halo of a filled field and of an invalid field as well. A
+       filled Caption, a layout part that paints nothing, is no fill (ON A FILL, below). */
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) { --vane-fill-ink: var(--app-text-filled); }
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > * { --vane-ring-on-fill: var(--vane-fill-ink); }
     [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) > * { --vane-ring-on-fill: initial; }
 
     /* THE FOCUS COLOR OF A FIELD OR SEGMENT. FIELD FOCUS and the segment ring draw in --focus-color,
@@ -2423,8 +2584,11 @@
     }
 
     /* Field help/error pin secondary/danger, which are tuned for a light page. On any filled
-       surface — the Field itself or a Card/Row above it — they take that surface's text color. */
-    [data-variant="filled"] :is(.vane-field-description, .vane-field-error):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+       surface — the Field itself or a Card/Row above it — they take that surface's text color.
+       A filled Label, List, ListItem, MenuLabel or Caption that paints nothing is no fill (ON A
+       FILL, below): in one the messages took the part's text color (accent or danger text for the
+       description), where in an outline one they keep their own. */
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) :is(.vane-field-description, .vane-field-error):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --text-color: inherit;
     }
 
@@ -2467,20 +2631,57 @@
         }
     }
 
+    /* FILLED TYPOGRAPHY. `filled` gave a Text, Title, SectionTitle, PageTitle or Blockquote the
+       text color of a fill of its appearance and no fill under it: light text on the light page
+       (1.0 to 1.14:1), dark text on the dark page. It paints that fill behind its text now, the one
+       a filled Card of the appearance paints (a filled ListItem did already). A Label, List,
+       MenuLabel, a Table's Caption and a Spinner keep no surface, so `filled` there is the text
+       color of its appearance on what it sits on, as outline is (on a fill, the fill's text color,
+       below): a filled Caption drew the light text of a fill on the light page (1.04:1), a filled
+       Spinner its ring in it (1.0 to 1.04:1), and a Link in a filled Label, MenuLabel or Caption
+       took that light text too (1.0:1), where an outline one keeps the link color, as a filled
+       NavLink or MenuItem at rest does (above). A filled Table's Caption takes what holds the Table
+       (above, after the caption sizes). Typography that only sits in a filled Card keeps its own
+       variant and paints nothing. What sits in a filled Label, List, MenuLabel or Caption looks
+       as in an outline one: those are no fill (ON A FILL, below). A List whose `transparent`
+       default is cleared paints its
+       background (bg-(--bg-color), its only painting class; none of the others can paint one), so a
+       filled one keeps the fill's text color, as a filled ListItem does: this rule drew danger text
+       on the danger fill. `:where()` keeps the rule's weight. */
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote)[data-variant="filled"] {
+        background-color: var(--bg-color);
+    }
+    :is(.vane-list:not(:where(.bg-\(--bg-color\))), .vane-menu-label, .vane-label, .vane-table-caption, .vane-spinner)[data-variant="filled"] {
+        --text-color: var(--app-text);
+        --link-text: var(--color-text-link);
+    }
     /* On a fill, whatever paints no surface of its own takes the nearest surface's text color, in
        every appearance. An appearance's text color is tuned for the page: on a fill of a near color
        it fell to 1.0 to 3.6:1 (accent text on the ink fill, primary text on it, success text on the
        success fill). This covers the typography, a Link, a Label, a Breadcrumb trail, a
-       Blockquote's cite line, a MenuLabel, a Table that is not filled itself, anything ghost but a
-       toggle (a checked one paints its own box, which its mark must stand out from), and an
-       outline or ghost NavLink or MenuItem (a filled one at rest too). Filled typography is the text
-       color of its own fill, so it keeps it.
+       Blockquote's cite line, a MenuLabel, a Table that is not filled itself and its Caption, a
+       Spinner (a ring of the fill's color vanished on it: a secondary Spinner on the secondary
+       fill, neutral-600 on neutral-600; it reads 3:1 on the fill now, as a Progress value does),
+       anything ghost but a toggle (a checked one paints its own box, which its mark must stand out
+       from), and an outline or ghost NavLink or MenuItem (a filled one at rest too). Filled
+       typography paints its own fill (FILLED TYPOGRAPHY, above) and keeps the text color of it, as
+       a filled ListItem does; a filled Label, List, MenuLabel, Caption or Spinner paints none, so on
+       a fill it takes the fill's text color too, under the same stop as an outline one (a Caption
+       through its Table, which takes it; a filled Table's Caption takes what holds the Table,
+       above), and so does the cite line of a filled Blockquote, on the quote's own fill. Where the
+       stop keeps an outline one at its own colors (an outline surface on a fill, the second one
+       and the third fill inside it), a filled one keeps them too: it took the surface's text there
+       and the third fill's, so the two variants differed.
        Their appearance does not show on the fill: the ghost components and those NavLinks and
        MenuItems also paint the fill's own hover and pressed steps (FILL STEPS, below), and every
        focus ring around a control is the fill's text color (FOCUS RING ON A FILL), so a ghost
        danger Button looks like a ghost primary one. What paints a surface of its own keeps its
        appearance: an outline or filled Button, Badge, Chip or field, a current filled NavLink or
-       MenuItem, the box or track of a checked toggle. A ghost Accordion's dividers keep their colors
+       MenuItem, the box or track of a checked toggle, and a List that paints its own background
+       (bg-(--bg-color), its `transparent` default cleared: the tint of an outline one, the fill of a
+       filled one; the fill's text it took read on the Card's fill, not on its own tint or fill), so
+       the List is left out below with `:not(:where())`, which keeps the weight; a ghost one paints
+       nothing and still takes it. A ghost Accordion's dividers keep their colors
        too; a NavLink's indicator is the fill's text color there (the accent mark rules). A focus
        line or ring drawn on the control takes the color that reads on what it is drawn on: an
        outline field's line and a segment's ring on the control's track keep the appearance's focus
@@ -2497,16 +2698,51 @@
        sits in it keeps its own colors, which can fall under 4.5:1 there: a known limit, pinned as
        KNOWN_DEEP_FILL in e2e/catalogue.spec.ts and documented in component-usage.md. Focus rings,
        toggle edges and Progress read --vane-ring-on-fill and --vane-fill-ink, which follow the
-       fill at any depth. */
-    [data-variant="filled"] :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label)[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] .vane-table[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch))):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item)[data-appearance]:is([data-variant="outline"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+       fill at any depth. Its last two clauses take in the caption of a filled Table, which is drawn
+       outside the table's box, and what sits in it while the Table itself is on no fill (no fill
+       around it, or the stop's first clause): the caption hands on what holds the Table (after the
+       caption sizes, above).
+       A part that paints nothing is no fill, though it is `filled`: a Label, List, ListItem,
+       MenuLabel or Caption without bg-(--bg-color) counts as no fill here, in the stop, in FOCUS
+       RING ON A FILL and in the field lines, so what sits in a filled one looks as in an outline
+       one (a Text or ghost Button of its own appearance in it took the part's text and the steps
+       of its fill). In the stop only a fill that no outline surface follows is narrowed (with
+       `:not(:is())`, the stop being a `:where()` already): those parts hold no Card in practice,
+       and narrowing the rest cost 18KB in each stylesheet. The two differ only where a filled
+       List holds an outline Card with a fill inside it, two fills and two Cards deep. A filled
+       NavLink or MenuItem that is not current, selected or open is no fill for what sits in it
+       either, until it paints its step: hovered, pressed or focused under a `glide` pill (in the
+       stop it still counts, so an outline surface on a fill holding one keeps its colors). These
+       parts and the typography also pass the fill's link color and the hover and pressed steps
+       around them on to what sits in them: an outline Label with an appearance gave a plain Link
+       in it the link color and a ghost child its own steps, which differed beside it. */
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list:not(:where(.bg-\(--bg-color\))), .vane-list-item, .vane-blockquote, .vane-blockquote-cite, .vane-menu-label, .vane-breadcrumb, .vane-label, .vane-spinner)[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))),
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) .vane-table:not([data-variant="filled"]) > .vane-table-caption[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))),
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) :is(.vane-list:not(:where(.bg-\(--bg-color\))), .vane-menu-label, .vane-label, .vane-spinner)[data-variant="filled"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))),
+    .vane-blockquote[data-variant="filled"] .vane-blockquote-cite:not([data-variant="filled"]),
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) .vane-table[data-appearance]:not([data-variant="filled"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --text-color: inherit;
+        --link-text: inherit;
+        --bg-hover-color: inherit;
+        --bg-active-color: inherit;
+    }
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch))):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))),
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) :is(.vane-nav-link, .vane-menu-item)[data-appearance]:is([data-variant="outline"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
+        --text-color: inherit;
+        --link-text: inherit;
     }
     /* A Link with an appearance paints --app-text (LinkVariantClassMapper); on a fill it takes the
        color of the text around it, in every variant: `color: currentColor` is `inherit`. */
-    [data-variant="filled"] .vane-link[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) { --app-text: currentColor; }
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) .vane-link[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) { --app-text: currentColor; }
+    /* THE MARKER OF A FILLED ITEM. A filled ListItem paints its fill, and its bullet or number is
+       drawn outside it, in the List's indent, on what holds the List. It took the item's text
+       color, the fill's (white on the light page, 1.04:1). It takes the color the marker of an
+       outline item of the same appearance has there: the appearance's text color, and on a fill
+       (above, with its stop) the text color the List hands its items. */
+    :has(> .vane-list-item[data-variant="filled"]) { --vane-marker-ink: var(--text-color); }
+    .vane-list-item[data-variant="filled"] { --vane-marker-color: var(--app-text); }
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) .vane-list-item[data-appearance][data-variant="filled"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) { --vane-marker-color: var(--vane-marker-ink); }
+    .vane-list-item[data-variant="filled"]::marker { color: var(--vane-marker-color); }
     /* FILL STEPS. What takes the fill's text color (above) also takes the fill's own hover and
        pressed steps, inherited from the fill, for what it paints under the pointer, while pressed
        and when selected: the colors a filled Button of the fill's appearance paints, which keep the
@@ -2517,9 +2753,9 @@
        the fill, which held 3.1 to 4.4:1 on the mid-tone fills. A ghost NavLink or MenuItem took
        these steps already; an outline one, and a filled one that is not current, take them too.
        A disabled field keeps its surface (STATES AFTER THE VARIANT). */
-    [data-variant="filled"] [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch)), :is(.vane-input, .vane-textarea, .vane-select):is([data-disabled="true"], :disabled)):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] :is(.vane-nav-link, .vane-menu-item):is([data-variant="outline"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)),
-    [data-variant="filled"] .vane-breadcrumb[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) [data-appearance][data-variant="ghost"]:not(:is(.vane-checkbox, .vane-radio, .vane-switch), :has(> :is(.vane-checkbox, .vane-radio, .vane-switch)), :is(.vane-input, .vane-textarea, .vane-select):is([data-disabled="true"], :disabled)):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))),
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) :is(.vane-nav-link, .vane-menu-item):is([data-variant="outline"], [data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-expanded="true"])):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))),
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) .vane-breadcrumb[data-appearance]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --bg-hover-color: inherit;
         --bg-active-color: inherit;
     }
@@ -2527,7 +2763,7 @@
        text is the fill's, it paints the fill's hover step instead, at rest, under the pointer and
        pressed, which keeps that text readable (it took the fill's pressed step when pressed: this
        rule must outweigh FILL STEPS, which sets that step, hence [data-appearance]). */
-    [data-variant="filled"] :is(.vane-input, .vane-textarea, .vane-select)[data-appearance][data-readonly="true"][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) :is(.vane-input, .vane-textarea, .vane-select)[data-appearance][data-readonly="true"][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --bg-hover-color: inherit;
         --bg-color: var(--bg-hover-color);
         --bg-active-color: var(--bg-hover-color);
@@ -2537,10 +2773,10 @@
        --vane-segment-ink). Its selected segment paints the fill's pressed step (FILL STEPS). The
        secondary and primary text colors of the page measured 1.0 to 4.4:1 there. A segment with
        a surface of its own (outline or filled) keeps its own text when selected. */
-    [data-variant="filled"] .vane-segmented-control[data-appearance][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) .vane-segmented-control[data-appearance][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --vane-segment-ink: var(--text-color);
     }
-    [data-variant="filled"] :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --bg-hover-color: var(--bg-active-color);
     }
     /* Text on a selection tint. An active NavLink and a current MenuItem sit on the pressed step of
@@ -2549,10 +2785,10 @@
        text, and secondary or tertiary typography inside them, moves 30% toward the primary text
        color, which keeps 4.5:1 on every appearance in both schemes. On a fill they keep the fill's
        own text color (the rules above). */
-    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]:not([data-variant="filled"] *:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *))),
-    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"]:is([data-variant="outline"], [data-variant="ghost"]):not([data-variant="filled"] *:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *))),
-    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]:not([data-variant="filled"] *:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *))) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote):is([data-appearance="secondary"], [data-appearance="tertiary"]),
-    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"]:is([data-variant="outline"], [data-variant="ghost"]):not([data-variant="filled"] *:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *))) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote):is([data-appearance="secondary"], [data-appearance="tertiary"]) {
+    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]:not([data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) *:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)))),
+    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"]:is([data-variant="outline"], [data-variant="ghost"]):not([data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) *:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)))),
+    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]:not([data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) *:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)))) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote):is([data-appearance="secondary"], [data-appearance="tertiary"]),
+    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"]:is([data-variant="outline"], [data-variant="ghost"]):not([data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) *:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)))) :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-list, .vane-blockquote):is([data-appearance="secondary"], [data-appearance="tertiary"]) {
         --text-color: color-mix(in oklab, var(--app-text), var(--color-text-primary) 30%);
     }
     /* The current page and a hovered link take the strong text color off a fill, the trail's own
@@ -2562,7 +2798,7 @@
        control (HOVER AND PRESSED STEPS; on a fill, the fill's steps); only its text changed before. */
     .vane-breadcrumb-item[href]:not([aria-current="page"], [aria-disabled="true"]):hover { background-color: var(--bg-hover-color); }
     .vane-breadcrumb-item[href]:not([aria-current="page"], [aria-disabled="true"]):active { background-color: var(--bg-active-color); }
-    [data-variant="filled"] .vane-breadcrumb .vane-breadcrumb-item:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) { --breadcrumb-strong-color: currentColor; }
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) .vane-breadcrumb .vane-breadcrumb-item:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) { --breadcrumb-strong-color: currentColor; }
 
     /* Row rules on a fill. A fill has no border color, so the cells that follow a filled Table,
        section or row draw their rule in the divider scrim, the color Divider takes on a fill.
@@ -2728,10 +2964,10 @@
        where the field is. In the light scheme the white field shows itself on any fill and keeps its
        line. (A light-dark() pair would follow the used color-scheme instead of data-theme, see SEED
        COLOURS; --vane-dark-mix is 0% in the light scheme and in print.) */
-    :where([data-variant="filled"]) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="outline"] {
+    :where([data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))))) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="outline"] {
         --ring-color: color-mix(in oklab, var(--color-border-form), var(--vane-fill-ink, var(--color-border-form)) var(--vane-dark-mix));
     }
-    :where([data-variant="filled"]) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
+    :where([data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))))) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
         --ring-color: color-mix(in oklab, var(--app-focus), var(--vane-fill-ink, var(--app-focus)) var(--vane-dark-mix));
     }
     /* A fill under dark text (the warning fill, a light seed) is a light fill in the light scheme too:
@@ -2745,10 +2981,10 @@
         :is(.vane-input, .vane-select, .vane-textarea) {
             --vane-fill-ink-dark: oklch(from var(--vane-fill-ink) l c h / clamp(0, (0.5 - l) * 1000, 1));
         }
-        :where([data-variant="filled"]) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="outline"] {
+        :where([data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))))) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="outline"] {
             --ring-color: color-mix(in oklab, oklab(from color-mix(in oklab, var(--color-border-form) 1%, var(--vane-fill-ink-dark, transparent)) l a b / 1), var(--vane-fill-ink, var(--color-border-form)) var(--vane-dark-mix));
         }
-        :where([data-variant="filled"]) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
+        :where([data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))))) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
             --ring-color: color-mix(in oklab, oklab(from color-mix(in oklab, var(--app-focus) 1%, var(--vane-fill-ink-dark, transparent)) l a b / 1), var(--vane-fill-ink, var(--app-focus)) var(--vane-dark-mix));
         }
     }
@@ -2893,7 +3129,7 @@
     :is(.vane-input, .vane-textarea, .vane-select)[data-variant="filled"]:not([data-readonly="true"]) {
         --vane-placeholder-mix: var(--vane-fill-placeholder-mix);
     }
-    [data-variant="filled"] :is(.vane-input, .vane-textarea, .vane-select)[data-appearance][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *)) {
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) :is(.vane-input, .vane-textarea, .vane-select)[data-appearance][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --vane-placeholder-ink: var(--vane-placeholder-text);
         --vane-placeholder-mix: var(--vane-fill-placeholder-mix);
     }
@@ -3031,12 +3267,24 @@
        color, as the toggle edges there: a filled dot of the fill's own appearance was the fill's
        color, and an outline dot (its text color) 1.06 to 2.97:1 on most fills. Off a fill a filled
        warning dot, an amber dot 1.45:1 on the light page, takes the warning edge (THE WARNING EDGE),
-       as the checked warning toggle above. The dot keeps its own color inside the edge. */
+       as the checked warning toggle above. The dot keeps its own color inside the edge.
+       A NavLink or MenuItem is a surface of its own while it paints its fill or tint: current,
+       selected or open, under the pointer or pressed, and in a glide Row or Col while the pill is
+       on it (GLIDE). It hands its text color to what sits in it then (--vane-item-ink), which wins
+       over the fill around it: a dot there kept the edge of the surface around the item, 1.0 to
+       2.9:1 on the item's own fill (a green dot on the black current item 2.21:1, a dot of the
+       item's appearance 1.13 to 1.39:1) and 2.25 to 2.79:1 on a dark tint. A Progress reads it
+       too (the rule after the Progress track rules). */
+    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"])):not([data-variant="ghost"]),
+    :is(.vane-nav-link, .vane-menu-item):is([aria-selected="true"], :not([data-disabled="true"], :disabled):is(:hover, :active)),
+    .vane-menu-item[aria-expanded="true"] {
+        --vane-item-ink: var(--text-color);
+    }
     .vane-badge-dot:empty[data-variant] {
-        --ring-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-item-ink, var(--vane-fill-ink, transparent));
     }
     .vane-badge-dot:empty[data-variant="filled"][data-appearance="warning"] {
-        --ring-color: var(--vane-warning-edge);
+        --ring-color: var(--vane-item-ink, var(--vane-warning-edge));
     }
 
     /* WARNING STATES. A filled NavLink or MenuItem paints its fill only on the item that is current,
@@ -3134,8 +3382,11 @@
 }
 
 /* FIELD FOCUS — unlayered, like the rule above. A focused text field draws its border in the focus
-   color with a 3px halo, instead of an outline 2px outside its border (a double frame on every
-   click). Only a field with `focusVisible` (the default) carries the vane-field-focus marker, so
+   color with a 3px halo at full strength, instead of an outline 2px outside its border (a double
+   frame on every click). An outline field already draws a 3:1 line at rest, so its focus shows by
+   the halo, which stands 3:1 from the surface around the field: at half strength it was 1.9 to
+   2.6:1 there, and the line only turned from gray to the focus color (1.23:1). Only a field with
+   `focusVisible` (the default) carries the vane-field-focus marker, so
    `noFocusVisible` turns the ring off: no layered class could beat this rule. The color is
    --focus-color, which each field declares where its focus reads (THE FOCUS COLOR OF A FIELD OR
    SEGMENT, in the components layer) and a --focus-color set on the field overrides: an outline
@@ -3145,16 +3396,16 @@
    1.0:1 on the accent fill). */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px color-mix(in oklab, var(--focus-color) 50%, transparent);
+    box-shadow: inset 0 0 0 1px var(--focus-color), 0 0 0 3px var(--focus-color);
 }
 /* A filled field draws its line on its own fill, in its own text color, which is made to read on
    that fill (on a read-only field, the gray surface and its text). The focus color is a mid tone a
-   fill can match: the line measured 1.0:1 on an accent field, and its half-strength halo 1.8 to
-   2.6:1 on the page. The halo sits on the surface around the field, as a ring drawn there. A valid
-   filled field leaves --focus-color unset, so these are its fallbacks; one set on the field draws
-   both. */
+   fill can match: the line measured 1.0:1 on an accent field, and a half-strength halo 1.8 to
+   2.6:1 on the page. The halo sits on the surface around the field, as a ring drawn there, at full
+   strength. A valid filled field leaves --focus-color unset, so these are its fallbacks; one set on
+   the field draws both. */
 :is(.vane-input, .vane-select, .vane-textarea).vane-field-focus[data-variant="filled"]:focus-visible {
-    box-shadow: inset 0 0 0 1px var(--focus-color, var(--text-color)), 0 0 0 3px color-mix(in oklab, var(--focus-color, var(--vane-ring-on-fill, var(--app-focus))) 50%, transparent);
+    box-shadow: inset 0 0 0 1px var(--focus-color, var(--text-color)), 0 0 0 3px var(--focus-color, var(--vane-ring-on-fill, var(--app-focus)));
 }
 /* An invalid field keeps its danger line when focused, so the line does not show the focus; the
    halo does, drawn on the surface around the field in the color of a ring drawn there
@@ -3309,7 +3560,8 @@
    hover and pressed steps (a tint hardly shows on a mid or saturated fill), on any other surface
    none, so the rows take a tint of their text color.
    And they tell a toggle or a Progress whether it sits on a fill: --vane-fill-ink is the fill's
-   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL), and
+   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL; and
+   what a NavLink or MenuItem that paints hands on, --vane-item-ink, ends there), and
    --vane-fill-divider the line a Divider draws there (the rail of a sharp NavLink). A
    ghost field mixes its placeholder toward --vane-skeleton-surface, the surface it sits on
    (PLACEHOLDERS). What an outline Alert hands its content (--vane-alert-*) ends at the next surface. */
@@ -3321,6 +3573,7 @@
     --vane-table-hover: initial;
     --vane-table-stripe-hover: initial;
     --vane-fill-ink: initial;
+    --vane-item-ink: initial;
     --vane-fill-divider: initial;
     --vane-alert-gray: initial;
     --vane-alert-lift: initial;
@@ -3335,6 +3588,7 @@
     --vane-table-hover: var(--bg-hover-color);
     --vane-table-stripe-hover: var(--bg-active-color);
     --vane-fill-ink: var(--text-color);
+    --vane-item-ink: initial;
     --vane-fill-divider: var(--divider-color);
     --vane-alert-gray: initial;
     --vane-alert-lift: initial;
@@ -3354,7 +3608,7 @@
    fill, outline surface, then this fill): what sits in it keeps the colors it has in the outline
    surface around it, so it steps from that surface too, and its selected and current surfaces
    keep their own tint under their own text. */
-[data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
+[data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"][class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
     --vane-step-surface: inherit;
 }
 
@@ -3549,20 +3803,70 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
 /* TRUNCATED AND CLAMPED TEXT KEEPS ITS MARKS — unlayered, because `truncate` and `line-clamp-*` are
    utilities whose `overflow: hidden` beats any layered rule. Hidden overflow clips at the box, and
    the box is the line height: the marks a script stacks above its capitals (Vietnamese "Ẩ", "Ổ")
-   reach past it and were cut, so "Ẩn" read "Ấn". A truncated line now clips only its inline axis.
-   A clamp has to clip below its last line, so it clips at a margin a quarter of the font size wider,
-   and the clip path takes the sides and the bottom back to the box. Both lose the automatic minimum
-   width of a box that scrolls, so the components layer gives them `min-width: 0` (a utility still
-   wins). Browsers without overflow-clip-margin keep the hidden overflow. */
+   reach past it and were cut, so "Ẩn" read "Ấn". In the font whose marks reach highest they rise a
+   third of the font size above the tightest line of the scale (a PageTitle xl, 60px text on a 64px
+   line), so a clip leaves half the font size of room above the box. None of the rules below
+   touches a margin, a padding or the box the text paints: an app's own classes keep their values
+   and nothing moves.
+   A truncated line clips only its inline axis, in every browser (`overflow: clip`: Chrome 90,
+   Firefox 81, Safari 16; an older one drops the value and keeps the hidden overflow). A clamp has
+   to hide the lines below its last one. With overflow-clip-margin it clips at a margin half the
+   font size wider, and the clip path takes the sides and the bottom back to the box. Without it
+   (Safari) a clip stops at the box, so the clamp clips only across, as a truncated line does, and
+   the clip path alone hides the lines below. A clip path only stops those lines being drawn, and
+   the clip margin lets them count as overflow, so on both paths layout containment keeps them from
+   adding room to scroll to a scroll box around it (a Popup, a Modal's body, the page). Containment
+   also takes its baseline away, so in a row that aligns its items on their baselines a clamp sits
+   by its bottom edge, in every browser.
+   None of these boxes scrolls, so they lose the automatic minimum width of one: the components
+   layer gives them `min-width: 0` (a utility still wins). The NavLink label and a segment's text
+   clip across the same way (a segment's in the components layer). */
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label, .vane-list-item-text, .vane-nav-link-label).truncate {
+    overflow: clip visible;
+}
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+.vane-list-item-clamp {
+    clip-path: inset(-0.5em 0 0);
+    contain: layout;
+}
 @supports (overflow-clip-margin: 1px) {
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate {
-        overflow: clip visible;
-    }
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
     .vane-list-item-clamp {
         overflow: clip;
-        overflow-clip-margin: 0.25em;
-        clip-path: inset(-0.25em 0 0);
+        overflow-clip-margin: 0.5em;
+    }
+}
+@supports not (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    .vane-list-item-clamp {
+        overflow: clip visible;
+    }
+}
+/* A clip path also clips the element's own outline and the outline of a link inside it. While a
+   control in a clamp has keyboard focus, the clip path reaches 6px out at the sides, and at the top
+   the more of 6px and the marks' half of the font size, for the ring of a link on its lines (2px
+   wide 2px off the link, or a browser's own ring); it stays at the bottom edge, so nothing of the
+   hidden lines shows. A clamp that has keyboard focus itself (a Text, Title or Link with `href`)
+   drops the clip path and clips at its own box while it has focus, as 1.19.1 did: a box's clip
+   leaves its own outline, so the ring shows whole outside the box and clear of its text, and the
+   hidden lines stay hidden. Marks above its first line may be cut while it has focus. Its rules
+   outweigh the clamp rules of both paths and come after the rule above; the margin is `0px`,
+   since a unitless 0 is no value of overflow-clip-margin. No padding or margin changes. */
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):is(:focus-visible, :has(:focus-visible)),
+.vane-list-item-clamp:has(:focus-visible) {
+    clip-path: inset(min(-0.5em, -6px) -6px 0);
+}
+@supports (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):focus-visible {
+        clip-path: none;
+        overflow: clip;
+        overflow-clip-margin: 0px;
+    }
+}
+@supports not (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):focus-visible {
+        clip-path: none;
+        overflow: hidden;
     }
 }
 

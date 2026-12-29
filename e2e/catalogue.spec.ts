@@ -21,23 +21,17 @@ test.use({ sections: ['CatalogueFixtures'] });
 // Cells a check leaves out, each with the reason and what was measured. Never lower a threshold for
 // a cell: list it here, so the gap stays visible and a fix removes the line.
 
-/** `filled` on a component that paints no surface of its own (the typography, a Label, a MenuLabel)
- *  is the text color of a fill of that appearance, for text placed on such a fill. On the page it
- *  is that light text on the page color (1.0 to 1.4:1), on purpose. */
+/** The components that paint no surface of their own (the typography, a Label, a MenuLabel). Their
+ *  `filled` cells used to be left out of the text checks: `filled` gave them the text color of a
+ *  fill of that appearance with no fill under it, 1.0 to 1.4:1 on the page. Body text and labels
+ *  reach 4.5:1 in every appearance and variant, so those cells are checked like every other one:
+ *  filled typography paints its own fill (e2e/filled-typography.spec.ts), and a filled Label,
+ *  List or MenuLabel takes the text color an outline one of its appearance has in the same place
+ *  (its appearance's text off a fill, the fill's text on one). The states sweep still leaves them
+ *  out, as they have no state of their own. */
 const SURFACELESS = ['text', 'title', 'sectionTitle', 'pageTitle', 'blockquote', 'list', 'listItem', 'label', 'menuLabel'];
-const KNOWN_FILLED_TEXT = SURFACELESS.map(r => `[data-cat="${r}"][data-cat-variant="filled"]`).join(', ');
-/** On a fill of its own appearance that text is where it belongs, and is checked there (it measured
- *  4.52 to 5.25:1): only the cells of another appearance are left out. The default appearance is
- *  checked on the primary fill. */
-/** The fill a mode's cells sit in: `fill-<a>`, `fill-dark-<a>`, and the innermost fill of the
- *  `refill-<a>` and `deep-<a>` modes. */
-const fillOf = (mode: string) => /^(?:fill-(?:dark-)?|refill-|deep-)(\w+)$/.exec(mode)?.[1];
-const knownFilledTextOn = (mode: string) => {
-  const fill = fillOf(mode);
-  if (!fill) return KNOWN_FILLED_TEXT;
-  const own = fill === 'primary' ? ':not([data-cat-appearance="primary"], [data-cat-appearance=""])' : `:not([data-cat-appearance="${fill}"])`;
-  return SURFACELESS.map(r => `[data-cat="${r}"][data-cat-variant="filled"]${own}`).join(', ');
-};
+/** A selector that matches no element: no filled text is left out of the text checks any more. */
+const KNOWN_FILLED_TEXT = ':not(*)';
 
 /** A Button, Badge, Chip or Kbd keeps its label on one line, so the 87-character label of the
  *  phone sweep runs past a 320px phone. Waiting on a decision: wrap the label, or end it in an
@@ -79,9 +73,17 @@ type KnownPaintedGap = {
  *  4.15:1; measured 2026-12-19 on every light fill). Waiting on a decision: a stop that holds at any
  *  depth, or two levels as the documented limit. Pinned per fill at the lowest reading (`floor`)
  *  and at the number of readings under 4.5:1 the gap covers in the mode (`count`): the gap may
- *  shrink, never grow. Measured 2026-12-25 on 499d1393: 1228 on the ink fill, 1229 on the
- *  tertiary and danger fills, 449 on the warning one, 1227 on the others; lowest 1.0:1 on every
- *  fill. 1.15.1 had 1234 to 1237 (1236 on the warning fill) and a lowest of 1.05:1 on the success
+ *  shrink, never grow. Measured 2026-12-28 on 67bb7d0e: 1259 on every fill but the warning one,
+ *  453 on that; lowest 1.0:1 on every fill. 67bb7d0e grew them by 33 (12 on the warning fill) and
+ *  by nothing else: a filled Label, List and MenuLabel, which paint no fill, now stop in the third
+ *  fill as an outline one does (the documented two-level stop), where they took the fill's text
+ *  before. The new readings are exactly the filled cells of the deep catalogue, each under 4.5:1 on
+ *  that fill: `list--<appearance>--filled` (8 appearances x 2 items), `label--<appearance>--filled`
+ *  (8) and `menuLabel--{_,<appearance>}--filled` (9); on the warning fill only the tertiary,
+ *  success and info ones (4 x 3). Read by diffing the readings under the rules.css of 417033d3 and
+ *  of 67bb7d0e: none went away. Before it every fill read 1226 and the warning one 441; the pins
+ *  were 1227 to 1229 and 449 (measured 2026-12-25 on 499d1393, loose by one to three, eight on
+ *  the warning fill). 1.15.1 had 1234 to 1237 (1236 on the warning fill) and a lowest of 1.05:1 on the success
  *  fill, 1.07:1 on the others (measured 2026-12-24 on db127d8d and 62e2b44e). The floor fell
  *  because the light secondary text is now the secondary fill's own gray (neutral-600, where the
  *  text was 51%): the description of a secondary filled Field reads 1.0:1 on its fill in every
@@ -104,15 +106,17 @@ type KnownPaintedGap = {
  *  `measured` annotation of each deep test. */
 const DEEP_FILL_ITEMS = /--ghost$|^(text|title|sectionTitle|pageTitle|blockquote|list|listItem|label|menuLabel|link|breadcrumb|table|field|navLink|menuItem)--/;
 type DeepPin = { floor: number; count: number };
+// 1226 + 33 filled Label, List and MenuLabel cells that keep the two-level stop since 67bb7d0e
+// (441 + 12 on the warning fill); see the comment above
 const KNOWN_DEEP_FILL: Record<string, { rest: DeepPin }> = {
-  primary: { rest: { floor: 1.0, count: 1228 } },
-  accent: { rest: { floor: 1.0, count: 1227 } },
-  secondary: { rest: { floor: 1.0, count: 1227 } },
-  tertiary: { rest: { floor: 1.0, count: 1229 } },
-  success: { rest: { floor: 1.0, count: 1227 } },
-  danger: { rest: { floor: 1.0, count: 1229 } },
-  warning: { rest: { floor: 1.0, count: 449 } },
-  info: { rest: { floor: 1.0, count: 1227 } },
+  primary: { rest: { floor: 1.0, count: 1259 } },
+  accent: { rest: { floor: 1.0, count: 1259 } },
+  secondary: { rest: { floor: 1.0, count: 1259 } },
+  tertiary: { rest: { floor: 1.0, count: 1259 } },
+  success: { rest: { floor: 1.0, count: 1259 } },
+  danger: { rest: { floor: 1.0, count: 1259 } },
+  warning: { rest: { floor: 1.0, count: 453 } },
+  info: { rest: { floor: 1.0, count: 1259 } },
 };
 const KNOWN_DEEP_FILL_GAPS: KnownPaintedGap[] = Object.entries(KNOWN_DEEP_FILL).map(([fill, pin]) => ({
   modes: new RegExp(`^deep-${fill}$`),
@@ -203,7 +207,7 @@ test.describe('text contrast', () => {
         .include(`[data-testid="cat-page-${mode}"]`)
         // WCAG 1.4.3 leaves out the text of an inactive component
         .exclude('[data-cat-state="disabled"]')
-        .exclude(knownFilledTextOn(mode))
+        .exclude(KNOWN_FILLED_TEXT)
         .withRules(['color-contrast'])
         .analyze();
       const failures: string[] = [];
@@ -423,17 +427,11 @@ async function shotOfPage(page: Page) {
 
 /** Reads a mode at rest, then with the pointer on (and pressing) the first, second... control of
  *  every cell. Returns each text below 4.5:1, with the state it was read in. */
-/** The cells the painted-text sweep leaves out: those `knownFilledTextOn` names, and on a primary
- *  fill a MenuLabel's default cell too. Its own appearance is secondary, so its filled text is
- *  that of another appearance there, which `knownFilledTextOn` (reading the default as primary)
- *  keeps in. */
-function paintedSkip(mode: string) {
-  const known = knownFilledTextOn(mode);
-  return fillOf(mode) === 'primary' ? `${known}, [data-cat="menuLabel"][data-cat-appearance=""][data-cat-variant="filled"]` : known;
-}
-
 async function readTints(page: Page, mode: string, { only, states = ['rest', 'hover', 'pressed'] }: { only?: string; states?: string[] } = {}) {
-  const skip = [paintedSkip(mode), ...(only ? [`:not(${only})`] : [])].join(', ');
+  // no cell is left out: a filled MenuLabel takes the text color an outline one has in the same
+  // place, the fill's text on a fill, on a primary fill too (its default cell there was left out
+  // while its filled text was another appearance's)
+  const skip = [KNOWN_FILLED_TEXT, ...(only ? [`:not(${only})`] : [])].join(', ');
   if (only) await page.evaluate((only) => document.querySelectorAll(`[data-cat]:not(${only})`).forEach(el => el.setAttribute('data-cat-only', '')), only);
   await page.addStyleTag({ content: '[data-cat-only] { display: none !important; }' });
   const low: string[] = [];
@@ -589,7 +587,7 @@ test.describe('text on what is painted under it', () => {
       // the label of the checked segment of each SegmentedControl (the other one sits on the track)
       const selected: Record<string, string> = await page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('[data-cat="segmentedControl"]'))
         .map(cell => [cell.getAttribute('data-testid')!, cell.querySelector('label:has(input:checked)')?.textContent?.trim() ?? ''])));
-      const texts = (await textsIn(page, mode, paintedSkip(mode))).filter(t => !(t.cell in selected) || t.text === selected[t.cell]);
+      const texts = (await textsIn(page, mode, KNOWN_FILLED_TEXT)).filter(t => !(t.cell in selected) || t.text === selected[t.cell]);
       const reads = await readPainted(page, texts);
       // 9 appearances: a SegmentedControl in 4 variants and 4 enabled states, a NavLink and a
       // MenuItem in 3 variants, each with one label on its selected or current surface

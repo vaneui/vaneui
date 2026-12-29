@@ -56,11 +56,13 @@ type TestOptions = { harnessPage: string };
 // guards are not dropped by the way a pipeline writes the condition. warning-segments reads the
 // edge of a selected filled warning segment, which WARNING STATES in rules.css gives each build.
 // alert-tint mixes the Alert's dark surface from two tokens by the scheme switch, and a build that
-// writes a fallback for the mix or its variables would paint another color.
+// writes a fallback for the mix or its variables would paint another color. focus-transition reads
+// the property list each build compiles the components' transition class to (a consumer's Tailwind
+// writes its own), and filled-typography the fill each build gives a filled Text or Title.
 //
 // What does NOT belong here: behaviour tests (focus, keyboard, z-index,
 // menu/popup mechanics) — they exercise component logic, not CSS pipelines.
-const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix|design-tokens|text-roles|system-scheme|relative-color-supports|b-surfaces|b-sizes|b-hover|system-colors|elevation|token-export|status-marks|table-caption|warning-segments|alert-tint)\.spec\.ts$/;
+const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|checked-toggle-contrast|placeholder-contrast|tint-contrast|dark-mode|rtl|layout-additions|card-compound|table-appearance|classname-responsive|text-run|quick-additions|skeleton|segmented-control|radius|panel-type|scroll-effects|anchor-effects|seed-colors|field-states|numbers-dividers|block-layout-props|design-defaults|phone-widths|contrast-sweep|forced-colors|print|focus-ring-clip|focus-ring-contrast|portal-context|native-states|disabled-tooltip|context-matrix|design-tokens|text-roles|system-scheme|relative-color-supports|b-surfaces|b-sizes|b-hover|system-colors|elevation|token-export|status-marks|table-caption|warning-segments|alert-tint|focus-transition|filled-typography)\.spec\.ts$/;
 
 // Specs that ALSO run against the stylesheet as a Next.js app ships it: the Tailwind-consumer
 // output passed through lightningcss with Next.js's default browser targets
@@ -106,6 +108,12 @@ const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme|alert-tint)\.spec\.ts$/;
 //                       paint a hovered control transparent. Its real-pointer
 //                       tests run everywhere; the tests that force states
 //                       through the DevTools protocol skip off Chromium
+//   focus-ring-clip   — the focus ring of a clamped or truncated link shows on
+//                       every side while the clamp shows none of the lines it
+//                       hides; clip paths, overflow-clip-margin (WebKit has
+//                       none) and focus rings are each engine's own. The
+//                       scroll-box block focuses from script and runs on
+//                       Chromium only
 //   warning-segments  — the selected filled warning segment holds 3:1 by its
 //                       edge; without anchor positioning the segment paints
 //                       its surface itself (the rule's second selector), with
@@ -113,7 +121,7 @@ const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme|alert-tint)\.spec\.ts$/;
 //                       only, no layout
 // CSS-pipeline specs (resolved colors/sizes/contrast/css-noise) stay
 // Chromium-only: they validate the stylesheet build, not engine behavior.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover|warning-segments)\.spec\.ts$/;
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover|warning-segments|focus-ring-clip)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',

@@ -3,9 +3,10 @@ import { test, expect, getStyle, getFontSize, getBg, getColor, type Locator, typ
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ArrowFlipFixtures', 'TooltipFixtures'] });
 
-// Tooltip is a label, not a panel: its text, padding and radius follow its own size (one font step under
-// a Button of the same size, Button's padding ramp), it does not shrink with the viewport, long hints wrap
-// inside a width cap, it stays on screen next to an anchor at the viewport edge, and it is filled in ink.
+// Tooltip is a label, not a panel: its text, padding and radius follow its own size (text a step larger
+// at every size, never over a Button of the same size, Button's padding ramp), it does not shrink with
+// the viewport, long hints wrap inside a width cap, it stays on screen next to an anchor at the viewport
+// edge, and it is filled in ink.
 
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
@@ -34,15 +35,20 @@ test.beforeEach(async ({ page, testPage }) => {
 });
 
 test.describe('Tooltip label scale', () => {
-  test('text sits 2px under a Button of the same size, never under 11px (11/12/12/12/14px)', async ({ page }) => {
+  test('text grows at every size, never under 11px nor over a Button of the same size (11/12/13/14/15px)', async ({ page }) => {
     const fontSizes: number[] = [];
+    const larger: string[] = [];
     for (const size of sizes) {
       const tooltipFs = await getFontSize(page.locator(`[data-testid="tooltip-${size}"]`));
       const buttonFs = await getFontSize(page.locator(`[data-testid="tooltip-button-${size}"]`));
-      expect(tooltipFs).toBe(Math.max(11, buttonFs - 2));
+      // a hint is a label beside its control: it never reads larger than the control's text
+      if (tooltipFs > buttonFs) larger.push(`${size}: ${tooltipFs}px over the Button's ${buttonFs}px`);
       fontSizes.push(tooltipFs);
     }
-    expect(fontSizes).toEqual([11, 12, 12, 12, 14]);
+    expect(larger).toEqual([]);
+    // a size a reader moves to shows a larger hint, and the smallest still reads
+    expect(fontSizes.every((fs, i) => fs >= 11 && (i === 0 || fs > fontSizes[i - 1]))).toBe(true);
+    expect(fontSizes).toEqual([11, 12, 13, 14, 15]);
   });
 
   test('padding and radius grow with size, padding twice as wide as tall', async ({ page }) => {

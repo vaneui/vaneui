@@ -8,7 +8,7 @@ import {
   ThemeProvider,
   defaultTheme
 } from '../../index';
-import { BORDER_WIDTH_CLASS } from './utils/classAssertions';
+import { BORDER_WIDTH_CLASS, focusRingFadeProblems } from './utils/classAssertions';
 
 const renderSwitch = (ui: React.ReactElement) =>
   render(<ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>);
@@ -44,7 +44,9 @@ describe('Switch Component Tests', () => {
       expect(el).toHaveClass('bg-(--vane-switch-track)'); // unchecked track
       expect(el).toHaveClass('checked:[background:var(--checked-bg-color)]'); // checked track
       expect(el).toHaveClass('cursor-pointer');
-      expect(el).toHaveClass('transition', 'duration-(--transition-duration)', 'ease-(--transition-timing)');
+      expect(el).toHaveClass('duration-(--transition-duration)', 'ease-(--transition-timing)');
+      // the track's colors fade as it turns on; its focus ring (the outline) shows at once
+      expect(focusRingFadeProblems(el)).toEqual([]);
     });
 
     it('should render the thumb with its slide, shape and color classes', () => {

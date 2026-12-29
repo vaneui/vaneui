@@ -461,3 +461,273 @@ test.describe('One font weight per role', () => {
     });
   });
 });
+
+// ── Five sizes, five steps ──────────────────────────────────────────────────────────────────────
+//
+// A size prop a reader moves from one step to the next changes what they see: two sizes that paint
+// the same box, gap or text are one size under two names, and a step of half a pixel is drawn
+// blurred or rounded differently by each engine. So each of these runs up at every step, in whole
+// pixels where the box is drawn on its own, on a desktop and on a phone.
+
+const rising = (xs: number[]) => xs.every((x, i) => i === 0 || x > xs[i - 1]);
+const whole = (n: number) => Math.abs(n - Math.round(n)) < 0.02;
+
+for (const viewport of [1280, 375]) {
+  test.describe(`Five sizes, five steps (${viewport}px)`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: viewport, height: 900 });
+      // settle the transitions; the Spinner turns for ever, and an endless animation cannot finish
+      await page.evaluate(() => document.getAnimations().forEach(a => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); }));
+    });
+
+    test('a Checkbox and a Radio box run 14 / 15 / 16 / 18 / 20px, square', async ({ page }) => {
+      const box = (id: string) => bySize(async s => {
+        const b = (await byId(page, `${id}-${s}`).boundingBox())!;
+        return `${round(b.width)}x${round(b.height)}`;
+      });
+      const want = ['14x14', '15x15', '16x16', '18x18', '20x20'];
+      expect({ checkbox: await box('b-checkbox'), radio: await box('b-radio') }).toEqual({ checkbox: want, radio: want });
+    });
+
+    test('a Badge sets its text like a Chip of its height: 11 / 12 / 14 / 16 / 18px', async ({ page }) => {
+      const badge = await bySize(s => fontSize(byId(page, `b-badge-${s}`)));
+      const chip = await bySize(s => fontSize(byId(page, `b-chiptext-${s}`)));
+      expect({ badge, chip }).toEqual({ badge: [11, 12, 14, 16, 18], chip: [11, 12, 14, 16, 18] });
+    });
+
+    test('an Alert widens the gap between its icon and its message at every step, in whole pixels', async ({ page }) => {
+      const gap = await bySize(s => px(byId(page, `b-alert-${s}`), 'column-gap'));
+      expect({ gap, rising: rising(gap), whole: gap.every(whole) }).toEqual({ gap, rising: true, whole: true });
+    });
+
+    test('a Tooltip sets its text larger at every step', async ({ page }) => {
+      const font = await bySize(s => fontSize(byId(page, `b-tooltip-${s}`)));
+      expect({ font, rising: rising(font) }).toEqual({ font, rising: true });
+    });
+
+    test('a Spinner is 12 / 14 / 16 / 20 / 24px, in whole pixels', async ({ page }) => {
+      // its laid-out size: the box on screen grows and shrinks as the turning Spinner rotates
+      const spinner = await bySize(async s => `${round(await px(byId(page, `b-spinner-${s}`), 'width'))}x${round(await px(byId(page, `b-spinner-${s}`), 'height'))}`);
+      expect(spinner).toEqual(['12x12', '14x14', '16x16', '20x20', '24x24']);
+    });
+
+    test('a table cell is a whole number of pixels tall at every size, by the table\'s size and by its own', async ({ page }) => {
+      const heights = {
+        td: await bySize(s => height(byId(page, `b-td-${s}`))),
+        th: await bySize(s => height(byId(page, `b-th-${s}`))),
+        cellSize: await bySize(s => height(byId(page, `b-tdsize-${s}`))),
+      };
+      const fractional = Object.entries(heights).flatMap(([kind, hs]) => hs.map((h, i) => ({ kind, size: SIZES[i], h })).filter(x => !whole(x.h)));
+      expect(fractional).toEqual([]);
+    });
+  });
+}
+
+// ── The headings: whole lines on the 4px grid, every size a step ────────────────────────────────
+//
+// CLAUDE.md: "lines on the 4px grid, in whole pixels at every width" and "every size is a step apart
+// from the next". A heading's line is the box it is drawn in: a fractional one (25.2px) puts every
+// line after it off the grid and is drawn on a different pixel by each engine, and two sizes that
+// set the same text on a phone are one size there. Title, SectionTitle and PageTitle each change
+// their size per width (desktop from 1024px, tablet from 768px, phone below), so each is read on a
+// desktop, a tablet and a phone, on the page (a Card would set a Title at the panel scale).
+
+const HEADINGS = [
+  { name: 'Title', id: 'b-title' },
+  { name: 'SectionTitle', id: 'b-sectiontitle' },
+  { name: 'PageTitle', id: 'b-pagetitle' },
+] as const;
+
+for (const viewport of [1280, 900, 375]) {
+  test.describe(`The headings: whole lines, every size a step (${viewport}px)`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: viewport, height: 900 });
+    });
+
+    for (const { name, id } of HEADINGS) {
+      test(`a ${name} sets its lines in whole pixels on the 4px grid, none shorter than its text, and its text larger at every step`, async ({ page }) => {
+        const font = await bySize(s => fontSize(byId(page, `${id}-${s}`)));
+        const line = await bySize(s => lineHeight(byId(page, `${id}-${s}`)));
+        const sizes = SIZES.map((s, i) => `${s} ${font[i]}/${line[i]}`);
+        const offGrid = sizes.filter((_, i) => !(whole(line[i]) && Math.round(line[i]) % 4 === 0));
+        const shorterThanText = sizes.filter((_, i) => line[i] < font[i]);
+        expect({ sizes, offGrid, shorterThanText, rising: rising(font) })
+          .toEqual({ sizes, offGrid: [], shorterThanText: [], rising: true });
+      });
+    }
+  });
+}
+
+// ── Every text on the type scale, in every context that sets one ────────────────────────────────
+//
+// CLAUDE.md: "no text under 11px, the lines of Text, Title, SectionTitle and PageTitle on the 4px
+// grid, in whole pixels at every width", and every size a step apart from the next. Two scales broke
+// it: a Title in a Card, Modal, Popup or Accordion content at md was 18px on a 26px line, and a
+// sized Text in an Alert took a shifted size and kept its own size's line ratio (12px on 17.14px,
+// 16 on 24.89, 18 on 25.2; in an xl Alert 16 on 22.86 and 20 on 31.11), with `<Text xs>` at 8 to
+// 10px in an xs, sm or md Alert. Decided: the panel md Title is 18px on a 24px line, and every
+// Text size in every Alert size has a whole line on the 4px grid, no shorter than its text, with
+// no text under 11px. Each typography component at every size, in every context that sets a scale
+// (B_TYPE_CONTEXTS in fixtures/b-fixtures.tsx, BTypeScaleFixtures: the page, a Card and its parts,
+// a Modal's parts, a Popup, an Accordion's content, an Alert of each size), straight in it and one
+// Col deeper, on a desktop, a tablet and a phone.
+
+const TYPE_KINDS = ['text', 'title', 'sectionTitle', 'pageTitle'] as const;
+const TYPE_CONTEXTS = [
+  'page', 'card', 'card-header', 'card-body', 'card-footer', 'modal-header', 'modal-body', 'modal-footer',
+  'popup', 'accordion', ...SIZES.map(size => `alert-${size}`),
+].flatMap(ctx => [ctx, `${ctx}-col`]);
+/** The panels: an unsized (md) Text there is the size of a `Text sm`, 14px, by design (CLAUDE.md:
+ *  "an unsized Text, List or Blockquote is 14px, the size of `Text sm` ... md is the default, so it is
+ *  14px there too"), so md may equal sm for a Text in these contexts and nowhere else. */
+const PANEL_CONTEXT = /^(card|modal|popup|accordion)/;
+
+type TypeReading = { id: string; font: number; line: number };
+
+async function readTypeScale(page: Page): Promise<Record<string, TypeReading>> {
+  const readings = await page.locator('[data-type-scale]').evaluateAll(els => els.map(el => {
+    const style = getComputedStyle(el);
+    return { id: (el as HTMLElement).dataset.typeScale!, font: parseFloat(style.fontSize), line: parseFloat(style.lineHeight) };
+  }));
+  return Object.fromEntries(readings.map(r => [r.id, { ...r, font: round(r.font), line: round(r.line) }]));
+}
+
+for (const viewport of [1280, 900, 375]) {
+  test.describe(`Every text on the type scale, in every context (${viewport}px)`, () => {
+    test.use({ sections: ['BSizeFixtures', 'BTypeScaleFixtures'] });
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: viewport, height: 900 });
+      await page.waitForSelector('[data-type-scale="modal-footer-col/pageTitle-xl"]');
+    });
+
+    test('no text under 11px, every line a whole number of pixels on the 4px grid and no shorter than its text', async ({ page }) => {
+      const read = await readTypeScale(page);
+      expect(Object.keys(read)).toHaveLength(TYPE_CONTEXTS.length * TYPE_KINDS.length * SIZES.length);
+      const problems = Object.values(read).flatMap(({ id, font, line }) => {
+        const out: string[] = [];
+        if (font < FLOOR) out.push(`${id}: ${font}px text`);
+        if (!(whole(line) && Math.round(line) % 4 === 0)) out.push(`${id}: ${font}px on a ${line}px line`);
+        else if (line < font) out.push(`${id}: a ${line}px line under ${font}px text`);
+        return out;
+      });
+      expect(problems).toEqual([]);
+    });
+
+    test('every size sets its text larger than the size below it, in every context', async ({ page }) => {
+      const read = await readTypeScale(page);
+      const problems: string[] = [];
+      for (const ctx of TYPE_CONTEXTS) {
+        for (const kind of TYPE_KINDS) {
+          const font = SIZES.map(size => read[`${ctx}/${kind}-${size}`]?.font ?? NaN);
+          for (let i = 1; i < SIZES.length; i++) {
+            if (font[i] > font[i - 1]) continue;
+            // sizes held at the 11px floor share it (the smallest text of an xs Alert)
+            if (font[i] === FLOOR && font[i - 1] === FLOOR) continue;
+            if (kind === 'text' && SIZES[i] === 'md' && PANEL_CONTEXT.test(ctx) && font[i] === font[i - 1]) continue;
+            problems.push(`${ctx}/${kind}: ${SIZES[i - 1]} ${font[i - 1]}px, ${SIZES[i]} ${font[i]}px`);
+          }
+        }
+      }
+      expect(problems).toEqual([]);
+    });
+  });
+}
+
+// ── Badge dot: whole pixels, centered ───────────────────────────────────────────────────────────
+//
+// The dot was sized in em (half the text size before the text, 0.625em with no text), so with the
+// Badge's text at 11 / 12 / 14 / 16 / 18px a dot-only Badge was 6.875 / 7.5 / 8.75 / 10 / 11.25px
+// and a dot next to text 5.5 / 6 / 7 / 8 / 9px: a circle on fractional pixels, drawn soft and of a
+// size no other mark has. Decided: both are a whole number of pixels, a dot-only Badge 7 / 8 / 9 /
+// 10 / 11px and a dot with text 6 / 6 / 7 / 8 / 9px, and the dot is centered on the Badge in
+// layout: the center of its box within half a pixel of the Badge's (vertically for a dot before
+// the text, both ways for a dot-only Badge). An odd dot in an even Badge (7px in the 24px Badge at
+// md, 9px in the 32px one at xl) cannot sit on whole pixels and be centered at once, so the layout
+// box is what is checked, not the pixels the browser paints (fixtures: b-badgedot-*, b-dotonly-*).
+
+const DOT_ONLY = [7, 8, 9, 10, 11];
+const DOT_WITH_TEXT = [6, 6, 7, 8, 9];
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** A Badge and its dot as layout boxes (getBoundingClientRect), in viewport pixels. Where the
+ *  Badge draws a ::before (the dot before the text), the dot is read from a stand-in: an element
+ *  given every computed property of the ::before, put where the ::before is while the ::before is
+ *  hidden ([data-dot-stand-in] below), so it is laid out as the ::before is. Where it draws none,
+ *  the Badge is the dot (a dot-only Badge). */
+const dotBox = (badge: Locator) => badge.evaluate(el => {
+  const box = (r: DOMRect) => ({ x: r.x, y: r.y, width: r.width, height: r.height });
+  const before = getComputedStyle(el, '::before');
+  if (before.display === 'none' || before.content === 'none') {
+    const own = box(el.getBoundingClientRect());
+    return { badge: own, dot: own, before: false };
+  }
+  // an element no rule of the library selects, so only the copied style lays it out
+  const standIn = document.createElement('dot-stand-in');
+  for (let i = 0; i < before.length; i++) {
+    if (before[i] !== 'content') standIn.style.setProperty(before[i], before.getPropertyValue(before[i]));
+  }
+  el.setAttribute('data-dot-stand-in', '');
+  el.prepend(standIn);
+  try {
+    return { badge: box(el.getBoundingClientRect()), dot: box(standIn.getBoundingClientRect()), before: true };
+  } finally {
+    standIn.remove();
+    el.removeAttribute('data-dot-stand-in');
+  }
+});
+
+/** How far the center of the dot's box is from the center of the Badge's, across and down. */
+const offCenter = ({ badge, dot }: { badge: Box; dot: Box }) => ({
+  x: round(Math.abs(dot.x + dot.width / 2 - (badge.x + badge.width / 2))),
+  y: round(Math.abs(dot.y + dot.height / 2 - (badge.y + badge.height / 2))),
+});
+
+for (const viewport of [1280, 375]) {
+  test.describe(`The Badge dot (${viewport}px)`, () => {
+    // the dots are in BSizeFixtures
+    test.use({ sections: ['BSizeFixtures'] });
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: viewport, height: 900 });
+      await page.addStyleTag({ content: '[data-dot-stand-in]::before { display: none !important; }' });
+    });
+
+    test('a dot-only Badge is a whole-pixel circle: 7 / 8 / 9 / 10 / 11px, outline and filled, centered on the Badge', async ({ page }) => {
+      const box = (id: string) => bySize(async s => {
+        const b = (await byId(page, `${id}-${s}`).boundingBox())!;
+        return `${round(b.width)}x${round(b.height)}`;
+      });
+      const problems: string[] = [];
+      for (const id of ['b-dotonly', 'b-dotonly-filled']) {
+        for (const s of SIZES) {
+          const off = offCenter(await dotBox(byId(page, `${id}-${s}`)));
+          if (off.x > 0.5 || off.y > 0.5) problems.push(`${id}-${s}: the dot's center is ${off.x}px across and ${off.y}px down off the Badge's center`);
+        }
+      }
+      const want = DOT_ONLY.map(d => `${d}x${d}`);
+      expect({ outline: await box('b-dotonly'), filled: await box('b-dotonly-filled'), problems }).toEqual({ outline: want, filled: want, problems: [] });
+    });
+
+    test('a dot before the text is a whole-pixel circle, 6 / 6 / 7 / 8 / 9px, centered on the Badge\'s middle', async ({ page }) => {
+      const problems: string[] = [];
+      const sizes: Record<string, string[]> = {};
+      for (const id of ['b-badgedot', 'b-badgedot-success']) {
+        sizes[id] = await bySize(async s => {
+          const before = await byId(page, `${id}-${s}`).evaluate(el => {
+            const style = getComputedStyle(el, '::before');
+            return [parseFloat(style.width), parseFloat(style.height)];
+          });
+          return `${round(before[0])}x${round(before[1])}`;
+        });
+        for (const s of SIZES) {
+          const read = await dotBox(byId(page, `${id}-${s}`));
+          if (!read.before) { problems.push(`${id}-${s}: no dot drawn before the text`); continue; }
+          const off = offCenter(read);
+          if (off.y > 0.5) problems.push(`${id}-${s}: the dot's center is ${off.y}px off the Badge's middle`);
+        }
+      }
+      const want = DOT_WITH_TEXT.map(d => `${d}x${d}`);
+      expect({ sizes, problems }).toEqual({ sizes: { 'b-badgedot': want, 'b-badgedot-success': want }, problems: [] });
+    });
+  });
+}

@@ -8,7 +8,7 @@ import {
   ThemeProvider,
   defaultTheme
 } from '../../index';
-import { RING_WIDTH_CLASS, RING_INSET_CLASS, BORDER_WIDTH_CLASS, FONT_SIZE_CLASS } from './utils/classAssertions';
+import { RING_WIDTH_CLASS, RING_INSET_CLASS, BORDER_WIDTH_CLASS, FONT_SIZE_CLASS, focusRingFadeProblems } from './utils/classAssertions';
 
 describe('Input Component Tests', () => {
 
@@ -22,7 +22,9 @@ describe('Input Component Tests', () => {
 
       const input = container.querySelector('input');
       expect(input).toBeInTheDocument();
-      expect(input).toHaveClass('w-full', 'transition', 'duration-(--transition-duration)', 'ease-(--transition-timing)');
+      expect(input).toHaveClass('w-full', 'duration-(--transition-duration)', 'ease-(--transition-timing)');
+      // its colors fade on hover; its focus line and halo (box-shadows) and the outline do not
+      expect(focusRingFadeProblems(input!, { field: true })).toEqual([]);
       expect(input).toHaveClass(FONT_SIZE_CLASS);
       expect(input).toHaveAttribute('data-size', 'sm'); // the size Button defaults to
       expect(input).toHaveClass('px-(--px)', 'py-(--py)'); // padding
@@ -365,7 +367,8 @@ describe('Input Component Tests', () => {
       const input = container.querySelector('input');
       expect(input).toBeInTheDocument();
       expect(input).toHaveClass('custom-input-class');
-      expect(input).toHaveClass('w-full', 'transition'); // still has component classes
+      expect(input).toHaveClass('w-full'); // still has component classes
+      expect(focusRingFadeProblems(input!, { field: true })).toEqual([]);
       expect(input).toHaveClass('bg-(--bg-color)'); // still has primary classes
     });
 
@@ -381,7 +384,8 @@ describe('Input Component Tests', () => {
       
       expect(textarea).toBeInTheDocument();
       expect(input).not.toBeInTheDocument();
-      expect(textarea).toHaveClass('w-full', 'transition');
+      expect(textarea).toHaveClass('w-full');
+      expect(focusRingFadeProblems(textarea!, { field: true })).toEqual([]);
       expect(textarea).toHaveAttribute('placeholder', 'Custom tag test');
     });
   });

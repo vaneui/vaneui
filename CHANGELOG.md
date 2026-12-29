@@ -10,6 +10,55 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+Focus shows at once, filled text paints its fill, sizes step apart and `@vaneui/ui/css` is smaller.
+
+### Added
+
+- `tokens.json` adds more contrast colors, shadow parts, font size steps, container
+  widths, `Card` padding and the serif font; motion and breakpoints name their CSS variable.
+
+### Changed
+
+- Focus rings and a field's focus show at once, in full.
+- A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
+  `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` looks like an outline one, content
+  included.
+- With more contrast, a `Progress` track is gray with an edge.
+- Sizes step apart in `Checkbox`, `Radio`, `Alert` gaps, `Tooltip` text, and `Title` and
+  `SectionTitle` on a phone.
+- A `Spinner` at `lg` or `xl` is larger.
+- A `Badge`'s text is set like a `Chip`'s and its dot in whole pixels, both larger from `md` up.
+- Text and title lines are on the 4px grid, a `Table`'s first row whole pixels; no `Text` is under
+  11px.
+- `--color-chart-2` to `--color-chart-4` follow the new `@vaneui/charts` palette.
+- `@vaneui/ui/css` holds only the components' utilities; a bare `transition` in it runs on their
+  timing.
+
+### Fixed
+
+- On a fill, a `Spinner` or `Caption` takes the fill's text color; a `List` with
+  `transparent={false}` keeps its own.
+- A filled `Table`'s caption, what sits in it and a filled `ListItem`'s marker no longer take the
+  fill's colors.
+- A dot-only `Badge` or `Progress` shows on a highlighted `NavLink` or `MenuItem`; the `glide` pill
+  leaves filled ones readable.
+- The editor describes eight props and `NavLink` indicators correctly.
+- `tokens.json` no longer calls every padding and gap a `spacing.base` step.
+- Marks above truncated or clamped text show whole in Safari, large headings, an open `Accordion`,
+  `Link` and `Label`.
+- A focused clamped link shows its whole focus ring.
+
+### Upgrading
+
+- In `tokens.json`, `overlay.background` is now `overlay.background.light` and
+  `overlay.background.dark`.
+- With `@vaneui/ui/css`, a Tailwind class in `className` or `extraClasses` that worked only because
+  the sheet happened to hold it may stop working: use your own Tailwind build or `style`.
+- `--disabled-opacity` is `0.5` where it was `50%`, the same dimming. Where your CSS reads it as a
+  percentage, write `calc(var(--disabled-opacity) * 100%)`.
+- A clamped text adds no room to scroll and has no baseline: in a `Row itemsBaseline` it sits by its
+  bottom edge. Where the row's text is one size, `itemsStart` lines it up as before.
+
 ## 1.19.1
 
 `2026-12-28`
@@ -57,8 +106,8 @@ of their layer, the grays form one ramp, and `tokens.json` grows.
 
 ### Changed
 
-- `warning` is amber, apart from `danger` also with red-green color blindness: light amber under
-  dark text when filled, amber-brown text otherwise.
+- `warning` and `danger` are apart when filled; as text they stay close for red-green color
+  blindness: pair them with a word or icon.
 - Warning's light focus ring and dark border and tints are more yellow; a warning `Progress` takes
   its ring's color.
 - A filled `warning` that alone shows a state draws an edge: a checked toggle, a selected segment, a

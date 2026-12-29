@@ -15,7 +15,7 @@ import '@vaneui/ui/css';   // self-contained: tokens + rules + utilities
 import { ThemeProvider, Button, Card, Row, Stack, Text, Title } from '@vaneui/ui';
 ```
 
-The prebuilt stylesheet is compiled for VaneUI's own components; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless it happens to be in the bundle, and most (`max-w-md`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. For arbitrary utilities, use Option B or the `style` prop.
+The prebuilt stylesheet holds the utilities VaneUI's own components use and no others; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless a component uses the same class, and most (`max-w-md`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. A bare `transition` class in it runs on the components' `--transition-duration` and `--transition-timing`. For arbitrary utilities, use Option B or the `style` prop.
 
 **Option B — your own Tailwind v4 build.** Add all four lines to your main CSS file:
 
@@ -128,7 +128,7 @@ A rule under `[data-theme="dark"]` alone does not reach a `"system"` page that i
 
 **Print and forced colors:** in print, `data-theme="dark"` and `"system"` resolve to the light scheme, and checked toggles, Progress, the selected segment, the Badge dot, Divider and filled components print their backgrounds. In forced colors (a Windows contrast theme) the library draws edges, focus and selected, current or pressed items again in system colors.
 
-**More contrast:** when the system asks for more contrast (`prefers-contrast: more`), secondary and tertiary text are a step stronger in both schemes, each still a level apart from the one above it (secondary is neutral-300 in the dark scheme), and the edges of surfaces, fields and toggles and the off track of a filled `Switch` reach 3:1 against the page. A surface with a status appearance (`<Card danger>`, an outline `Alert`, an `Accordion`) draws its border and dividers in the color of its focus ring, seeded or not; a status `Divider` or `Table` line straight on a filled surface takes the fill's text color.
+**More contrast:** when the system asks for more contrast (`prefers-contrast: more`), secondary and tertiary text are a step stronger in both schemes, each still a level apart from the one above it (secondary is neutral-300 in the dark scheme), and the edges of surfaces, fields and toggles and the off track of a filled `Switch` reach 3:1 against the page. A `Progress` track turns gray with a 1px edge, so the track stands out from its surface and the value from the track; in a `NavLink` or `MenuItem` that paints its fill or tint the edge is the item's text color. A surface with a status appearance (`<Card danger>`, an outline `Alert`, an `Accordion`) draws its border and dividers in the color of its focus ring, seeded or not; a status `Divider` or `Table` line straight on a filled surface takes the fill's text color.
 
 **Custom themes:** consumers can re-declare any `--color-*` token under their own selectors:
 
@@ -193,7 +193,7 @@ In a Tailwind v4 build they are utilities too: `bg-surface-raised`, `text-ink-se
 
 **Your own value wins, at the root.** An app that declares one of the role, chart, elevation or motion names above (not `--transition-duration` or `--transition-timing`) keeps its value at the root: the library declares them in the `theme` cascade layer with no specificity (`:where()`), so your declaration on `:root` wins when it is outside any layer, in the `theme` layer, in a layer after it, or in a Tailwind `@theme` (in either order of the imports). A declaration in a layer that comes before `theme` loses: with the prebuilt stylesheet, a layer you name before `@vaneui/ui/css` loads (`@layer app, theme;`). The library also declares the colors and shadows on every `data-theme` element, so inside a `data-theme` subtree its value applies, in the subtree's scheme, and your `:root` value does not reach there; to reach every subtree, declare it on `:root[data-theme], [data-theme]:not(:root)` too. The motion names are declared on the root only, so your root value of them reaches every subtree.
 
-**`@vaneui/ui/tokens.json`:** the same tokens in the Design Tokens (DTCG) format, for design tools and token pipelines: `light.color.*` and `dark.color.*` (the same keys in both), `light.shadow.*` and `dark.shadow.*`, `transition.*` and `breakpoint.*`, the neutral ramp as `palette.neutral.*` (every gray of the schemes is an alias of a step, such as `{palette.neutral.950}`: resolve aliases before you read a `$value` as a color), and what the components paint: `typography.*` (the families, the weights and the type scale of `Text`, `Title`, `SectionTitle` and `PageTitle` per size and screen width), `spacing.*`, `radius.surface.*` and `radius.control.*`, `controlHeight.*`, `zIndex.*`, `opacity.disabled`, `borderWidth.default`, `focusRing.*` and `overlay.*` (the scrim, its blur and the `Modal` widths). The role tokens are aliases (`{dark.color.bg-raised}`) of the colors they name. The hover and pressed tints (`bg-hover-*`, `bg-active-*`) are the fallback for a browser without relative colors: elsewhere a component moves its own background one lightness step, so build your own hover states the same way. Every other public custom property of the stylesheet is in the file too, with its CSS name in `$extensions["com.vaneui"].css`.
+**`@vaneui/ui/tokens.json`:** the same tokens in the Design Tokens (DTCG) format, for design tools and token pipelines: `light.color.*` and `dark.color.*` (the same keys in both), `moreContrast.light.color.*` and `moreContrast.dark.color.*` (the colors `prefers-contrast: more` changes), `light.shadow.*` and `dark.shadow.*` (with the shadow `color`, `alpha` and `alpha-soft` they are made of; `--shadow-color` holds the color's RGB channels, `0 0 0`, which a shadow reads as `rgb(var(--shadow-color) / var(--shadow-alpha))`), `transition.*` and `breakpoint.*` (each with its CSS name), the neutral ramp as `palette.neutral.*` (every gray of the schemes is an alias of a step, such as `{palette.neutral.950}`: resolve aliases before you read a `$value` as a color), and what the components paint: `typography.*` (the families, sans, serif, heading and mono, the weights, the letter spacing as a share of the font size (`--ls-base` and `--ls-display` hold it in `em`), the font size steps and the type scale of `Text`, `Title`, `SectionTitle` and `PageTitle` per size and screen width), `spacing.*`, `radius.surface.*` and `radius.control.*`, `controlHeight.*`, `containerWidth.*`, `surfacePadding.*` (a `Card`'s padding per size and screen width), `zIndex.*`, `opacity.disabled` (`--disabled-opacity`, `0.5`), `borderWidth.default`, `focusRing.*` and `overlay.*` (the scrim in each scheme, `overlay.background.light` and `.dark`, its blur and the `Modal` widths). The role tokens are aliases (`{dark.color.bg-raised}`) of the colors they name. The hover and pressed tints (`bg-hover-*`, `bg-active-*`) are the fallback for a browser without relative colors: elsewhere a component moves its own background one lightness step, so build your own hover states the same way. Every other public custom property of the stylesheet is in the file too, with its CSS name in `$extensions["com.vaneui"].css`.
 
 ## Renamed Props
 
@@ -384,14 +384,14 @@ Mark a field's validation state with the `invalid` validity prop — it layers a
 
 Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. A read-only `Select` that is `required` and empty takes it too after a submit attempt (a read-only Input or Textarea is left out of validation and never does). An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.
 
-An outline field's line reaches 3:1 against the page, a Card and the field's own background: the neutral appearances draw it in `--color-border-form`, the status ones (`accent`, `success`, `danger`, `warning`, `info`) in their focus color. A read-only field paints a muted gray and draws that line whatever its variant; on a fill (a filled `Field`, Card, Section or Alert) it draws it in the fill's text color. A filled field draws a line as well where its fill alone does not stand out: on a fill, in the fill's text color; in the dark scheme off a fill, in a tone of its own text color (on the light page its background is the edge, but a light filled field with dark text, such as `warning`, draws its text color). In the dark scheme an outline field on a fill draws its line in the fill's text color too, and so does one on a light fill under dark text in the light scheme (a filled `warning` Card, a light seed). An invalid field shows it by its danger line on every surface, at 3:1 on its own background and apart from the line it draws when valid: on a filled field it is its own text color with a fifth of the danger color in it in the light scheme, and a pink (on a field with light text) or dark red (on the light primary field) tone in the dark scheme; on an outline field on a dark fill a light danger tone, and on an outline or read-only `danger` field in the dark scheme a lighter red than its valid line. A field that is read-only and invalid at once (a form shown read-only with the errors of its last submit), outline or filled, draws the line of an invalid outline field, so on a dark fill it takes that light danger tone too. A `ghost` field paints no surface and no line, so nothing marks it as a field on its own: use it for inline editing, where the context shows the field (a cell, a title to rename), and outline or filled fields in forms. A focused field draws a line along its edge and a 3px halo around it. An outline field draws both in its appearance's focus color; a ghost field in the color of a ring around a control (the fill's text color on a filled surface); a filled field its line in its own text color and its halo in that ring color. A focused invalid field keeps its danger line and shows the focus by its halo, drawn at full strength in the ring color. `--focus-color` set on the field itself sets the color of its line and halo (of the halo alone on an invalid field), and on a `SegmentedControlItem` the color of its focus ring:
+An outline field's line reaches 3:1 against the page, a Card and the field's own background: the neutral appearances draw it in `--color-border-form`, the status ones (`accent`, `success`, `danger`, `warning`, `info`) in their focus color. A read-only field paints a muted gray and draws that line whatever its variant; on a fill (a filled `Field`, Card, Section or Alert) it draws it in the fill's text color. A filled field draws a line as well where its fill alone does not stand out: on a fill, in the fill's text color; in the dark scheme off a fill, in a tone of its own text color (on the light page its background is the edge, but a light filled field with dark text, such as `warning`, draws its text color). In the dark scheme an outline field on a fill draws its line in the fill's text color too, and so does one on a light fill under dark text in the light scheme (a filled `warning` Card, a light seed). An invalid field shows it by its danger line on every surface, at 3:1 on its own background and apart from the line it draws when valid: on a filled field it is its own text color with a fifth of the danger color in it in the light scheme, and a pink (on a field with light text) or dark red (on the light primary field) tone in the dark scheme; on an outline field on a dark fill a light danger tone, and on an outline or read-only `danger` field in the dark scheme a lighter red than its valid line. A field that is read-only and invalid at once (a form shown read-only with the errors of its last submit), outline or filled, draws the line of an invalid outline field, so on a dark fill it takes that light danger tone too. A `ghost` field paints no surface and no line, so nothing marks it as a field on its own: use it for inline editing, where the context shows the field (a cell, a title to rename), and outline or filled fields in forms. A focused field draws a line along its edge and a 3px halo around it, both at full strength and there at once: no transition fades them in. An outline field draws both in its appearance's focus color, so its halo shows on the page and on a Card, while on a fill of a near color (an accent field on `<Card accent filled>`) only its line shows the focus; a ghost field in the color of a ring around a control (the fill's text color on a filled surface); a filled field its line in its own text color and its halo in that ring color. A focused invalid field keeps its danger line and shows the focus by its halo, drawn at full strength in the ring color. `--focus-color` set on the field itself sets the color of its line and halo (of the halo alone on an invalid field), and on a `SegmentedControlItem` the color of its focus ring:
 
 ```tsx
 <Input aria-label="Name" style={{ '--focus-color': '#7c3aed' } as React.CSSProperties} />
 <Input aria-label="Name" className="[--focus-color:#7c3aed]" />
 ```
 
-A `className` goes to the wrapper of a `Select`, and of an `Input` with a section or while invalid, where it does not reach the field: give those the `style` form. In forced colors a focused field draws a Highlight outline instead.
+The class form needs your own Tailwind build (Option B), since the prebuilt stylesheet does not hold it. A `className` goes to the wrapper of a `Select`, and of an `Input` with a section or while invalid, where it does not reach the field: give those the `style` form. In forced colors a focused field draws a Highlight outline instead.
 
 `Field` can also render the control itself — name a `type` or a control boolean and drop the child:
 
@@ -496,7 +496,7 @@ An empty string for `error` or `description` means no message, so `error={errors
 
 A `Text`, `Col`, `Stack` or `Row` placed directly in an Alert takes the free width, so the Button after it sits at the end edge. Wrap a bare-text message in `Text` when an action follows it. `itemsCenter` centres the action on a short message; leave it out when the Alert has a leading icon and a message of several lines, so the icon stays on the first line. For a long message, put the buttons in the `Col`, under the text.
 
-Alert text is one step below body text (12 / 14 / 14 / 16 / 18px on 16 / 20 / 20 / 24 / 28px lines, 14px at `md`), and its radius (6 / 7 / 8 / 10 / 12px, tighter than a Card's), padding (a Popup's, 16px at `md`), gap and a leading icon (2px larger than the text) follow the size prop. A `Text` that carries the message, on its own, in that `Col` or in `Col`, `Stack` and `Row` wrappers, a `<form>` or a `<fieldset>` inside it (at any depth, such as a `Col` of title and description above a `Row` of buttons), follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). An outline Alert with a status appearance (`danger`, `success`, ...) is a tint of the status color with a border of that color: its leading icon and its title (the first `Text` of a `Col` or `Stack` in the message) take the status color, and the `Text` after the title is secondary text. Without a status it is gray. Gray parts on any outline Alert (a `secondary` Button, a `Badge`, a `Chip`, `Code`, `Kbd`) paint a slightly darker gray in the light scheme, and in the dark scheme a checked toggle, a `Switch` that is off and a filled dot are a little lighter, so they still show. A component other than those wrappers (a `Card`, a `Button`) keeps its own text. A status Alert with neither an icon nor a `Col` (a plain message) takes the status color for its text. A `filled` Alert paints the whole strip in the status color. A plain `<svg>` icon is sized by the Alert; give it a `size-*` class to set your own.
+Alert text is one step below body text (12 / 14 / 14 / 16 / 18px on 16 / 20 / 20 / 24 / 28px lines, 14px at `md`), and its radius (6 / 7 / 8 / 10 / 12px, tighter than a Card's), padding (a Popup's, 16px at `md`), gap and a leading icon (2px larger than the text) follow the size prop. A `Text` that carries the message, on its own, in that `Col` or in `Col`, `Stack` and `Row` wrappers, a `<form>` or a `<fieldset>` inside it (at any depth, such as a `Col` of title and description above a `Row` of buttons), follows the Alert's size too: an unsized `Text` takes the Alert's text size, and `<Text sm>` sits one step below it (12px at `md`, too small for a description, so give the title and the description the same size and set them apart with `fontSemibold`). Every size of `Text` there takes a line on the 4px grid, no shorter than its text, and none is under 11px: in a `md` Alert they are 11 / 12 / 14 / 16 / 18px from `xs` to `xl` on 16 / 16 / 20 / 24 / 28px lines, and `<Text xs>` and `<Text sm>` are both 11px in an `xs` Alert. An outline Alert with a status appearance (`danger`, `success`, ...) is a tint of the status color with a border of that color: its leading icon and its title (the first `Text` of a `Col` or `Stack` in the message) take the status color, and the `Text` after the title is secondary text. Without a status it is gray. Gray parts on any outline Alert (a `secondary` Button, a `Badge`, a `Chip`, `Code`, `Kbd`) paint a slightly darker gray in the light scheme, and in the dark scheme a checked toggle, a `Switch` that is off and a filled dot are a little lighter, so they still show. A component other than those wrappers (a `Card`, a `Button`) keeps its own text. A status Alert with neither an icon nor a `Col` (a plain message) takes the status color for its text. A `filled` Alert paints the whole strip in the status color. A plain `<svg>` icon is sized by the Alert; to set your own, give it a `width` and `height` in `style`, or a `size-*` class in your own Tailwind build.
 
 A status dot before the text, or a dot on its own:
 
@@ -505,10 +505,14 @@ A status dot before the text, or a dot on its own:
 <Badge danger dot aria-label="Offline" />
 ```
 
+The dot is a whole number of pixels: 6 / 6 / 7 / 8 / 9px before the text and 7 / 8 / 9 / 10 / 11px on its own, from `xs` to `xl`, centered on the Badge.
+
 A dot on its own carries the status alone, so it reaches 3:1 on what it sits on. On a filled
 surface it draws a 1px edge in the fill's text color, whatever its appearance, as a checked toggle
-does there; off a fill a filled `warning` dot (amber) draws one in the warning ring color. The dot
-keeps its own color inside the edge.
+does there; off a fill a filled `warning` dot (amber) draws one in the warning ring color. In a
+`NavLink` or `MenuItem` that paints its fill or tint (current, selected, open, hovered or pressed,
+or under a `glide` pill) the edge is the item's text color. The dot keeps its own color inside the
+edge.
 
 ### Avatars
 
@@ -560,11 +564,12 @@ the dialog's initial focus (`initialFocus`, or its first control) runs again, un
 moved focus since.
 
 `Skeleton` is a box for an area with no component of its own. It is full width and one line of
-text tall at its size; aspect props, a height or a class set its shape.
+text tall at its size; aspect props, a width or height in `style`, or a class from your own
+Tailwind build set its shape.
 
 ```tsx
 <Skeleton aspectVideo />                      {/* a chart or a video */}
-<Skeleton lg className="w-1/2" />
+<Skeleton lg style={{ width: '50%' }} />
 ```
 
 ### Breadcrumb
@@ -641,7 +646,9 @@ shape go on the `Accordion` (`outline` draws the border and dividers, `ghost` th
 `filled` tints the group), and the items follow its size. Wrap the content in `Text` or other
 components: the item pads it. The height animates where the browser supports `::details-content`
 and `interpolate-size` (Chrome 131), and opens at once elsewhere (Safari, Firefox) and with reduced
-motion. Keep buttons and links out of the `title`: the whole row is the toggle.
+motion. The content is clipped only while its height moves, so the accents of its first line and a
+focus ring at its top show once it is open. Keep buttons and links out of the `title`: the whole row
+is the toggle.
 
 ### Tables
 
@@ -696,7 +703,16 @@ undoes it below an ancestor that set it.
 
 A flex item does not shrink below its content's width, so a `Col` holding a long name or email in
 a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Grids, `Section` and
-`Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis:
+`Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis. A truncated or
+clamped `Text`, `Title`, `SectionTitle`, `PageTitle`, `Blockquote`, `ListItem`, `Link` or `Label`
+(and a NavLink's label) keeps the accents above its first line (`Å`, `É`, the stacked marks of
+Vietnamese) and keeps its margin, padding and box, so a class of yours (`mt-4`) still wins and
+nothing moves. A focused clamped link draws its ring outside its box and clips at its box while
+focused, so tall marks above its first line can be cut then. A link inside a clamped text, on its
+first line, shows its whole ring; in a browser without `overflow-clip-margin` (Safari), a link at
+the start or end of the line loses that side of it. Nothing the clamp hides shows. The lines a
+clamped text hides add no room to scroll to a scroll box around it, and a clamped text has no
+baseline, so in a `Row itemsBaseline` it lines up by its bottom edge:
 
 ```tsx
 <Row>
@@ -782,8 +798,8 @@ script. A browser without them renders the component as it does without the prop
 ```tsx
 <Text>Read the <Mark scrollHighlight>part that matters</Mark> first.</Text>
 <Progress scrollProgress xs sharp style={{ position: 'fixed', top: 0, left: 0, right: 0 }} />
-<Row sticky primary scrollShadow className="z-10">Header</Row>
-<Col scrollFade overflowYAuto className="h-64">{items}</Col>
+<Row sticky primary scrollShadow style={{ zIndex: 10 }}>Header</Row>
+<Col scrollFade overflowYAuto style={{ height: '16rem' }}>{items}</Col>
 ```
 
 `scrollHighlight` on `Mark` sweeps the highlight in from the start of the line as the mark
@@ -903,8 +919,10 @@ To mark the current item with a line instead of only a tint, add `indicatorStart
 
 `glide` on a `Row` or `Col` draws one pill for its NavLinks: it slides to the link under the pointer
 or keyboard focus and goes back to the current one (`active`, or `aria-selected="true"`), in the
-tint each link would paint itself. Rails, bars and focus rings stay on the links. Only NavLinks that
-are direct children take part. Browsers without CSS anchor positioning show the links' own tints.
+tint each link would paint itself. Rails, bars and focus rings stay on the links. While the pill is
+on another link the current one paints nothing, and a filled one has the text of a filled link at
+rest. Only NavLinks that are direct children take part. Browsers without CSS anchor positioning show
+the links' own tints.
 
 ```tsx
 <Col as="nav" aria-label="Settings" noGap glide>
@@ -1054,7 +1072,7 @@ With a part as its direct child, the Card drops its own padding and the parts ca
 
 The parts of a Card or a Modal meet one inset apart: the body keeps its padding, the header drops its bottom padding and the footer its top padding, and the surface puts no gap between them. For a divider, add `borderB` to the header or `borderT` to the footer; a part with a line (or a `filled` part) keeps its padding on that side.
 
-A Card or a Modal reads at a smaller scale than the page, and so do a `Popup` (not a `Tooltip`) and an `Accordion`'s content. A `Title` in the surface, in one of its parts or inside `Col`, `Stack`, `Row` or `Grid` wrappers, a `<form>` or a `<fieldset>` there (at any depth, such as a `Row` with an `Avatar` and a `Col` of name and role) is 18px by default (14/16/18/20/24px from `xs` to `xl`, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). A List nested in a `ListItem` and a `Text` inside a `Text`, `List` or `Blockquote` (an inline span) take the same size. Another element (a plain `<div>`) ends the panel scale for what is inside it. Text placed straight in the surface, without a `Text`, is 14px as well (the surface sets it on itself), but wrap card copy in `Text` so it takes the panel line height and the size props.
+A Card or a Modal reads at a smaller scale than the page, and so do a `Popup` (not a `Tooltip`) and an `Accordion`'s content. A `Title` in the surface, in one of its parts or inside `Col`, `Stack`, `Row` or `Grid` wrappers, a `<form>` or a `<fieldset>` there (at any depth, such as a `Row` with an `Avatar` and a `Col` of name and role) is 18px on a 24px line by default (14/16/18/20/24px from `xs` to `xl` on 20/24/24/28/32px lines, the same at every width), and an unsized `Text`, `List` or `Blockquote` there is 14px, the size of `Text sm`. One with `xs`, `sm`, `lg` or `xl` keeps its size (`md` is the default, so it is 14px there too). A List nested in a `ListItem` and a `Text` inside a `Text`, `List` or `Blockquote` (an inline span) take the same size. Another element (a plain `<div>`) ends the panel scale for what is inside it. Text placed straight in the surface, without a `Text`, is 14px as well (the surface sets it on itself), but wrap card copy in `Text` so it takes the panel line height and the size props.
 
 ## Responsive Layout
 
@@ -1148,7 +1166,7 @@ All components support size props. Only one is active at a time. If two props of
 <Text xl>Extra large</Text>
 ```
 
-Defaults vary by component: most default to `md`, but the controls and the dense components default to `sm`: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Label`, `MenuItem`, `MenuLabel`, `NavLink`, `Tooltip`, `Badge`, `Table`, `Breadcrumb` and `SegmentedControl` (a bare `<Button>` or `<Input>` has 14px text). The controls are 24 / 32 / 36 / 40 / 48px tall from `xs` to `xl` (`Button`, `IconButton`, the fields, `NavLink`, `MenuItem`, `Avatar`), a `Chip` as tall as a `Badge` (16 to 32px), and their icons are a Button's (14 / 16 / 16 / 16 / 20px). Inside a `Modal` a `ModalCloseButton` takes the size one step below the Modal's. `Icon` has its own scale: 12, 16, 20, 24 and 32px, 20px by default. Size controls font-size, padding, gap, and border-radius simultaneously via CSS variables. Do not use Tailwind size classes to override these.
+Defaults vary by component: most default to `md`, but the controls and the dense components default to `sm`: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Label`, `MenuItem`, `MenuLabel`, `NavLink`, `Tooltip`, `Badge`, `Table`, `Breadcrumb` and `SegmentedControl` (a bare `<Button>` or `<Input>` has 14px text). The controls are 24 / 32 / 36 / 40 / 48px tall from `xs` to `xl` (`Button`, `IconButton`, the fields, `NavLink`, `MenuItem`, `Avatar`), a `Chip` as tall as a `Badge` (16 to 32px), and their icons are a Button's (14 / 16 / 16 / 16 / 20px). A `Checkbox` or `Radio` is 14 / 15 / 16 / 18 / 20px, a `Spinner` 12 / 14 / 16 / 20 / 24px, and a `Badge` sets its text like a `Chip` of its height (11 / 12 / 14 / 16 / 18px); a `Tooltip`'s text grows at every size (11 to 15px). Inside a `Modal` a `ModalCloseButton` takes the size one step below the Modal's. `Icon` has its own scale: 12, 16, 20, 24 and 32px, 20px by default. Size controls font-size, padding, gap, and border-radius simultaneously via CSS variables. Do not use Tailwind size classes to override these.
 
 ## Appearance Props
 
@@ -1169,10 +1187,10 @@ A filled `warning` is a light amber under dark text, which shows little against 
 
 On a filled surface (a filled `Card`, `Section`, `Alert`) the fill decides the colors of whatever paints no surface of its own, so that they read on it. A component's appearance shows where the component paints a surface of its own:
 
-- **Keeps its colors:** an outline or filled `Button`, `IconButton`, `Badge` (and its dot), `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, `SegmentedControl`, `Accordion` or field; a filled `NavLink` or `MenuItem` while it is current, selected or open; filled typography; the box or track of a checked `Checkbox`, `Radio` or `Switch`; the open list of a `Select`.
-- **Takes the fill's text color:** what paints no surface of its own, whatever its appearance: the typography, `Link`, `Label`, a `Field`'s messages, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled.
+- **Keeps its colors:** an outline or filled `Button`, `IconButton`, `Badge` (and its dot), `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, `SegmentedControl`, `Accordion` or field; a filled `NavLink` or `MenuItem` while it is current, selected or open; a filled `Text`, `Title`, `SectionTitle`, `PageTitle`, `Blockquote` or `ListItem`, which paints its fill (a filled `ListItem`'s marker, drawn outside the fill, takes the color an outline item's marker has there); an outline or filled `List` with `transparent={false}`, which paints its tint or fill; the box or track of a checked `Checkbox`, `Radio` or `Switch`; the open list of a `Select`.
+- **Takes the fill's text color:** what paints no surface of its own, whatever its appearance: the typography, `Link`, `Label`, a `Field`'s messages, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled and its `Caption`, a `Spinner`. A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill, on a fill and on the page, so it keeps its colors; a `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` paints none, so it takes the text color an outline one has: its appearance's text color off a fill, the fill's text color on one (a `List` with `transparent={false}` paints its fill and keeps its own colors). What sits in it, or in a filled `NavLink` or `MenuItem` at rest, looks as it does in an outline one.
 - **Takes the fill's text, hover and pressed colors:** any `ghost` component but a `Checkbox`, `Radio` or `Switch` (`Button`, `IconButton`, `Badge`, `Chip`, `Card`, `Mark`, a field, `Accordion`, `SegmentedControl`), and an outline `NavLink` or `MenuItem` (a filled one too while it is not current, selected or open). Under the pointer, pressed, selected or current it paints the fill's own steps, the colors a filled `Button` of the fill's appearance paints, so its text stays readable and its appearance does not show: `<Button ghost danger>Delete</Button>` and `<Button ghost>Cancel</Button>` look the same there, at rest, hovered, pressed and focused. A ghost `Accordion` keeps its dividers in its appearance's border color. For a destructive or colored action on a fill, use a component with a surface of its own: an outline or filled `Button` keeps its colors.
-- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder`, the edges of a `Checkbox`, `Radio` or `Switch`, the line of a read-only or filled field (and of an outline field in the dark scheme) are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. A focus line or ring drawn on the control takes the color that reads on what it is drawn on: an outline field's line (on the field) and a segment's ring (on the track of an outline or filled `SegmentedControl`) keep the appearance's focus color; a filled field's line is its own text color, on its own fill; a ghost field's line and the ring of a ghost `SegmentedControl` sit on the fill and take the fill's text color, as does the halo around a ghost, filled or invalid field (a focused invalid field keeps its danger line, and its halo is at full strength). A `--focus-color` set on a field or segment itself still wins. An outline or ghost `NavLink`'s indicator follows the fill too: its mark is the fill's text color, and the rail of a `sharp` `indicatorStart` item the line a `Divider` draws on that fill; off a fill the mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance. On a `filled` NavLink, which paints a fill of its own under the mark, the mark is the item's own text color, on the page and on a fill. A `Badge` with a dot and no text draws a 1px edge around the dot in the fill's text color, and so does a filled `warning` component that shows a state by its fill alone (above).
+- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder`, the edges of a `Checkbox`, `Radio` or `Switch`, the line of a read-only or filled field (and of an outline field in the dark scheme) are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. In a filled `NavLink` or `MenuItem` while it paints its fill (current, selected, open, hovered, pressed or under a `glide` pill) a `Progress` takes the item's text color the same way; on the tint of an outline or ghost one it keeps its colors. A focus line or ring drawn on the control takes the color that reads on what it is drawn on: an outline field's line (on the field) and a segment's ring (on the track of an outline or filled `SegmentedControl`) keep the appearance's focus color; a filled field's line is its own text color, on its own fill; a ghost field's line and the ring of a ghost `SegmentedControl` sit on the fill and take the fill's text color, as does the halo around a ghost, filled or invalid field (a focused invalid field keeps its danger line, and its halo is at full strength). A `--focus-color` set on a field or segment itself still wins. An outline or ghost `NavLink`'s indicator follows the fill too: its mark is the fill's text color, and the rail of a `sharp` `indicatorStart` item the line a `Divider` draws on that fill; off a fill the mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance. On a `filled` NavLink, which paints a fill of its own under the mark, the mark is the item's own text color, on the page and on a fill. A `Badge` with a dot and no text draws a 1px edge around the dot in the fill's text color (in a `NavLink` or `MenuItem` that paints its fill or tint, the item's text color), and so does a filled `warning` component that shows a state by its fill alone (above).
 
 A surface that paints its own background inside the fill (an outline `Card` or `Alert`, a `Popup` rendered in place) starts over: what sits in it keeps its own colors, as in a `Card` on the page, and a fill inside it hands its text color on again. That holds two levels deep (a fill, an outline `Card`, a fill, an outline `Card`). A third fill inside those does not hand its text color on: the text and the ghost components in it keep their own appearance's colors, which can fall under 4.5:1 (an accent `Text` on the danger fill is 1.43:1), while focus rings, toggle edges and `Progress` still follow it. Do not nest fills more than two deep inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to one that reads on it.
 
@@ -1192,7 +1210,7 @@ Controls whether colors are applied as background fill or as border/text only.
 
 `outline` is the default for most components. Exceptions: `Checkbox`, `Radio`, `Switch` and `Tooltip` default to `filled`, and `Link` has no variant default (it renders as a link).
 
-An appearance or variant on `Table` reaches its rows and cells, so set it once on the table: `<Table success>` colors the row rules and the header text, `<Table filled>` fills the table, its text follows the fill and its row rules take the divider color of a fill. A cell with its own appearance (`<Td danger>`) keeps it. A `Caption` renders outside the table's box, on what the table sits on, so the caption of a filled Table takes the text color of that surface (the page, a Card, a fill around the table), as a `Text` there would; the caption of an outline or ghost Table takes the Table's text color.
+An appearance or variant on `Table` reaches its rows and cells, so set it once on the table: `<Table success>` colors the row rules and the header text, `<Table filled>` fills the table, its text follows the fill and its row rules take the divider color of a fill. A cell with its own appearance (`<Td danger>`) keeps it. A `Caption` renders outside the table's box, on what the table sits on, so the caption of a filled Table, in any variant, takes the text color of that surface (the page, a Card, a fill around the table), as a `Text` there would, and what sits in it (a `Link`, a `Text`, a ghost `Button`) takes the colors, hover and pressed steps and focus ring it would have beside the table; the caption of an outline or ghost Table takes the Table's text color.
 
 ## Shape Props
 
@@ -1422,7 +1440,7 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 <Col noMargin>Reset margin</Col>
 ```
 
-`marginT`/`marginB` cover top/bottom individually and **compose** — `marginT marginB` applies both (or use `marginY`); `noMargin` resets all sides and wins. Border side toggles compose the same way (`borderT borderL` applies both; `noBorder` resets and wins). `Link` is inline, so its vertical margins are ignored by CSS (only `marginX` takes effect). For the **inline sides** (`ml-4`/`mr-4`) or an **exact value**, use `className`.
+`marginT`/`marginB` cover top/bottom individually and **compose** — `marginT marginB` applies both (or use `marginY`); `noMargin` resets all sides and wins. Border side toggles compose the same way (`borderT borderL` applies both; `noBorder` resets and wins). `Link` is inline, so its vertical margins are ignored by CSS (only `marginX` takes effect). For the **inline sides** or an **exact value**, use `style` (`style={{ marginLeft: '1rem' }}`), or a class (`ml-4`/`mr-4`) in your own Tailwind build.
 
 ## Full-width children (Container / Section)
 
@@ -1436,13 +1454,13 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 
 ## className Usage
 
-`className` is for things VaneUI props don't cover (width, height, custom positioning, etc.):
+`className` and `style` are for things VaneUI props don't cover (width, height, custom positioning, etc.). With the prebuilt `@vaneui/ui/css` a class works only when a VaneUI component uses it too, so give other values in `style`, or use your own Tailwind build (Option B):
 
 ```tsx
 <Card className="w-full">Full-width card</Card>
-<Input className="w-64" placeholder="Fixed width" />
+<Input style={{ width: '16rem' }} placeholder="Fixed width" />
 <Container className="max-w-3xl">Narrow container</Container>
-<Row sticky primary className="z-10">Sticky header</Row>  {/* sticks at top: 0 (set --sticky-top to clear a fixed bar); primary paints a surface so content doesn't show through */}
+<Row sticky primary style={{ zIndex: 10 }}>Sticky header</Row>  {/* sticks at top: 0 (set --sticky-top to clear a fixed bar); primary paints a surface so content doesn't show through */}
 ```
 
-User `className` always wins over theme classes via `twMerge`. That holds at every width: a responsive component (`Section`, `Card`, `Stack`, `Container`, `Alert`, `Modal`, `Popup`, the titles) repeats its padding, gap and font size for tablet and mobile, and a class that overrides one of those values replaces all three, so `<Section className="py-8">` keeps `py-8` on a phone, and so does a `py-8` given through the ThemeProvider's `extraClasses`. Override the whole value (`py-*`, `px-*`, `p-*`, `gap-*`, a font-size class): a one-sided class such as `pt-*` or `gap-x-*` still gives way to the theme below 1024px. Explicit responsive props (`mobileStack`, `tabletHide`, `mobileWFull`) and the Grid column collapse are not overridden by a class without a breakpoint.
+User `className` always wins over theme classes via `twMerge`. That holds at every width: a responsive component (`Section`, `Card`, `Stack`, `Container`, `Alert`, `Modal`, `Popup`, the titles) repeats its padding, gap and font size for tablet and mobile, and a class that overrides one of those values replaces all three, so in your own Tailwind build `<Section className="py-8">` keeps `py-8` on a phone, and so does a `py-8` given through the ThemeProvider's `extraClasses`. Override the whole value (`py-*`, `px-*`, `p-*`, `gap-*`, a font-size class): a one-sided class such as `pt-*` or `gap-x-*` still gives way to the theme below 1024px. Explicit responsive props (`mobileStack`, `tabletHide`, `mobileWFull`) and the Grid column collapse are not overridden by a class without a breakpoint.

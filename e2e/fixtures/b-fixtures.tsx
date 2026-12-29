@@ -36,14 +36,17 @@ import {
   ModalFooter,
   ModalHeader,
   NavLink,
+  PageTitle,
   Popup,
   Radio,
   Row,
   Section,
+  SectionTitle,
   SegmentedControl,
   SegmentedControlItem,
   Select,
   Skeleton,
+  Spinner,
   Switch,
   Table,
   Tbody,
@@ -302,6 +305,10 @@ export function BSizeFixtures() {
               <MenuItem {...sized(size)} href={`#b-mi-${size}`} aria-current="page" data-testid={`b-menuitem-current-${size}`}>Current</MenuItem>
             </Col>
             <Badge {...sized(size)} data-testid={`b-badge-${size}`}><Star /> Badge</Badge>
+            <Badge {...sized(size)} dot data-testid={`b-badgedot-${size}`}>Online</Badge>
+            <Badge {...sized(size)} success dot data-testid={`b-badgedot-success-${size}`}>Online</Badge>
+            <Badge {...sized(size)} success dot aria-label="Online" data-testid={`b-dotonly-${size}`} />
+            <Badge {...sized(size)} danger filled dot aria-label="Offline" data-testid={`b-dotonly-filled-${size}`} />
             <Chip {...sized(size)} data-testid={`b-chip-${size}`}><Star /> Chip</Chip>
             <Chip {...sized(size)} data-testid={`b-chiptext-${size}`}>Design</Chip>
             <Avatar {...sized(size)} name="Maya Okafor" data-testid={`b-avatar-${size}`} />
@@ -325,8 +332,23 @@ export function BSizeFixtures() {
             </SegmentedControl>
             <Kbd {...sized(size)} data-testid={`b-kbd-${size}`}>K</Kbd>
             <Code {...sized(size)} data-testid={`b-code-${size}`}>npm i</Code>
+            <Checkbox {...sized(size)} aria-label={`Agree ${size}`} data-testid={`b-checkbox-${size}`} />
+            <Radio {...sized(size)} aria-label={`Yes ${size}`} name={`b-radio-size-${size}`} value="y" data-testid={`b-radio-${size}`} />
+            <Spinner {...sized(size)} aria-label={`Loading ${size}`} data-testid={`b-spinner-${size}`} />
+            <Title {...sized(size)} data-testid={`b-title-${size}`}>Plans {size}</Title>
           </Row>
         ))}
+
+        {/* the page headings at every size, on the page (no Card or Modal around them, which would
+            set them at the panel scale); each one line, so its box is its line */}
+        <Col data-testid="b-headings">
+          {B_SIZES.map(size => (
+            <React.Fragment key={size}>
+              <SectionTitle {...sized(size)} data-testid={`b-sectiontitle-${size}`}>Billing {size}</SectionTitle>
+              <PageTitle {...sized(size)} data-testid={`b-pagetitle-${size}`}>Plans {size}</PageTitle>
+            </React.Fragment>
+          ))}
+        </Col>
 
         {/* labels and fields: the same control under a Label and under a Field */}
         <Row flexWrap itemsStart>
@@ -477,6 +499,89 @@ export function BSizeFixtures() {
           </Section>
         </div>
       ))}
+    </section>
+  );
+}
+
+// ── Part 2b: the type scale in every context that sets one ──────────────────────────────────────
+
+/** The typography components whose lines CLAUDE.md puts on the 4px grid. */
+export const B_TYPE_KINDS = ['text', 'title', 'sectionTitle', 'pageTitle'] as const;
+
+/** The contexts that set a scale of their own (each also one `Col` deeper, `<context>-col`): the
+ *  page, a Card and each of its parts, each part of a Modal, a Popup, an Accordion's content and an
+ *  Alert of each size. */
+export const B_TYPE_CONTEXTS = [
+  'page', 'card', 'card-header', 'card-body', 'card-footer', 'modal-header', 'modal-body', 'modal-footer',
+  'popup', 'accordion', ...B_SIZES.map(size => `alert-${size}`),
+] as const;
+
+/** Every typography component at every size, marked `data-type-scale="<context>/<kind>-<size>"`,
+ *  straight in the context and again one `Col` deeper (`<context>-col`). */
+function TypeSet({ ctx }: { ctx: string }) {
+  const set = (where: string) => B_SIZES.flatMap(size => {
+    const mark = (kind: string) => ({ 'data-type-scale': `${where}/${kind}-${size}` });
+    return [
+      <Text key={`text-${size}`} {...sized(size)} {...mark('text')}>Invoices {size}</Text>,
+      <Title key={`title-${size}`} {...sized(size)} {...mark('title')}>Plans {size}</Title>,
+      <SectionTitle key={`sectionTitle-${size}`} {...sized(size)} {...mark('sectionTitle')}>Billing {size}</SectionTitle>,
+      <PageTitle key={`pageTitle-${size}`} {...sized(size)} {...mark('pageTitle')}>Team {size}</PageTitle>,
+    ];
+  });
+  return (
+    <>
+      {set(ctx)}
+      <Col>{set(`${ctx}-col`)}</Col>
+    </>
+  );
+}
+
+/**
+ * The type scale in every context (b-sizes.spec.ts, "Every text on the type scale"): Text, Title,
+ * SectionTitle and PageTitle at every size on the page, in a Card, in each Card part, in each part
+ * of a Modal held open in place, in a Popup held open, in an Accordion's open content and in an
+ * Alert of each size, straight in the context and one Col deeper.
+ */
+export function BTypeScaleFixtures() {
+  if (!namedInUrl('BTypeScaleFixtures')) return <section data-testid="b-type-scale-section" />;
+  return (
+    <section data-testid="b-type-scale-section">
+      <Section primary data-testid="b-type-page">
+        <TypeSet ctx="page" />
+        <Card data-testid="b-type-card"><TypeSet ctx="card" /></Card>
+        <Card data-testid="b-type-card-parts">
+          <CardHeader><TypeSet ctx="card-header" /></CardHeader>
+          <CardBody><TypeSet ctx="card-body" /></CardBody>
+          <CardFooter><TypeSet ctx="card-footer" /></CardFooter>
+        </Card>
+        <Accordion data-testid="b-type-accordion">
+          <AccordionItem title="What does it cost?" defaultOpen><TypeSet ctx="accordion" /></AccordionItem>
+        </Accordion>
+        {B_SIZES.map(size => (
+          <Alert key={size} {...sized(size)} data-testid={`b-type-alert-${size}`}><TypeSet ctx={`alert-${size}`} /></Alert>
+        ))}
+      </Section>
+      <Section primary style={{ paddingBottom: 320 }}>
+        <OpenPopup id="b-type-popup"><TypeSet ctx="popup" /></OpenPopup>
+      </Section>
+      <Modal
+        open
+        noAnimation
+        portal={false}
+        closeOnOverlayClick={false}
+        closeOnEscape={false}
+        scrollLock={false}
+        focusTrap={false}
+        inertBackground={false}
+        onClose={() => {}}
+        aria-label="Type scale"
+        overlayProps={{ pointerEventsNone: true } as Record<string, unknown>}
+        data-testid="b-type-modal"
+      >
+        <ModalHeader><TypeSet ctx="modal-header" /></ModalHeader>
+        <ModalBody><TypeSet ctx="modal-body" /></ModalBody>
+        <ModalFooter><TypeSet ctx="modal-footer" /></ModalFooter>
+      </Modal>
     </section>
   );
 }

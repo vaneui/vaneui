@@ -460,6 +460,75 @@ test.describe('focus on an invalid field', () => {
   }
 });
 
+// ── Focus on a valid field ───────────────────────────────────────────────────────────────────────
+// An outline field draws a 3:1 line at rest, so a focus that only turns that line the focus color
+// (neutral-500 to blue-600 is 1.23:1) and adds a halo at half strength (1.9 to 2.6:1 against the
+// surface around the field) is hard to see: the sweep above passes it, since the blue line reaches
+// 3:1 on the field's own background, but a reader compares the focused field with the field at rest.
+// So what focus changes has to stand out by 3:1 both from what it is drawn on and from what was
+// there before focus, somewhere around the field (WCAG 2.4.13's change of contrast): each probe
+// across the field's edge, focused against at rest. On the page, on a Card and one wrapper deeper in
+// a Col, in the light and the dark scheme and on a dark Card, with and without more contrast; the
+// toggles and the segments too, whose rings are drawn on the surface already. Filled surfaces are
+// left to the sweep above.
+test.describe('focus on a valid field', () => {
+  test.use({ sections: ['ValidFieldFocusFixtures'] });
+
+  for (const contrastPref of ['no-preference', 'more'] as const) {
+    for (const scheme of SCHEMES) {
+      test(`changes the field's look by ${MIN_RING_CONTRAST}:1, against what it is drawn on and against the field at rest (${scheme}${contrastPref === 'more' ? ', more contrast' : ''})`, async ({ page, testPage }) => {
+        test.setTimeout(120_000);
+        await page.emulateMedia({ contrast: contrastPref });
+        await page.goto(testPage);
+        await page.waitForSelector(`[data-testid="valid-focus-${scheme}"]`);
+        await page.addStyleTag({ content: NO_TRANSITIONS });
+        await page.evaluate(installRingKit);
+        await page.keyboard.press('Shift');
+
+        const fields = await page.evaluate((root) => {
+          const kit = (window as unknown as { ringKit: Kit }).ringKit;
+          const marked = Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="valid-focus-${root}"] [data-valid-ring]`));
+          // the element that draws the focus: a segment draws it on its label, the rest on themselves
+          const drawnOf = (el: HTMLElement) => el.closest<HTMLElement>('.vane-segmented-control-item') ?? el;
+          const outside = marked.map((el) => kit.surfaceOf(drawnOf(el).parentElement));
+          const rest = marked.map((el) => ({ look: kit.lookOf(drawnOf(el)), inside: kit.surfaceOf(drawnOf(el)) }));
+          const out: { id: string; shows: number; showsAt: string; note?: string }[] = [];
+          marked.forEach((el, i) => {
+            const id = el.dataset.validRing!;
+            el.focus();
+            if (document.activeElement !== el || !el.matches(':focus-visible')) {
+              out.push({ id, shows: 0, showsAt: '', note: 'no keyboard focus' });
+              return;
+            }
+            const drawn = drawnOf(el);
+            for (const animation of drawn.getAnimations()) animation.finish();
+            const look = kit.lookOf(drawn);
+            const inside = kit.surfaceOf(drawn);
+            let shows = { ratio: 0, at: 'nothing changes' };
+            for (const at of kit.probes) {
+              const under = at < 0 ? inside : outside[i];
+              const now = kit.shownAt(look, at, inside, outside[i]);
+              const before = kit.shownAt(rest[i].look, at, rest[i].inside, outside[i]);
+              if (![0, 1, 2].some((k) => Math.abs(now[k] - before[k]) > 32)) continue;
+              const ratio = Math.min(kit.contrast(now, under), kit.contrast(now, before));
+              if (ratio > shows.ratio) shows = { ratio, at: `${kit.css(now)} on ${kit.css(under)}, was ${kit.css(before)}, at ${at}px` };
+            }
+            out.push({ id, shows: Math.round(shows.ratio * 100) / 100, showsAt: shows.at });
+          });
+          (document.activeElement as HTMLElement | null)?.blur();
+          return out;
+        }, scheme);
+
+        // 3 surfaces; per variant and appearance 3 text fields, a segment, and in outline and filled 3 toggles
+        expect(fields.length).toBe(3 * (3 * 9 * 4 + 2 * 9 * 3));
+        expect(fields.filter((f) => f.note).map((f) => `${f.id}: ${f.note}`)).toEqual([]);
+        const faint = fields.filter((f) => f.shows < MIN_RING_CONTRAST - 0.005).map((f) => `${f.id}: ${f.shows}:1, ${f.showsAt}`);
+        expect(faint, `what focus changes stands out under ${MIN_RING_CONTRAST}:1: ${faint.length} of ${fields.length}`).toEqual([]);
+      });
+    }
+  }
+});
+
 // A focus color set on a control, `style={{ '--focus-color': ... }}` or
 // `className="[--focus-color:...]"` (the docs show both on an Input), draws its focus in that
 // color: in 1.13.2 the line and halo of every Input, Textarea and Select and the ring of a

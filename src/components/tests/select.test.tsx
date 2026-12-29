@@ -8,7 +8,7 @@ import {
   ThemeProvider,
   defaultTheme
 } from '../../index';
-import { RING_WIDTH_CLASS, RING_INSET_CLASS, BORDER_WIDTH_CLASS, FONT_SIZE_CLASS } from './utils/classAssertions';
+import { RING_WIDTH_CLASS, RING_INSET_CLASS, BORDER_WIDTH_CLASS, FONT_SIZE_CLASS, focusRingFadeProblems } from './utils/classAssertions';
 
 const renderSelect = (ui: React.ReactElement) =>
   render(<ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>);
@@ -21,7 +21,9 @@ describe('Select Component Tests', () => {
 
       const el = container.querySelector('select');
       expect(el).toBeInTheDocument();
-      expect(el).toHaveClass('w-full', 'transition', 'duration-(--transition-duration)', 'ease-(--transition-timing)');
+      expect(el).toHaveClass('w-full', 'duration-(--transition-duration)', 'ease-(--transition-timing)');
+      // its colors fade on hover; its focus line and halo (box-shadows) and the outline do not
+      expect(focusRingFadeProblems(el!, { field: true })).toEqual([]);
       expect(el).toHaveClass(FONT_SIZE_CLASS); // md size
       expect(el).toHaveClass('px-(--px)', 'py-(--py)'); // padding
       expect(el).toHaveClass('font-sans', 'font-normal'); // typography
