@@ -408,7 +408,7 @@ export function ContentStressFixtures() {
 const VI_STACKED = 'Ẩn Ổ Ẫm Ỗ Ặc Ẩ Ổ Ẫ Ỗ Ảnh Ứng dụng đĩa';
 const TYPE_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
-/** In plain blocks, not a flex column, so turning off a box's clipping for the comparison moves nothing above it. */
+/** The headings sit in plain blocks, not a flex column, so turning off a box's clipping moves nothing above it. */
 export function TruncatedMarksFixtures() {
   const one = `${VI_STACKED} ${VI_STACKED}`;
   const several = `${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED}`;

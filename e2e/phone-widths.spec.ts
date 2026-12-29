@@ -486,7 +486,7 @@ test.describe('marks above truncated and clamped text', () => {
       expect(await cutMarks(page, await targets(page))).toEqual([]);
     });
 
-    // in the font whose marks reach highest, so the result does not depend on the machine's fonts
+    // in the installed font whose marks reach highest: the page's own may draw them low, and hide a clip that cuts them
     test(`no pixel of the marks above the first line is cut in the font whose marks reach highest, on a ${device} (${width}px)`, async ({ page, testPage }) => {
       test.slow();
       await open(page, testPage, width);

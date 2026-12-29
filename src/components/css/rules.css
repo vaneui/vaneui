@@ -2805,7 +2805,7 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
     clip-path: inset(-0.5em 0 0);
     contain: layout;
 }
-/* Half the font size of room above the box: the highest stacked marks rise a third of it past the tightest line. */
+/* 0.5em of room above the box: the highest stacked marks rise a third of the font size past the tightest line. */
 @supports (overflow-clip-margin: 1px) {
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
     .vane-list-item-clamp {

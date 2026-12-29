@@ -158,7 +158,7 @@ for (const width of [1280, 320]) {
 
 type RingSides = { link: string; top: number; right: number; bottom: number; left: number; hidden: number };
 
-/** Where a ring is looked for, in pixels from the edge of the box: negative inside it. */
+/** How far inside and outside the edge of the box a ring is looked for, in pixels. */
 const RING_BAND = { inside: 2, outside: 6 };
 
 /** The share of each side's middle half where the ring shows, and how many pixels change farther out. */
