@@ -12,7 +12,12 @@ const Dot = () => <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="t
 /** Each paints a fill of its own when filled, so only a part inside it may fade. */
 const FILLED = { text: Text, title: Title, 'section-title': SectionTitle, 'page-title': PageTitle, quote: Blockquote } as const;
 
-/** By test id: `pulse-` holds a placeholder, `whole-` fades as one piece, `still-` keeps its full strength. */
+/** A painted surface in the text part `place`: it stands still while what it holds fades. */
+const CardIn = ({ place }: { place: string }) => (
+  <Card data-testid={`still-card-in-${place}`}><Text data-testid={`pulse-text-in-card-in-${place}`}>In a card</Text></Card>
+);
+
+/** By test id: `pulse-` holds a placeholder, `whole-` fades as one, `still-` keeps its strength, `hidden-` the app hides. */
 function PulseSet() {
   return (
     <>
@@ -50,6 +55,11 @@ function PulseSet() {
         <Select aria-label="Country" data-testid="pulse-select"><option>Estonia</option></Select>
         <Progress value={60} aria-label="Done" data-testid="pulse-progress" />
         <Skeleton data-testid="pulse-skeleton" />
+        <Row>
+          <Link href="#pulse-link" data-testid="pulse-link">Profile</Link>
+          <Text className="opacity-0" data-testid="hidden-hint">Copied</Text>
+          <IconButton className="opacity-0" aria-label="Remove" data-testid="hidden-row-action"><Dot /></IconButton>
+        </Row>
 
         {/* a placeholder in a placeholder */}
         <Text data-testid="pulse-text">
@@ -59,11 +69,20 @@ function PulseSet() {
         <List>
           <ListItem icon={<Dot />} data-testid="pulse-item">Fruit <Text as="span" data-testid="pulse-text-in-item">and nuts</Text></ListItem>
           <ListItem data-testid="pulse-item-outer">Drinks<List><ListItem data-testid="pulse-item-nested">Tea</ListItem></List></ListItem>
-          <ListItem><Card data-testid="still-card-in-item"><Text data-testid="pulse-text-in-card-in-item">In a card</Text></Card></ListItem>
+          <ListItem><CardIn place="item" /></ListItem>
           <ListItem accent filled data-testid="still-filled-item">Filled <Badge data-testid="pulse-badge-in-filled-item">3</Badge></ListItem>
         </List>
         <Label row data-testid="pulse-label"><Checkbox data-testid="pulse-checkbox-in-label" />Use <Code data-testid="pulse-code-in-label">xs</Code> here</Label>
         <Field label="Email" description="We never share it." error="Not an address." data-testid="pulse-field"><Input data-testid="pulse-input-in-field" /></Field>
+
+        <Link href="#pulse-card"><CardIn place="link" /></Link>
+        <Text as="div"><CardIn place="text" /></Text>
+        <Blockquote><CardIn place="quote" /></Blockquote>
+        <Label data-testid="pulse-label-with-card">Plan<CardIn place="label" /></Label>
+
+        {/* text given as an element gets no span of the library's */}
+        <Label data-testid="pulse-label-with-element"><span>Email</span><Input /></Label>
+        <Alert data-testid="still-alert-with-element"><strong data-testid="pulse-strong-in-alert">Late</strong> payment</Alert>
 
         <Blockquote data-testid="pulse-quote">Quoted</Blockquote>
         <Alert danger data-testid="still-alert">Payment failed</Alert>
@@ -77,10 +96,15 @@ function PulseSet() {
         <Col noGap>
           <NavLink href="#pulse" active data-testid="still-nav-active"><Dot /> Team</NavLink>
           <NavLink href="#pulse-other" data-testid="pulse-nav">Billing</NavLink>
+          <NavLink href="#pulse-element" active data-testid="still-nav-with-element"><span data-testid="pulse-span-in-nav">Team</span></NavLink>
+          <NavLink href="#pulse-empty" data-testid="pulse-empty-nav" />
         </Col>
         <Col role="menu" aria-label="Pages" noGap>
           <MenuLabel data-testid="pulse-menu-label">Pages</MenuLabel>
           <MenuItem href="#pulse" aria-current="page" data-testid="still-menu-current"><Dot /> Team</MenuItem>
+          <MenuItem aria-current="page" data-testid="still-menu-with-element"><span data-testid="pulse-span-in-menu">Team</span></MenuItem>
+          <MenuItem data-testid="pulse-empty-menu-item" />
+          <MenuLabel data-testid="pulse-empty-menu-label" />
         </Col>
 
         <Table striped data-testid="still-table">

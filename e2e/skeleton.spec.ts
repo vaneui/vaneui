@@ -368,12 +368,14 @@ test.describe('pulse', () => {
     const all = Array.from(root.querySelectorAll<HTMLElement | SVGElement>('*'));
     const idOf = (el: Element) => el.closest<HTMLElement>('[data-testid]')!.dataset.testid!;
     const still: [string, number][] = [];
+    const hidden: [string, number][] = [];
     const placeholders: [string, number][] = [];
     for (const el of all) {
       const id = el.dataset.testid ?? '';
       const style = getComputedStyle(el);
-      if (id.startsWith('still-')) still.push([id, strength(el)]);
-      if (id.startsWith('still-') || !el.closest('[data-skeleton]') || style.visibility === 'hidden') continue;
+      const group = id.startsWith('still-') ? still : id.startsWith('hidden-') ? hidden : null;
+      group?.push([id, strength(el)]);
+      if (group || !el.closest('[data-skeleton]') || style.visibility === 'hidden') continue;
       const before = getComputedStyle(el, '::before');
       const bar = el.childNodes.length === 0 && before.content === '""';
       const text = Array.from(el.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '');
@@ -382,7 +384,7 @@ test.describe('pulse', () => {
     }
     const drawn = new Set(placeholders.map(([id]) => id));
     const missing = all.map(el => el.dataset.testid ?? '').filter(id => id.startsWith('pulse-') && !drawn.has(id));
-    return { placeholders, still, missing };
+    return { placeholders, still, hidden, missing };
   });
 
   /** The parts that are not at `strength`, with what they are at. */
@@ -420,6 +422,15 @@ test.describe('pulse', () => {
     });
   }
 
+  test('a part the app hides with a class stays hidden', async ({ page }) => {
+    for (const share of [0, 0.25, 0.5, 1]) {
+      await pauseAt(page, share);
+      const { hidden } = await readStrengths(page.getByTestId('skeleton-pulse-light'));
+      expect(hidden.length).toBeGreaterThan(0);
+      expect(off(hidden, 0), `${share} of the way through`).toEqual([]);
+    }
+  });
+
   test('nothing changes in a placeholder but its opacity', async ({ page }) => {
     const looks = () => page.getByTestId('skeleton-pulse-light').evaluate(root =>
       Array.from(root.querySelectorAll('[data-skeleton], [data-skeleton] *'), (el) => {
@@ -445,13 +456,17 @@ test.describe('pulse', () => {
     expect(changed).toEqual({});
   });
 
-  test('stands still with reduced motion', async ({ page }) => {
-    const moving = () => page.evaluate(() => document.getAnimations()
-      .map(a => (a.effect as KeyframeEffect).target).filter(el => el?.closest('[data-skeleton]')).length);
-    expect(await moving()).toBeGreaterThan(0);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect.poll(moving).toBe(0);
-  });
+  // the system colors of a contrast theme swing far more than a tint does
+  for (const media of [{ reducedMotion: 'reduce' }, { forcedColors: 'active' }] as const) {
+    test(`stands still with ${Object.entries(media).flat().join(': ')}`, async ({ page }) => {
+      const moving = () => page.evaluate(() => [...new Set(document.getAnimations()
+        .map(a => (a.effect as KeyframeEffect).target).filter(el => el?.closest('[data-skeleton]'))
+        .map(el => el!.closest<HTMLElement>('[data-testid]')!.dataset.testid!))]);
+      expect(await moving()).not.toEqual([]);
+      await page.emulateMedia(media);
+      await expect.poll(moving).toEqual([]);
+    });
+  }
 
   test.describe('on a small page', () => {
     // a machine that draws in software paints the large fixture too rarely to count its frames
