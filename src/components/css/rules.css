@@ -1549,8 +1549,19 @@
     @media (prefers-contrast: more) {
         .vane-progress {
             --vane-progress-track: var(--vane-progress-on-fill, var(--vane-alert-gray, var(--color-bg-tertiary)));
-            box-shadow: inset 0 0 0 1px var(--vane-fill-ink, var(--color-border-primary));
+            box-shadow: inset 0 0 0 1px var(--vane-item-ink, var(--vane-fill-ink, var(--color-border-primary)));
         }
+    }
+    /* A NavLink or MenuItem that paints its fill or tint (current, selected or open, under the
+       pointer or pressed, under a glide pill) hands its text color on (--vane-item-ink, BADGE DOT
+       EDGE), and a Progress in it sits on what it paints. On a filled one that is a fill, so the
+       Progress takes the item's text color as on any fill: it kept the colors of the surface
+       around the item, 1.0 to 2.9:1 on the item's fill. An outline or ghost one paints a tint, on
+       which the Progress keeps its colors; with more contrast the edge above is the item's text
+       color in every variant (the gray border was 2.4:1 on a dark tint). */
+    :is(.vane-nav-link, .vane-menu-item)[data-variant="filled"] .vane-progress {
+        --vane-progress-ink: var(--vane-item-ink, var(--vane-fill-ink));
+        --vane-progress-on-fill: color-mix(in oklab, var(--vane-item-ink, var(--vane-fill-ink)) 20%, transparent);
     }
     .vane-progress-fill[data-variant="filled"] {
         --bg-color: var(--vane-progress-ink, color-mix(in oklab, var(--app-bg-filled), var(--app-text) var(--vane-dark-mix)));
@@ -3256,7 +3267,8 @@
        on it (GLIDE). It hands its text color to what sits in it then (--vane-item-ink), which wins
        over the fill around it: a dot there kept the edge of the surface around the item, 1.0 to
        2.9:1 on the item's own fill (a green dot on the black current item 2.21:1, a dot of the
-       item's appearance 1.13 to 1.39:1) and 2.25 to 2.79:1 on a dark tint. */
+       item's appearance 1.13 to 1.39:1) and 2.25 to 2.79:1 on a dark tint. A Progress reads it
+       too (the rule after the Progress track rules). */
     :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"])):not([data-variant="ghost"]),
     :is(.vane-nav-link, .vane-menu-item):is([aria-selected="true"], :not([data-disabled="true"], :disabled):is(:hover, :active)),
     .vane-menu-item[aria-expanded="true"] {

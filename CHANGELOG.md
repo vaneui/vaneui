@@ -40,8 +40,8 @@ smaller to download.
   `transparent={false}` keeps its own.
 - A filled `Table`'s caption, what sits in it and a filled `ListItem`'s marker no longer take the
   fill's colors.
-- A dot-only `Badge` shows on a highlighted `NavLink` or `MenuItem`; a filled `NavLink` the `glide`
-  pill leaves stays readable.
+- A dot-only `Badge` or `Progress` shows on a highlighted `NavLink` or `MenuItem`; the `glide` pill
+  leaves filled ones readable.
 - The editor's descriptions of eight props and the `NavLink` indicators say what they do.
 - `tokens.json` no longer says every padding and gap is a step of `spacing.base`.
 
