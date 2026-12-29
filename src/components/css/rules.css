@@ -1967,6 +1967,23 @@
         .vane-glide > .vane-nav-link:not([data-disabled="true"]):hover:active::before {
             background-color: var(--bg-active-color);
         }
+        /* What a link paints is what the pill paints under it (--vane-item-ink, BADGE DOT EDGE): the
+           link with keyboard focus paints, and a current or selected one the pill has left for a
+           hovered or focused link paints nothing. A filled one there takes the text of a filled
+           link at rest, the fill's text color around it else its appearance's: it kept the light
+           text of its fill on the light page (1.0:1). */
+        .vane-glide:not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover)) > .vane-nav-link:not([data-disabled="true"]):focus-visible {
+            --vane-item-ink: var(--text-color);
+        }
+        .vane-glide:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover) > .vane-nav-link:not(:hover),
+        .vane-glide:has(> .vane-nav-link:not([data-disabled="true"]):focus-visible) > .vane-nav-link:not(:hover, :focus-visible) {
+            --vane-item-ink: initial;
+        }
+        .vane-glide:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover) > .vane-nav-link[data-variant="filled"]:is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]):not(:hover),
+        .vane-glide:has(> .vane-nav-link:not([data-disabled="true"]):focus-visible) > .vane-nav-link[data-variant="filled"]:is([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"]):not(:hover, :focus-visible) {
+            --text-color: var(--vane-fill-ink, var(--app-text));
+            --link-text: var(--vane-fill-ink, var(--color-text-link));
+        }
         @media (prefers-reduced-motion: no-preference) {
             /* with no link to rest on, the pill holds its place for one transition (a discrete step
                at half the time), so the link it leaves can fade out there */
@@ -2543,10 +2560,10 @@
 
     /* Field help/error pin secondary/danger, which are tuned for a light page. On any filled
        surface — the Field itself or a Card/Row above it — they take that surface's text color.
-       Its prefix keeps the plain [data-variant="filled"] (field.test.tsx reads it), so the messages
-       of a Field in a filled Label take the Label's text color, where in an outline Label they keep
-       their own; the stop is narrowed as elsewhere. */
-    [data-variant="filled"] :is(.vane-field-description, .vane-field-error):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
+       A filled Label, List, ListItem, MenuLabel or Caption that paints nothing is no fill (ON A
+       FILL, below): in one the messages took the part's text color (accent or danger text for the
+       description), where in an outline one they keep their own. */
+    [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) :is(.vane-field-description, .vane-field-error):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --text-color: inherit;
     }
 
@@ -3225,12 +3242,23 @@
        color, as the toggle edges there: a filled dot of the fill's own appearance was the fill's
        color, and an outline dot (its text color) 1.06 to 2.97:1 on most fills. Off a fill a filled
        warning dot, an amber dot 1.45:1 on the light page, takes the warning edge (THE WARNING EDGE),
-       as the checked warning toggle above. The dot keeps its own color inside the edge. */
+       as the checked warning toggle above. The dot keeps its own color inside the edge.
+       A NavLink or MenuItem is a surface of its own while it paints its fill or tint: current,
+       selected or open, under the pointer or pressed, and in a glide Row or Col while the pill is
+       on it (GLIDE). It hands its text color to what sits in it then (--vane-item-ink), which wins
+       over the fill around it: a dot there kept the edge of the surface around the item, 1.0 to
+       2.9:1 on the item's own fill (a green dot on the black current item 2.21:1, a dot of the
+       item's appearance 1.13 to 1.39:1) and 2.25 to 2.79:1 on a dark tint. */
+    :is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"])):not([data-variant="ghost"]),
+    :is(.vane-nav-link, .vane-menu-item):is([aria-selected="true"], :not([data-disabled="true"], :disabled):is(:hover, :active)),
+    .vane-menu-item[aria-expanded="true"] {
+        --vane-item-ink: var(--text-color);
+    }
     .vane-badge-dot:empty[data-variant] {
-        --ring-color: var(--vane-fill-ink, transparent);
+        --ring-color: var(--vane-item-ink, var(--vane-fill-ink, transparent));
     }
     .vane-badge-dot:empty[data-variant="filled"][data-appearance="warning"] {
-        --ring-color: var(--vane-warning-edge);
+        --ring-color: var(--vane-item-ink, var(--vane-warning-edge));
     }
 
     /* WARNING STATES. A filled NavLink or MenuItem paints its fill only on the item that is current,
@@ -3506,7 +3534,8 @@
    hover and pressed steps (a tint hardly shows on a mid or saturated fill), on any other surface
    none, so the rows take a tint of their text color.
    And they tell a toggle or a Progress whether it sits on a fill: --vane-fill-ink is the fill's
-   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL), and
+   text color there, and unset on any other surface (TOGGLES ON A FILL, PROGRESS ON A FILL; and
+   what a NavLink or MenuItem that paints hands on, --vane-item-ink, ends there), and
    --vane-fill-divider the line a Divider draws there (the rail of a sharp NavLink). A
    ghost field mixes its placeholder toward --vane-skeleton-surface, the surface it sits on
    (PLACEHOLDERS). What an outline Alert hands its content (--vane-alert-*) ends at the next surface. */
@@ -3518,6 +3547,7 @@
     --vane-table-hover: initial;
     --vane-table-stripe-hover: initial;
     --vane-fill-ink: initial;
+    --vane-item-ink: initial;
     --vane-fill-divider: initial;
     --vane-alert-gray: initial;
     --vane-alert-lift: initial;
@@ -3532,6 +3562,7 @@
     --vane-table-hover: var(--bg-hover-color);
     --vane-table-stripe-hover: var(--bg-active-color);
     --vane-fill-ink: var(--text-color);
+    --vane-item-ink: initial;
     --vane-fill-divider: var(--divider-color);
     --vane-alert-gray: initial;
     --vane-alert-lift: initial;

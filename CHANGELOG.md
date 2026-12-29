@@ -20,19 +20,19 @@ smaller to download.
 
 ### Changed
 
-- Focus rings and a field's focus line and halo show at once and in full, also on a `Card`.
+- Focus rings and a field's focus line and halo show at once and in full.
 - A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
   `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` looks like an outline one, content
   included.
 - With more contrast, a `Progress` track is gray with an edge.
 - Sizes step apart: a `Checkbox` or `Radio` at `sm`, the gap of an `Alert` at `xs`, `Tooltip` text
-  from `md` up and a `Spinner` at `lg` and `xl`.
+  from `md` up, a `Spinner` at `lg` and `xl`, and `Title` and `SectionTitle` on a phone.
 - A `Badge`'s text is set like a `Chip`'s and its dot in whole pixels, both larger from `md` up.
-- Text and title lines and a `Table`'s first row are whole pixels everywhere, no `Text` is under
-  11px, and on a phone `Title` and `SectionTitle` sizes step apart.
+- Text and title lines and a `Table`'s first row are whole pixels everywhere; no `Text` is under
+  11px.
 - `--color-chart-2` to `--color-chart-4` follow the new palette of `@vaneui/charts`.
-- `@vaneui/ui/css` holds only the utilities the components use, and a bare `transition` class in it
-  runs on the components' timing.
+- `@vaneui/ui/css` holds only the components' utilities; a bare `transition` in it runs on their
+  timing.
 
 ### Fixed
 
@@ -40,8 +40,9 @@ smaller to download.
   `transparent={false}` keeps its own.
 - A filled `Table`'s caption, what sits in it and a filled `ListItem`'s marker no longer take the
   fill's colors.
-- The editor's descriptions of `primary`, `secondary`, `tertiary`, `accent`, `inheritAppearance`,
-  `disabled`, `filled`, `backdropBlur` and the `NavLink` indicators say what they do.
+- A dot-only `Badge` shows on a highlighted `NavLink` or `MenuItem`; a filled `NavLink` the `glide`
+  pill leaves stays readable.
+- The editor's descriptions of eight props and the `NavLink` indicators say what they do.
 - `tokens.json` no longer says every padding and gap is a step of `spacing.base`.
 
 ### Upgrading
