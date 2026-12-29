@@ -2686,7 +2686,7 @@ svg:is([data-skeleton] *) {
 
 /* The marks and icons that only decorate a control are hidden with it. */
 :is(.vane-checkbox, .vane-radio, .vane-switch):is([data-skeleton], [data-skeleton] *) ~ *,
-:is([data-skeleton] *, :has(> [data-skeleton]) > *):is(.vane-input-section, .vane-input-error-icon, .vane-select-chevron),
+:is(.vane-input-section, .vane-input-error-icon, .vane-select-chevron):is([data-skeleton] *, [data-skeleton] ~ *, :has(~ [data-skeleton])),
 [data-skeleton] .vane-breadcrumb-separator,
 [data-skeleton] .vane-accordion-chevron {
     visibility: hidden;
