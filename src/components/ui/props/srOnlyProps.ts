@@ -1,8 +1,6 @@
-/**
- * Visually hidden prop
- */
+/** Visually hidden prop */
 
 export interface SrOnlyProps {
-  /** Hide visually and keep it for screen readers (sr-only). On a Label that wraps its control, only the label text is hidden */
+  /** Hide visually and keep for screen readers. On a Label around its control only the text is hidden */
   srOnly?: boolean;
 }

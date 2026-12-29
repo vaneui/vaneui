@@ -17,8 +17,7 @@ import { registerTriggerTag } from '../../utils/triggerAria';
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select(rawProps, ref) {
     const controlProps = useThemedFieldControlProps(rawProps);
-    // the onClick (its own, or the one a Menu or PopupTrigger around it adds) stays on the field and
-    // runs only while the field is on: a <fieldset disabled> holds back a click a script dispatches too
+    // an onClick, also one from a Menu or PopupTrigger, runs only while the field is on, a fieldset included
     const props = useDisabledControl({ ...controlProps }, !!controlProps.disabled);
     const theme = useTheme();
     const selectThemeBase = theme?.select ?? defaultSelectTheme;
@@ -44,8 +43,6 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       selectTheme.defaults as unknown as Record<string, unknown>
     );
 
-    // The dropdown is a pseudo-element, so it cannot take the shape prop's class; publish the
-    // resolved shape as an attribute the picker rules can read.
     // an autosize field takes its wrapper with it, so the chevron stays at the end of the field
     const autosize = pickFirstTruthyKeyByCategory(
       props as unknown as Record<string, unknown>,
@@ -59,10 +56,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       'shape'
     );
 
-    // Width, flex grow and shrink, self-alignment, visibility and className size and place the whole control, so they belong on the
-    // wrapper: left on the field they would narrow it while the wrapper stayed full width, and
-    // the absolutely-positioned chevron would detach from the field's edge. The same goes for
-    // the sizing part of `style` (see splitStyle).
+    // What sizes and places the control goes on the wrapper, or the chevron would part from the field.
     const {
       className, style,
       wFull, wFit, wAuto, wScreen,
@@ -87,8 +81,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const endRef = useRef<HTMLElement | null>(null);
     useSectionWidths(wrapperRef, startRef, endRef, hasStart, false);
 
-    // <select> has no placeholder attribute: the prompt is a first empty option, disabled so it can't be
-    // picked again and hidden from the list. An uncontrolled select starts on it instead of the first real option.
+    // <select> has no placeholder, so it is a first empty option, disabled and hidden from the list.
     const showPlaceholder = placeholder !== undefined && !rest.multiple;
     const placeholderDefault = showPlaceholder && rest.value === undefined && rest.defaultValue === undefined
       ? { defaultValue: '' }

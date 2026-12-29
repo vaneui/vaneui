@@ -13,10 +13,7 @@ export interface MenuContextValue {
   setOpenSubmenu: (close: (() => void) | null) => void;
   /** Close whichever child submenu is open, if any. */
   closeOpenSubmenu: () => void;
-  /**
-   * The stop Tab (Shift+Tab with `backwards`) moves to from the root menu's trigger, past the
-   * whole menu tree, or null where the browser should move on itself (the page's last stop).
-   */
+  /** The stop Tab moves to from the root trigger, past the menus, or null to leave it to the browser. */
   tabTargetFromTrigger: (backwards: boolean) => HTMLElement | null;
 }
 

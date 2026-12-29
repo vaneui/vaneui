@@ -1,16 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, Card, Col, Field, Input, Row, Select, Text } from '../../src';
 
-/**
- * Renamed props where the browser decides what a reader sees (prop-names.spec.ts): `laptop*`
- * (were `desktop*`), on a screen of 1279 and of 1280px, and `prefix` and `suffix` (were
- * `startSection` and `endSection`) in a field. Each is drawn with the new and with the deprecated
- * name, and the spec holds both to the same checks. That the two render the same markup is held in
- * Jest (propAliases.test.tsx).
- *
- * The props are written as data, so this file builds while a component does not take the new name
- * yet: there the prop does nothing (or lands in the DOM as an attribute) and the spec fails.
- */
+/** Renamed props under both names. Written as data, so this file builds before a component takes the new name. */
 
 /** The names of the responsive props: `laptopHide`, `desktopHide`, ... */
 export const SCREENS = ['laptop', 'desktop'] as const;

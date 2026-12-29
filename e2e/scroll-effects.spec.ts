@@ -3,12 +3,7 @@ import { test, expect, getStyle, type Page, type Locator } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ScrollEffectsFixtures'] });
 
-/**
- * Scroll-driven effects (scrollHighlight, scrollProgress, scrollShadow, scrollFade): CSS animations
- * on scroll and view timelines, no script. Chromium has scroll timelines, so every effect runs here;
- * the spec scrolls the window or a box and reads the animated values back. A scroll timeline
- * updates in the next frame, so each read polls.
- */
+/** CSS animations on scroll timelines, which update in the next frame, so each read polls. */
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -135,8 +130,7 @@ test.describe('Progress scrollProgress', () => {
   });
 
   test('should ship the rule that hides the bar without scroll timelines', async ({ page }) => {
-    // Chromium has scroll timelines, so the fallback cannot run here; check that the compiled
-    // stylesheet still carries it after the build minified it
+    // Chromium has scroll timelines, so only the built stylesheet can show that the fallback is still there
     const hidden = await page.evaluate(() => {
       const found: string[] = [];
       const walk = (rules: CSSRuleList) => {
@@ -212,8 +206,7 @@ test.describe('scrollShadow', () => {
   });
 });
 
-/** The start and end fade of a scroll box, each 0 to 1, to one decimal (a scroll range of a
- *  fractional length stops a pixel short of its end) */
+/** Each 0 to 1, to one decimal: a scroll range of a fractional length stops a pixel short of its end */
 async function fades(el: Locator): Promise<[number, number]> {
   return el.evaluate((node) => {
     const cs = getComputedStyle(node);

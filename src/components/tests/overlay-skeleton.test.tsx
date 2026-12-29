@@ -10,9 +10,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// `skeleton` on a Modal or a Popup makes the content a placeholder, not the dialog: an inert dialog
-// can be neither focused nor closed. The dialog is marked busy, its content is inert and drawn as a
-// placeholder, and the Modal's close button stays usable.
+// An inert dialog could be neither focused nor closed, so the content is the placeholder, not the dialog.
 
 const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 

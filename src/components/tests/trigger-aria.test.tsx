@@ -8,17 +8,7 @@ import {
   PopupTrigger, Select, Text, Textarea, ThemeProvider, Tooltip,
 } from '../../index';
 
-// What a Menu, PopupTrigger or Tooltip adds to the element that opens it depends on what that
-// element is, and for a component trigger that is the element it renders (an Input renders an
-// <input>, a Badge a <span>), not the component. These tests run every kind of trigger through the
-// axe rules for ARIA attributes, closed and open, and pin each fix of the family:
-//  - aria-expanded / aria-haspopup only on an element that takes them (a button, a link, a menu
-//    item, a combobox), never on a text field, a span, a div or an image
-//  - aria-expanded on a combobox, where ARIA requires it
-//  - aria-haspopup only with a value ARIA has (an alert dialog opens a "dialog")
-//  - a popup opened from a field named by the field's label, not by its value
-//  - a Tooltip around a Menu or PopupTrigger describing the button, not the menu
-//  - aria-readonly never on a button-type input
+// What a trigger gets depends on the element it renders, so each kind goes through axe, closed and open.
 
 const ARIA_RULES = [
   'aria-allowed-attr', 'aria-required-attr', 'aria-valid-attr-value', 'aria-valid-attr',

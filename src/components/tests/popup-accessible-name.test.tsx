@@ -4,8 +4,7 @@ import { render } from '@testing-library/react';
 
 import { Popup, PopupTrigger, Menu, MenuItem, Tooltip, Button, ThemeProvider, defaultTheme } from '../../index';
 
-// A popup opened from a trigger is named by that trigger. A dialog (the default Popup role) with no
-// accessible name is an ARIA violation, and a menu named after its button is what screen readers expect.
+// A dialog without a name breaks an ARIA rule, and a menu is expected to have its button's name.
 
 const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 const byTestId = (id: string) => document.body.querySelector(`[data-testid="${id}"]`) as HTMLElement;

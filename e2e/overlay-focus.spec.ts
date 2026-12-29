@@ -3,8 +3,7 @@ import { test, expect, type Locator } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['OverlayFocusFixtures'] });
 
-// Focus, Tab order and input modality of the overlays in a real browser, where inert, the
-// :focus-visible heuristic and touch input behave as they do for users (jsdom has none of them).
+// In a real browser: jsdom has no inert, no :focus-visible heuristic and no touch.
 
 const T = (id: string) => `[data-testid="${id}"]`;
 
@@ -20,8 +19,7 @@ async function waitForFocusIn(dialog: Locator) {
 }
 
 test.describe('Modal Tab order', () => {
-  // The last real tab stop of each dialog: a placeholder, a disabled fieldset or the field in a
-  // closed details element is not one; an editing host, a control in a shadow root and a video are.
+  // A placeholder, a disabled fieldset and a closed details element are no tab stops; an editing host is.
   const lastStops = {
     skeleton: 'of-tab-field',
     fieldset: 'of-tab-field',

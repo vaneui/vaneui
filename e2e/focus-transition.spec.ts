@@ -3,18 +3,7 @@ import { test, expect } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['FocusTransitionFixtures'] });
 
-// A focus ring shows where the keyboard is the moment focus arrives. The components fade their
-// colors on hover and press (the `transition` default: --transition-duration, 200ms), and that
-// transition took the outline color and the box-shadow with it, so a ring faded in from the
-// control's text color, and a field's halo from nothing, over 200ms after every Tab: a reader who
-// tabs on before it settles sees no ring. Here every component whose theme gives it a transition
-// (fixtures/focus-ring-fixtures.tsx, FocusTransitionFixtures), in the light and the dark scheme:
-// - focused from the keyboard, its outline, its halo and every other box-shadow around it read the
-//   same at the first frame as after every transition has finished, and no transition runs on them;
-// - its colors still fade: it transitions background-color (the ones that paint one) and never
-//   the outline color or `all`; a text field never its box-shadow, which draws its focus. Read on
-//   every part of the component (a segment paints its label, the radio inside it is hidden), where
-//   a property fades only with a duration above 0s (a Checkbox fades nothing at all).
+// A ring that fades in is not there for a reader who tabs on, so focus shows in the first frame.
 
 const SCHEMES = ['light', 'dark'] as const;
 const FOCUS_PROPERTIES = /^(outline|outline-color|outline-width|outline-offset|outline-style|box-shadow|all)$/;
@@ -74,13 +63,10 @@ for (const scheme of SCHEMES) {
     await page.goto(testPage);
     await page.waitForSelector(`[data-focus-transition="${scheme}/button"]`);
     const components = await page.evaluate((root) => Array.from(document.querySelectorAll<HTMLElement>(`[data-focus-transition^="${root}/"]`)).map((el) => {
-      // the component the mark is on, and every part of it: the mark lands on the element that takes
-      // the rest of the props, which is not always the one that paints (a segment's radio is hidden
-      // inside the label that paints it; an AccordionItem's row is the summary inside it)
+      // the mark lands on the element that takes the rest of the props, not always the one that paints
       const component = el.closest<HTMLElement>('[data-vane-type]') ?? el;
       const parts = [component, ...Array.from(component.querySelectorAll<HTMLElement>('*'))];
-      /** What fades on a part: each listed property with a duration above 0s (the durations repeat
-       *  over the list, as CSS pairs them). A part with no duration fades nothing, whatever its list. */
+      /** Durations repeat over the property list, as CSS pairs them. */
       const faded = (node: HTMLElement) => {
         const s = getComputedStyle(node);
         const properties = s.transitionProperty.split(',').map((p) => p.trim());

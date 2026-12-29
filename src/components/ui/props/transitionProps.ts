@@ -1,6 +1,4 @@
-/**
- * Transition props for controlling animation effects
- */
+/** Transition props for controlling animation effects */
 
 export interface TransitionProps {
   /** Enable smooth transitions between states */

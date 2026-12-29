@@ -1,10 +1,6 @@
 import { ComponentKeys, defaultTheme } from '../../../src';
 
-/**
- * The library as data: every theme node of `defaultTheme` and the props its categories accept.
- * The catalogue builds its entries from this, so a new appearance, variant or state reaches every
- * sweep without a test naming it.
- */
+/** Read from `defaultTheme`, so a new appearance, variant or state reaches every sweep by itself. */
 
 /** A themed part of the library: `button.main`, `badge`, `checkbox.check`. */
 export type ThemeNode = { path: string; categories: readonly string[]; defaults: Record<string, unknown> };
@@ -13,8 +9,7 @@ type ThemeLike = { tag: unknown; defaults: Record<string, unknown> };
 const isTheme = (value: unknown): value is ThemeLike =>
   typeof value === 'object' && value !== null && 'tag' in value && 'defaults' in value;
 
-/** The categories a theme reads. `ComponentTheme` keeps them private; the catalogue reads them
- *  as data (catalogue-coverage.test.ts fails if every node comes back empty). */
+/** ComponentTheme keeps these private. catalogue-coverage.test.ts fails if every node comes back empty. */
 const categoriesOf = (theme: ThemeLike): readonly string[] =>
   (theme as unknown as { categories?: readonly string[] }).categories ?? [];
 
@@ -42,11 +37,7 @@ export function themeNode(path: string): ThemeNode {
 export const APPEARANCES = ComponentKeys.appearance.filter(a => a !== 'inheritAppearance');
 export const VARIANTS = ComponentKeys.variant;
 
-/**
- * States the theme itself describes, by category: a node with the `disabled` category takes
- * `disabled`, and so on. A recipe adds the states that live in props or markup (checked, active,
- * open, current).
- */
+/** States of the theme, by category. A recipe adds those that live in props or markup (checked, open, current). */
 export const THEME_STATES = { disabled: 'disabled', validity: 'invalid', readOnly: 'readOnly' } as const;
 
 export type Axes = { appearances: readonly string[]; variants: readonly string[]; states: readonly string[] };

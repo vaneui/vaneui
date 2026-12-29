@@ -1,6 +1,4 @@
-/**
- * Height props for controlling component height
- */
+/** Height props for controlling component height */
 
 export interface HeightProps {
   /** Set height to fit-content */
@@ -11,6 +9,6 @@ export interface HeightProps {
   hAuto?: boolean;
   /** Set height to 100vh (viewport height), removes max-height constraint */
   hScreen?: boolean;
-  /** Set height to 100dvh, the visible viewport height that follows a phone's browser bars, removes max-height constraint */
+  /** Height of 100dvh, the visible viewport as a phone's browser bars come and go, with no max-height */
   hDvh?: boolean;
 }

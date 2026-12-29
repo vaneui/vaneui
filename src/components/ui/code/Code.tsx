@@ -8,13 +8,9 @@ import { defaultCodeTheme } from "./defaultCodeTheme";
 export const Code = forwardRef<HTMLElement, CodeProps>(
   function Code(props, ref) {
     const theme = useTheme();
-    // Focus ring only when href turns the rendered tag into <a>; skip when
-    // user opts out with noFocusVisible.
+    // A focus ring only with an href, which renders an <a>.
     const focusInjection = props.href && !props.noFocusVisible ? { focusVisible: true as const } : undefined;
-    // disabled + href: a placeholder link (no href, aria-disabled, still focusable, activation
-    // blocked), as Button and Link render it; disabled with any other tag, no onClick (it keeps
-    // the pointer, for the not-allowed cursor and a Tooltip); a <fieldset disabled> around one
-    // rendered as a <button> holds back its onClick too
+    // off, by the prop or a fieldset: a link loses its href, any other tag its onClick
     const resolvedProps = useDisabledControl({ ...props }, !!props.disabled);
     return <ThemedComponent theme={theme?.code ?? defaultCodeTheme} ref={ref} {...focusInjection} {...resolvedProps} />
   }

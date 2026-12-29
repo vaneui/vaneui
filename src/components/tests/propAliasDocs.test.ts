@@ -2,9 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import ts from 'typescript';
 
-// An editor strikes a deprecated prop through and shows what to write instead, from the `@deprecated`
-// tag on the prop's declaration. This reads the package's own types the way an editor does: every
-// component, every prop with a new name.
+// An editor reads the new name from the `@deprecated` tag, so this reads the types the way an editor does.
 
 const NEW_NAME: Record<string, string> = {
   tag: 'as',
@@ -89,8 +87,7 @@ describe('what an editor says about a renamed prop', () => {
 });
 
 describe('what the changelog says to an app whose types no longer compile', () => {
-  // the section of the new names: `Unreleased`, or the version they were released in. The code it
-  // has to give is compiled in propAliasTypes.test.tsx.
+  // the section that names them, unreleased or not; its code is compiled in propAliasTypes.test.tsx
   const section = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf-8').split(/^## /m).find(s => s.includes('`DeprecatedKeys`'))!;
   const notes = section.split(/^(?:[-*] |### )/m).map(note => note.replace(/\s+/g, ' '));
 

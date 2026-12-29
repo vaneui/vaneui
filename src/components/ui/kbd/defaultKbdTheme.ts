@@ -5,10 +5,7 @@ import { KBD_CATEGORIES } from "../props/categoryBuilders";
 import { PerSideBorderClassMapper } from "../theme/layout/perSideBorderClassMapper";
 import { kbdDefaults } from "./kbdDefaults";
 
-// Kbd is a normal `border` component (prop-driven, `noBorder`-toggleable, color
-// from the appearance system) — it just swaps in the per-side border-width
-// mapper so its `.vane-kbd { --bw-b }` override thickens the bottom into the
-// keycap. Every other side tracks --bw like any other bordered component.
+// A `border` with its own width per side, so `.vane-kbd` can set them (rules.css).
 const kbdClassMappers = {
   ...interactiveClassMappers,
   layout: { ...interactiveClassMappers.layout, border: new PerSideBorderClassMapper() },

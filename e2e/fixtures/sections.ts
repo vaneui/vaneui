@@ -6,12 +6,7 @@ export function sectionsFromUrl(): ReadonlySet<string> | undefined {
   return param === null ? undefined : new Set(param.split(',').filter(Boolean));
 }
 
-/**
- * Whether the page's `?sections=` names this fixture section. A large section that only its own
- * spec reads draws its content only then and keeps its empty `<section data-testid>` otherwise, so
- * the whole harness (no `?sections=`), which the phone-width pass and the page-wide axe scan load,
- * does not pay for it. See "Fixture sections" in .claude/rules/e2e-testing.md.
- */
+/** A large section that only its own spec reads stays empty unless named, so the whole harness stays small. */
 export function namedInUrl(section: string): boolean {
   return sectionsFromUrl()?.has(section) ?? false;
 }

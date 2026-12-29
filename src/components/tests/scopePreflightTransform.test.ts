@@ -9,17 +9,7 @@ import {
   verifyScopedOutput,
 } from '../../../scripts/scopePreflightTransform';
 
-/**
- * Pins the scoped-preflight transform (scripts/scopePreflightTransform.ts).
- *
- * History: the original implementation split selector lists on raw `,`,
- * which lands inside functional pseudo-classes — Tailwind's preflight
- * contains `input:where([type='button'], [type='reset'], [type='submit'])`
- * and `:where(select:is([multiple], [size])) optgroup` — and shipped a
- * mutated (luckily still equivalent) selector in dist/ui.css. The preflight
- * dependency floats, and ONE invalid selector drops its whole rule silently,
- * so the transform must be structurally correct, not accidentally correct.
- */
+/** A comma inside :where() or :is() is no list separator, and one invalid selector drops its whole rule. */
 describe('scopePreflightTransform', () => {
   describe('splitSelectorList', () => {
     it('splits a plain multi-selector list', () => {
@@ -82,8 +72,7 @@ describe('scopePreflightTransform', () => {
     });
 
     it('never places the scope inside parentheses anywhere in the output', () => {
-      // Walk the output character by character tracking paren depth; the
-      // scope string must only ever START at depth 0.
+      // the scope may start only outside parentheses
       let depth = 0;
       for (let i = 0; i < scoped.length; i++) {
         if (scoped[i] === '(') depth++;
@@ -101,8 +90,7 @@ describe('scopePreflightTransform', () => {
     });
 
     it('scopes the two known tricky preflight rules correctly when present', () => {
-      // Guarded: if a future preflight drops these selectors the assertions
-      // self-skip rather than pinning Tailwind's content.
+      // skipped when a later preflight has no such selector, so that Tailwind's content is not pinned
       if (source.includes(':where(select:is([multiple], [size])) optgroup')) {
         expect(scoped).toContain(`:where(select:is([multiple], [size])) optgroup${SCOPE}`);
       }

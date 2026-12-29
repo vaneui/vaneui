@@ -1,6 +1,4 @@
-/**
- * Overflow props for controlling content overflow behavior
- */
+/** Overflow props for controlling content overflow behavior */
 
 export interface OverflowProps {
   /** Auto overflow - show scrollbars if needed */

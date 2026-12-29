@@ -75,8 +75,7 @@ describe('Tooltip Component Tests', () => {
     });
   });
 
-  // A conditional tooltip (`content={isTruncated ? fullText : undefined}`) has nothing to show when
-  // its content is empty: no bubble, and nothing that describes the trigger.
+  // `content={isTruncated ? fullText : undefined}`: empty content shows no bubble and describes nothing.
   describe('Empty content', () => {
     it.each([
       ['undefined', undefined],

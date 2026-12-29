@@ -1,17 +1,4 @@
-/**
- * Relative colors (`oklch(from <origin> ...)`) and the @supports conditions that guard them, read
- * the same way from the CSS sources (src/components/tests/relativeColorSupports.css.test.ts) and from
- * the built stylesheets in a browser (e2e/relative-color-supports.spec.ts).
- *
- * A browser that parses a relative color with a plain origin may still fail on an origin that holds
- * a light-dark() pair: caniuse lists relative colors as partial in Chrome 123 to 130, Firefox 128 to
- * 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), the versions that have light-dark(); its note is
- * about currentcolor and system colors, and a pair origin is not shown to work there. Such a browser
- * passes `@supports (color: oklch(from red l c h))`, and if it cannot read the pair, a rule in that
- * block whose origin is one is invalid at computed-value time: the property falls back to `unset`.
- * So a block whose rules can take a pair as an origin asks for a light-dark() origin too, rather
- * than assume it works.
- */
+/** A browser may read a relative color from a plain origin and not from a light-dark() pair. */
 
 const COLOR_FUNCTIONS = 'rgba?|hsla?|hwb|lab|lch|oklab|oklch|color';
 const RELATIVE = new RegExp(`\\b(${COLOR_FUNCTIONS})\\(\\s*from\\s+`, 'gi');
@@ -29,9 +16,7 @@ function balanced(text: string, start: number): string {
   return text.slice(start);
 }
 
-/** Where a relative color takes its color from. `nested` is another relative color, whose own
- *  origin is listed apart; `vars` the custom properties a var() origin reads, fallbacks included;
- *  `pair` a light-dark() written as the origin; `literal` anything else (`red`, `#fff`, `rgb(...)`). */
+/** `nested`: another relative color; `vars`: what a var() origin reads; `pair`: light-dark(); `literal`: the rest. */
 export type Origin =
   | { fn: string; kind: 'var'; vars: string[]; text: string }
   | { fn: string; kind: 'pair' | 'nested' | 'literal'; text: string };
@@ -92,11 +77,7 @@ function splitTop(condition: string): { parts: string[]; op: 'and' | 'or' | unde
   return { parts, op };
 }
 
-/**
- * Evaluates an @supports condition (the text after `@supports`) with `feature` answering each test
- * in it: a declaration such as `color: oklch(from red l c h)` (without its parens), or a function
- * test such as `selector(:has(a))`.
- */
+/** `feature` answers each test: a declaration without its parens, or a call such as `selector(:has(a))`. */
 export function evaluateSupports(condition: string, feature: (test: string) => boolean): boolean {
   const text = condition.trim();
   const not = /^not(?=\s|\()\s*/i.exec(text);
@@ -128,12 +109,7 @@ function testsIn(conditions: readonly string[]): string[] {
   return [...tests];
 }
 
-/**
- * Whether the conditions need the tests `target` picks: under no answers to the other tests do they
- * pass while those tests fail, and under some answers they pass while those tests pass. Every
- * combination of answers to the other tests is tried, so a `not (...)` or an `or` among them is read
- * the way some browser reads it.
- */
+/** Tries every combination of answers to the other tests, so a `not` or an `or` is read as a browser may. */
 function needs(conditions: readonly string[], target: (test: string) => boolean): boolean {
   const others = testsIn(conditions).filter(test => !target(test));
   if (others.length > 16) throw new Error(`too many tests to try every answer: ${conditions.join(' and ')}`);
@@ -147,11 +123,8 @@ function needs(conditions: readonly string[], target: (test: string) => boolean)
   return passesWithThem;
 }
 
-/** Whether a browser without relative colors fails the conditions whatever it answers to their
- *  other tests, so it never applies what they guard. */
+/** Whether a browser without relative colors fails the conditions, whatever else it supports. */
 export const requiresRelativeColor = (conditions: readonly string[]) => needs(conditions, hasRelativeColor);
 
-/** Whether a browser that reads a relative color from a plain origin but not from a light-dark()
- *  pair fails the conditions whatever it answers to their other tests (a plain origin among them),
- *  so it never applies what they guard. */
+/** Whether a browser that reads a plain origin but no light-dark() pair fails the conditions. */
 export const requiresLightDarkOrigin = (conditions: readonly string[]) => needs(conditions, testsLightDarkOrigin);

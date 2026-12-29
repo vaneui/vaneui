@@ -2,12 +2,7 @@ import '@testing-library/jest-dom';
 import { createFocusTrap } from '../utils/focusTrap';
 import { registerOverlay, resetOverlayStack, setOverlayOpener } from '../utils/overlayStack';
 
-// Regression guards for the zero-focusable focus-trap fix (bce2055). A dialog
-// with no focusable children previously let Tab leak to the background; the trap
-// now preventDefaults Tab so focus stays put. This is a pure util, so we drive
-// the keydown handler directly — in jsdom every element reports
-// offsetParent === null, so getFocusableElements() is empty and the
-// no-focusable branch is the one exercised here.
+// In a dialog without a focusable child Tab must stay put. jsdom has no layout, so it finds none.
 describe('createFocusTrap', () => {
   let container: HTMLElement;
 
@@ -81,8 +76,7 @@ describe('createFocusTrap', () => {
     beforeEach(() => {
       jest.useFakeTimers();
       resetOverlayStack();
-      // jsdom has no layout, so every element reports offsetParent === null and counts as
-      // not focusable; report a parent instead, so "the first focusable element of the page" exists
+      // jsdom has no layout, so offsetParent is null and nothing counts as focusable; report a parent instead
       offsetParent = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent');
       Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
         configurable: true,
@@ -213,9 +207,7 @@ describe('createFocusTrap', () => {
   });
 });
 
-// In a radio group only one radio is a tab stop: the checked one, or (with none checked) the
-// radio Tab lands on. A trap that took the last radio in DOM order for its last stop never saw
-// Tab from the group's real stop, and the browser moved focus out of the dialog.
+// Only one radio of a group is a tab stop, which need not be the last one in the DOM.
 describe('createFocusTrap with a radio group', () => {
   let container: HTMLElement;
   let offsetParent: PropertyDescriptor | undefined;
@@ -351,10 +343,7 @@ describe('createFocusTrap with a radio group', () => {
   });
 });
 
-// The tab stops a trap wraps between are the ones the browser visits: nothing inside an inert
-// subtree (a skeleton placeholder), a disabled fieldset or a closed <details>; an editing host, a
-// <summary>, media controls and an iframe are stops; the controls in an open shadow root count
-// where their host stands.
+// The stops a browser visits: none in an inert or closed part, but a <summary>, media, iframes, shadow roots.
 describe('createFocusTrap tab stops', () => {
   let container: HTMLElement;
   let offsetParent: PropertyDescriptor | undefined;

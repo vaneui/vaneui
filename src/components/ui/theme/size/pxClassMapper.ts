@@ -1,10 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, ResponsiveBreakpointClassKey } from "../../props";
 
-/**
- * Horizontal padding theme - applies px using CSS variables.
- * Uses breakpoint-specific variables when responsive=true, otherwise uses simple --px variable.
- */
+/** Horizontal padding: --px, or its breakpoint variables when responsive. */
 export class PxClassMapper extends BaseClassMapper implements Record<ResponsiveBreakpointClassKey, string> {
   /** Base: apply horizontal padding using --px (non-responsive) */
   base: string = "px-(--px)";

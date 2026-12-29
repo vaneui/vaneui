@@ -6,8 +6,7 @@ import { FontFamilyClassMapper, FontWeightClassMapper } from "../theme/typograph
 import { BREADCRUMB_CATEGORIES } from "./BreadcrumbCategories";
 import { breadcrumbDefaults } from "./breadcrumbDefaults";
 
-// The <nav> landmark. Its size sets the text size, gap and separator size of the whole
-// trail through the cascade, and its appearance the color of the links.
+// The <nav> landmark. Its size and appearance reach the whole trail through the cascade.
 export const defaultBreadcrumbTheme = new ComponentTheme<BreadcrumbProps, BreadcrumbTheme>(
   "nav",
   "vane-breadcrumb",

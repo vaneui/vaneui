@@ -1,7 +1,6 @@
 import { LAYOUT_CORE, VISUAL_CORE, MARGIN, FONT_FAMILY } from "../props/categoryBuilders";
 
-/** Categories for the Breadcrumb root (`<nav>`): its size and appearance reach the trail. It has no
- *  variant: a trail paints no surface, so filled and ghost would change nothing. */
+/** Categories of the Breadcrumb (`<nav>`). No variant, since a trail paints no surface. */
 export const BREADCRUMB_CATEGORIES = [
   ...LAYOUT_CORE,
   ...VISUAL_CORE,

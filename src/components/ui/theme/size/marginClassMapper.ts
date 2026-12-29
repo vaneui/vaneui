@@ -1,11 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, MarginKey } from "../../props";
 
-/**
- * Margin theme — external spacing driven by the size-aware `--margin` token
- * (which defaults to `--gap`), so margins scale with the component's size prop.
- * Composable: several side toggles apply together; noMargin resets to 0.
- */
+/** --margin, which is --gap by default. Sides add up, and noMargin resets them. */
 export class MarginClassMapper extends BaseClassMapper implements Record<MarginKey, string> {
   /** All sides */
   margin: string = "m-(--margin)";

@@ -3,12 +3,7 @@ import { test, expect, getStyle, getBg, getColor, type Locator, type Page } from
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PortalContextFixtures'] });
 
-// A Modal, Popup, Menu or Tooltip renders at the end of <body>, outside the region of the page it
-// was opened from. A region that sets its own direction, language, theme or tokens (a seed color,
-// --br-scale) on a wrapper reaches the content in it, so the overlay has to take them along:
-// otherwise a menu opened from an Arabic thread lays out left to right, and a dialog opened from a
-// violet-seeded panel turns default blue with default corners. The fixture region is right to
-// left, Arabic, dark, with a violet accent seed and --br-scale 0, inside a light LTR page.
+// An overlay renders at the end of <body>, so it takes direction, language, theme and seeds along.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -110,8 +105,7 @@ test('a Modal mounted open with no opener takes the region it is rendered in', a
 });
 
 test('a Modal opened with a Popup in one click takes the region from its first style, under the Popup', async ({ page }) => {
-  // every transition that starts on the dialog's accent Button: one would mean the dialog was styled
-  // with the values of <body> first and took the region's afterwards
+  // a transition here means that the dialog was drawn with the values of <body> first
   await page.evaluate(() => {
     const runs: string[] = [];
     (window as unknown as { pcPairRuns: string[] }).pcPairRuns = runs;

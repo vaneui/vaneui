@@ -1,6 +1,4 @@
-/**
- * Cursor props for controlling cursor appearance
- */
+/** Cursor props for controlling cursor appearance */
 
 export interface CursorProps {
   /** Pointer cursor - indicates clickable element */

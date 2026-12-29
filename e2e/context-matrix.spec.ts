@@ -3,9 +3,7 @@ import { test, expect, getFontSize, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PanelWrapperFixtures', 'PageFontFixtures', 'SchemeFixtures'] });
 
-// What a component gets from where it is placed: the panel size of a Card, Modal or Alert behind
-// the wrappers a form brings, the UI font on a page with a body font of its own, and the colour
-// scheme of the page, not the one the operating system asks for.
+// The panel size behind a form's wrappers, the UI font, and the scheme of the page, not the system's.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -14,9 +12,7 @@ test.beforeEach(async ({ page, testPage }) => {
 
 const fs = (page: Page, id: string) => getFontSize(page.getByTestId(id));
 
-/** Every Text, Title and List level of a panel's copy reads at the size of the plain copy next to
- *  it. A <form> or <fieldset> between the surface and its copy switched the copy to page sizes,
- *  and so did a second List level and an inline Text in a paragraph. */
+/** A <form>, a <fieldset>, a second List level or an inline Text must not switch the copy to page sizes. */
 async function expectOneCopySize(page: Page, id: string) {
   const title = await fs(page, `${id}-ref-title`);
   const text = await fs(page, `${id}-ref-text`);

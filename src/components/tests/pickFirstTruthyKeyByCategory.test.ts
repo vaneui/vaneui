@@ -137,8 +137,6 @@ describe('pickFirstTruthyKeyByCategory', () => {
       
       const result = pickFirstTruthyKeyByCategory(props, defaults, 'size');
       
-      // Should return first truthy key found in ComponentKeys.size order
-      // ComponentKeys.size = ['xs', 'sm', 'md', 'lg', 'xl']
       expect(result).toBe('sm'); // sm comes first in the keys array
     });
   });
@@ -159,8 +157,6 @@ describe('pickFirstTruthyKeyByCategory', () => {
       
       const result = pickFirstTruthyKeyByCategory(props, defaults, 'appearance');
       
-      // Should return first truthy key in ComponentKeys.appearance order
-      // ComponentKeys.appearance = ['default', 'accent', 'primary', 'secondary', ...]
       expect(result).toBe('primary'); // primary comes before secondary
     });
   });

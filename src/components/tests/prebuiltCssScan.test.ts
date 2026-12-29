@@ -8,17 +8,7 @@ import { spawnSync } from 'child_process';
 import postcss, { type AtRule, type Rule } from 'postcss';
 import { stripComments, transform } from '../../../scripts/scopePreflightTransform';
 
-// The prebuilt stylesheet (`@vaneui/ui/css`, dist/ui.css) holds the utilities VaneUI's components
-// use and nothing else: an app that loads it pays for every byte, and a utility the library never
-// writes (one a test, a fixture, the playground or a doc names) is weight with no component behind
-// it. So the build scans the library's own source, not the repository. And the motion the
-// components run on is one: a bare `transition` utility in the sheet runs on the components'
-// 200ms and their curve, never on Tailwind's 150ms default next to them.
-//
-// The sheet is built here the way `npm run build:css:ui` builds it (src/components/index.css
-// through the Tailwind CLI, from the repository root), into a temporary directory: the scoped
-// preflight it imports is written there from scripts/scopePreflightTransform.ts, as the build
-// writes it, and every relative path of index.css is pointed back at src/components.
+// Every byte of the prebuilt sheet has a component behind it. Built here as `npm run build:css:ui` builds it.
 
 const root = path.resolve(__dirname, '../../..');
 const componentsDir = path.join(root, 'src/components');
@@ -33,8 +23,7 @@ beforeAll(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vane-prebuilt-scan-'));
   const preflight = path.join(tmp, 'generated-scoped-preflight.css');
   fs.writeFileSync(preflight, transform(stripComments(fs.readFileSync(require.resolve('tailwindcss/preflight.css'), 'utf8'))));
-  // index.css, its paths made absolute: relative ones resolve from src/components (the generated
-  // preflight from the temporary directory), package ones through node's resolution
+  // index.css with its paths made absolute, since it is compiled from a temporary directory
   const input = fs.readFileSync(INDEX, 'utf8').replace(/(["'])((?:\.\.?\/)[^"']+|tailwindcss\/[^"']+)\1/g, (_m, q: string, p: string) => {
     if (/generated-scoped-preflight\.css$/.test(p)) return `${q}${preflight}${q}`;
     if (p.startsWith('tailwindcss/')) return `${q}${require.resolve(p)}${q}`;

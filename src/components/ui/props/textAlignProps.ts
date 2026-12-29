@@ -1,6 +1,4 @@
-/**
- * Text alignment props for controlling text position
- */
+/** Text alignment props for controlling text position */
 
 export interface TextAlignProps {
   /** Align text to left (physical side, does not flip under RTL) */

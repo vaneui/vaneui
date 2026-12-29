@@ -1,10 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps } from "../../props";
 
-/**
- * Clamp-height class mapper.
- * Emits a max-height class consuming the --max-height CSS variable when clampHeight is true.
- */
+/** A maximum height from --max-height, with clampHeight. */
 export class MaxHeightClassMapper extends BaseClassMapper {
   /** Apply size-dependent maximum height */
   clampHeight: string = "max-h-(--max-height)";

@@ -1,9 +1,6 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, HeightKey } from "../../props";
 
-/**
- * HeightClassMapper handles height styling for components.
- */
 export class HeightClassMapper extends BaseClassMapper implements Record<HeightKey, string> {
   /** Height fit-content */
   hFit: string = "h-fit";

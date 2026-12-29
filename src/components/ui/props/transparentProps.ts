@@ -1,6 +1,4 @@
-/**
- * Transparent prop for disabling background color
- */
+/** Transparent prop for disabling background color */
 
 export interface TransparentProps {
   /** Disable background color - makes component background transparent */

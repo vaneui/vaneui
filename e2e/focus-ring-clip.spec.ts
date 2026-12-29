@@ -1,11 +1,6 @@
 import { test, expect, type Page } from './base';
 
-// A scroll box clips everything its content draws outside it, and a focus ring is drawn outside its
-// control: an outline 2px wide 2px off the control, or a field's 3px halo. Here every control in
-// the library's own scroll boxes (a Popup's, a Menu's, a Tooltip's, a ModalBody, a CardBody, an
-// Accordion) gets keyboard focus, and its whole ring must lie inside every box that clips it. A
-// popup's scroll box must also stay inside the popup, so scrolled content never shows past its
-// surface. At desktop width and at 320px, where the padding steps down.
+// A focus ring is drawn outside its control, so a scroll box around it must leave it room.
 
 test.use({ sections: ['FocusRingClipFixtures'] });
 

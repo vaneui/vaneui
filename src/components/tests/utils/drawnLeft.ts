@@ -1,7 +1,4 @@
-/** Where a browser draws the left edge of a fixed box of this width, in px, from the insets a script gave it: at its
- *  left inset, or held by the right one when it has no other, or when its left margin is `auto`, which takes the room
- *  between the two. (`justify-self` is left out: a browser without anchor positioning, such as Safari before 26, does
- *  not read it on such a box.) */
+/** The left edge a browser draws from these insets. `justify-self` is left out, as Safari before 26 ignores it. */
 export function drawnLeft(style: CSSStyleDeclaration, width: number): number {
   const [left, right, before, after] = [style.left, style.right, style.marginLeft, style.marginRight].map((length) => {
     if (/^-?[\d.]+(px)?$/.test(length)) return parseFloat(length);

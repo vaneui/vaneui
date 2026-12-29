@@ -1220,9 +1220,7 @@ describe('Modal Component Tests', () => {
         </ThemeProvider>
       );
 
-      // pinned: before the fix the Fragment was not traversed, so the whole
-      // Fragment was auto-wrapped in an extra ModalBody — a nested
-      // .vane-modal-body with the header sitting INSIDE the body padding
+      // a Fragment is looked into, or a second ModalBody would wrap the header and its padding
       expect(structure(wrapped.baseElement)).toEqual(expected);
       expect(expected).toEqual({ bodies: 1, headers: 1, headerInsideBody: false });
     });
@@ -1329,8 +1327,7 @@ describe('Modal Component Tests', () => {
     });
 
     it('does not inert an in-modal overlay portaled to body (C6)', () => {
-      // an overlay (e.g. an in-modal menu) portals its content to body as a
-      // sibling of the dialog and registers itself in the overlay stack
+      // as an overlay in the modal does: portaled to body and registered in the overlay stack
       const inModalOverlay = document.createElement('div');
       inModalOverlay.textContent = 'in-modal menu';
       document.body.appendChild(inModalOverlay);
@@ -1363,8 +1360,7 @@ describe('Modal Component Tests', () => {
         </ThemeProvider>
       );
 
-      // both dialogs must remain in the accessibility tree: an aria-hidden /
-      // inert dialog would be excluded from the role query and drop the count
+      // a dialog that is aria-hidden or inert would be missing from this query
       const dialogs = screen.getAllByRole('dialog');
       expect(dialogs).toHaveLength(2);
       for (const dialog of dialogs) {

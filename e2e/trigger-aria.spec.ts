@@ -1,13 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from './base';
 
-// Trigger ARIA in a real browser. A Menu, PopupTrigger or Tooltip adds attributes to the element
-// that opens it, and what fits depends on that element: aria-expanded and aria-haspopup on a button,
-// a link or a combobox, aria-controls alone on a text field or a span. Each case of
-// TriggerAriaFixtures is scanned closed and open with the axe rules for ARIA attributes, its popup
-// must have a name (a popup named after a text field used to read the field's empty value), and
-// aria-controls must point at the open popup. The Tooltip cases check the nested shapes: a Tooltip
-// around a Menu or a PopupTrigger describes the button, not the menu.
+// What ARIA fits a trigger depends on the element: a button, a text field, a combobox or a span.
 
 test.use({ sections: ['TriggerAriaFixtures'] });
 

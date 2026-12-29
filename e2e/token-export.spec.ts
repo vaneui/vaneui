@@ -10,14 +10,7 @@ import { test, expect, getStyle, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['TokenExportFixtures'] });
 
-// tokens.json, held against what the components paint (fixtures/system-fixtures.tsx,
-// TokenExportFixtures). A design tool or a native app that draws from the file draws the type
-// scale, control heights, corners, the disabled dimming and the border and focus ring widths the
-// components show, at each breakpoint. The file is generated the way the build writes it
-// (`scripts/generateDesignTokens.ts <out>`). The z-index tokens tokens.css declares are in the
-// stylesheet too, so a page can read them, in both pipelines. So is every other custom property
-// the file names, the neutral ramp first (the checks at the end): a token the file lists and the
-// stylesheet drops gives an app that reads it no value at all.
+// A design tool that draws from tokens.json gets the sizes, corners and widths the components show.
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const tokensCss = readFileSync(join(root, 'src/components/css/tokens.css'), 'utf8').replace(/\r\n/g, '\n');
@@ -61,8 +54,7 @@ const TYPE = [
   { component: 'section-title', id: 'section-title' },
   { component: 'page-title', id: 'page-title' },
 ] as const;
-/** The type scale's tiers and widths inside each, at its ends too: `base` from 1024px up, `tablet`
- *  768 to 1023px, `mobile` below 768px (the first was `desktop`, which read as 1280px and up). */
+/** `base` from 1024px up, `tablet` 768 to 1023px, `mobile` below 768px. */
 const BREAKPOINTS = [
   { name: 'base', width: 1280 },
   { name: 'base', width: 1024 },
@@ -138,8 +130,7 @@ test('radius.surface is the corner of a rounded Card, radius.control of a rounde
   expect(problems).toEqual([]);
 });
 
-// surfacePadding: what a Card pads at each size, in the tier of the screen's width (base from 1024px
-// up, tablet 768 to 1023px, mobile below 768px), the edges of each tier included
+// the tier of the screen's width, the edges of each tier included
 for (const bp of BREAKPOINTS) {
   test(`surfacePadding is the padding of a Card at each size, ${bp.name} (${bp.width}px)`, async ({ page, testPage }) => {
     await open(page, testPage, bp.width);
@@ -203,8 +194,7 @@ test('spacing.base is the --spacing the components multiply', async ({ page, tes
 
 test('every z-index tokens.css declares is in the stylesheet, with its value', async ({ page, testPage }) => {
   await open(page, testPage);
-  // the names are read from tokens.css, never written out here: the Tailwind builds scan the
-  // repository and declare a theme variable whose name they find in a file
+  // read from tokens.css: a name written in this file would make the Tailwind builds declare it
   const declared = [...tokensCss.matchAll(/^\s*(--z-[a-z0-9-]+):\s*([^;]+);/gm)].map(m => ({ name: m[1], value: m[2].trim() }));
   expect(declared.length).toBeGreaterThan(0);
   const missing = await page.evaluate((declared) => declared
@@ -213,20 +203,12 @@ test('every z-index tokens.css declares is in the stylesheet, with its value', a
   expect(missing).toEqual([]);
 });
 
-// ── every custom property tokens.json names, in the built stylesheets ─────────────────────────
-// A Tailwind build declares a variable of @theme only when something reads it, so a token nothing in
-// the library reads drops out of the built stylesheet while tokens.css and tokens.json still list
-// it, and an app that writes `var(--that-token)` gets no value at all. The tuned steps of the
-// neutral ramp were the case, as the z-index tokens were before them. The names below are read from
-// tokens.css, Tailwind's theme and the generated file, never written out (see the z-index check).
+// A build drops an @theme variable nothing reads, so an app that reads the token would get no value.
 
 const require = createRequire(import.meta.url);
 const tailwindThemeCss = readFileSync(require.resolve('tailwindcss/theme.css'), 'utf8');
 
-/** The built stylesheet each project's page is made from: the prebuilt `@vaneui/ui/css`, and
- *  `@vaneui/ui/vars`, which the Tailwind pipeline's page compiles with its own Tailwind build next
- *  to `@vaneui/ui/tokens` (fixtures/tailwind-consumer.css). The webServer builds both before the
- *  tests run. */
+/** The stylesheet each project's page is made from. The webServer builds both before the tests. */
 const STYLESHEET: Record<string, string> = { prebuilt: 'dist/ui.css', tailwind: 'dist/vars.css' };
 const stylesheetOf = (project: string) => {
   const file = STYLESHEET[project];
@@ -257,9 +239,7 @@ function selectorItems(list: string): string[] {
   items.push(list.slice(start).trim());
   return items.filter(Boolean);
 }
-/** Whether a selector reaches the page's root or a data-theme region, where a page reads a token
- *  (`:root`, `:host`, `[data-theme=dark]`, `:where(:root, :host, [data-theme])`), and not only a
- *  component (`.vane-modal[data-size=md]` sets a width of its own, no token of the page). */
+/** A selector of the root or a data-theme region, not only of a component. */
 function onThePage(item: string): boolean {
   const wrapped = item.match(/^:(?:where|is)\((.*)\)$/);
   if (wrapped) return selectorItems(wrapped[1]).some(onThePage);
@@ -293,10 +273,7 @@ function built(file: string): Built {
 type SchemeName = 'light' | 'dark';
 const ALIAS = /^\{[^{}]+\}$/;
 
-/** The custom property a token of tokens.json stands for: the one its
- *  `$extensions["com.vaneui"].css` names, or the one its group's path stands for (the groups
- *  scripts/generateDesignTokens.ts lists: palette.neutral, the schemes' color and shadow,
- *  transition, breakpoint). */
+/** The one named in `$extensions["com.vaneui"].css`, or the one its group's path stands for. */
 function cssNameOf(path: string[], token: Group): string | undefined {
   const ext = isObject(token.$extensions) ? token.$extensions['com.vaneui'] : undefined;
   if (isObject(ext) && typeof ext.css === 'string') return ext.css;
@@ -309,8 +286,7 @@ function cssNameOf(path: string[], token: Group): string | undefined {
   return undefined;
 }
 
-/** The tokens of tokens.json that stand for no custom property, by group, and why. A token outside
- *  these groups names its custom property, or the first check below fails. */
+/** By group, with the reason. A token outside them has to name its custom property. */
 const NO_PROPERTY: { group: string; reason: string }[] = [
   { group: 'typography.fontWeight', reason: "Tailwind's weight scale, as numbers: the file names no custom property for a weight, and a build declares one only where a class reads it" },
   ...['text', 'title', 'section-title', 'page-title'].map(scale => ({ group: `typography.${scale}`, reason: 'the type scale the component paints, worked out from rules.css and its defaults per size and screen width: no custom property holds it' })),
@@ -332,8 +308,7 @@ interface Named {
   aliasIn: Set<SchemeName>;
 }
 
-/** Every custom property tokens.json names, with the page tokens of tokens.css, and the tokens of
- *  the file that name none. */
+/** Every custom property tokens.json names, with tokens.css's page tokens, and the tokens that name none. */
 function namedProperties(): { named: Map<string, Named>; unnamed: string[] } {
   const named = new Map<string, Named>();
   const unnamed: string[] = [];
@@ -360,11 +335,7 @@ function namedProperties(): { named: Map<string, Named>; unnamed: string[] } {
 }
 const described = (name: string, entry: Named) => `${name}${entry.paths.length ? ` (${entry.paths.join(', ')})` : ' (a page token)'}`;
 
-/** What `@vaneui/ui/vars` leaves to the Tailwind build it is made for (the docs' four lines:
- *  tailwindcss, @vaneui/ui/tokens, @vaneui/ui/vars and @source), and why. The Tailwind project's
- *  page is that build, and the check that every token holds a value on the page holds each of these
- *  to it. The tuned steps of the neutral ramp are none of these: nothing reads them, so no build
- *  keeps them unless vars.css declares them. */
+/** What a Tailwind build with the docs' four lines declares by itself, with the reason. */
 const LEFT_TO_THE_BUILD: { is: (name: string, entry: Named) => boolean; reason: string }[] = [
   {
     is: name => tailwindTheme.has(name) && !tokensCssNames.has(name),
@@ -380,13 +351,10 @@ const LEFT_TO_THE_BUILD: { is: (name: string, entry: Named) => boolean; reason: 
   },
 ];
 
-/** A color the light scheme leaves unset: tokens.css gives it in no @theme block and tokens.json as
- *  an alias of the color that stands in for it there (the raised surface, which takes the page color
- *  in the light scheme, so an override of the page color reaches it). The root holds no value for it. */
+/** tokens.css leaves it out of @theme, and tokens.json has an alias, so it follows what stands in for it. */
 const unsetInLight = (name: string, entry: Named) => entry.aliasIn.has('light') && !themeNames.has(name);
 
-/** The steps of the neutral ramp: as tokens.css declares them in its first @theme block, and as
- *  tokens.json lists them in palette.neutral. */
+/** As the first @theme block of tokens.css declares them, and as palette.neutral lists them. */
 function rampSteps() {
   const theme = tokensCss.slice(tokensCss.indexOf('@theme {'), tokensCss.indexOf('\n}\n'));
   const css = [...theme.matchAll(/^\s*(--color-neutral-(\d+)):\s*([^;]+);/gm)].map(m => ({ name: m[1], step: m[2], css: m[3].trim() }));
@@ -487,18 +455,7 @@ test('every custom property tokens.json names, and every page token, holds a val
   expect(empty.map(c => `${described(c.name, named.get(c.name)!)} holds no value ${c.scheme === 'dark' ? 'in a data-theme="dark" region' : 'on the root'}`)).toEqual([]);
 });
 
-// ── every custom property tokens.json names holds a value of its token's type ─────────────────
-// A pipeline that writes tokens.json back as CSS (a design tool's export, a native app's theme, a
-// token build) writes each token under the custom property the file names for it, in the format
-// of the token's `$type`: a color as a color, a dimension as a length, a number as a number. A
-// variable the stylesheet holds in another format (RGB channels read inside `rgb()`, a length where
-// the file says number) then takes a value its readers cannot use, and what is drawn from it
-// breaks: a color written back where channels were read turns every shadow into `none`. So each
-// variable holds, on the page, in each scheme (and under more contrast for that tier), a value of
-// its token's type, or the token's `$description` shows how the variable is read: an expression
-// that reads it (`fn(... var(<its name>) ...)`) and gives a value of the type. The browser decides
-// what a value is, through a registered custom property of each type, after var() is substituted.
-// The names are read from the generated file, never written out here (see the z-index check).
+// A pipeline writes tokens.json back as CSS, so each variable holds its `$type` or says how it is read.
 
 interface TypedCheck {
   /** The token's dotted path in tokens.json. */
@@ -515,8 +472,7 @@ interface TypedCheck {
   reads: string[];
 }
 
-/** The calls in a text that read a custom property (`rgb(var(--x) / var(--y))`), outermost first;
- *  a bare `var(--x)` reads it in its own format and is none of them. */
+/** The calls that read a custom property (`rgb(var(--x) / var(--y))`), outermost first; not a bare `var(--x)`. */
 function readExpressions(text: string, css: string): string[] {
   const out: string[] = [];
   const reads = new RegExp(`var\\(\\s*${css.replace(/[-]/g, '\\-')}\\s*[,)]`);
@@ -546,8 +502,7 @@ function typedChecks(): TypedCheck[] {
       const css = cssNameOf(path, node);
       if (!css) return;
       const scheme = path.find((p): p is SchemeName => p === 'light' || p === 'dark');
-      // a color the light scheme leaves unset: the file gives it as an alias of the color that
-      // stands in for it there, and the root holds no value of it (see unsetInLight)
+      // a color the light scheme leaves unset: the file gives an alias, and the root holds no value (see unsetInLight)
       if (scheme === 'light' && path[0] === 'light' && typeof node.$value === 'string' && ALIAS.test(node.$value) && !themeNames.has(css)) return;
       const description = typeof node.$description === 'string' ? node.$description : '';
       out.push({ path: path.join('.'), css, type: type ?? '(no $type)', scheme, moreContrast: path[0] === 'moreContrast', reads: readExpressions(description, css) });
@@ -559,11 +514,9 @@ function typedChecks(): TypedCheck[] {
   return out;
 }
 
-/** In the page: for each check, the value its custom property holds (with var() substituted) and
- *  whether that value, and each expression its description reads it with, is a value of its type. */
+/** In the page: whether each property's value, and each expression its description reads it with, is of its type. */
 function probeTypes(checks: TypedCheck[]) {
-  // a registered custom property of each type keeps its initial value (the sentinel) when what it
-  // is given, after var() substitution, is not a value of its syntax
+  // a registered property keeps its initial value (the sentinel) when given a value outside its syntax
   const SYNTAX: Record<string, { syntax: string; sentinel: string }> = {
     color: { syntax: '<color>', sentinel: 'rgb(1, 2, 3)' },
     dimension: { syntax: '<length>', sentinel: '-12345px' },
@@ -583,9 +536,7 @@ function probeTypes(checks: TypedCheck[]) {
       return getComputedStyle(probe).getPropertyValue(`--vane-probe-${type}`).trim() !== SYNTAX[type].sentinel;
     }
     switch (type) {
-      // no registered syntax takes an easing, and the page turns transitions and animations off:
-      // an unregistered custom property gives the value with var() substituted, which the
-      // browser then reads as an easing function
+      // no registered syntax takes an easing, so an unregistered property hands it over as a timing function
       case 'cubicBezier': {
         s.setProperty('--vane-probe-raw', expr);
         const raw = getComputedStyle(probe).getPropertyValue('--vane-probe-raw').trim();

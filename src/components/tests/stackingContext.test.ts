@@ -36,8 +36,7 @@ describe('useStackingContext', () => {
   });
 
   it('B9: a modal opened AFTER a popup sits above it (no layer-floor inversion)', () => {
-    // popup opens first — would historically pin to its higher floor (300) and
-    // stay above any later modal (floor 200). Newest-on-top must win instead.
+    // the popup opens first, and the newest is on top, whatever the floor of its kind
     const { result: popup } = renderHook(() => useStackingContext(true, 'popup'));
     const { result: modal } = renderHook(() => useStackingContext(true, 'modal'));
 

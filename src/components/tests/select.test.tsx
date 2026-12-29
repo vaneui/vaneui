@@ -277,8 +277,7 @@ describe('Select Component Tests', () => {
     });
 
     it('should merge a custom className onto the wrapper, not the field', () => {
-      // width sizes the whole control: on the field alone the wrapper would stay
-      // full width and the absolutely-positioned chevron would detach from the field
+      // the width goes to the wrapper, or the chevron would part from the field
       const {container} = renderSelect(<Select className="max-w-xs" />);
 
       const wrapper = container.querySelector('.vane-select-wrapper');
@@ -294,8 +293,7 @@ describe('Select Component Tests', () => {
       expect(wrapper).toHaveClass('max-mobile:hidden');
     });
 
-    // A style width on the field narrowed only the <select>: the wrapper stayed full width and the
-    // chevron sat at its far edge, 300px away from the field.
+    // On the <select> alone the width would leave the chevron at the far edge of a full-width wrapper.
     it('should size the wrapper by a style width and keep the rest of the style on the field', () => {
       const {container} = renderSelect(
         <Select style={{ width: 200, maxWidth: '50%', marginInlineStart: 8, color: 'red', fontStyle: 'italic' }} />

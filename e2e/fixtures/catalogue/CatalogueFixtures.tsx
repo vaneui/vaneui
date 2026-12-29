@@ -3,32 +3,7 @@ import { Card, Section } from '../../../src';
 import { APPEARANCES, axesOf } from './model';
 import { RECIPES } from './recipes';
 
-/**
- * The catalogue: every recipe (recipes.tsx) in every appearance, variant and state its theme node
- * accepts (model.ts), on the surface a sweep asks for in `?catalogue=`. Nothing is drawn without
- * it, so the whole harness (accessibility.spec) stays the size it was.
- *
- * Each entry sits in a cell `data-testid="cat-<scope>-<key>"` with its recipe, appearance, variant
- * and state in `data-cat-*`; the specs read the cells, so they need no list of components.
- *
- * Modes (`catalogue.spec.ts`):
- * - `light`, `dark`, `raised`: every entry on the light page, the dark page and a dark Card
- * - `fill-<appearance>`: every entry inside a filled Card of that appearance (one page per fill, so
- *   each stays the size of the light page); `fill-dark-<appearance>` the same on the dark page,
- *   where every fill has its dark-scheme colors
- * - `card`, `nested-<appearance>`: every entry in an outline Card on the light page, and in an outline
- *   Card inside a filled Card of that appearance; a surface that paints its own background on a fill
- *   starts over, so the two look the same
- * - `refill-<appearance>`, `deep-<appearance>`: every entry in a filled Card of that appearance inside
- *   an outline Card on a fill (fill > outline Card > fill), and one level deeper (fill > outline Card >
- *   fill > outline Card > fill). The fill inside the surface that started over hands its text color on
- *   again, so what sits in it is read as on a fill of that appearance. The outer fills are of another
- *   appearance (`outerFillOf`), so what took an outer fill's colors would show.
- * - `forced`, `rtl`: every variant and state (one appearance: the system colors and the reading
- *   direction do not depend on it), on a light and a dark page, or in an LTR and an RTL region
- * - `print`: every entry in a light and a dark region
- * - `phone`: each recipe's base entry and states with long content, in cells as wide as the page
- */
+/** Every recipe in every state its theme accepts, on the surface `?catalogue=` names. A cell is `cat-<scope>-<key>`. */
 
 export type Entry = { recipe: string; appearance: string | null; variant: string | null; state: string | null };
 
@@ -93,8 +68,7 @@ function Page({ dark, testid, children }: { dark?: boolean; testid: string; chil
   );
 }
 
-/** The appearance of the outer fills of the `refill-` and `deep-` modes: the ink fill, or the
- *  accent fill around an ink one. */
+/** The ink fill, or the accent fill around an ink one. */
 const outerFillOf = (appearance: string) => (appearance === 'primary' ? 'accent' : 'primary');
 
 function Mode({ mode }: { mode: string }) {

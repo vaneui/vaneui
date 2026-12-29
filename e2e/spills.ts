@@ -1,19 +1,4 @@
-/**
- * Finds content that runs out of its box: what a phone shows as text past a button's edge, a
- * control wider than its card, or a page that scrolls sideways. Runs in the page
- * (`page.evaluate(findSpills, { selector, scope })`), so it uses nothing from outside its body.
- *
- * - `scope: 'components'` checks the inside of every `ui` component (`data-vane-type="ui"`) under
- *   the selector: its text and the boxes it renders must stay inside it. The layout around it is
- *   the fixture's, so a component that is wider than its parent is not reported here.
- * - `scope: 'all'` checks every box and text under the selector against the box that holds it,
- *   for fixtures written the way a page lays out content on a phone.
- *
- * A box that clips or scrolls (`overflow-x` other than `visible`) holds whatever is inside it, so
- * nothing under it is checked against it. Out-of-flow boxes (absolute, fixed), hidden ones and
- * `srOnly` content are skipped. A `ListItem` icon hangs in the list's indent like a marker, so it
- * is checked against the list.
- */
+/** Runs in the page. 'components' checks inside each component, 'all' every box against the one that holds it. */
 export function findSpills({ selector, scope }: { selector: string; scope: 'components' | 'all' }) {
   // sub-pixel rounding, and the cloned padding of an inline box (Code) at the end of a wrapped line
   const TOLERANCE = 2;

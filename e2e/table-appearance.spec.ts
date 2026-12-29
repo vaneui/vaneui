@@ -3,11 +3,7 @@ import { test, expect, getStyle, getColor, getBg, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['table-section', 'form-controls-section', 'ThemeEngineFixtures'] });
 
-// A Table's appearance and variant reach its rows and cells: cells carry no appearance
-// of their own, so the row rules and the header text read the colors the Table (or a
-// row between them) resolved. `outline` colors the lines, `filled` fills the surface
-// and draws the lines in the divider color of a fill.
-// The default Table must keep the look it always had.
+// Cells have no appearance of their own: they read the colors the Table or a row resolved.
 
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
@@ -142,8 +138,7 @@ test.describe('Table appearance', () => {
   });
 
   test('a row or section with an appearance and no variant paints it as outline', async ({ page }) => {
-    // rows and sections have no variant default; their appearance used to map no colors,
-    // so a danger row painted the Table's neutral tint and kept the neutral row rule
+    // rows and sections have no variant default, so an appearance alone has to map their colors
     const bg = await token(page, '--color-bg-danger');
     const text = await token(page, '--color-text-danger');
     const border = await token(page, '--color-border-danger');
@@ -167,8 +162,7 @@ test.describe('Table appearance', () => {
   });
 
   test('a filled cell paints its fill and keeps the row rule of its neighbours', async ({ page }) => {
-    // a cell had only a border consumer, and a fill has no border color: a filled cell painted
-    // nothing and left a gap in the row rule
+    // a fill has no border color, so a filled cell needs its background and keeps the row rule
     const bg = await token(page, '--color-bg-filled-success');
     const text = await token(page, '--color-text-filled-success');
     for (const id of ['ta-cell-filled-th', 'ta-cell-filled-td']) {

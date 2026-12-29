@@ -3,8 +3,7 @@ import { test, expect, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['TextareaAutosizeFixtures'] });
 
-// Textarea autosize: rows as its minimum (fixtures: TextareaAutosizeFixtures in
-// e2e/fixtures/test-fixtures.tsx).
+// Textarea autosize, with `rows` as its minimum.
 
 const height = async (locator: Locator) => {
   const rect = await locator.boundingBox();

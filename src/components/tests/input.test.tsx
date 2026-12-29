@@ -760,9 +760,7 @@ describe('Input Component Tests', () => {
       expect(wrapper).not.toHaveAttribute('data-testid');
     });
 
-    // While invalid the wrapper is the box the error icon sits in. A width left on the <input>
-    // narrowed it inside the full-width wrapper: the icon sat at the wrapper's far end, away from
-    // the field, and a Button beside the field moved when the error appeared.
+    // The error icon sits in the wrapper, so a width left on the <input> would part the two.
     it('moves className, the sizing style, width and hide props to the wrapper while invalid, like a section', () => {
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
@@ -836,8 +834,7 @@ describe('Input Component Tests', () => {
     });
   });
 
-  // Live validation flips `invalid` while the user types. The <input> has to stay
-  // the same DOM node through that, or the browser drops focus and the typed text.
+  // A new DOM node while the user types would drop the focus and the typed text.
   describe('Stable <input> node when validity changes', () => {
     const isEmail = (value: string) => value === '' || value.includes('@');
 

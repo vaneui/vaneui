@@ -319,8 +319,7 @@ describe('NavLink Component Tests', () => {
         </ThemeProvider>
       );
 
-      // aria-disabled pattern: an <a> WITHOUT href — never a natively
-      // disabled <button>, which would leave the tab order
+      // an <a> without href, not a disabled <button>, which leaves the tab order
       const anchor = container.querySelector('a');
       expect(anchor).toBeInTheDocument();
       expect(anchor).not.toHaveAttribute('href');

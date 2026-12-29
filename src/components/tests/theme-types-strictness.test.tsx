@@ -157,25 +157,12 @@ describe('Theme Types Strictness Tests', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Regression pins for the DERIVED ThemeDefaults / ThemeExtraClasses (P2-6).
-//
-// Both types are produced from ThemeProps by recursive mapped types in
-// themeTypes.ts (DeriveThemeDefaults / DeriveThemeExtraClasses), so any
-// component or sub-theme node added to ThemeProps is covered by both types
-// BY CONSTRUCTION — there is no hand-written mirror that can silently omit a
-// component. The assertions below pin the behaviors that derivation must
-// preserve (valid shapes), reject (unknown nodes, non-category extraClasses
-// keys), and guarantee (key-set sync with ThemeProps).
-// ---------------------------------------------------------------------------
+// Both types are derived from ThemeProps, so no node is left out; these pin what they accept and reject.
 describe('Derived ThemeDefaults / ThemeExtraClasses', () => {
   it('should accept flat and nested themeDefaults shapes (compile-time)', () => {
     const flat: ThemeDefaults = { badge: { success: true } };
     const nested: ThemeDefaults = { button: { main: { filled: true } } };
-    // Non-category boolean props remain accepted by themeDefaults on purpose:
-    // its leaf is Partial<BooleanKeys<P>> — the exact key space the previous
-    // hand-written type had (defaults merge into ComponentTheme.defaults,
-    // which tagFunction receives in full).
+    // themeDefaults takes any boolean prop on purpose, since tagFunction gets all the defaults.
     const nonCategoryBoolean: ThemeDefaults = { button: { main: { loading: true } } };
 
     expect(flat).toBeDefined();
@@ -213,10 +200,7 @@ describe('Derived ThemeDefaults / ThemeExtraClasses', () => {
       navLink: { root: { sm: 'navlink-sm-extra' } },
     };
 
-    // The win over the old hand-written type: it accepted EVERY boolean prop
-    // of P, including props no category can extract — the runtime applies
-    // extraClasses only to extracted category values, so such entries were
-    // silently dead. The derived type rejects them.
+    // Extra classes apply to category values only, so a key without a category would do nothing.
     const buttonLoading: ThemeExtraClasses = {
       button: {
         main: {
@@ -241,9 +225,7 @@ describe('Derived ThemeDefaults / ThemeExtraClasses', () => {
   });
 
   it('should stay key-synchronized with ThemeProps by construction (compile-time)', () => {
-    // Resolves to `true` when the key sets match; otherwise to the union of
-    // mismatching keys, so the compile error names them (same pattern as
-    // propsCategoriesAlignment.test.ts).
+    // `true` when the keys match, else the keys that differ, so the compile error names them.
     type AssertSameKeys<A, B> =
       [Exclude<keyof A, keyof B> | Exclude<keyof B, keyof A>] extends [never]
         ? true

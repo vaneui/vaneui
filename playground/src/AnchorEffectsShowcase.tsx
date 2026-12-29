@@ -16,9 +16,7 @@ import {
 const PAGES = ['Overview', 'Members', 'Billing and invoices', 'Security'];
 const TABS = ['Code', 'Issues', 'Pull requests', 'Actions'];
 
-/* Effects drawn with CSS anchor positioning, and the squircle shape (corner-shape). A browser
-   without them shows the plain look: the selected segment paints its own surface, and a squircle
-   is rounded. */
+/* A browser without anchor positioning or corner-shape shows the plain look. */
 export function AnchorEffectsShowcase() {
   const [period, setPeriod] = useState('week');
   const [page, setPage] = useState('Members');

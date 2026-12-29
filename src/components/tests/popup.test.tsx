@@ -10,8 +10,7 @@ import {
 import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 
-// Most Popups in this file are rendered on their own and without a name. The development warning
-// about that is tested in popup-accessible-name.test.tsx; here it is left out of the output.
+// Most Popups here have no name; the warning about it is tested in popup-accessible-name.test.tsx.
 let unnamedPopupWarning: jest.SpyInstance;
 beforeAll(() => {
   const warn = console.warn;
@@ -338,8 +337,7 @@ describe('Popup Component Tests', () => {
       });
     });
 
-    // inline -end placements rely on the spec's default alignment (toward the anchor), which also holds under RTL;
-    // an explicit justify-self-end detached them from the anchor in RTL.
+    // the default alignment is toward the anchor, also under RTL, where justify-self-end would part the two
     it('does not apply justify-self-end for *-end inline placements', () => {
       const anchorRef = createAnchorRef();
       (['placeTopEnd', 'placeBottomEnd'] as const).forEach(placement => {
@@ -585,8 +583,7 @@ describe('Popup Component Tests', () => {
 
   describe('Positioning', () => {
     it('should apply position: fixed and JS fallback positioning when open', () => {
-      // JSDOM does not support CSS Anchor Positioning, so the JS fallback is used.
-      // In JS fallback mode, top/left are set instead of anchor-name/position-area.
+      // jsdom has no anchor positioning, so top and left are set from script
       const anchorRef = createAnchorRef();
       render(
         <ThemeProvider theme={defaultTheme}>
@@ -1031,8 +1028,7 @@ describe('Popup Component Tests', () => {
   });
 
   describe('Shift Collision Strategy', () => {
-    // In JSDOM, CSS Anchor Positioning is not supported, so getJsPosition (JS fallback) is always used.
-    // We test shift behavior by mocking getBoundingClientRect and window dimensions.
+    // jsdom has no anchor positioning, so the shift is tested with mocked boxes and window size.
 
     let origInnerWidth: number;
     let origInnerHeight: number;
@@ -1083,9 +1079,7 @@ describe('Popup Component Tests', () => {
       );
 
       const popup2 = baseElement2.querySelector('.vane-popup') as HTMLElement;
-      // bottomStart places popup.left at anchor.left=700, popup width=200
-      // That overflows right by 700+200-800=100, so shift left to 600
-      // The popup should have left <= 800 - popupWidth
+      // at 700 a popup of 200 runs 100px past the 800px window, so it shifts left to 600
       const leftValue = parseFloat(popup2.style.left);
       expect(leftValue).toBeLessThanOrEqual(800);
     });
@@ -1111,8 +1105,7 @@ describe('Popup Component Tests', () => {
 
       const popup = baseElement.querySelector('.vane-popup') as HTMLElement;
       const leftValue = parseFloat(popup.style.left);
-      // bottomEnd: left = anchorRight - popupWidth = 70 - popupWidth
-      // If popupWidth > 70, left would be negative → shifted to 0
+      // left is 70 minus the popup's width, which would be negative
       expect(leftValue).toBeGreaterThanOrEqual(0);
     });
 
@@ -1137,8 +1130,7 @@ describe('Popup Component Tests', () => {
 
       const popup = baseElement.querySelector('.vane-popup') as HTMLElement;
       const topValue = parseFloat(popup.style.top);
-      // rightStart: top = anchorTop = 350, popup height might overflow bottom
-      // Shift should ensure top + popupHeight <= 400
+      // the popup is shifted up so that it ends inside the 400px window
       expect(topValue).toBeLessThanOrEqual(400);
       expect(topValue).toBeGreaterThanOrEqual(0);
     });
@@ -1163,8 +1155,7 @@ describe('Popup Component Tests', () => {
       );
 
       const popup = baseElement.querySelector('.vane-popup') as HTMLElement;
-      // bottom center placement: top = anchorBottom + offset = 344
-      // With enough room, no shifting should occur
+      // there is room, so nothing shifts: the anchor's bottom plus the offset is 344
       const topValue = parseFloat(popup.style.top);
       expect(topValue).toBeGreaterThanOrEqual(0);
     });
@@ -1382,19 +1373,16 @@ describe('Popup Component Tests', () => {
         );
       }
 
-      // mount with the child closed so the parent registers in the overlay stack
-      // FIRST; only then can the child resolve the parent as its lineage.
+      // the parent has to be in the overlay stack first, or the child does not find it
       const { rerender, getByTestId } = render(<Tree childOpen={false} />);
       rerender(<Tree childOpen={true} />);
 
-      // the click-outside handler attaches on a setTimeout(0) — flush it so the
-      // family check is actually exercised (otherwise the assertion is vacuous)
+      // the outside-click handler is added in a setTimeout(0); without this the test proves nothing
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 10));
       });
 
-      // a mousedown inside the portaled child popup is "inside the family" of the
-      // parent → the parent must NOT close
+      // a press in the portaled child belongs to the parent too, so the parent stays open
       fireEvent.mouseDown(getByTestId('child-body'));
       expect(onParentClose).not.toHaveBeenCalled();
 

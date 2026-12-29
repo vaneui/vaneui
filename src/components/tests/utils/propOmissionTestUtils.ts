@@ -1,22 +1,12 @@
 import { ComponentKeys, ComponentCategoryKey } from '../../ui/props';
 
-/**
- * Category keys that are also valid native HTML attributes.
- * These are intentionally preserved on the DOM element, so they should
- * NOT be treated as "leaked" props in omission tests.
- */
+/** Keys that are native attributes as well, so they may be on the element. */
 const NATIVE_HTML_ATTRIBUTE_KEYS = new Set(['disabled']);
 
-/**
- * Get all possible boolean props for a given set of component categories
- */
 export function getAllBooleanPropsForCategories(categories: readonly ComponentCategoryKey[]): string[] {
   return categories.flatMap(category => ComponentKeys[category]);
 }
 
-/**
- * Create test props object with all boolean props for given categories set to true
- */
 export function createTestPropsWithAllBooleans(
   categories: readonly ComponentCategoryKey[]
 ): Record<string, boolean> {
@@ -30,10 +20,7 @@ export function createTestPropsWithAllBooleans(
   return props;
 }
 
-/**
- * Check if a DOM element has any of the boolean prop attributes that should be omitted.
- * Also checks for React console.error warnings about unrecognized props.
- */
+/** Looks for the attributes on the element and for React's warnings about unknown props. */
 export function checkForOmittedProps(
   element: Element | null,
   categories: readonly ComponentCategoryKey[]
@@ -48,8 +35,7 @@ export function checkForOmittedProps(
   const allBooleanProps = getAllBooleanPropsForCategories(categories);
   const invalidProps: string[] = [];
 
-  // Check for any boolean props that should have been omitted
-  // Skip native HTML attributes (e.g. 'disabled') that are intentionally preserved
+  // not the native ones, such as 'disabled', which stay on purpose
   for (const prop of allBooleanProps) {
     if (NATIVE_HTML_ATTRIBUTE_KEYS.has(prop)) continue;
     if (element.hasAttribute(prop)) {
@@ -63,20 +49,13 @@ export function checkForOmittedProps(
   };
 }
 
-/**
- * Console spy helper for detecting React warnings about props leaking to DOM.
- * Use this to wrap test execution and check if React emitted warnings.
- */
 export interface ConsoleSpy {
   mockFn: jest.SpyInstance;
   getLeakedProps: () => string[];
   restore: () => void;
 }
 
-/**
- * Create a spy on console.error to capture React warnings about unrecognized props.
- * Call getLeakedProps() after rendering to get list of props that leaked to DOM.
- */
+/** After a render, getLeakedProps() lists the props React warned about. */
 export function createConsoleErrorSpy(): ConsoleSpy {
   const mockFn = jest.spyOn(console, 'error').mockImplementation(() => {});
   // all-true test props deliberately trigger the conflicting-props dev warning; mute it here
@@ -105,9 +84,6 @@ export function createConsoleErrorSpy(): ConsoleSpy {
   };
 }
 
-/**
- * Create a comprehensive test case for prop omission
- */
 export function createPropOmissionTest(
   componentName: string,
   categories: readonly ComponentCategoryKey[],
@@ -199,8 +175,7 @@ export function createPropOmissionTest(
         const consoleSpy = createConsoleErrorSpy();
 
         try {
-          // Note: Theme is provided via ThemeProvider context, not as a direct prop
-          // This test ensures the theme system works without polluting DOM attributes
+          // the theme comes from ThemeProvider, not from a prop
           const testProps = {
             ...createTestPropsWithAllBooleans(categories)
           };

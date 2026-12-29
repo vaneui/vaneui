@@ -21,8 +21,7 @@ afterEach(() => {
 const settle = () => act(() => { jest.advanceTimersByTime(400); });
 const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 
-// Closing a Menu or a click PopupTrigger returns focus to its trigger only when focus is still in
-// the popup or went down with it: an action that moved focus on purpose keeps it there.
+// Focus goes back only if it was in the popup, so an action that moved it on purpose keeps it there.
 describe('Focus after a Menu or PopupTrigger closes', () => {
   function FileRow() {
     const [renaming, setRenaming] = useState(false);
@@ -105,8 +104,7 @@ describe('Focus after a Menu or PopupTrigger closes', () => {
   });
 });
 
-// A skeleton MenuItem is inert: it cannot take focus, so the menu's first focus and the arrow keys
-// pass over it instead of stopping (or staying on the trigger).
+// An inert item takes no focus, so the first focus and the arrow keys pass over it.
 describe('Skeleton MenuItems', () => {
   function Actions() {
     return (

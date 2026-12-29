@@ -3,9 +3,7 @@ import { test, expect, getStyle, type Locator } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['nesting-section', 'responsive-section'] });
 
-// Nested surfaces compound: each padded level is chrome subtracted from content width.
-// The viewport bounds the inline axis, so every layout surface ramps its padding down
-// on small screens. Vertical rhythm is free to keep scaling and is asserted separately.
+// Every padded level takes width, so each surface lowers its padding on a small screen.
 
 const PHONE = { width: 390, height: 844 };
 const WIDE = { width: 1440, height: 900 };
@@ -28,8 +26,7 @@ test.describe('Nested surface padding', () => {
     expect(await padX(page.locator('[data-testid="nesting-inner"]'))).toBe(8);  // Stack md, 16 -> 8
   });
 
-  // Measured against the width the chain is handed, not the viewport: the harness shell
-  // adds its own 16px inset, so a 390px phone gives the outermost Section 358px.
+  // Against the width the chain is given: the harness adds a 16px inset of its own.
   test('the full chain spends little of the width it is given on chrome', async ({ page }) => {
     await page.setViewportSize(PHONE);
     const outer = await page.locator('[data-testid="nesting-outer"]').evaluate((el) => el.clientWidth);

@@ -1,8 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { AppearanceCategoryKey, CategoryProps } from "../../props";
 
-// Emits consumer classes referencing CSS variables (--bg-color etc.) — the variables themselves
-// are set by data-appearance/data-variant CSS rules, so the same classes work for any appearance.
+// Classes that read variables such as --bg-color, so that the same ones work for any appearance.
 export class SimpleConsumerClassMapper extends BaseClassMapper {
   base: string;
   hover: string;

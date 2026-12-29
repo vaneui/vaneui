@@ -1,14 +1,6 @@
 import { test, expect, type Page } from './base';
 
-// Popups with real keys. A popup's content is rendered at the end of <body>, but it belongs after
-// the element that opened it: Tab from that element goes into the popup, Tab from the popup's last
-// control goes on to the control after that element, and Shift+Tab walks the same way back. Tested
-// with page.keyboard, not .focus(), in every way a popup opens (a click, the pointer, focus, a
-// Tooltip, a Menu, inside a Modal, a popup inside a popup), with the pointer and the keys mixed.
-//
-// Each walk runs twice: once as the browser does it (Chromium orders a popover after the element
-// named as its source), and once with that option taken away, as in an engine without it, where
-// the library orders the popup itself (handlePopupTabOrder in focusTrap.ts).
+// Tab goes from the trigger into its popup and on to the control after it, with and without `source`.
 
 test.use({ sections: ['PopupKeyboardFixtures'] });
 
@@ -213,8 +205,7 @@ for (const mode of ['browser', 'script'] as const) {
       await page.keyboard.press('Enter');
       await expect.poll(() => focused(page)).toBe('pk-m-in1');
       expect(await walk(page, tab(3))).toEqual(['pk-m-in2', 'pk-m-after', 'pk-m-last-trigger']);
-      // the dialog's last control opens a popup: its content is the dialog's last stop, and Tab
-      // from it wraps to the dialog's first stop
+      // the popup's content is the dialog's last stop, and Tab from it wraps to the first
       await page.keyboard.press('Enter');
       await expect.poll(() => focused(page)).toBe('pk-m-last-in1');
       expect(await walk(page, tab(2))).toEqual(['pk-m-last-in2', firstStop]);
@@ -235,8 +226,7 @@ for (const mode of ['browser', 'script'] as const) {
   });
 }
 
-// A control fixed to the screen has no offset parent, which hid it from the focus order the library
-// keeps: a dialog's trap wrapped past it.
+// A control fixed to the screen has no offset parent, which must not hide it from the focus order.
 test('a fixed-position control in a dialog stays in its Tab order', async ({ page, testPage }) => {
   await page.goto(testPage);
   await page.waitForSelector(T('pk-fixed-open'));
@@ -323,8 +313,7 @@ test.describe('pointer and keyboard on hover popups', () => {
   });
 });
 
-// A MenuItem with href is a link: Ctrl/Cmd+Enter and Shift+Enter on it open the page in a new tab
-// or window, as on any link, and the page with the menu stays where it is.
+// Ctrl/Cmd+Enter and Shift+Enter open it in a new tab or window, as on any link.
 test.describe('a link in a Menu', () => {
   test('Ctrl+Enter and Shift+Enter open it in a new page', async ({ page, context, testPage }) => {
     await page.goto(testPage);

@@ -1,13 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, LineHeightClassKey } from "../../props";
 
-/**
- * Line height theme - outputs the consumer class leading-(--lh).
- * CSS variable values (--lh) are set via CSS rules in vars.css
- * using semantic classes and data attributes.
- * When inheritSize is active (and not overridden by responsive),
- * emits `leading-[inherit]` so line-height cascades from the parent.
- */
+/** --lh; with inheritSize the line height comes from the parent, unless the size is responsive. */
 export class LineHeightClassMapper extends BaseClassMapper implements Record<LineHeightClassKey, string> {
   /** Consumer class for line height */
   lineHeight: string = "leading-(--lh)";
@@ -15,8 +9,7 @@ export class LineHeightClassMapper extends BaseClassMapper implements Record<Lin
   inherit: string = "leading-[inherit]";
 
   getClasses(extractedKeys: CategoryProps): string[] {
-    // Follow font-size inheritance: when inheritSize is active AND not
-    // overridden by responsive sizing, inherit line-height too.
+    // the line height is inherited along with the font size
     if (extractedKeys?.inheritSize === 'inheritSize' && extractedKeys?.responsiveSizing !== 'responsiveSizing') {
       return [this.inherit];
     }

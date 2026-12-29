@@ -1,16 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-/**
- * Tests for prefers-reduced-motion CSS support (REC-A11Y-04).
- *
- * Verifies that rules.css contains a @media (prefers-reduced-motion: reduce)
- * block that disables animations and transitions for users who prefer reduced
- * motion at the OS level.
- *
- * This is a CSS-level accessibility feature, independent of the programmatic
- * `noAnimation` prop available on Modal, Popup, and Overlay components.
- */
+/** Motion the user turned off in the system, apart from the `noAnimation` prop of the overlays. */
 
 const cssFilePath = path.resolve(__dirname, '../css/rules.css');
 const cssContent = fs.readFileSync(cssFilePath, 'utf-8');
@@ -89,10 +80,7 @@ describe('noAnimation prop independence', () => {
   });
 });
 
-/**
- * Extracts the content of the @media (prefers-reduced-motion: reduce) block
- * from the CSS source. Uses brace counting to find the matching closing brace.
- */
+/** The content of the reduced-motion block, found by counting braces. */
 function extractReducedMotionBlock(css: string): string {
   const marker = '@media (prefers-reduced-motion: reduce)';
   const startIndex = css.indexOf(marker);

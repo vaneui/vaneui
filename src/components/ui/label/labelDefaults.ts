@@ -4,8 +4,7 @@ import type { LabelProps } from "./LabelProps";
 export const labelDefaults: Partial<LabelProps> = {
   sm: true,
   flex: true,
-  // stacked, left-aligned by default (label above field). For an inline control
-  // (e.g. <Checkbox/> + text) use <Label row itemsCenter>.
+  // above the field; for a control and its text on one line use <Label row itemsCenter>
   column: true,
   itemsStart: true,
   gap: true,

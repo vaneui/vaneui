@@ -8,13 +8,7 @@ import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 import { drawnLeft } from './utils/drawnLeft';
 
-// Two cases where the page scroll must not move a popup or the page:
-// - WebKit places an anchored fixed popup one page-scroll offset away from its anchor when the
-//   anchor sits inside another fixed box (a trigger in a Modal). Popup notices the shift after
-//   layout and places itself by script from then on.
-// - Focus that dropped to the body when a popup closed goes back to the trigger without scrolling.
-// jsdom has no CSS.supports, so the anchor path is switched on for this whole file (the check is made
-// once and remembered), and no layout, so the boxes are given.
+// The anchor path is switched on for this file. jsdom has no layout, so the boxes are given.
 
 const originalCSS = (globalThis as { CSS?: unknown }).CSS;
 (globalThis as { CSS?: unknown }).CSS = { supports: () => true };
@@ -43,9 +37,7 @@ const scrollWindow = () => {
   act(() => { fireEvent.scroll(window); });
   settle();
 };
-/** The page scrolls to each of these offsets, and two frames are drawn at each: a popup is looked at in the
- *  first or the second. One taken for shifted is placed by script until it closes, so one look at the end is
- *  enough. In one act: React has nothing to do while a popup stays with the browser. */
+/** Two frames at each offset. A popup taken for shifted stays with the script, so one look at the end is enough. */
 const scrollThrough = (offsets: (readonly [number, number])[]) => act(() => {
   for (const [x, y] of offsets) {
     setScroll(x, y);
@@ -148,9 +140,7 @@ describe('Popup: a browser that shifts the popup by the page scroll', () => {
   });
 });
 
-// The shift shows along the axis the page scrolled on. For a popup beside its anchor on a page scrolled
-// down (every submenu), and for one under or over its anchor on a page scrolled sideways, that is not
-// the axis its gap to the anchor is on: the gap stays right, and the popup sat 300px over its item.
+// The shift is on the axis the page scrolled on, which need not be the axis the popup opens on.
 describe('Popup: a page scrolled along the other axis than the popup opens on', () => {
   const SCREEN = { width: 1024, height: 768 };
   const middle = { top: 370, left: 500, width: 80, height: 32 };
@@ -237,9 +227,7 @@ describe('Popup: a page scrolled along the other axis than the popup opens on', 
     }
   });
 
-  // At every scroll offset: a popup that stands on its anchor's bottom edge looks like one that hangs
-  // from its top edge, shifted by the difference of their heights, and one the browser keeps on the
-  // screen looks like one shifted by as much as it was moved.
+  // At some offset an edge-aligned popup, or one kept on the screen, looks just like a shifted one.
   it.each([...ALIGNED, ...AT_AN_EDGE, ...ANCHOR_PARTLY_OFF])('should leave a popup to the browser that has it in its place: %s', (_, place, anchor, placed) => {
     boxes = { anchor, popup: placed };
     const popup = open(place);
@@ -265,9 +253,7 @@ describe('Popup: a page scrolled along the other axis than the popup opens on', 
   });
 });
 
-// The page and the window around the popup: the browser gives a shifted popup the room of the window on one
-// axis and the room of the page on the other, once the page is only a little larger than the window that way.
-// A right-to-left page starts at the window's right edge and reaches to the left, to negative offsets.
+// A shifted popup gets the room of the window on one axis and of the page on the other.
 describe('Popup: a page a little larger than its window, or one that runs right to left', () => {
   type PageBox = { view: { width: number; height: number }; width: number; height: number; dir: 'ltr' | 'rtl' };
   const SIDES = ['Right', 'Left', 'Bottom', 'Top'].flatMap((side) => ['Start', '', 'End'].map((align) => `place${side}${align}`));
@@ -300,8 +286,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
   };
   const isPlacedByScript = (popup: HTMLElement) => popup.style.getPropertyValue('position-area') === '';
 
-  /** What is wrong with the place of a popup: it belongs 4px from its anchor on one side, inside the window
-   *  and level with the anchor. */
+  /** A popup belongs 4px from its anchor on one side, inside the window and level with the anchor. */
   const misplaced = (popup: Box, anchor: Box, place: string, view: PageBox['view']): string[] => {
     const block = /Top|Bottom/.test(place);
     const [from, to, start, end] = block
@@ -317,8 +302,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
     return wrong;
   };
 
-  // `given`: the left and top WebKit 26 gave a popup of each placement (in the order of SIDES), measured on a
-  // button in a fixed box
+  // `given`: where WebKit 26 put a popup of each placement, in the order of SIDES, measured in a fixed box
   type Shifted = { name: string; page: PageBox; scroll: [number, number]; anchor: Box; size: { width: number; height: number }; given: [number, number][] };
   const SHIFTED: Shifted[] = [
     {
@@ -411,9 +395,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
     expect(wrong).toEqual([]);
   });
 
-  /** Where Chromium, Firefox and, on a page that is not scrolled, WebKit put a popup: on the first of these
-   *  sides and edges where it fits in the window, a centred one pushed along its anchor as far as it must.
-   *  None: it fits on none of them. (Checked against 216 boxes of Chromium and Firefox at every edge.) */
+  /** The first side and edge that fits in the window; a centred popup is pushed along its anchor as needed. */
   const inPlace = (place: string, anchor: Box, size: { width: number; height: number }, view: PageBox['view']): Box | null => {
     const [, side, align = ''] = /^place(Top|Bottom|Left|Right)(Start|End)?$/.exec(place)!;
     const block = side === 'Top' || side === 'Bottom';
@@ -455,9 +437,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
           setScroll(0, 0);
           boxes = { anchor, popup: placed };
           const popup = open(place);
-          // two places that differ by the scroll offset could be taken for each other: a popup of this size
-          // and its anchor have them up to 300px apart. (Every fourth offset here, on one of the two kinds of
-          // page scroll, and the rest with the next anchors and placements: each place comes up at several.)
+          // every fourth offset, the others with the next anchors: up to 300px apart two places look alike
           scrollThrough(upTo(400, 5 + 5 * (seen % 4), 20).map((by, i) => offsets(by)[(i + (seen >> 2)) % 2]));
           if (isPlacedByScript(popup)) taken.push(`${place}, anchor at ${left}, ${top}`);
           cleanup();
@@ -468,10 +448,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
     expect(taken).toEqual([]);
   }, 30_000);
 
-  // On a phone a popup beside its anchor often has room on neither side: the browsers push it into the window on
-  // the side asked for, over its anchor. It has no gap to its anchor there and looked like a shifted one, which
-  // the script then placed off the side of the screen. (No browser does that above or below an anchor: a popup
-  // too tall for the room there is as tall as the room.)
+  // With no room on either side the browser pushes a popup over its anchor, which looked like a shifted one.
   describe('with room for the popup on neither side of its anchor', () => {
     const phone = { width: 375, height: 500 };
     const BESIDE = { width: 262, height: 118 };
@@ -505,8 +482,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
       expect(taken).toEqual([]);
     });
 
-    // `given`: where WebKit 26 puts Right Start, Right, Right End, Left Start, Left and Left End popups of 262 by
-    // 118px on these pages (measured, on a button in a fixed bar)
+    // `given`: measured in WebKit 26 for popups of 262 by 118px, Right Start to Left End, in a fixed bar
     const WEBKIT: [string, PageBox, [number, number], [number, number], [number, number][]][] = [
       ['a page scrolled down', { view: phone, width: 375, height: 1128, dir: 'ltr' }, [0, 300], [140, 200],
         [[113, -100], [113, -143], [113, -186], [0, -100], [0, -143], [0, -186]]],
@@ -538,10 +514,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
   });
 });
 
-// A menu too tall for the room above and below its trigger is as tall as the room on the side with more. WebKit
-// works that out for the trigger one page scroll higher than it is, when that is in a fixed header: under a trigger
-// at 14px, with the page scrolled by 20px, the list started 20px too high and ran to the window's bottom edge. It
-// lay over its trigger like a popup that was pushed into the window for want of room, and was left there.
+// WebKit takes a trigger in a fixed header one page scroll too high, so the list lay over its trigger.
 describe('Popup: a tall popup that lies over its trigger on a page scrolled a little', () => {
   const VIEW = { width: 1024, height: 768 };
   const PLACES = ['Bottom', 'Top'].flatMap((side) => ['Start', '', 'End'].map((align) => `place${side}${align}`));

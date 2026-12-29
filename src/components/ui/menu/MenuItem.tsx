@@ -9,10 +9,7 @@ import { cancelIfDisabled } from '../../utils/disabledLink';
 import { defaultMenuItemTheme } from './defaultMenuItemTheme';
 import { isRtl } from '../../utils/direction';
 
-// Roving tabindex: the item focused last is its menu's one tab stop and every other item stays at -1.
-// Focus still moves with the arrow keys; the tab stop is there so that a menu long enough to scroll
-// holds a tabbable element inside its scroll box. It is kept on the elements themselves, per menu
-// element: a submenu's trigger is an item of the parent menu, and moving focus should not re-render items.
+// The item focused last is the menu's one tab stop. Kept outside React, so moving focus renders nothing.
 const menuTabStops = new WeakMap<Element, HTMLElement>();
 
 export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
@@ -69,9 +66,7 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
           (origKeyDown as (e: React.KeyboardEvent<HTMLButtonElement>) => void)(event as React.KeyboardEvent<HTMLButtonElement>);
         }
 
-        // Enter on a link is left to the browser: its own click carries the modifier keys, so
-        // Ctrl/Cmd+Enter opens the page in a new tab and Shift+Enter in a new window, as on any
-        // link (the click still runs onClick, which closes the menu). A click made here had none.
+        // The browser's own click carries Ctrl, Cmd or Shift, so a link can open in a new tab.
         const nativeLink = event.key === 'Enter' && !disabled
           && event.currentTarget instanceof HTMLAnchorElement && event.currentTarget.hasAttribute('href');
         if ((event.key === 'Enter' || event.key === ' ') && !nativeLink) {
@@ -81,17 +76,14 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
           }
         }
 
-        // The arrow toward the inline start (ArrowLeft, or ArrowRight in a right-to-left page)
-        // inside a submenu closes just that submenu and returns focus to its trigger (APG
-        // submenu pattern); a no-op in a root menu.
+        // In a submenu the arrow toward the inline start closes it and returns the focus to its trigger.
         if (ctx?.isSubmenu && ctx.closeSubmenu
           && event.key === (isRtl(event.currentTarget as Element) ? 'ArrowRight' : 'ArrowLeft')) {
           event.preventDefault();
           ctx.closeSubmenu();
         }
 
-        // Tab closes the menu and goes on from its trigger, to the stop after it (Shift+Tab: the
-        // one before), moved here rather than left to the browser (see tabTargetFromTrigger)
+        // Tab closes the menu and goes on from its trigger (see tabTargetFromTrigger)
         if (event.key === 'Tab' && ctx) {
           const target = ctx.tabTargetFromTrigger(event.shiftKey);
           ctx.closeMenu();
@@ -140,8 +132,7 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
       tabIndex: -1,
       'data-menu-item': '',
       'aria-disabled': disabled || undefined,
-      // a disabled link renders without its href, as a Button or NavLink does: the pointer reaches
-      // it (it shows the not-allowed cursor), and no click, middle click or Enter can follow it
+      // a disabled link has no href, so no click, middle click or Enter can follow it
       ...(disabled && rest.href ? { href: undefined, as: 'a' as const } : {}),
       onClick: handleClick,
       onFocus: handleFocus,

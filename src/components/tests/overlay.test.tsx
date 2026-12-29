@@ -502,9 +502,7 @@ describe('Overlay Component Tests', () => {
   });
 
   describe('Plain scrim (no decorative props)', () => {
-    // Overlay is a fixed full-viewport backdrop: appearance/variant/shadow/ring
-    // were removed because a scrim can't render them meaningfully. Guard against
-    // a decorative mapper being re-added that would emit those on the backdrop.
+    // A scrim shows no appearance, variant, shadow or ring, so no mapper may add their classes.
     it('renders only the scrim background, no appearance/variant/shadow/ring classes', () => {
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>

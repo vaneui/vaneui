@@ -32,9 +32,6 @@ afterEach(() => {
 
 describe('Menu Component Tests', () => {
 
-  // =========================================================================
-  // MenuItem rendering
-  // =========================================================================
   describe('MenuItem', () => {
     it('should render as a button by default with role="menuitem"', () => {
       renderMenu(
@@ -213,9 +210,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Menu open/close
-  // =========================================================================
   describe('Menu open/close', () => {
     it('should not render menu dropdown when closed', () => {
       renderMenu(
@@ -307,9 +301,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // ARIA attributes
-  // =========================================================================
   describe('ARIA', () => {
     it('should set aria-haspopup and aria-expanded on trigger', () => {
       const { container } = renderMenu(
@@ -352,9 +343,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Keyboard navigation
-  // =========================================================================
   describe('Keyboard navigation', () => {
     it('should navigate items with ArrowDown/ArrowUp', () => {
       renderMenu(
@@ -521,9 +509,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Typeahead
-  // =========================================================================
   describe('Typeahead', () => {
     // flush the focus-on-open requestAnimationFrame so focus starts on item 0
     function renderOpenMenu(items: React.ReactNode) {
@@ -641,8 +626,7 @@ describe('Menu Component Tests', () => {
 
     it('should activate the focused item on Space without entering the typeahead buffer', () => {
       const onClick = jest.fn();
-      // closeMenuOnClick={false} keeps the menu open after Space activates the
-      // item, so the follow-up keypress can observe the typeahead buffer state.
+      // the menu stays open after Space, so the next key can show what the typeahead holds
       renderOpenMenu(
         <>
           <MenuItem closeMenuOnClick={false} onClick={onClick}>Edit</MenuItem>
@@ -660,18 +644,12 @@ describe('Menu Component Tests', () => {
       // ...without moving focus via typeahead
       expect(document.activeElement).toBe(items[0]);
 
-      // ...and without polluting the typeahead buffer: the next character starts
-      // a clean query, so 'd' matches "Duplicate". If Space leaked into the
-      // buffer the query would be " d", match nothing, and focus would stay on
-      // Edit — so this assertion fails if the Space exclusion is ever removed.
+      // a Space in the typeahead would make this query " d", which matches nothing
       fireEvent.keyDown(items[0] as HTMLElement, { key: 'd' });
       expect(document.activeElement).toBe(items[1]);
     });
   });
 
-  // =========================================================================
-  // Integration with Divider
-  // =========================================================================
   describe('Integration', () => {
     it('should work with Divider separators', () => {
       renderMenu(
@@ -692,9 +670,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Controlled mode
-  // =========================================================================
   describe('Controlled mode', () => {
     it('should respect controlled open prop', () => {
       const { rerender } = render(
@@ -719,9 +694,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Divider in Menu
-  // =========================================================================
   describe('Divider in Menu', () => {
     it('should render a Divider between menu items', () => {
       renderMenu(
@@ -739,9 +711,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Divider scoped theme
-  // =========================================================================
   describe('Divider scoped theme', () => {
     it('should apply menu divider theme automatically (sm size, padding)', () => {
       renderMenu(
@@ -759,9 +728,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // MenuLabel
-  // =========================================================================
   describe('MenuLabel', () => {
     it('should render with role="presentation"', () => {
       renderMenu(
@@ -936,9 +902,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Menu dropdown rendering
-  // =========================================================================
   describe('Menu dropdown', () => {
     it('should render as a popup with data-menu-dropdown attribute', () => {
       renderMenu(
@@ -963,8 +926,7 @@ describe('Menu Component Tests', () => {
 
       const menu = document.body.querySelector('[role="menu"]');
       expect(menu).toBeInTheDocument();
-      // These defaults come from defaultMenuPopupTheme via ThemeProvider,
-      // NOT from hardcoded boolean props on the Popup element
+      // from defaultMenuPopupTheme through the provider, not from props on the Popup
       expect(menu).toHaveAttribute('data-size', 'md');
       expect(menu).toHaveAttribute('data-appearance', 'primary');
       expect(menu).toHaveAttribute('data-variant', 'outline');
@@ -1025,9 +987,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Full menu composition
-  // =========================================================================
   describe('Full composition', () => {
     it('should render a complete labeled menu', () => {
       renderMenu(
@@ -1057,9 +1016,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Size propagation from Menu to children
-  // =========================================================================
   describe('Size propagation from Menu to MenuItem / MenuLabel / Divider', () => {
     it('<Menu lg> propagates lg to MenuItem', () => {
       renderMenu(
@@ -1115,9 +1071,6 @@ describe('Menu Component Tests', () => {
     });
   });
 
-  // =========================================================================
-  // Submenu (nested Menu) — B2
-  // =========================================================================
   describe('Submenu (nested Menu)', () => {
     const renderWithSubmenu = (leafClick = () => {}) =>
       renderMenu(
@@ -1198,8 +1151,7 @@ describe('Menu Component Tests', () => {
         </div>
       );
 
-    // jsdom has no layout: the trigger gets a box in the middle of the window, so the submenu fits
-    // on either side of it and keeps the side it asks for
+    // jsdom has no layout: a box in the middle of the window, so the submenu keeps the side it asks for
     const placeInMiddle = (el: HTMLElement) => {
       el.getBoundingClientRect = () => ({
         x: 400, y: 100, left: 400, top: 100, right: 600, bottom: 130, width: 200, height: 30, toJSON: () => ({}),

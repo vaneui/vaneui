@@ -25,8 +25,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
     const imgRef = useRef<HTMLImageElement | null>(null);
     const showImage = !!src && failedSrc !== src;
 
-    // An image that failed before hydration fired its error event before React listened:
-    // a complete image with no pixels is a failed one.
+    // An image that failed before React listened is complete but has no pixels.
     useIsomorphicLayoutEffect(() => {
       const img = imgRef.current;
       if (img && src && img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
@@ -41,9 +40,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
       onImgError?.(event);
     };
 
-    // Without an image the avatar is a picture made of text or an icon: with a name it is
-    // announced as one image of that name, and its letters are not read out one by one. An
-    // empty alt marks it as decorative, like the empty alt of its image: hidden from assistive tech.
+    // Without an image, a name makes it one picture with that name; an empty alt hides it as decoration.
     const pictureRole = showImage
       ? undefined
       : label

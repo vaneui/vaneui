@@ -3,18 +3,13 @@ import { test, expect, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['TintContrastFixtures'] });
 
-// Text on a tint of its own appearance has to read as text (4.5:1), on a light page, a dark page
-// and a dark Card (fixtures: TintContrastFixtures). The text tokens are tuned for the page, and
-// three pairs fell short (U-11): tertiary text on the tertiary tint (4.35:1), an active NavLink on
-// the pressed step of its appearance (success 4.2:1 light and 3.9:1 dark, secondary 4.4:1,
-// tertiary 3.2:1), and tertiary Text inside an active NavLink (4.05:1 light, 3.9:1 dark).
+// On the tint of its own appearance text needs 4.5:1; the text tokens are tuned for the page.
 
 const MIN_CONTRAST = 4.5;
 const SCHEMES = ['light', 'dark', 'raised'] as const;
 const APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 
-/** Text contrast of every fixture, keyed by its id without the `tint-` prefix: the element's text
- *  against its own background (a Text inside a NavLink: the NavLink's), seen over the page. */
+/** Keyed by the id without `tint-`: the text against its own (or its NavLink's) background, over the page. */
 async function measure(page: Page): Promise<Record<string, number>> {
   return page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -84,14 +79,7 @@ test('the selected items really sit on a tint', async ({ page }) => {
   }
 });
 
-// ── the close button of a Modal ──────────────────────────────────────────────────────────────────
-// The × of a Modal tints under the pointer (a rule of its own, since its `transparent` default
-// leaves the theme's background off), and like every control that tints it paints a pressed step
-// beyond the hover: at least 1.06:1 past it, further from rest. Its icon stays at 3:1 on all three.
-// Measured 2026-12-19: rest transparent, hover and pressed oklch(0.945 0 0) on the light page, so a
-// press showed nothing. The catalogue leaves the Modal out (floating), so it is read here, open, in
-// the light and the dark scheme (ModalCloseFixtures), with `:hover` and then `:hover` and `:active`
-// forced on it.
+// The × tints by a rule of its own: a press goes past the hover, and the icon keeps 3:1.
 
 const MIN_PRESS_STEP = 1.06;
 

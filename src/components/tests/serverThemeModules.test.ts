@@ -6,15 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import ts from 'typescript';
 
-/**
- * The build prepends 'use client' to every module that imports React itself at runtime
- * (`useClientPlugin` in rollup.config.mjs): hooks, context and forwardRef come from there. A React
- * Server Component that reads `defaultTheme.<node>` (a docs site building its props tables, for
- * example) gets a client reference instead of the theme when the theme module, or a module it
- * imports, carries the directive. JSX alone does not count: `react/jsx-runtime` also runs in a
- * Server Component, so the icon parts (checkbox check, radio dot, select chevron, ...) may keep
- * their SVG in the theme module.
- */
+/** A module that imports React gets 'use client', and a Server Component then cannot read the theme in it. */
 
 const COMPONENTS_DIR = path.join(__dirname, '..');
 const REPO_ROOT = path.join(__dirname, '..', '..', '..');

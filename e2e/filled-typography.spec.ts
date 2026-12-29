@@ -4,19 +4,7 @@ import { CONTENT_APPEARANCES, CONTENT_SURFACES, FIELD_PARTS, ITEM_CONTENT, ITEM_
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['FilledTypographyFixtures'] });
 
-// `filled` on a typography component (`<Text primary filled>`, `<Title danger filled>`) gave it the
-// text color of a fill of that appearance and no fill under it: white or near-white text on the
-// light page (1.0 to 1.14:1) and dark text on the dark page (1.0 to 1.32:1). Body text and labels
-// reach 4.5:1 in every appearance and variant, so, in the light and the dark scheme, on the page and
-// on a Card (fixtures/filled-typography-fixtures.tsx):
-// - a filled Text, Title, SectionTitle, PageTitle or Blockquote paints its appearance's fill as its
-//   own background (the fill a filled Card of that appearance paints), and its text reads on it;
-// - a filled Label, List or MenuLabel, which keep no surface, take the text color an outline one of
-//   their appearance has in the same place (its appearance's text off a fill, the fill's text on
-//   one; "filled parts in nested fills" below compares the two), and they and a filled ListItem
-//   read on what they sit on;
-// - typography that only takes its colors from a filled Card around it (no `filled` of its own,
-//   straight in the Card and one Col deeper) still paints nothing and takes the Card's text color.
+// Filled text paints its fill; a filled Label, List or MenuLabel paints none and looks like an outline one.
 
 const SCHEMES = ['light', 'dark'] as const;
 const APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
@@ -161,25 +149,7 @@ for (const scheme of SCHEMES) {
   });
 }
 
-// ── Filled parts that paint no surface of their own ─────────────────────────────────────────────
-//
-// The same mistake in two more parts (fixtures/filled-typography-fixtures.tsx, FilledPartFixtures):
-// `filled` on a part that paints no surface gave it the text color of a fill and no fill under it.
-// `<Table><Caption danger filled>` drew its text at 1.0 to 1.14:1 on the light page and 1.1 to
-// 1.32:1 on the dark one; `<Spinner filled>` drew its ring in a fill's text color, white on the
-// light page (1.0 to 1.04:1). And a Spinner with an appearance of its own vanished on a fill of its
-// color (`<Spinner secondary>` in `<Card secondary filled>`: neutral-600 on neutral-600). Decided:
-// - a filled Caption and a filled Spinner paint nothing and take the text color an outline one of
-//   their appearance has in the same place, as a filled Label does (the plain Text of that
-//   appearance there: its appearance's text off a fill, the fill's text on one); the Caption's text
-//   reads 4.5:1 and the Spinner's ring 3:1 on what they sit on;
-// - a Spinner on a fill reaches 3:1 against the fill whatever its appearance and variant, as a
-//   Progress value does (it takes the fill's text color), and a Caption's text 4.5:1;
-// - a loading Button's Spinner reads 3:1 on the Button's own surface in every look, also when a
-//   provider makes every Spinner filled;
-// on the light page, the dark page, a Card and each of the eight filled Cards, straight on the
-// surface and one Col deeper. A Label, List, ListItem and MenuLabel given `filled` are read there
-// too, as the parts these should read like.
+// A filled Caption and Spinner paint no surface and look like outline ones; a Spinner shows on every fill.
 
 const MIN_RING = 3;
 
@@ -192,9 +162,7 @@ type PartReading = {
   contrast: number;
 };
 
-/** Every part of a scheme marked with `attribute` (`data-filled-part` by default): what a reader
- *  sees, with the opacity of the element and its ancestors and, for a `<caption>`, without its
- *  table's background (the caption is drawn outside the table's box, on what holds the table). */
+/** A caption is drawn outside the table's box, so its table's background does not count. */
 async function readParts(page: import('@playwright/test').Page, scheme: string, attribute = 'data-filled-part') {
   return page.evaluate(({ scheme, attribute }) => {
     const canvas = document.createElement('canvas');
@@ -226,9 +194,7 @@ async function readParts(page: import('@playwright/test').Page, scheme: string, 
       for (let n: Element | null = el; n; n = n.parentElement) if (!(caption && n === caption.parentElement)) chain.unshift(n);
       return chain;
     };
-    /** the color seen where `top` is drawn as part of the last element of `chain` (or the ground
-     *  there, without `top`): the backgrounds down the chain, each opacity group blended with what
-     *  is under it, unless `opacity` is false */
+    /** the color seen where `top` is drawn in the last of `chain`, each opacity group blended with what is under it */
     const seen = (chain: Element[], top: Rgba | null, opacity = true): Rgba => {
       const go = (i: number, under: Rgba): Rgba => {
         if (i === chain.length) return top ? over(top, under) : under;
@@ -250,9 +216,7 @@ async function readParts(page: import('@playwright/test').Page, scheme: string, 
       let value = Infinity;
       if (kind === 'spinner' || kind === 'button') {
         const chain = chainOf(target);
-        // A loading Button is disabled, and a disabled control is dimmed as a whole (opacity 0.5),
-        // which the checklist exempts: its ring is read on the Button's own surface as drawn
-        // inside the Button, before the dimming.
+        // A loading Button is dimmed as a whole, which is exempt, so its ring is read before the dimming.
         const dim = kind !== 'button';
         value = contrast(seen(chain, toRgba(getComputedStyle(target).borderTopColor), dim), seen(chain, null, dim));
       } else {
@@ -275,8 +239,7 @@ test.describe('filled parts', () => {
   for (const scheme of SCHEMES) {
     test(`a filled Caption and a filled Spinner paint nothing and read on what they sit on, and a Spinner reads 3:1 on a fill whatever its appearance (${scheme})`, async ({ page }) => {
       const readings = await readParts(page, scheme);
-      // 10 surfaces x (26 captions + 26 spinners + 9 of each one Col deeper + 9 of each of four
-      // text parts + 27 loading Buttons + 9 under the provider)
+      // 10 surfaces x (26 captions + 26 spinners + 18 a Col deeper + 36 text parts + 27 loading Buttons + 9 by provider)
       expect(readings).toHaveLength(10 * (26 + 26 + 18 + 36 + 27 + 9));
       const problems = readings.flatMap((r) => {
         const out: string[] = [];
@@ -289,12 +252,7 @@ test.describe('filled parts', () => {
       expect(problems).toEqual([]);
     });
 
-    // A filled Spinner or Caption paints nothing, so it reads like a plain Text of its own
-    // appearance on the same surface: the Text's color on the page and a Card (its appearance's
-    // text), and on a fill the fill's text color, which a Text there takes. Straight on the surface
-    // and one Col deeper, each against the Text straight on the surface. Before, `filled` swapped
-    // in the light text of a fill of its appearance with no fill under it (a danger ring white on
-    // the light page), and on a fill kept that color too (white on the amber warning fill).
+    // Paints nothing, so it reads like a plain Text of its appearance straight on the same surface.
     test(`a filled Spinner's ring and a filled Caption's text are the color of a plain Text of their appearance there, and read on it (${scheme})`, async ({ page }) => {
       const contrast = new Map((await readParts(page, scheme)).map(r => [r.id, r]));
       const inks = await readInks(page, scheme);
@@ -315,10 +273,7 @@ test.describe('filled parts', () => {
   }
 });
 
-/** Every filled Caption and filled Spinner of a scheme (`data-filled-part`, straight and `-col`),
- *  with the color a reader sees it in (the Caption's text, the Spinner's ring), the appearance it
- *  resolved (`_`: none, so it inherits) and the color of the plain Text of that appearance straight
- *  on the same surface (`data-part-text`), all as rgba bytes. */
+/** Every filled Caption and Spinner, its appearance (`_`: none) and the plain Texts, as rgba bytes. */
 async function readInks(page: import('@playwright/test').Page, scheme: string) {
   return page.evaluate((scheme) => {
     const canvas = document.createElement('canvas');
@@ -351,31 +306,9 @@ async function readInks(page: import('@playwright/test').Page, scheme: string) {
   }, scheme);
 }
 
-// ── Filled parts in nested fills ────────────────────────────────────────────────────────────────
-//
-// A filled Label, List (keeping its `transparent` default), MenuLabel, Spinner or Caption paints no
-// surface of its own, so it has the color an outline one of the same appearance has in the same
-// place: its appearance's text color off a fill, the fill's text color straight on one. The tests
-// above read that on the page, a Card and the eight filled Cards. One level further it broke: in
-// the second outline Card of a nested fill (`<Card success filled><Card><Card info filled><Card>`) a
-// `<Label danger filled>` was drawn in the Card's ink while `<Label danger outline>` beside it was
-// danger, and so were a MenuLabel, a List and a Spinner's ring; one level up the two agreed. So, in
-// the light and the dark scheme, at every level the catalogue reads (fixtures/
-// filled-typography-fixtures.tsx, NestedFilledPartFixtures: the page, a Card, straight on a fill,
-// in an outline Card on it, in a fill inside that, in the second outline Card inside that and in a
-// third fill inside that, with fills of every appearance at each fill level), straight on the
-// surface and one Col deeper, each filled part with an appearance:
-// - has the color of the outline one of the same appearance beside it (the text of a Label, List,
-//   MenuLabel or Caption, the ring of a Spinner);
-// - reads on what it sits on, its text at 4.5:1 and a Spinner's ring at 3:1, at every level but
-//   the third fill. In the third fill an outline part keeps its own colors, the documented limit of
-//   two levels (KNOWN_DEEP_FILL in catalogue.spec.ts pins the text it leaves under 4.5:1, and
-//   component-usage.md documents it), so a filled one there is held to the outline one beside it
-//   and its contrast is left to that pin. No pin covers a Spinner's ring there. What the outline
-//   parts measure under the minimum there goes in the `third fill` annotation.
+// Filled parts in nested fills look like the outline one beside them; KNOWN_DEEP_FILL has the third fill's contrast.
 
-/** Every part of NestedFilledPartFixtures in a scheme, with the color a reader sees it in (the text
- *  of a Label, List, MenuLabel or Caption, the ring of a Spinner) as rgba bytes. */
+/** Every part of NestedFilledPartFixtures in a scheme, with the color a reader sees it in as rgba bytes. */
 async function readNestedInks(page: import('@playwright/test').Page, scheme: string) {
   return page.evaluate((scheme) => {
     const canvas = document.createElement('canvas');
@@ -411,13 +344,11 @@ test.describe('filled parts in nested fills', () => {
     test(`a filled Label, List, MenuLabel, Spinner or Caption has the color of an outline one beside it at every level of nested fills, and reads there (${scheme})`, async ({ page }) => {
       const inks = new Map((await readNestedInks(page, scheme)).map(r => [r.id, r]));
       const reads = new Map((await readParts(page, scheme, 'data-nested-part')).map(r => [r.id, r]));
-      // (the page + a Card + 8 chains x 5 levels) x 5 kinds x 8 appearances x 2 variants x
-      // (straight + one Col deeper)
+      // (the page + a Card + 8 chains x 5 levels) x 5 kinds x 8 appearances x 2 variants x (straight + one Col deeper)
       expect(inks.size).toBe((2 + 8 * 5) * 5 * 8 * 2 * 2);
       expect(reads.size).toBe(inks.size);
       const problems: string[] = [];
-      /** in the third fill: the outline parts under the minimum (the filled ones must match them),
-       *  a count per kind, and the rings by name */
+      /** in the third fill: the outline parts under the minimum, a count per kind, and the rings by name */
       const deepLow: Record<string, number> = {};
       const deepRings: string[] = [];
       let filled = 0;
@@ -453,23 +384,7 @@ test.describe('filled parts in nested fills', () => {
   }
 });
 
-// ── A List that paints its own background ───────────────────────────────────────────────────────
-//
-// A List is transparent by default, but clearing that (`<List danger filled transparent={false}>`,
-// as listDefaults documents it, or a provider default `list: { transparent: false }`) paints its
-// appearance's background behind the whole list: the fill of a filled List, the tint of an outline
-// one (fixtures/filled-typography-fixtures.tsx, FilledListFixtures). FILLED TYPOGRAPHY gave every
-// filled List the text color an outline List of its appearance has in the same place (its
-// appearance's text off a fill, the fill's text on one), which is right for a List that paints
-// nothing, and drew danger text on the danger fill when it paints the fill (in 1.19.0 it drew
-// the fill's own text color there). And on a filled Card the List takes the Card's text color, which
-// reads on the Card's fill, not on a fill or tint of the List's own. A reader needs the text of the
-// List to read on what the List paints under it, whatever it sits on, so, in the light and the dark
-// scheme, on the page, a Card and each of the eight filled Cards, straight on the surface and one
-// Col deeper:
-// - a filled List with an appearance paints the fill a filled Card of that appearance paints;
-// - its text (a plain item, an item beside its icon, a Text inside an item) reads 4.5:1 on what is
-//   drawn under it, the numbers of an ordered list 4.5:1 and the bullets and icons 3:1.
+// With `transparent={false}` a List paints its fill or tint, and its text has to read on that.
 
 type ListReading = {
   id: string;
@@ -483,8 +398,7 @@ type ListReading = {
   icons: number[];
 };
 
-/** Every painted List of a scheme (`data-painted-list`): what a reader sees, with the opacity of the
- *  element and its ancestors. */
+/** Every painted List of a scheme (`data-painted-list`), with the opacity of the element and its ancestors. */
 async function readPaintedLists(page: import('@playwright/test').Page, scheme: string) {
   return page.evaluate((scheme) => {
     const canvas = document.createElement('canvas');
@@ -514,8 +428,7 @@ async function readPaintedLists(page: import('@playwright/test').Page, scheme: s
       for (let n: Element | null = el; n; n = n.parentElement) chain.unshift(n);
       return chain;
     };
-    /** the color seen where `top` is drawn as part of `el` (or the ground there, without `top`):
-     *  the backgrounds down to it, each opacity group blended with what is under it */
+    /** the color seen where `top` is drawn in `el`, each opacity group blended with what is under it */
     const seen = (el: Element, top: Rgba | null): Rgba => {
       const chain = chainOf(el);
       const go = (i: number, under: Rgba): Rgba => {
@@ -591,8 +504,7 @@ test.describe('a List that paints its own background', () => {
   test.use({ sections: ['FilledListFixtures'] });
 
   for (const scheme of SCHEMES) {
-    // The regression: in 1.19.0 a filled List that paints its fill drew the fill's own text color on
-    // it, on every surface.
+    // The fill's own text color would be right on a fill around the List, not on the one it paints.
     test(`a filled List that paints its fill reads on it, on the page, a Card and every filled Card (${scheme})`, async ({ page }) => {
       const cardFills = await cardFillsOf(page, scheme);
       expect(Object.keys(cardFills)).toHaveLength(APPEARANCES.length);
@@ -602,8 +514,7 @@ test.describe('a List that paints its own background', () => {
       expect(listProblems(readings, cardFills)).toEqual([]);
     });
 
-    // The same mistake one variant over: an outline List that paints its tint takes a filled Card's
-    // text color, which reads on the Card's fill and not on the tint (in 1.19.0 too).
+    // A filled Card's text color reads on the Card's fill, not on the tint of an outline List.
     test(`an outline List that paints its tint reads on it, on the page, a Card and every filled Card (${scheme})`, async ({ page }) => {
       const cardFills = await cardFillsOf(page, scheme);
       const readings = (await readPaintedLists(page, scheme)).filter(r => /\/prop-outline-/.test(r.id));
@@ -614,23 +525,9 @@ test.describe('a List that paints its own background', () => {
   }
 });
 
-// ── A Link in a filled part ─────────────────────────────────────────────────────────────────────
-//
-// A filled Label, List, MenuLabel or Caption paints nothing, so a plain Link in it has the color a
-// Link has in an outline one of the same appearance beside it (fixtures/filled-typography-
-// fixtures.tsx, FilledPartLinkFixtures). `filled` handed the Link the fill's text color through
-// --link-text, with no fill under it: a Link in `<Label danger filled>`, `<MenuLabel filled>` or
-// `<Caption filled>` was white on the light page (1.0:1) and near-black on the dark one. So, in the
-// light and the dark scheme, on the page, a Card and a filled accent and warning Card, in four
-// appearances (none, accent, danger, warning), with the Link straight in the part and one span
-// deeper, each Link in a filled part:
-// - has the color of the Link in the outline part beside it;
-// - reads 4.5:1 on what it sits on wherever that one does. Where the outline one does not (its
-//   count goes in the `outline under 4.5:1` annotation), the filled one is held to its color.
+// A Link in a filled part that paints nothing has the color it has in the outline part beside it.
 
-/** Every Link of FilledPartLinkFixtures in a scheme: its color as rgba bytes and its contrast on
- *  what is drawn under it (a caption's without its table's background: it is drawn outside the
- *  table's box). */
+/** Every Link of FilledPartLinkFixtures in a scheme: its color as rgba bytes and its contrast on what is under it. */
 async function readPartLinks(page: import('@playwright/test').Page, scheme: string) {
   return page.evaluate((scheme) => {
     const canvas = document.createElement('canvas');
@@ -694,24 +591,9 @@ test.describe('a Link in a filled part', () => {
   }
 });
 
-// ── Drawn beside a fill ─────────────────────────────────────────────────────────────────────────
-//
-// A part can belong to a filled component in its markup and be drawn outside the box that
-// component fills (fixtures/filled-typography-fixtures.tsx, BesideFillFixtures). The fill's text
-// color reaching it is the mistake a filled Table's caption made (table-caption.spec.ts). Here:
-// - the marker of a filled ListItem: the item paints its fill, and the bullet or number is drawn
-//   outside it, in the List's indent, on what holds the List. It took the item's text color, the
-//   fill's, so the marker of `<ListItem danger filled>` was white on the light page. A bullet reads
-//   3:1 and a number 4.5:1 on what is drawn under it, in every appearance, on the page, a Card and
-//   every filled Card, in the light and the dark scheme;
-// - the description and the error of a Field that renders a filled control, and the text of a
-//   Label around a filled Input, are drawn outside the control: they have the color of the same
-//   messages and text beside an outline control of the appearance, and read 4.5:1 wherever those
-//   do. These hold already (the Field hands `filled` to its control, and a Label's text is no part
-//   of the Input); they are checked so that they keep holding.
+// Drawn beside a fill: a list marker, a Field's messages and a Label's text sit outside the box that fills.
 
-/** The markers of the filled ListItems of BesideFillFixtures in a scheme, each with its contrast on
- *  what is drawn under it: the backgrounds that hold the List, not the item's own fill. */
+/** Each marker's contrast on the backgrounds that hold the List, not on the item's own fill. */
 async function readBesideMarkers(page: import('@playwright/test').Page, scheme: string) {
   return page.evaluate((scheme) => {
     const canvas = document.createElement('canvas');
@@ -753,9 +635,7 @@ async function readBesideMarkers(page: import('@playwright/test').Page, scheme: 
   }, scheme);
 }
 
-/** The text of the Field messages and Label texts of BesideFillFixtures in a scheme, by id
- *  (`<data-beside-field or -label>#<part>`), with its color as rgba bytes and its contrast on what
- *  is drawn under it. */
+/** By id (`<data-beside-field or -label>#<part>`): the text's color as rgba bytes and its contrast. */
 async function readBesideTexts(page: import('@playwright/test').Page, scheme: string) {
   return page.evaluate((scheme) => {
     const canvas = document.createElement('canvas');
@@ -811,9 +691,7 @@ test.describe('drawn beside a fill', () => {
       expect(markers).toHaveLength(10 * 9 * 2);
       const problems = markers.flatMap((m) => {
         const out: string[] = [];
-        // what makes this case: a fill on the item and its marker outside it. An item with no
-        // appearance of its own (`_`) inherits none here and paints nothing; its marker is checked all
-        // the same
+        // an item with no appearance (`_`) inherits none here and paints nothing
         if (!m.paints && !/\/_-/.test(m.id)) out.push(`${m.id}: the filled item paints no fill`);
         if (!m.outside) out.push(`${m.id}: the marker is not drawn outside the item`);
         const min = m.type === 'decimal' ? MIN_TEXT : MIN_RING;
@@ -840,58 +718,12 @@ test.describe('drawn beside a fill', () => {
   }
 });
 
-// ── What sits in a filled part that paints nothing ──────────────────────────────────────────────
-//
-// A filled Label, List (keeping its `transparent` default), MenuLabel or Caption paints no surface
-// of its own, but it still carries `data-variant="filled"`, and the rules that give what sits on a
-// fill the fill's treatment are keyed to any filled element around it: ON A FILL (a Text or Link
-// with an appearance takes the text color around it), FILL STEPS (a ghost component takes the
-// hover and pressed steps of the filled element around it) and, for a Caption, which is a layout
-// part, FOCUS RING ON A FILL and --vane-fill-ink (rings, toggle edges, a dot's edge and a Progress
-// value in the part's own fill text). So `<Label danger filled>` gave an accent Link in it the
-// label's danger color, and a filled Caption handed its content the ring and edges of a fill it
-// does not paint. A NavLink or MenuItem at rest paints no surface either. Such a part paints
-// nothing, so what sits in a filled one has to look as it does in the outline one of the same
-// appearance beside it (fixtures/filled-typography-fixtures.tsx, FilledPartContentFixtures). In
-// the light and the dark scheme, on the page, a Card and a filled accent, warning and primary
-// Card, in four appearances (none, accent, danger, warning), straight in the part and one span
-// deeper:
-// - a Text and a Link, with an appearance of their own and without, have the color they have in
-//   the outline part and read 4.5:1 where those do;
-// - a ghost Button (default and danger) has the text and background it has in the outline part,
-//   at rest, hovered and pressed, and its text reads 4.5:1 on them where that one's does;
-// - a Link and a ghost Button draw the focus ring they draw in the outline part, at 3:1 where
-//   that one's is;
-// - a Checkbox (unchecked and checked) and a Switch draw the edge and box they draw there, a
-//   dot-only Badge (outline success and filled warning) its dot and edge, a Progress its value and
-//   track, and each shows 3:1 on what it sits on where that one does;
-// - in a NavLink and a MenuItem at rest, filled and outline, the same for a Text and a dot; under
-//   the pointer and pressed a filled one paints its fill, and a Text in it reads 4.5:1 on that.
-// A Label, a List or a ListItem with no appearance of its own carries no variant (`<Label filled>`
-// renders no `data-variant`), so it is drawn as a control that holds today.
-// The same mistake one variant over: an outline part with an appearance paints nothing either, but
-// it declares the variables of its own appearance and variant (--bg-hover-color, --link-text),
-// which the ON A FILL and FILL STEPS rules take with `inherit` or as a fallback from the nearest
-// element that declares them. On a fill a plain Link in `<Label danger>` was the blue link color
-// on the accent fill (1.0:1), its focus ring too, and a ghost Button in it hovered painted the
-// danger tint under the fill's white text (1.2 to 1.5:1). What has an appearance of its own (and
-// a plain Link) does not take the part's colors in either variant, so in a part that paints
-// nothing, filled or outline, it looks as it does straight on the same surface, at rest, hovered,
-// pressed and focused, and reads where that one does.
-// A ListItem with an appearance given `filled` paints its fill, so what sits in it is on a real
-// fill and takes the fill's treatment: a ghost Button there has the item's text color, and it and
-// a Link read 4.5:1 on the item's fill.
+// What sits in a part that paints nothing looks as in the outline part beside it, though the part says `filled`.
 
-/** The colors a child of a part is drawn in, each as rgb bytes composited over what is under it,
- *  by property (`ink`, `bg`, `edge`, `ring`, `value`, `track`), and the contrast a reader needs it
- *  to reach (`ratio`): text on what is drawn under it, a toggle's edge or box, a dot or its edge on
- *  the ground, a Progress value on its track. */
+/** Colors by property as rgb bytes over what is under them, and the contrast a reader needs (`ratio`). */
 type ChildPaint = { id: string; colors: Record<string, number[]>; ratio: number; min: number };
 
-/** Every child of FilledPartContentFixtures (`data-in-part`) or the painted ListItem
- *  (`data-in-painted`) in a scheme whose id matches `filter` (a regular expression source). With
- *  `ring`, the focus ring of each Link and Button: focused one by one by script after a key press
- *  (so it shows as with Tab), read on what is under it. */
+/** `filter` is a regular expression source for the ids. `ring` reads the focus ring of each Link and Button. */
 async function readContent(page: import('@playwright/test').Page, scheme: string, { attribute = 'data-in-part', filter = '', ring = false } = {}) {
   if (ring) await page.keyboard.press('Shift');
   return page.evaluate(({ scheme, attribute, filter, ring }) => {
@@ -917,8 +749,7 @@ async function readContent(page: import('@playwright/test').Page, scheme: string
       return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
     };
     const rgb = (c: Rgba) => c.slice(0, 3).map(Math.round);
-    /** what is drawn under `el` (without its own background): the backgrounds of its ancestors,
-     *  but a caption's table (a caption is drawn outside the table's box) */
+    /** the backgrounds under `el` without its own, and without a caption's table, which the caption is drawn outside of */
     const groundOf = (el: Element): Rgba => {
       const caption = el.closest('caption');
       const chain: Element[] = [];
@@ -979,9 +810,7 @@ async function readContent(page: import('@playwright/test').Page, scheme: string
 
 const paintOf = (r: ChildPaint) => Object.entries(r.colors).map(([k, c]) => `${k} rgb(${c.join(', ')})`).join(', ');
 
-/** What differs between each child of a filled part and the same child of the outline part beside
- *  it: a color more than 2 per channel apart, or a ratio under the minimum where the outline one
- *  reaches it. Returns the problems and the number of outline children under their minimum. */
+/** Each child of a filled part against its twin in the outline part; also counts the outline ones too low. */
 function againstTwins(readings: ChildPaint[], state = '') {
   const byId = new Map(readings.map(r => [r.id, r]));
   const problems: string[] = [];
@@ -1001,9 +830,7 @@ function againstTwins(readings: ChildPaint[], state = '') {
   return { problems, outlineLow, compared };
 }
 
-/** What differs between each child with an appearance of its own (and each plain Link) in a part,
- *  filled or outline, and the same child straight on the same surface, in no part: a color more
- *  than 2 per channel apart, or a ratio under the minimum where that one reaches it. */
+/** Each child with its own appearance, and each plain Link, against the same child straight on the surface. */
 function againstBeside(readings: ChildPaint[], state = '') {
   const byId = new Map(readings.map(r => [r.id, r]));
   const problems: string[] = [];
@@ -1023,8 +850,7 @@ function againstBeside(readings: ChildPaint[], state = '') {
   return { problems, compared };
 }
 
-/** Parts in a scheme: 5 surfaces x (4 parts x 4 appearances + the ListItem with none) x 2 variants x
- *  (straight + one span deeper). Items: 5 surfaces x 2 items x 4 appearances x 2 variants. */
+/** Surfaces x (4 parts x appearances + a plain ListItem) x 2 variants x 2 depths, then the items. */
 const PART_LOOKS = CONTENT_SURFACES.length * (4 * CONTENT_APPEARANCES.length + 1) * 2 * 2;
 const ITEM_LOOKS = CONTENT_SURFACES.length * 2 * CONTENT_APPEARANCES.length * 2;
 
@@ -1075,8 +901,7 @@ test.describe('what sits in a filled part', () => {
       expect(problems).toEqual([]);
     });
 
-    // The same mistake one variant over (above): the outline parts too, against the same child
-    // straight on the surface.
+    // The outline parts too: they declare the variables of their own appearance, which a child must not take.
     test(`what has an appearance of its own, and a plain Link, in a Label, List, MenuLabel, Caption or ListItem that paints nothing, filled or outline, looks as it does straight on the surface, and reads where that does (${scheme})`, async ({ page }) => {
       const readings = await readContent(page, scheme, { filter: '/(label|list|menuLabel|caption|listItem|beside)[-#]' });
       expect(readings).toHaveLength((PART_LOOKS + CONTENT_SURFACES.length) * PART_CONTENT.length);
@@ -1107,9 +932,7 @@ test.describe('what sits in a filled part', () => {
       expect(problems).toEqual([]);
     });
 
-    // Under the pointer and pressed a filled NavLink or MenuItem paints its fill's steps and takes
-    // the fill's text with it, so a Text in it, with an appearance of its own or none, is on a fill
-    // then and reads on it (it does today: a fix for the item at rest must keep this).
+    // Under the pointer and pressed the item paints its fill, so a Text in it is on a fill then.
     test(`a Text in a filled NavLink or MenuItem reads on the fill it paints under the pointer and pressed (${scheme})`, async ({ page }) => {
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('DOM.enable');
@@ -1154,30 +977,9 @@ test.describe('what sits in a filled part', () => {
   });
 });
 
-// ── The messages of a Field in a filled part ────────────────────────────────────────────────────
-//
-// A Field's description and error pin the secondary and the danger appearance, tuned for the page,
-// and take the text color of a fill they sit on (a filled Card, Row or Section, or the Field itself
-// given a filled look), as every text that paints no surface of its own does. The rule that did it
-// was keyed to any filled element around the Field, so in a filled Label, List or Caption, which
-// paint nothing, the messages took the part's own text color: in `<Label danger filled>` on the
-// light page the description was danger text, in `<Label accent filled>` both messages accent
-// text, where an outline Label leaves them as they are. field.test.tsx pinned that rule's selector
-// text, so it could not be narrowed with the others. Such a part is no fill for what sits in it
-// (fixtures/filled-typography-fixtures.tsx, FilledFieldMessageFixtures). In the light and the dark
-// scheme, on the page, a Card and a filled accent, warning and primary Card, straight on the
-// surface and one Col deeper:
-// - straight on the surface the description has the color of a secondary Text there and the error
-//   that of a danger Text (their own colors off a fill, the fill's text color on one), and in a
-//   filled Row or a Field given `accent filled`, the text color of that fill; each reads 4.5:1;
-// - in a Label, List, ListItem or Caption that paints nothing, filled or outline, in four
-//   appearances, straight in the part and one Col deeper, they look as they do straight on the
-//   same surface, and read where those do.
+// A Field's messages in a part that paints nothing look as they do straight on the same surface.
 
-/** The description and the error of every Field of FilledFieldMessageFixtures in a scheme
- *  (`<data-msg-field>#description|error`), the reference Texts (`ref:<data-msg-ref>`) and the
- *  elements that paint a fill under a Field (`fill:<data-msg-fill>`, read for their own text
- *  color), each with its color composited over what is drawn under it and its contrast there. */
+/** The messages (`<data-msg-field>#...`), the reference Texts (`ref:`) and the fills under a Field (`fill:`). */
 async function readFieldMessages(page: import('@playwright/test').Page, scheme: string) {
   return page.evaluate((scheme) => {
     const canvas = document.createElement('canvas');
@@ -1201,8 +1003,7 @@ async function readFieldMessages(page: import('@playwright/test').Page, scheme: 
       const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
       return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
     };
-    /** what is drawn under `el`, its own background included, but a caption's table (a caption is
-     *  drawn outside the table's box) */
+    /** the backgrounds under `el`, its own included, but not a caption's table */
     const groundOf = (el: Element): Rgba => {
       const caption = el.closest('caption');
       const chain: Element[] = [];
@@ -1283,54 +1084,16 @@ test.describe('the messages of a Field in a filled part', () => {
   }
 });
 
-// ── A dot on the fill of a filled NavLink or MenuItem ───────────────────────────────────────────
-//
-// A filled NavLink or MenuItem paints its fill under the pointer, pressed, and while it is the
-// current page, selected or open (and in a `glide` Row or Col the pill paints it under the link
-// it rests on or moves to); at rest it paints nothing. A dot-only Badge shows its status by the dot
-// alone, so it reaches 3:1 against what it sits on (BADGE DOT EDGE): on a fill it draws a 1px edge
-// in the fill's text color. A filled NavLink or MenuItem is no layout fill, so a dot on its fill
-// drew no edge and kept the edge of the surface around the item: a green dot on the black current
-// item 2.21:1, on the accent and the danger fill 1.01 to 1.15:1, a dot of the item's own
-// appearance 1.0 to 1.39:1 (the primary item pressed paints the dot's own color), the amber
-// warning dot 1.7 to 2.91:1 with its warning edge; in the dark scheme 1.0 to 2.73:1. The same
-// mistake one variant over: an outline item paints its tint there, and a filled dot of the item's
-// accent or danger appearance read 2.25 to 2.79:1 on the dark tint.
-// So, in the light and the dark scheme, on the page, a Card and a filled accent, warning and
-// primary Card, for a NavLink and a MenuItem in four appearances (none, accent, danger, warning),
-// filled and outline (fixtures/filled-typography-fixtures.tsx, FilledItemDotFixtures):
-// - a dot-only Badge (outline success, filled warning, filled of the item's own appearance) shows
-//   at 3:1 against what it sits on: the item's fill or tint while it is current, selected, open,
-//   under a glide pill, hovered or pressed, and the surface at rest, where a filled item's dots look
-//   as an outline item's do;
-// - a Badge with a dot and text paints its own surface, so its dot shows at 3:1 on it and its text
-//   reads 4.5:1 there (it holds on an item that paints, and is checked so that a fix for the
-//   dot-only Badge keeps it);
-// - each state is drawn: the item (or the pill) paints under the dots;
-// - the label of every item reads 4.5:1 on what it sits on. In a glide Col the pill leaves the
-//   current link for a hovered or pressed one, and the current link then paints nothing; a filled
-//   one kept its label (and a ghost Badge in it) in its fill's text color on the surface: white on
-//   the light page 1:1, on the filled warning Card 1.45:1, the warning item's dark text on the
-//   accent Card 2.86:1; in the dark scheme the primary item's dark text on the page 1.1:1, the
-//   accent and danger items' white text on the filled primary Card 1.26:1. An outline current link
-//   there reads as before.
-// A Checkbox or a focus ring inside such an item is not checked: a NavLink is a link and a MenuItem
-// a button or link, and a control inside one is nested interactive content.
+// A NavLink or MenuItem that paints its fill or tint is the surface under a dot in it, so the dot shows on that.
 
-/** A child of an item of FilledItemDotFixtures (or FilledItemProgressFixtures): its colors
- *  composited over what is drawn under it (`ground`: the item's fill or tint, or the glide pill
- *  under a link, over the surface), the contrast it shows (a dot-only Badge: its dot or its edge
- *  against the ground; a Badge with text: `dot`, its dot on the Badge, and `ink`, its text there;
- *  a Progress: `pairs`, below) and whether the item paints under it. */
+/** A child of an item: its colors over `ground` (the item's paint or the pill) and the contrast it shows. */
 type ItemDot = {
   id: string; item: string; child: string; paints: boolean; colors: Record<string, number[]>; ratio: number; ink?: number;
-  /** a Progress: its value on its track and on the ground, its track on the ground, and the
-   *  strongest edge of 1px or more it draws (an inset shadow) on the ground, 1 for none */
+  /** a Progress: value on track, value and track on the ground, and its strongest edge on the ground (1 for none) */
   pairs?: { valueOnTrack: number; valueOnGround: number; trackOnGround: number; edgeOnGround: number };
 };
 
-/** What readItemDots reads: the Badges of FilledItemDotFixtures (`dots`), the label of every item
- *  (`labels`), or the Progress bars of FilledItemProgressFixtures (`progress`). */
+/** The Badges of FilledItemDotFixtures, the label of every item, or the bars of FilledItemProgressFixtures. */
 type ItemRead = 'dots' | 'labels' | 'progress';
 
 async function readItemDots(page: import('@playwright/test').Page, scheme: string, read: ItemRead = 'dots') {
@@ -1364,8 +1127,7 @@ async function readItemDots(page: import('@playwright/test').Page, scheme: strin
       const [x = 0, y = 0, , spread = 0] = layer.replace(COLOR, '').match(/-?[\d.]+px/g)?.map(parseFloat) ?? [];
       return color && (Math.abs(x) >= 1 || Math.abs(y) >= 1 || spread >= 1) ? [toRgba(color)] : [];
     }).filter(c => c[3] > 0);
-    /** the glide pill under a link: the ::before of a link of its Col that paints and is placed on
-     *  this link's box (every link's ::before sits on the pill; the one the pill belongs to paints) */
+    /** every link's ::before sits on the pill, and the one of the link it belongs to paints */
     const pillUnder = (link: HTMLElement): Rgba | null => {
       const col = link.parentElement;
       if (!col?.classList.contains('vane-glide')) return null;
@@ -1391,8 +1153,7 @@ async function readItemDots(page: import('@playwright/test').Page, scheme: strin
     document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
     const out: ItemDot[] = [];
     if (read === 'progress') {
-      // each Progress: its track over the ground, its value over the track, and its edges (with
-      // more contrast an inset shadow, drawn over the track) against the ground around the bar
+      // with more contrast the edge is an inset shadow, drawn over the track
       for (const el of Array.from(document.querySelectorAll<HTMLElement>(`.vane-progress[data-on-item^="${scheme}-"]`))) {
         const id = el.dataset.onItem!;
         const item = el.closest<HTMLElement>('[data-item]')!;
@@ -1443,9 +1204,7 @@ async function readItemDots(page: import('@playwright/test').Page, scheme: strin
   }, { scheme, read }) as Promise<ItemDot[]>;
 }
 
-/** The dots of `readings` that do not show: a dot-only Badge under 3:1 on what it sits on, a
- *  Badge with text whose dot is under 3:1 on it or whose text is under 4.5:1 there; and an item's
- *  label (`readItemDots(page, scheme, 'labels')`) under 4.5:1 on what it sits on. */
+/** Dots under 3:1, and text and labels under 4.5:1, on what they sit on. */
 const dotProblems = (readings: ItemDot[], state = '') => readings.flatMap(r => {
   const paint = Object.entries(r.colors).map(([k, c]) => `${k} rgb(${c.join(', ')})`).join(', ');
   if (r.child === 'label') return r.ratio < MIN_TEXT ? [`${r.id}${state}: ${r.ratio}:1 (${paint})`] : [];
@@ -1500,8 +1259,7 @@ test.describe('a dot on a filled item', () => {
       const problems: string[] = [];
       for (const [state, classes] of [['hovered', ['hover']], ['pressed', ['hover', 'active']]] as const) {
         await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [...classes] })));
-        // the items at rest, now hovered or pressed, and the current link of a glide Col, which
-        // the pill leaves for the hovered one
+        // the glide pill leaves the current link for the hovered one, so both are read
         const readings = (await readItemDots(page, scheme)).filter(r => /(rest|glide-current)$/.test(r.item));
         expect(readings).toHaveLength(ITEMS / 9 * 4 * ITEM_DOTS.length);
         problems.push(...dotProblems(readings, ` ${state}`));
@@ -1533,50 +1291,15 @@ test.describe('a dot on a filled item', () => {
   }
 });
 
-// ── A Progress on the fill or tint of a NavLink or MenuItem ─────────────────────────────────────
-//
-// The same family as the dot above. A NavLink or MenuItem is a surface of its own while it paints
-// its fill or tint: current, selected or open, under a glide pill, hovered or pressed. A Progress
-// shows its value by the fill against its track, so its value stands out from the track by 3:1 and
-// from what is drawn around the bar by 3:1, where the value meets the start of the bar (CLAUDE.md:
-// on a filled surface the value takes the fill's text color on a tint of it; "Progress on every
-// surface" in checked-toggle-contrast.spec.ts checks it on the page, a Card and every fill). With
-// more contrast the track draws a 1px edge (in the fill's text color on a fill), so the track stands
-// out from its surface by 3:1, by its own color or by that edge (MORE CONTRAST). An item that paints
-// is the surface under a Progress in it, so the same holds against the item's paint. A Progress in
-// an item that paints kept the colors of the surface around the item: its accent value on the
-// accent current item, a value of the item's own appearance on its fill (1.0 to 2.9:1), and on a
-// filled Card the Card's text color as value and track on the item's fill (1.0 to 2.2:1 on the
-// track); with more contrast its edge read 1.1 to 2.9:1 on a filled item and 2.4 to 2.6:1
-// on the dark tint of an outline or ghost item on a dark Card. The track itself is not held to 3:1
-// on its surface without more contrast, on an item or anywhere else.
-// So, in the light and the dark scheme, on the page, a Card and a filled accent, warning and
-// primary Card, for a NavLink and a MenuItem in four appearances (none, accent, danger, warning),
-// filled, outline and ghost (fixtures/filled-typography-fixtures.tsx, FilledItemProgressFixtures),
-// for a Progress at 60 with its default accent value, a warning one, one in the item's own
-// appearance, and the default one a wrapper deeper (in a Row inside the item):
-// - the value shows at 3:1 on its track and on what it sits on: the item's fill or tint while it is
-//   current, selected, open, under a glide pill (where it rests, and where the pointer or keyboard
-//   focus moves it), hovered or pressed, and the surface at rest, where a filled item's Progress
-//   looks as an outline item's;
-// - each state that paints is drawn: the item (or the pill) paints under the Progress (a ghost item
-//   that is the current page shows it by its weight alone and paints nothing);
-// - the Progress in a Row inside the item looks as the one straight in it;
-// - with more contrast the value shows at 3:1 on its track and on what it sits on, and the track at
-//   3:1 on what it sits on by its own color or by its edge, in every state.
+// A NavLink or MenuItem that paints is the surface under a Progress in it, so its value reaches 3:1 there.
 
-/** Items in a scheme of FilledItemProgressFixtures: 5 surfaces x 4 appearances x 3 variants x (5
- *  NavLinks + 4 MenuItems). */
+/** Surfaces x 4 appearances x 3 variants x (5 NavLinks + 4 MenuItems). */
 const PROGRESS_ITEMS = CONTENT_SURFACES.length * CONTENT_APPEARANCES.length * ITEM_PROGRESS_VARIANTS.length * (ITEM_STATES.navLink.length + ITEM_STATES.menuItem.length);
 
-/** Whether an item paints under what it holds in its state, untouched: every state but rest (and
- *  the link at rest in a glide Col), and but the current page of a ghost item, which shows it by its
- *  weight alone (also in a glide Col, where the pill has no tint for it). */
+/** A current ghost item shows it by its weight alone, so it paints nothing. */
 const paintsUntouched = (item: string) => !/rest$/.test(item) && !/-ghost-[^/]*-(current|glide-current)$/.test(item);
 
-/** The Progress bars of `readings` that do not show: the value under 3:1 on its track or on what
- *  the bar sits on, and with `moreContrast` the track under 3:1 there by its own color and by its
- *  edge. */
+/** The value under 3:1 on its track or the ground, and with `moreContrast` the track by color and by edge. */
 const progressProblems = (readings: ItemDot[], state = '', moreContrast = false) => readings.flatMap(r => {
   const p = r.pairs!;
   const paint = Object.entries(r.colors).map(([k, c]) => `${k} rgb(${c.join(', ')})`).join(', ');
@@ -1604,9 +1327,7 @@ const nestedProblems = (readings: ItemDot[], state = '') => {
   return { problems, compared };
 };
 
-/** The items `selector` names (by default those at rest of a scheme: the NavLink and MenuItem at
- *  rest and the link at rest in a glide Col): how many, `force` to put pseudo-classes (hover,
- *  active, focus-visible) on them, and `done` to take them off. */
+/** Forces pseudo-classes on the items `selector` names (by default those at rest); `done` takes them off. */
 async function forceOnRestItems(page: import('@playwright/test').Page, scheme: string, selector = `[data-item^="${scheme}-"][data-item$="rest"]`) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('DOM.enable');
@@ -1657,8 +1378,7 @@ test.describe('a Progress on a filled item', () => {
       const problems: string[] = [];
       for (const [state, classes] of [['hovered', ['hover']], ['pressed', ['hover', 'active']]] as const) {
         await rest.force(classes);
-        // the items at rest, now hovered or pressed, and the current link of a glide Col, which
-        // the pill leaves for the hovered one
+        // the glide pill leaves the current link for the hovered one, so both are read
         const readings = (await readItemDots(page, scheme, 'progress')).filter(r => /(rest|glide-current)$/.test(r.item));
         expect(readings).toHaveLength(PROGRESS_ITEMS / 9 * 4 * ITEM_PROGRESS.length);
         problems.push(...progressProblems(readings, ` ${state}`));

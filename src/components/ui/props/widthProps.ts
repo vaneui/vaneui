@@ -1,8 +1,6 @@
 import type { ResponsiveWidthProps } from './responsiveWidthProps';
 
-/**
- * Width props for controlling component width
- */
+/** Width props for controlling component width */
 
 export interface WidthProps extends ResponsiveWidthProps {
   /** Set width to 100% */

@@ -1,12 +1,4 @@
-// Color math for checks that ask whether two colors can be told apart: by everyone (WCAG
-// luminance), and by a reader with a red-green color vision deficiency.
-//
-// The deficiency is simulated with the matrices of Machado, Oliveira and Fernandes (2009), "A
-// Physiologically-based Model for Simulation of Color Vision Deficiency", at severity 1.0
-// (dichromacy: protanopia and deuteranopia), applied to linear sRGB and clipped to 0..1. The
-// distance between the two simulated colors is the Euclidean distance in OKLab, times 100 (so 1 is
-// about the smallest difference a reader notices side by side, and 10 a difference that reads as a
-// different color). Inputs are sRGB bytes [r, g, b, a] as a canvas gives them (`toRgba` in the specs).
+// Can two colors be told apart: by everyone (WCAG), and with a red-green deficiency (Machado et al., 2009)?
 
 export type Rgba = number[];
 export type Deficiency = 'none' | 'protan' | 'deutan';

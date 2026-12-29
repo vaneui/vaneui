@@ -16,8 +16,7 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-// The parent in the rendered (flat) tree: a slotted element's slot, else its parent, else the host
-// of the shadow root it is in.
+// The parent as rendered: the slot of a slotted element, or the host of a shadow root.
 function flatParent(el: Element): Element | null {
   if (el.assignedSlot) return el.assignedSlot;
   if (el.parentElement) return el.parentElement;
@@ -33,9 +32,7 @@ function containsFlat(container: Element, node: Element | null): boolean {
   return false;
 }
 
-// Matched by the selector but still not focusable: inside an inert subtree (a `skeleton`
-// placeholder among them), disabled by a fieldset, or inside a closed <details> other than in
-// its summary.
+// Matched but not focusable: inert, disabled by a fieldset, or in a closed <details>.
 function isBlocked(el: HTMLElement): boolean {
   if (el.matches(':disabled')) return true;
   let child: Element = el;
@@ -47,8 +44,7 @@ function isBlocked(el: HTMLElement): boolean {
   return false;
 }
 
-// Focusable candidates in the order Tab visits them: the content of an open shadow root takes the
-// place of its host's children, and a slot the place of the elements assigned to it.
+// Candidates in Tab order, with shadow roots and slots replaced by what they show.
 function collectFocusable(elements: Element[], out: HTMLElement[]): void {
   for (const el of elements) {
     if (typeof HTMLSlotElement !== 'undefined' && el instanceof HTMLSlotElement) {
@@ -61,8 +57,7 @@ function collectFocusable(elements: Element[], out: HTMLElement[]): void {
   }
 }
 
-// Whether an element is rendered: it has an offset parent, or it is fixed to the screen (a fixed
-// element never has one) and has a box.
+// Whether an element is rendered. A fixed one never has an offset parent, so its box decides.
 function isRendered(el: HTMLElement): boolean {
   if (el.offsetParent !== null) return true;
   return getComputedStyle(el).position === 'fixed' && el.getClientRects().length > 0;
@@ -83,8 +78,7 @@ function deepActiveElement(): Element | null {
   return active;
 }
 
-// The tab index Tab follows: an element the selector matched without a tabindex attribute is a stop
-// (an editing host or a <summary> may report -1 for it).
+// An editing host or a <summary> may report -1 without a tabindex attribute, though Tab stops on it.
 const tabIndexOf = (el: HTMLElement): number => (el.hasAttribute('tabindex') ? el.tabIndex : 0);
 
 // A named radio belongs to the group of radios with the same name in the same form.
@@ -96,10 +90,7 @@ function radioGroupOf(el: Element, candidates: HTMLElement[]): HTMLInputElement[
   );
 }
 
-// The elements Tab stops on, in order. An element with a negative tabIndex is focusable but
-// skipped by Tab. In a radio group only one radio is a stop: the checked one, or the first when
-// none is checked. Taking every radio would make an unchecked radio the dialog's last stop, one
-// Tab never lands on, and Tab from the group's real stop would leave the dialog.
+// The elements Tab stops on, in order. A radio group is one stop: the checked radio, or else the first.
 export function getTabStops(container: HTMLElement): HTMLElement[] {
   const elements = getFocusableElements(container).filter((el) => tabIndexOf(el) >= 0);
   return elements.filter((el) => {
@@ -109,24 +100,14 @@ export function getTabStops(container: HTMLElement): HTMLElement[] {
   });
 }
 
-// ── Popups in the Tab order ──────────────────────────────────────────────────
-// A popup's content is rendered at the end of <body> (a portal), but it belongs after the element
-// that opened it: Tab from that element goes into the popup, Tab from the popup's last control goes
-// on to the control after that element, and Shift+Tab walks the same way back. A browser that
-// supports `showPopover({ source })` does this by itself (topLayer.ts); the Tab order below is the
-// same, and serves the focus trap of a dialog (whose popups sit outside it) and the engines without
-// that option.
+// A popup is rendered at the end of <body>, but in the Tab order it comes right after its opener.
 
 /** Whether `a` comes after `b` in the document and is not inside it. */
 function follows(a: Element, b: Element): boolean {
   return !b.contains(a) && !!(b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
-/**
- * The places Tab stops on in `container`, in the order Tab visits them, with the content of each
- * open popup right after the element it was opened from (and a popup opened from inside a popup
- * right after its own opener there). Popups opened from outside `container` are left out.
- */
+/** The Tab stops in `container`, each open popup's right after its opener. Popups from outside are left out. */
 export function getTabSequence(container: HTMLElement): HTMLElement[] {
   const popups = getOpenAnchoredOverlays();
   if (popups.length === 0) return getTabStops(container);
@@ -162,14 +143,7 @@ export function getTabSequence(container: HTMLElement): HTMLElement[] {
   return build(container, isPopup);
 }
 
-/**
- * Tab and Shift+Tab with an open popup: when the next stop of the popup Tab order differs from the
- * next element in the document, focus goes there instead. Runs on the window after every other
- * handler (a dialog's trap, a menu's own Tab handling), so it only acts on a Tab nothing else has
- * taken. It runs in every engine, also where the popup was shown with its anchor as the source:
- * Chromium then walks the same order by itself, but Firefox puts the content after the anchor and,
- * from its last control, wraps back to its first instead of going on past the anchor.
- */
+/** Moves Tab in and out of open popups. Runs last and in every engine, since Firefox wraps inside the popup. */
 function handlePopupTabOrder(event: KeyboardEvent): void {
   if (event.key !== 'Tab' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
   if (getOpenAnchoredOverlays().length === 0) return;
@@ -201,8 +175,7 @@ export function retainPopupTabOrder(): () => void {
   };
 }
 
-// Whether focus on `active` is focus on the stop `stop`: any radio of a group stands for the
-// group's stop (Shift+Tab enters a group with none checked on its last radio).
+// Any radio of a group stands for the group's stop: Shift+Tab enters an unchecked group on its last.
 function isAtStop(active: Element | null, stop: HTMLElement, container: HTMLElement): boolean {
   if (active === stop) return true;
   if (!active || !containsFlat(container, active)) return false;
@@ -210,11 +183,7 @@ function isAtStop(active: Element | null, stop: HTMLElement, container: HTMLElem
   return !!group && group.includes(active as HTMLInputElement);
 }
 
-/**
- * Focus the first or the last place Tab stops on in `container`, else the container itself. A focus
- * guard calls it: an invisible stop just outside the dialog that focus reaches only when it left the
- * dialog where the keydown handler cannot see the Tab key (from inside an iframe).
- */
+/** Focus the first or last stop, or the container. For the focus guards, which catch Tab from an iframe. */
 export function focusEdgeStop(container: HTMLElement, edge: 'first' | 'last'): void {
   const stops = getTabSequence(container);
   const target = edge === 'first' ? stops[0] : stops[stops.length - 1];
@@ -229,12 +198,7 @@ export function focusEdgeStop(container: HTMLElement, edge: 'first' | 'last'): v
 // The containers of the focus traps that are on, the latest last.
 const activeTraps: HTMLElement[] = [];
 
-/**
- * The stop Tab (Shift+Tab with `backwards`) reaches from `from` once the elements `leaving` picks
- * are gone (a menu that closes on that Tab): in the innermost dialog whose Tab order holds `from`,
- * wrapping at its ends as its trap does, else in the page, where there is none past either end
- * (the browser moves on to its own controls).
- */
+/** The stop Tab reaches once the elements `leaving` picks are gone, as when a menu closes on that Tab. */
 export function getTabStopFrom(
   from: HTMLElement,
   backwards: boolean,
@@ -258,19 +222,14 @@ export function getTabStopFrom(
 export interface FocusTrapOptions {
   returnFocus?: boolean;
   initialFocus?: RefObject<HTMLElement | null>;
-  /**
-   * The content is a placeholder (`skeleton`): it takes no focus yet. When this turns off, the
-   * initial focus runs again unless the user has moved focus since.
-   */
+  /** A `skeleton` placeholder takes no focus. When it goes, the initial focus runs again unless focus moved. */
   contentPending?: boolean;
 }
 
 // Where a trap's initial focus landed, so a later pass can tell whether the user has moved it since.
 const initialLandings = new WeakMap<HTMLElement, Element | null>();
 
-// The initial focus: the initialFocus target, else the first focusable element, else the
-// container itself. A target that cannot take focus (inert while the content is a placeholder,
-// or hidden) gives way to the next choice.
+// Focus initialFocus, or else the first focusable element, or else the container.
 function focusInitial(container: HTMLElement, initialFocus?: RefObject<HTMLElement | null>): void {
   const target = initialFocus?.current;
   if (target) {
@@ -291,10 +250,7 @@ function focusInitial(container: HTMLElement, initialFocus?: RefObject<HTMLEleme
   initialLandings.set(container, deepActiveElement());
 }
 
-/**
- * Run a trap's initial focus again, for content that could not take it when the trap opened (a
- * placeholder that has just loaded). Focus the user has moved since is left where it is.
- */
+/** The initial focus again, for content that has just loaded. Focus the user moved stays where it is. */
 export function refocusInitial(container: HTMLElement, initialFocus?: RefObject<HTMLElement | null>): void {
   const active = deepActiveElement();
   const idle = !active || active === container || !containsFlat(container, active)
@@ -302,10 +258,7 @@ export function refocusInitial(container: HTMLElement, initialFocus?: RefObject<
   if (idle) focusInitial(container, initialFocus);
 }
 
-// Where focus may go when a trap is released: the element that had focus when the trap was set
-// up, then stand-ins for it. A menu item that opens a dialog is gone when the dialog closes
-// (its menu has closed), so the menu's trigger stands in for it, then that menu's own opener,
-// and so on outward. Resolved when the trap is set up, while those overlays are still in the DOM.
+// Where focus may go back to, nearest first: a menu item is gone by then, so its trigger stands in for it.
 function getReturnTargets(trigger: Element | null): HTMLElement[] {
   const targets: HTMLElement[] = [];
   let el: Element | null = trigger;
@@ -325,9 +278,7 @@ function restoreFocus(targets: HTMLElement[]): void {
     target.focus(i === 0 ? undefined : { preventScroll: true });
     if (document.activeElement === target) return;
   }
-  // Nothing left to return to (the opener is gone, or the dialog was opened without one).
-  // Focus stays where the browser leaves it: sending it to some other element, such as the
-  // first focusable one on the page, scrolls there and loses the user's place.
+  // Nothing to go back to: any other element would scroll the page and lose the user's place.
 }
 
 export function createFocusTrap(
@@ -354,8 +305,7 @@ export function createFocusTrap(
 
     // a popup opened from the dialog counts as part of it, after the control that opened it
     const elements = getTabSequence(container);
-    // a dialog with no focusable content still traps Tab on itself rather than
-    // leaking focus to the background
+    // with nothing to focus in it, the dialog itself keeps Tab
     if (elements.length === 0) {
       event.preventDefault();
       return;
@@ -366,8 +316,7 @@ export function createFocusTrap(
     // inside an open shadow root the document only reports the host
     const active = deepActiveElement();
 
-    // when the container itself holds focus (the no-initial-target fallback),
-    // Tab wraps to the first focusable and Shift-Tab to the last
+    // from the container itself, Tab goes to the first element and Shift+Tab to the last
     if (active === container) {
       event.preventDefault();
       (event.shiftKey ? last : first).focus();
@@ -404,8 +353,7 @@ export function useFocusTrap(
       const container = containerRef.current;
       const active = document.activeElement;
       triggerRef.current = active && container.contains(active) ? focusedAtOpenRef.current : active;
-      // let a dialog opened from inside this one find its way back out; a popup that already
-      // recorded its anchor keeps it
+      // lets a dialog opened from this one find its way back; a popup has already recorded its anchor
       if (!hasOverlayOpener(container)) {
         setOverlayOpener(container, () => {
           const trigger = triggerRef.current;

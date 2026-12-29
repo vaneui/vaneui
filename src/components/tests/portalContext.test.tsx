@@ -5,10 +5,7 @@ import { render, fireEvent, act } from '@testing-library/react';
 import { Button, Menu, MenuItem, Modal, Overlay, Popup, Tooltip } from '../../index';
 import { readPortalContext } from '../utils/portalContext';
 
-// A Modal, Menu, Popup, Tooltip or Overlay renders at the end of <body>, so it inherits from <body>
-// and not from where it is rendered. It takes the direction, language and data-theme of that place
-// (and the custom properties the docs let a wrapper set, checked in e2e/portal-context.spec.ts,
-// since jsdom does not inherit custom properties).
+// They render at the end of <body>, so the direction, language and data-theme come from where they open.
 
 describe('portaled overlays take the context of where they are opened', () => {
   it('a Menu opened in a right-to-left Arabic region lays out right to left, in Arabic', () => {

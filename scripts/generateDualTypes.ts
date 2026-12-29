@@ -2,21 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import glob from "fast-glob";
 
-/**
- * Generates resolution-correct declaration variants from the tsc output:
- *  - `.d.mts` for the ESM (import) condition, with relative specifiers
- *    rewritten to explicit `.mjs` paths
- *  - `.d.cts` for the CJS (require) condition, with relative specifiers
- *    rewritten to explicit `.cjs` paths
- *
- * Why the whole tree and not just entry points: the package is
- * `"type": "module"`, so under TypeScript's node16/nodenext resolution plain
- * `.d.ts` files are ESM-interpreted AND ESM declaration files may not use
- * extensionless relative imports. A `./x.mjs` specifier resolves only to
- * `./x.d.mts` (no `.d.ts` fallback), so every file the entry re-exports needs
- * its own variant. The original `.d.ts` tree is kept for legacy (node10)
- * resolution via the top-level "types" field.
- */
+/** Writes a .d.mts and a .d.cts for every .d.ts: node16 resolution needs explicit extensions in each. */
 
 // matches relative specifiers including bare "." / ".." directory imports
 const SPECIFIER_RE = /(\bfrom\s*|\bimport\s*\(\s*)(['"])(\.\.?(?:\/[^'"]+)?)\2/g;
@@ -33,8 +19,7 @@ const rewriteSpecifiers = (code: string, fileDir: string, runtimeExt: string): s
     if (fs.existsSync(path.join(abs, "index.d.ts"))) {
       return `${prefix}${quote}${spec}/index${runtimeExt}${quote}`;
     }
-    // real imports are guaranteed resolvable (tsc compiled them) — an
-    // unresolvable match can only be import-like text inside a comment
+    // tsc resolved every real import, so this can only be text inside a comment
     console.warn(`generateDualTypes: leaving unresolvable specifier "${spec}" in ${fileDir} untouched (comment text?)`);
     return match;
   });
@@ -56,12 +41,7 @@ for (const dts of dtsFiles) {
 
 console.log(`Generated ${dtsFiles.length} .d.mts and ${dtsFiles.length} .d.cts declaration variants`);
 
-/**
- * The stylesheet entries (`./css`, `./vars`, `./tokens`) point at CSS files, which TypeScript
- * cannot read. Their `types` conditions point at this empty module instead, so
- * `import '@vaneui/ui/css'` in a TypeScript file resolves. TypeScript 6 reports a side-effect
- * import it cannot resolve as an error (`noUncheckedSideEffectImports` is on by default).
- */
+/** TypeScript cannot read a CSS file, and version 6 reports a side-effect import it cannot resolve. */
 for (const ext of [".d.mts", ".d.cts"]) {
   fs.writeFileSync(path.resolve(`dist/types/stylesheet${ext}`), "export {};\n");
 }

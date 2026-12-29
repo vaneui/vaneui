@@ -1,6 +1,4 @@
-/**
- * Line breaking of text (text-wrap).
- */
+/** Line breaking of text (text-wrap). */
 
 export interface TextWrapProps {
   /** Even out the line lengths of a heading or a short paragraph (text-wrap: balance) */

@@ -100,8 +100,7 @@ describe('Nested ThemeProvider Tests', () => {
       // Inner title should have inner extra classes
       expect(innerTitle).toHaveClass('inner-animate-pulse', 'inner-opacity-90');
       
-      // Inner title should NOT have outer extra classes because it's using 'secondary' prop
-      // and outer extra classes are only for 'primary' prop
+      // the outer extra classes are for `primary`, and this title is secondary
       expect(innerTitle).not.toHaveClass('outer-shadow-lg');
       expect(innerTitle).not.toHaveClass('outer-border-2');
     });
@@ -157,14 +156,12 @@ describe('Nested ThemeProvider Tests', () => {
       expect(outerButton).toHaveClass('bg-(--bg-color)');
       expect(outerButton).toHaveClass('transform', 'hover:scale-105');
 
-      // Inner button should have lg size and its extra classes from inner override
-      // Note: inner override sets lg: true as default
+      // the inner override makes lg the default
       expect(innerButton).toHaveClass(FONT_SIZE_CLASS); // lg from defaults
       expect(innerButton).toHaveAttribute('data-size', 'lg');
       expect(innerButton).toHaveClass('font-bold', 'tracking-wide');
       
-      // Inner button SHOULD inherit outer extra classes in merge mode
-      // because it still has primary: true from the outer override
+      // merged, and still primary from the outer override, so the outer extra classes apply
       expect(innerButton).toHaveClass('transform');
       expect(innerButton).toHaveClass('hover:scale-105');
     });
@@ -325,16 +322,14 @@ describe('Nested ThemeProvider Tests', () => {
       const outerButton = container.querySelector('.outer-button');
       const innerButton = container.querySelector('.inner-button');
 
-      // Outer button checks
-      // outline variant = true from themeOverride + primary & lg from themeDefaults
+      // outline from the themeOverride, primary and lg from the themeDefaults
       expect(outerButton).toHaveClass('bg-(--bg-color)'); // outline variant with primary appearance
       expect(outerButton).toHaveClass('border-(--border-color)'); // primary from defaults
       expect(outerButton).toHaveClass(FONT_SIZE_CLASS); // lg from defaults
       expect(outerButton).toHaveAttribute('data-size', 'lg');
       expect(outerButton).toHaveClass('outer-primary-class', 'outer-lg-class'); // extra classes
 
-      // Inner button checks
-      // filled variant = true from themeOverride + secondary & sm from themeDefaults
+      // filled from the themeOverride, secondary and sm from the themeDefaults
       expect(innerButton).toHaveClass('bg-(--bg-color)'); // filled variant with secondary appearance
       expect(innerButton).toHaveAttribute('data-variant', 'filled'); // filled variant from themeOverride
       expect(innerButton).toHaveClass(FONT_SIZE_CLASS); // sm from defaults

@@ -18,12 +18,10 @@ import {
   Caption,
 } from '../../index';
 
-// Right-to-left behaviour that does not need a layout engine. The e2e RTL sweep (e2e/rtl.spec.ts)
-// checks where the text actually lands.
+// What needs no layout engine. e2e/rtl.spec.ts checks where the text lands.
 
 describe('text starts at the reading start by default', () => {
-  // Each component that shows text, rendered with no alignment prop: a left default put Arabic and
-  // Hebrew text at the far edge of the box, away from where the line starts.
+  // A left default puts Arabic and Hebrew text at the far edge of the box.
   const cases: [string, () => HTMLElement][] = [
     ['Text', () => render(<Text>Text</Text>).container.querySelector('p')!],
     ['Title', () => render(<Title>Title</Title>).container.querySelector('h3')!],

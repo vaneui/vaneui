@@ -19,8 +19,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     // IconButton shares Button's spinner sub-theme by design
     const spinnerTheme = theme?.button.spinner ?? defaultButtonSpinnerTheme;
 
-    // dev-only: an icon-only button without aria-label/aria-labelledby/title
-    // has no accessible name, so screen readers announce nothing
+    // dev only: without a name a screen reader announces nothing
     const hasAccessibleName = Boolean(rest['aria-label'] || rest['aria-labelledby'] || rest.title);
     useEffect(() => {
       if (process.env.NODE_ENV !== 'production' && !hasAccessibleName) {
@@ -31,15 +30,12 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     }, [hasAccessibleName]);
 
     const isDisabled = rest.disabled || loading;
-    // a disabled link loses its href, and a disabled one of any other tag its onClick; a <fieldset
-    // disabled> around it holds back its onClick too
+    // off, by the prop or a fieldset: a link loses its href, any other tag its onClick
     const resolvedProps = useDisabledControl(rest, !!isDisabled);
     // a letter or symbol used as the icon gets a span, so the stylesheet can center it by the capital height
     const label = wrapTextRuns(resolvedProps.children);
 
-    // The children keep their place in both states, so flipping `loading` neither remounts them nor
-    // resets their state. While loading they turn transparent (rules.css) under the spinner, which
-    // keeps the button's size, layout and accessible name.
+    // The children stay in place while loading, only transparent, so they keep state, size and name.
     const loadingProps = loading
       ? { disabled: true as const, 'data-loading': 'true', 'aria-busy': true as const }
       : undefined;

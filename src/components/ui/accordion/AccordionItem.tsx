@@ -40,13 +40,11 @@ export const AccordionItem = forwardRef<HTMLDetailsElement, AccordionItemProps>(
     const partSizeKey = ownSize ?? group?.sizeKey;
     const partSize = partSizeKey ? { [partSizeKey]: true } : undefined;
 
-    // the state the last toggle event reported (a details element with `open` in its first
-    // markup fires one too, which is no change)
+    // the last toggle event's state: one that is `open` in its first markup fires an event too, which is no change
     const reported = useRef<boolean>(openNow ?? !!initialOpen);
     const [, rerender] = useReducer((count: number) => count + 1, 0);
 
-    // a controlled item shows what its parent says: after a toggle the parent did not accept, the
-    // element is put back; a disabled item closes, however it was opened (find in page opens one)
+    // back to what the parent says, and a disabled item closes, however it was opened (find in page can)
     useEffect(() => {
       const element = localRef.current;
       if (!element) return;
@@ -70,8 +68,7 @@ export const AccordionItem = forwardRef<HTMLDetailsElement, AccordionItemProps>(
       // the toggle that puts a controlled item back is no news
       if (controlled && next === open) return;
       onOpenChange?.(next);
-      // rerender with whatever props the parent has by then, so the effect above can put the
-      // element back when the parent kept its state
+      // rendered again, so the effect above can put the element back when the parent kept its state
       if (controlled) rerender();
     }, [onToggle, onOpenChange, disabled, controlled, open]);
 
@@ -80,8 +77,7 @@ export const AccordionItem = forwardRef<HTMLDetailsElement, AccordionItemProps>(
       if (disabled) event.preventDefault();
     }, [disabled]);
 
-    // a <details> cannot be disabled natively: a disabled item drops its onClick, which a click on
-    // its row would run
+    // a <details> cannot be disabled natively, so a disabled item drops its onClick
     const itemProps = resolveDisabledControl({ ...props }, !!disabled);
 
     // the props ThemedComponent's loose type does not know, passed as spreads like the other components

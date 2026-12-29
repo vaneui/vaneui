@@ -6,8 +6,7 @@ import { MarginClassMapper } from "../theme/size";
 import { AVATAR_GROUP_CATEGORIES } from "./AvatarGroupCategories";
 import { avatarGroupDefaults } from "./avatarGroupDefaults";
 
-// A row of avatars that overlap by a quarter of their size, each ringed in the surface
-// color behind the group (rules.css). Its size is the size default of the avatars in it.
+// Avatars that overlap by a quarter, each ringed in the surface color. It sets their default size.
 export const defaultAvatarGroupTheme = new ComponentTheme<AvatarGroupProps, AvatarGroupTheme>(
   "div",
   "vane-avatar-group",

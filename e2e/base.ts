@@ -5,10 +5,7 @@ export { expect, type Page, type Locator } from '@playwright/test';
 type FixtureOptions = {
   /** The harness page of the project: `/test.html` (prebuilt CSS) or `/test-tailwind.html`. */
   harnessPage: string;
-  /** The fixture sections a spec needs, by name: the `data-testid` of a top-level `<section>` in
-   *  e2e/fixtures/test-fixtures.tsx, or the name of a fixture component there
-   *  (`FormStateFixtures`). Set it once per spec with `test.use({ sections: [...] })`. Left
-   *  unset, the page renders every section, which costs about 3s per test. */
+  /** By `data-testid` or fixture component. Left unset, the page renders them all, about 3s per test. */
   sections: readonly string[] | undefined;
 };
 
@@ -27,11 +24,7 @@ export const test = base.extend<FixtureOptions & { testPage: string }>({
   },
 });
 
-// ── Shared helpers ────────────────────────────────────────────────────────────
-// Canonical implementations shared across all specs. Import these from
-// './base' instead of redefining them per spec file (see
-// .claude/rules/e2e-testing.md). Helpers used by only a single spec stay
-// local to that spec until a second spec needs them.
+// Shared helpers: import these instead of writing them again. A helper of one spec stays in that spec.
 
 /** Get a resolved computed style property from an element */
 export async function getStyle(locator: Locator, property: string): Promise<string> {
@@ -74,11 +67,7 @@ export async function getSvgWidth(locator: Locator): Promise<number> {
   );
 }
 
-/** Compute WCAG contrast ratio between two elements in the browser.
- *  fg contributes its computed `color`, bg its computed `background-color`.
- *  Uses a canvas to resolve any color format (oklch, rgb, etc.) to sRGB,
- *  then applies the WCAG relative-luminance formula (0.03928 linearization
- *  threshold). Shared by filled-contrast.spec.ts and dark-mode.spec.ts. */
+/** WCAG contrast of fg's `color` on bg's `background-color`, read through a canvas in any color format. */
 export async function getContrastRatio(fgLocator: Locator, bgLocator: Locator): Promise<number> {
   return bgLocator.evaluate((bgEl, fgSelector) => {
     const fgEl = document.querySelector(fgSelector) as HTMLElement;
@@ -128,10 +117,7 @@ export function isVisibleColor(color: string): boolean {
   return true;
 }
 
-/** The selected surface of a SegmentedControl segment (its `<label>`): with anchor positioning the
- *  control draws it as its sliding ::before on the segment that is its anchor, and the segment's own
- *  background is transparent; otherwise (no support, or a segment the indicator does not draw) the
- *  segment paints it itself. Returns the colors and corners of whichever draws it. */
+/** With anchor positioning the control's ::before draws the selected surface, else the segment itself. */
 export async function getSegmentSurface(segment: Locator): Promise<{ bg: string; shadow: string; radius: string; indicator: boolean }> {
   return segment.evaluate(el => {
     const indicator = getComputedStyle(el).getPropertyValue('anchor-name').trim() === '--vane-segment';
@@ -140,16 +126,7 @@ export async function getSegmentSurface(segment: Locator): Promise<{ bg: string;
   });
 }
 
-/** For every selected segment whose radio `selector` matches (a `data-testid` ending in `-on`, with
- *  a segment that is not selected in the same control whose radio's id ends in `-off`): the best
- *  contrast (two decimals) of what draws the selected surface (its background, a border, a crisp
- *  box-shadow layer of 1px at least) against the segment that is not selected, each composited
- *  over the control and every background under it (the track; for a ghost control, which has no
- *  track, the surface around it). The surface is the control's sliding ::before where the segment
- *  is its anchor (as getSegmentSurface), else the segment's own `<label>`; so the read is the same
- *  with and without anchor positioning, and it depends on computed colors only. A color the canvas
- *  cannot read fails the call rather than reading as transparent. Keyed by the radio's id without
- *  `-on`. Shared by status-marks.spec.ts and warning-segments.spec.ts. */
+/** The best contrast of each selected segment (`-on`) with one that is not (`-off`), with or without anchors. */
 export async function segmentContrast(page: Page, selector: string): Promise<Record<string, number>> {
   return page.evaluate((selector) => {
     type Rgba = [number, number, number, number];
@@ -211,9 +188,7 @@ export async function segmentContrast(page: Page, selector: string): Promise<Rec
   }, selector);
 }
 
-/** Scrolls a control into view and returns the middle of its box, where a person points at it.
- *  Fixtures sit below the first viewport, and a pointer moved to a point past the viewport's edge
- *  hovers nothing (so every check made under it passes): the point is checked to be on screen. */
+/** A pointer moved past the viewport's edge hovers nothing, so every check under it would pass. */
 export async function middleOnScreen(page: Page, control: Locator): Promise<{ x: number; y: number }> {
   await control.scrollIntoViewIfNeeded();
   const box = await control.boundingBox();

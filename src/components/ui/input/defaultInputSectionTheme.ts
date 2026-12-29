@@ -8,12 +8,7 @@ import { INPUT_SECTION_CATEGORIES } from "./InputSectionCategories";
 import type { InputSectionTheme } from "./InputSectionTheme";
 import { inputSectionDefaults } from "./inputSectionDefaults";
 
-// The prefix / suffix slot of Input and Select: an icon, a unit or prefix, or a
-// small button, overlaid on the field's edge. It takes the field's resolved size and the
-// field's size ramp (rules.css), so its inset and text size track the field. The field
-// reserves the measured width of the section (see the unlayered block in rules.css). Its text
-// takes the field's font family and weight, which the field passes on like its size.
-// Clicks on the section fall through to the field; a button or link inside it stays clickable.
+// The prefix / suffix slot, in the field's size and font. Clicks fall through to the field, but not on a button.
 export const defaultInputSectionTheme = new ComponentTheme<InputSectionProps, InputSectionTheme>(
   "span",
   "vane-input-section inset-y-0 data-[side=start]:start-0 data-[side=start]:ps-[calc(var(--px)*2/3)] data-[side=end]:end-0 data-[side=end]:pe-[calc(var(--px)*2/3)]",

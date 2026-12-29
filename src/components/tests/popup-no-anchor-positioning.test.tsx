@@ -10,17 +10,14 @@ import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 import { drawnLeft } from './utils/drawnLeft';
 
-// Engines without CSS anchor positioning (jsdom always takes this path) place the popup from script:
-// on the requested side, or the other one when only that has more room, kept in the window and no
-// taller than its side's room. It is placed again on scroll and resize and when its own size changes.
+// Without anchor positioning, which jsdom never has, a script places the popup, again on scroll and resize.
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const frames = async (n: number) => {
   for (let i = 0; i < n; i++) await nextFrame();
 };
 
-/** Something changes, and the next frames are drawn: the popup may be placed again in the event itself or
- *  in a frame after it. */
+/** The popup may be placed in the event itself or in a frame after it, so the next frames are drawn too. */
 const change = (what: () => void) => act(async () => {
   what();
   await frames(2);
@@ -384,15 +381,13 @@ describe('Popup without CSS anchor positioning', () => {
     expect(measured).toBe(settled);
   });
 
-  // A height limit of its own (clampHeight, a class or a style) holds next to the room beside the anchor:
-  // the smaller of the two is how tall the popup may get, above and below its anchor as beside it.
+  // The smaller of its own limit and the room beside the anchor is how tall the popup may get.
   describe('with a height limit of its own', () => {
     /** As tall as the content of the popup would make it. */
     const CONTENT = 1000;
     const computed = window.getComputedStyle;
 
-    /** The px of a length, as a browser resolves it (jsdom gives it as it is written): a number of px, a
-     *  variable with one, or the smallest of a few. Any other value is no limit. */
+    /** A length in px as a browser resolves it, since jsdom gives it as written. Any other value is no limit. */
     const px = (length: string, element: Element): number => {
       const smallest = /^min\((.*)\)$/.exec(length);
       if (smallest) return Math.min(...smallest[1].split(/,(?![^(]*\))/).map((part) => px(part.trim(), element)));
@@ -487,8 +482,7 @@ describe('Popup without CSS anchor positioning', () => {
       });
     });
 
-    // it hangs down from its anchor's top edge or stands on its bottom edge, as the browsers with anchor
-    // positioning have it: filling the window, it was no longer level with its anchor
+    // level with one edge of its anchor, as the browsers with anchor positioning have it, not filling the window
     it.each([
       ['placeRightStart', 100, 100, 768], ['placeRightEnd', 100, 100, 768],
       ['placeRightStart', 600, 0, 630], ['placeLeftEnd', 600, 0, 630],

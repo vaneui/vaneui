@@ -60,15 +60,7 @@ const Icon = () => (
   </svg>
 );
 
-/**
- * Phone pass: components the way a page puts them on a phone, with the long names, tokens and
- * labels real data has. `phone-widths.spec.ts` renders this section at 320 and 375px and checks
- * that nothing runs out of its box. Each block follows the docs: where they say how to make a
- * pattern fit a phone (`minW0` with `truncate`, `flexWrap`, `mobileStack`), the block does that;
- * everywhere else the library is expected to fit on its own.
- *
- * A new component or prop adds its everyday use here, with content as long as real content gets.
- */
+/** Components as a page puts them on a phone, with content as long as real data gets. A new one is added here. */
 export function PhoneFixtures() {
   return (
     <section data-testid="phone-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -264,9 +256,7 @@ export function PhoneFixtures() {
         <ListItem icon={<Icon />}>Single sign-on with any identity provider that supports the standard protocols</ListItem>
       </List>
 
-      {/* a KPI card with the text roles: a label, a large figure, a caption and a lead under it
-          (text-roles.spec.ts reads it at 320px; the role props are spread so this file builds
-          before Text takes them) */}
+      {/* the text roles, as in a KPI card; spread, so this file builds before Text takes them */}
       <Card data-testid="phone-text-roles">
         <Text {...{ label: true }} data-testid="phone-role-label">Recurring revenue this quarter, all workspaces</Text>
         <Text {...{ metric: true }} data-testid="phone-role-metric">$1,284,903.50</Text>
@@ -285,15 +275,7 @@ const CJK = '设置通知偏好以便在每个共享项目中接收每周活动�
 const VI = 'Ảnh Ứng dụng Ẩn Ổ đĩa Ở Ẫm Ỗ Ặc';
 const ORDERED_START = { start: 998 };
 
-/**
- * Content stress (phone-widths.spec.ts, "content stress"): content as long and as varied as real
- * content gets, in every component that shows text, at 320 and 375px. A URL, an API key and a
- * long compound word break inside the box that shows them; CJK text wraps by character; a long
- * selected option stays inside its Select; truncated and clamped text keeps the marks stacked
- * above Vietnamese capitals; the numbers of a long ordered list stay inside their Card; and the
- * open Tooltip and Menu wrap their text instead of cutting it. `data-stress-marks` marks the
- * elements whose stacked marks the spec compares with and without clipping.
- */
+/** URLs, keys, long words, CJK, stacked marks and long lists in every component that shows text, on a phone. */
 export function ContentStressFixtures() {
   return (
     <section data-testid="content-stress-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -416,24 +398,11 @@ export function ContentStressFixtures() {
   );
 }
 
-/** Vietnamese capitals that stack a second mark over a circumflex (Ẩ, Ẫ, Ổ, Ỗ): the highest marks
- *  the script draws above its capitals, at the start of the line, where the check reads. */
+/** The highest marks the script draws above its capitals, at the start of the line, where the check reads. */
 const VI_STACKED = 'Ẩn Ổ Ẫm Ỗ Ặc Ẩ Ổ Ẫ Ỗ Ảnh Ứng dụng đĩa';
 const TYPE_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
-/**
- * Marks above truncated and clamped text (phone-widths.spec.ts, "marks above truncated and clamped
- * text"): every size of Title, SectionTitle and PageTitle on the page, the Title of a panel (a Card,
- * a Col in a Card, an Accordion's content) and every size of Text in every size of Alert, each with
- * `truncate` and with `lineClamp2`, holding Vietnamese capitals whose stacked marks reach above the
- * line box. The spec draws them on a phone, a tablet and a desktop, where the headings take the
- * line of that width, and compares each with and without its own clip and the clips of the boxes
- * around it (an open Accordion's content clips while it animates). `data-marks` names the elements
- * it compares.
- *
- * The headings sit in plain blocks, not a flex column, so turning a box's clipping off for the
- * comparison changes no layout above it.
- */
+/** In plain blocks, not a flex column, so turning off a box's clipping for the comparison moves nothing above it. */
 export function TruncatedMarksFixtures() {
   const one = `${VI_STACKED} ${VI_STACKED}`;
   const several = `${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED} ${VI_STACKED}`;

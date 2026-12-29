@@ -2,11 +2,7 @@ import { createElement, useRef, useState, type ReactNode } from 'react';
 import { useIsomorphicLayoutEffect } from './isomorphicLayoutEffect';
 import { isRtl } from './direction';
 
-/**
- * The custom properties a portaled overlay takes from the place it was opened from: the seed
- * colours, the corner scales and the font stacks, which the docs let a page set on a wrapper.
- * Rendered at the end of `<body>`, the overlay would otherwise inherit the values of `<body>`.
- */
+/** What a page may set on a wrapper. At the end of `<body>` an overlay would not inherit it. */
 export const PORTAL_CUSTOM_PROPERTIES = [
   '--seed-accent',
   '--seed-success',
@@ -20,8 +16,7 @@ export const PORTAL_CUSTOM_PROPERTIES = [
   '--font-mono',
 ] as const;
 
-/** What an overlay rendered at the end of `<body>` needs from where it was opened, as the
- *  attributes and inline style of its root. Only what differs from `<body>` is set. */
+/** What the root of a portaled overlay takes from where it was opened, where that differs from `<body>`. */
 export interface PortalContext {
   dir?: 'ltr' | 'rtl';
   lang?: string;
@@ -32,10 +27,7 @@ export interface PortalContext {
 const nearest = (el: Element, attribute: string): string | null =>
   el.closest(`[${attribute}]`)?.getAttribute(attribute) ?? null;
 
-/**
- * Reads the direction, language, `data-theme` and carried custom properties at `source`, keeping
- * those that differ from `target` (the portal's parent, `<body>`).
- */
+/** Reads the direction, language, theme and properties at `source` that differ from `target`. */
 export function readPortalContext(source: Element, target: Element = source.ownerDocument.body): PortalContext {
   const context: PortalContext = {};
   const rtl = isRtl(source);
@@ -61,22 +53,7 @@ export function readPortalContext(source: Element, target: Element = source.owne
 const sameContext = (a: PortalContext | undefined, b: PortalContext): boolean =>
   !!a && JSON.stringify(a) === JSON.stringify(b);
 
-/**
- * The context a portaled overlay takes from where it was opened, read before anything of it is
- * styled, so a Menu opened in a right-to-left region lays out right to left and a seed set on a
- * wrapper colours a Modal opened inside it, with no frame (and no colour transition) in between.
- *
- * `active` is true while the overlay is asked to be open and is portaled. The source is the anchor
- * (`getAnchor`, a Popup's trigger), read in the render that opens the overlay. An overlay with no
- * anchor (a Modal, an Overlay) renders `marker` where it is rendered: an empty `<template>`, which
- * renders nothing and may stand in any parent (a list, a table row). It is read in a layout effect
- * and removed in the render that follows, before the browser paints; until then `ready` is false,
- * and the overlay waits for it to open its content. A lasting marker would count as a child of its
- * parent for `:last-child` and the like.
- *
- * Between openings the last context stays, so an overlay that closes with an animation keeps its
- * direction until it is gone.
- */
+/** Read from the anchor, or from an empty `<template>` that stands in place for one commit only. */
 export function usePortalContext(
   active: boolean,
   getAnchor?: () => Element | null,
@@ -90,8 +67,7 @@ export function usePortalContext(
     setContext((previous) => (sameContext(previous, next) ? previous : next));
     return true;
   };
-  // derived from `active` during render: the anchor is read before the content first renders,
-  // and the marker goes into the same commit as the opening
+  // during render, so that the content is right the first time and the marker comes with the opening
   if (active !== wasActive) {
     setWasActive(active);
     setPending(active && !(getAnchor && update(getAnchor())));

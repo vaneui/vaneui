@@ -52,9 +52,7 @@ import {
 } from '../../src';
 import { namedInUrl } from './sections';
 
-/* User preferences that replace or drop the page's colors: forced colors (a Windows contrast
-   theme), print, and the non-text contrast of state fills on the surfaces they sit on. Each
-   fixture renders on a light page and on a dark one (data-theme="dark"). */
+/* Forced colors, print, and the contrast of state fills on the surfaces they sit on, on a light and a dark page. */
 
 const SCHEMES = ['light', 'dark'] as const;
 type Scheme = typeof SCHEMES[number];
@@ -70,8 +68,7 @@ function Page({ scheme, testid, children }: { scheme: Scheme; testid: string; ch
   );
 }
 
-/** One cell of the forced-colors grid: same width for both states of a pair, with room around the
- *  component for an outline drawn outside it. */
+/** The same width for both states of a pair, with room for an outline drawn outside the component. */
 function Cell({ id, children, width = 220 }: { id: string; children: React.ReactNode; width?: number }) {
   return (
     <div data-testid={id} style={{ width, padding: 6, boxSizing: 'border-box', display: 'flex', alignItems: 'flex-start' }}>
@@ -97,8 +94,7 @@ const Tabs = ({ selected, ...look }: { selected: string } & Record<string, unkno
   </Row>
 );
 
-/** The two states of each component with state, with the same content, so a pair that looks the
- *  same in forced colors has lost its state. Keyed by pair name: [on, off]. */
+/** With the same content, so a pair that looks the same in forced colors has lost its state: [on, off]. */
 function statePairs(scheme: Scheme): Record<string, [React.ReactNode, React.ReactNode]> {
   const n = (name: string) => `${scheme} ${name}`;
   return {
@@ -177,8 +173,7 @@ function edgeControls(scheme: Scheme): Record<string, React.ReactNode> {
   };
 }
 
-/** Controls that keyboard focus reaches; the one marked data-fc-focus (or the first focusable in it)
- *  is the target. */
+/** The one marked data-fc-focus, or the first focusable in it, is the target. */
 function focusControls(scheme: Scheme): Record<string, React.ReactNode> {
   const n = (name: string) => `${scheme} ${name}`;
   return {
@@ -282,13 +277,7 @@ function OverlayFixtures({ scheme }: { scheme: Scheme }) {
   );
 }
 
-/**
- * Forced colors (a Windows contrast theme): `forced-colors.spec.ts` emulates `forced-colors:
- * active` with a light and a dark system palette and checks that each state stays visible, every
- * control keeps its edge and its focus, and the marks drawn as backgrounds keep their ink.
- * A new component with a state goes in `statePairs`, a control in `edgeControls` and
- * `focusControls`.
- */
+/** A new component with a state goes in `statePairs`, a control in `edgeControls` and `focusControls`. */
 export function ForcedColorFixtures() {
   return (
     <section data-testid="forced-color-section">
@@ -297,8 +286,7 @@ export function ForcedColorFixtures() {
   );
 }
 
-/** A form and a report as a page prints them: text, a table, answers in toggles, a progress value
- *  and filled components, on a light and on a dark page. */
+/** A form and a report as a page prints them, on a light and on a dark page. */
 function PrintPage({ scheme }: { scheme: Scheme }) {
   const p = (name: string) => `print-${scheme}-${name}`;
   return (
@@ -335,11 +323,7 @@ function PrintPage({ scheme }: { scheme: Scheme }) {
   );
 }
 
-/**
- * Print: `print.spec.ts` emulates print media and checks what reaches paper: text at 4.5:1 on what
- * prints under it (white paper, unless the browser is told to print the background), and the
- * state of a toggle, a Progress and a selected segment.
- */
+/** What reaches paper: text at 4.5:1 on what prints under it, and the state of toggles, Progress and segments. */
 export function PrintFixtures() {
   return (
     <section data-testid="print-section">
@@ -350,8 +334,7 @@ export function PrintFixtures() {
 
 const TOGGLE_KINDS = ['checkbox', 'indeterminate', 'radio', 'switch'] as const;
 
-/** Checked and unchecked toggles inside a filled Card of every appearance, in every appearance of
- *  the filled toggle and in the default appearance of the outline and ghost ones. */
+/** In every appearance of the filled toggle, and the default one of the outline and ghost toggles. */
 function FillToggles({ scheme, card }: { scheme: Scheme; card: string }) {
   const looks: Array<{ key: string; props: Record<string, boolean> }> = [
     ...APPEARANCES.map(a => ({ key: `filled-${a}`, props: { filled: true, [a]: true } })),
@@ -381,15 +364,7 @@ function FillToggles({ scheme, card }: { scheme: Scheme; card: string }) {
   );
 }
 
-/**
- * Checked toggles on a fill: `checked-toggle-contrast.spec.ts` checks that a checked box or track
- * (and an unchecked one) shows against the filled Card it sits in, light and dark.
- *
- * About 7,000 elements, a third of the whole harness, and only that spec reads them, so the section
- * draws them only when a spec names it in `?sections=` (`namedInUrl`, as FocusRingFixtures does).
- * The whole harness still holds every toggle kind here, checked and unchecked, in every variant and
- * appearance (CheckedToggleFixtures), for the phone-width pass and the page-wide axe scan.
- */
+/** About 7,000 elements that one spec reads, so drawn only when a spec names the section in `?sections=`. */
 export function FillToggleFixtures() {
   const named = namedInUrl('FillToggleFixtures');
   return (
@@ -422,11 +397,7 @@ function ProgressSet({ id }: { id: string }) {
   );
 }
 
-/**
- * Progress on every surface: the light page, the dark page, a dark Card and a filled Card of each
- * appearance in both schemes. `checked-toggle-contrast.spec.ts` checks that the fill shows against
- * the track (3:1), and the bar against the surface.
- */
+/** The fill has to show against the track (3:1), and the bar against the surface. */
 export function ProgressContrastFixtures() {
   return (
     <section data-testid="progress-contrast-section">
@@ -462,8 +433,7 @@ function OpenPopup({ label, ...look }: { label: string } & EdgeProps) {
   );
 }
 
-/** Every outline surface that draws a border in the color of its appearance, by name: the ones that
- *  draw it by default and the layout boxes with `border`. The Alert is in alert-fixtures.tsx. */
+/** Those that draw it by default and the layout boxes with `border`. The Alert is in alert-fixtures.tsx. */
 const BORDERED_SURFACES: Record<string, (look: EdgeProps, label: string) => React.ReactNode> = {
   card: look => <Card xs {...look}><Text>Seats</Text></Card>,
   accordion: look => <Accordion xs {...look}><AccordionItem title="Seats"><Text>Twelve</Text></AccordionItem></Accordion>,
@@ -481,8 +451,7 @@ const BORDERED_SURFACES: Record<string, (look: EdgeProps, label: string) => Reac
   grid: look => <Grid2 xs border {...look}><Text>Seats</Text><Text>Plans</Text></Grid2>,
 };
 
-/** What draws a line in the color of its appearance straight on a filled Card: a Divider, the row
- *  line of a Table and the border of an outline Card. `line` marks the element that draws it. */
+/** `line` marks the element that draws it. */
 const LINES_ON_A_FILL: Record<string, (look: EdgeProps, line: EdgeProps) => React.ReactNode> = {
   divider: (look, line) => <Divider {...look} {...line} />,
   table: (look, line) => <Table {...look}><Tbody><Tr><Td {...line}>Seats</Td></Tr></Tbody></Table>,
@@ -490,12 +459,7 @@ const LINES_ON_A_FILL: Record<string, (look: EdgeProps, line: EdgeProps) => Reac
 };
 const STATUS = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 
-/**
- * The borders of the outline surfaces in every appearance, on the light and the dark page, and the
- * lines of the status ones straight on a filled Card of every appearance.
- * `design-defaults.spec.ts` reads them with `prefers-contrast: more`. Drawn only for that spec: the
- * open dialogs cover the page.
- */
+/** Read with `prefers-contrast: more`. Drawn only for its spec: the open dialogs cover the page. */
 export function SurfaceBorderFixtures() {
   return (
     <section data-testid="surface-border-section">

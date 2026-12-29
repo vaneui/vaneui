@@ -6,15 +6,12 @@ export const blockquoteDefaults: Partial<TypographyProps & BorderProps> = {
   md: true,
   wFull: true,
   fontSans: true,
-  // logical alignment: start = left in LTR, right in RTL — matches the accent border, which already
-  // flips to the inline-start side under dir="rtl". (Physical textLeft would contradict it.)
+  // the reading start, as for the accent border
   textStart: true,
   outline: true,
   inheritAppearance: true,
-  // inline-start accent border (logical, RTL-aware). Width scales via --bw-s
-  // (3px on .vane-blockquote); toggle off with `noBorder`.
+  // The accent, 3px wide through --bw-s; `noBorder` turns it off.
   borderStart: true,
-  // reset the UA <blockquote> margin (was the base-string `m-0`); consumers can
-  // opt into margin/marginY/marginT/etc. now that the margin category is present
+  // without the browser's margin; the margin props bring one back
   noMargin: true,
 };

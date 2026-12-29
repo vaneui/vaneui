@@ -3,21 +3,14 @@ import { test, expect, middleOnScreen, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['NativeStateFixtures', 'InvalidWidthFixtures'] });
 
-// States a page sets from outside a component. A <fieldset disabled> disables every control in
-// it natively, without the controls' `disabled` prop: they stayed at full strength with a pointer
-// cursor and a hover tint, so a form that was off looked on. And an error that turned a field
-// invalid moved the field's width from the <input> to nothing: the error icon sat at the far end
-// of a full-width box, hundreds of pixels from a 200px field, and the Button next to it moved.
+// States a page sets from outside: a <fieldset disabled>, and an error on a field the page gave a width.
 
-/** What every element of a twin shows: its strength (the product of its own and its ancestors'
- *  opacity up to the twin), its cursor, its colors and its text decoration (a link's underline
- *  darkens under the pointer). */
+/** Its opacity times its ancestors' up to the twin, its cursor, colors and text decoration. */
 type Look = { path: string; opacity: number; cursor: string; pointerEvents: string; bg: string; color: string; border: string; decoration: string };
 
 async function looksOf(twin: Locator): Promise<Look[]> {
   return twin.evaluate((root) => {
-    // the colors a state settles on, not a step of its transition: read at once after the pointer
-    // moved, a field's hover tint still showed the color it had at rest
+    // the colors a state settles on, not a step of its transition
     for (const animation of root.getAnimations({ subtree: true })) {
       try { animation.finish(); } catch { /* an endless animation has no end to jump to */ }
     }
@@ -42,10 +35,7 @@ async function looksOf(twin: Locator): Promise<Look[]> {
   });
 }
 
-/** Moves the pointer over the twin's control, as a person would (no hit-target checks): the
- *  segment that is not selected, else the first control. The fixtures sit below the first
- *  viewport, and a pointer moved to a point past the viewport's edge hovers nothing (so every
- *  comparison under the pointer passed): the control is scrolled into view first. */
+/** Scrolled into view first: a pointer past the viewport's edge hovers nothing, and every check passes. */
 async function hover(page: Page, twin: Locator) {
   const segment = twin.locator('.vane-segmented-control-item').last();
   const control = (await segment.count())
@@ -69,14 +59,11 @@ const CASES = [
   'label-input', 'label-section', 'label-select', 'label-checkbox', 'label-switch',
   'segmented', 'radio-group',
   'field-input', 'field-select', 'field-textarea', 'field-checkbox', 'field-switch',
-  // a Chip, Badge or Code rendered as a <button> and the Modal's close button (a <button>): a
-  // <fieldset disabled> left them at full strength, and their disabled prop took the pointer away
-  // (pointer-events: none, so the page under them showed its cursor)
+  // a <button> through `tag`, and the Modal's close button: a <fieldset disabled> has to dim these too
   'chip-button', 'badge-button', 'code-button', 'modal-header-close', 'modal-footer-close', 'chip-button-in-row',
 ];
 
-/** Cases whose control paints a tint under the pointer while it is on: a ghost or filled field.
- *  Off, it keeps its surface; the enabled twin shows the pointer reaches it. */
+/** A ghost or filled field. Off, it keeps its surface; the enabled twin shows that the pointer arrives. */
 const TINTS_WHEN_ON = new Set([
   'input-ghost', 'input-filled', 'select-ghost', 'select-filled', 'textarea-ghost', 'textarea-filled',
   'input-ghost-on-fill', 'select-ghost-on-fill', 'textarea-ghost-on-fill',
@@ -96,8 +83,7 @@ test.describe('A <fieldset disabled> disables a control the way its disabled pro
       await page.mouse.move(0, 0);
       const propLooks = await looksOf(prop);
 
-      // the fixture shows a disabled control: something in it is dimmed, and a field or toggle
-      // under the pointer says it takes no input
+      // something in the twin is dimmed, and a field or toggle says that it takes no input
       const enabledLooks = await looksOf(enabled);
       expect(propLooks.some((look, i) => look.opacity < enabledLooks[i].opacity), 'the prop twin is dimmed').toBe(true);
       for (const look of propLooks.filter(l => /:(input|select|textarea)\b/.test(l.path))) {
@@ -131,21 +117,11 @@ test.describe('A <fieldset disabled> disables a control the way its disabled pro
   }
 });
 
-// ── One disabled look and feel ──
-// The maintainer's decision of 2026-12-19: a control turned off by its prop or by a <fieldset
-// disabled> looks and acts the same. Its text is dimmed once, to --disabled-opacity (50%, never 25%
-// where a disabled parent dims it again), in the color it has while on; the pointer over it, and
-// over the Label or Field label around it, shows not-allowed; and a click runs no handler, toggles
-// nothing and goes nowhere. In 1.13.2 a disabled Button, IconButton, NavLink or MenuItem let the
-// pointer through to the page (pointer-events: none), which showed its arrow; a Checkbox, Radio or
-// Switch without a Label showed the arrow of its wrapper; a Field label kept the hand; and a
-// disabled Select also turned its text gray under the dimming.
+// Off by its prop or by a fieldset, a control looks the same: dimmed once, not-allowed, and no click.
 
 const DISABLED_STRENGTH = 0.5;
 
-/** What to point at in a twin: its control (the last one, so the segment or radio that is not
- *  selected) and the label text that names it. A disabled link has no cursor of its own to show:
- *  it may keep the arrow, never the hand. */
+/** The last control, so one that is not selected. A disabled link may keep the arrow, never the hand. */
 type Target = { control: string; label?: string; link?: true };
 const LABEL_TEXT = '.vane-label-text';
 const FIELD_LABEL = '.vane-field label.vane-label';
@@ -196,9 +172,7 @@ const PROP_TARGETS: Record<string, Target> = {
   'menu-item-link': { control: '.vane-menu-item', link: true },
 };
 
-/** The parts of a target that show it is off: the field itself, every run of text in the control
- *  and in its label. Its strength is the product of its own and every ancestor's opacity. A
- *  toggle's color is that of its mark, not of text, so it is not read. */
+/** The field, and every run of text in the control and its label. A toggle's color is its mark's, so not read. */
 type Carrier = { what: string; strength: number; color: string | null };
 
 async function carriersOf(twin: Locator, target: Target): Promise<Carrier[]> {
@@ -237,8 +211,7 @@ async function carriersOf(twin: Locator, target: Target): Promise<Carrier[]> {
 
 type Point = { x: number; y: number };
 
-/** Where a person points at the control and at its label: the middle of the control's box, and of
- *  the label's first line of text. */
+/** The middle of the control's box, and of the label's first line of text. */
 async function pointsOf(page: Page, twin: Locator, target: Target): Promise<{ control: Point; label?: Point }> {
   await twin.locator(target.control).last().scrollIntoViewIfNeeded();
   const points = await twin.evaluate((root, { control, label }) => {
@@ -256,9 +229,7 @@ async function pointsOf(page: Page, twin: Locator, target: Target): Promise<{ co
   return points;
 }
 
-/** The cursor the page shows with the pointer at `point`: that of the element the pointer hits
- *  there (an element that lets the pointer through shows what is under it). A computed `auto`
- *  shows the hand over a link with an href. */
+/** The cursor of the element the pointer hits there. A computed `auto` is the hand over a link. */
 async function pointerAt(page: Page, point: Point) {
   await page.mouse.move(point.x, point.y);
   return page.evaluate(({ x, y }) => {
@@ -269,9 +240,7 @@ async function pointerAt(page: Page, point: Point) {
   }, point);
 }
 
-/** What a click can change: the twin's own click handler ran (`data-clicked`, set by the fixture),
- *  a box or radio was checked, a row opened, the page went to a link's target. And whether focus
- *  moved into the twin, which shows a click reached the enabled twin's field. */
+/** What a click can change, and whether focus moved in, which shows that a click arrived. */
 async function stateOf(twin: Locator) {
   return twin.evaluate((root) => ({
     clicked: root.hasAttribute('data-clicked'),
@@ -358,11 +327,7 @@ test.describe('A disabled control is dimmed once, shows not-allowed and takes no
   }
 });
 
-// A read-only field keeps its surface under the pointer too (its value can still be selected, so
-// it takes the pointer): a ghost or filled one took its hover step there, like an editable field.
-// And while pressed: a ghost one on a fill held the fill's hover step at rest and under the pointer
-// and took the fill's pressed step when pressed (2026-12-19). A press focuses the field, which draws
-// its focus ring, so pressed compares the field's surface and text.
+// A press focuses the field, which draws its ring, so pressed compares the surface and the text only.
 const READ_ONLY_HOVER_CASES = [
   'input-ghost', 'input-filled', 'select-ghost', 'select-filled', 'textarea-ghost', 'textarea-filled',
   'input-ghost-on-fill', 'select-ghost-on-fill', 'textarea-ghost-on-fill',
@@ -406,15 +371,7 @@ test('a disabled placeholder option leaves the Label and the Field around its Se
   }
 });
 
-// ── a disabled or loading control and the pointer ────────────────────────────────────────────────
-// A disabled or loading Button, IconButton, NavLink or MenuItem keeps the pointer (its pointer events
-// reach it) so that a Tooltip around it can say why the action is off, and so it shows the
-// not-allowed cursor. It still takes no click (its onClick does not run, a link goes nowhere) and
-// paints no step under the pointer or while pressed. A cursor prop of its own (`cursorWait` while a
-// save runs, `cursorDefault`) wins over not-allowed: in 1.13.2 a loading Button let the pointer
-// through, and since the unlayered not-allowed rule (2026-12-19) `<Button loading cursorWait>`
-// showed not-allowed. DisabledPointerFixtures. That a Tooltip around one opens on hover is checked
-// in every engine, in disabled-tooltip.spec.ts.
+// Buttons and items keep the pointer while off, for a Tooltip and the cursor, but take no click and no tint.
 
 /** The control of a twin: the Button, IconButton, NavLink or MenuItem in it. */
 const POINTED = '.vane-button, .vane-icon-button, .vane-nav-link, .vane-menu-item';
@@ -490,20 +447,7 @@ test.describe('A disabled or loading Button, IconButton, NavLink or MenuItem and
   }
 });
 
-// ── the other components that take `disabled` ───────────────────────────────────────────────────
-// Chip, Badge, Code, Kbd, Mark and Link take `disabled` too, and the Modal's close button is a Button
-// with the × look. They are held to the Button's rules: dimmed once, on the control itself (no wrapper
-// dims it again, nothing inside it is dimmed a second time); the pointer meets the control and shows
-// not-allowed, unless a cursor prop of its own asks for another; no tint under the pointer or
-// pressed; and a click runs no handler and follows no link, in every form a page clicks them (a
-// clickable Chip, a <button> or <div> through `tag`, a link, the plain element with an onClick).
-// Until 2026-12 Chip, Badge, Code, Kbd and Mark took `pointer-events: none` for `disabled` (the
-// DisabledClassMapper of interactiveClassMappers): the pointer passed through to the page, which
-// showed its own cursor, and a Tooltip around one never opened (disabled-tooltip.spec.ts).
-// A Link with an onClick and no href (`<Link disabled onClick={resend}>Resend code</Link>`) is an
-// <a>, which cannot be disabled natively: in 2026-12 it showed not-allowed at half strength and a
-// click still ran `resend`; and a disabled Link's underline still darkened under the pointer (its
-// `:hover` rule), with or without an href. DisabledPointerFixtures (`data-pp-case`, `data-pc-case`).
+// Chip, Badge, Code, Kbd, Mark, Link and the Modal's close button follow the Button's rules when disabled.
 
 /** The control of a family twin. */
 const FAMILY_POINTED = '.vane-chip, .vane-badge, .vane-code, .vane-kbd, .vane-mark, .vane-button, .vane-link';
@@ -516,8 +460,7 @@ const FAMILY_OFF_CASES = [
   'link-disabled', 'link-href-disabled',
 ];
 
-/** The family twins that change under the pointer while they are on: a linked Chip or Badge tints,
- *  a Link's underline darkens. */
+/** A linked Chip or Badge tints, a Link's underline darkens. */
 const FAMILY_TINTS_WHEN_ON = new Set(['chip-link-disabled', 'badge-link-disabled', 'link-disabled', 'link-href-disabled']);
 
 const FAMILY_CURSOR_CASES = [
@@ -525,8 +468,7 @@ const FAMILY_CURSOR_CASES = [
   'code-link-disabled-text', 'kbd-disabled-default', 'mark-disabled-text', 'modal-close-disabled-wait',
 ];
 
-/** Where the dimming of a twin's control sits: its own opacity, the product of its ancestors'
- *  (the page's included) and the least opacity inside it. Dimmed once on the control is 0.5, 1, 1. */
+/** Its own opacity, that of its ancestors and the least inside it: 0.5, 1, 1 when dimmed once. */
 async function dimmingOf(twin: Locator, selector: string) {
   return twin.evaluate((root, selector) => {
     for (const animation of root.getAnimations({ subtree: true })) {
@@ -552,8 +494,7 @@ test.describe('A disabled Chip, Badge, Code, Kbd, Mark, Link or ModalCloseButton
       const enabled = row.locator('[data-pp="enabled"]');
       const target: Target = { control: FAMILY_POINTED };
 
-      // its text at 50% in the color it has while on, not-allowed under the pointer, no step under
-      // it, and a click that changes nothing
+      // half strength in the color it has while on, not-allowed, no step, and a click that changes nothing
       const failures = await disabledFailures(page, off, enabled, target, 'prop', true);
 
       // dimmed once, on the control itself
@@ -579,8 +520,7 @@ test.describe('A disabled Chip, Badge, Code, Kbd, Mark, Link or ModalCloseButton
       }
       expect.soft(failures).toEqual([]);
 
-      // the enabled twin takes the click (and a linked Chip or Badge tints under the pointer): the
-      // pointer reaches a control at that point
+      // the enabled twin takes the click, so the pointer does reach a control there
       if (FAMILY_TINTS_WHEN_ON.has(id)) {
         await page.mouse.move(0, 0);
         const enabledAtRest = await looksOf(enabled);
@@ -603,23 +543,11 @@ test.describe('A disabled Chip, Badge, Code, Kbd, Mark, Link or ModalCloseButton
   }
 });
 
-// ── a disabled Checkbox, Radio or Switch and the pointer ─────────────────────────────────────────
-// The main session's decision of 2026-12-20: a disabled toggle's <input> keeps the pointer, as a
-// disabled <button> and a segment's radio do, so a Tooltip around it opens on hover whichever way
-// it was turned off (disabled-tooltip.spec.ts). It still shows not-allowed, over the control and
-// over the Label or Field label around it; it paints no step under the pointer or while pressed;
-// and a click changes nothing and runs neither its onChange nor its onClick, by its prop, by a
-// <fieldset disabled> and by both. A click a script dispatches (a test, an automation, a script
-// that clicks a box for the user) counts too: a browser toggles a disabled box or radio on a
-// dispatched click event, attribute or fieldset alike, and React runs onChange for it (in 2026-12
-// every one of them changed). The cases above check the cursor and a pointer click on toggles
-// without handlers (`data-ns-case`); these carry an onChange and an onClick that mark the twin.
-// DisabledPointerFixtures (`data-tp-case`).
+// A browser toggles a disabled box on a click sent by a script, and React runs onChange for it.
 
 const TOGGLE = '.vane-checkbox, .vane-radio, .vane-switch';
 
-/** The toggle of each case (the last one in the twin: the radio a click would select) and the
- *  label text that names it. */
+/** The last toggle of the twin (the radio a click would select) and the text of its label. */
 const TOGGLE_TARGETS: Record<string, Target> = {
   ...Object.fromEntries(['checkbox', 'checkbox-checked', 'radio', 'switch', 'switch-checked']
     .map(id => [id, { control: TOGGLE }])),
@@ -629,8 +557,7 @@ const TOGGLE_TARGETS: Record<string, Target> = {
     .map(id => [id, { control: TOGGLE, label: FIELD_LABEL }])),
 };
 
-/** What a click on a toggle twin changes: its onClick or onChange ran (`data-clicked`,
- *  `data-changed`, set by the fixture), a box or radio was checked or cleared. */
+/** Its onClick or onChange ran, or a box or radio was checked or cleared. */
 async function toggleStateOf(twin: Locator) {
   return twin.evaluate((root) => ({
     clicked: root.hasAttribute('data-clicked'),
@@ -639,8 +566,7 @@ async function toggleStateOf(twin: Locator) {
   }));
 }
 
-/** Clicks the twin's toggle from script, as a test or an automation does: a click event
- *  dispatched on the <input>, then the input's own click(). */
+/** A click event on the <input>, or the input's own click(), as a test or an automation sends it. */
 async function dispatchClick(twin: Locator, selector: string, how: 'event' | 'click()') {
   await twin.evaluate((root, { selector, how }) => {
     const input = Array.from(root.querySelectorAll(selector)).pop() as HTMLInputElement | undefined;

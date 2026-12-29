@@ -1,11 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, GlideKey } from "../../props";
 
-/**
- * Row and Col: one pill slides to the NavLink under the pointer or keyboard focus and rests on the
- * current one. A marker class: the anchor-positioning rules live in the stylesheet, inside
- * `@supports (anchor-name: --a)`, so without anchor positioning the links keep their own tints.
- */
+/** A marker class for the pill that slides between NavLinks (rules.css, only with anchor positioning). */
 export class GlideClassMapper extends BaseClassMapper implements Record<GlideKey, string> {
   /** The container draws one pill for its NavLinks */
   glide: string = "vane-glide";

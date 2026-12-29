@@ -48,8 +48,7 @@ test.describe('Overlay: positioning and layout', () => {
 test.describe('Overlay: backdrop appearance', () => {
   test('has background class for semi-transparent backdrop', async ({ page }) => {
     const overlay = page.locator('[data-testid="overlay-default"]');
-    // The overlay should have the bg-(--overlay-bg) class OR a computed semi-transparent bg
-    // (Tailwind consumer mode may not generate the utility, but prebuilt CSS does)
+    // a consumer's Tailwind build may lack the utility, so a computed color counts too
     const hasClass = await overlay.evaluate(el => el.classList.contains('bg-(--overlay-bg)'));
     const bgColor = await getStyle(overlay, 'background-color');
     const hasBg = isVisibleColor(bgColor);
@@ -105,8 +104,7 @@ test.describe('Overlay: z-index', () => {
 
 test.describe('Overlay: custom alignment', () => {
   test('itemsStart + justifyStart aligns content to top-left', async ({ page }) => {
-    // read where the content is drawn, not how the engine names the alignment: Chromium 158 gives
-    // `align-items: flex-start` back as "flow-start", older releases as "flex-start"
+    // read where the content is drawn: engines name the alignment differently ("flow-start", "flex-start")
     const placed = await page.locator('[data-testid="overlay-aligned"]').evaluate((overlay) => {
       const content = overlay.querySelector<HTMLElement>('[data-testid="overlay-aligned-content"]')!;
       const s = getComputedStyle(overlay);

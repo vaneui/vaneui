@@ -1,5 +1,4 @@
-// Where a popup belongs beside its anchor, how it is tied to the anchor there and how wide it may be, the side the
-// browser put it on, and whether the browser put it in the wrong place.
+// Where a popup belongs beside its anchor, how it is held there, and whether the browser misplaced it.
 
 export type PopupPlacement =
   | 'top'
@@ -39,14 +38,7 @@ const partsOf = (placement: PopupPlacement) => placement.split('-') as [Side, Ed
 /** Keeps `place`, the start of something of this size, in a room. */
 const keptIn = ([start, end]: Span, place: number, size: number) => Math.max(start, Math.min(place, end - size));
 
-/** Where a popup of this size belongs, the side and the edge it then has, and the height there is for it, as the
- *  browsers with anchor positioning choose them. It goes on the side that was asked for, and level with the edge of
- *  its anchor that was asked for, or on the other one when only that has room for it. A popup too tall for both
- *  goes where there is more room and scrolls there. One too wide for both sides of its anchor is pushed into the
- *  window, over its anchor. It is inside the window while any of its anchor is (browsers let it run off with an anchor
- *  that the edge of the window cuts), and reaches out to the near edge of an anchor that is outside. `placement`
- *  is what it is tied by, and `name` what it is called there: one that was pushed is no longer at that edge, or in the
- *  middle, of its anchor. */
+/** Where a popup of this size belongs and the height it has there, as browsers with anchor positioning choose it. */
 export function placeBeside(anchor: Box, { width, height }: Size, requested: PopupPlacement, gap: number): { box: Box; placement: PopupPlacement; name: PopupPlacement; room: number } {
   const [side, align] = partsOf(requested);
   const view = windowSize();
@@ -80,8 +72,7 @@ export function placeBeside(anchor: Box, { width, height }: Size, requested: Pop
   };
 }
 
-/** The width there is in the window for a popup at this edge, or on this side, of its anchor: all of the window for one
- *  centred above or below it. */
+/** The width there is in the window at this edge or side; the whole window for a centred one above or below. */
 export function widthAt(anchor: Box, placement: PopupPlacement, gap: number): number {
   const [side, edge] = partsOf(placement);
   const { width } = windowSize();
@@ -90,10 +81,7 @@ export function widthAt(anchor: Box, placement: PopupPlacement, gap: number): nu
   return edge === 'start' ? width - anchor.left : edge === 'end' ? anchor.right : width;
 }
 
-/** The width of a popup that takes all there is (`wFull`), from its min-width (`least`) to its max-width (`most`), as
- *  the browsers give it: what there is at the edge or on the side that was asked for, and above or below its anchor no
- *  less than the width of that. It goes to the other edge or side when its min-width fits only there. On the left or
- *  right with a gap its max-width has to: all the width there is and the gap would be too much. */
+/** The width of a popup with `wFull`: all there is, within its min-width (`least`) and max-width (`most`). */
 export function fullWidth(anchor: Box, requested: PopupPlacement, gap: number, least: number, most: number): number {
   const [side, edge] = partsOf(requested);
   const vertical = axisOf(requested) === 'y';
@@ -103,17 +91,12 @@ export function fullWidth(anchor: Box, requested: PopupPlacement, gap: number, l
   return Math.max(least, Math.min(here < needed && needed <= there ? there : here, most));
 }
 
-/** How much of its `reach` a popup is given where its anchor is now: all of it above or below the anchor, and on the
- *  left or right no more than the side with more room has, or it would lie over its anchor. */
+/** How much of `reach` it gets now: beside its anchor no more than the roomier side has. */
 export function reachNow(anchor: Box, requested: PopupPlacement, gap: number, reach: number): number {
   return axisOf(requested) === 'y' ? reach : Math.min(reach, Math.max(widthAt(anchor, 'left', gap), widthAt(anchor, 'right', gap)));
 }
 
-/** The insets that hold a popup at `box` by the edges of its anchor it sits beside and is level with, so that it
- *  goes where they go: the browser moves it with its anchor, whatever moved that. It may be `reach` px wide there:
- *  the inset on its far side counts from the same edge of the anchor. Without that inset its width is limited by the
- *  room up to the edge of the window, which browsers count from where the anchor was before anything scrolled
- *  (Firefox) or when the popup opened (Chromium). */
+/** The insets that tie a popup to its anchor's edges, so the browser moves the two together. */
 export function tieTo(anchor: Box, box: Box, placement: PopupPlacement, reach: number): React.CSSProperties {
   const [side, edge] = partsOf(placement);
   const tie = (mine: Side, its: Side | 'center') => {
@@ -134,10 +117,7 @@ export function tieTo(anchor: Box, box: Box, placement: PopupPlacement, reach: n
   };
 }
 
-/** The place on the screen of a popup at `box`. On the left or right of its anchor it keeps its edge beside that and may
- *  be `reach` px wide from there, as in `tieTo`. (A margin keeps it at that edge: Safari before 26 does not read
- *  `justify-self` here. Safari 18.3 and older take its width from the whole window, not from between the insets, so
- *  there a long text can still cover the anchor.) */
+/** The place on the screen of a popup at `box`. A margin holds its edge, as Safari before 26 needs. */
 export function placeOnScreen({ top, left, right }: Box, placement: PopupPlacement, reach: number): React.CSSProperties {
   if (axisOf(placement) === 'y') return { top, left };
   const { width } = windowSize();
@@ -146,12 +126,7 @@ export function placeOnScreen({ top, left, right }: Box, placement: PopupPlaceme
     : { top, left, right: width - left - reach, marginRight: 'auto' };
 }
 
-// Derive the popup's ACTUAL placement side from its rendered geometry. On the
-// CSS-anchor path the browser can silently flip via position-try-fallbacks, so
-// the requested placement is stale; comparing the rendered rects recovers the
-// real side — which drives the arrow direction and the public data-placement
-// (B1/B4). It also names a popup that the script pushed into the window, by the
-// nearer edge of the part of its anchor that is `shown` there.
+// The side the popup is really on: the browser can flip it without telling. The arrow and data-placement use it.
 export function measurePlacement(anchorRect: Box, popupRect: Box, requested: PopupPlacement, shown = spansOf(anchorRect)): PopupPlacement {
   const isBlockAxis = axisOf(requested) === 'y';
   const anchorCenterX = anchorRect.left + anchorRect.width / 2;
@@ -161,8 +136,7 @@ export function measurePlacement(anchorRect: Box, popupRect: Box, requested: Pop
   const side = isBlockAxis
     ? (popupCenterY < anchorCenterY ? 'top' : 'bottom')
     : (popupCenterX < anchorCenterX ? 'left' : 'right');
-  // Re-derive the -start/-end suffix from geometry so it stays correct after an
-  // inline flip (a requested -start can render -end near a viewport edge).
+  // -start or -end from the boxes too, since a flip near a window edge changes it.
   let suffix = '';
   // a centred request that rendered off-centre took an edge-aligned fallback; the arrow must follow it
   const offCentre = isBlockAxis ? Math.abs(popupCenterX - anchorCenterX) > 1 : Math.abs(popupCenterY - anchorCenterY) > 1;
@@ -179,11 +153,7 @@ type Axes<T> = { x: T; y: T };
 
 const spansOf = (box: Box): Axes<Span> => ({ x: [box.left, box.right], y: [box.top, box.bottom] });
 
-/** Whether `popup` is where the browser puts it for `anchor` in one of `rooms`: one of `gaps` away from it on
- *  one side, and on the other axis edge on edge with it or, for a placement without `-start` or `-end`, centred
- *  on it. A centred one is pushed along its anchor as far as that keeps it in the room; `mayBePushed` tells
- *  whether any may have been, over its anchor or along it from one of its edges. The room reaches out to an anchor
- *  that is partly or all outside it: browsers let a popup run off with its anchor. */
+/** Whether `popup` is where a browser puts it: a gap away on one axis, and level or centred on the other. */
 function isInPlace(anchor: Axes<Span>, popup: Axes<Span>, rooms: Axes<Span[]>, placement: PopupPlacement, gaps: number[], mayBePushed: (from?: 'start' | 'end') => boolean): boolean {
   const near = (a: number, b: number) => Math.abs(a - b) <= 2;
   return (['x', 'y'] as const).every((axis) => {
@@ -199,21 +169,14 @@ function isInPlace(anchor: Axes<Span>, popup: Axes<Span>, rooms: Axes<Span[]>, p
   });
 }
 
-// WebKit (seen in 26.4) places an anchored fixed element one page-scroll offset away from its anchor
-// when the anchor sits inside another fixed box (a trigger in a Modal or a fixed header, an item of a
-// menu): the popup is not in its place, but would be if moved back by the scroll offset. The room WebKit
-// keeps it in is, on each axis, the window, the window moved by the scroll offset or the whole page (a
-// right-to-left page reaches to the left of the window), and a capped option that turned to the left has
-// no gap. Such a popup is placed by script instead. Engines that place it right never match, and neither
-// does a page at scroll 0. (A popup too tall for the room beside its anchor is never left to the browser.)
+// WebKit is off by the page scroll when the anchor is in a fixed box; such a popup is placed by script.
 export function shiftedByPageScroll(anchorBox: Box, popupBox: Box, placement: PopupPlacement, gap: number): boolean {
   const { scrollX, scrollY } = window;
   if (!scrollX && !scrollY) return false;
   const anchor = spansOf(anchorBox);
   const popup = spansOf(popupBox);
   const { width, height } = windowSize();
-  // One on the left or right of its anchor that has room on neither side is pushed into the window, over the
-  // anchor, and along it only from the edge that was asked for. Above or below its anchor a popup always has room.
+  // With room on neither side it is pushed over its anchor. Above or below it always has room.
   const depth = popup.x[1] - popup.x[0] + gap;
   const mayBePushed = axisOf(placement) === 'x' && depth > anchor.x[0] && depth > width - anchor.x[1];
   if (isInPlace(anchor, popup, { x: [[0, width]], y: [[0, height]] }, placement, [gap], edge => mayBePushed && (!edge || placement.endsWith(edge)))) return false;

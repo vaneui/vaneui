@@ -223,8 +223,7 @@ describe('Modal Enhancements', () => {
         </ThemeProvider>
       );
 
-      // before the fix titleId sat on the whole header, so the dialog's
-      // accessible name concatenated the close button label: "Settings Close"
+      // on the title alone, or the name would be "Settings Close"
       const dialog = getByRole('dialog', { name: 'Settings' });
       expect(dialog).toHaveAccessibleName('Settings');
       expect(dialog).not.toHaveAccessibleName(/Close/);
@@ -288,8 +287,7 @@ describe('Modal Enhancements', () => {
         </ThemeProvider>
       );
       const dialog = baseElement.querySelector('[role="dialog"]')!;
-      // a header holding only the auto close button must NOT point the dialog
-      // name at the (empty) title span
+      // with only the close button in the header the title span is empty, so it must not name the dialog
       expect(dialog).not.toHaveAttribute('aria-labelledby');
       expect(dialog).not.toHaveAccessibleName();
       // the close button still renders with its own name

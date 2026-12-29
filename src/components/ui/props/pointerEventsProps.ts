@@ -1,6 +1,4 @@
-/**
- * Pointer events props for controlling element interactivity
- */
+/** Pointer events props for controlling element interactivity */
 
 export interface PointerEventsProps {
   /** Disable pointer events - clicks pass through the element */

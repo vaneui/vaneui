@@ -3,9 +3,7 @@ import { test, expect, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ReadOnlyToggleFixtures'] });
 
-// A read-only Checkbox, Switch or Radio must not report a change. Each fixture is controlled
-// and prints the state a form would store, so a click, a click on the label and Space on the
-// focused control have to leave both the stored value and the rendered box as they were.
+// A click, a click on the label and Space leave the stored value and the drawn box as they were.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);

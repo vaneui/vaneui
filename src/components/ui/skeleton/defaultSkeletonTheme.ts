@@ -6,8 +6,7 @@ import { MarginClassMapper } from "../theme/size";
 import { SKELETON_CATEGORIES } from "./SkeletonCategories";
 import { skeletonDefaults } from "./skeletonDefaults";
 
-// One line of text tall at its size (rules.css) until an aspect prop, a height prop or a class
-// sets the height; the placeholder fill and the pulse come from the `skeleton` rules.
+// One line of text tall until a prop or a class sets the height. Fill and pulse are in rules.css.
 export const defaultSkeletonTheme = new ComponentTheme<SkeletonProps, SkeletonTheme>(
   "div",
   "vane-skeleton min-h-(--min-h)",

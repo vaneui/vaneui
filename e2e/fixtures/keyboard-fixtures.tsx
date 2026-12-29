@@ -22,19 +22,14 @@ import {
 
 const longText = 'Archived conversations keep their replies, files and labels. '.repeat(12);
 
-/**
- * Popups with real keys (popup-keyboard.spec.ts): every way a popup opens (a click, the pointer,
- * focus, a Tooltip, a Menu, inside a Modal, one popup inside another), each between two buttons,
- * so the spec can walk Tab and Shift+Tab into, through and out of it. Closed at load.
- */
+/** Every way a popup opens, each between two buttons, so Tab can walk into, through and out of it. */
 export function PopupKeyboardFixtures() {
   const [modalOpen, setModalOpen] = useState(false);
   const [fixedOpen, setFixedOpen] = useState(false);
   return (
     <section data-testid="popup-keyboard-section">
       <Col>
-        {/* Tab from the first button reaches the link and then the second in an engine that Tabs to
-            every control (WebKit can leave buttons and links out; the spec skips there). */}
+        {/* WebKit can leave buttons and links out of the Tab order; the spec skips there. */}
         <Row flexWrap>
           <Button data-testid="pk-probe-a">Probe</Button>
           <Link href="#probe" data-testid="pk-probe-link">Probe link</Link>
@@ -227,11 +222,7 @@ export function PopupKeyboardFixtures() {
 
 const RING_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
-/**
- * Focus rings in the library's own scroll boxes (focus-ring-clip.spec.ts): a scroll box clips what
- * its content draws outside it, and a control's focus ring is drawn 2 to 4px outside the control.
- * Each box holds full-width controls at its edges. Closed at load; the spec opens each one.
- */
+/** A scroll box clips what its content draws outside, and a focus ring is drawn 2 to 4px outside a control. */
 export function FocusRingClipFixtures() {
   const [modalOpen, setModalOpen] = useState(false);
   return (

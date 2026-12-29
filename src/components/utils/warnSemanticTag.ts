@@ -1,12 +1,7 @@
 import type { AsProps } from '../ui/props';
 import { givenTag } from './givenTag';
 
-// Dev-only guard: warn when an `as` override replaces a component's semantic
-// element with a non-semantic one (e.g. <List as="div">, <Blockquote as="div">,
-// <Label as="div">). Such overrides silently produce invalid / meaningless
-// markup — a <li> outside a <ul>/<ol>, a quote with no <blockquote>, a label
-// with no <label> association. Only fires for string tags outside the allowed
-// semantic set; component tags (e.g. a router Link) are left alone.
+// Warns in development when `as` takes away the element a component's meaning rests on, such as a List's <ul>.
 export function warnSemanticTagOverride(
   componentName: string,
   props: AsProps,

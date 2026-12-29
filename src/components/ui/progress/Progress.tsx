@@ -7,8 +7,7 @@ import { defaultProgressTheme } from "./defaultProgressTheme";
 import { defaultProgressFillTheme } from "./defaultProgressFillTheme";
 import { progressDefaults } from "./progressDefaults";
 
-// the fill follows the track's appearance, shape and transition; it is passed only what differs from the library default,
-// so a progress.fill theme default still applies
+// only what differs from the default goes to the fill, so a progress.fill provider default still applies
 const FILL_CATEGORIES = ['appearance', 'shape', 'transition'] as const;
 
 export const Progress = forwardRef<HTMLDivElement, ProgressProps>(
@@ -33,8 +32,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(
     }
 
     if (scroll) {
-      // a scroll position indicator is decoration: the page's own scrollbar already tells the position,
-      // so it is hidden from assistive tech and announces no value; the stylesheet drives the fill
+      // the scrollbar tells the position already, so this one is hidden from assistive technology
       return (
         <ThemedComponent ref={ref} theme={trackTheme} aria-hidden="true" {...{ ...props, style }}>
           <ThemedComponent theme={fillTheme} {...fillProps} />

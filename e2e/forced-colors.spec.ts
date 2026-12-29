@@ -4,19 +4,7 @@ import { boxIn, changedPixels, decodePng, distance, edgeInk, inkShare, pixel, sh
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ForcedColorFixtures'], viewport: { width: 1280, height: 900 } });
 
-// Forced colors (a Windows contrast theme, `forced-colors: active`). The browser paints every
-// color in the user's few system colors and drops box-shadows and gradient backgrounds. Whatever
-// the library draws with a background color, a shadow or a gradient is gone: a selected segment,
-// the knob of a Switch, a Progress value, the inset ring that is the only edge of a field or a
-// button, a field's focus halo, the indicator bars of a NavLink, a Badge dot, a Divider. A state
-// drawn that way leaves the two states of a control looking the same.
-//
-// Every check reads the pixels the user sees, on a light and on a dark page, with a light and a
-// dark system palette: the two states of a control differ, every control shows its edge, focus
-// shows, and the marks that carry meaning keep their ink.
-//
-// Element screenshots only, each inside the viewport: a full-page capture resizes the page's
-// metrics, which drops the forced-colors emulation in Chromium. `paints forced colors` guards it.
+// Forced colors drop shadows, gradients and background colors. Element screenshots only: a full page drops them.
 
 const PALETTES = ['light', 'dark'] as const;
 const SCHEMES = ['light', 'dark'] as const;
@@ -48,8 +36,7 @@ for (const palette of PALETTES) {
     });
 
     test.afterEach(async ({ page }) => {
-      // a filled Button paints Canvas in forced colors: if it shows its own fill, the
-      // emulation was lost and the checks above read normal colors
+      // a filled Button paints Canvas in forced colors, so its own fill means that the emulation was lost
       const img = await shot(page.locator('[data-testid="fc-light-edge-button-filled"]'));
       const box = await boxIn(page.locator('[data-testid="fc-light-edge-button-filled"]'), page.locator('[data-testid="fc-light-edge-button-filled"] .vane-button'));
       const paper = pixel(img, 0, 0);
@@ -241,8 +228,7 @@ for (const palette of PALETTES) {
   });
 }
 
-// The open Select list (a customizable select) marks the option under keyboard focus. Its tint was
-// the only cue: 1.09:1 on the list, and nothing at all in forced colors.
+// The option's tint was 1.09:1 on the list, and nothing at all in forced colors.
 for (const forcedColors of ['none', 'active'] as const) {
   test(`the open Select list marks the option under keyboard focus (forced colors ${forcedColors})`, async ({ page, testPage }) => {
     await page.emulateMedia({ forcedColors });

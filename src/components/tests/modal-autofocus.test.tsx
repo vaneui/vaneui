@@ -7,8 +7,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// A field with autoFocus inside a Modal keeps the focus it took, and closing the dialog sends
-// focus back to the button that opened it (not to the field, which is gone).
+// On close the focus goes to the button that opened the dialog, not to the field, which is gone.
 describe('Modal with an autoFocus field', () => {
   beforeEach(() => {
     jest.useFakeTimers();

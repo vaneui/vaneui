@@ -677,8 +677,7 @@ describe('Title Components Tests', () => {
     });
   });
 
-  // text-balance (base class of the titles) resets the wrap mode that truncate turns off, so a
-  // truncated title wrapped instead of ending in an ellipsis when it came later in the stylesheet
+  // text-balance sets the wrap mode that truncate turns off, so the two must not come together
   describe.each([
     ['Title', Title, 'h3'],
     ['SectionTitle', SectionTitle, 'h2'],

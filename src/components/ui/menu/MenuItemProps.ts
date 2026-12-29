@@ -39,9 +39,6 @@ import type {
   HeightProps
 } from "../props";
 
-/**
- * MenuItem component props
- */
 export type MenuItemProps = BaseProps &
   AsProps &
   SizeProps &

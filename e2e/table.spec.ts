@@ -80,8 +80,7 @@ test.describe('Table', () => {
   });
 
   test('an explicit cell size overrides the container cascade', async ({ page }) => {
-    // <Td xl> inside <Table xs>: a cascade would make it the smallest cell; the
-    // explicit xl must instead make it larger than the lg-table default cell.
+    // The explicit xl makes it larger than the default cell of an lg Table.
     const overrideXl = page.locator('[data-testid="tbl-override"]');
     const lg = page.locator('[data-testid="tbl-cascade-lg"]');
     expect(await getFontSize(overrideXl)).toBeGreaterThan(await getFontSize(lg));

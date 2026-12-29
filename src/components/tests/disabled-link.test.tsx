@@ -136,9 +136,7 @@ describe('resolveDisabledLink', () => {
   });
 });
 
-// Every component that turns into a link with `href` has to apply the pattern above when it
-// is also disabled. Left as `<a href>` it only looks disabled: the pointer is blocked by the
-// disabled styling, but the keyboard still reaches the link and Enter follows it.
+// Left as `<a href>` it only looks disabled: the keyboard still reaches it and Enter follows it.
 describe('disabled + href on link-capable components', () => {
   type LinkCapableProps = {
     href?: string;

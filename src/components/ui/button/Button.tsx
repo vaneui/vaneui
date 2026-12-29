@@ -18,15 +18,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const spinnerTheme = theme?.button.spinner ?? defaultButtonSpinnerTheme;
 
     const isDisabled = rest.disabled || loading;
-    // a disabled link loses its href, and a disabled one of any other tag its onClick; a <fieldset
-    // disabled> around it holds back its onClick too
+    // off, by the prop or a fieldset: a link loses its href, any other tag its onClick
     const resolvedProps = useDisabledControl(rest, !!isDisabled);
     // text gets a span of its own, so the stylesheet can center it by the capital height
     const label = wrapTextRuns(resolvedProps.children);
 
-    // The children keep their place in both states, so flipping `loading` neither remounts them nor
-    // resets their state. While loading they turn transparent (rules.css) under the spinner, which
-    // keeps the button's size, layout and accessible name.
+    // The children stay in place while loading, only transparent, so they keep state, size and name.
     const loadingProps = loading
       ? { disabled: true as const, 'data-loading': 'true', 'aria-busy': true as const }
       : undefined;
@@ -44,8 +41,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {label}
         {loading && (
           <ThemedComponent theme={spinnerTheme} aria-hidden="true">
-            {/* decorative — aria-busy on the button already conveys the loading state,
-                so the Spinner's own role=status is suppressed rather than hidden twice */}
+            {/* no role: aria-busy on the button already says that it loads */}
             <Spinner role={undefined} {...(size ? { [size]: true } : {})} />
           </ThemedComponent>
         )}

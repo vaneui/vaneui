@@ -9,11 +9,7 @@ import { bgConsumerClasses, focusVisibleConsumerClass } from "../classes/appeara
 import { ACCORDION_SUMMARY_CATEGORIES } from "./AccordionCategories";
 import { accordionSummaryDefaults } from "./accordionSummaryDefaults";
 
-// The row that toggles the item. It takes the Accordion's text color and shows the hover and
-// pressed tints of the Accordion's appearance and variant (--bg-hover-color, --bg-active-color);
-// its inset and text size follow the size (rules.css), and the native marker is hidden there. The
-// row has no appearance of its own, so its focus ring color is always emitted (as on a Breadcrumb
-// item): emitted only with an appearance, it left the browser's default outline.
+// The row that toggles the item. It has no appearance, so its focus ring color is always written.
 export const defaultAccordionSummaryTheme = new ComponentTheme<AccordionSummaryProps, AccordionSummaryTheme>(
   "summary",
   "vane-accordion-summary",

@@ -3,11 +3,7 @@ import * as path from 'path';
 import { ComponentKeys } from '../ui/props/keys';
 import { RadiusClassMapper } from '../ui/theme/layout/radiusClassMapper';
 
-/**
- * The effects drawn with CSS anchor positioning live in rules.css, inside
- * `@supports (anchor-name: --a)`, so a browser without anchor positioning keeps the plain look.
- * e2e/anchor-effects.spec.ts checks how they render; this checks the rules themselves.
- */
+/** They sit in `@supports (anchor-name: --a)`. How they render is in e2e/anchor-effects.spec.ts. */
 
 const css = fs.readFileSync(path.resolve(__dirname, '../css/rules.css'), 'utf-8');
 

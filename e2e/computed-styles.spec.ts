@@ -218,9 +218,7 @@ test.describe('Border width (--bw variable)', () => {
 test.describe('Card padding and gap', () => {
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
-  // At the default 1280px viewport (desktop) a Card pads on the surface curve it shares with a
-  // Modal, 12/16/24/32/40px (b-surfaces.spec.ts checks the tablet and phone steps), on both axes.
-  // Its gap stays on the 8px grid, 8/12/16/24/32px, below the padding at every size.
+  // The desktop steps, the same as a Modal's; b-surfaces.spec.ts checks the tablet and phone ones.
   const expected: Record<string, { gap: number; padding: number }> = {
     xs: { gap: 8, padding: 12 },
     sm: { gap: 12, padding: 16 },
@@ -246,9 +244,7 @@ test.describe('Card padding and gap', () => {
 // ── 8. Layout spacing curve: md→xl doubles, gap == padding for primitives ──
 
 test.describe('Layout primitive (Stack) spacing curve', () => {
-  // Stack inherits the layout-type defaults where gap-unit == py-unit, so gap
-  // equals padding at every size. The shared curve is .5/.75/1/1.5/2 × md, so
-  // gap/padding = 8/12/16/24/32px and xl is exactly double md.
+  // The gap equals the padding at every size.
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
   const expectedGap: Record<string, number> = { xs: 8, sm: 12, md: 16, lg: 24, xl: 32 };
 
@@ -285,9 +281,7 @@ test.describe('Layout primitive (Stack) spacing curve', () => {
 });
 
 test.describe('Section spacing curve (desktop track)', () => {
-  // At the default 1280px viewport the desktop track applies. Section gap rides
-  // the shared curve (16/24/32/48/64px) keeping its ~2:3 gap:padding ratio, so
-  // xl gap doubles md gap and gap stays below padding at every size.
+  // The gap stays below the padding at every size.
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
   const expectedGap: Record<string, number> = { xs: 16, sm: 24, md: 32, lg: 48, xl: 64 };
 
@@ -328,8 +322,7 @@ test.describe('Section spacing curve (desktop track)', () => {
 test.describe('Icon-to-label gap (role-aware)', () => {
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
-  // Control tier (Button, NavLink, MenuItem, MenuLabel): base ui gap + one notch,
-  // gap-unit 1.5/2/2.5/3/3.5 × 4px, so the sm default lands at 8px (not a cramped 6px).
+  // For Button, NavLink, MenuItem and MenuLabel.
   const controlGap: Record<string, number> = { xs: 6, sm: 8, md: 10, lg: 12, xl: 14 };
   // Badge: gap-unit 0.75/1/1/1.5/1.5 × 4px, on the 2px grid from sm up.
   const pillGap: Record<string, number> = { xs: 3, sm: 4, md: 4, lg: 6, xl: 6 };
@@ -431,11 +424,7 @@ test.describe('Inline element vertical trim', () => {
 });
 
 test.describe('Button padding does not depend on icon presence', () => {
-  // The previous `.vane-button:has(> svg) { --aspect-ratio: 1.5 }` rule shrank
-  // horizontal padding by ~25% whenever a direct-child SVG was present. That
-  // diverged from common design-system conventions, and created a
-  // cramping effect on the text-trailing edge when text was the second child.
-  // Removing it makes Button padding depend on `size` only.
+  // A Button's padding depends on its size only, not on an svg in it.
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
   for (const size of sizes) {

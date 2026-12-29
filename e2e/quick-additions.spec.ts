@@ -3,8 +3,7 @@ import { test, expect, getStyle, getBg, getColor, getFontSize, isVisibleColor, T
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['QuickAdditionsFixtures'] });
 
-// Avatar, AvatarGroup, Breadcrumb, field sections and the small props (fixtures:
-// QuickAdditionsFixtures in e2e/fixtures/test-fixtures.tsx).
+// Avatar, AvatarGroup, Breadcrumb, field sections and the small props.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -55,8 +54,7 @@ test.describe('Avatar', () => {
     expect(await px(avatar, 'border-top-width')).toBe(0);
   });
 
-  // A primary outline Avatar is painted in the page color with no border, so its initials floated
-  // with no shape around them, and two in a group read as one word (U-17).
+  // It is painted in the page color with no border, so without an edge its initials float.
   test('shows its shape in the primary appearance, on a light and a dark page', async ({ page }) => {
     for (const scheme of ['light', 'dark']) {
       const avatar = page.getByTestId(`avatar-primary-${scheme}`);
@@ -215,8 +213,7 @@ test.describe('Input and Select sections', () => {
     expect(Math.abs(field.height - plain.height)).toBeLessThan(0.5);
     const icon = await box(sectionOf(input, 'start').locator('svg'));
     expect(Math.abs(icon.y + icon.height / 2 - (field.y + field.height / 2))).toBeLessThan(1);
-    // the icon of a Button of the field's size (14 / 16 / 16 / 16 / 20px): 16px on the sm field,
-    // and on the lg one
+    // the icon of a Button of the field's size: 16px at sm and at lg
     expect(Math.abs(icon.height - 16)).toBeLessThan(1);
     const lgIcon = await box(sectionOf(page.getByTestId('input-lg-start-icon'), 'start').locator('svg'));
     expect(Math.abs(lgIcon.height - 16)).toBeLessThan(1);
@@ -271,8 +268,7 @@ test.describe('Input and Select sections', () => {
       const wrapper = page.getByTestId(field).locator('xpath=..');
       const grown = await box(wrapper);
       const other = page.getByTestId(plain);
-      // flex: 1 1 0% shares the free space evenly, so the plain field, whose basis is its own
-      // padding and border, ends up wider by exactly those (without the fix: 600px apart)
+      // `flex: 1 1 0%` shares the free space, so the plain field is wider by its own padding and border
       const inset = await px(other, 'padding-left') + await px(other, 'padding-right')
         + await px(other, 'border-left-width') + await px(other, 'border-right-width');
       expect(Math.abs(grown.width - ((await box(other)).width - inset))).toBeLessThan(1);
@@ -319,8 +315,7 @@ test.describe('Table striped and hoverable', () => {
     expect(isVisibleColor(await getBg(row))).toBe(true);
   });
 
-  /** How far a row's background moves the lightness (OKLab L) of what is painted behind it, and
-   *  the contrast of the row's text on it */
+  /** How far a row moves the OKLab lightness of what is behind it, and its text's contrast there. */
   const rowTint = (row: Locator) => row.evaluate((el) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
@@ -396,8 +391,7 @@ test.describe('Table striped and hoverable', () => {
     const plainRow = page.getByTestId('table-striped-row-3');
     await plainRow.hover();
     const plainHover = await rowTint(plainRow);
-    // the fill's hover step is the one light hover step, 0.045 OKLCH L (+-0.006), so the row on the
-    // fill and the plain row on the page step the same, within that tolerance
+    // the fill's hover step is the light scheme's 0.045 OKLCH L, within 0.006
     expect(Math.abs(hover.step - 0.045)).toBeLessThanOrEqual(0.006);
     expect(Math.abs(plainHover.step - 0.045)).toBeLessThanOrEqual(0.006);
     expect(Math.abs(hover.step - plainHover.step)).toBeLessThanOrEqual(0.006);
@@ -452,8 +446,7 @@ test.describe('Progress indeterminate', () => {
   });
 
   test('follows the nearest dir attribute, also when a build lowers :dir() for older browsers', async ({ page }) => {
-    // A build for older browsers (here Safari 16) turns :dir(rtl) into a :lang() list of
-    // right-to-left languages, which this page (lang="en", dir="rtl" on a wrapper) never matches.
+    // A build for older browsers turns :dir(rtl) into a list of languages, which this page never matches.
     const lightningcss = await import('lightningcss');
     const { transform } = (lightningcss.transform ? lightningcss : (lightningcss as unknown as { default: typeof lightningcss }).default);
     const css = await page.evaluate(() => Array.from(document.styleSheets, sheet => Array.from(sheet.cssRules, rule => rule.cssText).join('\n')).join('\n'));

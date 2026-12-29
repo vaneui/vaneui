@@ -20,8 +20,7 @@ import {
 
 const SEEDS = ['#7c3aed', '#0d9488', '#e11d48', '#facc15', '#2563eb', '#64748b'];
 
-/* One seed colour on a wrapper derives the accent palette inside it: fill, text, tints, border,
-   focus ring, and the NavLink indicator. Filled text is picked by contrast. */
+/* One seed color on a wrapper gives the accent palette inside it. */
 function SeedSwatch() {
   return (
     <Col>
@@ -101,9 +100,7 @@ function UserInvalid() {
   );
 }
 
-/* The line of an outline field reaches 3:1 on the page and its own background; every tint has a
-   pressed step beyond its hover step; a disabled control is dimmed once and shows not-allowed,
-   by its prop or by a <fieldset disabled>. */
+/* The lines of outline fields, the pressed steps, and disabled by the prop and by a fieldset. */
 function ControlStates() {
   return (
     <Card>

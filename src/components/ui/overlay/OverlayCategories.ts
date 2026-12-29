@@ -9,15 +9,7 @@ import {
 const BLUR = ['blur'] as const;
 /** Pointer events property for controlling element interactivity */
 const POINTER_EVENTS = ['pointerEvents'] as const;
-/**
- * Categories for overlay backdrop components.
- *
- * A scrim only needs layout, sizing, backdrop blur, pointer-events, and the
- * `transparent`/`responsive` modifiers. Decorative axes (appearance, variant,
- * shadow, ring) are deliberately excluded: they can't render meaningfully on a
- * fixed full-viewport backdrop, so listing them would only over-promise in the
- * generated prop docs.
- */
+/** No appearance, variant, shadow or ring, which show nothing on a full-screen scrim. */
 export const OVERLAY_CATEGORIES = [
   ...LAYOUT_CORE,
   ...BLUR,

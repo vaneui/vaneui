@@ -30,13 +30,7 @@ import { getModalPart } from './modalParts';
 import { pickFirstTruthyKeyByCategory } from '../../utils/componentUtils';
 import type { SizeKey } from '../props';
 
-// Any ModalHeader/ModalBody/ModalFooter among the children switches Modal
-// from convenience mode (auto ModalBody wrapping) to compound mode (children
-// rendered as-is). Children.toArray does not flatten Fragments, so the scan
-// recurses through them; sub-components are identified by their static
-// modal-part marker (survives memo()-style wrappers) instead of reference
-// equality. A consumer component that merely renders a ModalHeader cannot be
-// detected without rendering it — it falls back to convenience mode.
+// Looks for parts through Fragments, by their marker. One that a component renders cannot be seen from here.
 const containsModalSection = (nodes: React.ReactNode): boolean =>
   React.Children.toArray(nodes).some(child => {
     if (!React.isValidElement(child)) return false;
@@ -47,11 +41,7 @@ const containsModalSection = (nodes: React.ReactNode): boolean =>
     return part === 'header' || part === 'body' || part === 'footer';
   });
 
-// A dialog's accessible name comes (in compound mode) from a ModalHeader that
-// carries real title content — anything other than a close button. Mirror
-// ModalHeader's own title/close split so the dev no-name warning agrees with
-// how aria-labelledby is actually wired (a header with only a close button
-// names nothing).
+// A header names the dialog only with content other than a close button, split as ModalHeader splits it.
 const compoundHeaderHasTitle = (nodes: React.ReactNode): boolean =>
   React.Children.toArray(nodes).some(child => {
     if (!React.isValidElement(child)) return false;
@@ -117,17 +107,14 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
     // only the portal path lacks server markup, so only it waits for hydration
     const hydrated = useHydrated();
-    // rendered at the end of <body>, the dialog takes the direction, language, data-theme, seeds
-    // and corner scales of the place it is rendered in, read from a marker left there while it
-    // opens: the dialog opens in the render after the one that asks it to, before the browser paints
+    // opens a render later: a marker left in place first tells the direction, language and data-theme there
     const asked = open && (!portal || hydrated);
     const { context: portalContext, marker: portalMarker, ready: portalReady } = usePortalContext(portal && asked);
     const effectiveOpen = asked && portalReady;
 
     const overlayTransition = useTransition(effectiveOpen, transitionDuration, noAnimation, { onEnterComplete, onExitComplete });
     const contentTransition = useTransition(effectiveOpen, transitionDuration, noAnimation);
-    // its place in the stacking order and the Escape order is taken in the render that asks it to
-    // open, so it stacks under a Popup asked to open in the same update and rendered after it
+    // takes its place when asked to open, so a Popup opened in the same update and rendered later is on top
     const zIndex = useStackingContext(asked, 'modal', overlayRef, undefined, undefined, effectiveOpen);
 
     const mergedRef = useMergedRef(ref, contentRef);
@@ -139,22 +126,11 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       () => ({ returnFocus, initialFocus, contentPending: skeleton }),
       [returnFocus, initialFocus, skeleton]
     );
-    // neutralize the page behind the dialog for AT/focus (the focus trap only
-    // guards the Tab boundary); skips the dialog's own portal and any overlay
-    // portaled out of it (e.g. an in-modal menu).
-    // Declared before useFocusTrap: cleanups run in order, and inert must lift before focus returns.
+    // Before useFocusTrap: cleanups run in order, and the page has to be usable before the focus goes back to it.
     useInertBackground(effectiveOpen && inertBackground, overlayRef);
     useFocusTrap(contentRef, effectiveOpen && focusTrap, focusTrapOptions);
 
-    // join the shared overlay stack while open, so any OTHER open dialog's
-    // background-inert pass spares this modal's portal (without this, two
-    // simultaneously-open modals would inert each other's dialog).
-    // A modal rendered in place (portal off) inside another overlay is that
-    // overlay's child: it runs its effects first, so without the link Escape
-    // would reach the outer overlay before this one. A portaled modal is the
-    // child of the overlay it was opened from (a button in a popup): without
-    // the link a press in the dialog is a press outside that popup, which
-    // closes the popup and, when the modal is rendered inside it, the modal too.
+    // joins the overlay stack as a child of the overlay it was opened from, so a press in it closes neither
     const focusedAtOpenRef = useFocusedAtOpen(effectiveOpen);
     useEffect(() => {
       if (!effectiveOpen) return;
@@ -165,32 +141,22 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       return registerOverlay(el, parent ?? null, contentRef.current);
     }, [effectiveOpen]);
 
-    // stable ref so the Escape entry below is pushed once per open: re-pushing whenever an
-    // inline onClose changes identity would move this modal above one that opened after it
+    // a ref, so that a new onClose does not move this modal's Escape entry above one opened later
     const onCloseRef = useRef(onClose);
     useIsomorphicLayoutEffect(() => {
       onCloseRef.current = onClose;
     });
 
-    // only the topmost floating element closes on Escape. With closeOnEscape off the dialog still
-    // takes its turn, doing nothing, so Escape cannot close a dialog beneath it instead.
+    // With closeOnEscape off it still takes its turn, so Escape does not close a dialog under it.
     useEffect(() => {
       if (!asked) return;
       return pushEscapeHandler(closeOnEscape ? () => onCloseRef.current() : ignoreEscape, () => overlayRef.current);
     }, [asked, closeOnEscape]);
 
-    // A click lands on the nearest common ancestor of where the press started and where it ended,
-    // so pressing inside the dialog and releasing over the backdrop (dragging to select text in a
-    // field), or the other way round, clicks the backdrop. Remember where the last press began and
-    // ended: only a press that started and ended on the backdrop may close the modal. Capture
-    // phase, so a child that stops the event's propagation cannot hide the press. Only the
-    // backdrop's own clicks close it, so clicks inside the dialog are left to propagate: listeners
-    // on the document (delegated analytics, a widget that closes on a click outside itself) see them.
+    // Only a press that starts and ends on the backdrop closes: a click after a drag lands on the backdrop too.
     const pressStartedInDialogRef = useRef(false);
     const pressEndedInDialogRef = useRef(false);
-    // A press on the backdrop also closes a popup open in this dialog (a menu), on mousedown. One
-    // click closes one layer, as Escape does: remember the press and this dialog's popups at that
-    // moment, and let the click close the dialog only if the press closed none of them.
+    // One click closes one layer: not the dialog when the press has just closed a popup in it.
     const backdropPressRef = useRef<{ event: Event; popups: HTMLElement[] } | null>(null);
     const handleOverlayMouseDownCapture = (event: React.MouseEvent<HTMLElement>) => {
       pressStartedInDialogRef.current = event.target !== event.currentTarget;
@@ -218,10 +184,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       }
     };
 
-    // The dialog's size, handed to its close buttons one step down: the size prop, else the
-    // theme's (a ThemeProvider default for modal.content, else the built-in md). Only the first two
-    // are chosen (md written out too), so only they beat a ThemeProvider default for
-    // modal.closeButton.
+    // The close button is one step smaller. A size that was chosen beats a provider default for the button.
     const contentTheme = theme?.modal.content ?? defaultModalContentTheme;
     const ownSize = pickFirstTruthyKeyByCategory(props as Record<string, unknown>, {}, 'size') as SizeKey | undefined;
     const modalSize = ownSize
@@ -240,16 +203,10 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     );
 
     const isCompoundMode = containsModalSection(children);
-    // a dismissible dialog always offers a close affordance (decoupled from
-    // `title`); opt out with withCloseButton={false}. With a title it sits in
-    // the header; without one it floats in the dialog's top-right corner so
-    // there's no empty header.
+    // in the header beside a title, else in the corner of the dialog
     const showCloseButton = withCloseButton ?? true;
 
-    // dev-only: a dialog with no accessible name is an ARIA violation
-    // (mirrors IconButton). Computed synchronously so it never false-fires —
-    // an explicit aria-label/aria-labelledby, the convenience `title`, or a
-    // compound ModalHeader carrying title content.
+    // dev only: a dialog without a name breaks an ARIA rule
     const hasAccessibleName =
       title !== undefined
       || Boolean((props as Record<string, unknown>)['aria-label'])
@@ -269,10 +226,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
     const isHidden = !overlayTransition.mounted && keepMounted;
 
-    // consumer onClick/style/className must COMPOSE with the internal
-    // handlers and CSS variables, never replace them (a consumer onClick
-    // would otherwise kill click-to-close; a consumer style would wipe
-    // --z-index)
+    // the app's onClick, style and className are added to ours, never put in their place
     const {
       onClick: overlayOnClick,
       onMouseDownCapture: overlayOnMouseDownCapture,
@@ -299,9 +253,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       ? { '--transition-duration': `${transitionDuration}ms` } as React.CSSProperties
       : undefined;
 
-    // Tab pressed inside an iframe never reaches this document, so focus would leave the dialog from
-    // an iframe at either end. A guard on each side of the dialog takes it and sends it back: the
-    // guard after the dialog to its first stop, the one before it to its last.
+    // A Tab inside an iframe never reaches this page, so a guard on each side sends the focus back in.
     const focusGuards = effectiveOpen && focusTrap && !isHidden;
     const focusGuard = (edge: 'first' | 'last') => (
       <span
@@ -336,8 +288,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           aria-modal="true"
           aria-labelledby={titleMounted ? titleId : undefined}
           aria-describedby={bodyMounted ? bodyId : undefined}
-          // `skeleton` goes to the parts (ModalContext), not to the dialog: an inert dialog could
-          // be neither focused nor closed, and the placeholder pulse replaced its open animation
+          // on the parts, not here: an inert dialog could be neither focused nor closed
           aria-busy={skeleton || undefined}
           data-state={isHidden ? undefined : contentTransition.state}
           {...{
@@ -376,11 +327,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     );
 
     if (portal) {
-      // SSR: the portal target can't exist server-side, and rendering the
-      // content inline would hydrate differently than the client (which
-      // portals to document.body) - render nothing; portaled content
-      // appears after hydration
-      // false on the server and on the hydrating render; also covers keepMounted content
+      // nothing on the server and in the hydrating render: there is no portal target, and the markup would differ
       if (!hydrated) {
         return null;
       }

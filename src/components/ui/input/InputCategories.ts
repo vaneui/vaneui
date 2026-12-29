@@ -17,7 +17,7 @@ import {
   ALIGN_SELF,
 } from "../props/categoryBuilders";
 
-/** Categories for input form components with interactive and form-specific properties (Input, Select; Textarea adds the resize handle) */
+/** Categories of the form fields: Input and Select; Textarea adds its resize handle. */
 export const INPUT_CATEGORIES = [
   ...LAYOUT_FULL,
   ...VISUAL_FULL,

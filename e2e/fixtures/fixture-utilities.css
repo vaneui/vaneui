@@ -1,13 +1,4 @@
-/* The utility classes the fixtures and specs write themselves (a className, a class set from a
-   spec), for the prebuilt pipeline's page. `@vaneui/ui/css` holds the utilities of the library's own
-   components and no others, so the classes a fixture adds come from this sheet, built by the
-   repository's PostCSS config when Vite builds the harness. It declares no tokens: the theme is
-   inlined and tokens.css is a reference (its breakpoints for `max-tablet:`), so the page's tokens
-   and the components' rules stay those of the prebuilt sheet. The harness loads it before that
-   sheet, and it names the prebuilt sheet's layers first, in the prebuilt sheet's order: so the
-   layers keep their order, and a class the library uses too (a `hover:` or `active:` class a spec
-   names) is read where the prebuilt sheet puts it. Loaded after it, such a copy moved the hover
-   rule past the pressed one, and a pressed control painted its hover step. */
+/* Fixture utilities `ui.css` leaves out. Names its layers first, or a copied hover class would beat a pressed one. */
 @layer properties, theme, base, components, utilities;
 @import "tailwindcss/theme.css" theme(reference inline);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);

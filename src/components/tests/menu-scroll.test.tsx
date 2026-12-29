@@ -6,11 +6,7 @@ import { render, fireEvent, act } from '@testing-library/react';
 
 import { Menu, MenuItem, Popup, Button, ThemeProvider, defaultTheme } from '../../index';
 
-// A menu with more items than fit beside its trigger scrolls inside itself. On the CSS anchor
-// positioning path the popup lists capped @position-try options after its flips, and rules.css makes
-// each one as tall as the room on its side of the trigger. jsdom has no CSS.supports, so the path is
-// switched on for this whole file (the check is made once and remembered); jsdom has no layout
-// either, so only the lists are checked here and the scrolling itself in the browser tests.
+// jsdom has no CSS.supports and no layout: the path is switched on here, and only the lists are checked.
 
 const originalCSS = (globalThis as { CSS?: unknown }).CSS;
 (globalThis as { CSS?: unknown }).CSS = { supports: () => true };
@@ -143,8 +139,7 @@ describe('Menu scrolling: the room a long menu may take', () => {
   });
 });
 
-// A scroll box must hold something the Tab key can reach. Menu items are focused by the arrow keys,
-// so the item focused last is made the menu's one tab stop.
+// A scroll box needs something Tab can reach, so the item focused last is the menu's one tab stop.
 describe('Menu scrolling: one tab stop among the items', () => {
   // a submenu is portaled out of its parent, so a menu element holds its own items only
   const items = (menu: Element) => Array.from(menu.querySelectorAll<HTMLElement>('[data-menu-item]'));
@@ -268,8 +263,7 @@ describe('Menu scrolling: the stylesheet', () => {
       // height, not max-height: Chrome 148 ignores a max-height from an option on an auto-height box
       expect(positionTry(name)).toMatch(/(^|[^-])height: calc\(100% - var\(--popup-gap, 0px\)\)/);
     }
-    // the edge-aligned options are as tall as the room on the roomier side, by an explicit height:
-    // WebKit does not stretch an anchored box between its insets, and kept a long menu as tall as its items
+    // an explicit height: WebKit does not stretch an anchored box between its insets
     expect(positionTry('--vane-popup-cap-y')).toMatch(
       /(^|[^-])height: calc\(max\(100%, 100dvh - 100% - anchor-size\(height\)\) - var\(--popup-gap, 0px\)\);/);
     expect(positionTry('--vane-popup-cap-x')).toMatch(/(^|[^-])height: max\(100%, 100dvh - 100% \+ anchor-size\(height\)\);/);
@@ -283,8 +277,7 @@ describe('Menu scrolling: the stylesheet', () => {
   });
 
   it('should move an edge-aligned capped option to the roomier side only', () => {
-    // under the anchor when there is more room below, over it (up to the top of the screen) when there
-    // is more above
+    // under the anchor where there is more room below, else over it
     expect(positionTry('--vane-popup-cap-y')).toContain(
       'top: clamp(calc(100% - 100dvh), calc((100% * 2 + anchor-size(height) - 100dvh) * 1000), var(--popup-gap, 0px))');
     // hanging down from the anchor's top edge, or standing on its bottom edge

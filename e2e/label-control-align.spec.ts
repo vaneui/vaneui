@@ -3,12 +3,7 @@ import { test, expect } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['label-align-section', 'label-size-section'] });
 
-// A checkbox inside a Label must stay centered on the FIRST text row, even when
-// the label text wraps or stacks across multiple rows. An Input label, by
-// contrast, must stay vertically centered. This is driven purely by props: the
-// checkbox wrapper defaults to `selfStart` (align-self), the Label keeps
-// `itemsCenter`. These tests assert the rendered geometry on the reported
-// samples.
+// A checkbox in a Label stays on the first text row (`selfStart`), an Input's label in the middle.
 
 /** Vertical center of an element's border box. */
 async function centerY(page: import('@playwright/test').Page, testId: string): Promise<number> {
@@ -29,8 +24,7 @@ async function firstLineCenterY(page: import('@playwright/test').Page, testId: s
   });
 }
 
-// Centered "on the first row" — allow a small drift for font-size mismatches
-// between the row text and the checkbox (e.g. md Text beside an sm label).
+// In px, for font sizes that differ between the row's text and the checkbox (md Text by an sm label).
 const ROW_TOLERANCE = 5;
 // Centered with a single-line label beside an input — should be near-exact.
 const CENTER_TOLERANCE = 3;
@@ -54,8 +48,7 @@ test.describe('Checkbox aligns to the first text row', () => {
   });
 
   test('sample 2: checkbox is NOT centered across both rows (regression guard)', async ({ page }) => {
-    // If it were centered across both rows (the bug), its center would sit well
-    // below the first row's center — at least ~half a line lower.
+    // Centered across both rows, it would sit at least half a line lower.
     const checkbox = await centerY(page, 's2-checkbox');
     const firstRow = await centerY(page, 's2-text-first');
     expect(checkbox).toBeLessThan(firstRow + ROW_TOLERANCE);

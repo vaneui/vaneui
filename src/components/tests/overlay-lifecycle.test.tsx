@@ -14,8 +14,7 @@ import {
   defaultTheme,
 } from '../../index';
 
-// Closing an overlay must keep its content mounted until the exit transition has finished:
-// the same DOM node, the same component instances, the same uncontrolled form state.
+// Until the exit transition ends the content keeps its DOM nodes, instances and form state.
 
 const DURATION = 200;
 

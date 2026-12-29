@@ -5,9 +5,7 @@ import { useRef } from 'react';
 import { renderToString } from 'react-dom/server';
 import { ThemeProvider, Popup, PopupTrigger, Menu, MenuItem, Tooltip, Button, Text } from '../../index';
 
-// An open popup rendered in place (portal={false}) is placed by an anchor name the client sets on
-// its trigger. Server markup for it sat unpositioned at the corner of its containing block, over the
-// page, until hydration; like a portaled popup, it opens on the first client commit instead.
+// The client names its anchor, so the server cannot place it: it opens on the first client commit.
 function InPlace() {
   const ref = useRef<HTMLButtonElement>(null);
   return (<><Button ref={ref}>Anchor</Button><Popup open portal={false} anchorRef={ref} aria-label="P">Popup body</Popup></>);

@@ -8,10 +8,7 @@ import { focusVisibleConsumerClass } from "../classes/appearanceClasses";
 import { BREADCRUMB_ITEM_CATEGORIES } from "./BreadcrumbCategories";
 import { breadcrumbItemDefaults } from "./breadcrumbItemDefaults";
 
-// A link (`<a>`, or `as`) or, with no href, plain text. It takes the trail's color; a link
-// turns to the strong text color and underlines on hover, and the current page is in the
-// strong color (--breadcrumb-strong-color in rules.css: the trail's own color on a filled
-// surface). The focus ring uses the Breadcrumb's focus color.
+// A link, or plain text without an href, in the trail's color. Hover and the current page use the strong one.
 export const defaultBreadcrumbItemTheme = new ComponentTheme<BreadcrumbItemProps, BreadcrumbItemTheme>(
   "span",
   "vane-breadcrumb-item underline-offset-2 [&[href]]:hover:underline [&[href]]:hover:text-(--breadcrumb-strong-color) aria-[current=page]:text-(--breadcrumb-strong-color) rounded-[calc(2px*var(--br-scale))]",

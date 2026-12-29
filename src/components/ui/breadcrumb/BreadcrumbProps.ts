@@ -16,8 +16,7 @@ import type {
 } from "../props";
 import type { CleanHTMLProps } from "../props/baseProps";
 
-/** Variant props a Breadcrumb used to take. A trail paints no surface, so they never changed it;
- *  they are accepted and ignored until the next major version. */
+/** A trail paints no surface, so these never changed it. Accepted and ignored until the next major version. */
 export interface DeprecatedBreadcrumbVariantProps {
   /** @deprecated A Breadcrumb has no variant: this prop changes nothing and will be removed */
   filled?: boolean;

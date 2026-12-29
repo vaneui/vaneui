@@ -38,8 +38,7 @@ import {
 } from '../../src';
 import { namedInUrl } from './sections';
 
-// The outline Alert on a tint (alert-tint.spec.ts). Every part the spec reads carries a unique
-// `data-at` key, `<region>/<set>/<part>`, so one read of the page returns them all.
+// Every part the spec reads has a unique `data-at` key, `<region>/<set>/<part>`.
 
 const APPEARANCES = ['primary', 'secondary', 'tertiary', 'accent', 'success', 'danger', 'warning', 'info'] as const;
 const NEUTRAL = ['primary', 'secondary', 'tertiary'] as const;
@@ -67,8 +66,7 @@ const CloseIcon = () => (
 const on = (appearance: string) => ({ [appearance]: true });
 const at = (key: string) => ({ 'data-at': key });
 
-/** An Alert with everything a message holds: an icon, a title, a description with a link, and the
- *  controls and labels of its own appearance; `scheme` puts data-theme on the Alert itself. */
+/** An icon, a title, a description with a link, and controls. `scheme` puts data-theme on the Alert itself. */
 function MessageAlert({ id, appearance, scheme, ...look }: { id: string; appearance: string; scheme?: Scheme } & Record<string, unknown>) {
   return (
     <Alert {...on(appearance)} {...look} {...at(`${id}/alert`)} {...(scheme ? { 'data-theme': scheme } : undefined)}>
@@ -87,8 +85,7 @@ function MessageAlert({ id, appearance, scheme, ...look }: { id: string; appeara
   );
 }
 
-/** One appearance in a region: the Alert above, a plain message, tertiary text, the other variants,
- *  an Alert without its border and one with an inset ring, and the Card of the same appearance (which paints the full tint). */
+/** The Alert above, a plain message, the other variants and borders, and the Card with the full tint. */
 function AppearanceSet({ region, appearance }: { region: Region; appearance: string }) {
   const id = (set: string) => `${region}/${appearance}-${set}`;
   const a = on(appearance);
@@ -143,9 +140,7 @@ function GrayParts({ id }: { id: string }) {
   );
 }
 
-/** What paints nothing at rest and steps from the surface it sits on: the ghost buttons (one in the
- *  appearance `own`), a NavLink, a ModalCloseButton in each of its looks (outline and transparent,
- *  one in `own`, and ghost) and a ghost SegmentedControl, the default one and an amber one. */
+/** What paints nothing at rest and steps from the surface it sits on. */
 function FollowParts({ id, own }: { id: string; own: string }) {
   const k = (part: string) => at(`${id}/${part}`);
   return (
@@ -212,8 +207,7 @@ const SURFACES: Record<string, (content: React.ReactNode) => React.ReactNode> = 
   infoAlert: content => <Alert info>{content}</Alert>,
 };
 
-/** The gray parts on a region's own surface, in Alerts of each kind, one wrapper deeper, and on the
- *  surfaces inside a neutral Alert next to the same surfaces outside one. */
+/** On the region's surface, in Alerts of each kind, one wrapper deeper, and on surfaces in a neutral Alert. */
 function GraySets({ region }: { region: Region }) {
   const id = (set: string) => `${region}/${set}`;
   return (
@@ -259,9 +253,7 @@ function GraySets({ region }: { region: Region }) {
   );
 }
 
-/** What reads the surface it sits on, in an Alert: the parts above, a hoverable row and a loading
- *  placeholder; and a Card in that Alert with the parts in it, next to the same Card outside. The
- *  Card in a status Alert holds the gray parts too (GraySets has every surface in a neutral one). */
+/** What reads the surface it sits on, in an Alert, and a Card in that Alert next to the same Card outside. */
 function FollowSet({ region, appearance }: { region: Region; appearance: string }) {
   const id = `${region}/follow-${appearance}`;
   const gray = (STATUS as readonly string[]).includes(appearance);
@@ -297,12 +289,10 @@ function EdgeControls({ id }: { id: string }) {
   );
 }
 
-/** The colors a state mark takes: the gray one and the statuses, but the amber one, which has an
- *  edge of its own. */
+/** The amber one is left out: it has an edge of its own. */
 const MARK_COLORS = ['secondary', ...STATUS.filter(s => s !== 'warning')] as const;
 
-/** What shows a state by its fill alone, in each of those colors: a checked Checkbox, Radio and
- *  Switch and a Badge that is only a dot. */
+/** What shows a state by its fill alone: a checked Checkbox, Radio and Switch and a Badge that is only a dot. */
 function StateMarks({ id, colors = MARK_COLORS }: { id: string; colors?: readonly string[] }) {
   return (
     <Row flexWrap>
@@ -349,13 +339,7 @@ function Regions({ name, children }: { name: string; children: (region: Region) 
   });
 }
 
-/**
- * The outline Alert on its tint, on the light page, a light Card, the dark page and a dark Card:
- * every appearance with its text and its own controls next to the Card of that appearance, fields
- * and toggles, and islands of the other scheme (data-theme on a wrapper and on the Alert itself).
- * Drawn only for its own spec, as is AlertPartFixtures below: the Alert's everyday uses are in
- * PhoneFixtures and ContrastFixtures on the whole page.
- */
+/** On the page and a Card in both schemes. Drawn only for its own spec, as is AlertPartFixtures. */
 export function AlertTintFixtures() {
   return (
     <section data-testid="alert-tint-section">
@@ -383,11 +367,7 @@ export function AlertTintFixtures() {
   );
 }
 
-/**
- * What sits on an outline Alert, in the same four regions: the components that paint the neutral
- * gray themselves, on it, on the surfaces inside it and on islands of the other scheme, and the
- * parts that step from the surface under them.
- */
+/** What paints the neutral gray itself, and the parts that step from the surface under them, on an outline Alert. */
 export function AlertPartFixtures() {
   return (
     <section data-testid="alert-parts-section">
@@ -411,12 +391,7 @@ export function AlertPartFixtures() {
   );
 }
 
-/**
- * What shows a state by its color on an outline Alert, in the same four regions: checked toggles,
- * dots and fields to focus on an Alert of every appearance, and the marks on the surfaces inside a
- * neutral and a status Alert next to the same surfaces outside. A section of its own, so the tests
- * of the two above do not pay for it.
- */
+/** What shows a state by its color on an outline Alert. A section of its own, so other tests do not pay for it. */
 export function AlertMarkFixtures() {
   // every color on a Card, a gray and a seedable one on the other surfaces
   const marks = (id: string, surface: string) => <StateMarks id={id} colors={surface === 'card' ? undefined : ['secondary', 'accent']} />;

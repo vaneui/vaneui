@@ -1,6 +1,4 @@
-/**
- * Appearance props for controlling component colors
- */
+/** Appearance props for controlling component colors */
 
 export interface AppearanceProps {
   /** Primary color appearance (neutral ink, the main text color) */

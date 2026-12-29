@@ -1,6 +1,4 @@
-/**
- * Whitespace props for controlling text wrapping behavior
- */
+/** Whitespace props for controlling text wrapping behavior */
 
 export interface WhitespaceProps {
   /** No wrap - text stays on single line */

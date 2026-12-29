@@ -7,25 +7,17 @@ test.use({
   ],
 });
 
-// Dark mode contract (P2-1): the [data-theme="dark"] block in tokens.css
-// re-declares the color tokens; components re-resolve against them through
-// the :root, [data-theme] consumer-variable defaults in rules.css. This spec
-// runs on BOTH pipelines (see DUAL_PIPELINE_SPECS) — the dark block must
-// survive the raw tokens.css passthrough AND the Tailwind-compiled artifacts.
+// Runs on both pipelines: the dark block must work as raw tokens.css and as compiled by Tailwind.
 
 // ── Helpers (single-spec) ─────────────────────────────────────────────────────
 
-/** Dark-scheme page surface / primary bg token (neutral-950) — must match the
- *  --color-bg-primary literal in the tokens.css dark block. */
+/** Dark page, neutral-950: as --color-bg-primary in the dark block of tokens.css. */
 const DARK_BG_PRIMARY = 'oklch(14.5% 0 0)';
 
-/** Dark-scheme raised surface (neutral-900): Cards, Modals, Popups and outline
- *  Buttons sit one step above the page — must match the --color-bg-raised
- *  literal in the tokens.css dark block. */
+/** Dark raised surface, neutral-900: as --color-bg-raised in the dark block of tokens.css. */
 const DARK_BG_RAISED = 'oklch(20.5% 0 0)';
 
-/** The dark hover and pressed steps of the one scale: 0.08 and 0.14 lighter than the surface the
- *  item rests on (OKLCH L, 0..1), within 0.006, so they show on a Card or in a menu. */
+/** In OKLCH L (0..1), within 0.006, from the surface the item rests on. */
 const DARK_HOVER_STEP = 0.08;
 const DARK_PRESSED_STEP = 0.14;
 const STEP_TOLERANCE = 0.006;
@@ -33,8 +25,7 @@ const STEP_TOLERANCE = 0.006;
 /** Dark-scheme field surface: the page color, which the text fields paint too. */
 const DARK_BG_FORM = DARK_BG_PRIMARY;
 
-/** OKLCH lightness (0..1) of the background an element shows: its own background over the
- *  backgrounds of its ancestors, read as the engine resolves them. */
+/** OKLCH lightness (0..1) of an element's background over those of its ancestors. */
 async function shownLightness(locator: Locator): Promise<number> {
   const rgb = await locator.evaluate((el) => {
     const probe = document.createElement('div');
@@ -62,22 +53,17 @@ async function shownLightness(locator: Locator): Promise<number> {
   return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
 }
 
-/** Dark-scheme overlay scrim — must match the --overlay-bg literal in the
- *  tokens.css dark block (stronger veil than the light 50% scrim). */
+/** Dark scrim: as --overlay-bg in the dark block of tokens.css, stronger than the light 50%. */
 const DARK_OVERLAY_BG = 'oklch(0 0 0 / 70%)';
 
-/** Flip the page into the PRIMARY documented dark mode: data-theme="dark"
- *  on <html>. Each test runs in a fresh page, so the flip never leaks. */
+/** data-theme="dark" on <html>, the way the docs name first. Each test has a fresh page, so it never leaks. */
 async function enableHtmlDark(page: Page): Promise<void> {
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'dark';
   });
 }
 
-/** Assert an element's computed property renders as the given CSS color.
- *  A probe element is styled with the expected color in the same document,
- *  so both values go through the same engine serialization — robust against
- *  oklch/rgb formatting differences. */
+/** A probe element takes the expected color, so both values go through the same engine serialization. */
 async function rendersAs(
   locator: Locator,
   property: 'background-color' | 'color',
@@ -100,9 +86,7 @@ test.beforeEach(async ({ page, testPage }) => {
   await page.waitForSelector('[data-testid="dark-mode-section"]');
 });
 
-// =========================================================================
 // Token flip: dark-section colors differ from light and match dark tokens
-// =========================================================================
 
 test.describe('Dark mode token flip', () => {
   test('primary outline Button background flips and matches the dark raised token', async ({ page }) => {
@@ -155,12 +139,7 @@ test.describe('Dark mode token flip', () => {
   });
 });
 
-// =========================================================================
-// Raised surfaces: in the dark scheme a surface in the page color looked
-// sunken on a gray panel, so Cards, Modals, Popups and outline Buttons take
-// --color-bg-raised (white / gray-900). A Section keeps the page color, and
-// the primary hover and press step above the raised surface.
-// =========================================================================
+// Raised surfaces: a Card in the page color looks sunken on a gray panel in the dark scheme
 
 test.describe('Raised surfaces in the dark scheme', () => {
   test('a Card and an outline Button sit one step above the page; a Section keeps the page color', async ({ page }) => {
@@ -179,8 +158,7 @@ test.describe('Raised surfaces in the dark scheme', () => {
   });
 
   test('a scoped --color-bg-primary still reaches Cards and Buttons in the light scheme', async ({ page }) => {
-    // the light scheme leaves --color-bg-raised unset, and the fallback resolves on each component
-    // a Button transitions its background, so poll until the transition has ended
+    // light leaves --color-bg-raised unset; poll, because a Button transitions its background
     await page.locator('[data-testid="dm-light"]').evaluate(el => el.style.setProperty('--color-bg-primary', 'rgb(1, 2, 3)'));
     await expect.poll(() => getBg(page.locator('[data-testid="dm-light-surface"]'))).toBe('rgb(1, 2, 3)');
     await expect.poll(() => getBg(page.locator('[data-testid="dm-light-button-primary"]'))).toBe('rgb(1, 2, 3)');
@@ -206,12 +184,7 @@ test.describe('Raised surfaces in the dark scheme', () => {
   });
 });
 
-// =========================================================================
-// Inherit-mode re-resolution (architect's regression case): a bare Text
-// inside div[data-theme="dark"] with NO appearance-bearing wrapper must
-// re-resolve --text-color against the dark tokens at the theme boundary,
-// not render the root-resolved light color.
-// =========================================================================
+// Inherit mode: a bare Text in div[data-theme="dark"] must take its color from the dark tokens
 
 test.describe('Inherit-mode re-resolution at the theme boundary', () => {
   test('bare Text in a dark subtree does NOT keep the light root-resolved color', async ({ page }) => {
@@ -231,12 +204,7 @@ test.describe('Inherit-mode re-resolution at the theme boundary', () => {
   });
 });
 
-// =========================================================================
-// Contrast gate (dark scheme): filled text is held to 4.5:1, the same policy
-// as filled-contrast.spec.ts. The gate also covers the outline variant, at
-// 3:1 (WCAG AA large text), since dark outline surfaces are colored
-// (950-level), not white.
-// =========================================================================
+// Contrast in the dark scheme: filled text at 4.5:1, outline text at 3:1
 
 const WCAG_AA_TEXT = 4.5;
 const WCAG_AA_LARGE_TEXT = 3;
@@ -268,20 +236,10 @@ test.describe('Dark outline text contrast (WCAG)', () => {
   }
 });
 
-// =========================================================================
-// html-level dark mode — the PRIMARY documented mode (<html data-theme="dark">).
-// Unlike the subtree wrappers above, this is the only mode that themes
-// PORTALED floating content: Modal/Popup/Overlay render at the end of
-// <body>, so they resolve the theme of <html>/<body>, never an in-flow
-// wrapper's (the documented portal caveat). The dark-portal-section fixtures
-// keep portal ENABLED for exactly this reason. Every test captures the light
-// value first, then flips the live page via enableHtmlDark — fresh page per
-// test, so the order within a test is the only sequencing that matters.
-// =========================================================================
+// <html data-theme="dark"> is the only mode that reaches portaled content (Modal, Popup, Overlay)
 
 test.describe('Shadows follow data-theme', () => {
-  // The shadow tokens were composed once on :root, so a subtree kept the alphas of the page
-  // around it: a dark subtree drew light shadows and a light island in a dark page dark ones.
+  // Shadow tokens composed once on :root kept the alphas of the page in a subtree of the other scheme.
   const shadow = (page: Page, id: string) => getStyle(page.locator(`[data-testid="${id}"]`), 'box-shadow');
 
   test('a page without data-theme keeps the light shadow', async ({ page }) => {
@@ -321,8 +279,7 @@ test.describe('html-level dark mode (primary documented mode)', () => {
 
     // native controls (scrollbars, form fields) switch scheme...
     expect(await getStyle(html, 'color-scheme')).toBe('dark');
-    // ...and the light-column fixtures — OUTSIDE any data-theme wrapper —
-    // now resolve the dark tokens declared at :root[data-theme="dark"]
+    // and what sits outside any data-theme wrapper takes the dark tokens of :root[data-theme="dark"]
     expect(await getBg(surface)).not.toBe(lightBg);
     expect(await rendersAs(surface, 'background-color', DARK_BG_RAISED)).toBe(true);
     expect(await getColor(text)).not.toBe(lightColor);
@@ -337,8 +294,7 @@ test.describe('html-level dark mode (primary documented mode)', () => {
 
     await enableHtmlDark(page);
 
-    // the modal lives in a portal at the end of <body> — only the html-level
-    // attribute can reach it (a subtree wrapper never could)
+    // the modal is in a portal at the end of <body>, which only the attribute on <html> reaches
     expect(await getBg(content)).not.toBe(lightBg);
     expect(await rendersAs(content, 'background-color', DARK_BG_RAISED)).toBe(true);
     expect(await getColor(text)).not.toBe(lightColor);
@@ -353,8 +309,7 @@ test.describe('html-level dark mode (primary documented mode)', () => {
 
     await enableHtmlDark(page);
 
-    // menu popup defaults are primary+outline, so its surface consumes
-    // --color-bg-raised like a Card: one step above the page (gray-900 in dark)
+    // a menu's surface reads --color-bg-raised like a Card
     expect(await getBg(popup)).not.toBe(lightBg);
     expect(await rendersAs(popup, 'background-color', DARK_BG_RAISED)).toBe(true);
     expect(await getColor(item)).not.toBe(lightColor);
@@ -368,9 +323,7 @@ test.describe('html-level dark mode (primary documented mode)', () => {
     // the menu is fixed to its trigger at the end of the page: bring the trigger into view first
     await page.locator('[data-testid="dark-portal-menu-trigger"]').evaluate(el => el.scrollIntoView({ block: 'center' }));
 
-    // the hover was gray-900, the color the menu now has; it is the dark hover step above the menu.
-    // The menu follows its trigger a frame after the scroll, so a hover in that frame can scroll the
-    // page again and leave the pointer off the item: hover again on every read.
+    // The menu follows its trigger a frame after a scroll, so hover again on every read.
     const rest = await shownLightness(popup);
     await expect.poll(async () => {
       await item.hover();
@@ -386,8 +339,7 @@ test.describe('html-level dark mode (primary documented mode)', () => {
 
     await enableHtmlDark(page);
 
-    // dark block re-declares --overlay-bg (50% → 70% black): a dark modal
-    // over a dark page needs a stronger veil
+    // a dark modal over a dark page needs a stronger veil: 70% black in place of 50%
     const darkScrim = await getBg(overlay);
     expect(darkScrim).not.toBe(lightScrim);
     expect(await rendersAs(overlay, 'background-color', DARK_OVERLAY_BG)).toBe(true);

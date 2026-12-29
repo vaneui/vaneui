@@ -1,11 +1,4 @@
-/**
- * Inherit props for controlling which visual properties cascade from a parent
- * typography ancestor. Each dimension (size, color, bg, border) can be toggled
- * independently. The `inherit` appearance keyword acts as a shorthand that
- * enables all four flags.
- *
- * Individual interfaces are in separate files for prop description generation.
- */
+/** What a component takes from the typography around it; inheritAppearance turns all but the size on. */
 
 export type { InheritSizeProps } from './inheritSizeProps';
 export type { InheritColorProps } from './inheritColorProps';
@@ -17,8 +10,5 @@ import type { InheritColorProps } from './inheritColorProps';
 import type { InheritBgProps } from './inheritBgProps';
 import type { InheritBorderProps } from './inheritBorderProps';
 
-/**
- * Combined inherit props for backward compatibility.
- * Composes all four inherit dimensions.
- */
+/** All four inherit props together. */
 export interface InheritProps extends InheritSizeProps, InheritColorProps, InheritBgProps, InheritBorderProps {}

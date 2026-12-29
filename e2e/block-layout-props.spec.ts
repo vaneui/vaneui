@@ -3,9 +3,6 @@ import { test, expect, getStyle, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['BlockLayoutPropsFixtures'] });
 
-// minHDvh / hDvh, textBalance / textPretty, flex1 and noShrink on Text and Divider, truncate and
-// minW0 on Code, alignSelf on a sectioned Input, cursor on Col, srOnly on Radio.
-
 const byId = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
 
 test.beforeEach(async ({ page, testPage }) => {

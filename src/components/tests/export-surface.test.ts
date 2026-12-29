@@ -2,11 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as VaneUI from '../../index';
 
-// Locks the package's runtime export surface. Adding, removing, or renaming
-// a root export is a deliberate API change and must update this list in the
-// same commit — accidental surface changes (a forgotten barrel line, an
-// over-eager re-export) fail here instead of shipping silently. The exports
-// MAP targets are validated separately by publint/attw in the publish gate.
+// A new, removed or renamed root export changes the API, so this list is updated on purpose.
 const EXPECTED_RUNTIME_EXPORTS = [
   'Accordion', 'AccordionItem', 'Alert', 'Avatar', 'AvatarGroup', 'Badge', 'Blockquote', 'Breadcrumb', 'BreadcrumbItem', 'Button', 'COMPONENT', 'Caption', 'Card', 'CardBody', 'CardFooter', 'CardHeader',
   'Checkbox', 'Chip', 'Code', 'Col', 'ComponentCategories', 'ComponentKeys', 'Container', 'DeprecatedKeys',
@@ -32,8 +28,7 @@ describe('public export surface', () => {
   });
 });
 
-// The exports map is written by hand while the build takes its entries from a glob, so a new
-// component directory is built and typed but has no import path until it is listed here too.
+// The exports map is written by hand and the entries come from a glob, so a new directory needs its line.
 describe('package exports map', () => {
   const root = path.join(__dirname, '../../..');
   const exportsMap: Record<string, unknown> = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).exports;
@@ -68,11 +63,7 @@ describe('package exports map', () => {
     }
   });
 
-  // TypeScript 6 reports `import '@vaneui/ui/css'` as an error when the import resolves to no
-  // declaration, so a stylesheet entry carries a `types` target for both module systems. The
-  // top-level `default` is the target Tailwind reads: its resolver looks up
-  // `@import "@vaneui/ui/vars"` under the `style` condition alone, and without a `default` the
-  // import fails ("./vars" is not exported under the condition "style").
+  // TypeScript 6 needs a `types` target for a side-effect import; Tailwind needs the top-level `default`.
   it('gives every stylesheet import path a declaration and a default target', () => {
     const stylesheets: Record<string, string> = { './css': 'ui', './vars': 'vars', './tokens': 'tokens' };
     for (const [subpath, file] of Object.entries(stylesheets)) {
@@ -91,8 +82,7 @@ describe('package exports map', () => {
   });
 
   it('gives the design tokens a JSON import path, @vaneui/ui/tokens.json', () => {
-    // the tokens of tokens.css in the design tokens format, generated into dist by the build
-    // (designTokensJson.test.ts checks the file)
+    // the build writes the file; designTokensJson.test.ts checks what is in it
     const target = exportsMap['./tokens.json'];
     const file = typeof target === 'string' ? target : (target as { default?: string } | undefined)?.default;
     expect(file).toBe('./dist/tokens.json');

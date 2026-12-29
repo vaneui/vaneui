@@ -206,12 +206,7 @@ describe('Visual Decoration Props', () => {
       expect(element.className).toContain('ring-(--ring-color)');
     });
 
-    // Regression tests for the ring-color emission bug: before the fix,
-    // `ringAppearance` only emitted `ring-(--ring-color)` when an appearance
-    // prop was also set. Since Row/Col/Stack defaults don't set an appearance,
-    // `<Col ring>` produced width + inset but no color, falling back to
-    // Tailwind's `currentcolor` default. The fix makes `ringAppearance`
-    // symmetric with `borderAppearance` (both use `alwaysOutput: true`).
+    // Without an appearance `ring` needs its color class too, or it falls back to `currentcolor`.
 
     it('should apply ring-(--ring-color) on Row without an appearance prop', () => {
       const { container } = renderWithTheme(

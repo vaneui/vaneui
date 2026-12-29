@@ -1,7 +1,4 @@
-/**
- * Inherit size props for controlling font-size and line-height inheritance
- * from a parent typography ancestor.
- */
+/** Take the font size and line height from the typography around it. */
 export interface InheritSizeProps {
   /** Inherit font-size and line-height from the nearest parent typography element */
   inheritSize?: boolean;

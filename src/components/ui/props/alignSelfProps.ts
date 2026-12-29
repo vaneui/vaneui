@@ -1,7 +1,4 @@
-/**
- * AlignSelf props for overriding a single flex/grid item's cross-axis
- * alignment (align-self), independent of the parent's align-items.
- */
+/** Alignment of this item across its flex or grid parent (align-self), whatever the parent's align-items. */
 
 export interface AlignSelfProps {
   /** Use the parent's align-items value (align-self: auto) */

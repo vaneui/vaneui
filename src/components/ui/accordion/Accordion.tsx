@@ -19,8 +19,7 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(
     const themeDefaults = mainTheme.defaults as unknown as Record<string, unknown>;
     const multiple = pickFirstTruthyKeyByCategory(raw, themeDefaults, 'multiple') !== undefined;
 
-    // the items take the Accordion's size: what is set on it, or what its theme defaults change
-    // from the library's, so an accordion.item default still applies otherwise
+    // an accordion.item default still applies unless a size is set on the Accordion or changed in its theme
     const sizeKey = pickFirstTruthyKeyByCategory(raw, themeDefaults, 'size');
     const explicit = pickFirstTruthyKeyByCategory(raw, {}, 'size');
     const libraryKey = pickFirstTruthyKeyByCategory({}, accordionDefaults as unknown as Record<string, unknown>, 'size');

@@ -1,55 +1,5 @@
 #!/usr/bin/env node
-// Keeps each of the three agent roles (.claude/agents) to its own files.
-//
-// As a hook, Claude Code runs it before every Edit, Write and Bash call of the agent that names it in
-// its `hooks` (PreToolUse), with the call as JSON on stdin. Exit code 2 refuses the call, and stderr
-// tells the agent why. The agents add `|| exit 2`, so a hook that cannot run refuses too:
-//
-//   node .claude/hooks/role-guard.mjs tests    test-writer: edits test files and the test config
-//   node .claude/hooks/role-guard.mjs code     implementer: edits anything else
-//   node .claude/hooks/role-guard.mjs review   reviewer: edits nothing
-//
-// The hook refuses the plain ways to write: the edit tools, redirects, cp, mv, rm, sed -i and the
-// like (a folder as a whole only when every file in it is the role's), git commands that change
-// history, gh and curl calls that change GitHub (also through npx, npm exec, pnpm dlx, bunx, find
-// -exec and the other wrappers), a command or a path built when the command runs, package installs
-// and --fix runs. A script can still write anywhere, so the main session also checks what each role
-// changed, with a copy of this file taken from HEAD once, before the first role:
-//
-//   git fsck --no-dangling --no-progress          must report nothing
-//   guard="$(mktemp -d)/role-guard.mjs"
-//   git --no-replace-objects show HEAD:.claude/hooks/role-guard.mjs > "$guard"
-//   [ "$(git hash-object "$guard")" = "$(git rev-parse HEAD:.claude/hooks/role-guard.mjs)" ] && sha256sum "$guard"
-//   node "$guard" snapshot                  before each role, with nothing uncommitted; prints a digest
-//   node "$guard" verify <role> <digest>    after it; exit 1 lists what the role may not change
-//
-// The copy sits in the temporary directory, where roles may write, so `sha256sum "$guard"` must print
-// the same sum before every snapshot and verify.
-//
-// verify first compares, without running any program, what git runs or reads (the git binary, its
-// settings and hooks in .git, the attributes files), the settings outside the repository that git,
-// npm, the shell and Claude Code read (OUTSIDE), the work tree and node_modules. Only when none of
-// those changed does it run git, by the absolute path the snapshot found and with fsmonitor and hooks
-// off, for the index, the refs, git fsck and the git status of the checkouts next to this one.
-//
-// It hashes every file of the work tree, tracked, untracked and ignored alike, so neither git's stat
-// cache, an index flag nor a .gitignore hides a change from it. It leaves out node_modules at the
-// root, which it compares package by package from the size, change time and mode of each file, .git,
-// log files and the caches the checks read (CACHES), which every snapshot empties with the ones in
-// node_modules and the temporary directory. In what the checks write (GENERATED and the reports) it
-// hashes only the files a check loads from anywhere (LOADABLE): a test or a mock there is refused,
-// anything else listed apart. It reports a new file git ignores and the `scripts` of package.json,
-// and lists apart the files that steer the checks (STEERING). snapshot refuses a tree with
-// uncommitted changes, so a write that lands after a role's verify stops the next step.
-//
-// It does not see other files outside the repository, a process a role left running or a push: the
-// roles run with the session's credentials, so protect `main` and `prod` on GitHub too. It is a guard
-// against a role straying from its job, not a sandbox.
-//
-// No role edits the guard itself (GUARD: everything under .claude but the rules, the workflows, the
-// release check, the npm and git settings, .mcp.json and any .gitattributes), anything under .git, or
-// node_modules. Outside the repository a role writes only to the temporary directory, and installs a
-// local build into a sibling checkout (`npm install --no-save ../<this repo>`) for a browser check.
+// Keeps each agent role to its own files. CLAUDE.md, "Three roles", says how to use it and what it cannot see.
 import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -66,8 +16,7 @@ const TEST_PATHS = [
   /^e2e\//,
   /(^|\/)__mocks__\//,
 ];
-/** Configuration of the checks, and the rules the tests are written from: the test writer may
- *  change them, the implementer may not. */
+/** The tests are written from these files, so the test writer may change them and the implementer may not. */
 const CHECK_CONFIG = [
   // how strict the type check is
   /^tsconfig(\.[\w-]+)?\.json$/,
@@ -101,8 +50,7 @@ const FULL_HISTORY = false;
 
 /** What no role edits: the gate, and the files that decide how npm and git run the checks. */
 const GUARD = [
-  // everything Claude Code reads under .claude but the rules: the agents, this hook, the checklist,
-  // the review records, the settings, skills, commands, output styles and worktrees
+  // what Claude Code reads under .claude, but the rules
   /^\.claude\/(?!rules\/)/,
   /^\.mcp\.json$/,
   /^\.git(\/|$)/,
@@ -116,12 +64,10 @@ const GUARD = [
   // in any folder: `-diff` hides a change from git diff, `filter=` runs a program on git status
   /(^|\/)\.gitattributes$/,
 ];
-/** What npm installs, in any folder: no role changes it, and verify compares the root one by the
- *  size and change time of each file (MODULES_SKIP: the caches the checks keep there). */
+/** What npm installs, in any folder. No role changes it. */
 const MODULES = /(^|\/)node_modules(\/|$)/;
 const MODULES_SKIP = /^\.(?!bin$)/;
-/** Left out of verify's walk everywhere: the dependencies at the root, git itself and the reports of
- *  the checks. A node_modules folder anywhere else is walked: Node resolves it before the root one. */
+/** The walk skips node_modules at the root only: Node resolves a nested one first, so that one is checked. */
 const GENERATED_ALWAYS = [
   /^node_modules$/,
   /^\.git$/,
@@ -129,26 +75,19 @@ const GENERATED_ALWAYS = [
 ];
 /** Log files, left out of the walk (a folder named like one is walked). */
 const LOG_FILE = /(^|\/)[^/]+\.log$/;
-/** In what the checks write (GENERATED, the reports): files a check loads from wherever they are. A
- *  mock or a test there is a role's file in the wrong place; a type declaration or a config is listed
- *  apart, for the main session to read. */
+/** Files a check loads from wherever they are, so one left in a generated folder can change a result. */
 const LOADABLE = /(^|\/)(__mocks__|__tests__)\/|\.[cm]?tsx?$|(^|\/)(package\.json|tsconfig[\w.-]*\.json|jest\.config\.[cm]?[jt]s|babel\.config\.[cm]?js|\.babelrc(\.json)?)$/;
 const TEST_LIKE = /(^|\/)(__mocks__|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
-/** Caches the checks read (type-check, lint, the build): left out of the walk and emptied by every
- *  snapshot, with the caches of Jest and tsx in the temporary directory and the ones the build tools
- *  keep in node_modules (CACHE_DIRS_ALWAYS), so the next role and the reviewer run the checks without
- *  anything a role left there. */
+/** Emptied by every snapshot, so the next role runs the checks without what a role left there. */
 const CACHES = [
   /(^|\/)[^/]+\.tsbuildinfo$/,
   /(^|\/)\.eslintcache$/,
   /^\.cache$/,
 ];
 const CACHE_DIRS_ALWAYS = ['node_modules/.cache', 'node_modules/.vite', 'node_modules/.vite-temp'];
-/** Programs on PATH that a check runs, compared by content in Claude Code's own folders under
- *  ~/.claude (the rest of those folders changes on every command it runs). */
+/** Compared by content in ~/.claude, whose other files Claude Code changes on every command. */
 const TOOLS = new Set(['git', 'node', 'npm', 'npx', 'tsx', 'tsc', 'jest', 'playwright', 'eslint', 'sh', 'bash', 'env']);
-/** Files a role may change that steer the checks, the roles or the release: verify lists them apart,
- *  for the main session to read. */
+/** Files a role may change that steer the checks: verify lists them for the main session to read. */
 const STEERING = [
   /(^|\/)claude(\.local)?\.md$/,
   /^package(-lock)?\.json$/,
@@ -168,8 +107,7 @@ function workTree(dir) {
     }
   }
 }
-// as a hook, the repository this file sits in; for snapshot and verify, the one the main session is
-// in, so it can run a copy of the file from HEAD
+// a copy of this file taken from HEAD runs elsewhere, so snapshot and verify use the current directory
 const ROOT = MODE === 'snapshot' || MODE === 'verify'
   ? workTree(process.cwd())
   : resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -199,8 +137,7 @@ const inside = (path, dir) => path === dir || path.startsWith(dir.endsWith(sep) 
 const UNKNOWN = '\u0000unknown';
 /** Stands for `$(mktemp)` (and a variable set from it): a new scratch directory. */
 const TEMP_MARK = '\u0000temp';
-/** The variables of a word, expanded: from assignments earlier in the same command (`vars`), else
- *  from the environment. What stays unknown (`$(…)`, a variable set elsewhere) is marked UNKNOWN. */
+/** Expands the variables of a word. What stays unknown (`$(…)`, a variable set elsewhere) becomes UNKNOWN. */
 function expand(word, vars = {}) {
   const env = { TMPDIR: process.env.TMPDIR || tmpdir(), RUNNER_TEMP: process.env.RUNNER_TEMP || tmpdir(), ...process.env, ...vars };
   const value = name => (Object.prototype.hasOwnProperty.call(env, name) && typeof env[name] === 'string' ? env[name] : UNKNOWN);
@@ -212,8 +149,7 @@ function expand(word, vars = {}) {
 }
 
 /**
- * Why `role` may not write `file` (resolved against `cwd`), or null when it may. A path is judged
- * both as written and where it really leads, so a symbolic link does not change its owner.
+ * Why `role` may not write `file`, or null. Judges the path as written and where a symbolic link leads.
  * @param {string} role @param {string} file @param {string} [cwd]
  */
 function refusal(role, file, cwd = ROOT, vars = {}) {
@@ -231,8 +167,7 @@ function refusal(role, file, cwd = ROOT, vars = {}) {
 /** Glob characters, as the shell reads them in a word. */
 const GLOB = /[*?[]/;
 /**
- * The paths an unquoted glob (`src/*.ts`) names on disk now, as absolute paths (at most 2000). `**`
- * counts as any depth, as with `globstar`; a glob that matches nothing stays as written.
+ * The files an unquoted glob matches now, at most 2000. One that matches nothing stays as written.
  * @param {string} pattern @param {string} cwd
  */
 function globMatches(pattern, cwd) {
@@ -325,14 +260,11 @@ function classify(role, path) {
 /** Left out of the walks: what GENERATED_ALWAYS, GENERATED and CACHES name, and log files. */
 const skipped = (path, dir = true) => GENERATED_ALWAYS.some(re => re.test(path)) || GENERATED.some(re => re.test(path))
   || CACHES.some(re => re.test(path)) || (!dir && LOG_FILE.test(path));
-/** Of the skipped paths, the ones the checks write (GENERATED and the reports): walked for LOADABLE
- *  files only. */
+/** Of the skipped paths, the ones the checks write. */
 const output = path => (GENERATED_ALWAYS.some(re => re.test(path)) && !/^(node_modules|\.git)$/.test(path)) || GENERATED.some(re => re.test(path));
 
 /**
- * Why `role` may not remove, replace or fill the directory `dir` as a whole (`rm -rf src`, `cp -r x
- * .claude/`, `tar -x`), or null: every file in it must be the role's. A path that is not an
- * existing directory in the repository is judged by `refusal` alone.
+ * Why `role` may not replace the whole directory `dir`, or null: every file in it must be the role's.
  * @param {string} role @param {string} dir @param {string} cwd @param {Record<string, string>} vars
  */
 function dirRefusal(role, dir, cwd, vars) {
@@ -377,10 +309,7 @@ const isLocalPath = word => /^(\.{1,2}([\\/]|$)|[\\/]|~[\\/]|file:|[A-Za-z]:[\\/
 
 // ---- reading a shell command --------------------------------------------------------------------
 
-/**
- * Splits a command into simple commands: each an array of words with quotes removed, and the
- * targets of its output redirects. Command substitutions and here-documents are returned too.
- */
+/** Splits a command into simple commands: words without quotes, and the targets of output redirects. */
 function parse(command) {
   /** @type {{ words?: string[], redirects?: string[], heredoc?: boolean, before?: string, after?: string, mark?: string }[]} */
   const list = [];
@@ -398,8 +327,7 @@ function parse(command) {
     word = null;
     redirectNext = false;
   };
-  // `op` is the operator after the command (`;`, `&&`, `||`, `|`, `&`): a `cd` in a pipeline or in
-  // the background changes the directory of a subshell only
+  // a `cd` in a pipeline or in the background changes the directory of a subshell only
   const end = (op = ';') => {
     flush();
     if (words.length || redirects.length) list.push({ words, redirects, heredoc, before: lastOp, after: op });
@@ -533,8 +461,7 @@ function parse(command) {
   return { list, inner };
 }
 
-/** `mktemp` that makes a scratch file or directory in the temporary directory: no template, or a
- *  template without a slash under -t or --tmpdir. */
+/** `mktemp` in the temporary directory: no template, or one without a slash under -t or --tmpdir. */
 const SCRATCH_MKTEMP = /^\s*mktemp((\s+(-d|-q|-u|--directory|--quiet|--dry-run))*\s*|((\s+(-d|-q|-u|--directory|--quiet|--dry-run))*\s+(-t|--tmpdir)(\s+(-d|-q|-u|--directory|--quiet|--dry-run))*\s+['"]?[\w.-]*X{3,}[\w.-]*['"]?\s*))$/;
 /** Shell words that come before a command (`if`, `then`, `do`, `!`, `{`). */
 const KEYWORDS = new Set(['if', 'then', 'else', 'elif', 'fi', 'do', 'done', 'while', 'until', '!', '{', '}', 'esac']);
@@ -641,8 +568,7 @@ function assign(words, state) {
 }
 
 /**
- * Why `role` may not run one simple command, or null. `state.here` is the directory it runs in,
- * which `cd` changes for the commands after it.
+ * Why `role` may not run one simple command, or null. A `cd` changes `state.here` for the next ones.
  * @param {string} role @param {string[]} all @param {string[]} redirects
  * @param {{ here: string, prev: string, stack: string[], vars: Record<string, string> }} state
  * @param {{ before?: string, after?: string }} [place] the operators around the command
@@ -688,8 +614,7 @@ function simpleRefusal(role, all, redirects, state, place = {}) {
       return `the reviewer does not run commands through ${wrapper}; run each command itself`;
     }
     if (wrapper === 'xargs' || wrapper === 'parallel') fromInput = true;
-    // skip the wrapper's own options (`timeout 60`, `env -i`, `npx -y`); a command given as one
-    // string (`env -S`, `npx -c`, `flock -c`, `script -c`) is checked like this one
+    // skip the wrapper's own options; a command given as one string (`env -S`, `npx -c`) is checked too
     while (words.length && (/^-/.test(words[0]) || /^\d+[smh]?$/.test(words[0]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]))) {
       const option = words.shift();
       if (option === '--') break;
@@ -726,8 +651,7 @@ function simpleRefusal(role, all, redirects, state, place = {}) {
   }
   if (!words.length) return null;
   if (fromInput) {
-    // with -I the input goes in place of its string; otherwise it is added at the end (parallel puts
-    // it in place of {} when the command has one: both count)
+    // -I puts the input in place of its string, otherwise at the end; parallel can do both
     words = replaceWith
       ? words.map(w => (w.includes(replaceWith) ? '$(…)' : w))
       : [...words.map(w => (w.includes('{}') ? '$(…)' : w)), '$(…)'];
@@ -868,8 +792,7 @@ function simpleRefusal(role, all, redirects, state, place = {}) {
     }
     if (sub && NPM_PACKAGE_COMMANDS.has(sub)) {
       const packages = words.slice(1);
-      // a local build installed into a sibling checkout for a browser check (`cd ../web && npm
-      // install --no-save ../md`): it changes that checkout's node_modules, not this repository
+      // a local build installed into a sibling checkout does not change this repository
       const sibling = !inside(real(state.here), ROOT_REAL) && args.includes('--no-save') && packages.length > 0 && packages.every(isLocalPath)
         && !args.some(a => NPM_VALUES.test(a) || /^--(prefix|dir|cwd)=/.test(a));
       if (!sibling) {
@@ -949,11 +872,7 @@ function simpleRefusal(role, all, redirects, state, place = {}) {
   const wholes = [];
   const operands = args.filter(a => !/^-/.test(a));
   const flag = re => args.some(a => re.test(a));
-  /**
-   * `cp`, `mv`, `rsync` and the like: what lands where. A source copied into an existing directory
-   * lands under its own name there (`rsync src/ dest` copies the contents), and a directory copied
-   * or moved brings every file in it.
-   */
+  /** A source copied into an existing directory lands under its own name; `rsync src/` copies the contents. */
   const copies = (sources, dest, recursive, contentsOnSlash) => {
     const into = sources.length > 1 || /\/$/.test(dest) || isDir(dest, state);
     for (const source of sources) {
@@ -1214,20 +1133,12 @@ function filesUnder(dir, cap = 5000) {
   return out;
 }
 
-// ---- snapshot and verify ------------------------------------------------------------------------
-//
-// Order matters: a role can plant a program that git runs (an fsmonitor or a hook in .git/config, a
-// filter in an attributes file, a git earlier on PATH). So verify first compares, without running
-// any program, the git binary, everything under .git that is not an object or a ref, the settings
-// outside the repository, the work tree and node_modules. Only when none of those changed does it
-// run git (by the absolute path the snapshot found, with fsmonitor and hooks off) for the index, the
-// refs, fsck and the checkouts next to this one.
+// A role can plant a program that git runs, so verify compares everything else before it runs git.
 
 const HOME = process.env.HOME || homedir();
 const digestOf = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
-/** The git directory of a checkout, found without running git: `.git`, or the folder a `.git` file
- *  names (a worktree), and the common folder that holds its config. */
+/** The git directory of a checkout, and the common folder with its config. Found without running git. */
 function gitDirs(dir) {
   const dotgit = join(dir, '.git');
   let stat;
@@ -1255,8 +1166,7 @@ function gitDirs(dir) {
 const DIRS = MODE === 'snapshot' || MODE === 'verify' ? gitDirs(ROOT) : null;
 const SNAPSHOT = () => join(DIRS.gitDir, 'role-guard-snapshot.json');
 
-/** The first git on PATH outside the repository and outside Claude Code's own folders (a wrapper
- *  there is not the program the snapshot should trust), as a real path. */
+/** The first git on PATH outside the repository and Claude Code's own folders, as a real path. */
 function findGit() {
   const names = process.platform === 'win32' ? ['git.exe'] : ['git'];
   for (const dir of (process.env.PATH ?? '').split(delimiter).filter(Boolean).map(d => resolve(d))) {
@@ -1276,8 +1186,7 @@ function findGit() {
 
 /** Set by snapshot, and by verify from the snapshot: the git every call runs. */
 let GIT_BIN = '';
-/** Options of every git call here: no fsmonitor, no hooks (a path under .git, which no role may
- *  create) and no untracked cache, whatever a config says. */
+/** No fsmonitor, hooks or untracked cache, whatever a config says. */
 const SAFE_GIT = () => ['-c', 'core.fsmonitor=false', '-c', `core.hooksPath=${join(DIRS.gitDir, 'role-guard-no-hooks')}`, '-c', 'core.untrackedCache=false'];
 const gitRun = (cwd, args, input) => spawnSync(GIT_BIN, [...SAFE_GIT(), ...args], { cwd, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 const git = (...args) => {
@@ -1299,12 +1208,7 @@ function hash(file) {
   return createHash('sha1').update(readFileSync(file)).digest('hex');
 }
 
-/**
- * Every file of the work tree, tracked, untracked and ignored alike, by its own content: read from
- * the disk, so neither git's stat cache, an index flag nor a .gitignore hides a change. Left out:
- * node_modules at the root, .git, the caches and log files. In what the checks write (GENERATED and
- * the reports), only the files a check loads from wherever they are (LOADABLE) are hashed, apart.
- */
+/** Hashes every file from the disk: git's stat cache, an index flag or a .gitignore would hide a change. */
 function walk() {
   /** @type {Record<string, string>} */
   const files = {};
@@ -1336,12 +1240,7 @@ function walk() {
   return { files, loadable };
 }
 
-/**
- * The packages in node_modules at the root, each as one digest of its files' paths, sizes, change
- * times and modes: what npm installed, compared without reading a file (about half a second for
- * 30,000 files). A change of content changes the change time. The caches the build tools keep there
- * (MODULES_SKIP) are left out, and every snapshot empties them.
- */
+/** One digest per package from sizes, change times and modes: reading 30,000 files would be too slow. */
 function modules() {
   /** @type {Record<string, string>} */
   const out = {};
@@ -1389,9 +1288,7 @@ function modules() {
   return out;
 }
 
-/** Under .git, what the checks leave alone: objects and refs (fsck and for-each-ref read them), logs,
- *  the index (compared entry by entry) and what git rewrites on its own. Everything else counts:
- *  config, hooks, info, and an operation left in progress (MERGE_HEAD makes the next commit a merge). */
+/** What fsck and for-each-ref read, and what git rewrites on its own. Everything else under .git counts. */
 const GIT_SKIP = /^(objects|refs|logs|lfs)(\/|$)|^(index|FETCH_HEAD|COMMIT_EDITMSG|packed-refs|role-guard-snapshot\.json|gc\.log|gc\.pid)$|\.lock$/;
 
 /** A directory's files and links, by content, as one hash (at most `cap` entries). */
@@ -1416,8 +1313,7 @@ function hashTree(dir, cap = 2000) {
   return digestOf(lines.join('\n'));
 }
 
-/** What git runs or reads its settings from, compared without running git: the git binary, the
- *  files under .git (GIT_SKIP aside), and the scripts of package.json. */
+/** What git runs or reads its settings from, compared without running git. */
 function gitFiles(gitBin) {
   /** @type {Record<string, string>} */
   const state = { 'git binary': `${gitBin} ${hash(gitBin)}` };
@@ -1461,8 +1357,7 @@ function gitFiles(gitBin) {
 function gitState() {
   /** @type {Record<string, string>} */
   const state = {};
-  // the index, what the main session commits from: each entry, with the flags (skip-worktree,
-  // assume-unchanged) that keep a changed file out of `git status`
+  // the flags (skip-worktree, assume-unchanged) keep a changed file out of `git status`
   for (const line of git('ls-files', '-s', '-v', '-z').split('\0')) {
     const tab = line.indexOf('\t');
     if (tab > 0) state[`index: ${line.slice(tab + 1)}`] = line.slice(0, tab);
@@ -1489,9 +1384,7 @@ function configFiles() {
 }
 
 /**
- * Files outside the repository that decide what the main session's next command runs: git's, npm's
- * and the shell's settings, Claude Code's settings, agents, skills, commands and CLAUDE.md files in
- * the home folder and above the repository, and the programs on PATH. No role changes them.
+ * Files outside the repository that decide what the main session's next command runs.
  * @param {string[]} includes the files git's settings include, from the snapshot
  */
 function outside(includes) {
@@ -1513,8 +1406,7 @@ function outside(includes) {
     join(HOME, '.claude/settings.json'), join(HOME, '.claude/settings.local.json'), join(HOME, '.claude/CLAUDE.md'),
     '/etc/claude-code/managed-settings.json', '/etc/claude-code/managed-mcp.json',
   ];
-  // Claude Code rewrites ~/.claude.json all the time (counters, history): only the MCP servers and
-  // tool permissions in it are compared
+  // Claude Code rewrites ~/.claude.json all the time, so only its servers and permissions are compared
   const claudeJson = join(HOME, '.claude.json');
   try {
     const json = JSON.parse(readFileSync(claudeJson, 'utf8'));
@@ -1526,8 +1418,7 @@ function outside(includes) {
   }
   const claudeDirs = ['agents', 'commands', 'skills', 'output-styles', 'hooks'];
   const dirs = [...claudeDirs.map(d => join(HOME, '.claude', d)), '/etc/profile.d'];
-  // CLAUDE.md files, Claude settings, agents, skills and commands in every folder above the
-  // repository, and a node_modules there, which Node searches for a package the repository lacks
+  // Claude Code and Node also read these in every folder above the repository
   for (let dir = dirname(ROOT); ; dir = dirname(dir)) {
     files.push(join(dir, 'CLAUDE.md'), join(dir, 'CLAUDE.local.md'), join(dir, '.claude/CLAUDE.md'),
       join(dir, '.claude/settings.json'), join(dir, '.claude/settings.local.json'), join(dir, '.mcp.json'));
@@ -1538,9 +1429,7 @@ function outside(includes) {
   }
   for (const file of new Set(files.filter(Boolean).map(f => resolve(f)))) state[`outside: ${file}`] = hash(file);
   for (const dir of new Set(dirs.map(d => resolve(d)))) state[`outside: ${dir}/`] = hashTree(dir);
-  // a program put on PATH ahead of git, node or npm runs in their place. Claude Code rewrites its own
-  // folders under ~/.claude on every command, so there only the programs the checks run (TOOLS) are
-  // compared, by content
+  // a program ahead of git, node or npm on PATH runs in their place
   for (const dir of new Set((process.env.PATH ?? '').split(delimiter).filter(Boolean).map(d => resolve(d)))) {
     if (inside(dir, ROOT)) continue;
     let names;
@@ -1598,8 +1487,7 @@ function siblingFiles() {
   return state;
 }
 
-/** The git status of each checkout next to this one: a role may install a local build there for a
- *  browser check, which changes only its ignored node_modules. */
+/** A role may install a local build into a checkout next to this one, which changes only its node_modules. */
 function siblings() {
   /** @type {Record<string, string>} */
   const state = {};
@@ -1611,17 +1499,14 @@ function siblings() {
   return state;
 }
 
-/** What git fsck finds wrong in the object store, or ''. A role can rewrite an object file (a loose
- *  object or a pack) so that `git show` returns other content for the same id. */
+/** What git fsck finds, or ''. A rewritten object makes `git show` return other content for the same id. */
 function fsck() {
   const run = gitRun(ROOT, ['fsck', '--no-progress', '--no-dangling']);
   if (run.status === 0) return '';
   return `${run.stderr ?? ''}${run.stdout ?? ''}`.trim().split('\n').slice(0, 3).join('; ') || `git fsck exited ${run.status}`;
 }
 
-/** Empties the caches the checks read (CACHES, CACHE_DIRS, the ones in node_modules, and Jest's and
- *  tsx's in the temporary directory), so what a role left there does not reach the next role or
- *  the reviewer. */
+/** So what a role left in a cache does not reach the next role or the reviewer. */
 function clearCaches() {
   const remove = path => rmSync(path, { recursive: true, force: true });
   const visit = (dir, rel) => {
@@ -1653,8 +1538,7 @@ function snapshot() {
     process.exit(1);
   }
   GIT_BIN = findGit();
-  // this repository's build fetches the full history (`git fetch --unshallow`), which would change
-  // .git under a role: fetch it before the first role instead
+  // this repository's build fetches the full history, which would change .git under a role
   if (FULL_HISTORY && existsSync(join(DIRS.common, 'shallow'))) {
     console.error('role-guard: this checkout is shallow and its build fetches the rest of the history, which verify would report; run `git fetch --unshallow` first');
     process.exit(1);

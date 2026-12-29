@@ -8,13 +8,7 @@ test.use({
   ],
 });
 
-/**
- * CSS Noise Audit — inspects which CSS rules match VaneUI elements and
- * counts how many declarations are overridden (strikethrough in dev tools).
- *
- * Uses Chrome DevTools Protocol (CDP) to get the exact same rule list
- * the browser shows in the Elements → Styles panel.
- */
+/** Counts the overridden declarations on VaneUI elements, from the rules the browser's Styles panel shows. */
 
 interface CSSProperty {
   name: string;

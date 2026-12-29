@@ -25,8 +25,7 @@ import type {
   DisabledProps,
 } from "../props";
 
-/** SegmentedControlItem component props. `className` and `style` go to the segment (the
- *  `<label>`); `ref` and the other HTML attributes go to its radio input. */
+/** `className` and `style` go to the segment's `<label>`, `ref` and the other attributes to its radio. */
 export type SegmentedControlItemProps = BaseProps &
   SizeProps &
   HideProps &

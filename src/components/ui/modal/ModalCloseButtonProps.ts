@@ -1,8 +1,4 @@
 import type { ButtonProps } from "../button/ButtonProps";
 
-/**
- * ModalCloseButton props: Button's props without link and loading forms. It renders through
- * Button's theme, so every Button prop applies; its own defaults (the × look) come from
- * ThemeProvider `modal.closeButton` and lose to the props you pass.
- */
+/** Button's props without the link and loading ones. The defaults are in ThemeProvider `modal.closeButton`. */
 export type ModalCloseButtonProps = Omit<ButtonProps, 'href' | 'as' | 'tag' | 'loading'>;

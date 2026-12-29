@@ -1,6 +1,6 @@
 import { BorderClassMapper } from "./borderClassMapper";
 
-/* Border-width mapper: each side reads its own --bw-* (default --bw), so a component thickens one edge (Kbd bottom, Blockquote start) by overriding one var. Extends BorderClassMapper; only the per-key class strings differ. */
+/* Each side reads its own --bw-*, so a component can make one edge thicker with one variable. */
 export class PerSideBorderClassMapper extends BorderClassMapper {
   border: string =
     "border-t-[length:var(--bw-t)] border-r-[length:var(--bw-r)] " +

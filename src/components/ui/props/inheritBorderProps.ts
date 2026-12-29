@@ -1,7 +1,4 @@
-/**
- * Inherit border props for controlling border color inheritance
- * from a parent typography ancestor via CSS variable cascade.
- */
+/** Take the border color from the typography around it. */
 export interface InheritBorderProps {
   /** Inherit border color from parent via CSS variable cascade */
   inheritBorder?: boolean;

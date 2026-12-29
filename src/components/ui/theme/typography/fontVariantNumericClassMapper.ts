@@ -1,10 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, FontVariantNumericKey } from "../../props";
 
-/**
- * Digit spacing (font-variant-numeric). The property is inherited, so the class on a Table, a Card
- * or a layout box reaches the text inside it.
- */
+/** Digit spacing. Inherited, so on a Table or a Card it reaches the text inside. */
 export class FontVariantNumericClassMapper extends BaseClassMapper implements Record<FontVariantNumericKey, string> {
   /** Equal-width digits */
   tabularNums: string = "tabular-nums";

@@ -37,19 +37,10 @@ import type {
   TextRoleProps
 } from '../../props';
 
-/**
- * Typography component props (for Text, PageTitle, SectionTitle, Title, Link, Blockquote).
- *
- * Intentionally does NOT include `TransparentProps`. Typography components
- * are background-less by design — see `typographyClassMappers.ts` — so the
- * `transparent` prop has no effect and is excluded from the type. For a
- * highlighted-text effect, use the `Mark` component.
- */
+/** Typography props. No `transparent`, as text paints no background; for highlighted text use `Mark`. */
 export type TypographyProps = BaseProps &
   AsProps &
-  // category-backed inherit dimensions only (TYPOGRAPHY_CATEGORIES has
-  // inheritSize + inheritColor) — typing the full InheritProps here made
-  // inheritBg/inheritBorder dead props that leaked toward the DOM
+  // only the inherit props typography has categories for; the others would leak to the DOM
   InheritSizeProps &
   InheritColorProps &
   FontWeightProps &
@@ -87,8 +78,5 @@ export type TypographyProps = BaseProps &
   href?: string;
 };
 
-/**
- * Text props: the typography props and the text roles (`lead`, `label`, `caption`, `metric`).
- * The roles are Text's alone; the headings, Link, Blockquote and the lists take none.
- */
+/** Typography props plus the text roles, which only Text has. */
 export type TextProps = TypographyProps & TextRoleProps;

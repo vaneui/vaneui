@@ -23,10 +23,7 @@ import {
   FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
 
-/** Categories for column layout components. Adds `focusVisible` so Col can
- * render a keyboard focus ring when href turns the tag into <a>, and `glide`
- * for a pill that slides between its NavLinks, and `divided` for lines between
- * its children. */
+/** A column's layout, plus `focusVisible` for one with an href, `glide` for NavLinks and `divided` for lines. */
 export const COL_CATEGORIES = [
   ...LAYOUT_FULL,
   ...PADDING,

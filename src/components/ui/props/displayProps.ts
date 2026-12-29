@@ -1,6 +1,4 @@
-/**
- * Display props for controlling CSS display property
- */
+/** Display props for controlling CSS display property */
 
 export interface DisplayProps {
   /** Inline display - flows with text */

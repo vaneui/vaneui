@@ -1,7 +1,4 @@
-/**
- * Auto-generated prop descriptions from JSDoc comments.
- * DO NOT EDIT MANUALLY - Run 'npm run props:generate' to regenerate.
- */
+// Generated from the JSDoc of the prop interfaces. Do not edit: run `npm run props:generate`.
 
 export interface PropDescription {
   description: string;
@@ -16,7 +13,7 @@ export interface CategoryDescription {
 export const PropDescriptions: Record<string, CategoryDescription> = {
   "disabled": {
     "name": "Disabled",
-    "description": "Disabled state for interactive components.\nDims the component and shows a not-allowed cursor. It still takes the pointer, so a Tooltip around it opens on hover, but a click does nothing.",
+    "description": "Disabled state: dimmed, with a not-allowed cursor. A Tooltip around it still opens, but a click does nothing.",
     "props": {
       "disabled": {
         "description": "Disable the component: it is dimmed, shows a not-allowed cursor and takes no clicks"
@@ -25,16 +22,16 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "readOnly": {
     "name": "Read Only",
-    "description": "Read-only state for form components.\nA field paints the muted gray of a disabled one with its text at full strength, and every control takes a default cursor; nothing is dimmed, and the value stays selectable and submittable.",
+    "description": "Read-only state: a gray field with its text at full strength, and a default cursor.",
     "props": {
       "readOnly": {
-        "description": "Render the field read-only: a field paints the muted gray of a disabled one, the cursor is the default one, and the value stays at full strength, selectable and submittable"
+        "description": "Show the value without letting it change: a gray field whose text can still be selected and submitted"
       }
     }
   },
   "alignSelf": {
     "name": "Align Self",
-    "description": "AlignSelf props for overriding a single flex/grid item's cross-axis\nalignment (align-self), independent of the parent's align-items.",
+    "description": "Alignment of this item across its flex or grid parent (align-self), whatever the parent's align-items.",
     "props": {
       "alignSelfAuto": {
         "description": "Use the parent's align-items value (align-self: auto)"
@@ -109,7 +106,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Autosize prop for the Textarea, Input and Select",
     "props": {
       "autosize": {
-        "description": "Size the field from its content (field-sizing: content): a Textarea grows in height, with no resize handle (`rows` sets the minimum height); an Input grows with its text from about 4 characters (or its placeholder) up to the width of its container; a Select is as wide as its selected option"
+        "description": "Size the field from its content (field-sizing): a Textarea in height, an Input or Select in width"
       }
     }
   },
@@ -127,7 +124,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "border": {
     "name": "Border",
-    "description": "Border props for controlling component borders. Side toggles compose\n(borderT+borderL apply both); noBorder resets all.",
+    "description": "Border props. Sides add up (borderT and borderL give both), and noBorder removes them all.",
     "props": {
       "border": {
         "description": "Enable border on all sides"
@@ -310,7 +307,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "flex": {
     "name": "Flex",
-    "description": "Flex-grow/shrink shorthand props for controlling how a flex item\ndistributes free space along its parent's main axis.\nThese map to Tailwind's `flex` shorthand utilities and are mutually\nexclusive: only one value is active at a time.",
+    "description": "How a flex item grows and shrinks along its parent's main axis. One value at a time.",
     "props": {
       "flex1": {
         "description": "Take up remaining space (= `flex-1`, i.e. `flex: 1 1 0%`)"
@@ -367,7 +364,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "fontVariantNumeric": {
     "name": "Font Variant Numeric",
-    "description": "Digit spacing (font-variant-numeric). Inherited: set it on a Table, a Card\nor a layout box and the text inside follows.",
+    "description": "Digit spacing (font-variant-numeric). Inherited, so on a Table or a Card it reaches the text inside.",
     "props": {
       "tabularNums": {
         "description": "Give every digit the same width, so numbers in a column or a live counter line up and do not shift"
@@ -454,7 +451,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
         "description": "Keep the column count at every width: no drop to fewer columns below 1024px and 768px"
       },
       "autoFit": {
-        "description": "Fit the columns to the grid's own width: as many as are at least --grid-min wide (12rem), at most the grid's count"
+        "description": "As many columns as fit, each at least --grid-min wide (12rem), up to the grid's count"
       }
     }
   },
@@ -475,13 +472,13 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
         "description": "Set height to 100vh (viewport height), removes max-height constraint"
       },
       "hDvh": {
-        "description": "Set height to 100dvh, the visible viewport height that follows a phone's browser bars, removes max-height constraint"
+        "description": "Height of 100dvh, the visible viewport as a phone's browser bars come and go, with no max-height"
       }
     }
   },
   "hide": {
     "name": "Hide",
-    "description": "Hide props for responsive element visibility. They also carry `show` and `skeleton`, which\nevery category list that takes `hide` takes as well (LAYOUT_CORE and the explicit lists).",
+    "description": "Hide props. They carry `show` and `skeleton` too, as every list with `hide` takes both.",
     "props": {
       "mobileHide": {
         "description": "Hide element on mobile devices and below (max-mobile: 48rem)"
@@ -508,19 +505,19 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "indicator": {
     "name": "Indicator",
-    "description": "Indicator props: a line that marks the active item, with no layout shift: a bar inside the item, or\non a sharp item an inset shadow on its edge",
+    "description": "A line that marks the active item, with no layout shift: a bar inside it, or on a sharp item its edge.",
     "props": {
       "indicatorStart": {
-        "description": "Marks the active or selected item at its start: on a squircle, rounded or pill item a 3px bar inside the start edge, half the item's height; on a sharp item a 1px rail along the start edge that turns into a 2px accent mark"
+        "description": "Marks the active item at its start: on a sharp item a 1px rail turns into a 2px mark, on any other a 3px bar."
       },
       "indicatorBottom": {
-        "description": "Marks the active or selected item at its bottom, for tab bars: on a squircle, rounded or pill item a 2px bar under the label; on a sharp item a 2px accent bar on the bottom edge"
+        "description": "Marks the active item at its bottom: a 2px bar, on the edge of a sharp item, under the label of any other."
       }
     }
   },
   "inheritBg": {
     "name": "Inherit Bg",
-    "description": "Inherit background props for controlling background color inheritance\nfrom a parent typography ancestor via CSS variable cascade.",
+    "description": "Take the background color from the typography around it.",
     "props": {
       "inheritBg": {
         "description": "Inherit background color from parent via CSS variable cascade"
@@ -532,7 +529,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "inheritBorder": {
     "name": "Inherit Border",
-    "description": "Inherit border props for controlling border color inheritance\nfrom a parent typography ancestor via CSS variable cascade.",
+    "description": "Take the border color from the typography around it.",
     "props": {
       "inheritBorder": {
         "description": "Inherit border color from parent via CSS variable cascade"
@@ -544,7 +541,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "inheritColor": {
     "name": "Inherit Color",
-    "description": "Inherit color props for controlling text color inheritance\nfrom a parent typography ancestor via CSS variable cascade.",
+    "description": "Take the text color from the typography around it.",
     "props": {
       "inheritColor": {
         "description": "Inherit text color from parent via CSS variable cascade (suppresses data-appearance emission)"
@@ -556,7 +553,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "inheritSize": {
     "name": "Inherit Size",
-    "description": "Inherit size props for controlling font-size and line-height inheritance\nfrom a parent typography ancestor.",
+    "description": "Take the font size and line height from the typography around it.",
     "props": {
       "inheritSize": {
         "description": "Inherit font-size and line-height from the nearest parent typography element"
@@ -619,7 +616,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "justifySelf": {
     "name": "Justify Self",
-    "description": "JustifySelf props for overriding a single grid item's inline-axis alignment\nwithin its grid area (justify-self). Useful with CSS anchor positioning.",
+    "description": "Alignment of this item along the line of its grid area (justify-self).",
     "props": {
       "justifySelfAuto": {
         "description": "Use the parent's justify-items value (justify-self: auto)"
@@ -664,7 +661,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "listPosition": {
     "name": "List Position",
-    "description": "List position props for controlling list-style-position.\n`listInside` places markers inline with content (compact, wraps with text).\n`listOutside` hangs markers outside the content box (traditional, aligns\nmulti-line text under the first character). Mutually exclusive.",
+    "description": "Where a list's markers sit: `listInside` in the line of the text, `listOutside` before it.",
     "props": {
       "listInside": {
         "description": "Place list markers inside the content area (emits list-inside)"
@@ -676,7 +673,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "listStyle": {
     "name": "List Style",
-    "description": "List style props for choosing the marker type on <List>.\nAll six are mutually exclusive. When more than one is set to true,\ntuple order in ComponentKeys.listStyle determines which wins\n(listDisc → listDecimal → listCircle → listSquare → listLowerAlpha → listLowerRoman).",
+    "description": "The marker of a <List>. Set one: with several the first in ComponentKeys.listStyle wins.",
     "props": {
       "listDisc": {
         "description": "Filled bullet, the default for unordered lists (emits list-disc)"
@@ -700,7 +697,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "margin": {
     "name": "Margin",
-    "description": "Margin props for controlling external spacing.\nThe value is size-driven (scales with the component's size prop, like gap).",
+    "description": "Margin props. The value follows the component's size, like the gap.",
     "props": {
       "margin": {
         "description": "Enable margin on all sides"
@@ -724,10 +721,10 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "clampHeight": {
     "name": "Clamp Height",
-    "description": "Clamp-height props for floating components.\nWhen enabled, caps the whole box, padding included, at a size-dependent height via the --max-height CSS variable (12rem at xs to 28rem at xl).",
+    "description": "Height limit of a floating component by its size, 12rem at xs to 28rem at xl (--max-height).",
     "props": {
       "clampHeight": {
-        "description": "Cap the whole box, padding included, at a size-dependent height (uses --max-height CSS variable). A Popup's content scrolls past that height even without it; a Menu, which otherwise grows to the room beside its trigger, is capped only with it"
+        "description": "Cap the whole box at a height for its size (--max-height). A Popup's content scrolls past it anyway."
       }
     }
   },
@@ -736,7 +733,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Minimum height of a box.",
     "props": {
       "minHDvh": {
-        "description": "Make the box at least as tall as the visible viewport (min-height: 100dvh), for a page or a full-screen panel that grows with its content"
+        "description": "At least as tall as the visible viewport (min-height: 100dvh), and taller when the content is"
       }
     }
   },
@@ -745,13 +742,13 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Minimum width of a flex or grid item.",
     "props": {
       "minW0": {
-        "description": "Let the box shrink below its content's width (min-width: 0), so long text inside it can truncate or wrap instead of overflowing its parent"
+        "description": "Let the box shrink below its content's width (min-width: 0), so long text inside can truncate or wrap"
       }
     }
   },
   "constrainWidth": {
     "name": "Constrain Width",
-    "description": "Constrain-width props for popup/floating components.\nWhen enabled, applies a size-dependent minimum width via --popup-min-w CSS variable.",
+    "description": "Minimum width of a floating component by its size (--popup-min-w).",
     "props": {
       "constrainWidth": {
         "description": "Constrain to a size-dependent minimum width (uses --popup-min-w CSS variable)"
@@ -790,7 +787,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "orientation": {
     "name": "Orientation",
-    "description": "Orientation props for horizontal/vertical layout\nUsed by components like Divider that can be oriented in different directions.",
+    "description": "Direction of a component that can be horizontal or vertical, such as Divider.",
     "props": {
       "horizontal": {
         "description": "Display as a horizontal line (default)"
@@ -991,7 +988,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "ring": {
     "name": "Ring",
-    "description": "Ring props for the always-on inset ring (emits ring-inset). Not the focus\nindicator: that is focusVisible.",
+    "description": "Ring props for the always-on inset ring. Not the focus indicator: that is focusVisible.",
     "props": {
       "insetRing": {
         "description": "Enable the inset ring (emits ring-inset)"
@@ -1006,7 +1003,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Scroll fade prop for scroll boxes",
     "props": {
       "scrollFade": {
-        "description": "The edges of the scroll box fade out where more content is scrolled away (`--scroll-fade-size`, 1.5rem); the box needs a height and overflow. Without scroll-driven animations there is no fade"
+        "description": "Fade the edges of a scroll box where more content is scrolled away. The box needs a height and overflow"
       }
     }
   },
@@ -1015,7 +1012,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Mark scroll highlight prop",
     "props": {
       "scrollHighlight": {
-        "description": "The highlight sweeps in from the inline start as the mark scrolls into view; without scroll-driven animations, or with reduced motion, it shows in full"
+        "description": "Sweep the highlight in as the mark scrolls into view; in full without scroll-driven animations"
       }
     }
   },
@@ -1024,7 +1021,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Progress scroll indicator prop",
     "props": {
       "scrollProgress": {
-        "description": "The fill follows the page's scroll position, empty at the top and full at the bottom; decorative (hidden from assistive tech), and hidden in browsers without scroll-driven animations"
+        "description": "Fill with the page scroll, from empty to full. Decorative, and hidden without scroll-driven animations"
       }
     }
   },
@@ -1033,7 +1030,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Scroll shadow prop for layout components",
     "props": {
       "scrollShadow": {
-        "description": "A drop shadow fades in over the first 32px of page scroll, for a sticky header; without scroll-driven animations there is no shadow"
+        "description": "Fade a shadow in over the first 32px of page scroll, for a sticky header (scroll-driven animations only)"
       }
     }
   },
@@ -1078,7 +1075,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
         "description": "No rounded corners (square)"
       },
       "squircle": {
-        "description": "Smooth, continuous corners (`corner-shape: squircle`) with a larger radius, so they read as\nround as `rounded`; exactly `rounded` in browsers without `corner-shape`"
+        "description": "Smooth corners (`corner-shape: squircle`) with a larger radius; exactly `rounded` where not supported"
       }
     }
   },
@@ -1102,7 +1099,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "shrink": {
     "name": "Shrink",
-    "description": "Flex-shrink override prop. Independent toggle (not part of the `flex`\nshorthand) so it can be combined with `flex1`/`flexAuto`/explicit grow.",
+    "description": "Lets a flex item shrink or not, on its own, so it can be combined with `flex1` or `flexAuto`.",
     "props": {
       "noShrink": {
         "description": "Prevent the flex item from shrinking below its content size (= `shrink-0`)"
@@ -1135,7 +1132,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Skeleton prop: the loading placeholder state",
     "props": {
       "skeleton": {
-        "description": "Show the component as a loading placeholder in its own size and shape. On a container, every component inside it becomes a placeholder too"
+        "description": "Show as a loading placeholder in its own size and shape, with every component inside it"
       }
     }
   },
@@ -1144,13 +1141,13 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Visually hidden prop",
     "props": {
       "srOnly": {
-        "description": "Hide visually and keep it for screen readers (sr-only). On a Label that wraps its control, only the label text is hidden"
+        "description": "Hide visually and keep for screen readers. On a Label around its control only the text is hidden"
       }
     }
   },
   "validity": {
     "name": "Validity",
-    "description": "Validity props for form validation state\nNote: For success/warning validation states, use the appearance props\n(success, warning) which provide similar visual feedback.",
+    "description": "Validity of a form control. For success or warning use the appearance props.",
     "props": {
       "invalid": {
         "description": "Mark the field invalid (red border/ring), layered over any appearance"
@@ -1219,7 +1216,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "textRole": {
     "name": "Text Role",
-    "description": "Text roles (Text only): one prop for a use of body text, standing for the props a page would\nwrite out for it. A prop of the same category set next to a role wins over the role\n(`<Text caption danger>` is `xs danger`).",
+    "description": "Text roles (Text only): one prop for a use of body text. A prop of the same category next to it wins.",
     "props": {
       "lead": {
         "description": "Intro paragraph under a heading: large secondary text (lg secondary)"
@@ -1315,7 +1312,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Variant props for controlling component style variations",
     "props": {
       "filled": {
-        "description": "Filled variant - solid background with contrasting text color. A Label, List, MenuLabel, Caption or Spinner paints no fill and has the text color of an outline one (a List with `transparent={false}` paints its fill)"
+        "description": "Solid background with contrasting text. A Label, List, MenuLabel, Caption or Spinner paints none."
       },
       "outline": {
         "description": "Outline variant - transparent background with border and colored text (default)"
@@ -1327,7 +1324,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "verticalAlign": {
     "name": "Vertical Align",
-    "description": "Vertical alignment of table cell content. Set it once on a Table, a section\n(Thead, Tbody, Tfoot) or a row and every cell inside follows; a cell's own\nprop wins.",
+    "description": "Vertical alignment of table cells. Set on a Table, section or row it reaches every cell; a cell's own wins.",
     "props": {
       "alignTop": {
         "description": "Align cell content to the top of the row (the default)"
@@ -1423,23 +1420,14 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   }
 };
 
-/**
- * Get description for a specific prop within a category
- */
 export function getPropDescription(category: string, prop: string): string | undefined {
   return PropDescriptions[category]?.props[prop]?.description;
 }
 
-/**
- * Get description for a category
- */
 export function getCategoryDescription(category: string): string | undefined {
   return PropDescriptions[category]?.description;
 }
 
-/**
- * Get display name for a category
- */
 export function getCategoryName(category: string): string | undefined {
   return PropDescriptions[category]?.name;
 }

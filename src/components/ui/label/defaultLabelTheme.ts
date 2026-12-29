@@ -17,10 +17,7 @@ export const defaultLabelTheme = new ComponentTheme<LabelProps, LabelTheme>(
       lineHeight: new LineHeightClassMapper(),
       gap: new GapClassMapper(),
     },
-    // No `background` mapper: Label is a form label, not a filled surface, so
-    // an appearance (e.g. `tertiary`) colors the text/border only and never
-    // paints a background box. Matches MenuLabel; use Badge/Chip for filled
-    // pill-style labels.
+    // No `background` mapper: a Label paints no surface, so an appearance colors its text only.
     appearance: {
       text: textAppearance,
       border: borderAppearance,

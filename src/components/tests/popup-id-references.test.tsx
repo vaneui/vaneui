@@ -6,8 +6,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// An id given to a Menu, or to a PopupTrigger's or Tooltip's popup, becomes the popup's id; the
-// trigger's aria-controls / aria-describedby must point at that id, not at the generated one.
+// The trigger's aria-controls or aria-describedby must name an id given to the popup, not the generated one.
 
 const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 

@@ -3,9 +3,7 @@ import { ThemeProvider } from '../ThemeProvider';
 import { Overlay } from '../ui/overlay';
 import { Modal } from '../ui/modal';
 
-// Consumer onClick/style must COMPOSE with internal handlers and CSS
-// variables, never replace them (last-spread-wins previously killed
-// click-to-close and wiped --z-index).
+// The app's onClick and style are added to the component's own handlers and variables, never in their place.
 describe('Overlay handler/style composition', () => {
   it('should run the consumer onClick AND still close on backdrop click', () => {
     const onClose = jest.fn();

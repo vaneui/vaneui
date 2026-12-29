@@ -26,8 +26,7 @@ test.describe('Ghost variant: computed styles', () => {
 
   test('ghost sets --border-color to transparent', async ({ page }) => {
     const button = page.locator('[data-testid="ghost-primary"]');
-    // Check the CSS variable (not the computed border-color property,
-    // because Button defaults to noBorder and no border class is emitted)
+    // The variable, not `border-color`: a Button has no border class by default.
     const borderVar = await button.evaluate(el =>
       getComputedStyle(el).getPropertyValue('--border-color').trim()
     );
@@ -63,11 +62,7 @@ test.describe('Ghost variant: computed styles', () => {
     const bgBefore = await getBg(button);
     expect(isTransparent(bgBefore)).toBe(true);
 
-    // The hover background is applied via `hover:bg-(--bg-hover-color)`.
-    // Synthetic :hover is unreliable on headless CI (it does not reflect in
-    // getComputedStyle), so assert the resolved --bg-hover-color custom
-    // property is a real, non-transparent color instead of driving the
-    // pseudo-class. Mirrors the --border-color check above.
+    // The variable, since a synthetic :hover does not show in getComputedStyle on headless CI.
     const hoverBg = await button.evaluate(el =>
       getComputedStyle(el).getPropertyValue('--bg-hover-color').trim()
     );

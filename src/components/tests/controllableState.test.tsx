@@ -31,9 +31,7 @@ describe('useControllableState', () => {
   });
 
   it('does not warn when controlled with an external handler (the onClose pattern)', () => {
-    // the common `open` + `onClose` overlay pattern: no onOpenChange/onChange is
-    // wired, but the close is propagated through a separate channel, so the
-    // setter no-op is expected and must not warn
+    // `open` with `onClose`: the close is reported another way, so a setter that does nothing is expected here.
     const { result } = renderHook(() =>
       useControllableState({ value: true, defaultValue: false, hasExternalHandler: true })
     );

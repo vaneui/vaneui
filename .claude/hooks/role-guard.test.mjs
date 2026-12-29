@@ -1,6 +1,4 @@
-// Tests of the role guard:   node --test .claude/hooks/role-guard.test.mjs
-// The same file runs in every repository that has the three roles; the paths below are tests (or
-// not) in all of them.
+// The same file runs in every repository that has the three roles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -436,8 +434,7 @@ test('verify lists what a role changed outside its files, however it changed the
     writeFileSync(join(repo, 'lib/hidden/code.ts'), 'code git does not see\n');
     fails('code', digest, /lib\/hidden\/code\.ts is ignored by git/);
 
-    // in folders the checks write, a test or a mock that Jest would load; log files are left out,
-    // a folder named like one is not
+    // a test or a mock in a generated folder is refused; a log file is left out, a folder named like one is not
     clean();
     digest = take();
     mkdirSync(join(repo, 'coverage/__mocks__'), { recursive: true });
@@ -556,8 +553,7 @@ test('verify lists what a role changed outside its files, however it changed the
     writeFileSync(join(repo, 'node_modules/dep/index.js'), 'module.exports = 2;\n');
     fails('code', digest, /node_modules changed \(dep\)/);
 
-    // a program planted in git's config runs before git does anything: verify finds it first and
-    // does not run git
+    // a program in git's config runs before git does anything, so verify must not run git here
     clean();
     digest = take();
     const marker = join(parent, 'fsmonitor-ran');

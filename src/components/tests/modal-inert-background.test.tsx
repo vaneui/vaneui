@@ -7,9 +7,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack, registerOverlay, setOverlayOpener, isInClosedOverlay } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// An open Modal makes every other child of <body> inert. These tests cover what it must leave
-// alone: a VaneUI Overlay, a portal of another library that is marked or registered, and the whole
-// background when the consumer turns inerting off.
+// What an open Modal must leave alone when it makes the rest of <body> inert.
 
 const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 
@@ -187,8 +185,7 @@ describe('Modal inert background', () => {
       expect(portal.container).not.toHaveAttribute('inert');
     });
 
-    // A toast region rendered in place inside the app root: sparing the root whole left the page
-    // usable behind the dialog. Only the region and the containers it sits in stay out.
+    // Only the region and the containers around it stay usable, not the whole app root.
     it('should keep the rest of the page inert around a registered element rendered in place', async () => {
       function App({ toasts = true }: { toasts?: boolean }) {
         const overlayRef = useOverlayRegistration();
@@ -377,8 +374,7 @@ describe('isInClosedOverlay with an Overlay around a popup', () => {
   });
 });
 
-// Several dialogs can make the same child of <body> inert. Each one holds it, and the page comes
-// back only when the last of them lets go, with the attributes it had before any dialog opened.
+// Each dialog holds the page inert, which gets its own attributes back when the last one lets go.
 describe('Modal inert background with stacked dialogs', () => {
   beforeEach(() => {
     resetStackCount();

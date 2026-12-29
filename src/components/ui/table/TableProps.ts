@@ -36,6 +36,5 @@ export type TableProps = BaseProps &
   HoverableProps &
   VerticalAlignProps &
   FontVariantNumericProps &
-  // Omit the deprecated native `border` attr (number) so it doesn't collide with
-  // VaneUI's boolean `border` prop and collapse the field to `never`.
+  // The native `border` attribute is a number and would turn our boolean into `never`.
   CleanHTMLProps<React.TableHTMLAttributes<HTMLTableElement>, 'border'>;

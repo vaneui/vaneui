@@ -27,10 +27,7 @@ import { ColorAndFieldShowcase } from './ColorAndFieldShowcase';
 import { AccordionShowcase } from './AccordionShowcase';
 import { ScaleShowcase } from './ScaleShowcase';
 
-/* Identical composition rendered once per color scheme — Buttons across
-   appearances/variants, a nested Card with Badge + Chip, form controls,
-   and a Link. Rendered inside the light wrapper and inside the
-   data-theme="dark" wrapper for a one-to-one comparison. */
+/* The same components in the light and in the dark wrapper, to compare them. */
 function ThemeShowcase() {
   return (
     <Card className="flex-1">

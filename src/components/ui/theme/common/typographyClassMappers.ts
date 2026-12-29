@@ -13,14 +13,7 @@ import { ShrinkClassMapper } from "../layout/shrinkClassMapper";
 import { TextWrapClassMapper } from "../typography/textWrapClassMapper";
 import { textAppearance } from "./appearanceClassMappers";
 
-// Typography components are background-less by design; no bgAppearance, no `transparent` category.
-// CursorClassMapper enables `<Text cursorPointer>` for clickable inline text.
-//
-// Typed as concrete TextTheme (not DeepPartial) so derived themes (Link, List,
-// ListItem) can compose over it — `{ ...typographyClassMappers, <deltas> }` —
-// with every group and mapper guaranteed present. Composition is enforced by
-// typographyMapperComposition.test.ts: hand-rebuilding these mappers in a
-// component theme silently detaches it from future shared-collection changes.
+// No background, by design. Link, List and ListItem spread this, so that a change here reaches them.
 export const typographyClassMappers: TextTheme = {
   size: {
     text: new FontSizeClassMapper(),

@@ -10,22 +10,13 @@ on:
 permissions:
   contents: read
 
-# One stable publish at a time. A run in progress is never cancelled: stopping between
-# `npm publish` and the tag step would leave a version on npm with no tag.
+# Never cancelled: stopping between `npm publish` and the tag step would leave a version with no tag.
 concurrency:
   group: publish-stable
   cancel-in-progress: false
 
 jobs:
-  # A stable release ships only code the read-only reviewer passed (.claude/agents/reviewer.md):
-  # .claude/reviews/<version>.md with "Verdict: pass", a range from the previous release, the
-  # commit it read, and nothing but release files changed after that commit. This job runs before
-  # anything of the release commit does (no install, test or build), with Node and git alone and
-  # no write permission. It runs scripts/checkReview.ts only when that file is the same here
-  # as in the reviewed commit, so a release commit cannot change the check it is checked by.
-  # npm is asked from an empty folder, with the public registry named on the command line for the
-  # package's scope too: a project .npmrc (a scoped `@vaneui:registry` beats `--registry`) cannot
-  # redirect the question whether this version is already out.
+  # Only code with a passing .claude/reviews/<version>.md. Runs first, read-only, with Node and git alone.
   review:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -81,11 +72,7 @@ jobs:
           fi
           node "$CHECK" "$VERSION"
 
-  # The pre-release workflow (npm-publish.yml) runs the same unit, browser and package checks on
-  # every push to main. When it passed on this exact commit, they are not run a second time:
-  # a release pushes the same commit to main and prod, and the browser suite is most of the
-  # wall clock. A run of it still in progress is waited for. With no main run of this commit, or
-  # one that failed or was cancelled, this workflow runs the checks itself.
+  # A main run that passed on this commit (npm-publish.yml) counts, or is waited for; else the checks run here.
   tested-on-main:
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -118,15 +105,7 @@ jobs:
           echo "::warning::The pre-release run of this commit did not finish in 45 minutes. The checks run here."
           echo "passed=false" >> "$GITHUB_OUTPUT"
 
-  # E2E runs in the Playwright image, which ships the browsers and their system deps.
-  # `playwright install --with-deps` fetched 114MB of WebKit's GStreamer/GTK tree on
-  # every run at an Ubuntu mirror speed that swung between 49s and 17min, and dominated
-  # this workflow's wall clock. Publishing stays on a plain runner: the image has no `gh`
-  # CLI, and the release step needs it.
-  # The suite is split into shards that run side by side, each on its own runner: one
-  # runner took 33 to 57 minutes for the whole suite in Dec 2026, with its four cores busy
-  # throughout. A matrix job with `needs:` waits for every shard. The playwright value is a
-  # single entry so the image tag and the version guard cannot drift.
+  # The Playwright image has the browsers: installing them took up to 17 minutes. Shards run side by side.
   e2e:
     needs: tested-on-main
     if: needs.tested-on-main.outputs.passed != 'true'
@@ -137,12 +116,7 @@ jobs:
       fail-fast: false
       matrix:
         playwright: ['1.60.0']
-        # The catalogue (e2e/catalogue.spec.ts) is 125 long tests that sweep every component on
-        # every surface and every pointer and pressed step. Sharded with the rest by test count,
-        # all of it landed in the first shard, which ran past the timeout, so it has shards of its
-        # own: six since Dec 2026, when two of four catalogue shards ran past the 30-minute timeout.
-        # Both suites pick tests by the same pattern (--grep and --grep-invert), so together they
-        # run every test once.
+        # The catalogue's 125 long tests have shards of their own: they ran past the timeout in one.
         suite: [specs, catalogue]
         shard: [1, 2, 3, 4, 5, 6]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
@@ -159,8 +133,7 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      # The image carries browsers for exactly one Playwright version; a dependency bump
-      # without a tag bump otherwise fails deep in the run with "Executable doesn't exist".
+      # A bump of the dependency without the image's tag otherwise fails with "Executable doesn't exist".
       - name: Verify Playwright Matches the Container Image
         run: |
           actual=$(node -p "require('@playwright/test/package.json').version")
@@ -169,8 +142,7 @@ jobs:
             exit 1
           fi
 
-      # No package build here: the e2e web server (`npm run e2e:serve`) builds the stylesheets
-      # and the fixture pages from src itself.
+      # No package build: `npm run e2e:serve` builds the stylesheets and fixture pages from src.
       - name: Run E2E Tests (${{ matrix.suite }}, shard ${{ matrix.shard }} of 6)
         run: |
           if [ "$SUITE" = catalogue ]; then
@@ -182,8 +154,7 @@ jobs:
           SUITE: ${{ matrix.suite }}
           SHARD: ${{ matrix.shard }}
           CI: true
-          # Actions sets HOME=/github/home, owned by the image's pwuser while the job runs
-          # as root. Chromium and WebKit do not care; Firefox refuses to launch.
+          # Actions sets HOME=/github/home, which root does not own here, and Firefox then refuses to launch.
           HOME: /root
 
   # Unit tests run beside the browser tests instead of after them.
@@ -212,9 +183,7 @@ jobs:
 
   build-and-publish:
     needs: [review, tested-on-main, e2e, unit]
-    # e2e and unit are skipped when the checks passed on main for this commit; otherwise both
-    # must pass. `!cancelled()` lets the job run after a skipped dependency. The review always
-    # has to pass.
+    # e2e and unit are skipped when main passed this commit; `!cancelled()` lets the job run then. Review must pass.
     if: >-
       !cancelled() && needs.review.result == 'success' && needs.tested-on-main.result == 'success' &&
       (needs.tested-on-main.outputs.passed == 'true' ||
@@ -246,8 +215,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           PACKAGE_NAME=$(node -p "require('./package.json').name")
-          # Ask for this exact version: comparing with `latest` misses a version that was
-          # published and then superseded.
+          # `latest` would miss a version that was published and then superseded.
           PUBLISHED_VERSION=$(npm view "$PACKAGE_NAME@$VERSION" version 2>/dev/null || true)
           echo "Local version: $VERSION"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
@@ -277,27 +245,18 @@ jobs:
         if: steps.check_version.outputs.should_publish == 'true'
         run: npm pack --dry-run
 
-      # Validate the published package shape: exports map targets must exist
-      # (publint) and the shipped types must resolve under every TypeScript
-      # moduleResolution mode, including node16/nodenext (attw).
+      # publint: the exports map's targets exist. attw: the types resolve in every moduleResolution mode.
       - name: Validate Package Exports and Types
         if: steps.check_version.outputs.should_publish == 'true'
-        # Both tools are pinned devDependencies: this job holds the npm publish
-        # token, so it must not fetch whatever `npx` resolves at run time.
+        # Pinned devDependencies: this job holds the npm publish token, so it must not fetch what `npx` finds.
         run: npm run check:package
 
       - name: Publish Stable Package to npm
-        # --ignore-scripts: the build ran above, and the unit and e2e tests ran in
-        # the gating jobs here or on main for this commit (the same gate as the
-        # `prepublishOnly` script in package.json), so re-running them during
-        # publish would only duplicate work.
+        # --ignore-scripts: `prepublishOnly` would run the build and tests a second time.
         if: steps.check_version.outputs.should_publish == 'true'
         run: npm publish --access public --ignore-scripts
 
-      # Tag the published commit and create a GitHub release so every npm version maps
-      # to a commit. Both steps key on what is missing, not on whether this run
-      # published: if a publish succeeded and the tag step failed, the re-run finds the
-      # version on npm, skips the publish and still creates the tag and the release.
+      # Both steps check what is missing, so a re-run after a failed tag step still creates the tag and the release.
       - name: Check Git Tag and GitHub Release
         id: check_release
         env:
@@ -320,9 +279,7 @@ jobs:
         run: |
           VERSION=${{ steps.check_version.outputs.version }}
           PACKAGE_NAME=${{ steps.check_version.outputs.package }}
-          # Tag the commit npm recorded for this version. That is this commit, unless a
-          # later push to prod left the version unchanged; right after a publish the
-          # registry may not answer yet, and then this commit is the published one.
+          # The commit npm recorded; right after a publish the registry may not know it yet, and then it is this one.
           TARGET=$(npm view "$PACKAGE_NAME@$VERSION" gitHead 2>/dev/null || true)
           TARGET="${TARGET:-$GITHUB_SHA}"
           if [ "$TARGET" != "$GITHUB_SHA" ]; then

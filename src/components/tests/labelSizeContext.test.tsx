@@ -16,11 +16,7 @@ import {
   defaultTheme,
 } from '../../index';
 
-// Label propagates its resolved size to nested Input/Checkbox form children.
-// These tests pin the propagation SEMANTICS independent of the mechanism:
-// they passed when Label mounted a nested ThemeProvider (whole-theme fork per
-// Label) and must keep passing with the scalar LabelSizeContext that replaced
-// it. Identity/no-fork coverage lives in themeProvider-stability.test.tsx.
+// These hold for any way of passing the size down. That no theme is copied is in themeProvider-stability.test.tsx.
 describe('Label size propagation semantics', () => {
 
   describe('(a) explicit size prop on the child wins over Label size', () => {
@@ -104,10 +100,7 @@ describe('Label size propagation semantics', () => {
 
   describe('(c) propagated size fully resets the exclusive size group', () => {
     it('Input under <Label lg> is lg — the stock md default must not shadow it', () => {
-      // md precedes lg in canonical key order: if the propagated size were
-      // merely added on top of the defaults (no exclusive-group reset), the
-      // built-in `md: true` default would win extraction and data-size would
-      // come out "md".
+      // md comes before lg in key order, so a size added on top of the defaults would lose to `md: true`
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
           <Label lg>
@@ -134,11 +127,7 @@ describe('Label size propagation semantics', () => {
     });
 
     it('a falsified size prop opts out of the propagated size entirely', () => {
-      // <Input sm={false}/> under <Label sm>: the propagated sm default is
-      // excluded by the explicit false, and the exclusive-group reset has
-      // already zeroed every other size key — so NO size resolves at all.
-      // This pins the defaults-level merge semantics (a prop-level injection
-      // would resolve "sm" or "md" here instead).
+      // the explicit false removes the passed-down sm, whose group reset turned the rest off, so no size is left
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
           <Label sm>
@@ -186,8 +175,7 @@ describe('Label size propagation semantics', () => {
     });
 
     it('a nested Label does not inherit size from the outer Label for itself', () => {
-      // Label is a propagation SOURCE, not a consumer: an inner Label without
-      // an explicit size keeps its own sm default and propagates that.
+      // a Label only hands its size down: an inner one keeps its own sm and passes that on
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
           <Label lg>
@@ -254,8 +242,7 @@ describe('Label size propagation semantics', () => {
     });
 
     it('checkbox check/indeterminate sub-elements never carry data-size', () => {
-      // size reaches only the checkbox wrapper + input; the check and
-      // indeterminate glyphs have no size category (they scale via CSS vars)
+      // only the wrapper and the input have a size; the glyphs follow through CSS variables
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
           <Label lg>

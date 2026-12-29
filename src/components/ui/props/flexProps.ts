@@ -1,10 +1,4 @@
-/**
- * Flex-grow/shrink shorthand props for controlling how a flex item
- * distributes free space along its parent's main axis.
- *
- * These map to Tailwind's `flex` shorthand utilities and are mutually
- * exclusive: only one value is active at a time.
- */
+/** How a flex item grows and shrinks along its parent's main axis. One value at a time. */
 
 export interface FlexProps {
   /** Take up remaining space (= `flex-1`, i.e. `flex: 1 1 0%`) */

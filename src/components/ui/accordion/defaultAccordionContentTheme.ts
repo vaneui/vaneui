@@ -6,8 +6,7 @@ import { GapClassMapper, PxClassMapper, PyClassMapper } from "../theme/size";
 import { ACCORDION_CONTENT_CATEGORIES } from "./AccordionCategories";
 import { accordionContentDefaults } from "./accordionContentDefaults";
 
-// The wrapper around an item's children. Its inset follows the size like the summary's, with
-// the top inset dropped (the summary's bottom inset already separates them, see rules.css).
+// Around an item's children: padded like the summary, but with no top padding (rules.css).
 export const defaultAccordionContentTheme = new ComponentTheme<AccordionContentProps, AccordionContentTheme>(
   "div",
   "vane-accordion-content",

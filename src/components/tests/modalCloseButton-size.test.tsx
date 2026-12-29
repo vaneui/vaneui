@@ -93,26 +93,14 @@ describe('ModalCloseButton follows the size of its Modal', () => {
   });
 });
 
-/*
- * Where the size of the × comes from. The Modal hands its size down like a Label, Field, RadioGroup
- * or AvatarGroup does (CLAUDE.md, ThemeProvider: a chosen parent size beats a provider default for
- * the control, the parent's built-in size does not). Strongest first:
- *
- *   1. a size prop on the × itself
- *   2. a Modal size that was chosen (the Modal's size prop, or a ThemeProvider default for
- *      modal.content), one step down
- *   3. a ThemeProvider default for modal.closeButton
- *   4. the Modal's built-in md, one step down (sm)
- *   5. the ×'s own built-in size (sm, outside any Modal)
- */
+/* Strongest first: own size, chosen Modal size one step down, provider default, sm in a plain Modal, own sm. */
 describe('the size of the × follows the documented order for a size a parent hands down', () => {
   beforeEach(() => { resetStackCount(); resetOverlayStack(); });
 
   type SizeProps = Partial<Record<Size, boolean>>;
   const sized = (size?: Size): SizeProps => (size ? { [size]: true } : {});
 
-  // The three ways a × appears in a Modal: a child of ModalHeader, the one a `title` brings, and
-  // the corner one of a Modal without a title.
+  // In a ModalHeader, brought by a `title`, and in the corner of a Modal without a title.
   const ways: { name: string; render: (modal: SizeProps) => React.ReactElement }[] = [
     {
       name: 'a × in ModalHeader',

@@ -3,9 +3,7 @@ import { ThemeProvider } from '../ThemeProvider';
 import { PopupTrigger } from '../ui/popup';
 import { Button } from '../ui/button';
 
-// P1-13: click-opened dialog popups portal to document.body, which breaks
-// sequential focus order — focus must move INTO the popup on open. Tooltip
-// mode gets describedby semantics instead of disclosure semantics.
+// A dialog opened by a click is portaled to <body>, so focus has to move into it.
 describe('Popup focus management', () => {
   it('should move focus into a click-opened dialog popup', async () => {
     const { getByRole } = render(
@@ -21,9 +19,7 @@ describe('Popup focus management', () => {
 
     fireEvent.click(getByRole('button', { name: 'Open' }));
 
-    // jsdom reports offsetParent as null for everything, so the focusable
-    // filter falls back to focusing the container — the invariant that
-    // matters is that focus moved INTO the popup (e2e covers real browsers)
+    // jsdom finds nothing focusable, so the container takes the focus: what counts is that it is in the popup
     await waitFor(() => {
       const popup = document.querySelector('[role="dialog"]') as HTMLElement;
       expect(popup).toBeTruthy();
@@ -91,8 +87,7 @@ describe('PopupTrigger tooltip mode', () => {
     );
 
     const trigger = getByRole('button', { name: 'Info' });
-    // disclosure attributes must not be present in tooltip mode —
-    // aria-haspopup has no "tooltip" value
+    // a tooltip describes its trigger: aria-haspopup has no "tooltip" value
     expect(trigger).not.toHaveAttribute('aria-haspopup');
     expect(trigger).not.toHaveAttribute('aria-expanded');
 

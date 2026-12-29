@@ -212,8 +212,7 @@ class ComponentThemeTester {
       const keyContent = Array.isArray(classesWithKey) ? classesWithKey.filter(s => s && s.trim()).join(' ') : '';
       const differentContent = Array.isArray(classesWithDifferent) ? classesWithDifferent.filter(s => s && s.trim()).join(' ') : '';
 
-      // A theme handles a category if it produces different output for different category values
-      // OR if it produces any non-empty output for the key (handles uniform values)
+      // Some output is enough: a handler may give every value the same class.
       const hasOutput = keyContent.length > 0;
       const hasDifferentOutput = keyContent !== differentContent;
 
@@ -230,9 +229,6 @@ class ComponentThemeTester {
     
     // Collect all BaseClassMapper instances from this theme
     const baseThemes = this.collectBaseClassMappers(theme.themes);
-    
-    // Debug: show only if there are missing handlers
-    // Remove debug logging unless needed
     
     // Find missing handlers for default props by checking categories
     const missingHandlers: Array<{prop: string, category: string}> = [];
@@ -307,13 +303,11 @@ interface ComponentTestConfig {
   }>;
   // Categories the component extracts at runtime (not via mappers), e.g. Popup's `placement`.
   componentExtractedCategories?: readonly string[];
-  // Known-inert categories. Test validates actual dead set === knownDeadCategories,
-  // so both adding a NEW dead category AND fixing one (without removing the entry) fail.
+  // Compared as equal sets: a new dead category fails, and so does one that was fixed and is still listed.
   knownDeadCategories?: readonly string[];
 }
 
-// Categories that flow through to DOM data attributes instead of class mappers.
-// Keep in sync with getComponentConfig() in ComponentTheme.tsx.
+// These become data attributes, not classes. In step with getComponentConfig() in ComponentTheme.tsx.
 const DATA_ATTRIBUTE_ONLY_CATEGORIES = new Set<string>([
   'size',
   'appearance',
@@ -322,11 +316,7 @@ const DATA_ATTRIBUTE_ONLY_CATEGORIES = new Set<string>([
   'disabled',
 ]);
 
-/**
- * Run a mapper's `getClasses` against a Proxy that records which
- * `extractedKeys` properties were touched. Returns the set of property
- * names the mapper actually reads — i.e., the categories it handles.
- */
+/** Runs getClasses on a Proxy that records which properties it reads. */
 function detectMapperReadCategories(mapper: BaseClassMapper): Set<string> {
   const accessed = new Set<string>();
   // Provide every known category key so any branch the mapper takes can run.
@@ -354,15 +344,11 @@ function detectMapperReadCategories(mapper: BaseClassMapper): Set<string> {
   try {
     mapper.getClasses(probe as Parameters<typeof mapper.getClasses>[0]);
   } catch {
-    // Some mappers may throw on the probe context — fall through with whatever
-    // keys they touched before throwing. The set is still informative.
+    // A mapper may throw on the probe; what it read before that still counts.
   }
   return accessed;
 }
 
-/**
- * For a list of mappers, return the union of all categories any of them reads.
- */
 function collectReadCategories(mappers: BaseClassMapper[]): Set<string> {
   const all = new Set<string>();
   for (const m of mappers) {
@@ -390,23 +376,7 @@ describe("Component theme coverage tests", () => {
       tester.testCategoryCoverage(config.propsType, config.categories, config.themes);
     });
 
-    // STRICT: every category in the component's categories array must be one
-    // of:
-    //   (a) read by at least one class mapper in the theme tree
-    //   (b) a data-attribute-only category (size/appearance/variant/...)
-    //   (c) a component-level extracted category (e.g., Popup `placement`)
-    //   (d) listed in `knownDeadCategories` as a documented TODO
-    //
-    // The check is `actual dead set === knownDeadCategories set` — both
-    // adding NEW dead categories and SILENTLY FIXING listed ones will fail
-    // the test, forcing explicit acknowledgment of every change.
-    //
-    // This catches cases where a category is declared on the component but
-    // no mapper actually responds to it — e.g., GridProps used to include
-    // BreakpointProps even though gridSubThemes had no BreakpointClassMapper,
-    // making `<Grid2 mobileStack>` a silent no-op. The previous coverage check
-    // missed this because it only verified "does any mapper produce
-    // non-empty output", not "does any mapper actually read this category".
+    // A category no mapper reads is a prop that does nothing, so each is read, a data attribute or listed as dead.
     it(`should ensure every ${config.propsType} category is read by a mapper, marked as data-attribute, component-extracted, or known-dead`, () => {
       const allMappers = config.themes.flatMap(({theme}) => tester.collectBaseClassMappers(theme.themes));
       const readCategories = collectReadCategories(allMappers);
@@ -424,8 +394,7 @@ describe("Component theme coverage tests", () => {
 
       // Diff: anything in actualDead but not in knownDead is a NEW dead prop.
       const newlyDead = [...actualDead].filter(cat => !knownDead.has(cat));
-      // Diff: anything in knownDead but not in actualDead is something that
-      // got silently fixed and should be removed from the allowlist.
+      // Listed as dead but read by now: remove it from the list.
       const noLongerDead = [...knownDead].filter(cat => !actualDead.has(cat));
 
       const errors: string[] = [];
@@ -561,8 +530,7 @@ describe("Component theme coverage tests", () => {
     };
     createThemeTests(skeletonConfig);
 
-    // Accordion reads `multiple` itself (it decides whether its items share a `name`); the mapper
-    // only adds a marker class. The items and parts take their size from the Accordion by context.
+    // Accordion reads `multiple` itself; the mapper adds a marker class. Parts take their size by context.
     const accordionConfig: ComponentTestConfig = {
       propsType: "AccordionProps",
       categories: ACCORDION_CATEGORIES,
@@ -729,10 +697,7 @@ describe("Component theme coverage tests", () => {
 
   // Typography Components
   describe("Typography component themes", () => {
-    // Text adds the text roles (lead, label, caption, metric) to the shared typography categories:
-    // TEXT_CATEGORIES = TYPOGRAPHY_CATEGORIES + textRole. A role stands for props of other
-    // categories (lead = lg secondary), so ComponentTheme resolves it into those before the mappers
-    // run; no mapper reads it.
+    // A text role stands for props of other categories, resolved before the mappers run, so none reads it.
     const textConfig: ComponentTestConfig = {
       propsType: "TextProps",
       categories: TEXT_CATEGORIES,
@@ -760,9 +725,7 @@ describe("Component theme coverage tests", () => {
     };
     createThemeTests(typographyConfig);
 
-    // Blockquote extends typography with the `border` category (its inline-start
-    // accent is a prop-driven borderStart via the per-side border mapper), so it
-    // uses BLOCKQUOTE_CATEGORIES and carries the width + color border mappers.
+    // Its inline-start accent is a borderStart, so it adds `border` and the mappers of its width and color.
     const blockquoteConfig: ComponentTestConfig = {
       propsType: "BlockquoteProps",
       categories: BLOCKQUOTE_CATEGORIES,
@@ -773,8 +736,7 @@ describe("Component theme coverage tests", () => {
     };
     createThemeTests(blockquoteConfig);
 
-    // Link composes over typographyClassMappers with deltas (link-variant colors,
-    // focusVisible) — LINK_CATEGORIES = TYPOGRAPHY_CATEGORIES + focusVisible
+    // Typography plus focusVisible, with the link colors as its variant.
     const linkConfig: ComponentTestConfig = {
       propsType: "LinkProps",
       categories: LINK_CATEGORIES,
@@ -798,11 +760,7 @@ describe("Component theme coverage tests", () => {
     };
     createThemeTests(listConfig);
 
-    // ListItem uses its own LIST_ITEM_CATEGORIES — narrower than LIST_CATEGORIES:
-    // no listStyle/listPosition/gap/padding (List-only mappers) and no
-    // transparent/inheritBg (not expressible via ListItemProps). Testing it
-    // standalone (not unioned with List) keeps the coverage honest: a category
-    // only counts as handled if ListItem's OWN theme handles it.
+    // Not tested together with List: a category counts only when ListItem's own theme handles it.
     const listItemConfig: ComponentTestConfig = {
       propsType: "ListItemProps",
       categories: LIST_ITEM_CATEGORIES,
@@ -967,9 +925,7 @@ describe("Component theme coverage tests", () => {
     };
     createThemeTests(sectionConfig);
 
-    // Table family — cells/table (Table/Th/Td/Caption) omit a background mapper,
-    // so they don't declare the `transparent` category (it would be inert). The
-    // Thead/Tbody/Tfoot/Tr grouping parts do carry a background, so they keep it.
+    // Cells, the Table and the Caption have no background, so no `transparent`; the row groups do.
     const tableConfig: ComponentTestConfig = {
       propsType: "TableProps",
       categories: TABLE_CATEGORIES,
@@ -1095,10 +1051,7 @@ describe("Component theme coverage tests", () => {
       themes: [
         { name: "defaultPopupTheme", theme: defaultPopupTheme }
       ],
-      // Popup extracts `placement` itself in Popup.tsx via
-      // `pickFirstTruthyKeyByCategory(props, theme.popup.defaults, 'placement')`
-      // and uses the result for inline anchor positioning styles, not classes.
-      // It is genuinely handled, just not by a class mapper.
+      // Popup.tsx reads `placement` itself, for its anchor position styles, so no class mapper does.
       componentExtractedCategories: ['placement'],
     };
     createThemeTests(popupConfig);
@@ -1246,8 +1199,7 @@ describe("Component theme coverage tests", () => {
     });
   });
 
-  // Completeness check — ensures every ComponentTheme in defaultTheme is tested above.
-  // If you add a new component and forget to register it here, this test will fail.
+  // A component that is not registered above fails here.
   describe("Theme coverage completeness", () => {
     // Collect all ComponentTheme instances from defaultTheme with their paths
     function collectThemeInstances(obj: unknown, path: string = ""): Array<{ path: string; theme: object }> {

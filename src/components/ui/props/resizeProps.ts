@@ -1,6 +1,4 @@
-/**
- * Resize props for the Textarea handle
- */
+/** Resize props for the Textarea handle */
 
 export interface ResizeProps {
   /** Resize handle drags vertically (the default) */

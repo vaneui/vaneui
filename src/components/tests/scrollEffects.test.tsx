@@ -7,9 +7,7 @@ import { render } from '@testing-library/react';
 import { Card, Col, Container, Mark, Menu, MenuItem, ModalBody, Popup, Progress, Row, Section, Stack, ThemeProvider, defaultTheme } from '../../index';
 import type { GridProps, ProgressProps, SectionProps } from '../../index';
 
-// Scroll-driven effects: each prop adds a marker class and the effect lives in rules.css, behind
-// @supports for scroll timelines. jsdom runs no animations, so these tests check the classes, the
-// DOM and the stylesheet; the browser tests (e2e/scroll-effects.spec.ts) check the effects.
+// jsdom runs no animations: classes, DOM and stylesheet here, the effects in e2e/scroll-effects.spec.ts.
 
 const renderUi = (ui: ReactElement) =>
   render(<ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>);

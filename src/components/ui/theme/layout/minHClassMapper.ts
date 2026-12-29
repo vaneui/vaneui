@@ -1,10 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, MinHKey } from "../../props";
 
-/**
- * Minimum height of a box. `min-h-dvh` follows the visible viewport, so a page wrapper fills a
- * phone's screen without running under its browser bars, and still grows with its content.
- */
+/** `min-h-dvh` follows the visible viewport, so a page is not cut by a phone's browser bars. */
 export class MinHClassMapper extends BaseClassMapper implements Record<MinHKey, string> {
   /** min-height: 100dvh */
   minHDvh: string = "min-h-dvh";

@@ -1,15 +1,6 @@
 import { Card, Col, Section, Text, ThemeProvider } from '../../src';
 
-/**
- * Text roles (text-roles.spec.ts). Each role Text stands next to a reference Text written with the
- * props the role stands for, in the same place: on the page, in a Card, one wrapper deeper in a
- * Card, and on a dark page Section and a dark Card. The spec reads both and compares what a reader
- * sees (size, line height, weight, color, numerals).
- *
- * Until `Text` takes the role props they reach the DOM as unknown attributes and the Text renders
- * at its plain size and color, so every pair differs: the specs fail there by design.
- */
-// The roles and the props each stands for, as the ask defines them.
+/** The roles and the props each stands for; the two must look the same everywhere. */
 export const TEXT_ROLES = {
   lead: { lg: true, secondary: true },
   label: { sm: true, fontMedium: true },
@@ -26,8 +17,7 @@ const COPY: Record<TextRole, string> = {
   metric: '$48,210.00',
 };
 
-// A role prop as JSX would pass it (`<Text lead>`), written as an object so this file builds while
-// `Text` does not know the props yet.
+// As an object, so this file builds while `Text` does not know the props yet.
 const role = (name: string) => ({ [name]: true }) as Record<string, boolean>;
 
 function RolePairs({ ctx }: { ctx: string }) {

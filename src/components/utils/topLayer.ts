@@ -1,25 +1,7 @@
 import { getActiveOverlayPortals, getOverlayOpener, subscribeOverlayStack } from './overlayStack';
 import { OVERLAY_ATTRIBUTE } from './inertBackground';
 
-// Open floating elements (Modal, Overlay, Popup and the Menu and Tooltip built on it) go into the
-// browser's top layer as manual popovers, so no element of the page covers or clips them: not a
-// sticky header with a higher z-index, not an ancestor with `overflow: hidden`, a `transform` or
-// `contain` (a popup rendered in place, `portal={false}`; an Overlay rendered in place that is not
-// fixed stays out, see Overlay.tsx). A manual popover keeps every behaviour
-// in script: no light dismiss, no Escape, no focus move. Browsers without the popover API keep the
-// z-index the stacking context gives each element.
-//
-// The top layer paints in the order elements entered it, so `syncTopLayer` gets the open
-// elements in stacking order (bottom to top) and re-enters any that are out of order. Elements
-// stay in the top layer while they close (an exit animation), and leave it when they are removed
-// from the document.
-//
-// Everything outside the top layer paints under it, whatever its z-index. The overlays of other
-// libraries that the page marks (`data-vane-overlay`) or registers (`useOverlayRegistration`), a
-// toast region for one, are meant to stay usable over an open Modal, so while a VaneUI element is
-// in the top layer they go there too, above it: the nearest element at or around each one that is
-// `position: fixed` (the box that places it), else the element itself. They leave again once no
-// VaneUI element is open.
+// Open overlays go into the browser's top layer as manual popovers, so nothing on the page covers or clips them.
 
 /** Set on every element this module puts in the top layer; the stylesheet resets the popover box for it. */
 const MARKER = 'data-vane-top-layer';
@@ -46,11 +28,7 @@ function isShown(el: HTMLElement): boolean {
 
 let sourceSupport: boolean | undefined;
 
-/**
- * Whether `showPopover({ source })` is supported: the browser then puts the popover's content
- * right after the source in the Tab order. An engine converts the options before it checks the
- * element, so a getter on them tells, on an element that is never shown.
- */
+/** Whether `showPopover({ source })` works: a getter on the options tells, without showing anything. */
 export function supportsPopoverSource(): boolean {
   if (sourceSupport === undefined) {
     sourceSupport = false;
@@ -75,17 +53,11 @@ export function supportsPopoverSource(): boolean {
 
 function show(el: HTMLElement): boolean {
   try {
-    // set here rather than rendered: the attribute hides an element until it is shown, which
-    // would hide server-rendered markup until hydration
+    // set in script, since the attribute would hide server markup until hydration
     if (el.getAttribute('popover') !== 'manual') el.setAttribute('popover', 'manual');
     el.setAttribute(MARKER, '');
     if (isShown(el)) el.hidePopover();
-    // A popup names its anchor as the popover's source, so the browser puts the popup's content
-    // right after the anchor in the Tab order (the popup is the last child of <body>): Tab from the
-    // anchor goes into it, and Tab from its last control on to the control after the anchor. The
-    // Tab key itself is kept in that order by focusTrap.ts (handlePopupTabOrder) in every engine,
-    // since not all of them leave the popup the same way; the source still serves a Tab that
-    // starts from a click inside the popup, where no element has focus.
+    // With a source the browser puts the content after its anchor in the Tab order, also for Tab after a click.
     const source = getOverlayOpener(el);
     if (source && source.isConnected && supportsPopoverSource()) {
       (el.showPopover as (options: { source: HTMLElement }) => void)({ source });
@@ -139,12 +111,7 @@ function foreignOverlays(vane: HTMLElement[]): HTMLElement[] {
   return targets;
 }
 
-/**
- * Put the open floating elements into the top layer in the order given (bottom to top), with the
- * page's marked and registered overlays above them. An element already there keeps its place when
- * the order agrees; from the first one out of order, each is taken out and shown again, which puts
- * it on top.
- */
+/** Puts the open elements into the top layer, bottom to top, and the page's own overlays above them. */
 export function syncTopLayer(ordered: HTMLElement[]): void {
   lastOrdered = ordered;
   const vane = ordered.filter((el) => el.isConnected && canUseTopLayer(el));

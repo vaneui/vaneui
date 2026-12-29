@@ -8,15 +8,7 @@ import { SimpleConsumerClassMapper } from "../ui/theme/appearance/simpleConsumer
 import { FocusVisibleClassMapper } from "../ui/theme/layout/focusVisibleClassMapper";
 import { PlClassMapper } from "../ui/theme/size/plClassMapper";
 
-/**
- * Quality gate: Link, List, and ListItem must COMPOSE over the shared
- * `typographyClassMappers` collection instead of hand-rebuilding near-copies
- * of it. Every non-delta mapper entry must be the SAME instance as the shared
- * collection's entry (reference equality), so a future change to the shared
- * collection automatically reaches these components. Every intentional
- * divergence (delta or omission) is asserted explicitly below — if you change
- * one, update both the theme comment and this test.
- */
+/** Every mapper but the listed differences is the shared one itself, so a change there reaches all three. */
 describe("typography mapper composition (Link/List/ListItem reuse typographyClassMappers)", () => {
 
   describe("Link", () => {
@@ -102,8 +94,7 @@ describe("typography mapper composition (Link/List/ListItem reuse typographyClas
       const text = defaultListItemTheme.themes.appearance.text;
       expect(text).toBeInstanceOf(SimpleConsumerClassMapper);
       expect(text).not.toBe(typographyClassMappers.appearance.text);
-      // ListItem has no appearance default (color cascades from the parent List),
-      // so the text consumer class must be emitted unconditionally
+      // a ListItem has no appearance of its own, so the text class is always there
       expect(text.alwaysOutput).toBe(true);
       expect(typographyClassMappers.appearance.text.alwaysOutput).toBe(false);
     });
@@ -114,8 +105,7 @@ describe("typography mapper composition (Link/List/ListItem reuse typographyClas
 
     it("inherits the whole shared layout group by reference (activates width/height for LIST_ITEM_CATEGORIES)", () => {
       expect(defaultListItemTheme.themes.layout).toBe(typographyClassMappers.layout);
-      // the sized mappers must be present — `<ListItem wFull>` was a silent no-op
-      // when the layout group lacked them
+      // `<ListItem wFull>` needs the sized mappers
       expect(defaultListItemTheme.themes.layout.width).toBe(typographyClassMappers.layout.width);
       expect(defaultListItemTheme.themes.layout.height).toBe(typographyClassMappers.layout.height);
     });

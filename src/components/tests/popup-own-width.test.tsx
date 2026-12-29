@@ -5,10 +5,7 @@ import { Popup } from '../../index';
 import { hasOwnPopupWidth } from '../ui/popup/Popup';
 import { resetStackCount } from '../utils/stackingContext';
 
-// A fit-width popup grows its scroll box to the width of its content, up to half the screen
-// (rules.css), so it does not shrink into the sliver beside a trigger at a screen edge. A popup
-// given a width of its own (matchWidth, a width or max-width in its style or class) must keep that
-// width, or its content runs past it: `data-own-width` turns the rule off.
+// A popup with a width of its own keeps it: `data-own-width` turns off the rule that grows the others.
 
 let warn: jest.SpyInstance;
 beforeAll(() => {

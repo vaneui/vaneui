@@ -83,11 +83,9 @@ test.describe('NavLink indicator', () => {
   });
 });
 
-// An edge shadow follows the border radius, so on a rounded item it bent into a crescent. Every
-// shape but sharp draws the mark as a straight bar inside the item (a background image) instead.
+// An edge shadow follows the corner and bends into a crescent, so only a sharp item uses one.
 test.describe('NavLink indicator bar on rounded items', () => {
-  /** The bar's position along the inline axis, read in a way that does not depend on the engine's
-   *  serialization ("left 4px" or "4px"; "right 4px" or "calc(100% - 4px)") */
+  /** Engines write it as "left 4px" or "4px", and "right 4px" or "calc(100% - 4px)". */
   async function barSide(locator: Locator): Promise<'left' | 'right'> {
     const x = (await getStyle(locator, 'background-position-x')).trim();
     if (/^(left )?4px$/.test(x)) return 'left';

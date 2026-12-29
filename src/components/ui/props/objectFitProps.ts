@@ -1,6 +1,4 @@
-/**
- * Object fit props for controlling image/video sizing within container
- */
+/** Object fit props for controlling image/video sizing within container */
 
 export interface ObjectFitProps {
   /** Cover - image covers container, may be cropped */

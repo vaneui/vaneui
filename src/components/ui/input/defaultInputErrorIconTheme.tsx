@@ -7,13 +7,7 @@ import { INPUT_ERROR_ICON_CATEGORIES } from "./InputErrorIconCategories";
 import type { InputErrorIconTheme } from "./InputErrorIconTheme";
 import { inputErrorIconDefaults } from "./inputErrorIconDefaults";
 
-// Decorative trailing alert icon for an error-state <Input>. Rendered as a real
-// themed element (not a CSS background-image), so it goes through the theme
-// system like every other VaneUI part: the SVG is swappable via `themeOverride`
-// (errorIconElement), its color via the `color` mapper / `extraClasses`. The svg
-// is the icon of a Button of the field's size (--icon-size, 14 / 16 / 16 / 16 / 20px,
-// set per data-size in rules.css with the field's other icons), centred in the
-// inset-y-0 span, and offsets by --gap. fill="currentColor" follows the color mapper.
+// The icon of an invalid Input: an element, not a CSS background, so a theme can change its SVG and color.
 export const defaultInputErrorIconTheme = new ComponentTheme<InputErrorIconProps, InputErrorIconTheme>(
   "span",
   "vane-input-error-icon inset-y-0 end-(--gap) [&>svg]:size-(--icon-size)",

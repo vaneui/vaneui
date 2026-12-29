@@ -3,24 +3,13 @@ import { test, expect, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['SystemSchemeFixtures'] });
 
-// data-theme="system": a page or a region that follows the operating system's scheme, with no
-// script. On <html> or on a wrapper it takes the dark scheme while the system prefers dark and the
-// light one otherwise, and everything the dark and light schemes carry comes with it: the colors of
-// every component, native controls (color-scheme), the seed colours, more contrast, print (light),
-// a dark or light island inside it, and the Popups and Modals opened from it.
-//
-// Every check compares one group of components with another drawn the same way
-// (fixtures/design-token-fixtures.tsx, SystemSchemeFixtures): the `system` group against the
-// `ref-light` or `ref-dark` group, which carry data-theme="light" and "dark". A page without
-// data-theme, and data-theme="light" or "dark", are left as they are.
+// A page or region in the system's scheme looks like the same components under data-theme="light" or "dark".
 
 type Scheme = 'light' | 'dark';
 
 interface Painted { label: string; colors: number[][]; shape: string }
 
-/** What every element of a probe set paints, in order, and the system colors native controls take.
- *  Colors are read as sRGB bytes, since builds serialize the same color differently (`rgb()`,
- *  `oklch()`, `lab()` after lightningcss). */
+/** In order, with the system colors native controls take; as bytes, since builds write a color differently. */
 async function colorsOf(page: Page, set: string): Promise<Painted[]> {
   return page.evaluate((set) => {
     const root = document.querySelector(`[data-probe-set="${set}"]`)!;
@@ -60,8 +49,7 @@ async function colorsOf(page: Page, set: string): Promise<Painted[]> {
   }, set);
 }
 
-/** The elements of two probe sets that look different (a channel more than 1 apart), so a failure
- *  names the element and both colors. */
+/** A channel more than 1 apart, so a failure names the element and both colors. */
 function differences(actual: Painted[], expected: Painted[]) {
   expect(actual.length).toBe(expected.length);
   const near = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1);

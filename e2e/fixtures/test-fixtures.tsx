@@ -106,10 +106,7 @@ export const StarIcon = () => (
   </svg>
 );
 
-/**
- * Z-index stacking test fixtures.
- * All components are always-open so e2e tests can read computed z-index.
- */
+/** Always open, so a test can read the computed z-index. */
 function ZIndexFixtures() {
   const popupAnchorRef = useRef<HTMLButtonElement>(null);
   const nestedPopupAnchorRef = useRef<HTMLButtonElement>(null);
@@ -185,12 +182,7 @@ function ZIndexFixtures() {
   );
 }
 
-/**
- * Popup arrow / data-placement flip fixture (B1/B4). The anchor is pinned to
- * the viewport bottom, so a bottom-placed popup has no room below and the
- * browser flips it to the top via position-try; data-placement must follow the
- * actual rendered side (which drives the arrow), not the requested one.
- */
+/** Pinned to the viewport's bottom, so the popup flips to the top, and data-placement must follow. */
 function ArrowFlipFixtures() {
   const anchorRef = useRef<HTMLButtonElement>(null);
   return (
@@ -332,10 +324,7 @@ function PopupTriggerFixtures() {
   );
 }
 
-/**
- * Popup positioning regressions (BUG-03/04/05/06/10). Closed until the spec
- * clicks the trigger, so nothing registers in the stacking counter at load.
- */
+/** Closed until the spec clicks the trigger, so nothing registers in the stacking counter at load. */
 function PopupPositioningFixtures() {
   const fixed = (extra: React.CSSProperties): React.CSSProperties => ({ position: 'fixed', zIndex: 1, ...extra });
   return (
@@ -395,11 +384,7 @@ function PopupPositioningFixtures() {
   );
 }
 
-/**
- * Text runs: the span a boxed label renders around its own text, which the stylesheet trims to the
- * capital height. Each case has a twin whose text sits in a span of the fixture's own, which the
- * component leaves alone, so a spec can compare the trimmed box with the untrimmed one.
- */
+/** Each case has a twin whose text the component leaves alone, to compare the trimmed box with. */
 function TextRunFixtures() {
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
   return (
@@ -445,8 +430,7 @@ function TextRunFixtures() {
         {/* an icon between two pieces of text stays in the label, in its place */}
         <NavLink href="#" data-testid="text-run-nav-link-inline-icon">Open <StarIcon /> in new tab</NavLink>
       </Col>
-      {/* A Label keeps its text bare: with no padding of its own it would hand the scroll box
-          around it a pixel to scroll. */}
+      {/* A Label's text stays bare: trimmed, it would hand the scroll box around it a pixel to scroll. */}
       <div data-testid="text-run-scroll-box" style={{ overflow: 'auto', width: 200 }}>
         <Label row data-testid="text-run-label"><Checkbox aria-label="option" />Option</Label>
       </div>
@@ -454,10 +438,7 @@ function TextRunFixtures() {
   );
 }
 
-/**
- * Tooltip label scale, width cap and screen-edge placement. Closed, with the edge anchors unmounted,
- * until the spec clicks "show", so nothing covers other fixtures or joins the stacking counter at load.
- */
+/** Closed until the spec clicks "show", so nothing covers other fixtures or joins the stacking counter. */
 function TooltipFixtures() {
   const [show, setShow] = useState(false);
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -501,10 +482,7 @@ function TooltipFixtures() {
   );
 }
 
-/**
- * Modal / nested-overlay behavior regressions (BUG-01/02/09). Closed until the
- * spec clicks a trigger, so nothing inerts the page or registers z at load.
- */
+/** Closed until the spec clicks a trigger, so nothing inerts the page or registers a z-index at load. */
 function ModalBehaviorFixtures() {
   const [mOpen, setMOpen] = useState(false);
   const [pOpen, setPOpen] = useState(true);
@@ -551,9 +529,7 @@ function ModalBehaviorFixtures() {
   );
 }
 
-/* ── Overlay behavior fixtures (overlay-behavior.spec.ts) ──────────────────────
-   Everything here stays closed until a spec opens it, so nothing covers other
-   fixtures, makes the page inert or joins the stacking counter at load. */
+/* Overlay behavior: closed until a spec opens it, so nothing covers the page or makes it inert at load */
 
 /** Counts its own mounts and unmounts on window, so a spec can see a remount. */
 function LifecycleProbe() {
@@ -673,8 +649,7 @@ function OverlayBehaviorFixtures() {
         </Modal>
       </Modal>
 
-      {/* A confirm dialog opened from a menu item. The Modal is declared before the Menu on purpose:
-          its effects run first, so it sees the menu item as the focused element when it opens. */}
+      {/* The Modal comes before the Menu so that its effects run first, while the menu item has the focus. */}
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
@@ -798,9 +773,7 @@ function OverlayBehaviorFixtures() {
   );
 }
 
-/* ── Overlay focus fixtures (overlay-focus.spec.ts) ─────────────────────────────
-   Focus, Tab order and input modality in a real browser: what jsdom cannot show (inert, the
-   :focus-visible heuristic, touch). Everything stays closed until a spec opens it. */
+/* Overlay focus: what jsdom cannot show (inert, :focus-visible, touch). Closed until a spec opens it. */
 
 /** A control in an open shadow root, as a date picker built as a custom element renders it. */
 if (typeof customElements !== 'undefined' && !customElements.get('of-date-picker')) {
@@ -854,8 +827,7 @@ function OverlayFocusFixtures() {
   }, []);
   return (
     <section data-testid="overlay-focus-section">
-      {/* Tab stops: a dialog whose last content is a placeholder, a disabled fieldset, a closed
-          details element, an editing host, a control in a shadow root, a video or an iframe. */}
+      {/* a dialog whose last content is no plain Tab stop */}
       {(['skeleton', 'fieldset', 'details', 'editor', 'shadow', 'video', 'iframe'] as const).map((t) => (
         <button key={t} data-testid={`of-tab-open-${t}`} onClick={() => setTail(t)}>open {t} dialog</button>
       ))}
@@ -916,9 +888,7 @@ function OverlayFocusFixtures() {
   );
 }
 
-/** Menus whose triggers sit near a screen edge (menu.spec.ts): the row menu of a table's last row in
- *  the bottom-right corner, one a little way in from the right edge with longer items, and a long one
- *  at the right edge near the bottom. Fixed, so they stay at the edge while the page scrolls. */
+/** Fixed, so the triggers stay at the screen edge while the page scrolls. */
 function MenuEdgeFixtures() {
   return (
     <section data-testid="menu-edge-section">
@@ -1124,10 +1094,7 @@ function LayoutAdditionsFixtures() {
   );
 }
 
-/* ════════ QUICK ADDITIONS (quick-additions.spec.ts) ════════
-   Avatar, AvatarGroup, Breadcrumb, field sections and the small props: gap steps,
-   Textarea autosize/resize, Table striped/hoverable, Badge dot, Progress indeterminate,
-   srOnly and aspect ratio. */
+/* Avatar, AvatarGroup, Breadcrumb, field sections and the small props (quick-additions.spec.ts) */
 const AVATAR_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4" fill="#6366f1"/></svg>')}`;
 
 function SkeletonFixtures() {
@@ -1259,12 +1226,10 @@ function TextareaAutosizeFixtures() {
 }
 
 // Seed colours, :user-invalid, random skeleton widths and Input/Select autosize
-// (seed-colors.spec.ts, field-states.spec.ts, skeleton.spec.ts)
 const SEED_APPEARANCES = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 const PALETTE_APPEARANCES = ['primary', 'secondary', 'tertiary', ...SEED_APPEARANCES] as const;
 
-/** One row per appearance: the variants, a Badge, an Alert, a tinted Card and a checked Checkbox,
- *  plus the direct readers of the danger and accent tokens (the invalid cue, the NavLink indicator). */
+/** With the direct readers of the danger and accent tokens (the invalid cue, the NavLink indicator). */
 function SeedSwatches({ id }: { id: string }) {
   return (
     <Col data-testid={id}>
@@ -1324,8 +1289,7 @@ function ColorAndFieldFixtures() {
       </section>
 
       <section data-testid="user-invalid-section">
-        {/* one form, so a submit attempt reaches every field (the only way a radio group or a
-            Select whose placeholder is the selected option turns user-invalid) */}
+        {/* one form, because a radio group turns user-invalid only on a submit attempt */}
         <form data-testid="uinv-form" onSubmit={e => e.preventDefault()}>
           <Col itemsStart>
             <Input required aria-label="Required name" data-testid="uinv-input" />
@@ -1472,11 +1436,7 @@ function SegmentedControlGrid({ scheme }: { scheme: string }) {
   );
 }
 
-/**
- * Top layer: an open Popup or Modal sits in the browser's top layer, above any z-index on the page
- * and outside any ancestor that clips (overflow) or contains fixed elements (transform).
- * Everything is closed until a test opens it, so nothing here covers the other fixtures.
- */
+/** Above any z-index and outside any ancestor that clips or transforms. Closed until a test opens it. */
 function TopLayerFixtures() {
   const coverAnchorRef = useRef<HTMLButtonElement>(null);
   const clipAnchorRef = useRef<HTMLButtonElement>(null);
@@ -1561,8 +1521,7 @@ function TopLayerFixtures() {
         <Overlay open={inPlaceOpen} onClose={() => setInPlaceOpen(false)} portal={false} noAnimation data-testid="tl-inplace-overlay" />
       </div>
 
-      {/* One click opens a scrim and a sheet that sits on it: the scrim comes first in the markup,
-          so the sheet is above it and its button takes the click */}
+      {/* One click opens both; the scrim comes first in the markup, so the sheet's button takes the click */}
       <Button ref={sheetAnchorRef} data-testid="tl-sheet-open" onClick={() => setSheetOpen(true)}>Choose a plan</Button>
       <Overlay open={sheetOpen} onClose={() => setSheetOpen(false)} noAnimation data-testid="tl-sheet-scrim" />
       <Popup
@@ -1823,8 +1782,7 @@ function SegmentedControlFixtures() {
   );
 }
 
-/** Anchor-positioned effects (e2e/anchor-effects.spec.ts): the SegmentedControl's sliding indicator
- *  and the glide pill of Row and Col */
+/** The SegmentedControl's sliding indicator and the glide pill of Row and Col. */
 function AnchorEffectsFixtures() {
   return (
     <section data-testid="anchor-effects-section">
@@ -2092,14 +2050,9 @@ function QuickAdditionsFixtures() {
   );
 }
 
-/* ════════ FORM-STATE FIXTURES (start) ════════
-   One block for the form-control state specs: input-stable-node.spec.ts,
-   readonly-toggles.spec.ts, disabled-link.spec.ts, checked-toggle-contrast.spec.ts,
-   placeholder-contrast.spec.ts and field-custom-control.spec.ts. The read-only toggles and the plain <input> in a Field also
-   stand in front of the axe scan (accessibility.spec.ts). */
+/* Fixtures of the form-control state specs. The page-wide axe scan reads the read-only toggles too. */
 
-/** The themed <input> on its own, with the same Field and Label wiring as Input but none of
-    Input's wrapper span: the layout reference a valid Input has to match box for box. */
+/** With the wiring of Input but none of its wrapper: a valid Input has to match it box for box. */
 const BareInput = forwardRef<HTMLInputElement, InputProps>(function BareInput(rawProps, ref) {
   const props = useThemedFieldControlProps(rawProps);
   const labelSize = useLabelSizeContext();
@@ -2169,8 +2122,7 @@ function LiveValidationFixtures() {
   );
 }
 
-/** Controlled read-only toggles; each state span shows what a form would store. The page-wide
-    axe scan reads them too: a read-only radio must not carry aria-readonly. */
+/** Controlled; each state span shows what a form would store. A read-only radio has no aria-readonly. */
 function ReadOnlyToggleFixtures() {
   const [checkbox, setCheckbox] = useState(false);
   const [switchOn, setSwitchOn] = useState(false);
@@ -2204,11 +2156,7 @@ function ReadOnlyToggleFixtures() {
 const TOGGLE_VARIANTS = ['filled', 'outline', 'ghost'] as const;
 const TOGGLE_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 
-/** A checked Checkbox, an indeterminate Checkbox, a checked Radio and a checked Switch in every
-    variant and appearance, on a light and on a dark page (a primary Section) and on a dark Card
-    (`raised`, one step above the dark page): the mark has to show against its box, and the box
-    against the surface. An unchecked Checkbox and Radio and an off Switch sit next to them: their
-    edge (and the knob of the Switch) has to show against the surface too. */
+/** The mark has to show against its box and the box against the surface; unchecked ones by their edge. */
 function CheckedToggleFixtures() {
   return (
     <>
@@ -2247,9 +2195,7 @@ function CheckedToggleFixtures() {
 
 const PLACEHOLDER_VARIANTS = ['outline', 'ghost', 'filled'] as const;
 
-/** An Input, a Textarea and a Select showing their placeholder in every appearance of the outline,
-    ghost and filled variants, on a light and on a dark page surface: the placeholder has to read as
-    text (4.5:1) against the field. A filled Input with a value sits next to each filled row. */
+/** The placeholder has to read as text (4.5:1) against the field. */
 function PlaceholderContrastFixtures() {
   return (
     <section data-testid="placeholder-contrast-section">
@@ -2284,10 +2230,7 @@ function PlaceholderContrastFixtures() {
   );
 }
 
-/** Text on a tint of its own appearance, on a light page, a dark page and a dark Card (`raised`): a
-    tertiary Button, Badge and Chip on the tertiary tint, an active NavLink, a selected NavLink (a tab)
-    and a current MenuItem in every appearance on their selection tint, and muted Text inside an
-    active NavLink (a conversation list row). Every one has to read as text (4.5:1). */
+/** Text on a tint of its own appearance, and muted Text in an active NavLink: 4.5:1 for each. */
 function TintContrastFixtures() {
   return (
     <section data-testid="tint-contrast-section">
@@ -2355,9 +2298,7 @@ function FormStateFixtures() {
   );
 }
 
-// The two fixtures below, like the live validation, read-only, checked toggle and placeholder
-// fixtures, used to render inside FormStateFixtures. Each is now a top-level section, so a spec
-// renders only the one it reads (CheckedToggleFixtures alone is about 1,700 elements).
+// Each is a top-level section, so a spec renders only the one it reads.
 
 function DisabledLinkFixtures() {
   return (
@@ -2385,8 +2326,7 @@ function PlainFieldFixtures() {
 
 /* ════════ FORM-STATE FIXTURES (end) ════════ */
 
-// ── Theme engine fixtures (compound Card detection, Table appearance,
-//    className against responsive classes) ───────────────────────────────────
+// Theme engine: compound Card detection, Table appearance, className against responsive classes
 
 /** Card parts that reach the Card through a consumer component, not as its direct React children. */
 function WrappedCardParts({ id, staticSizing }: { id: string; staticSizing?: boolean }) {
@@ -2595,8 +2535,7 @@ function ThemeEngineFixtures() {
   );
 }
 
-/* ── Panel type scale (panel-type.spec.ts): Title and Text inside a Card or Modal, and the
-   Breadcrumb text at every size. The Modal stays closed until the spec opens it. ── */
+/* Panel type scale: Title and Text in a Card or Modal, and the Breadcrumb at every size */
 function PanelTypeFixtures() {
   const [open, setOpen] = useState(false);
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -2665,8 +2604,7 @@ function PanelTypeFixtures() {
   );
 }
 
-// ── Scroll-driven effects: scrollHighlight, scrollProgress, scrollShadow, scrollFade ──
-// The spec scrolls the window and the boxes here and reads the animated values back.
+// The spec scrolls the window and these boxes and reads the animated values back.
 const SCROLL_LINES = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`);
 
 function ScrollEffectsFixtures() {
@@ -2716,8 +2654,7 @@ function ScrollEffectsFixtures() {
 /** Table cell alignment, tabular digits, minW0 and divided Row/Col/Stack. */
 const LONG_LINE = 'An unbroken line of text that is far wider than its box';
 
-/** The props added for the site's blocks: full-viewport height, balanced text, flex items in a
- *  Row, a truncating Code, a centred Input with sections, a clickable Col and a hidden Radio. */
+/** Props for page blocks: full height, balanced text, flex items in a Row, a truncating Code. */
 function BlockLayoutPropsFixtures() {
   return (
     <section data-testid="block-props-section">
@@ -2813,9 +2750,7 @@ function NumbersAndDividersFixtures() {
   );
 }
 
-/** Text in narrow boxes and nested message blocks (e2e/narrow-content.spec.ts): the Alert's
- *  message one wrapper deeper, inline Code in a sentence, truncated list items, a long token in
- *  a Row, a Label sentence with inline elements and a wrapped Breadcrumb item */
+/** Text in narrow boxes and nested message blocks. */
 function NarrowContentFixtures() {
   const longItem = 'A list item far longer than the narrow list it sits in, so it has to be cut short';
   return (
@@ -2930,9 +2865,7 @@ function NarrowContentFixtures() {
   );
 }
 
-/** The name of a top-level fixture section: the `data-testid` of an inline `<section>`, or the
- *  name of a fixture component (`FormStateFixtures`). Specs list the names they need in
- *  `test.use({ sections: [...] })` (see e2e/base.ts). */
+/** The `data-testid` of an inline `<section>`, or the name of a fixture component. */
 function sectionName(child: React.ReactNode): string | undefined {
   if (!React.isValidElement(child)) return undefined;
   if (typeof child.type === 'string') return (child.props as { 'data-testid'?: string })['data-testid'];
@@ -2940,16 +2873,7 @@ function sectionName(child: React.ReactNode): string | undefined {
   return type.displayName ?? type.name;
 }
 
-/** The page column. With `only`, it renders just the named sections: every test pays for the
- *  React render, style and layout of what is on the page, and the whole harness costs about 3s
- *  per test where one section costs a few hundred milliseconds. An unknown name throws, so a
- *  typo in a spec fails at once instead of timing out on a missing element.
- *
- *  An empty spacer one viewport tall goes before, between and after the selected sections. On
- *  the whole harness every section has page above and below it and sits far from the others, so
- *  a test can scroll it to any height in the viewport, a page-scroll check (`window.scrollY` kept
- *  after a Modal closes) has something to scroll, and an element of one section is off screen
- *  while another is in view; the spacers keep all three true on a short page. */
+/** A whole page costs about 3s per test. An unknown name throws. The spacers leave room to scroll. */
 function FixtureColumn({ only, children }: { only?: ReadonlySet<string>; children: React.ReactNode }) {
   const style = { padding: 16, display: 'flex', flexDirection: 'column', gap: 32 } as const;
   if (!only) return <div style={style}>{children}</div>;
@@ -2968,9 +2892,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
     <ThemeProvider>
       <FixtureColumn only={only}>
 
-        {/* ── No-global-reset guard: BARE elements outside any VaneUI
-            component must keep their user-agent styles — the shipped CSS
-            must never reset the consumer's page ── */}
+        {/* No global reset: bare elements outside any component must keep their browser styles */}
         <section data-testid="no-global-reset">
           <h1 data-testid="bare-h1">Bare heading</h1>
           <button data-testid="bare-button">Bare button</button>
@@ -3054,9 +2976,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <IconButton xl aria-label="icon-button xl" data-testid="icon-button-xl"><StarIcon /></IconButton>
         </section>
 
-        {/* ── IconButton inside a flex-column align-items:stretch parent (the demo
-             harness shape). wFit must keep the width definite so the button stays
-             square instead of stretching to the container width. ── */}
+        {/* In a column that stretches its items, wFit must keep the button square */}
 
         <section
           data-testid="icon-button-stretch-section"
@@ -3083,8 +3003,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Chip md data-testid="chip-icon-md"><StarIcon /> Chip</Chip>
           <Chip lg data-testid="chip-icon-lg"><StarIcon /> Chip</Chip>
           <Chip xl data-testid="chip-icon-xl"><StarIcon /> Chip</Chip>
-          {/* A clickable Chip is a span with button semantics. The focus sweep draws one only on
-              demand, so this one is what the page-wide axe scan reads. */}
+          {/* The page-wide axe scan reads this one: the focus sweep draws its Chip only on demand. */}
           <Chip onClick={() => {}} data-testid="chip-clickable">Filter</Chip>
 
           {/* Button icons at same sizes for cross-component comparison */}
@@ -3094,8 +3013,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Button lg data-testid="button-icon-lg"><StarIcon /> Button</Button>
           <Button xl data-testid="button-icon-xl"><StarIcon /> Button</Button>
 
-          {/* Text-only counterparts at the same sizes — used by computed-styles.spec to
-              assert padding stays the same whether or not a direct-child SVG is present. */}
+          {/* The same sizes without an svg, to show that it does not change the padding. */}
           <Button xs data-testid="button-text-xs">Button</Button>
           <Button sm data-testid="button-text-sm">Button</Button>
           <Button md data-testid="button-text-md">Button</Button>
@@ -3144,9 +3062,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
 
         {/* ── Mark ── */}
 
-        {/* Img: an appearance only reaches the border once a variant resolves it,
-           and Img shipped 1.1.0 with no variant default, so every appearance
-           painted the same neutral border. */}
+        {/* An appearance reaches the border only once a variant resolves it, so Img needs a variant default. */}
         <section data-testid="img-section">
           <Img border data-testid="img-default" alt="" />
           <Img border success data-testid="img-success" alt="" />
@@ -3172,12 +3088,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </Card>
         </section>
 
-        {/* ── Inline baseline alignment (Code / Kbd / Mark in running text) ──
-           Each row inlines the component inside a Text and carries two zero-size
-           baseline struts: one in the parent line, one inside the component. The
-           spec compares their top edges — a baseline-aligned inline element must
-           share the surrounding text's baseline (regression guard: `align-middle`
-           on the padded box used to sink the text below the line). */}
+        {/* Two zero-size struts per row, in the line and in the component, must share a baseline */}
 
         <section data-testid="inline-align-section">
           {(() => {
@@ -3261,8 +3172,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Badge md data-testid="badge-gap-md"><StarIcon />MD</Badge>
           <Badge lg data-testid="badge-gap-lg"><StarIcon />LG</Badge>
           <Badge xl data-testid="badge-gap-xl"><StarIcon />XL</Badge>
-          {/* Default-size spot checks that each component is wired into its tier.
-              MenuItem (role="menuitem") needs a role="menu" parent to satisfy ARIA. */}
+          {/* MenuItem (role="menuitem") needs a role="menu" parent. */}
           <Button data-testid="button-gap-default"><StarIcon />Button</Button>
           <div role="menu" aria-label="gap spot check">
             <MenuItem data-testid="menuitem-gap-default"><StarIcon />Item</MenuItem>
@@ -3320,10 +3230,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Link href="#" danger data-testid="link-appearance-danger">danger</Link>
           <Link href="#" warning data-testid="link-appearance-warning">warning</Link>
           <Link href="#" info data-testid="link-appearance-info">info</Link>
-          {/* Cascade test: default Link inside a filled Card should pick up
-              --link-text from the Card's [data-variant="filled"] rule, which
-              binds it to --color-text-filled-link instead of --color-text-link.
-              The two should render visibly different colors. */}
+          {/* A Link inside a filled Card takes --link-text from the Card, so its color differs from a plain one's. */}
           <Card filled primary>
             <Link href="#" data-testid="link-cascade-in-filled-card">cascade link</Link>
           </Card>
@@ -3395,9 +3302,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </Col>
         </section>
 
-        {/* ── Parts that paint no surface, on a fill: a Breadcrumb trail, a Table's header
-            cells and an outline NavLink take the fill's text color. A Breadcrumb's own variant
-            does not turn its text into fill text. ── */}
+        {/* Parts that paint no surface take the fill's text color, whatever their own variant */}
         <section data-testid="fill-parts">
           <Card filled data-testid="fill-parts-primary">
             <Breadcrumb><BreadcrumbItem href="#fp" data-testid="fill-parts-primary-crumb">Home</BreadcrumbItem><BreadcrumbItem data-testid="fill-parts-primary-current">Here</BreadcrumbItem></Breadcrumb>
@@ -3553,10 +3458,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
             portal={false}
             closeOnClickOutside={false}
             closeOnEscape={false}
-            // axe: this menu is artificially long for size measurements; the
-            // default max-height would make it a scrollable region whose
-            // roving-tabindex items (tabIndex=-1) trip
-            // scrollable-region-focusable
+            // axe: with the default max-height this long menu is a scroll box whose items are not in the Tab order
             className="max-h-none"
           >
             <MenuItem xs data-testid="menu-item-xs">XS item</MenuItem>
@@ -3577,10 +3479,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
             <MenuItem xl data-testid="menu-item-icon-xl"><StarIcon /> XL Icon</MenuItem>
           </Menu>
 
-          {/* Menu size variants — always-open for measuring popup frame +
-              MenuItem inherited padding at each size. Each contains a single
-              item with no explicit size so it inherits the Menu's size via
-              the ThemeProvider propagation in Menu.tsx. */}
+          {/* One item each, with no size of its own, so it takes the Menu's. */}
           <Menu
             xs
             defaultOpen
@@ -3673,15 +3572,10 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
             </Label>
           </Card>
 
-          {/* Reference: a primary-outline Card whose border is --color-border-primary
-              (gray-200). Used in checkbox.spec.ts to assert that the Checkbox
-              unchecked border (gray-300 via --color-border-secondary) is
-              distinguishably darker than the layout default. */}
+          {/* checkbox.spec.ts compares its border (--color-border-primary) with an unchecked Checkbox's darker one. */}
           <Card primary outline data-testid="checkbox-ref-card-primary-outline" />
 
-          {/* Checkbox with `ring` enabled — used to verify the override sets
-              --ring-color (not just --border-color). Default Checkbox has
-              `noRing: true`, so ring color stays dormant unless opted in. */}
+          {/* The ring color shows only with `insetRing`, since a Checkbox has no ring by default. */}
           <Checkbox insetRing aria-label="checkbox with-ring-unchecked" data-testid="checkbox-with-ring-unchecked" />
           <Checkbox outline insetRing defaultChecked aria-label="checkbox with-ring-checked-outline" data-testid="checkbox-with-ring-checked-outline" />
         </section>
@@ -3742,8 +3636,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
             <svg data-testid="alert-status-icon-svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" /></svg>
             <Text data-testid="alert-status-icon-text">Saved</Text>
           </Alert>
-          {/* Alert sizes: text, radius, gap, padding and a leading icon all follow the size prop.
-              The icon carries width/height attributes, as icon libraries render them. */}
+          {/* The icon carries width and height attributes, as icon libraries render them. */}
           {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map(size => (
             <Alert key={size} data-testid={`alert-${size}`} polite {...{ [size]: true }}>
               <svg data-testid={`alert-${size}-icon`} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" /></svg>
@@ -3983,10 +3876,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
             </Icon>
           </span>
 
-          {/* Inline with appearance — should color the SVG via --text-color
-              but NOT paint a surface background. Regression guard for the
-              outline-variant bg-surface paint that was leaking into inline
-              icons before .vane-icon[data-variant=outline] override. */}
+          {/* An appearance colors the svg but must not paint a surface behind it. */}
           <Icon primary data-testid="icon-inline-primary">
             <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2L2 22h20L12 2z" fill="currentColor" /></svg>
           </Icon>
@@ -4001,9 +3891,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
             <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2L2 22h20L12 2z" fill="currentColor" /></svg>
           </Icon>
 
-          {/* Reference: real VaneUI Button with primary+filled. Used to assert
-              Icon's filled bg resolves to the same primary background token
-              as Button's filled bg (token-agnostic equality). */}
+          {/* The filled Icon has to take the same background as this filled Button. */}
           <Button primary filled data-testid="icon-bg-reference">ref</Button>
 
           {/* Size scaling — filled pill primary at each size for padding measurement */}
@@ -4068,11 +3956,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </div>
         </section>
 
-        {/* ── Text-component appearance backgrounds ──
-            Label/List/ListItem are text components: applying an appearance
-            (e.g. tertiary) colors the text only and must not paint a background
-            box. Label has no bg mapper at all; List/ListItem default to
-            `transparent`. */}
+        {/* An appearance on a text component colors its text only and paints no background */}
         <section data-testid="text-appearance-bg-section">
           {/* Label never paints a background, not even when `filled` */}
           <Label tertiary data-testid="label-outline-tertiary">tertiary label</Label>
@@ -4094,10 +3978,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </List>
         </section>
 
-        {/* ── Label control alignment (checkbox vs input) ──
-            Checkbox must sit centered on the FIRST text row even with
-            multi-line content (via the wrapper's selfStart default); an Input
-            label stays vertically centered. Uses the exact reported samples. */}
+        {/* A checkbox sits on the first row of its label text; an Input's label stays centered */}
         <section data-testid="label-align-section" style={{ width: 320 }}>
           {/* Sample 1: checkbox + wrapping single-paragraph text (inline → row) */}
           <Col>
@@ -4128,12 +4009,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </Col>
         </section>
 
-        {/* ── Label size propagation: a sized Label flows its size to a nested
-            Input/Checkbox via LabelSizeContext. The standalone controls at the
-            same sizes are the reference the propagated size must match. ── */}
-        {/* aria-label on each control: the Labels carry no text (they exist only
-            to provide the size context), so an explicit name keeps the page free
-            of axe "form elements must have labels" violations. */}
+        {/* A sized Label passes its size to the control in it; the same controls alone are the reference */}
+        {/* These Labels have no text, so each control names itself for axe. */}
         <section data-testid="label-size-section">
           <Label lg>
             <Checkbox data-testid="lbl-lg-checkbox" aria-label="large checkbox in label" />
@@ -4159,11 +4036,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           <Input xl invalid aria-label="xl error input" data-testid="err-input-xl" />
         </section>
 
-        {/* ── Dark mode: [data-theme="dark"] token flip ──
-            The dark block in tokens.css re-declares the color tokens under
-            [data-theme="dark"]. Light references render the SAME elements
-            outside the dark wrapper so dark-mode.spec.ts can assert the
-            computed colors actually flip. */}
+        {/* The light references render the same elements outside the dark wrapper, to compare with */}
         <section data-testid="dark-mode-section">
           {/* Light reference column */}
           <div data-testid="dm-light">
@@ -4177,9 +4050,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
             <Card shadow data-testid="dm-light-shadow">Shadow</Card>
           </div>
 
-          {/* Dark column — representative components under a data-theme="dark"
-              subtree. The root surface is a primary-bg Card, painting the
-              dark page surface (gray-950). */}
+          {/* The root is a primary Card, which paints the dark raised surface. */}
           <div data-theme="dark" data-testid="dm-dark">
             <Card data-testid="dm-dark-surface">
               <Button data-testid="dm-dark-button-primary">Primary</Button>
@@ -4230,11 +4101,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
             <Card info data-testid="dm-contrast-outline-info"><Text data-testid="dm-contrast-outline-text-info">Info outline</Text></Card>
           </div>
 
-          {/* Architect's regression case: bare inherit-mode Text inside a
-              data-theme="dark" div with NO appearance-bearing wrapper. The
-              :root, [data-theme] defaults block must re-resolve --text-color
-              against the dark tokens at this element — without it, this Text
-              renders the root-resolved LIGHT color. */}
+          {/* A bare Text with no appearance around it must still take its color from the dark tokens. */}
           <div data-theme="dark" data-testid="dm-dark-bare">
             <Text data-testid="dm-dark-bare-text">Bare dark text</Text>
           </div>
@@ -4256,15 +4123,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </div>
         </section>
 
-        {/* ── RTL: logical utilities under dir="rtl" ──
-            The theme layer emits logical utilities for start/end-intent styling
-            (List indent ps-(--pl), Blockquote accent border-s-3 + ps-(--pl),
-            ListItem icon margin me-(--gap), text-start / text-end) so it flips
-            correctly under RTL, while textLeft/textRight stay physical by
-            policy. The SAME elements render once in LTR (controls) and once
-            inside a dir="rtl" wrapper so rtl.spec.ts can assert computed styles
-            for both directions side by side. Alignment Texts are wFull because
-            the Text default is wFit (a fit-width box makes text-align moot). */}
+        {/* The same elements in LTR and in dir="rtl". Texts are wFull, or their alignment would not show. */}
         <section data-testid="rtl-section">
           {/* LTR controls */}
           <div data-testid="rtl-ltr-controls">
@@ -4290,8 +4149,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
             <Text wFull textLeft data-testid="rtl-text-left">Left-aligned text</Text>
           </div>
 
-          {/* Direction-driven variables (NavLink indicator, Switch thumb travel) follow each
-              element's own direction: a dir="ltr" region inside an RTL page stays LTR. */}
+          {/* A dir="ltr" region inside an RTL page stays LTR. */}
           <div data-testid="rtl-direction-vars">
             <NavLink href="#ltr-rail" indicatorStart sharp active data-testid="dir-ltr-nav">LTR rail</NavLink>
             <Switch defaultChecked aria-label="LTR switch" data-testid="dir-ltr-switch" />
@@ -4306,19 +4164,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </div>
         </section>
 
-        {/* ── Dark portal: PORTALED floating content for the html-level dark
-            tests ──
-            Modal and Menu here keep portal ENABLED (the component default) so
-            their content really lives at the end of document.body, OUTSIDE
-            any in-flow [data-theme] wrapper — only <html data-theme="dark">
-            (the primary documented mode) can theme it. Every other open
-            fixture on this page uses portal={false}. Mounted LAST so the
-            stacking-counter z-index values of the earlier always-open
-            fixtures stay stable. The overlay is pointerEventsNone and the
-            content inherits it, so hit-testing in other specs passes through;
-            scrollLock/focusTrap/Escape handling and the inert background are
-            off so this fixture never captures page-level interactions from
-            other tests. */}
+        {/* Portaled, so only <html data-theme="dark"> themes it. Mounted last, to keep earlier z-indexes stable */}
         <section data-testid="dark-portal-section">
           <Modal
             open
@@ -4352,8 +4198,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </Menu>
         </section>
 
-        {/* ── Table: row-rule borders, muted semibold header, size-scaled
-            cell padding. Cells at xs..xl let e2e assert padding growth. ── */}
+        {/* Cells at every size, to check that the padding grows */}
         <section data-testid="table-section">
           <Table data-testid="table-el">
             <Thead>
@@ -4393,9 +4238,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </Table>
         </section>
 
-        {/* ── Form controls: Textarea / Select / Switch / Radio(Group) geometry.
-            Sizes xs..xl let form-controls.spec.ts assert the computed CSS ramps
-            (font-size, track/thumb box, trailing-icon reservation). ── */}
+        {/* Textarea, Select, Switch and Radio at every size, for the CSS ramps in form-controls.spec.ts */}
         <section data-testid="form-controls-section">
           {/* Textarea: default, size ramp, invalid */}
           <Textarea aria-label="textarea default" data-testid="textarea-default" />

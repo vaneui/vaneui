@@ -1,29 +1,10 @@
 import { test, expect } from './base';
 import { relativeColorOrigins, requiresLightDarkOrigin, requiresRelativeColor } from './relative-colors';
 
-// The fixture sections this spec reads (see `sections` in ./base): fields in a light and a dark
-// (data-theme) region, whose text color is a light-dark() pair there.
+// Fields in a light and a dark region, where their text color is a light-dark() pair.
 test.use({ sections: ['PlaceholderContrastFixtures'] });
 
-// Relative colors sit behind @supports. In a data-theme subtree a field's --text-color is a
-// light-dark() pair, and the placeholder clamp and the danger tone of an invalid filled field take
-// it as their origin. caniuse lists relative colors as partial in Chrome 123 to 130, Firefox 128 to
-// 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), the versions that have light-dark(); its note is
-// about currentcolor and system colors, and a pair origin is not shown to work there. Such a browser
-// passes a condition with a plain origin, and if it cannot read the pair the property falls back to
-// `unset`, so the condition asks for a pair origin rather than assume it works. No such engine runs
-// here, so this checks the built stylesheet (each
-// project's own: dist/ui.css, the Tailwind-consumer build) from two sides, in Chromium on both
-// pipelines and in Firefox and WebKit on the prebuilt page (CROSS_ENGINE_SPECS in
-// playwright.config.ts): whether an engine passes a condition with a light-dark() origin is its
-// own, and one that failed it would silently lose the colors the block guards:
-// - a condition guarding a relative color whose origin holds a pair on this page tests a
-//   light-dark() origin, so that browser skips the block (src/components/tests/
-//   relativeColorSupports.css.test.ts checks the same in the sources; this checks what the build
-//   ships);
-// - every condition that needs relative colors still passes here, so a stricter condition does not
-//   send current browsers to the fallback path, and none holds var(), with which CSS.supports()
-//   passes in every browser and the condition guards nothing.
+// A relative color from a light-dark() pair needs an @supports condition that tests such a pair.
 
 type Read = {
   /** Every @supports rule: its condition, whether this browser passes it. */
@@ -41,11 +22,7 @@ async function readStylesheets(page: import('@playwright/test').Page): Promise<R
   return page.evaluate(() => {
     const relative = /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(\s*from\s/i;
     const out: Read = { conditions: [], uses: [] };
-    // A declaration sits in a style rule, or (CSS nesting, as a Tailwind build writes the fallback
-    // of a color-mix()) straight in an @supports inside one, which the CSSOM keeps as a
-    // CSSNestedDeclarations rule with the selector of the rule around it. Any rule with a `style`
-    // is read, whatever its class, so an engine that keeps such declarations in another kind of
-    // rule (an implied `&` style rule) is read the same way.
+    // Any rule with a `style` is read, whatever its class: engines keep nested declarations in different kinds.
     const walk = (rules: CSSRuleList, around: string[], selector: string) => {
       for (const rule of Array.from(rules)) {
         let inside = around;
@@ -75,10 +52,7 @@ async function readStylesheets(page: import('@playwright/test').Page): Promise<R
   });
 }
 
-/** The custom properties among `names` that hold a light-dark() pair on some element of the page.
- *  The computed value of an unregistered custom property is its tokens with var() substituted
- *  (CSS Variables), so a pair stays written as light-dark(...) in every engine; the function name
- *  is matched in any case, as CSS reads it. */
+/** The computed value of an unregistered property keeps light-dark() as written, in every engine. */
 async function holdingPair(page: import('@playwright/test').Page, names: string[]): Promise<string[]> {
   return page.evaluate((names) => {
     const found = new Set<string>();
@@ -92,9 +66,7 @@ async function holdingPair(page: import('@playwright/test').Page, names: string[
   }, names);
 }
 
-// Passes before the fix (the conditions test a plain origin, which Chromium reads). It keeps the
-// fix from writing a condition this browser fails, or one with var() in it. In Firefox and WebKit
-// (CI only) it answers whether current releases of those engines pass the light-dark() origin.
+// A condition no current browser passes, or one with var() in it, would guard nothing.
 test('every @supports condition that needs relative colors passes in this browser, and none holds var()', async ({ page }) => {
   const { conditions } = await readStylesheets(page);
   const guards = conditions.filter(c => requiresRelativeColor([c.condition]));
@@ -103,8 +75,7 @@ test('every @supports condition that needs relative colors passes in this browse
   expect(guards.filter(c => /var\(/i.test(c.condition)).map(c => c.condition)).toEqual([]);
 });
 
-// Fails before the fix: the placeholder clamp and the filled danger tone take --text-color, a
-// light-dark() pair in the dark region here, under conditions that test only `red` as the origin.
+// Such an origin needs a condition that tests a pair, not only a plain color.
 test('a relative color whose origin holds a light-dark() pair here sits under a condition that tests a light-dark() origin', async ({ page }) => {
   const { uses } = await readStylesheets(page);
   const names = [...new Set(uses.flatMap(use => relativeColorOrigins(use.value).flatMap(o => o.kind === 'var' ? o.vars : [])))];

@@ -8,11 +8,7 @@ test.use({
   ],
 });
 
-// A Card with CardHeader/CardBody/CardFooter is in compound mode: the parts own the
-// inset and the Card itself has none. That must hold however the parts reach the Card:
-// as direct children, through a fragment, through a consumer component, or as a lazily
-// resolved type (the shape of a child that arrives from a Server Component). The last
-// two cannot be seen by Card.tsx, so the stylesheet decides from the rendered DOM.
+// The parts own the inset, however they reach the Card: the stylesheet decides from the rendered DOM.
 
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900, inset: 24 },
@@ -135,8 +131,7 @@ test.describe('compound Card with responsiveSizing off', () => {
     expect(await padding(byId(page, 'cc-static-wrapped-footer'))).toEqual([0, 24, 24, 24]);
   });
 
-  // the parts keep their own responsiveSizing default; they used to inherit the Card's tablet
-  // and mobile units and shrink with the viewport although the Card had opted out
+  // the parts used to shrink with the viewport although the Card had opted out
   for (const vp of VIEWPORTS) {
     test(`parts of a Card that opts out keep the desktop inset at ${vp.name} width`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });

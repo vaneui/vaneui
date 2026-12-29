@@ -4,9 +4,7 @@ import { MenuContext, useMenuContext, type MenuContextValue } from './MenuContex
 import { useControllableState } from '../../utils/controllableState';
 import { Popup } from '../popup/Popup';
 import { useTheme } from '../../themeContext';
-// Menu renders a nested ThemeProvider to push its sub-theme defaults onto
-// Popup/Divider children — this is a deliberate opt-in to the full theme
-// registry (ThemeProvider imports defaultTheme as its merge base)
+// hands the menu's defaults to its Popup and Divider, at the cost of loading the whole theme registry
 import { ThemeProvider } from '../../ThemeProvider';
 import { defaultMenuPopupTheme } from './defaultMenuPopupTheme';
 import { defaultMenuDividerTheme } from '../divider/defaultMenuDividerTheme';
@@ -41,8 +39,7 @@ export function Menu({
     contentRef.current = node;
     setContentEl(node);
   }, []);
-  // an id passed to the Menu is the popup's id (it is spread onto the Popup), so the trigger's
-  // aria-controls has to point at it too
+  // an id given to the Menu is the popup's id, so aria-controls has to name it too
   const generatedMenuId = `menu-${useId().replace(/:/g, '-')}`;
   const menuId = (popupProps as { id?: string }).id || generatedMenuId;
 
@@ -64,23 +61,19 @@ export function Menu({
     onCloseRef.current = onCloseProp;
   });
 
-  // close only this menu level — used for dismissal (ArrowLeft / click-outside, and
-  // Escape through the popup's escape-stack entry, so only the topmost layer closes).
-  // In a submenu, focus returns to its trigger via the return-focus effect below.
+  // closes this level only (ArrowLeft, Escape, a click outside); the effect below returns the focus
   const closeSelf = useCallback(() => {
     setOpen(false);
     onCloseRef.current?.();
   }, [setOpen]);
 
-  // Disabling an open menu closes it: masking it while disabled left `open` set, and the menu
-  // came back by itself when re-enabled. A controlled menu with no handler keeps the state its owner set.
+  // Disabling an open menu closes it, or it would come back when enabled again.
   const canReportClose = openProp === undefined || !!onOpenChange || !!onCloseProp;
   useEffect(() => {
     if (disabled && open && canReportClose) closeSelf();
   }, [disabled, open, canReportClose, closeSelf]);
 
-  // selecting a leaf item closes this level and, for a submenu, bubbles up so
-  // the whole tree closes
+  // a chosen item closes this level and every menu above it
   const closeMenu = useCallback(() => {
     closeSelf();
     if (isSubmenu) parentCtx?.closeMenu();
@@ -98,9 +91,7 @@ export function Menu({
     }
   }, [effectiveOpen, closeMenu, openMenu]);
 
-  // Tab in the menu closes the whole tree and moves focus one stop on from the root trigger. The
-  // library moves it: the browser's own Tab starts from the item while the menu is still open, and
-  // engines differ on where it goes from there (Firefox stayed on the trigger).
+  // Tab closes the whole tree and goes on from the root trigger. The library moves it, as engines differ here.
   const tabTargetFromTrigger = useCallback((backwards: boolean): HTMLElement | null => {
     if (isSubmenu && parentCtx) return parentCtx.tabTargetFromTrigger(backwards);
     const trigger = anchorRef.current;
@@ -125,10 +116,7 @@ export function Menu({
     return () => parentCtx?.setOpenSubmenu(null);
   }, [isSubmenu, effectiveOpen, parentCtx, closeSelf]);
 
-  // Return focus to the trigger when the menu closes, if focus is still in the menu or went down
-  // with it. An item's action may have moved focus on purpose (a rename field it showed), and a
-  // press outside moves it where the user pressed. Focus that had dropped to the body (a press on
-  // something that takes no focus) goes back without scrolling the page to the trigger.
+  // Focus goes back to the trigger only if it was in the menu, so an action can move it on purpose.
   const prevOpenRef = useRef(false);
   useEffect(() => {
     if (prevOpenRef.current && !effectiveOpen && anchorRef.current) {
@@ -163,10 +151,7 @@ export function Menu({
     return () => cancelAnimationFrame(raf);
   }, [effectiveOpen, contentEl]);
 
-  // An item can leave the menu while it has focus (an action that removes its own row, with
-  // closeOnItemClick off). Focus then dropped to the body, where the arrow keys reach no item
-  // while the menu stays open: it moves to the item that took the removed one's place, or to the
-  // new last item. Focus that something else took (a field the action showed) stays there.
+  // An item removed while focused leaves the focus on the body, so it goes to the item in its place.
   useEffect(() => {
     if (!effectiveOpen || !contentEl) return;
     const items = () => Array.from(contentEl.querySelectorAll<HTMLElement>(
@@ -193,8 +178,7 @@ export function Menu({
       const lost = focused;
       focused = null;
       if ((active && active !== document.body) || !contentEl.isConnected || list.length === 0) return;
-      // the item that now stands where the removed one stood: count the items before the place
-      // the removed node left (its previous sibling, else its parent's start)
+      // the item now in the removed one's place: count the items before where the removed node was
       const record = records.find(r => Array.from(r.removedNodes).some(node => node === lost.item || node.contains(lost.item)));
       let place = lost.index;
       if (record?.target.isConnected) {
@@ -237,10 +221,7 @@ export function Menu({
       }
 
       if (isSubmenu) {
-        // submenu trigger: the arrow toward the inline end opens (the open effect focuses the
-        // first item; ArrowRight, or ArrowLeft in a right-to-left page), the other arrow closes
-        // just this submenu. ArrowUp/Down and Enter/Space are left to the trigger MenuItem's own
-        // handler (parent navigation + click-to-open).
+        // the arrow toward the inline end opens a submenu, the other one closes it; other keys are the item's own
         const rtl = isRtl(e.currentTarget as Element);
         if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) {
           e.preventDefault();
@@ -268,9 +249,7 @@ export function Menu({
     if (isSubmenu) openMenu();
   }, [isSubmenu, openMenu]);
 
-  // The menu takes its accessible name from the trigger, unless the consumer named it. The trigger
-  // gets an id only for this reference, and only when it has none of its own; a field trigger lends
-  // its label instead.
+  // The menu is named by its trigger unless the app names it; a trigger without an id gets one for this.
   const menuHasOwnName = Boolean(
     (popupProps as Record<string, unknown>)['aria-label'] || (popupProps as Record<string, unknown>)['aria-labelledby']
   );
@@ -281,17 +260,14 @@ export function Menu({
     !menuHasOwnName,
   );
 
-  // aria-haspopup and aria-expanded only on an element that takes them: a button, a link, a menu
-  // item (a submenu) or a combobox. On a span, a div, an image or a text field they are not allowed,
-  // so such a trigger keeps aria-controls alone (and a development warning says to use a button).
+  // aria-haspopup and aria-expanded only where ARIA allows them; any other trigger gets aria-controls alone
   const triggerKind = useTriggerKind(anchorRef, trigger);
   useWarnNonButtonTrigger('Menu', anchorRef, triggerKind);
   const disclosureAria = takesExpandedState(triggerKind)
     ? { 'aria-haspopup': 'menu', 'aria-expanded': effectiveOpen }
     : {};
 
-  // compose with the trigger's own ref — cloneElement would silently
-  // replace a ref the consumer attached to their trigger element
+  // the app's own ref on the trigger is kept, which cloneElement would replace
   const triggerElement = cloneElement(trigger, {
     ref: composeRefs(getElementRef(trigger), anchorRef),
     ...disclosureAria,
@@ -300,8 +276,7 @@ export function Menu({
     onKeyDown: handleKeyDown,
     ...(isSubmenu
       ? {
-          // the submenu trigger is itself an item of the parent menu, so
-          // activating it must NOT close the parent; hovering it opens the submenu
+          // a submenu's trigger is an item of the parent menu, which must stay open
           closeMenuOnClick: false,
           onMouseEnter: handleTriggerMouseEnter,
         }
@@ -324,8 +299,7 @@ export function Menu({
     tabTargetFromTrigger,
   }), [closeMenu, closeOnItemClick, loop, isSubmenu, closeSelf, setOpenSubmenu, closeOpenSubmenu, tabTargetFromTrigger]);
 
-  // a submenu defaults to opening on the inline-end side (flips if no room): the right, or the
-  // left in a right-to-left page. The direction is read from the trigger when the submenu opens.
+  // opens on the inline-end side by default, read from the trigger's direction
   const hasExplicitPlacement = ComponentKeys.placement.some(
     (k) => (popupProps as Record<string, unknown>)[k]
   );
@@ -337,14 +311,12 @@ export function Menu({
     ? (submenuRtl ? { placeLeftStart: true } : { placeRightStart: true })
     : {};
 
-  // explicit size on Menu propagates to MenuItem / MenuLabel / Divider; no explicit size keeps each sub-component's default
+  // only an explicit size reaches the items; without one each part keeps its default
   const explicitSize = ComponentKeys.size.find(
     (k) => (popupProps as Record<string, unknown>)[k]
   );
 
-  // memoized so the nested ThemeProvider's memo stays valid across
-  // re-renders (open/close toggles) — an inline literal here would re-clone
-  // the theme tree on every Menu render
+  // memoized: a new object on every render would copy the theme again
   const childThemeDefaults = useMemo(() => {
     const childSizeDefaults = explicitSize ? { [explicitSize]: true } : undefined;
     return {

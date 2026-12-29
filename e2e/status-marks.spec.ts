@@ -4,59 +4,12 @@ import { CURRENT_KINDS, MARK_APPEARANCES, MARK_FILLS, MARK_SCHEMES, MARK_SURFACE
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['StatusMarkFixtures'] });
 
-// A mark that shows a status or a state by its paint alone reaches 3:1 against what it sits on
-// (WCAG 1.4.11), on the light page, a light Card, the dark page and a dark Card, in every
-// appearance and variant (fixtures/mark-fixtures.tsx). A mark shows by its fill or by an edge
-// around it (a border, an outline, a ring), whichever stands out more, as the checked toggles do
-// (checked-toggle-contrast.spec.ts).
-//
-// - A dot-only Badge (`<Badge warning filled dot aria-label="Pending" />`) has nothing else that
-//   shows its status. Its amber warning fill read 1.45:1 on the white page (5.03:1 in 1.17.0, when
-//   warning was orange). In a filled Card its dot is held to 3:1 against that fill too: a filled dot
-//   of the fill's own appearance was the fill's color (1.0:1), and an outline dot (its text color)
-//   1.06 to 2.97:1 on most fills, where the toggles on a fill draw their edge in the fill's text.
-// - The dot before a Badge's text is drawn in the text color, on the Badge's own background.
-// - A Spinner is a ring in its text color in every variant. A filled one paints no fill, so it
-//   takes the text color of its appearance on what it sits on, as an outline one does: it drew the
-//   light text of a fill there (a filled danger ring white on the light page, 1.0 to 1.04:1). On a
-//   fill every Spinner takes the fill's text color: filled-typography.spec.ts, "filled parts".
-// - An active NavLink's indicator (the bar of a squircle item, the edge of a sharp one) marks the
-//   current page in the accent mark color, on the item's own surface. On a filled item that is the
-//   fill: 1.1 to 2.74:1 (the accent mark on an accent fill 1.39:1), so a filled item's mark is its
-//   text color. On a fill an outline or ghost item's mark is the fill's text color, and the rail of
-//   a sharp indicatorStart item the line a Divider draws on that fill.
-// - The current, selected or open item of a filled NavLink or MenuItem shows its state by its fill,
-//   and a filled SegmentedControl's selected segment by its surface: in warning, an amber that
-//   reads 1.33 to 1.93:1 on the light page, so it takes an edge there and on a fill, as the toggles.
-//
-// The rest of the family is checked elsewhere or is no status mark:
-// - checked Checkbox, Radio and Switch: checked-toggle-contrast.spec.ts (the four surfaces and every
-//   fill); Progress: the same spec, "Progress on every surface" (the four surfaces and every fill).
-// - a Divider with an appearance separates content and shows no state; a Skeleton is decoration
-//   (aria-hidden, `inert`) whose wait is announced by `aria-busy` and a status text: neither
-//   identifies a component or its state, so 1.4.11 asks nothing of them.
-// - the selected segment of a SegmentedControl shows its state by its surface alone, and reads
-//   1.23 to 2.88:1 against the segment that is not selected (its fill or its shadow edge, whichever
-//   stands out more) in most looks: pinned below (KNOWN_SEGMENT), waiting on a decision about the
-//   selected segment's look. The current tint of an outline NavLink or MenuItem (1.12 to 1.62:1) and
-//   the current fill of the other appearances in the dark scheme are older gaps, pinned below.
-// - a selected filled warning segment in a ghost control, one with its own look (which paints its
-//   surface itself, as every selected segment does without anchor positioning) and the filled
-//   warning control, in every engine: warning-segments.spec.ts.
-// - other states that a fill or tint could carry, looked at for the amber: an open Button or
-//   IconButton (`aria-expanded`) moves its own fill one hover step in every appearance, a step and
-//   not the fill against the page, and the open menu shows too; a pressed toggle (`aria-pressed`)
-//   and a checked MenuItem (`aria-checked`) paint nothing of their own on screen (forced colors
-//   aside); the selected option of the open Select list shows the browser's check mark, not a fill; an open
-//   Accordion item turns its chevron and shows its content.
+// A mark that shows a status by its paint alone reaches 3:1 on every surface, by its fill or by an edge around it.
 
 const MIN = 3;
 type Rgba = [number, number, number, number];
 
-/** Runs in the page: for every element `selector` matches, the best contrast (two decimals) of the
- *  colors it paints (its background, a gradient in its background image, the color of a border, an
- *  outline or a crisp box-shadow layer, on the element or on `pseudo`) against `ground`: the
- *  backgrounds under the element, composited (`own`: the element's own background too). */
+/** Runs in the page: the best contrast of the colors each element paints against the backgrounds under it. */
 async function markContrast(page: Page, selector: string, opts: { pseudo?: string; own?: boolean; exceptBackground?: boolean } = {}) {
   return page.evaluate(({ selector, pseudo, own, exceptBackground }) => {
     const canvas = document.createElement('canvas');
@@ -180,20 +133,16 @@ test.describe('an active NavLink\'s indicator', () => {
   }
 });
 
-/** The best of what a current, selected or open item paints to show it (CURRENT_KINDS): its own
- *  background and edges, or the pill a `glide` Col paints under it (the link's ::before, where the
- *  link's own tint is cleared), against the backgrounds under it. */
+/** Its own background and edges, or the pill a `glide` Col paints under it, whichever stands out most. */
 async function currentContrast(page: Page, selector: string) {
   const [own, pill] = [await markContrast(page, selector), await markContrast(page, selector, { pseudo: '::before' })];
   return Object.fromEntries(Object.entries(own).map(([id, r]) => [id, Math.max(r, pill[id] ?? 1)]));
 }
 
-/** What a kind of CURRENT_KINDS paints: a current item (and the glide pill resting on it) the
- *  pressed step of its look, a selected or open one the hover step. */
+/** A current item, and the glide pill on it, paints the pressed step; a selected or open one the hover step. */
 const stateOf = (kind: string) => (/current|glide/.test(kind) ? 'current' : 'selected');
 
-/** The readings of the current items of `variant` on `surface` below 3:1 and below their pin
- *  (`<state>-<appearance>`, stateOf), and the pins that now read 3:1. */
+/** The items below 3:1 and below their pin, and the pins that now read 3:1. */
 function currentProblems(measured: Record<string, number>, surface: string, variant: string, pins: Record<string, number> = {}, appearances: readonly string[] = MARK_APPEARANCES) {
   const problems: string[] = [];
   for (const kind of CURRENT_KINDS) {
@@ -209,21 +158,13 @@ function currentProblems(measured: Record<string, number>, surface: string, vari
   return problems;
 }
 
-/** The current item of a filled NavLink or MenuItem in the dark scheme, in the appearances where
- *  its fill (a step darker than the fill, for the current page) reads under 3:1 on the dark page
- *  and a dark Card: measured 2026-12-25 on a7889ef4, the same or lower with the 1.16.1 stylesheet
- *  (the dark danger fill was darker then). No part of the warning fix (the round leaves every other
- *  appearance's current item as it is). The gap may shrink, never grow. */
+/** A known gap in the dark scheme, as measured: it may shrink, never grow. */
 const KNOWN_CURRENT_FILL: Record<string, Record<string, number>> = {
   'dark-page': { 'current-accent': 2.09, 'selected-accent': 2.64, 'current-secondary': 1.85, 'selected-secondary': 2.38, 'current-tertiary': 2.31, 'selected-tertiary': 2.96, 'current-success': 2, 'selected-success': 2.6, 'current-danger': 2.35, 'current-info': 2.04, 'selected-info': 2.67 },
   'dark-card': { 'current-accent': 1.89, 'selected-accent': 2.39, 'current-secondary': 1.68, 'selected-secondary': 2.15, 'current-tertiary': 2.09, 'selected-tertiary': 2.68, 'current-success': 1.81, 'selected-success': 2.36, 'current-danger': 2.13, 'selected-danger': 2.73, 'current-info': 1.85, 'selected-info': 2.41 },
 };
 
-/** The current tint of an outline NavLink or MenuItem: its pressed step (current) or its hover step
- *  (selected, open) against the surface, measured 2026-12-25 on a7889ef4 and the same with the
- *  1.16.1 stylesheet. A known older gap, not this round's: the tint and the weight are the cue
- *  there, and `indicatorStart` / `indicatorBottom` give a stronger one. The gap may shrink, never
- *  grow. */
+/** A known gap, as measured: the tint and the weight are the cue there. It may shrink, never grow. */
 const TINT_LIGHT = {
   'current-_': 1.27, 'current-primary': 1.27, 'current-accent': 1.26, 'current-secondary': 1.27, 'current-tertiary': 1.27, 'current-success': 1.23, 'current-danger': 1.29, 'current-warning': 1.26, 'current-info': 1.24,
   'selected-_': 1.14, 'selected-primary': 1.14, 'selected-accent': 1.14, 'selected-secondary': 1.14, 'selected-tertiary': 1.14, 'selected-success': 1.12, 'selected-danger': 1.15, 'selected-warning': 1.13, 'selected-info': 1.12,
@@ -241,12 +182,7 @@ const KNOWN_CURRENT_TINT: Record<string, Record<string, number>> = {
   },
 };
 
-// A filled NavLink or MenuItem paints its fill only on the item that is current, selected or open
-// (its submenu), so that fill is the only thing that shows the state (the weight of a current one
-// aside). The amber warning fill read 1.93:1 on the light page for the current page and 1.7:1 for
-// a selected or open item (6.91:1 and 6.05:1 with the orange of 1.16.1), and 1.17 to 2.81:1 on the
-// fills; a glide pill resting on the current link is the same fill. Held to 3:1 against what is
-// around it, as the checked toggles and the dot-only Badge: by the fill or by an edge.
+// Its fill alone shows the state, so the fill or an edge around it needs 3:1 on what is around it.
 test.describe('the current item of a filled NavLink or MenuItem', () => {
   for (const surface of MARK_SURFACES) {
     test(`stands apart at 3:1 from ${SURFACE_NAME[surface]}, in every appearance: current, selected, open and under a glide pill`, async ({ page }) => {
@@ -270,12 +206,7 @@ test.describe('the current item of a filled NavLink or MenuItem', () => {
   }
 });
 
-// An outline or ghost NavLink's indicator is the accent mark, drawn on the item's surface: on the
-// page that reads (the test above), but on a fill an outline item paints the fill's pressed step
-// and a ghost one nothing, and the accent mark read 1.0 to 2.74:1 there (1.0:1 on the accent fill).
-// On a fill the mark takes the fill's text color, as the focus ring, the toggle edges and Progress
-// do; off a fill it stays the accent mark, and on a filled item the item's own text color. The
-// filled items read 3:1 on every fill already and are held there.
+// On a fill the mark takes the fill's text color: the accent mark does not show there.
 test.describe('an active NavLink\'s indicator on a fill', () => {
   for (const scheme of MARK_SCHEMES) {
     test(`shows at 3:1 on the item, in a filled Card of every appearance, in every appearance and variant, squircle and sharp (${scheme})`, async ({ page }) => {
@@ -312,10 +243,7 @@ test.describe('an active NavLink\'s indicator on a fill', () => {
   });
 });
 
-// The rail of a sharp indicatorStart item (a 1px line on its start edge, inactive or not) is drawn
-// in the divider color. On a fill a Divider takes the fill's divider line, but an outline or ghost
-// item kept its own appearance's border color there (a light gray, or the warning amber, on the
-// ink fill). The rail follows the Divider's rule: on a fill it is the line a Divider draws there.
+// On a fill the rail is the line a Divider draws there, not the item's own border color.
 test.describe('the rail of a sharp indicatorStart NavLink on a fill', () => {
   for (const scheme of MARK_SCHEMES) {
     test(`is the line a Divider draws on that fill, in every appearance and variant (${scheme})`, async ({ page }) => {
@@ -372,17 +300,8 @@ test.describe('the rail of a sharp indicatorStart NavLink on a fill', () => {
 });
 
 // ── known and open ───────────────────────────────────────────────────────────────────────────────
-/** The selected segment of a SegmentedControl against the segment next to it that is not selected,
- *  per surface and look (`<variant>-<appearance>`, `_`: the default appearance), measured 2026-12-25
- *  on 1f9c88f6: the best of the selected surface's fill and its edges (a border, a crisp shadow)
- *  against the other segment. The selected surface (the control's sliding ::before where anchor
- *  positioning is supported) is the only thing that shows which segment is on. Waiting on a
- *  decision about the selected segment's look (an edge, a stronger surface), which changes every
- *  SegmentedControl and is no part of the status-dot fix. A look not listed reads 3:1 or more. The
- *  gap may shrink, never grow: a reading below its pin fails, and so does a pin that now reads 3:1.
- *  The filled warning segment is not among them: its amber fill read 1.33:1 on the light page and a
- *  light Card (4.61:1 with the orange of 1.16.1), a gap the amber brought, so it is held to 3:1 by
- *  an edge, as the checked toggles and the dot-only Badge are. */
+
+/** Known gaps, as measured: a look not listed reads 3:1 or more, and a gap may shrink, never grow. */
 const KNOWN_SEGMENT: Record<string, Record<string, number>> = {
   'light-page': { 'outline-_': 1.26, 'outline-primary': 1.26, 'outline-accent': 1.66, 'outline-secondary': 1.26, 'outline-tertiary': 1.26, 'outline-success': 1.4, 'outline-danger': 1.76, 'outline-warning': 1.33, 'outline-info': 1.32, 'ghost-_': 1.27, 'ghost-primary': 1.27, 'ghost-accent': 1.26, 'ghost-secondary': 1.27, 'ghost-tertiary': 1.27, 'ghost-success': 1.23, 'ghost-danger': 1.29, 'ghost-warning': 1.26, 'ghost-info': 1.24 },
   'light-card': { 'outline-_': 1.26, 'outline-primary': 1.26, 'outline-accent': 1.66, 'outline-secondary': 1.26, 'outline-tertiary': 1.26, 'outline-success': 1.4, 'outline-danger': 1.76, 'outline-warning': 1.33, 'outline-info': 1.32, 'ghost-_': 1.27, 'ghost-primary': 1.27, 'ghost-accent': 1.26, 'ghost-secondary': 1.27, 'ghost-tertiary': 1.27, 'ghost-success': 1.23, 'ghost-danger': 1.29, 'ghost-warning': 1.26, 'ghost-info': 1.24 },

@@ -12,9 +12,7 @@ import {
   RESPONSIVE,
 } from "../props/categoryBuilders";
 
-/** Categories for the Accordion group (`<div>`): the surface the items sit in. It has no padding,
- *  the items own it; its size, appearance and variant reach the items through the cascade and a
- *  context. `multiple` is read by the component (it decides whether the items share a `name`). */
+/** Categories of the Accordion (`<div>`). No padding: the items have it. `multiple` is read by the component. */
 export const ACCORDION_CATEGORIES = [
   ...LAYOUT_CORE,
   'flexDirection',
@@ -31,8 +29,7 @@ export const ACCORDION_CATEGORIES = [
 /** Categories for an AccordionItem (`<details>`) */
 export const ACCORDION_ITEM_CATEGORIES = [...LAYOUT_CORE, ...DISABLED] as const;
 
-/** Categories for the clickable row of an item (`<summary>`). `responsiveSizing` steps its inline
- *  inset down with the viewport, like a Card's. */
+/** Categories of an item's row (`<summary>`). `responsiveSizing` steps its inline padding down, as on a Card. */
 export const ACCORDION_SUMMARY_CATEGORIES = [
   ...LAYOUT_CORE,
   'gap',

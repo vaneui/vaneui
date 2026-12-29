@@ -1,9 +1,6 @@
 import { lookInFrame, stopLooking, type Look } from '../ui/popup/lookInFrame';
 
-// The open popups are looked at in one animation frame, and those that have to change are rendered in it. All of them
-// are looked at again in the next one, since the anchor of a submenu may be in a popup that has just moved. A popup
-// that closed or went away in that render has cleaned up by then (`stopLooking`): looked at once more, it started an
-// observer that nobody ended.
+// A popup that closed in the frame's render has cleaned up, so it must not be looked at once more.
 describe('lookInFrame: popups looked at in one frame', () => {
   const NAMES = ['first', 'second', 'third'] as const;
   type Name = (typeof NAMES)[number];

@@ -3,10 +3,7 @@ import { test, expect, getSegmentSurface, TRANSPARENT, type Locator, type Page }
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['SegmentedControlFixtures', 'AnchorEffectsFixtures'] });
 
-// Effects drawn with CSS anchor positioning (fixtures: AnchorEffectsFixtures and the
-// SegmentedControl fixtures in e2e/fixtures/test-fixtures.tsx). Chromium supports anchor
-// positioning, so every test here sees the effects; a browser without it keeps the plain look,
-// which the rules leave inside `@supports (anchor-name: --a)`.
+// Chromium supports anchor positioning, so every test here sees the effects.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -18,8 +15,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 /** A segment's data-testid lands on its radio; the segment is the <label> around it */
 const segment = (page: Page, testId: string) => page.getByTestId(testId).locator('xpath=..');
 
-/** An element's ::before (the segment indicator, the glide pill) as a rect in page coordinates, or
- *  null when it is not drawn */
+/** An element's ::before (the segment indicator, the glide pill) as a rect in page coordinates, or null */
 const beforeRect = (control: Locator) => control.evaluate((el): Rect | null => {
   const style = getComputedStyle(el, '::before');
   if (style.content === 'none') return null;
@@ -150,8 +146,7 @@ test.describe('SegmentedControl sliding indicator', () => {
           corners: Array.from(item.classList).filter(c => c.startsWith('rounded')),
         };
       });
-      // a segment whose corners differ from the control's is not the anchor: it paints itself
-      // (with its color transition off, so the colors read are the end ones)
+      // a segment whose corners differ from the control's is not the anchor, so it paints itself
       for (const row of rows) {
         row.item.style.transition = 'none';
         row.item.classList.remove(...row.corners);
@@ -193,16 +188,14 @@ const ownLook = (link: Locator) => link.evaluate(el => {
 
 const noPill = (rect: Rect | null) => rect === null || rect.width * rect.height === 0;
 
-/** Ends the running transitions (the pill's move, the tints' fades), so a read sees where the
- *  pill and its tint settle and not a frame of the way there */
+/** Ends the running transitions, so a read sees where the pill and its tint settle. */
 const settle = (page: Page) => page.evaluate(() => {
   for (const animation of document.getAnimations()) {
     if (animation instanceof CSSTransition) animation.finish();
   }
 });
 
-/** Moves the pointer to the middle of an element without Playwright's actionability checks, so
- *  it reaches a disabled link as a mouse does, whatever the link's pointer-events */
+/** Without Playwright's actionability checks, so it reaches a disabled link as a mouse does. */
 const pointAt = async (page: Page, locator: Locator) => {
   await locator.scrollIntoViewIfNeeded();
   const box = (await locator.boundingBox())!;
@@ -211,9 +204,7 @@ const pointAt = async (page: Page, locator: Locator) => {
   return at;
 };
 
-/** What a reader sees on a glide link: the surfaces behind it (its container and up, over white),
- *  the pill drawn under it (the link's own ::before) and the link's own background, and its label's
- *  color over that, as rgb triples */
+/** The surfaces behind a glide link, the pill under it, its own background and its label's color, as rgb. */
 const paintUnder = (link: Locator) => link.evaluate((el) => {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;
@@ -383,8 +374,7 @@ test.describe('glide pill', () => {
     expect(await beforeRect(page.getByTestId('ae-glide-skeleton'))).toBeNull();
   });
 
-  // A disabled link takes the pointer (it shows not-allowed) but not the pill: the pill stays on
-  // the current link, in its tint, whether the pointer comes from outside or from another link.
+  // It takes the pointer to show not-allowed, but the pill stays on the current link, in its tint.
   test('stays on the current link while the pointer is over a disabled one, which shows not-allowed', async ({ page }) => {
     test.skip(!(await page.evaluate(() => CSS.supports('anchor-name', '--a'))), 'this engine has no anchor positioning, so no pill');
     for (const [containerId, currentId, otherId, disabledId] of [
@@ -426,9 +416,7 @@ test.describe('glide pill', () => {
     }
   });
 
-  // A pressed link: the pill paints the link's pressed step, past its hover tint and on in the same
-  // direction from rest, at least MIN_PRESS_STEP from the hover, with the label at 4.5:1 on both,
-  // in a Col and a Row, on the page, on a dark Card and on a fill.
+  // The pressed step goes past the hover in the same direction, with the label at 4.5:1 on both.
   test('paints the pressed step under a pressed link, past its hover tint, with the text at 4.5:1', async ({ page }) => {
     test.skip(!(await page.evaluate(() => CSS.supports('anchor-name', '--a'))), 'this engine has no anchor positioning, so no pill');
     for (const [containerId, id] of [

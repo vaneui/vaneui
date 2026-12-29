@@ -3,9 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import * as library from '../../index';
 import { draw, type UntypedProps } from './utils/everyComponent';
 
-// The new prop names where a component reads the prop itself: `as` (was `tag`), `prefix` and
-// `suffix` (were `startSection` and `endSection`), PopupTrigger's `content` (was `popup`) and
-// Field's `radioGroup` (was `radiogroup`). propAliases.test.tsx holds what every component shares.
+// The new names of the props a component reads itself. What all share is in propAliases.test.tsx.
 
 // the Node build of the server renderer: the browser build that jsdom resolves needs MessageChannel
 // eslint-disable-next-line @typescript-eslint/no-require-imports

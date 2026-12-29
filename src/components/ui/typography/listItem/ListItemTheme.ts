@@ -15,7 +15,6 @@ export interface ListItemTheme extends BaseTypographyComponentTheme {
     background: SimpleConsumerClassMapper;
     text: SimpleConsumerClassMapper;
   };
-  // sized variant: LIST_ITEM_CATEGORIES registers `width`/`height`, so the layout
-  // group must carry their mappers (inherited from typographyClassMappers)
+  // the sized group, since ListItem has `width` and `height`
   layout: DefaultSizedLayoutClassMappers;
 }

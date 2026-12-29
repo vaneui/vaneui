@@ -1,6 +1,4 @@
-/**
- * Breakpoint props for responsive layout changes
- */
+/** Breakpoint props for responsive layout changes */
 
 export interface BreakpointProps {
   /** Stack into a column at mobile width and below (max-mobile: 48rem) */

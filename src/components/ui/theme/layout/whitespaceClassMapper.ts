@@ -1,9 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, WhitespaceKey } from "../../props";
 
-/**
- * Whitespace theme for controlling text wrapping behavior.
- */
+/** How white space and line breaks in the text behave. */
 export class WhitespaceClassMapper extends BaseClassMapper implements Record<WhitespaceKey, string> {
   /** No wrap - text stays on single line */
   whitespaceNowrap: string = "whitespace-nowrap";

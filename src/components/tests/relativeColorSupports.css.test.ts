@@ -9,21 +9,7 @@ import {
   type Origin,
 } from '../../../e2e/relative-colors';
 
-/**
- * Relative colors (`oklch(from <origin> ...)`) sit behind @supports, so a browser without them keeps
- * the plain tokens. In a data-theme subtree every color token is a light-dark() pair, so a variable
- * that reads one (a field's --text-color) holds a pair too, and a relative color that takes it as
- * its origin reads `oklch(from light-dark(...) ...)`. caniuse lists relative colors as partial in
- * Chrome 123 to 130, Firefox 128 to 132 and Safari 17.5 to 17.6 (iOS 17.5 to 17.7), the versions
- * that have light-dark(); its note is about currentcolor and system colors, and a light-dark()
- * origin is not shown to work there. Such a browser passes a condition written with a plain origin
- * (`oklch(from red ...)`), and if it cannot read the pair, the property that uses the value is
- * invalid at computed time and falls back to `unset`: every placeholder of a dark field would turn
- * into the field's own text color (an empty field read as filled), and the danger line of an invalid
- * filled field would lose its tone. So the condition around such a rule asks for a light-dark()
- * origin rather than assume it works. No such engine runs here, so this reads the rules themselves;
- * e2e/relative-color-supports.spec.ts checks the built stylesheets in Chromium (both pipelines), Firefox and WebKit.
- */
+/** A dark token is a light-dark() pair, so @supports must ask for that origin, or the value falls to `unset`. */
 
 const CSS_DIR = path.resolve(__dirname, '../css');
 const sources = fs.readdirSync(CSS_DIR).filter(file => file.endsWith('.css')).sort()
@@ -32,10 +18,7 @@ const sources = fs.readdirSync(CSS_DIR).filter(file => file.endsWith('.css')).so
 const declarations: { file: string; decl: Declaration }[] = [];
 for (const { file, root } of sources) root.walkDecls(decl => { declarations.push({ file, decl }); });
 
-/** The custom properties that can hold a light-dark() pair: those declared as one somewhere (the
- *  scheme tokens on every data-theme element), and those that read one of them through var(),
- *  fallbacks included, at any distance (--text-color reads --app-text, which reads
- *  --color-text-primary). */
+/** Declared as a light-dark() pair, or reading one through var() at any distance. */
 const holdsPair = (() => {
   const values = new Map<string, string[]>();
   for (const { decl } of declarations) {
@@ -69,8 +52,7 @@ function supportsAround(node: Node): { condition: string; line: number }[] {
 const canHoldPair = (origin: Origin) =>
   origin.kind === 'pair' || (origin.kind === 'var' && origin.vars.some(name => holdsPair.has(name)));
 
-/** Every declaration that holds a relative color: where it is, the conditions around it, and its
- *  origins, those that can hold a light-dark() pair apart. */
+/** Every relative color, with its place, the conditions around it, and which origins can hold a pair. */
 const uses = declarations.filter(({ decl }) => hasRelativeColor(decl.value)).map(({ file, decl }) => {
   const around = supportsAround(decl);
   const origins = relativeColorOrigins(decl.value);
@@ -107,9 +89,7 @@ describe('relative colors and the @supports conditions around them', () => {
     expect(withVar).toEqual([]);
   });
 
-  // Fails before the fix: the filled invalid danger tone (`oklch(from var(--text-color) ...)`) and
-  // the placeholder clamp (`color(from var(--text-color) srgb ...)`) take a field's text color, a
-  // light-dark() pair in a data-theme subtree, under conditions that test only `red` as the origin.
+  // Both take a field's text color, a pair in a data-theme subtree, so a condition on `red` is not enough.
   it('tests a light-dark() origin wherever a relative color can take its origin from a light-dark() pair', () => {
     const open = uses
       .filter(use => use.pairOrigins.length > 0 && !requiresLightDarkOrigin(use.conditions))
@@ -117,11 +97,7 @@ describe('relative colors and the @supports conditions around them', () => {
     expect(open).toEqual([]);
   });
 
-  // The seed colors are left out of the check above on purpose: their origin is the value an app
-  // sets (--seed-accent and the others, read as --vane-seed on the element), one color, as the docs
-  // ask ("one colour derives the whole palette ... no data-theme pair is needed"), and the library
-  // never declares a pair there. A relative color from any other variable that cannot hold a pair is
-  // a new case: it fails here until it is either checked above or named in this list with a reason.
+  // Their origin is one color an app sets, never a pair. Any other variable is checked above or named here.
   it('leaves out only the seed colors, whose origin is the one color an app sets', () => {
     const plainVarOrigins = new Set(uses.flatMap(use => use.origins)
       .filter(origin => origin.kind === 'var' && !canHoldPair(origin))

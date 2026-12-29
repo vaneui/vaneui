@@ -1,6 +1,4 @@
-/**
- * Items props for controlling flex item alignment (align-items)
- */
+/** Items props for controlling flex item alignment (align-items) */
 
 export interface ItemsProps {
   /** Align items to start (top/left) */

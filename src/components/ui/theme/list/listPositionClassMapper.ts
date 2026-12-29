@@ -2,14 +2,7 @@ import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps } from "../../props";
 import { ListPositionKey } from "../../props";
 
-/**
- * Maps the mutually-exclusive `inside` / `outside` boolean props to
- * Tailwind `list-inside` / `list-outside` utilities (controls the
- * CSS `list-style-position` property).
- *
- * Returns `[]` when neither is set so the component's base class /
- * component defaults retain full control.
- */
+/** The list's marker position. Nothing without a prop, so that the defaults decide. */
 export class ListPositionClassMapper extends BaseClassMapper implements Record<ListPositionKey, string> {
   /** Markers rendered inside the content area (wraps with text) */
   listInside: string = 'list-inside';

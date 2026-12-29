@@ -9,8 +9,7 @@ import {
   defaultTheme,
 } from '../../index';
 
-// Most Popups in this file are rendered on their own and without a name. The development warning
-// about that is tested in popup-accessible-name.test.tsx; here it is left out of the output.
+// Most Popups here have no name; the warning about it is tested in popup-accessible-name.test.tsx.
 let unnamedPopupWarning: jest.SpyInstance;
 beforeAll(() => {
   const warn = console.warn;

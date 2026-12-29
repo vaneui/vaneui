@@ -1,16 +1,6 @@
 import { ComponentCategories, ComponentKeys, defaultTheme } from '../../index';
 
-/**
- * An appearance is only a palette: it sets the intermediate `--app-*` variables.
- * The variant axis maps those onto `--text-color` / `--bg-color` / `--border-color`,
- * and `data-variant` is only emitted when a variant key was extracted. A component
- * that declares an appearance but resolves no variant therefore renders EVERY
- * appearance identically, and nothing fails loudly: the class list is the same
- * either way, so class-name assertions cannot see it.
- *
- * This shipped twice. Spinner 1.1.0 had no variant category at all; Img 1.1.0 had
- * the category but no variant default, so `<Img border danger>` drew a neutral border.
- */
+/** An appearance only sets --app-*; without a variant to map it, every appearance renders the same. */
 
 /** Components that colour through another path and legitimately emit no data-variant. */
 const RESOLVES_WITHOUT_VARIANT = new Set([
@@ -44,8 +34,7 @@ describe('Appearance resolution', () => {
     expect(withAppearance.length).toBeGreaterThan(40);
   });
 
-  // The check is "offenders === the documented exception", so both a NEW unresolvable
-  // component and a silently-fixed exception fail, forcing an explicit decision.
+  // Compared as equal sets, so a new offender fails and so does an exception that was fixed.
   it('should leave no component whose appearance cannot resolve to a colour', () => {
     const unresolvable: string[] = [];
 

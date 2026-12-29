@@ -12,8 +12,7 @@ import {
   CONTROL,
 } from "../props/categoryBuilders";
 
-/** Field wraps a control in a column. Col's list minus `focusVisible`: Field is
- * always a div, never an anchor, so a focus ring would be a dead prop. */
+/** A column's categories without `focusVisible`, since a Field is never a link. */
 export const FIELD_CATEGORIES = [
   ...LAYOUT_FULL,
   ...PADDING,

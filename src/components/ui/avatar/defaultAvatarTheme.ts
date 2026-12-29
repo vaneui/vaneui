@@ -8,8 +8,7 @@ import { AVATAR_CATEGORIES } from "./AvatarCategories";
 import { avatarDefaults } from "./avatarDefaults";
 import { avatarFallbackIcon } from "./avatarFallbackIcon";
 
-// A square box of --size (the size ramp in rules.css, 24 to 64px) clipped to its shape.
-// The image covers it; initials are 40% of the size, the fallback icon 60%.
+// A square of --size, clipped to its shape. Initials are 40% of it, the fallback icon 60% (rules.css).
 export const defaultAvatarTheme = new ComponentTheme<AvatarProps, AvatarTheme>(
   "span",
   "vane-avatar size-(--size) align-middle select-none",

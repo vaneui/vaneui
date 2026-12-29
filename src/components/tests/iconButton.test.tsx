@@ -298,8 +298,7 @@ describe('IconButton Component Tests', () => {
       const spinnerRing = container.querySelector('.vane-spinner');
       expect(spinnerRing).toBeInTheDocument();
 
-      // S4: the spinner is decorative — aria-busy on the button already conveys
-      // the loading state, so the spinner wrapper must be hidden from AT
+      // aria-busy says that it loads, so the spinner itself is hidden from assistive technology
       expect(button).toHaveAttribute('aria-busy', 'true');
       expect(spinnerRing!.closest('[aria-hidden="true"]')).toBeInTheDocument();
     });
@@ -396,8 +395,7 @@ describe('IconButton Component Tests', () => {
     });
   });
 
-  // Icon-only content gives the button no accessible name — dev builds must
-  // warn when none of aria-label / aria-labelledby / title is set.
+  // An icon gives a button no name, so a dev build warns without aria-label, aria-labelledby or title.
   describe('Accessible Name Dev Warning', () => {
     let warnSpy: jest.SpyInstance;
 

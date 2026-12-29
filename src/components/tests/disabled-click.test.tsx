@@ -9,18 +9,11 @@ import {
   Select, Switch, Text, Textarea, ThemeProvider, Title, defaultTheme,
 } from '../../index';
 
-// A disabled or loading Button, IconButton, NavLink or MenuItem keeps pointer events, so it shows
-// the not-allowed cursor and a Tooltip around it opens on hover. A native <button> takes no click
-// while disabled, and a disabled link renders without its href. An element rendered through `tag`
-// that cannot be disabled natively (a span, a div, a component of the consumer's) has neither, so
-// nothing but the component itself keeps its onClick from running: before pointer events stayed on,
-// `pointer-events: none` did that. Each case is clicked the two ways a test (and a user) clicks, a
-// dispatched click and a full pointer sequence, and its enabled twin shows the click does arrive.
+// They keep pointer events while off, so where no native `disabled` helps, the component holds back the click.
 
 const wrap = (ui: ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 
-/** A consumer's own element passed as `tag`: forwards every prop to a div, as a router or motion
- *  component does. */
+/** A component of the app's passed as `tag`: every prop goes to a div, as a router's link does it. */
 const DivBox = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(function DivBox(props, ref) {
   return <div ref={ref} {...props} />;
 });
@@ -124,8 +117,7 @@ describe.each(CASES)('$name', ({ draw, tagName }) => {
   it('runs no onClick on a pointer click while off', async () => {
     const onClick = jest.fn();
     render(wrap(draw(onClick, true)));
-    // the pointer reaches it (pointer events stay on, for the cursor and a Tooltip): the check is
-    // off so the click is made, as a browser makes it
+    // pointer events stay on, for the cursor and a Tooltip, so the check is off and the click is made
     await userEvent.setup({ pointerEventsCheck: 0 }).click(control());
     expect(onClick).not.toHaveBeenCalled();
   });
@@ -140,18 +132,7 @@ describe.each(CASES)('$name', ({ draw, tagName }) => {
   });
 });
 
-// ── the other components that take `disabled` ───────────────────────────────────────────────────
-// Chip, Badge, Code, Kbd, Mark and Link take `disabled` too, and ModalCloseButton is a Button. Held to the
-// Button's rules, a disabled one keeps the pointer (for the not-allowed cursor and a Tooltip) and so
-// must keep its onClick from running itself, in every form a page clicks it: a clickable Chip (a span
-// with role="button"), a <button> through `tag` (native disabled), an element that cannot be
-// disabled natively (the plain <span>, <code>, <kbd> or <mark> with an onClick, a <div> or a
-// component of the consumer's through `tag`), and a link (rendered without its href). Until 2026-12
-// they took `pointer-events: none` for `disabled`, which kept a real pointer's click off the plain
-// elements in a browser (never in jsdom, which has no layout): with the pointer on, nothing else did.
-// A Link is always an <a>, which cannot be disabled natively: one with an onClick and no href (an
-// action that reads as a link, "Resend code") showed not-allowed at half strength in 2026-12 and a
-// click still ran its onClick.
+// Chip, Badge, Code, Kbd, Mark, Link and ModalCloseButton follow the Button's rules, in every form.
 
 type FamilyCase = Case & {
   /** A link while on: off, it renders a placeholder link without its href. */
@@ -341,10 +322,7 @@ describe('a disabled ModalCloseButton in an open Modal', () => {
   });
 });
 
-// ── a disabled AccordionItem ────────────────────────────────────────────────────────────────────
-// A disabled item stays closed and its row takes no click (the summary cancels it). The item is a
-// <details>, which cannot be disabled natively, and an onClick on it ran on a click on its row: the
-// row of a disabled item ran the handler of a control that is off.
+// A <details> cannot be disabled natively, so a click on a disabled row must not run its onClick.
 
 describe('a disabled AccordionItem', () => {
   const draw = (onClick: () => void, off: boolean) => (
@@ -391,13 +369,7 @@ describe('a disabled AccordionItem', () => {
   });
 });
 
-// ── a disabled Checkbox, Radio or Switch ─────────────────────────────────────────────────────────
-// A disabled toggle's <input> keeps the pointer (the main session's decision of 2026-12-20), as a
-// disabled <button> does, so a Tooltip around it opens on hover. A click still changes nothing and
-// runs no handler, by its prop, by a <fieldset disabled> around it and by both: a pointer click, and
-// a click a script dispatches (a test, an automation). A browser toggles a disabled box or radio on
-// a dispatched click event, and React runs its onChange (and, under a fieldset, its onClick too),
-// so the component has to cancel it itself.
+// A browser toggles a disabled box on a click sent by a script, and React runs onChange, so it is cancelled.
 
 type Handlers = { onChange: () => void; onClick: () => void };
 
@@ -462,27 +434,7 @@ describe.each(TOGGLE_CASES)('a disabled $name', (toggleCase) => {
   });
 });
 
-// ── a <button> disabled by a <fieldset disabled> alone ───────────────────────────────────────────
-// A <fieldset disabled> disables the native controls in it without their `disabled` prop, and the
-// stylesheet gives them the prop's look (NATIVE DISABLED in rules.css): dimmed, the not-allowed
-// cursor. A real pointer's click on such a <button> never reaches it, but a click a script
-// dispatches (a test, an automation, a form library) does, in Chromium and in jsdom, and React runs
-// its onClick, because React holds back the click of a disabled control only by its `disabled`
-// prop. So a Button in a fieldset that turned disabled while the form saves ran its action on a
-// dispatched click. The rule is the one the toggles above follow: a control disabled by its prop or
-// by a fieldset takes no click. Each case has no `disabled` prop; its twin sits in an enabled
-// fieldset and shows the click arrives. The pointer click is held back by the test library already
-// (it walks up to the fieldset), so that case pins what works.
-//
-// The fields follow the same rule: an Input, Textarea or Select (rendered on its own, by a Field, in
-// a Label or a Field around it, and an Input with a section, whose field sits in a wrapper) that
-// only a fieldset disabled ran its onClick on a dispatched click, and so did whatever a Menu or a
-// PopupTrigger around it hangs on that click: the popup opened from a field that is off (below).
-//
-// Not here: an AccordionItem's row, since a <details> and its <summary> are not form controls, a
-// fieldset does not disable them and the stylesheet does not show them disabled there (its rule
-// reads the item's own data-disabled); a Link and a link of any component (`href`), since an <a>
-// is not a form control either.
+// React holds back a click only by the `disabled` prop, not by a fieldset's, so the component has to.
 
 type FieldsetCase = {
   name: string;
@@ -730,10 +682,7 @@ describe.each(FIELD_CONTROL_CASES)('$name with its disabled prop', ({ draw, tagN
   });
 });
 
-// What a Menu or a PopupTrigger hangs on its trigger's click runs only when the trigger takes the
-// click. A field is a documented trigger (a search field that opens suggestions), and a field that
-// a <fieldset disabled> turned off opened its popup on a dispatched click, where a Button in the
-// same fieldset kept it closed.
+// A Menu or PopupTrigger opens on its trigger's click, so a field that is off must not pass one on.
 type TriggerCase = { name: string; trigger: ReactElement; tagName: string };
 
 const TRIGGER_CASES: TriggerCase[] = [
@@ -843,8 +792,7 @@ describe('a <fieldset disabled> around a form that saves', () => {
   });
 });
 
-// A SegmentedControlItem is a native radio: a fieldset disables it like the toggles above, and a
-// dispatched click checked it, ran the control's onChange and the segment's onClick.
+// A segment is a native radio, so a fieldset disables it like the toggles above.
 describe('a SegmentedControlItem in a <fieldset disabled>, with no disabled prop', () => {
   const draw = (h: Handlers, fieldsetDisabled: boolean) => (
     <fieldset disabled={fieldsetDisabled}>
@@ -904,14 +852,7 @@ describe('a SegmentedControlItem in a <fieldset disabled>, with no disabled prop
   });
 });
 
-// ── a toggle turned on again after a dispatched click while it was off ──────────────────────────
-// The guard cancels the dispatched click in a listener on the <input>, before React sees it. A click
-// cancelled later, in React's onClick, had already been recorded by React as a change: the browser
-// put the box back, React's record kept the flipped state, and the first real click after the
-// control was turned on again matched that record, so it toggled the box and reported no change
-// (no onChange, and a form library kept the old value). Each case is turned off by its prop or by
-// a fieldset, uncontrolled and controlled, takes a dispatched click while off, is turned on again,
-// and then takes one click of each kind, each in its own render.
+// Cancelled in React's onClick, the click was already recorded, and the next real one reported no change.
 
 type ReEnableProps = { controlled: boolean; disabled: boolean; onChange: () => void };
 

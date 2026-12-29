@@ -34,14 +34,10 @@ const NATIVE_DISABLED_TAGS = new Set([
   'button', 'input', 'select', 'textarea', 'fieldset', 'optgroup', 'option',
 ]);
 
-// props consumed by the theme engine itself — never forwarded to the DOM
-// (boolean category props are stripped separately via ResolutionState.omitKeys)
+// consumed here and never forwarded to the DOM; category props are stripped through omitKeys
 const INTERNAL_PROPS = new Set(['className', 'as', 'tag', 'children', 'theme']);
 
-// attributes that are invalid on a given resolved tag — stripped so a wrong-tag
-// HTML attribute can't leak through a tag-switching component (e.g. type/form
-// reaching a rendered <a>, or href/target/download/rel reaching a rendered
-// <button>). Components like Button/NavLink/Badge union button + anchor attrs.
+// attributes a tag does not take, for components that render more than one (type on an <a>, href on a <button>)
 const TAG_INVALID_ATTRS: Record<string, readonly string[]> = {
   a: ['type', 'form', 'formAction', 'formEncType', 'formMethod', 'formNoValidate', 'formTarget'],
   button: ['href', 'target', 'download', 'rel', 'hrefLang', 'ping'],
@@ -56,8 +52,7 @@ const hasTrueKey = (values: Record<string, unknown>, category: ComponentCategory
 // the padding keys that switch padding on (everything in the category but the noPadding reset)
 const PADDING_ON_KEYS = ComponentKeys.padding.filter(k => k !== 'noPadding');
 
-// Role categories: each key stands for keys of other categories (`caption` = `xs secondary`).
-// resolveExtractedKeys puts them in after the props and before the defaults.
+// Each key stands for keys of other categories (`caption` = `xs secondary`), after the props, before the defaults.
 const ROLE_CATEGORIES: Partial<Record<ComponentCategoryKey, Readonly<Record<string, readonly string[]>>>> = {
   textRole: TEXT_ROLES,
 };
@@ -129,7 +124,7 @@ export const defaultTypographyClassMappers: DefaultTypographyClassMappers = {
   fontVariantNumeric: new FontVariantNumericClassMapper(),
 };
 
-/* Per-instance derived state: constant omitKeys/baseClasses + walkCache (memoizes the tree walk per extracted-keys signature; defaults only affect the cache key, extraClasses applied per call). */
+/* Kept per instance: the fixed keys and classes, and the classes found for each set of resolved keys. */
 interface ResolutionState {
   /** boolean prop names consumed by the theme system (union of all category keys) — stripped from DOM props */
   omitKeys: ReadonlySet<string>;
@@ -151,11 +146,7 @@ interface ResolutionState {
   classCache: Map<string, string>;
 }
 
-/* Signature of the resolved keys. for...in (not Object.keys) so any enumerable inherited key on a
-   caller-supplied precomputedKeys object is captured too — mappers read keys via plain property
-   access, which also sees the prototype chain, and the signature must cover everything the walk
-   can observe. Both internal paths build plain objects in stable `categories` order, so
-   signatures are stable per instance. */
+/* for...in, not Object.keys: the mappers also read inherited keys, so the signature has to hold them. */
 function signatureOf(extractedKeys: Record<string, string>): string {
   let signature = '';
   for (const category in extractedKeys) {
@@ -170,21 +161,16 @@ function signatureOf(extractedKeys: Record<string, string>): string {
 const NO_PROPS: Record<string, boolean> = Object.freeze({}) as Record<string, boolean>;
 const NO_CLASSES: readonly string[] = Object.freeze([]) as readonly string[];
 
-/* Resolution state keyed by instance identity in a module-level WeakMap, not on the instance: deepClone/deepMerge copy instances generically, so instance state would leak into clones or break (Set/Map slots don't survive). Every clone/withDefaults() starts cold. */
+/* In a WeakMap, not on the instance: clones copy instance fields, and would share or break this state. */
 const resolutionStateMap = new WeakMap<object, ResolutionState>();
 
 export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
   readonly tag: React.ElementType;
-  // writable so `themeOverride` can append always-on classes on the cloned tree
-  // (e.g. `theme.button.main.base += ' uppercase'`), matching the writable
-  // `defaults`/`extraClasses` and the mapper-node `base` fields. Mutation is
-  // safe only on ThemeProvider's pre-render clone (see the class doc-comment).
+  // writable, so a `themeOverride` can append to it on the provider's own copy of the theme
   base: string;
   readonly themes: TTheme;
   readonly vaneType?: VaneComponentType;
-  // fallback for pickFirstTruthyKeyByCategory when props omit a category; merged via ThemeProvider.
-  // The categories no prop names resolve from it once per object, so replace the object
-  // (`theme.defaults = { ...theme.defaults, lg: true }`) rather than editing it after a render.
+  // For categories no prop names. Read once per object, so replace the object instead of editing it later.
   defaults: Partial<P>;
   // the defaults the theme was built with, before a ThemeProvider merged its own into `defaults`
   private readonly ownDefaults: Partial<P>;
@@ -251,7 +237,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     return state;
   }
 
-  /* The active key of one category (props win over defaults). Border and margin compose: all their active side keys, space-joined, for the mapper to union. */
+  /* The active key of a category, props before defaults. Border and margin give all their active sides. */
   private resolveCategory(
     componentProps: Record<string, boolean>,
     defaults: Record<string, boolean>,
@@ -264,27 +250,21 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     }
     let key: string | undefined = pickFirstTruthyKeyByCategory(componentProps, defaults, category);
     if (key === undefined && hasFalseProp(componentProps, category)) {
-      // A provider that picks a key turns the component's own one off (mergeDefaults), so a
-      // prop that then turns the provider's key off left nothing. The component's own default
-      // comes back, unless it is the key the prop turned off.
+      // When a prop turns off a provider's key, the component's own default comes back.
       key = pickFirstTruthyKeyByCategory(componentProps, ownDefaults, category);
       // a variant can be replaced but not removed: without one the appearance maps no colors
       if (key === undefined && category === 'variant' && hasTrueKey(ownDefaults, category)) {
         key = ComponentKeys.variant.find(k => componentProps[k] !== false);
       }
     }
-    // The padding mappers read an unset category as padded (a theme without a padding default
-    // stays padded), so `padding={false}` or a provider's `padding: false` must resolve to the
-    // reset. `noPadding={false}` turns the reset off and keeps the padding.
+    // An unset padding reads as padded, so `padding={false}` has to become noPadding.
     if (key === undefined && category === 'padding' && PADDING_ON_KEYS.some(k => componentProps[k] === false || defaults[k] === false)) {
       key = 'noPadding';
     }
     return key;
   }
 
-  /* Resolve the active key per category (props win over defaults) and expand `inherit` into inheritColor/Bg/Border. Shared by getClasses + getComponentConfig so both see the same key set.
-     Only the categories the props name a key of are resolved per call: a category no prop touches
-     resolves from the defaults alone, and that answer is computed once per `defaults` object. */
+  /* The active key of each category, with `inherit` expanded. What no prop names is worked out once per defaults. */
   private resolveExtractedKeys(props: P): Record<string, string> {
     const componentProps = props as unknown as Record<string, boolean>;
     const defaults = this.defaults as Record<string, boolean>;
@@ -321,9 +301,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       }
     }
 
-    // a role (`caption`) stands for keys of other categories (`xs secondary`): each one replaces
-    // what the defaults resolved, unless a prop names a key of its category (`<Text caption sm>`)
-    // or turns that key off
+    // a role's keys replace the defaults, unless a prop names or turns off a key of the same category
     for (const roleIndex of state.roleCategories) {
       const roles = ROLE_CATEGORIES[categories[roleIndex]];
       const role = extractedKeys[categories[roleIndex]];
@@ -387,8 +365,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     return classes;
   }
 
-  /* The ThemeProvider extraClasses of the resolved keys. Applied per call (never cached), so the
-     cached walk output stays valid even if extraClasses are replaced on this instance. */
+  /* The provider's extra classes, read on every call, so that the cached classes stay valid when they change. */
   private extraClassList(extractedKeys: Record<string, string>): readonly string[] {
     let hasExtraClasses = false;
     for (const _ in this.extraClasses) {
@@ -432,16 +409,13 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     return state.responsiveClasses;
   }
 
-  /** Whether a ThemeProvider (themeDefaults, themeOverride or a `theme` object) changed the key this
-   *  theme picks for a category from the one it was built with. */
+  /** Whether a provider changed the key this theme picks for a category. */
   hasCustomDefault(category: ComponentCategoryKey): boolean {
     return pickFirstTruthyKeyByCategory(NO_PROPS, this.defaults as Record<string, boolean>, category)
       !== pickFirstTruthyKeyByCategory(NO_PROPS, this.ownDefaults as Record<string, boolean>, category);
   }
 
-  /** Whether a ThemeProvider wrote a key of a category into this theme's defaults, also when it
-   *  wrote the key the theme was built with (`{ md: true }` on an md theme): the keys of the group it
-   *  turned off show it. hasCustomDefault sees only a change of the picked key. */
+  /** Whether a provider wrote a key of a category, even the one the theme was built with. */
   setsDefault(category: ComponentCategoryKey): boolean {
     const own = this.ownDefaults as Record<string, boolean | undefined>;
     const now = this.defaults as Record<string, boolean | undefined>;
@@ -460,10 +434,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     const componentProps = props as unknown as Record<string, boolean>;
     const extractedKeys = this.resolveExtractedKeys(props);
 
-    // dev-only: categories are mutually exclusive, but the boolean-props API
-    // can't express that in types — when 2+ props of one category are
-    // explicitly true, the winner is ComponentKeys array order (NOT JSX
-    // order), which is undiscoverable without a warning
+    // dev only: types cannot say that only one prop of a category may be set, and key order decides, not JSX order
     if (process.env.NODE_ENV !== 'production') {
       for (const category of this.categories) {
         const truthyKeys = CanonicalKeys[category].filter(k => readKey(componentProps, k) === true);
@@ -488,11 +459,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
 
     const { omitKeys } = this.resolutionState();
 
-    // Build the DOM-props object in a single pass over the props actually
-    // present, skipping theme-consumed keys via the precomputed omit set.
-    // (Previously: spread the props, then issue one `delete` per possible
-    // category key — 150+ deletes per render regardless of how few props the
-    // element actually has.)
+    // One pass over the props that are there, leaving out the theme's own.
     const rawProps = props as Record<PropertyKey, unknown>;
     const other: Record<PropertyKey, unknown> = {};
     for (const key of Object.keys(rawProps)) {
@@ -501,8 +468,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       }
       other[key] = rawProps[key];
     }
-    // parity with the previous spread-based copy: enumerable symbol-keyed
-    // props were forwarded too, and Object.keys only yields string keys
+    // symbol keys are forwarded too, and Object.keys leaves them out
     for (const sym of Object.getOwnPropertySymbols(rawProps)) {
       if (Object.prototype.propertyIsEnumerable.call(rawProps, sym)) {
         other[sym] = rawProps[sym];
@@ -512,25 +478,17 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     const { className } = props;
     const componentTag: React.ElementType = givenTag(props) ?? this.getTag(props) ?? "div";
 
-    // preserve the HTML-native disabled attr (it overlaps with a category
-    // key), but only on tags that support it — a placeholder link rendered
-    // for disabled href-switching must stay focusable per the aria-disabled
-    // pattern, and native disabled would pull it out of the tab order
+    // native `disabled` only where the tag has it: a disabled link has to stay in the tab order
     const supportsNativeDisabled =
       typeof componentTag !== 'string' || NATIVE_DISABLED_TAGS.has(componentTag);
     if (rawProps.disabled !== undefined && supportsNativeDisabled) {
       other.disabled = rawProps.disabled;
     } else if (!supportsNativeDisabled && 'disabled' in other) {
-      // a tag that doesn't support native disabled (e.g. <a>, <span>) must not
-      // carry a leaked `disabled` attribute — the state is exposed via
-      // data-disabled / aria-disabled instead
+      // a tag without native `disabled` shows the state by data-disabled and aria-disabled
       delete other.disabled;
     }
 
-    // `readOnly` is now a category (so the ReadOnlyClassMapper can style it),
-    // which means omitKeys strips it. Re-add the native attribute on the tags
-    // that support it so the field stays read-only; data-readonly (below)
-    // carries the non-class CSS bits (caret-color / hover neutralization).
+    // `readOnly` is a category, so it was stripped; the tags that have the native attribute get it back
     if (rawProps.readOnly !== undefined &&
         (typeof componentTag !== 'string' || componentTag === 'input' || componentTag === 'textarea')) {
       other.readOnly = rawProps.readOnly;
@@ -560,9 +518,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       finalClasses = cached;
     } else {
       let themeGeneratedClasses: readonly string[] = [...this.themeClasses(extractedKeys, signature), ...extraClasses];
-      // a className or a ThemeProvider extraClasses entry that overrides a responsive value also
-      // takes out the theme's below-breakpoint classes for it, which twMerge leaves in (different
-      // variants never conflict)
+      // an override takes out the classes below the breakpoints too, which twMerge leaves in
       const overrides = extraClasses.length > 0
         ? (className ? `${extraClasses.join(' ')} ${className}` : extraClasses.join(' '))
         : className;
@@ -582,8 +538,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     if (extractedKeys.responsiveSizing === 'responsiveSizing') {
       dataAttributes['data-responsive'] = '';
     }
-    // data-appearance suppressed when inheritColor is active (lets colors cascade from ancestor).
-    // data-variant only with an appearance: without one no surface is painted, so a variant would only flip the text.
+    // none with inheritColor, so the colors come from around; a variant alone would only change the text
     const hasAppearance = extractedKeys.appearance && extractedKeys.inheritColor !== 'inheritColor';
     if (hasAppearance) {
       dataAttributes['data-appearance'] = extractedKeys.appearance;
@@ -598,19 +553,14 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       dataAttributes['data-readonly'] = 'true';
       // aria-readonly belongs on the control itself; a toggle's wrapper span only takes the visual cue
       const isFormControlTag = typeof componentTag !== 'string' || ['input', 'textarea', 'select'].includes(componentTag);
-      // ARIA does not allow aria-readonly on the radio role (it is valid on the radiogroup,
-      // which RadioGroup sets) or on the button role of a button, submit, reset or image input,
-      // so those keep only the native attribute and data-readonly
+      // ARIA has no aria-readonly on a radio or a button, so those keep the native attribute and data-readonly
       const inputType = typeof rawProps.type === 'string' ? rawProps.type.toLowerCase() : '';
       const takesNoReadonly = ['radio', 'button', 'submit', 'reset', 'image'].includes(inputType);
       if (rawProps['aria-readonly'] === undefined && isFormControlTag && !takesNoReadonly) {
         dataAttributes['aria-readonly'] = 'true';
       }
     }
-    // Loading placeholder: rules.css draws it from data-skeleton, on this element and on the
-    // components inside it; aria-busy marks the content as not ready (an element hidden from
-    // assistive tech, such as the Skeleton box, has nothing to mark).
-    // ThemedComponent adds `inert`, which needs to know the React version.
+    // rules.css draws the placeholder from data-skeleton; ThemedComponent adds `inert`, by the React version
     if (extractedKeys.skeleton) {
       dataAttributes['data-skeleton'] = '';
       const hidden = rawProps['aria-hidden'] === true || rawProps['aria-hidden'] === 'true';
@@ -618,8 +568,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
         dataAttributes['aria-busy'] = 'true';
       }
     }
-    // error state must be AT-perceivable, not color-only: emit aria-invalid
-    // (unless the consumer set it explicitly) alongside a data-status hook
+    // an error must not be told by color alone, so aria-invalid is set unless the app sets it
     if (extractedKeys.validity === 'invalid') {
       dataAttributes['data-status'] = 'error';
       if (rawProps['aria-invalid'] === undefined) {

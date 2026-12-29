@@ -1,7 +1,4 @@
-/**
- * Whether an element lays out right to left: its computed `direction`. Where the environment
- * computes none (jsdom), the nearest `dir` attribute decides, and `dir="auto"` its `:dir()` match.
- */
+/** Whether an element lays out right to left. In jsdom, which computes no direction, the nearest `dir` decides. */
 export function isRtl(el: Element | null | undefined): boolean {
   if (!el) return false;
   const direction = el.ownerDocument?.defaultView?.getComputedStyle(el).direction;

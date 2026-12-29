@@ -1,9 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, PointerEventsKey } from "../../props";
 
-/**
- * Pointer events theme for controlling element interactivity.
- */
+/** Whether the pointer reaches an element. */
 export class PointerEventsClassMapper extends BaseClassMapper implements Record<PointerEventsKey, string> {
   /** Disable pointer events - clicks pass through */
   pointerEventsNone: string = "pointer-events-none";

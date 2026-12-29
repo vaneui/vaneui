@@ -85,9 +85,9 @@ export type SelectProps = BaseProps &
   WordBreakProps &
   AutosizeProps &
   CleanHTMLProps<React.SelectHTMLAttributes<HTMLSelectElement>> & {
-  /** Muted prompt shown until an option is picked: a first, empty option that can't be chosen again. With `required`, the empty value fails validation. Ignored with `multiple` */
+  /** Prompt shown until an option is picked. With `required` it fails validation; ignored with `multiple`. */
   placeholder?: string;
-  /** Content at the start edge inside the field, such as an icon or a short text; the field reserves its width. The end edge holds the chevron */
+  /** Content at the start, inside the field, such as an icon or a short text. The end holds the chevron. */
   prefix?: React.ReactNode;
   /** @deprecated Use `prefix`. It does the same, and `prefix` wins when both are given. */
   startSection?: React.ReactNode;

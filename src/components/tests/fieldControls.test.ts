@@ -38,8 +38,7 @@ describe('resolveControl', () => {
     expect(FIELD_CONTROLS.select.layout).toBe('stacked');
   });
 
-  // hardcoded expectations, not derived from TYPE_TO_KEY itself, so a transposed
-  // entry there (e.g. textarea: 'select') actually disagrees with this list
+  // written out, not taken from TYPE_TO_KEY, so that a wrong entry there disagrees with it
   const CONTROL_KIND_TYPES = ['select', 'textarea', 'checkbox', 'switch', 'radioGroup'] as const;
   it.each(CONTROL_KIND_TYPES)('should resolve type="%s" onto its own control key', (type) => {
     expect(resolveControl({ type }, {})?.key).toBe(type);

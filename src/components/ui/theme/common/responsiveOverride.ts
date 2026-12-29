@@ -1,10 +1,6 @@
 import { twMerge } from "tailwind-merge";
 
-/**
- * Index of the colon that closes a class's variants (the one after `max-tablet`), or -1 for a
- * class with none. A colon inside `[...]` or `(...)` belongs to the value, as in
- * `text-(length:--fs)`.
- */
+/** The colon after a class's variants, or -1. One inside `[...]` or `(...)` belongs to the value. */
 function variantEnd(cls: string): number {
   let depth = 0;
   let end = -1;
@@ -23,11 +19,7 @@ function variantEnd(cls: string): number {
 
 const NONE: ReadonlySet<string> = new Set();
 
-/*
- * className → the responsive classes it overrides, kept per `responsive` set. A theme owns one
- * set and never changes it, so the set stands for the theme.
- * Capped: a component that keeps getting new class names starts over instead of growing.
- */
+/* className → the responsive classes it overrides, per theme. Capped, so that new class names cannot fill it. */
 const overriddenCache = new WeakMap<ReadonlySet<string>, Map<string, ReadonlySet<string>>>();
 const MAX_CACHED_CLASS_NAMES = 200;
 
@@ -48,18 +40,7 @@ function findOverridden(responsive: ReadonlySet<string>, className: string): Rea
   return overridden.size > 0 ? overridden : NONE;
 }
 
-/**
- * Returns the theme's classes without the below-breakpoint classes that `className` overrides.
- *
- * A responsive component sets one value with three classes, for example
- * `py-(--py-desktop) max-tablet:py-(--py-tablet) max-mobile:py-(--py-mobile)`. twMerge only
- * lets a vertical padding class in `className` replace the first: classes with different
- * variants never conflict. So each class in `responsive` (all such classes of the theme,
- * emitted or not) is tested without its variant against the user's classes that have no
- * variant, the ones meant for every width, and is left out when they override it. A user class
- * with its own variant is not looked at here: twMerge already resolves it against the theme
- * class of the same variant.
- */
+/** The theme's classes without the below-breakpoint ones that `className` overrides, which twMerge keeps. */
 export function dropOverriddenResponsiveClasses(
   themeClasses: readonly string[],
   responsive: ReadonlySet<string>,

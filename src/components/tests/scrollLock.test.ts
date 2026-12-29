@@ -1,8 +1,6 @@
 import { lockScroll, unlockScroll } from '../utils/scrollLock';
 
-// The lock hides the page's scrollbar and pads <body> by its width, so the page does not move.
-// A gutter reserved with `scrollbar-gutter: stable` stays when the scrollbar goes, so padding it
-// as well would shift the page left by the scrollbar width.
+// A gutter kept by `scrollbar-gutter: stable` stays when the scrollbar goes, so it needs no padding.
 describe('scroll lock and the scrollbar gutter', () => {
   const html = document.documentElement;
 

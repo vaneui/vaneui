@@ -109,10 +109,7 @@ describe('Simple Nested ThemeProvider Test', () => {
     expect(outerButton).toHaveAttribute('data-size', 'lg');
     expect(outerButton).toHaveClass('outer-primary-class');
 
-    // Inner button with merge strategy should:
-    // - Have secondary (from inner provider)
-    // - Keep lg (inherited from outer provider)
-    // - Have both extra classes available
+    // merged: secondary from the inner provider, lg from the outer one, and the extra classes of both
     expect(innerMerged).toHaveClass('bg-(--bg-color)');
     expect(innerMerged).toHaveAttribute('data-size', 'lg'); // inherited from outer
     expect(innerMerged).toHaveClass('inner-secondary-class');
@@ -148,10 +145,7 @@ describe('Simple Nested ThemeProvider Test', () => {
     expect(outerButton).toHaveAttribute('data-size', 'lg');
     expect(outerButton).toHaveClass('outer-primary-class');
 
-    // Inner button with replace strategy should:
-    // - Have secondary (from inner provider)
-    // - NOT have lg (not inherited due to replace)
-    // - Only have inner extra classes
+    // replaced: secondary and the extra classes of the inner provider only, and no lg
     expect(innerReplaced).toHaveClass('bg-(--bg-color)');
     expect(innerReplaced).not.toHaveAttribute('data-size', 'lg'); // NOT inherited
     expect(innerReplaced).toHaveClass('inner-secondary-class');

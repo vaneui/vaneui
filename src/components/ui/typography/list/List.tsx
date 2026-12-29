@@ -28,11 +28,7 @@ function markerWidth(marker: string): number {
   return width;
 }
 
-/**
- * The width in `ch` of the widest number of an ordered list (`start`, `reversed` and the number of
- * items, in the list's own numbering), when the default indent cannot hold it: three characters
- * and up ("100", "xxxviii"). Undefined for an unordered list or narrow numbers.
- */
+/** Width in `ch` of an ordered list's widest number, when the default indent cannot hold it. */
 function widestMarker(style: string | undefined, start: unknown, reversed: unknown, children: ListProps['children']): number | undefined {
   if (style !== 'listDecimal' && style !== 'listLowerAlpha' && style !== 'listLowerRoman') return undefined;
   const count = Children.toArray(children).filter(isValidElement).length;
@@ -42,8 +38,7 @@ function widestMarker(style: string | undefined, start: unknown, reversed: unkno
     : Math.trunc(Number(start));
   const to = reversed ? from - count + 1 : from + count - 1;
   const low = Math.min(from, to);
-  // decimal numbers grow at the ends; letters do not (xxxviii is wider than xl), so a short run is
-  // checked number by number
+  // letters do not grow with the number (xxxviii is wider than xl), so a short run is checked one by one
   const numbers = style === 'listDecimal' || count > 200 ? [from, to] : Array.from({ length: count }, (_, i) => low + i);
   const widest = Math.max(...numbers.map(n => markerWidth(markerText(style, n))));
   return widest >= 3 ? Math.round(widest * 10) / 10 : undefined;
@@ -54,9 +49,7 @@ export const List = forwardRef<HTMLUListElement, ListProps>(
     const theme = useTheme();
     const listTheme = theme?.list ?? defaultListTheme;
     warnSemanticTagOverride('List', props, ['ul', 'ol', 'menu']);
-    // An ordered list whose numbers outgrow the indent (start={998}, a long roman list) is indented
-    // by its widest number (--vane-list-marker, rules.css), so the numbers stay inside the list's
-    // box and a Card's padding. The `start` and `reversed` attributes still reach the <ol>.
+    // Numbers wider than the indent set it (--vane-list-marker), so that they stay inside the list.
     const { start, reversed } = props as { start?: unknown; reversed?: unknown };
     const style = pickFirstTruthyKeyByCategory(
       props as Record<string, unknown>, listTheme.defaults as Record<string, unknown>, 'listStyle');

@@ -4,12 +4,7 @@ import { test, expect, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ContrastFixtures'] });
 
-// Contrast sweep. Contrast was checked one combination at a time, each spec added inside the fix
-// for the pair that had just failed (filled fills, checked toggles, placeholders, tints), while the
-// axe contrast rule stayed off for the whole page. Here axe checks every text node of every
-// component that shows text, in every appearance and variant, on the light page, the dark page, a
-// dark Card (the raised surface) and inside a filled Card of each appearance
-// (fixtures/contrast-fixtures.tsx), against the WCAG text minimum of 4.5:1.
+// axe at 4.5:1 on every component that shows text, in every appearance and variant, on every surface.
 
 const SCHEMES = ['light', 'dark', 'raised'] as const;
 
@@ -34,48 +29,15 @@ for (const scheme of SCHEMES) {
   });
 }
 
-// WCAG 1.4.11 asks 3:1 for what identifies a field against what is next to it. A field is found by
-// its line, at 3:1 against the surface around it and against its own background, or by its own
-// background, at 3:1 against the surface: inside a filled Field no single line color reaches 3:1
-// against both the light field and the fill, and the field's own color is what shows it there. An
-// invalid field's danger line is its error cue next to the icon and aria-invalid: it keeps 3:1
-// against the field's own background wherever the field sits. Read on every outline and filled
-// Input, Textarea and Select of the catalogue (plain, with sections, in a Label and in a Field), in
-// every appearance and state but disabled (WCAG leaves an inactive control out; read-only is not),
-// read-only and invalid at once too (a form shown read-only with the errors of its last submit), on
-// the light page, a light Card, the dark page, a dark Card and in a filled Card of every appearance
-// in both schemes, and on fields the user has left invalid. A filled field that draws no line is
-// found by its background alone. No known gap (the maintainer's decision of 2026-12-19).
-// A ghost field paints no surface and no line by design (inline editing), so it is left out: the
-// docs say a form uses outline or filled fields. Checkbox, Radio and Switch draw their edge in a
-// token of their own: the checked-toggle spec covers them. Measured before the fix (2026-12-19): in
-// a dark secondary fill an `Input secondary` showed its line at 1.47:1 and its background at 2.85:1;
-// a filled field on a fill of its own appearance is 1:1; a filled invalid field's danger line
-// against its own fill 1.07 to 2.45:1 on the light page. Measured 2026-12-20: a field read-only and
-// invalid at once, on a mid-tone dark fill (a filled Card or Field of the accent, secondary,
-// success, danger or info appearance, on any dark surface), drew the plain danger line at 1.82 to
-// 2.22:1 against the fill (a `danger` one 2.78 to 2.85:1), with its gray surface at 2.36 to 2.88:1.
+// A field shows by its line or its background at 3:1 (WCAG 1.4.11). A ghost field has neither, by design.
 const MIN_EDGE_CONTRAST = 3;
 
-// An invalid field shows that it is invalid by its line, on every surface: the error icon comes
-// only with the `invalid` prop on an Input (not on a Textarea or a Select), and a field that is
-// only :user-invalid has no other cue on screen. So on the pixels where an invalid field draws its
-// line (its border, or an inset ring that shows), what it shows differs from what the same field
-// shows there when valid by more than MIN_CHANNEL_CHANGE in some channel, the threshold
-// focus-ring-contrast.spec.ts tells a look apart by. The valid field is the same catalogue entry
-// with no state (the same recipe, appearance and variant on the same surface), or the same entry
-// read-only for a field that is read-only and invalid, and for a field the user has left invalid,
-// the same field before the submit attempt. Measured 2026-12-20: on the dark page an invalid filled
-// field drew rgb(64 39 38) where its valid twin drew rgb(58 58 58), 20 apart at most, both ways of
-// being invalid; a read-only Select the user had left invalid drew its read-only line, the same
-// pixels as before the submit attempt (apart by 0), on the light and the dark page and Card.
-/** The least difference, in some channel, between two looks that a user can tell apart: the
- *  threshold pixels.ts counts a changed pixel by. */
+// An invalid field's line must look different from its valid twin's: often there is no other cue.
+
+/** The threshold pixels.ts counts a changed pixel by. */
 const MIN_CHANNEL_CHANGE = 32;
 
-/** The state of the valid twin of each invalid catalogue state: the same cell with no state, or
- *  read-only for a field that is read-only and invalid (`readOnlyError`: a read-only Field with an
- *  error). */
+/** The same cell with no state, or read-only for a field that is read-only and invalid. */
 const VALID_TWIN_STATE: Record<string, string> = { invalid: '_', error: '_', readOnlyInvalid: 'readOnly', readOnlyError: 'readOnly' };
 
 const FILL_APPEARANCES = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
@@ -89,8 +51,7 @@ const FIELD_EDGE_MODES: Record<string, string> = {
   ...Object.fromEntries(FILL_APPEARANCES.map(a => [`fill-dark-${a}`, `in ${anA(a)} filled Card on the dark page`])),
 };
 
-/** A pixel just inside a field's border edge: the color shown there, and whether the field's line
- *  (its border, or an inset ring that shows) covers it. */
+/** A pixel just inside a field's border edge, and whether the field's line covers it. */
 type LinePixel = { shown: number[]; lined: boolean };
 type EdgeReading = {
   id: string; key: string; kind: string; variant: string; readOnly: boolean;
@@ -98,19 +59,10 @@ type EdgeReading = {
   pixels: LinePixel[];
 };
 
-/** How far inside the border edge the line is read, in px: one pixel each, so a 1px line and a
- *  thicker ring are each read on their own pixels (the probes focus-ring-contrast.spec.ts reads). */
+/** One pixel each, in px inside the border edge, so a 1px line and a thicker ring are both read. */
 const LINE_PROBES = [0.5, 1.5, 2.5, 3.5];
 
-/** Runs in the page: the edge of each enabled outline or filled field `selector` matches, against
- *  the surface around the field (`around`) and against its own background (`own`), and the field's
- *  own background against that surface (`field`); `around` and `own` are null for a field that
- *  draws no line. `kind` is the field's appearance, `invalid` (aria-invalid) or `user-invalid`
- *  (only :user-invalid). `key` names the field: its catalogue cell, or its `data-invalid-ring` or
- *  `data-readonly-invalid`.
- *  `pixels` are the colors shown just inside its border edge, at each of `probes` px: its own
- *  surface, under its border where the border is that wide, under its inset box-shadow layers
- *  where they reach (the first layer on top). */
+/** Runs in the page. `around` and `own` are null for a field that draws no line. */
 function readFieldEdges({ selector, probes }: { selector: string; probes: number[] }): EdgeReading[] {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;
@@ -146,8 +98,7 @@ function readFieldEdges({ selector, probes }: { selector: string; probes: number
     }
     return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1]);
   };
-  /** The edge: the border where it has a width and a color, else the first inset ring that
-   *  shows (box-shadow layers that are transparent draw nothing). */
+  /** The border where it has a width and a color, else the first inset ring that shows. */
   const edgeOf = (el: Element): Rgba | null => {
     const s = getComputedStyle(el);
     if (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none' && toRgba(s.borderTopColor)[3] > 0) return toRgba(s.borderTopColor);
@@ -203,8 +154,7 @@ function readFieldEdges({ selector, probes }: { selector: string; probes: number
   return out;
 }
 
-/** The fields that do not show where they are, or an invalid one whose danger line does not show
- *  on it. */
+/** The fields that do not show where they are, or whose danger line does not show on them. */
 function faintEdges(readings: EdgeReading[]) {
   const faint: string[] = [];
   for (const { id, kind, around, own, field } of readings) {
@@ -220,9 +170,7 @@ function faintEdges(readings: EdgeReading[]) {
   return faint;
 }
 
-/** The invalid fields whose line does not tell them from the same field when valid (`validOf`
- *  finds its reading): on no pixel that the invalid line covers does a channel move by more than
- *  MIN_CHANNEL_CHANGE from what the valid field shows on that pixel. One that draws no line fails. */
+/** No pixel of the invalid line differs enough from the valid field's. One that draws no line fails. */
 function faintInvalidCues(invalid: EdgeReading[], validOf: (reading: EdgeReading) => EdgeReading | undefined) {
   const rgb = (c: number[]) => `rgb(${c.slice(0, 3).join(' ')})`;
   const faint: string[] = [];
@@ -250,9 +198,7 @@ test.describe('field edges', () => {
       await page.waitForSelector('[data-cat]');
       const readings = await page.evaluate(readFieldEdges, { selector: `[data-cat][data-testid^="cat-${mode}-"] *`, probes: LINE_PROBES });
 
-      // every outline and filled field of every field recipe, appearance and enabled state: the
-      // invalid and the read-only ones too, and those read-only and invalid at once, in both
-      // variants (472 outline and 108 filled fields; 127 and 27 of them read-only and invalid)
+      // 472 outline and 108 filled fields; 127 and 27 of them are read-only and invalid at once
       for (const [variant, least, readOnlyInvalid] of [['outline', 472, 127], ['filled', 108, 27]] as const) {
         const of = readings.filter(r => r.variant === variant);
         expect(of.length, `${variant} fields`).toBeGreaterThanOrEqual(least);
@@ -268,17 +214,14 @@ test.describe('field edges', () => {
       await page.waitForSelector('[data-cat]');
       const readings = await page.evaluate(readFieldEdges, { selector: `[data-cat][data-testid^="cat-${mode}-"] *`, probes: LINE_PROBES });
       const byKey = new Map(readings.map(r => [r.key, r]));
-      // the valid twin: the same cell with no state, or read-only for a read-only invalid field
-      // (`cat-<mode>-<recipe>--<appearance>--<variant>--<state>`, VALID_TWIN_STATE)
+      // the same cell with no state, or read-only for a read-only invalid field (VALID_TWIN_STATE)
       const validOf = (r: EdgeReading) => {
         const state = /--([^-]+)$/.exec(r.key)?.[1] ?? '';
         return byKey.get(r.key.replace(/--[^-]+$/, `--${VALID_TWIN_STATE[state] ?? '_'}`));
       };
       const invalid = readings.filter(r => r.kind === 'invalid');
 
-      // every invalid Input (plain and with sections), Textarea, Select and Field control (invalid
-      // by its prop and by an error) in each appearance, editable and read-only: 254 outline and
-      // 54 filled fields, 127 and 27 of them read-only
+      // invalid by the prop and by an error, editable and read-only: 254 outline and 54 filled fields
       for (const [variant, least, readOnly] of [['outline', 254, 127], ['filled', 54, 27]] as const) {
         const of = invalid.filter(r => r.variant === variant);
         expect(of.length, `invalid ${variant} fields`).toBeGreaterThanOrEqual(least);
@@ -299,13 +242,10 @@ test.describe('field edges', () => {
 /** The surfaces of the invalid-field fixtures that match the modes above: `<scheme>-<surface>`. */
 const USER_INVALID_AT = { light: 'light-page', card: 'light-card', dark: 'dark-page', raised: 'dark-card' };
 
-/** The fields of a surface that the user leaves invalid: an Input, a Textarea and a Select
- *  (`data-invalid-ring`), and a read-only Select (`data-readonly-invalid`; a read-only Input or
- *  Textarea is barred from validation and never turns :user-invalid). */
+/** The Select is there read-only too; an Input or Textarea is then never :user-invalid. */
 const userInvalidFields = (at: string) => `[data-invalid-ring^="${at}/user/"], [data-readonly-invalid^="${at}/user/"]`;
 
-/** Opens the invalid-field fixtures with transitions off: the fields ease their colors, and the
- *  readings take the end state at once. */
+/** With transitions off, so a read takes the end color at once. */
 async function openUserInvalidFields(page: Page, testPage: string) {
   await page.goto(testPage);
   await page.waitForSelector('[data-testid="invalid-focus-section"] [data-invalid-ring]');
@@ -330,8 +270,7 @@ test.describe('field edges, :user-invalid', () => {
       await attemptSubmit(page);
       const readings = await page.evaluate(readFieldEdges, { selector: userInvalidFields(at), probes: LINE_PROBES });
 
-      // an Input, a Textarea, a Select and a read-only Select in each appearance, outline and
-      // filled, each one :user-invalid alone
+      // four controls in each appearance, outline and filled, each one :user-invalid alone
       for (const variant of ['outline', 'filled'] as const) {
         expect(readings.filter(r => r.variant === variant).length, `${variant} fields`).toBeGreaterThanOrEqual(36);
         expect(readings.filter(r => r.variant === variant && r.readOnly).length, `read-only ${variant} fields`).toBeGreaterThanOrEqual(9);
@@ -340,9 +279,7 @@ test.describe('field edges, :user-invalid', () => {
       expect(faintEdges(readings)).toEqual([]);
     });
 
-    // The valid look of each field is its own before the submit attempt: required and empty but
-    // untouched, it is not :user-invalid yet, so it draws what a valid field of its control,
-    // appearance and variant draws on that surface (read-only too, for the read-only Select).
+    // Required, empty and untouched, a field is not :user-invalid yet, so it is its own valid twin.
     test(`a field the user has left invalid shows it by its line on ${where}, apart from its look before (${mode})`, async ({ page, testPage }) => {
       const at = USER_INVALID_AT[mode as keyof typeof USER_INVALID_AT];
       const selector = userInvalidFields(at);
@@ -351,8 +288,7 @@ test.describe('field edges, :user-invalid', () => {
       await attemptSubmit(page);
       const after = await page.evaluate(readFieldEdges, { selector, probes: LINE_PROBES });
 
-      // an Input, a Textarea, a Select and a read-only Select in each appearance, outline and
-      // filled: untouched before, each one :user-invalid alone after
+      // four controls in each appearance: untouched before, each one :user-invalid alone after
       for (const variant of ['outline', 'filled'] as const) {
         expect(after.filter(r => r.variant === variant).length, `${variant} fields`).toBeGreaterThanOrEqual(36);
         expect(after.filter(r => r.variant === variant && r.readOnly).length, `read-only ${variant} fields`).toBeGreaterThanOrEqual(9);

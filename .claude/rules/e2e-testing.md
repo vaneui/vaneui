@@ -100,7 +100,7 @@ changes layout or color is done when all four have a fixture and a check:
 
 A check that reads a color, a size or a position asserts the value a user needs (4.5:1, inside the
 box), never the value the code has today: a test that pins today's output passes on the bug.
-A known gap is pinned at its measured value with a comment that says why it is still open (see
+A known gap is pinned at its measured value with a one-line comment that says why it is still open (see
 `KNOWN_DEEP_FILL` in `catalogue.spec.ts`), so it cannot get worse unnoticed.
 
 Anything that adds ARIA to an element it did not render (a `Menu`, `PopupTrigger` or `Tooltip`
@@ -250,7 +250,7 @@ import { test, expect, getStyle, getColor, getFontSize } from './base';
 
 Rules:
 - New specs import these from `./base` rather than redefining them.
-- A helper needed by only ONE spec stays local to that spec; promote it to `e2e/base.ts` (exported, with a doc comment) as soon as a second spec needs it.
+- A helper needed by only ONE spec stays local to that spec; promote it to `e2e/base.ts` (exported, with a one-line doc comment) as soon as a second spec needs it.
 - Do not change a shared helper's contract (e.g. its return type or the CSS property it reads) — add a new clearly-named helper instead if a different contract is needed.
 
 ## Common Test Patterns

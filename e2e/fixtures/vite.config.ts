@@ -10,9 +10,7 @@ export default defineConfig({
       '@vaneui/ui': path.resolve(__dirname, '../../src/index.ts'),
     },
   },
-  // Multi-page build: both HTML entry points are emitted so `vite preview`
-  // can serve them statically. Switching from dev to preview avoids the
-  // per-request transform cost that hits hard on cold CI starts.
+  // Both pages are built for `vite preview`: a dev server transforms on every request, slow on a cold CI.
   build: {
     rollupOptions: {
       input: {

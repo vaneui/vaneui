@@ -1,7 +1,4 @@
-/**
- * Inherit background props for controlling background color inheritance
- * from a parent typography ancestor via CSS variable cascade.
- */
+/** Take the background color from the typography around it. */
 export interface InheritBgProps {
   /** Inherit background color from parent via CSS variable cascade */
   inheritBg?: boolean;

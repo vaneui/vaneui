@@ -1,8 +1,4 @@
-/**
- * Orientation props for horizontal/vertical layout
- *
- * Used by components like Divider that can be oriented in different directions.
- */
+/** Direction of a component that can be horizontal or vertical, such as Divider. */
 
 export interface OrientationProps {
   /** Display as a horizontal line (default) */

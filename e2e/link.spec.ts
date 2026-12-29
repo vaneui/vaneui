@@ -23,9 +23,7 @@ test.describe('Link external', () => {
 });
 
 test.describe('Link appearance colors', () => {
-  // Every explicit appearance must produce a distinct color. Regression test
-  // for the bug where every appearance emitted the same `text-(--link-text)`
-  // class, so all links rendered identical blue regardless of the prop.
+  // Every appearance once emitted the same class, so all links were the same blue.
   const explicitAppearances = [
     'primary', 'accent', 'secondary', 'tertiary',
     'success', 'danger', 'warning', 'info',
@@ -46,10 +44,7 @@ test.describe('Link appearance colors', () => {
   });
 
   test('semantic-color appearances differ from each other', async ({ page }) => {
-    // Tighter spot-check on the four semantic-meaning appearances. These
-    // MUST NOT collide — `<Link success>` looking the same as `<Link danger>`
-    // would be a serious accessibility/UX regression even if the broader
-    // distinctness check were to drift.
+    // These carry a meaning, so no two may look alike.
     const semantic = ['success', 'danger', 'warning', 'info'] as const;
     const colors = await Promise.all(semantic.map((a) =>
       getColor(page.locator(`[data-testid="link-appearance-${a}"]`)),
@@ -62,11 +57,7 @@ test.describe('Link appearance colors', () => {
   });
 
   test('default Link picks up --link-text via cascade from a filled Card', async ({ page }) => {
-    // The whole point of the default Link color using `text-(--link-text)`
-    // (instead of a hardcoded color) is the cascade story: a default Link inside
-    // a filled Card should re-color itself to --color-text-filled-link via the
-    // Card's [data-variant="filled"] rule. This test proves that cascade works
-    // end-to-end in a real browser.
+    // A default Link reads --link-text, so a filled Card around it changes its color.
     const standalone = page.locator('[data-testid="link-appearance-default"]');
     const inFilledCard = page.locator('[data-testid="link-cascade-in-filled-card"]');
 
@@ -79,11 +70,7 @@ test.describe('Link appearance colors', () => {
     expect(standaloneColor).not.toBe('rgba(0, 0, 0, 0)');
     expect(cascadeColor).not.toBe('rgba(0, 0, 0, 0)');
 
-    // The cascade must actually re-color the link — different --link-text
-    // values from :root vs [data-variant="filled"] mean these strings must
-    // differ. If they collide, either the cascade broke or the filled-link
-    // and standard-link tokens are accidentally identical (a token-design
-    // regression worth catching).
+    // The same color means that the cascade broke or that the two tokens are equal.
     expect(
       cascadeColor,
       `default <Link> inside <Card filled primary> (${cascadeColor}) should differ from a top-level default <Link> (${standaloneColor})`,

@@ -6,9 +6,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// Tab pressed inside an iframe never reaches the page, so the keydown trap cannot keep focus in a
-// dialog that starts or ends with one. A guard on each side of the dialog takes the focus that
-// leaves it and sends it back in.
+// A Tab inside an iframe never reaches the page, so a guard on each side sends the focus back in.
 describe('Modal focus guards', () => {
   let offsetParent: PropertyDescriptor | undefined;
 
@@ -17,8 +15,7 @@ describe('Modal focus guards', () => {
     resetStackCount();
     resetOverlayStack();
     resetEscapeStack();
-    // jsdom has no layout, so every element reports offsetParent === null and counts as not
-    // focusable; report a parent instead
+    // jsdom has no layout, so offsetParent is null and nothing counts as focusable; report a parent instead
     offsetParent = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent');
     Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
       configurable: true,

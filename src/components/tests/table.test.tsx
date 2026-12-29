@@ -83,8 +83,7 @@ describe('Table Component Tests', () => {
     });
 
     it('renders an appearance-colored outer border when `border` is set', () => {
-      // Guards the TableProps `border` field: the deprecated native <table border>
-      // attr must stay omitted, or `border` collapses to `never` and this breaks.
+      // The native <table border> stays omitted from TableProps, or `border` would collapse to `never`.
       const { container } = renderTable({ border: true });
       const table = container.querySelector('.vane-table');
       expect(table).toHaveClass('border-[length:var(--bw)]');

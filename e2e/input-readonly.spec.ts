@@ -3,9 +3,7 @@ import { test, expect, getStyle, getColor, getBg, getContrastRatio } from './bas
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['label-size-section', 'dark-mode-section'] });
 
-// S5: a read-only input reads as not editable and exposes aria-readonly. It paints the muted
-// gray of a disabled field instead of fading: a 70% opacity took colored values below 4.5:1, and a
-// read-only value is still read.
+// It paints the muted gray instead of fading: a 70% opacity took colored values below 4.5:1.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);

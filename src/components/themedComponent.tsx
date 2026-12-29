@@ -18,13 +18,11 @@ const VOID_ELEMENTS = new Set([
 export const ThemedComponent = forwardRef<HTMLElement, ThemedComponentProps<ComponentProps, object>>(
   function ThemedComponent(allProps, ref) {
     const { theme, ...props } = allProps;
-    // Computed inline — allProps is a new reference every render so useMemo
-    // would never cache, adding overhead with no benefit.
+    // no useMemo: allProps is a new object on every render
     const { Tag, finalClasses, finalProps } = theme.getComponentConfig(allProps);
 
     const isVoid = typeof Tag === 'string' && VOID_ELEMENTS.has(Tag);
-    // A loading placeholder takes no focus, clicks or screen reader reading, and neither does
-    // anything inside it. An explicit `inert` passed by the consumer wins.
+    // A placeholder and everything in it take no focus, click or reading. The app's own `inert` wins.
     const inert = 'data-skeleton' in finalProps && !('inert' in finalProps) ? INERT_PROPS : undefined;
 
     return (

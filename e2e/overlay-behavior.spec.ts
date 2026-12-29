@@ -3,8 +3,7 @@ import { test, expect, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ZIndexFixtures', 'OverlayBehaviorFixtures'] });
 
-// Overlay behaviour in a real browser: what jsdom cannot see (layout, focus, anchor positioning,
-// native scrolling). Every fixture here starts closed and is opened by the test that needs it.
+// What jsdom cannot see: layout, focus, anchor positioning, scrolling. Each test opens its own fixture.
 
 const T = (id: string) => `[data-testid="${id}"]`;
 
@@ -152,8 +151,7 @@ test.describe('Focus return from a Modal opened by a menu item', () => {
     expect(scrollBefore).toBeGreaterThan(0);
 
     await trigger.click();
-    // Click the item once the menu has scaled in: a click on an element that is still moving is
-    // retried, and Playwright's retries scroll the element into view, which moves the page.
+    // Wait until the menu has scaled in: Playwright retries a click on a moving element and scrolls the page.
     await expect(page.locator(T('ob-focus-menu'))).toHaveAttribute('data-state', 'entered');
     await page.locator(T('ob-focus-item')).click();
     await expect(page.locator(T('ob-focus-modal'))).toHaveAttribute('data-state', 'entered');
@@ -400,8 +398,7 @@ for (const path of ['css-anchor', 'js-fallback'] as const) {
   });
 }
 
-// An open Modal makes the rest of the page inert. The dialogs the page keeps open for other specs
-// turn the pass off, so the one these tests open is the only one that makes the page inert.
+// The dialogs that stay open for other specs do not make the page inert, so only the tested one does.
 test.describe('What an open Modal leaves usable', () => {
   test.beforeEach(async ({ page }) => {
     await page.locator(T('ob-inert-open')).click();
@@ -493,8 +490,7 @@ for (const path of ['css-anchor', 'js-fallback'] as const) {
       }
     });
 
-    // Without anchor positioning the popup follows scroll, resize and its own size, not layout
-    // that moves the anchor, so this one runs on the CSS path only.
+    // The fallback follows scroll, resize and its own size, not layout that moves the anchor.
     if (path === 'css-anchor') test('stays under its anchor when content above the anchor grows', async ({ page }) => {
       const anchor = page.locator(T('ob-shift-anchor'));
       const popup = page.locator(T('ob-shift-popup'));

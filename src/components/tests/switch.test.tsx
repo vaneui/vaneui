@@ -197,8 +197,7 @@ describe('Switch Component Tests', () => {
   });
 
   describe('Switch Disabled State', () => {
-    // The input keeps the pointer (a Tooltip around it opens on hover), so what matters is that it
-    // is disabled, shows the not-allowed cursor and takes no click.
+    // The input keeps the pointer for a Tooltip, so it has to be disabled and take no click itself.
     it('should disable the input, give it the not-allowed cursor and dim the wrapper, and no click turns it on', async () => {
       const onChange = jest.fn();
       const {container} = renderSwitch(<Switch disabled onChange={onChange} />);

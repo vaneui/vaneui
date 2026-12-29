@@ -1,6 +1,4 @@
-/**
- * Size props for controlling component dimensions
- */
+/** Size props for controlling component dimensions */
 
 export interface SizeProps {
   /** Extra small size */

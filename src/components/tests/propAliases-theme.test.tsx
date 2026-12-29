@@ -5,10 +5,7 @@ import type { ThemeProviderProps } from '../themeTypes';
 import { COMPONENTS, draw, drawComponent, drawThemeNode, firstOf, themeNodeOf, type UntypedProps } from './utils/everyComponent';
 import { themeNodes } from '../../../e2e/fixtures/catalogue/model';
 
-// A renamed on/off prop (propAliases.test.tsx) is also a name in a ThemeProvider: a default, an
-// extra class, a field of a class mapper. An app that customized the old name must see its
-// customization on a component written with the new one, and the other way round, and `false` in
-// one name must switch off what the other name switched on.
+// A provider's default, extra class or mapper field under one name also holds for the other, `false` too.
 
 // each test draws every component, or every theme node, several times
 jest.setTimeout(60_000);

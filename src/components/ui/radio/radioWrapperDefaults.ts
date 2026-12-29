@@ -8,7 +8,6 @@ export const radioWrapperDefaults: Partial<RadioProps> = {
   itemsCenter: true,
   justifyCenter: true,
   filled: true,
-  // pins the one-line-tall wrapper to the top of the flex line, so the radio stays
-  // centered on the FIRST text row inside a multi-line Label
+  // on the first line of a long label, not in the middle of it
   alignSelfStart: true,
 };

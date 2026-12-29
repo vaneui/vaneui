@@ -7,8 +7,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// Disabling a Tooltip, PopupTrigger or Menu while it is open closes it. Re-enabling it later, after
-// the pointer has left, must not bring it back on its own.
+// Enabled again after the pointer has left, it must not come back on its own.
 
 const wrap = (ui: ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 

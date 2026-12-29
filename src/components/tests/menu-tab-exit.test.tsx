@@ -7,10 +7,7 @@ import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 import { getTabSequence } from '../utils/focusTrap';
 
-// Tab in an open Menu closes it and moves on from its trigger. The library moves focus itself: the
-// browser's own Tab started from the item while the menu was still open, and Firefox left focus on
-// the trigger instead of the control after it. A Tab the library takes is default-prevented, so a
-// keydown fired here shows which way the key went without a browser to move focus.
+// Firefox left focus on the trigger, so the library moves it. A prevented Tab shows that it did.
 
 let offsetParent: PropertyDescriptor | undefined;
 beforeEach(() => {

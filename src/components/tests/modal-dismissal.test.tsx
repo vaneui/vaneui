@@ -16,8 +16,7 @@ describe('Modal dismissal', () => {
     resetEscapeStack();
   });
 
-  // A click's target is the nearest common ancestor of where the press started and where it
-  // ended. Pressing inside the dialog and releasing over the backdrop therefore clicks the backdrop.
+  // A click's target is the common ancestor of press and release, so a drag out of the dialog hits the backdrop.
   describe('backdrop click after a drag', () => {
     const renderModal = (onClose: () => void, overlayProps?: Record<string, unknown>) =>
       render(
@@ -116,8 +115,7 @@ describe('Modal dismissal', () => {
     });
   });
 
-  // A click inside the dialog reaches listeners on the document (delegated analytics, a widget in
-  // the dialog that closes on a click outside itself), and still does not close the Modal.
+  // The click has to reach listeners on the document and still leave the Modal open.
   describe('clicks inside the dialog', () => {
     let seen: EventTarget[] = [];
     const listener = (e: Event) => { seen.push(e.target as EventTarget); };
@@ -293,8 +291,7 @@ describe('Modal dismissal', () => {
   });
 });
 
-// One click outside closes one layer, like Escape: a press on the backdrop that closes a menu open
-// in the Modal does not close the Modal too.
+// One click outside closes one layer, as Escape does.
 describe('Backdrop click with a popup open in the Modal', () => {
   beforeEach(() => {
     resetStackCount();

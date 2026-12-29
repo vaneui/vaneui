@@ -1,22 +1,4 @@
-/**
- * Pure string transforms for scoping Tailwind's preflight to VaneUI subtrees.
- *
- * Extracted from scripts/scopePreflight.ts (the thin runner that does the
- * file I/O) so the logic is importable by Jest with no side effects: this
- * module must stay free of `import.meta`, `node:*` imports, and top-level
- * work.
- *
- * Why the splitting is depth/quote-aware: the preflight selector lists
- * contain commas INSIDE functional pseudo-classes, e.g.
- * `input:where([type='button'], [type='reset'], [type='submit'])` and
- * `:where(select:is([multiple], [size])) optgroup`. A naive split on `,`
- * suffixes the scope mid-parens; whether the rejoined list stays valid then
- * depends on the accidental paren geometry of the current preflight. One
- * invalid selector in a list makes the browser drop the ENTIRE rule, so the
- * split must only happen at paren/bracket depth 0 and outside quoted strings,
- * and `verifyScopedOutput` must reject any output that could have been
- * mangled before it is written to disk.
- */
+/** No `import.meta`, `node:` import or top-level work here, so that Jest can import it. */
 
 export const SCOPE = ":where([data-vane-type], [data-vane-type] *)";
 
@@ -31,11 +13,7 @@ interface SelectorScan {
   wellFormed: boolean;
 }
 
-/**
- * Single quote/escape/depth-aware pass over a selector. Powers the
- * top-level-only comma split, the top-level-only `::` search, and the
- * integrity checks.
- */
+/** Follows quotes, escapes and depth. */
 const scanSelector = (text: string): SelectorScan => {
   const depths: number[] = new Array(text.length);
   const masked: boolean[] = new Array(text.length);
@@ -97,11 +75,7 @@ const scanSelector = (text: string): SelectorScan => {
   return { depths, masked, wellFormed };
 };
 
-/**
- * Splits a selector list on `,` only at paren/bracket depth 0 and outside
- * quoted strings. Segments are trimmed; empty segments are preserved so the
- * caller's selector count always mirrors the top-level comma structure.
- */
+/** Only outside parens, brackets and quotes. Empty segments stay, so the count matches. */
 export const splitSelectorList = (selectorList: string): string[] => {
   const scan = scanSelector(selectorList);
   const segments: string[] = [];
@@ -116,14 +90,7 @@ export const splitSelectorList = (selectorList: string): string[] => {
   return segments;
 };
 
-/**
- * Suffixes one whole compound selector with the scope, outside all parens.
- * Pseudo-elements must stay rightmost, so the scope is inserted before the
- * first TOP-LEVEL `::` (a `::` inside parens, e.g. `:has(::before)`, is
- * ignored): `input::placeholder` -> `input:where(SCOPE)::placeholder`,
- * bare `::before` -> `:where(SCOPE)::before`,
- * `:where(p)::before` -> `:where(p):where(SCOPE)::before`.
- */
+/** Before the first top-level `::`, since a pseudo-element must stay last. */
 export const scopeSelector = (sel: string): string => {
   const s = sel.trim().replace(/\s+/g, " ");
   if (!s) return s;
@@ -147,12 +114,7 @@ export const scopeSelectorList = (selectorList: string): string =>
 /** Matches `@keyframes` and vendor-prefixed `@-webkit-keyframes` etc. */
 const KEYFRAMES_RE = /^@(-[\w-]+-)?keyframes\b/i;
 
-/**
- * Returns the index just PAST the `}` matching the `{` at `open`, counting
- * braces only outside quoted strings (and skipping backslash escapes). A
- * declaration value such as `content: "}"` must not be mistaken for the end
- * of the rule. Returns `css.length` if the block is unterminated.
- */
+/** The index after the matching `}`, past quoted strings (`content: "}"`); `css.length` if there is none. */
 const matchBraceEnd = (css: string, open: number): number => {
   let depth = 1;
   let j = open + 1;
@@ -173,13 +135,7 @@ const matchBraceEnd = (css: string, open: number): number => {
   return j;
 };
 
-/**
- * Index of the first `;` in `css[i..limit)` that sits outside a quoted string,
- * or -1. Used to peel off block-less statement at-rules (`@layer base;`,
- * `@import "x";`, `@charset "UTF-8";`) that end in `;` before the next `{` —
- * otherwise they would glue to the following rule's selector and pass through
- * unscoped as part of an at-rule prelude.
- */
+/** Outside quotes, or -1. Ends an at-rule without a block, such as `@layer base;`. */
 const findStatementEnd = (css: string, i: number, limit: number): number => {
   let quote: '"' | "'" | null = null;
   let k = i;
@@ -198,16 +154,7 @@ const findStatementEnd = (css: string, i: number, limit: number): number => {
   return -1;
 };
 
-/**
- * Recursive prelude{body} walker shared by `transform` and
- * `collectStyleRulePreludes` so both traverse rules identically: block-less
- * statement at-rules pass through verbatim; `@keyframes` bodies copy verbatim
- * (their step selectors `from`/`to`/`0%` are NOT style-rule selectors and must
- * never be scoped); other at-rule preludes pass through with their bodies
- * recursed; style rules are handed to the visitor; declaration bodies copy
- * verbatim. Brace matching is quote-aware so a `}` inside a declaration string
- * cannot desync rule boundaries.
- */
+/** Keyframe steps are no selectors, so their bodies are copied; the bodies of other at-rules are walked. */
 const walkRules = (css: string, visitStyleRule: (prelude: string, body: string) => string): string => {
   let out = "";
   let i = 0;
@@ -266,16 +213,7 @@ const fail = (reason: string, prelude?: string): never => {
   );
 };
 
-/**
- * Integrity guard run before the scoped preflight is written. For every
- * emitted selector it asserts:
- *  (a) parens/brackets balance (quote-aware, matched pairs),
- *  (b) the scope suffix appears exactly once, at paren/bracket depth 0,
- *  (c) each output rule has exactly as many top-level selectors as its
- *      input rule (and the rule count itself is preserved).
- * Throws with the offending prelude on any violation — failing the build
- * loudly instead of ever writing corrupt CSS silently.
- */
+/** Throws unless every selector is balanced and holds the scope once, outside parens, and none is lost. */
 export const verifyScopedOutput = (inputCss: string, outputCss: string): void => {
   const inputPreludes = collectStyleRulePreludes(stripComments(inputCss));
   const outputPreludes = collectStyleRulePreludes(stripComments(outputCss));

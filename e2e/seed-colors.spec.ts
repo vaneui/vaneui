@@ -5,30 +5,15 @@ import { test, expect, getBg, getColor, getStyle, type Locator, type Page } from
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ColorAndFieldFixtures'] });
 
-// Seed colours: one --seed-<appearance> color derives that appearance's palette in both schemes
-// (fixtures: ColorAndFieldFixtures in e2e/fixtures/test-fixtures.tsx).
+// One --seed-<appearance> color gives that appearance's palette in both schemes.
 
 const APPEARANCES = ['primary', 'secondary', 'tertiary', 'accent', 'success', 'danger', 'warning', 'info'] as const;
 const SEEDED = ['accent', 'success', 'danger', 'warning', 'info'] as const;
 
-/** The computed colours of every swatch without a seed: the appearance tokens as the stylesheet
- *  resolves them. Read again from collectPalette when a token changes on purpose: the light warning
- *  focus at amber-700 (3:1 on gray surfaces), on 2026-12-19 the text, hover and pressed steps
- *  that keep text at 4.5:1 (light status outline pressed: the hover tint mixed 6% toward the text),
- *  and on 2026-12-25 (1f9c88f6, the same in both pipelines) the entries the system review moved:
- *  the grays (steps of the neutral ramp), warning (an amber fill under dark text) and the success
- *  and danger fills (apart for a reader with a red-green deficiency). On 2026-12-26 the outline Alert
- *  went back to a tint, and alertBg and alertBorder alone moved with it: the tint of its appearance
- *  (the tertiary gray for a neutral one), 40% of it on the raised surface in the dark scheme, and the
- *  border of its appearance, as the browser resolves those tokens. Every entry is compared but those
- *  MOVED_BY_SCALE names: 147 in the light scheme, 139 in the dark. */
+/** The colors without a seed. When a token changes on purpose, read them again with collectPalette. */
 const UNSEEDED = JSON.parse(readFileSync(new URL('./seed-colors.unseeded.json', import.meta.url), 'utf8'));
 
-/** The entries the one scale for hover and pressed steps moves on purpose (every hover and pressed
- *  step, 0.045 / 0.08 OKLCH L in light and 0.08 / 0.14 in dark, and the dark field background, which
- *  becomes the page color): the snapshot holds them as they were, so they are left out of it here.
- *  e2e/b-hover.spec.ts holds the steps and e2e/b-sizes.spec.ts the field background; the seeded
- *  steps are checked below against their own rest color. */
+/** Hover and pressed steps and the dark field background moved on purpose; other specs hold them. */
 const MOVED_BY_SCALE = (scheme: string, key: string) =>
   /(Hover|Active)$/.test(key) || (scheme === 'seed-dark' && key === 'checkboxBg');
 
@@ -38,11 +23,9 @@ function withoutMoved(palette: Record<string, Record<string, string>>, scheme: s
   ]));
 }
 
-// Every DOM change on the fixture page costs a full style pass, so each helper reads in one go:
-// it adds its probes, reads every value, then removes them.
+// Every DOM change here costs a full style pass, so each helper adds its probes and reads all at once.
 
-/** Reads the colours of one SeedSwatches block. A probe child resolves the state colours the
- *  pointer and focus would show (hover, pressed, focus ring, ring). */
+/** A probe child resolves the colors that the pointer and focus would show. */
 async function collectPalette(page: Page, id: string) {
   return page.evaluate(([id, apps]) => {
     const q = (t: string) => document.querySelector(`[data-testid="${t}"]`) as HTMLElement;
@@ -85,10 +68,7 @@ async function collectPalette(page: Page, id: string) {
   }, [id, APPEARANCES] as const);
 }
 
-/** The entries of two palettes whose colours differ. Numbers in a colour may differ by 1e-5:
- *  Chromium builds round the last digit of a computed oklab() value differently. One opaque colour
- *  written in two notations (a mix computes to oklab(), the token it equals to oklch() or rgb())
- *  is the same colour. */
+/** Numbers may differ by 1e-5 between Chromium builds, and one color may come in two notations. */
 function paletteDiff(actual: Record<string, unknown>, expected: Record<string, unknown>, path = ''): string[] {
   const out: string[] = [];
   for (const key of new Set([...Object.keys(actual), ...Object.keys(expected)])) {
@@ -131,8 +111,7 @@ async function stateColors(locator: Locator, variables: string[]): Promise<strin
 
 const stateColor = async (locator: Locator, variable: string) => (await stateColors(locator, [variable]))[0];
 
-/** A computed colour (or the leading colour of a box-shadow) as linear sRGB. Reads the forms
- *  Chromium serializes: rgb(), color(srgb | srgb-linear), oklab() and oklch(). */
+/** Of a color or the first color of a box-shadow. Reads rgb(), color(), oklab() and oklch(). */
 function linear(color: string): [number, number, number] {
   const m = color.match(/^(rgba?|oklch|oklab|color)\(([^)]*)\)/);
   if (!m) throw new Error(`not a colour: ${color}`);
@@ -265,8 +244,7 @@ test.describe('a seed on :root', () => {
     // the dark steps of the one scale: 0.08 lighter hovered, 0.14 pressed (OKLCH L, +-0.006)
     expect(Math.abs(steps[1] - (steps[0] + 0.08))).toBeLessThanOrEqual(0.006);
     expect(Math.abs(steps[2] - (steps[0] + 0.14))).toBeLessThanOrEqual(0.006);
-    // an outline Alert paints 40% of that tint on the raised surface, in the hue of the seed, with the
-    // border of the tint
+    // 40% of that tint on the raised surface, in the seed's hue, with the border of the tint
     const raised = lch(await stateColor(card, '--color-bg-raised'))[0];
     const [alertL, , alertH] = lch(await getBg(alert));
     expect(alertL).toBeCloseTo(steps[0] * 0.4 + raised * 0.6, 2);
@@ -331,9 +309,7 @@ test.describe('a seed on a subtree', () => {
   });
 });
 
-/** Seeds that test the derivation at its edges: saturated, pale, dark, mid-gray, a named colour,
- *  one written in oklch, and one at the turn where contrast-color() picks dark text (#478417,
- *  luminance 0.17904, just under 0.17913: white text 4.584:1 on it, black 4.581:1). */
+/** Saturated, pale, dark, mid-gray, named, in oklch, and one right where contrast-color() turns to dark text. */
 const SEEDS = ['#7c3aed', '#facc15', 'teal', '#3b82f6', '#ef4444', '#10b981', '#757575', '#777777', 'oklch(0.62 0.2 30)', '#0f172a', '#f8fafc', 'hotpink', '#478417'];
 
 test.describe('filled text on a seed', () => {
@@ -415,9 +391,7 @@ test.describe('filled text on a seed', () => {
 });
 
 test.describe('a seed on a page that also allows the dark scheme', () => {
-  // A page with no data-theme stays light, also when it declares `color-scheme: light dark` and the
-  // system is dark. The seeded colors followed the system there (the rest of the page did not):
-  // seeded Buttons, Badges and tints turned dark inside a light page.
+  // It stays light even with `color-scheme: light dark` on a dark system, and so must the seeded colors.
   test('keeps the light palette when the system is dark', async ({ page }) => {
     await page.evaluate(() => {
       document.documentElement.style.setProperty('--seed-accent', '#7c3aed');
@@ -434,19 +408,7 @@ test.describe('a seed on a page that also allows the dark scheme', () => {
 });
 
 
-// ── seeded controls under the pointer and pressed ────────────────────────────────────────────────
-// A seed derives the tints a control paints under the pointer and while pressed, and its text has
-// to read on each (4.5:1, its icon 3:1), with the press a step beyond the hover (at least 1.06:1
-// past it, further from rest in the same direction). The filled text above is checked at rest on
-// tokens; here every control that tints (Button, IconButton, a linked Chip and Badge, NavLink and
-// MenuItem at rest, current and selected, the Accordion row, ghost and filled fields) is read in each
-// seeded appearance and variant, on the light page, a light Card, the dark page and a dark Card
-// (SeedStepFixtures), with `:hover` and then `:hover` with `:active` forced on the control and the
-// parts around it, as a real pointer sets them. What is read is what is painted: the text's colour
-// over the backgrounds under it, composited. Measured before the fix (2026-12-19): `#7c3aed` and
-// `hotpink` outline Buttons and linked Chips pressed at 4.31:1 in every status appearance, `teal`
-// outline Buttons 3.86:1 pressed, ghost Buttons and NavLinks pressed 4.15 to 4.35:1. No known gap:
-// the docs promise this for every appearance.
+// On every seeded control the text keeps 4.5:1 hovered and pressed, and the press goes beyond the hover.
 
 /** The least step between the hover and the pressed paint (as in catalogue.spec). */
 const MIN_PRESS_STEP = 1.06;
@@ -455,9 +417,7 @@ const STEP_SURFACES = { light: 'the light page', card: 'a light Card', dark: 'th
 type StepText = { text: string; ink: number[]; under: number[]; icon: boolean };
 type StepRead = { cell: string; paint: number[]; texts: StepText[] };
 
-/** Runs in the page: per cell of a surface, the paint under its control (its background over those
- *  around it) and each text in the control (an icon-only control: its icon) with its colour, drawn
- *  at the opacity it has, and the paint under it. */
+/** Runs in the page: per cell, the paint under its control and each text (or icon) with its color. */
 function readSteps(surface: string): StepRead[] {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;

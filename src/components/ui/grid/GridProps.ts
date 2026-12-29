@@ -35,20 +35,7 @@ import type {
   GridColumnsProps
 } from '../props';
 
-/**
- * Grid component props.
- *
- * Grid uses CSS `display: grid`, so several props that exist on Container
- * are intentionally NOT included because they have no effect on a grid
- * container or are not wired up in `gridSubThemes`:
- *   - `BreakpointProps` (mobileStack/tabletStack/laptopStack) — applies
- *     `flex-direction: column`, ignored by grid layout.
- *   - `ShadowProps` / `RingProps` — `gridSubThemes` has no shadow/ring
- *     mappers.
- *   - `TextAlignProps` — Grid is a layout primitive, not a text container.
- *
- * If you need any of the above, wrap the Grid in a Card/Section instead.
- */
+/** No breakpoint, shadow, ring or text-align props: they do nothing on a grid. Use a Card or Section around it. */
 export type GridProps = BaseProps &
   AsProps &
   SizeProps &

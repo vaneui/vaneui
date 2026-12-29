@@ -2,9 +2,7 @@ import { render } from '@testing-library/react';
 import { format } from 'util';
 import { Text, Title, SectionTitle, PageTitle } from '../ui/typography';
 
-// The text roles are JSX props of Text in TypeScript (`<Text caption>`), and of Text only: the
-// headings take none. This file fails to compile while Text's props do not declare them;
-// textRoles.test.tsx checks what they render.
+// Does not compile unless Text, and only Text, declares the roles. textRoles.test.tsx checks the render.
 describe('Text role props in TypeScript', () => {
   let errorSpy: jest.SpyInstance;
 
@@ -46,9 +44,7 @@ describe('Text role props in TypeScript', () => {
       </>,
     );
     expect(container.children).toHaveLength(3);
-    // The cases above pass a role a heading does not take, on purpose, so React may report the
-    // attribute on the DOM; any other error is a new one. React 19 prints the report as it is;
-    // React 18, also in the peer range, puts "Warning: " before it (and the component stack after).
+    // The roles on headings are on purpose, so only that report may appear. React 18 puts "Warning: " before it.
     const unexpected = errors().filter(e => !/^(?:Warning: )?Received `true` for a non-boolean attribute `(caption|lead|metric)`\./.test(e));
     expect(unexpected).toEqual([]);
   });

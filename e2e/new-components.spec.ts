@@ -115,9 +115,7 @@ test.describe('Kbd', () => {
   });
 
   test('size variants xs→xl produce strictly increasing font-sizes', async ({ page }) => {
-    // Kbd no longer defaults to inheritSize — its --spacing: 0.25em override
-    // makes --fs resolve in em (xs=0.625em → xl=1.125em), so the size prop
-    // controls font-size relative to parent context.
+    // Its font size is in em, so it follows the text around it as well as the size prop.
     const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
     const fontSizes: number[] = [];
 
@@ -173,8 +171,7 @@ test.describe('Mark', () => {
   });
 
   test('rounded draws corners that grow with the size, and pill stays a pill', async ({ page }) => {
-    // Mark had no radius unit of its own, so `rounded` took a control's full height as its
-    // radius and looked the same as `pill`
+    // Without a radius of its own `rounded` looked the same as `pill`.
     const box = async (id: string) => page.locator(`[data-testid="${id}"]`).evaluate(el => ({
       radius: parseFloat(getComputedStyle(el).borderTopLeftRadius),
       fontSize: parseFloat(getComputedStyle(el).fontSize),

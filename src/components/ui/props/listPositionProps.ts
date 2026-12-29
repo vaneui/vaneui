@@ -1,10 +1,4 @@
-/**
- * List position props for controlling list-style-position.
- *
- * `listInside` places markers inline with content (compact, wraps with text).
- * `listOutside` hangs markers outside the content box (traditional, aligns
- * multi-line text under the first character). Mutually exclusive.
- */
+/** Where a list's markers sit: `listInside` in the line of the text, `listOutside` before it. */
 export interface ListPositionProps {
   /** Place list markers inside the content area (emits list-inside) */
   listInside?: boolean;

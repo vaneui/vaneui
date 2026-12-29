@@ -1,8 +1,7 @@
-/* Static markers identifying Modal's sub-components from an element type without rendering it (compound-vs-convenience mode, close-button exclusion); a marker prop survives memo() wrappers where reference equality wouldn't. */
+/* Marks Modal's parts: a marker survives memo(), which comparing types does not. */
 export type ModalPart = 'header' | 'body' | 'footer' | 'closeButton';
 
-// Symbol.for: a registry symbol survives duplicate copies of the library in
-// one bundle, where per-module symbols (like reference equality) would not.
+// Symbol.for is the same symbol in every copy of the library in one bundle.
 const MODAL_PART = Symbol.for('vaneui.modal.part');
 
 /** Tags a component as a Modal structural part. */

@@ -9,50 +9,7 @@ import { titleDefaults } from "../src/components/ui/typography/title/titleDefaul
 import { sectionTitleDefaults } from "../src/components/ui/typography/sectionTitle/sectionTitleDefaults.js";
 import { pageTitleDefaults } from "../src/components/ui/typography/pageTitle/pageTitleDefaults.js";
 
-/**
- * Writes `@vaneui/ui/tokens.json`: the tokens of src/components/css/tokens.css in the Design Tokens
- * Community Group format (2025.10), for tools that read tokens rather than CSS (design tools, native
- * apps, a docs page). `npm run build` runs it into dist/tokens.json, after dist is emptied, so the
- * file never drifts from the stylesheet.
- *
- *   tsx scripts/generateDesignTokens.ts <output.json>
- *
- * Groups (the CSS name without its group prefix):
- *   --color-neutral-<n> palette.neutral.<n> (the neutral ramp, once, outside the schemes)
- *   --color-<name>      light.color.<name> and dark.color.<name>
- *   --shadow-<name>     light.shadow.<name> and dark.shadow.<name> (the alphas differ per scheme)
- *   --transition-<name> transition.<name>
- *   --breakpoint-<name> breakpoint.<name>
- *   --z-<name>          zIndex.<name>
- *   --color-<name>      moreContrast.light.color.<name> and moreContrast.dark.color.<name>, for the
- *                       colors the MORE CONTRAST block changes (prefers-contrast: more), with the role
- *                       colors that read them as aliases into the tier
- * and the groups a design tool needs to draw what the components paint, read from rules.css and the
- * typography defaults: typography (families, weights, the font-size units, the type scale of Text,
- * Title, SectionTitle and PageTitle per size and breakpoint), spacing, radius (a surface's and a
- * control's corner per size), controlHeight, containerWidth, surfacePadding, opacity, borderWidth,
- * focusRing and overlay. Every other public token of tokens.css sits in one of them with
- * `$extensions["com.vaneui"].css` naming its custom property; so do the shadow color and alphas
- * (light.shadow.color, light.shadow.alpha, ...), the motion and the breakpoint tokens.
- *
- * No `$description` names a source file: a reader of tokens.json has no rules.css or tokens.css.
- *
- * Both schemes hold the same keys: a color one scheme leaves unset (the light page leaves the raised
- * surface unset) is an alias of the color a role token falls back to there. Every gray of a scheme is
- * an alias of a step of the neutral ramp, matched by its lightness.
- * A scheme color takes the value tokens.css gives it in that scheme: the light side is the @theme
- * value, the dark side comes from the data-theme="dark" rule or the dark side of the light-dark()
- * pairs. A token that is var() of another token of its group is an alias ("{light.color.bg-primary}");
- * var() of a Tailwind palette color is that color's value, and var() of an internal variable
- * (`--vane-chart-*`) is that variable's value in the scheme. The seed variables (`--vane-seed-*`) are
- * not tokens, so a seeded role color is written as its unseeded fallback. The transition group holds
- * the motion set: the duration and curve the components read (`--transition-duration` and
- * `--transition-timing`, in the first @theme block, where they were before the set existed) and the
- * motion page tokens (the `@theme default reference` block). A transition value of @theme that no
- * rule reads and that is no page token is not part of it.
- *
- * A value this script cannot read fails the build, so a new token form is never written wrong.
- */
+/** Writes the tokens of tokens.css to `<output.json>` in the DTCG format; `npm run build` writes dist/tokens.json. */
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -91,8 +48,7 @@ function themeBlocks(css: string): { options: string[]; body: string }[] {
 }
 
 const theme = new Map<string, string>();
-// The page tokens (role colors, chart palette, elevation, motion): the `@theme default reference`
-// block, which only names them for a Tailwind build. Their values are the PAGE TOKENS rules.
+// The `@theme default reference` block only names them; the PAGE TOKENS rules hold their values.
 const pageTokens = new Map<string, string>();
 for (const block of themeBlocks(tokensCss)) {
   const page = block.options.includes("reference");
@@ -102,8 +58,7 @@ for (const block of themeBlocks(tokensCss)) {
   }
 }
 if (pageTokens.size === 0) throw new Error("tokens.css: no `@theme default reference` block of page tokens");
-// When Tailwind 4.1 drops a theme variable nothing reads and its value holds color-mix() over a
-// var(), it deletes the last declaration of the block instead (it took --fs-unit-lg and -xl).
+// Tailwind 4.1 drops an unread variable with color-mix() over var() by deleting the block's last declaration.
 for (const [name, value] of theme) {
   if (/color-mix\(/.test(value) && /var\(/.test(value)) throw new Error(`tokens.css: --${name} holds color-mix() over a var() in @theme; declare that value in a plain rule`);
 }
@@ -123,10 +78,7 @@ const darkRule = ruleWith(DARK);
 const pairs = ruleWith([...DARK, ...LIGHT]);
 const palette = declarations(paletteCss);
 
-// The page tokens take their values from the PAGE TOKENS rules: `@layer theme { :where(...) {...} }`,
-// on the root and data-theme elements, or on the root alone, so that an app's own declaration of
-// one of these names wins. Each copy must say what its @theme line says, every page token must have
-// its copy, and no other rule may declare a page token: one with any weight would beat the app's.
+// Each page token has one copy with its @theme value; another rule with any weight would beat the app's own.
 {
   const layer = tokensCss.match(/^@layer theme \{\n([\s\S]*?)\n\}\n/m);
   if (!layer) throw new Error("tokens.css: no `@layer theme { ... }` block of page tokens");
@@ -161,8 +113,7 @@ function darkSide(pair: string): string {
   return m[2].trim();
 }
 
-/** The CSS value of a custom property in one scheme, before var() is followed; undefined when the
- *  scheme leaves it unset (`initial`, or a seed variable that only a page sets). */
+/** Before var() is followed; undefined when the scheme leaves it unset. */
 function rawValue(name: string, scheme: Scheme): string | undefined {
   let value: string | undefined;
   if (scheme === "dark" && darkRule.has(name)) value = darkRule.get(name);
@@ -304,8 +255,7 @@ function colorToken(value: string, scheme: Scheme, tokens: Set<string>): Json {
   return rampAlias(color) ?? colorValue(color);
 }
 
-/** For a color a scheme leaves unset: the color a role token falls back to in its place
- *  (`var(--color-bg-raised, var(--color-bg-primary))`). */
+/** The color a role token falls back to where a scheme leaves this one unset. */
 function unsetFallback(name: string): string {
   for (const value of theme.values()) {
     const ref = parseVar(value);
@@ -315,8 +265,7 @@ function unsetFallback(name: string): string {
   throw new Error(`tokens.css: --${name} is unset in a scheme and no token falls back from it`);
 }
 
-/** The hover and pressed tints, which a browser with relative colors does not paint as they are.
- *  Each tint says so in a line; how the painted step is made is told once, on the scheme's colors. */
+/** The tints are only a fallback. How the painted step is made is told once, on the scheme's colors. */
 const STEP_TOKEN = /^bg-(filled-)?(hover|active)(-|$)/;
 const stepDescription = (key: string) => `The ${/active/.test(key) ? "pressed" : "hover"} tint: the fallback without relative colors.`;
 const STEPS_TOLD = "The hover and pressed tints (bg-hover-*, bg-active-*, bg-filled-hover-*, bg-filled-active-*) are the fallback, "
@@ -343,8 +292,8 @@ function colorGroup(scheme: Scheme): Group {
 }
 
 // ── more contrast ─────────────────────────────────────────────────────────────────────────────
-/** The rules of the MORE CONTRAST block (`@media (prefers-contrast: more)`): the light values on
- *  `:root, :host` and the light-dark() pairs on the data-theme elements. */
+
+/** The MORE CONTRAST block: the light values on the root and the pairs on the data-theme elements. */
 function moreContrastRules(): { light: Map<string, string>; pairs: Map<string, string> } {
   const start = tokensCss.indexOf("@media (prefers-contrast: more)");
   if (start === -1) throw new Error("tokens.css: no @media (prefers-contrast: more) block");
@@ -364,9 +313,7 @@ function moreContrastRules(): { light: Map<string, string>; pairs: Map<string, s
   return { light: declarations(light.body), pairs: declarations(pair.body) };
 }
 
-/** The colors under prefers-contrast: more, in both schemes: each color the block changes, with the
- *  value it gives it there, and each scheme color that is var() of one of them (the role colors) as
- *  an alias into the tier. */
+/** Each color the block changes, and each role color that is var() of one of them, as an alias into the tier. */
 function moreContrastGroup(): Group {
   const { light, pairs: mcPairs } = moreContrastRules();
   const names = [...light.keys()].filter(n => n.startsWith("color-"));
@@ -394,6 +341,7 @@ function moreContrastGroup(): Group {
 }
 
 // ── shadows ───────────────────────────────────────────────────────────────────────────────────
+
 /** Splits at the commas outside parentheses. */
 function splitTop(value: string): string[] {
   const parts: string[] = [];
@@ -438,8 +386,7 @@ function shadowLayer(layer: string, scheme: Scheme): Json {
   };
 }
 
-/** The parts every shadow is composed of: its color (RGB channels in tokens.css) and its two alphas,
- *  which the dark scheme deepens, for an app that composes shadows of its own. */
+/** The shadow color and its two alphas, for an app that composes shadows of its own. */
 function shadowParts(scheme: Scheme): Group {
   const channels = (rawValue("shadow-color", scheme) ?? "").split(/\s+/).map(Number);
   if (channels.length !== 3 || channels.some(Number.isNaN)) throw new Error("tokens.css: --shadow-color is not three RGB channels");
@@ -468,9 +415,8 @@ function shadowGroup(scheme: Scheme): Group {
 }
 
 // ── motion and breakpoints ────────────────────────────────────────────────────────────────────
-/** The motion set: the transition-* page tokens, and the transition-* values of @theme that the
- *  components read in rules.css (a @theme value that is only there for a utility class, which no
- *  rule reads, is no token of the set). Durations first, then curves. */
+
+/** The page tokens and what rules.css reads, durations first; a value only a utility class uses is no token. */
 function motionTokens(): Map<string, string> {
   const rulesCss = fs.readFileSync(path.join(root, "src/components/css/rules.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const read = (name: string) => new RegExp(`var\\(--${name}\\s*[,)]`).test(rulesCss);
@@ -559,8 +505,7 @@ function declsOf(selector: string): Map<string, string> {
 /** A computed length, number or em share. */
 interface Amount { v: number; u: "" | "px" | "em" }
 
-/** Evaluates a CSS value made of numbers, px, rem and em lengths, calc(), min(), max() and var(),
- *  with the custom properties looked up in `scope`, then in tokens.css, then in the Tailwind theme. */
+/** Numbers, lengths, calc(), min(), max() and var(), looked up in `scope`, tokens.css, then Tailwind's theme. */
 function evaluate(value: string, scope: Map<string, string> = new Map(), seen: string[] = []): Amount {
   let i = 0;
   const text = value.trim();
@@ -664,9 +609,7 @@ const dimension = (value: number): Json => ({ value: round(value, 3), unit: "px"
 const cssName = (name: string): Group => ({ "com.vaneui": { css: `--${name}` } });
 
 const SIZES = ["xs", "sm", "md", "lg", "xl"] as const;
-/** The tiers of the type scale by screen width, each with the suffix of its rules.css units
- *  (`--fs-unit-desktop` and the others) and the widths it covers. The widest is `base`, not
- *  `desktop`: it starts at 1024px, below the 1280px `desktop` breakpoint of the same file. */
+/** `base`, not `desktop`: it starts at 1024px, below the 1280px `desktop` breakpoint of the same file. */
 const BREAKPOINTS = ["base", "tablet", "mobile"] as const;
 const TIER: Record<typeof BREAKPOINTS[number], { css: string; widths: string }> = {
   base: { css: "desktop", widths: "1024px and up" },
@@ -708,9 +651,7 @@ function fontWeights(): Group {
   return group;
 }
 
-/** The type scale of a typography component: its size and line height from rules.css, its family,
- *  weight and tracking from its defaults, per size and breakpoint (responsive ones step down, and
- *  take --lh-tablet and --lh-mobile where a size rule sets them). */
+/** Size and line height from rules.css, family, weight and tracking from the defaults, per size and breakpoint. */
 function typeScale(cls: string, defaults: Record<string, unknown>): Group {
   const on = (re: RegExp) => Object.keys(defaults).filter(k => defaults[k] === true && re.test(k));
   const family = on(/^font[A-Z][a-z]+$/).map(k => camelToKebab(k).slice("font-".length)).find(n => theme.has(`font-${n}`) || palette.has(`font-${n}`)) ?? "sans";
@@ -742,8 +683,7 @@ function typeScale(cls: string, defaults: Record<string, unknown>): Group {
   return group;
 }
 
-/** The font-size unit of each size (--fs-unit-xs to xl): a text component of that size is the unit
- *  times half the spacing base (8 at md, 16px). */
+/** The font-size unit of each size: a text is the unit times half the spacing base (8 at md, 16px). */
 function fontSizeUnits(): Group {
   const base = px("var(--fs-base)");
   const group: Group = {

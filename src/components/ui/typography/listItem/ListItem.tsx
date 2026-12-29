@@ -7,9 +7,7 @@ import { ThemedComponent } from "../../../themedComponent";
 import { pickFirstTruthyKeyByCategory } from "../../../utils/componentUtils";
 import { defaultListItemTheme } from "./defaultListItemTheme";
 
-/** Every truncate key switched off on the `<li>`: `overflow: hidden` clips an outside marker and
- *  line clamping needs a display that drops it, so a truncated or clamped item cuts its text in an
- *  inner span and the `<li>` stays a list item. `noTruncate` then has nothing left to undo. */
+/** Truncation goes on a span inside, since on the `<li>` it would cut off the marker. */
 const NO_TRUNCATION = Object.fromEntries(ComponentKeys.truncate.map(key => [key, false])) as Record<TruncateKey, false>;
 const LINE_CLAMP: Partial<Record<TruncateKey, number>> = { lineClamp2: 2, lineClamp3: 3, lineClamp4: 4, lineClamp5: 5 };
 

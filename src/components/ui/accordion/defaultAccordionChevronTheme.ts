@@ -6,8 +6,7 @@ import { ACCORDION_CHEVRON_CATEGORIES } from "./AccordionCategories";
 import { accordionChevronDefaults } from "./accordionChevronDefaults";
 import { accordionChevronIcon } from "./accordionChevronIcon";
 
-// Decorative (hidden from assistive tech: the item's open state is the details element's own).
-// It turns upside down while the item is open (rules.css).
+// Hidden from assistive technology, since <details> has the state itself. It turns while open (rules.css).
 export const defaultAccordionChevronTheme = new ComponentTheme<AccordionChevronProps, AccordionChevronTheme>(
   "span",
   "vane-accordion-chevron",

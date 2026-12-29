@@ -5,9 +5,7 @@ import { Menu, MenuItem } from '../ui/menu';
 import { PopupTrigger } from '../ui/popup';
 import { Button } from '../ui/button';
 
-// cloneElement(trigger, { ref: anchorRef }) used to silently REPLACE a ref
-// the consumer attached to their trigger element — the one prop that was
-// lost while handlers were composed. Both refs must now receive the node.
+// A ref of the app's on the trigger and the anchor ref both have to get the node.
 describe('trigger ref composition', () => {
   it('Menu should populate a consumer ref on the trigger AND its own anchor ref', () => {
     const consumerRef = createRef<HTMLButtonElement>();

@@ -7,15 +7,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// A popup taller than the room on both sides of its trigger is as tall as the room on the side with more, and
-// scrolls inside. It stays beside its trigger, as tall as the room there, for as long as it is open, and its
-// list stays where the reader scrolled it to. WebKit loses that position when it chooses between the position
-// options of a popup again, which it does on every style change inside it, so Popup.tsx places such a popup
-// itself. These tests say what the reader gets, whichever way the popup is placed: by the browser, tied to its
-// trigger with anchor() or at a place on the screen.
-// The browser side of this is in e2e/popup-edges.spec.ts ("A popup that scrolls inside").
-// jsdom has no CSS.supports and no layout: the anchor path is switched on for this file (the check is made
-// once and remembered) and the engine below stands in for the layout.
+// What the reader gets however the popup is placed; the browser's part is in e2e/popup-edges.spec.ts.
 
 const originalCSS = (globalThis as { CSS?: unknown }).CSS;
 const originalResizeObserver = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
@@ -44,24 +36,7 @@ const WIDTH = 200;
 // the popup's border and padding, above and below its list
 const FRAME = 6;
 
-/* The engine, as far as these tests need it.
-   - The browser places a popup that has position options: on the side asked for or the other one, where all of it
-     fits, else as tall as the room on the side with more (a capped @position-try option, which has no gap to its
-     trigger once it turned to the left). A popup without options is where its insets put it: px on the screen,
-     or tied to an edge of its trigger with `calc(anchor(edge) + Npx)`, which follows the trigger by itself.
-     (jsdom keeps an anchor() in an inset only inside such a calc(), and no min() in a height.) Between a left and a
-     right inset there is that much room for its width, and it is at the one its `justify-self` names, or at the right
-     one with a left margin of `auto`; without one, the room goes on to the edge of the window.
-   - The open animation runs while `data-state` is `entering`. It draws the popup at 95% around its centre: its
-     bounding box shows that, its layout sizes (offsetHeight, the computed height) do not.
-   - `webkit`: the first layout after a style change runs the options from the first one, where the popup is as
-     tall as its content or its own limits. The list then has less to scroll, or nothing, and its scrollTop is cut
-     to that. Every frame changes a style here, as a hovered item or the scroll fade does. In a fixed box
-     (`inFixedBox`) the trigger's place is taken one page scroll too high.
-   - The others keep the scroll position. After a page scroll they have an anchored popup in its new place only in
-     the next frame they draw: measured before, it is where it was.
-   - A smooth scroll of the list (`glide`) ends when a script writes the scrollTop, and when the list is laid out
-     taller than it was, however briefly. */
+/* Stands in for the layout jsdom lacks: how WebKit and the other engines place, size and scroll a popup. */
 type Engine = 'webkit' | 'others';
 let engine: Engine;
 let trigger: Box;
@@ -121,8 +96,7 @@ const inset = (popup: HTMLElement, edge: Side, anchor: Box): number => {
 const listLimit = (popup: HTMLElement) => px(computedStyle(listOf(popup)).maxHeight);
 const natural = (popup: HTMLElement) => FRAME + Math.min(content, listLimit(popup));
 
-/** As wide as its content, as far as there is room for that, or with `matchWidth` as its trigger, within the limits
- *  of its own. (jsdom keeps no `anchor-size(width)` in the width: there it is empty.) */
+/** As wide as its content or, with `matchWidth`, its trigger, within the room and its own limits. */
 const widthOf = (popup: HTMLElement, room = Infinity) => {
   const { width, minWidth, maxWidth } = computedStyle(popup);
   const wanted = px(width) < Infinity ? px(width) : matchesTrigger ? trigger.width : Math.min(contentWidth, room);
@@ -216,8 +190,7 @@ const deliverSizes = () => observers.forEach(({ callback, sizes }) => {
 });
 
 type Drawn = { box: Box; scrollTop: number };
-/** Draws a frame: the scroll that is under way, the timers and animation frames, the layout, the resize
- *  observers. Returns what is on the screen then. */
+/** Draws a frame (scroll, timers, layout, observers) and returns what is on the screen then. */
 const frame = (): Drawn => {
   if (glidingTo !== null && popupNow()) {
     const to = glidingTo;
@@ -336,8 +309,7 @@ beforeEach(() => {
   spies.push(jest.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (this: Element) {
     return isList(this) ? read(() => scrollTop) : 0;
   }));
-  // Only the popup writes here (the reader scrolls with `scrollList`). It may put a position back that the browser
-  // has cut. Any other write stops a scroll that is under way, for nothing.
+  // Only the popup writes here. Any write but putting back a cut position stops a scroll for nothing.
   spies.push(jest.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation(function (this: Element, value: number) {
     if (!isList(this)) return;
     layOut();
@@ -354,8 +326,7 @@ afterEach(() => {
   act(() => { jest.advanceTimersByTime(32); });
   spies.splice(0).forEach((spy) => spy.mockRestore());
   jest.useRealTimers();
-  // React warns in the console about an update in the wrong place (flushSync in an effect), and about
-  // position styles that replace each other in part
+  // React logs an update in the wrong place (flushSync in an effect) and position styles that clash
   const logged = errorSpy.mock.calls.map(([message]) => String(message));
   errorSpy.mockRestore();
   expect(logged).toEqual([]);
@@ -427,8 +398,7 @@ const expectBeside = (popup: HTMLElement, limit = Infinity, width = contentWidth
   expectBox(popup, box);
   expect(popup).toHaveAttribute('data-placement', placement);
 };
-/** How far a box is from the trigger: on the axis the popup opens on, and on the other one, where a popup that is
- *  level with it has less than 0. */
+/** Distance on the axis the popup opens on and on the other one, where less than 0 means they are level. */
 const awayFromTrigger = (box: Box) => {
   const x = Math.max(box.left - rightOf(trigger), trigger.left - rightOf(box));
   const y = Math.max(box.top - bottomOf(trigger), trigger.top - bottomOf(box));
@@ -448,8 +418,7 @@ const workDuring = (happens: () => void) => {
   return { reads: reads - readsBefore, styles, renders: renders - rendersBefore };
 };
 
-// A height limit of the popup's own, given in each of the three ways. jsdom has no stylesheet of the library, so the
-// class of `clampHeight`, whose limit goes by the popup's size, gets its rules here, as the classes of an app do.
+// A height limit of its own, in three ways. jsdom lacks the stylesheet, so clampHeight gets its rules here.
 const SIZES = { 200: 'sm', 260: 'md', 400: 'lg' } as const;
 type Limit = keyof typeof SIZES;
 const limitRules = document.createElement('style');
@@ -599,8 +568,7 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
     }
   });
 
-  // a chip added before the trigger, a banner over it, an animation of its box, a count in its label: no scroll and
-  // no resize event
+  // what moves a trigger with no scroll or resize event
   describe.each([
     ['under it', 'bottom', 'start', 300], ['under it, at its end edge', 'bottom', 'end', 300], ['over it', 'top', 'start', 400], ['beside it', 'right', 'start', 300],
   ] as const)('%s', (_, side, align, top) => {
@@ -655,8 +623,7 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
     afterEach(() => { rule.remove(); });
   };
 
-  // Its arrow sits near the edge that `data-placement` names, or in the middle without one. Pushed into the window
-  // and still named `bottom`, a popup pointed at nothing, up to 138px beside its trigger.
+  // The arrow follows `data-placement`, so a popup pushed into the window must not keep `bottom`.
   describe('centred on its trigger, with an arrow', () => {
     limitItsList();
 
@@ -695,8 +662,7 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
     });
   });
 
-  // With `matchWidth` it was placed for the width of its trigger, which it does not have when it may not be that
-  // narrow or wide: it ran past the window, or its edge was not at that of its trigger.
+  // Limits of its own can make it wider or narrower than its trigger, and it is placed for that width.
   describe('as wide as its trigger, within limits of its own', () => {
     const rule = document.createElement('style');
     rule.textContent = '.app-at-least-128 { min-width: 128px; }';
@@ -840,8 +806,7 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
     }
   });
 
-  // A row of filters that scrolls sideways on a phone has a trigger that the edge of the window cuts: the popup went
-  // off the window with it, most of it out of sight.
+  // A trigger cut by the window's edge, in a row that scrolls sideways, must not take the popup out with it.
   describe('whose trigger is cut by the edge of the window, or out of it', () => {
     /** Moves the trigger there and lets the popup come to rest. */
     const moveTo = (place: Partial<Box>) => {
@@ -996,8 +961,7 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
     });
   });
 
-  // A write to the scrollTop of the list, or a list made taller for a moment to measure it, ends a smooth scroll
-  // or a turn of the wheel that is under way: the last items stayed out of view.
+  // Writing the list's scrollTop, or making it taller for a moment, ends a scroll that is under way.
   const PASSES: [string, (rerender: (props?: AppProps) => void) => void][] = [
     ['the page scrolls and its trigger stays, as in a fixed header', () => windowEvent('scroll')],
     ['another box on the page scrolls', () => act(() => { fireEvent.scroll(screen.getByTestId('feed')); })],
@@ -1054,8 +1018,7 @@ describe.each(ENGINES)('Popup: a popup taller than the room beside its trigger, 
   });
 });
 
-// WebKit takes the place of a trigger inside a fixed box (a fixed header, a Modal, a menu) one page scroll too
-// high, for a popup that it places and for one tied to the trigger alike: a long menu lay over its trigger.
+// WebKit takes the place of a trigger in a fixed box one page scroll too high.
 describe('Popup: a long popup whose trigger is in a fixed box, in WebKit', () => {
   const scrollTo = (scrollY: number) => {
     define({ scrollY });
@@ -1129,10 +1092,7 @@ describe('Popup: a popup that fits beside its trigger, or that only its own limi
   });
 });
 
-// An app tells the charts on the page to measure themselves again by sending `resize` (or `scroll`) to the
-// window from an effect, after it has changed the layout. React cannot render in the middle of an effect: a
-// popup that measured and rendered there logged an error ("flushSync was called from inside a lifecycle
-// method"), which the check after each test catches.
+// React cannot render in the middle of an effect, so the popup must not measure and render there.
 describe('Popup: an app that sends the window an event from an effect', () => {
   type Remeasure = { type: 'resize' | 'scroll'; layout: boolean; when: unknown };
   /** The app's own component: it sends the event each time `when` changes to something. */

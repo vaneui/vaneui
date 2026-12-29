@@ -7,10 +7,7 @@ test.use({
   ],
 });
 
-// WCAG AA requires 4.5:1 for normal text, 3:1 for large text.
-// Filled text is often small (a Badge, a Chip, a small Button label), so the
-// filled pairs are held to 4.5:1. schemeTokens.test.ts checks the same pairs
-// from the token values.
+// 4.5:1, the ratio for normal text, because filled text is often small. schemeTokens.test.ts checks the tokens.
 const WCAG_AA_TEXT = 4.5;
 
 // ── Tests ────────────────────────────────────────────────────────────────────
@@ -20,13 +17,10 @@ test.beforeEach(async ({ page, testPage }) => {
   await page.waitForSelector('[data-testid="variant-inherit"]');
 });
 
-// =========================================================================
-// Filled text contrast: text must be readable against filled backgrounds
-// =========================================================================
+// Filled text contrast
 
 test.describe('Filled text contrast (WCAG)', () => {
-  // ALL appearances — accent/tertiary were previously untested, which is
-  // how a low-contrast filled pair shipped
+  // all of them, since one that was left out here shipped with a low contrast
   const appearances = ['primary', 'accent', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info'] as const;
 
   for (const appearance of appearances) {
@@ -52,9 +46,7 @@ test.describe('Filled text contrast (WCAG)', () => {
   });
 });
 
-// =========================================================================
 // Identity components inside filled parents
-// =========================================================================
 
 test.describe('Identity components in filled context', () => {
   test('Mark keeps its warning color inside a filled Card', async ({ page }) => {
@@ -88,8 +80,7 @@ test.describe('Identity components in filled context', () => {
   });
 
   test('Mark and Chip each keep a surface of their own', async ({ page }) => {
-    // Both write ink text, so their identity is the surface: the Mark's highlight
-    // and the Chip's gray, neither of them the Card's fill.
+    // Both write ink text, so what sets them apart is their surface, not the Card's fill.
     const markBg = await getBg(page.locator('[data-testid="vi-mark-in-filled"]'));
     const chipBg = await getBg(page.locator('[data-testid="vi-chip-in-filled"]'));
     const cardBg = await getBg(page.locator('[data-testid="vi-identity-card"]'));
@@ -100,9 +91,7 @@ test.describe('Identity components in filled context', () => {
   });
 });
 
-// =========================================================================
-// Stack/Col transparency (like Row)
-// =========================================================================
+// Stack and Col are transparent, like Row
 
 test.describe('Layout container transparency', () => {
   test('Stack is transparent to variant inheritance', async ({ page }) => {
@@ -126,9 +115,7 @@ test.describe('Layout container transparency', () => {
   });
 });
 
-// =========================================================================
-// Nested layout inheritance: nearest ancestor wins
-// =========================================================================
+// Nested layout: the nearest ancestor wins
 
 test.describe('Nested layout inheritance', () => {
   test('Text inside outline Stack inherits from Stack, not from filled Card', async ({ page }) => {
@@ -140,8 +127,7 @@ test.describe('Nested layout inheritance', () => {
     const stackColor = await getColor(stack);
     const textColor = await getColor(text);
 
-    // Card is filled (white text), Stack is outline (dark text)
-    // Text should inherit from Stack (nearest ancestor), not Card
+    // the Text takes the color of the outline Stack (the nearest), not of the filled Card
     expect(textColor).toBe(stackColor);
     expect(textColor).not.toBe(cardColor);
   });
@@ -171,9 +157,7 @@ test.describe('Nested layout inheritance', () => {
   });
 });
 
-// =========================================================================
-// Field help/error text: pinned colors an author cannot reach from outside
-// =========================================================================
+// Field help and error text: pinned colors an author cannot reach from outside
 
 // --color-text-secondary IS --color-bg-filled-secondary, so the pinned description sat at 1.00
 test.describe('Field text on a filled surface', () => {
@@ -223,13 +207,10 @@ test.describe('Field text on a filled surface', () => {
   });
 });
 
-// =========================================================================
 // Parts that paint no surface of their own, on a fill
-// =========================================================================
 
 test.describe('Breadcrumb, Table header cells and NavLink on a fill', () => {
-  /** Contrast of the text against what is painted behind it: the element's own translucent
-   *  background (a NavLink's active tint) composited over the surface's fill */
+  /** The element's own translucent background counts, over the surface's fill. */
   async function contrastOn(page: Page, textId: string, surfaceId: string): Promise<number> {
     return page.evaluate(([textSel, surfaceSel]) => {
       const canvas = document.createElement('canvas');

@@ -8,9 +8,7 @@ test.use({
   ],
 });
 
-// --aspect-ratio is the declared ratio of inline to block padding. It is consumed only through
-// calc() in a custom property, so a declaration that loses the cascade fails silently: the class
-// list is identical either way. These assert the computed pixels instead.
+// A ratio that loses the cascade changes no class, so the paddings are read in px.
 
 const WIDE = { width: 1440, height: 900 };
 const TABLET = { width: 900, height: 900 };

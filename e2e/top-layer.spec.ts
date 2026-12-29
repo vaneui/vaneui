@@ -3,9 +3,7 @@ import { test, expect, getStyle, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['CompositionFixtures', 'TopLayerFixtures'] });
 
-// Top layer (fixtures: TopLayerFixtures in e2e/fixtures/test-fixtures.tsx). An open Popup, Menu or
-// Modal is a manual popover in the browser's top layer: no z-index on the page covers it, and an
-// ancestor that clips or holds fixed elements does not cut it off.
+// Open overlays are manual popovers, so no z-index covers them and no ancestor clips them.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -106,8 +104,7 @@ test.describe('Modal in the top layer', () => {
 });
 
 test.describe('Overlay rendered in place', () => {
-  // U-5: in the top layer an absolute element is placed against the viewport, so the scoped scrim
-  // covered the top of the page and nothing appeared on its card
+  // in the top layer an absolute element is placed against the viewport, away from its card
   test('an absolute Overlay covers its card and stays out of the top layer', async ({ page }) => {
     const card = page.getByTestId('tl-scoped-card');
     await card.scrollIntoViewIfNeeded();
@@ -147,9 +144,7 @@ test.describe('Overlay rendered in place', () => {
   });
 });
 
-// One update opens an Overlay or Modal and a Popup (or Menu) rendered after it in the markup, as a
-// scrim behind a dropdown sheet or a dialog with a tip beside its opener. They stack in markup
-// order: the Popup is above the Overlay or Modal, its controls take the click, and it stays open.
+// They stack in markup order: the Popup is on top, takes the click and stays open.
 test.describe('Overlays opened in one update', () => {
   /** The z-index the browser resolved for an element (the stacking context sets it in `--z-index`). */
   const zIndex = async (locator: Locator) => Number(await getStyle(locator, 'z-index'));
@@ -220,9 +215,7 @@ test.describe('Overlays opened in one update', () => {
 
 test.describe('Focus after a press outside', () => {
   test('closing the Tooltip open since page load does not scroll the page back to its trigger', async ({ page }) => {
-    // cc-tooltip-anchor's Tooltip opens with the page (defaultOpen), far above this section. A press
-    // on something that takes no focus closes it. Focus was never on the trigger or in the tooltip,
-    // so it stays where the press left it and the page does not move to the trigger.
+    // The press closes another open tooltip; focus was never there, so the page must not move to its trigger.
     const cover = page.getByTestId('tl-cover');
     await cover.scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => window.scrollY);

@@ -35,10 +35,7 @@ const Plus = () => (
   </svg>
 );
 
-/* One scale: the controls of a size share one height (24 / 32 / 36 / 40 / 48px) and one icon,
-   a Chip is as tall as a Badge, the surfaces share one corner curve and one padding curve, and
-   every hover moves the background one lightness step (0.045 and 0.08 pressed in light, 0.08 and
-   0.14 in dark). Hover the rows below in both schemes. */
+/* Controls of a size share a height and an icon. Hover the rows in both schemes. */
 export function ScaleShowcase() {
   return (
     <>

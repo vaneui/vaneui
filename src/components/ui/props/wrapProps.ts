@@ -1,6 +1,4 @@
-/**
- * Wrap props for controlling flex wrapping behavior
- */
+/** Wrap props for controlling flex wrapping behavior */
 
 export interface WrapProps {
   /** Allow flex items to wrap to new lines when container is too narrow */

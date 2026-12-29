@@ -1,19 +1,4 @@
-/**
- * Compile-time alignment check between the Props layer and the Categories
- * layer of the 3-layer prop system. Nothing else ties them together:
- * componentThemeCoverage.test.ts checks Categories <-> Mappers, but a
- * category missing from a component's Props type makes an engine-supported
- * feature unreachable through TypeScript (and via ThemeDefaults, which is
- * derived from the Props type).
- *
- * Each assertion resolves to `true` when every category-driven boolean key
- * exists on the component's Props type; otherwise it resolves to the union
- * of the MISSING keys, so the compile error names them.
- *
- * The reverse direction (Props keys not backed by a category) is
- * intentionally NOT asserted — props like `loading`, `href`, or `active`
- * are legitimate non-category props.
- */
+/** A category missing from a Props type cannot be used in TypeScript; the compile error names the key. */
 import { ComponentKeys, type ComponentCategoryKey } from '../ui/props';
 import {
   BUTTON_CATEGORIES, BADGE_CATEGORIES, CHIP_CATEGORIES, CODE_CATEGORIES, KBD_CATEGORIES,
@@ -112,16 +97,7 @@ type AssertCategoriesCovered<P, C extends readonly ComponentCategoryKey[]> =
     ? true
     : Exclude<CategoryFlagKeys<C>, keyof P>;
 
-// Reverse direction: a category-driven flag exposed on the Props type that is
-// NOT backed by one of the component's categories. Such a prop type-checks but
-// emits no class AND leaks to the DOM (omitKeys is derived from `categories`),
-// so it is a silent 3-layer mismatch. `ExposedFlags`
-// restricts the check to category-flag keys, so legitimate non-category props
-// (href, loading, active, HTML attrs) are ignored. Resolves to the offending
-// keys (compile error) or `true`.
-//
-// A flag is a key that takes `true`: `radioGroup` is a flag of Field and, on
-// every other component, a native attribute (`radioGroup?: string`).
+// A flag in the Props type without a category gives no class and leaks to the DOM. Native attributes are left out.
 type AllCategoryFlags = (typeof ComponentKeys)[ComponentCategoryKey][number];
 type ExposedFlags<P> = {
   [K in Extract<keyof P, AllCategoryFlags>]-?: true extends P[K] ? K : never;
@@ -131,8 +107,7 @@ type AssertNoExtraCategoryFlags<P, C extends readonly ComponentCategoryKey[]> =
     ? true
     : Exclude<ExposedFlags<P>, CategoryFlagKeys<C>>;
 
-// each line fails to COMPILE (naming the missing keys) when a component's
-// categories declare a flag its Props type doesn't expose
+// a line that does not compile names the flags its Props type lacks
 const assertions: true[] = [
   true as AssertCategoriesCovered<ButtonProps, typeof BUTTON_CATEGORIES>,
   true as AssertCategoriesCovered<IconButtonProps, typeof BUTTON_CATEGORIES>,
@@ -206,10 +181,7 @@ const assertions: true[] = [
   true as AssertCategoriesCovered<CaptionProps, typeof CAPTION_CATEGORIES>,
 ];
 
-// reverse-direction guards: a Props type must not expose a category-flag its
-// Categories omit (silent no-op). Extend per component as the surface is
-// audited. TypographyProps is guarded after dropping its dead `focusVisible`
-// (only Link has that category, so it lives on LinkProps now).
+// a Props type must not offer a flag its categories leave out
 const reverseAssertions: true[] = [
   true as AssertNoExtraCategoryFlags<ListItemProps, typeof LIST_ITEM_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<TypographyProps, typeof TYPOGRAPHY_CATEGORIES>,

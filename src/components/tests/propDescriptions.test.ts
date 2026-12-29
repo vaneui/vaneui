@@ -183,10 +183,7 @@ describe('PropDescriptions', () => {
   });
 });
 
-// ── What the descriptions tell a reader ───────────────────────────────────────────────────────
-//
-// The descriptions are the text of the docs' props tables and of the editor's hover card. A reader
-// takes them at their word, so each one has to be true of what the prop paints.
+// The descriptions are the text of the docs' props tables, so each has to be true of what the prop paints.
 
 
 const TOKENS_CSS = fs.readFileSync(path.resolve(__dirname, '../css/tokens.css'), 'utf8');
@@ -208,10 +205,7 @@ function oklchOf(name: string): { l: number; c: number; h: number } {
   return { l: parseFloat(m[1]), c: parseFloat(m[2]), h: parseFloat(m[3]) };
 }
 
-/**
- * The OKLCH hues a color word stands for, in degrees (a band may wrap past 360). A neutral word
- * stands for no hue at all: the token has to be a gray (chroma below 0.02).
- */
+/** In OKLCH degrees; a band may wrap past 360. A neutral word asks for a gray (chroma below 0.02). */
 const HUE_WORDS: Record<string, Array<[number, number]>> = {
   red: [[0, 40], [345, 360]],
   rose: [[0, 22], [340, 360]],

@@ -1,6 +1,4 @@
-/**
- * Justify props for controlling flex content alignment (justify-content)
- */
+/** Justify props for controlling flex content alignment (justify-content) */
 
 export interface JustifyProps {
   /** Pack items toward the start of the main axis */

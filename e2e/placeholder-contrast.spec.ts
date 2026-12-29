@@ -4,14 +4,7 @@ import { test, expect, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PlaceholderContrastFixtures'] });
 
-// A placeholder is text, so it needs 4.5:1 against the field it sits in. The Select placeholder
-// and the Input and Textarea placeholders took half of the field's text color, 3.4:1 on white,
-// which axe reports for the Select as a serious color-contrast violation. Outline and ghost
-// fields now draw it in the secondary text color, checked here in every appearance on a light
-// and on a dark page. Filled fields kept that half mix, 1.9 to 3.2:1 on their fill. On the neutral
-// fills (primary, secondary) they now reach 4.5:1 and stay lighter than a value. A colour fill
-// gives its own text only 4.5 to 5.3:1, so a placeholder at 4.5:1 would be the value's color and an
-// empty field would look filled: there the placeholder sits at 3.4:1 or more, lighter than a value.
+// 4.5:1 on its field. A colour fill leaves too little room, so there 3.4:1, and lighter than a value.
 
 const MIN_CONTRAST = 4.5;
 const MIN_COLOUR_FILL_CONTRAST = 3.4;
@@ -63,8 +56,7 @@ async function measurePlaceholders(page: Page): Promise<Record<string, number>> 
       const surface = field.closest('[data-testid^="placeholder-page-"]')!;
       const pageColor = toRgba(getComputedStyle(surface).backgroundColor);
       const background = over(toRgba(getComputedStyle(field).backgroundColor), pageColor);
-      // a Select shows its placeholder as the selected (disabled) option, in the field's own color;
-      // an Input with a value shows the value
+      // a Select shows its placeholder as the selected (disabled) option; `value-` is an Input with a value
       const text = field.tagName === 'SELECT' || id.startsWith('value-')
         ? getComputedStyle(field).color
         : getComputedStyle(field, '::placeholder').color;
@@ -125,10 +117,7 @@ test('the Select placeholder starts selected and muted', async ({ page }) => {
   expect(placeholder).not.toBe(value);
 });
 
-// axe reads a Select's placeholder as its text; it does not check ::placeholder, and on an Input or
-// Textarea it would measure the (empty) value's color instead, so the scan covers the Selects. The
-// colour fills keep their placeholder under 4.5:1 on purpose (see the top of this file), so the scan
-// leaves them out; the tests above hold them to 3.4:1.
+// axe does not check ::placeholder, so it covers the Selects only, without the colour fills.
 test('axe finds no color-contrast violation on a Select showing its placeholder', async ({ page }) => {
   const notColourFilled = COLOUR_FILLS.map((appearance) => `:not([data-testid$="-filled-${appearance}"])`).join('');
   const results = await new AxeBuilder({ page })
@@ -141,19 +130,7 @@ test('axe finds no color-contrast violation on a Select showing its placeholder'
   expect(serious).toEqual([]);
 });
 
-// ── placeholders on what they are drawn on, at rest, under the pointer and pressed ───────────────
-// A placeholder was given one color for the field at rest on the page, not for the surface it is
-// drawn on in each state. A ghost field on a fill takes the fill's text color for its value and the
-// fill's own hover and pressed steps (FILL STEPS in rules.css), but its placeholder and the Select's
-// placeholder prompt kept the page's secondary text color: 1.07:1 on a success fill in the light
-// scheme. A ghost field in a status appearance tints under the pointer while its placeholder stays
-// the page's secondary text color: 3.11:1 pressed (warning, dark scheme). Here every placeholder is
-// read on what is painted under it (the field's background over the surfaces around it), at rest,
-// with `:hover` and with `:hover` and `:active` forced on the field and the parts around it, as a
-// real pointer sets them, and next to a value in the same field and state.
-// Fixtures: PlaceholderFillFixtures (on the eight filled Cards, a filled Alert and a filled Section),
-// PlaceholderStateFixtures (on the page and on a Card), ids
-// `<kind>-<scheme>-<variant>[.readonly]-<appearance>-<surface>`.
+// Each placeholder on what is painted under it, at rest, hovered and pressed, next to a value.
 
 const STATES = { rest: [], hover: ['hover'], pressed: ['hover', 'active'] } as const;
 type State = keyof typeof STATES;
@@ -164,9 +141,7 @@ const OTHER_FILLS = [['alert', 'success'], ['alert', 'primary'], ['section', 'wa
 const READONLY_ON_FILL = ['primary', 'success'] as const;
 const isNeutralFill = (appearance: string) => (NEUTRAL_FILLS as readonly string[]).includes(appearance);
 
-/** Runs in the page: for every `phs-` field the selector matches, its placeholder (a Select: its
- *  prompt; kind `value`: the value) composited over the paint under it, and the contrast between
- *  the two. */
+/** Runs in the page. The placeholder (or prompt, or value) over the paint under it, and their contrast. */
 function readPlaceholderStates(selector: string): Record<string, StateRead> {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;
@@ -218,8 +193,7 @@ function readPlaceholderStates(selector: string): Record<string, StateRead> {
   return out;
 }
 
-/** The `phs-` fields of the section that `match` selects, read at rest, under the pointer and
- *  pressed. */
+/** At rest, under the pointer and pressed. */
 async function readStates(page: Page, section: string, match: string): Promise<StateReads> {
   const selector = `[data-testid="${section}"] [data-testid^="phs-"]:is(input, textarea, select)${match}`;
   await page.waitForSelector(selector);
@@ -248,18 +222,14 @@ async function readStates(page: Page, section: string, match: string): Promise<S
 
 const shown = (read: StateRead) => `${read.ratio.toFixed(2)}:1 (${read.ink} on ${read.under})`;
 
-/** One placeholder to check: its id, the least contrast it needs at rest (under the pointer and
- *  pressed it needs MIN_STATE_CONTRAST, or that floor when lower), the value it has to stay lighter
- *  than in each state, with the step, and the states to check (all three when left out). */
+/** `atRest` is the least contrast; `value` the one it stays lighter than, by `step`; `states` all when left out. */
 type Case = { id: string; atRest: number; value?: string; step?: number; states?: readonly State[] };
 
-/** Under the pointer and pressed a field paints a step its text color is tuned for and its
- *  placeholder is not: there the placeholder needs the floor of a colour fill, 3.4:1. */
+/** A field's hover step is tuned for its text, not its placeholder, so the floor of a colour fill holds. */
 const MIN_STATE_CONTRAST = MIN_COLOUR_FILL_CONTRAST;
 /** A placeholder at rest: 4.5:1, or 3.4:1 where it is drawn on a colour fill (see the top). */
 const floorOn = (colour: boolean) => (colour ? MIN_COLOUR_FILL_CONTRAST : MIN_CONTRAST);
-/** How much lighter than a value a placeholder stays: as on a filled field, a clear step where the
- *  value has room (a neutral fill), a smaller one where it has little (a colour fill, a tint). */
+/** A clear step where the value has room (a neutral fill), a smaller one on a colour fill or a tint. */
 const stepOn = (neutral: boolean) => (neutral ? 1 : 0.4);
 
 /** Every failure of the cases, one line each with its ratio, in every state. */
@@ -289,10 +259,7 @@ test.describe('placeholders on what they are drawn on', () => {
     test.use({ sections: ['PlaceholderContrastFixtures', 'PlaceholderFillFixtures'] });
 
     for (const scheme of SCHEMES) {
-      // A ghost field on a fill paints nothing at rest and the fill's own steps under the pointer
-      // and pressed, so its placeholder is drawn on the fill: at rest it needs what a filled field's
-      // placeholder needs on that fill (4.5:1 on the neutral fills, 3.4:1 on a colour fill), and
-      // 3.4:1 on the steps, in every appearance of the field (on a fill its appearance does not show).
+      // It paints nothing at rest, so its placeholder needs what a filled field's needs on that fill.
       test(`a ghost field's placeholder reads on each filled Card at rest, under the pointer and pressed (${scheme})`, async ({ page }) => {
         const reads = await readStates(page, 'placeholder-fill-section', '[data-testid*="-ghost-"]');
         const cases: Case[] = APPEARANCES.flatMap(fill => APPEARANCES.flatMap(appearance =>
@@ -300,8 +267,7 @@ test.describe('placeholders on what they are drawn on', () => {
         expect(failures(reads, cases)).toEqual([]);
       });
 
-      // Passes before the fix (the placeholder is too faint to pass for a value); it keeps the fix
-      // from drawing the placeholder in the value's own color, the fill's text color.
+      // Keeps a ghost placeholder from taking the value's own color, the fill's text color.
       test(`a ghost field's placeholder stays lighter than a value on each filled Card, in each state (${scheme})`, async ({ page }) => {
         const reads = await readStates(page, 'placeholder-fill-section', '[data-testid*="-ghost-"]');
         const cases: Case[] = APPEARANCES.flatMap(fill => APPEARANCES.flatMap(appearance => {
@@ -326,9 +292,7 @@ test.describe('placeholders on what they are drawn on', () => {
         expect(failures(reads, [{ id: `field-${look}`, atRest: floorOn(true), value: `value-${look}`, step: stepOn(false) }])).toEqual([]);
       });
 
-      // Pinned: an outline field paints its own background on a fill and a filled one its own fill,
-      // so their placeholders already read there (outline 5.19:1 or more; filled 3.49:1 at rest on a
-      // colour, 3.88:1 pressed). Kept here so the fix for the ghost fields leaves them as they are.
+      // An outline field paints its own background on a fill and a filled one its own fill, so both read there.
       test(`an outline or filled field's placeholder keeps reading on each filled Card at rest, under the pointer and pressed (${scheme})`, async ({ page }) => {
         const reads = await readStates(page, 'placeholder-fill-section', ':is([data-testid*="-outline-"], [data-testid*="-filled-"])');
         const cases: Case[] = APPEARANCES.flatMap(fill => APPEARANCES.flatMap(appearance => [
@@ -341,9 +305,7 @@ test.describe('placeholders on what they are drawn on', () => {
         expect(failures(reads, cases)).toEqual([]);
       });
 
-      // A read-only outline or filled field paints the read-only gray, on a fill too, where text has
-      // room for 4.5:1 (its value reaches 5.2:1 or more); a read-only ghost field on a fill paints the
-      // fill's hover step, a colour where the fill is one.
+      // It paints the read-only gray, on a fill too; a ghost one on a fill paints the fill's hover step.
       test(`a read-only field's placeholder reads on each filled Card (${scheme})`, async ({ page }) => {
         const reads = await readStates(page, 'placeholder-fill-section', '[data-testid*=".readonly-"]');
         const cases: Case[] = APPEARANCES.flatMap(fill => READONLY_ON_FILL.flatMap(appearance => [
@@ -361,9 +323,7 @@ test.describe('placeholders on what they are drawn on', () => {
 
     const SURFACES = [['light', 'page', 'the light page'], ['light', 'card', 'a light Card'], ['dark', 'page', 'the dark page'], ['dark', 'card', 'a dark Card']] as const;
     for (const [scheme, surface, where] of SURFACES) {
-      // At rest a ghost field paints nothing and its placeholder holds 4.5:1 on the page and a Card
-      // (kept); under the pointer and pressed a status appearance paints a tint its placeholder was
-      // not chosen for: 3.11:1 (warning, pressed) and 3.26:1 (info, pressed) on the dark page.
+      // At rest it paints nothing: 4.5:1. Hovered and pressed, a status appearance paints a tint under it.
       test(`a ghost field's placeholder reads at rest, under the pointer and pressed, in every appearance (${where})`, async ({ page }) => {
         const reads = await readStates(page, 'placeholder-state-section', '[data-testid*="-ghost-"]');
         const cases: Case[] = APPEARANCES.flatMap(appearance =>
@@ -380,11 +340,7 @@ test.describe('placeholders on what they are drawn on', () => {
         expect(failures(reads, cases)).toEqual([]);
       });
 
-      // The same mistake at rest: the placeholder of an outline or ghost field, read-only or not, is
-      // the secondary text color whatever the field's appearance, and the value of a secondary field
-      // is that color too (an empty field looked filled: 5.74:1 both on the light page), while a
-      // tertiary value on the light page and an accent, tertiary or danger value on the dark page
-      // was lighter than the placeholder (light tertiary: placeholder 5.74:1, value 5.66:1).
+      // A placeholder as strong as the value makes an empty field look filled.
       test(`a field's placeholder stays lighter than its value at rest, in every variant and appearance, read-only too (${where})`, async ({ page }) => {
         const reads = await readStates(page, 'placeholder-state-section', '');
         const cases: Case[] = APPEARANCES.flatMap(appearance => (['outline', 'ghost', 'filled', 'outline.readonly', 'ghost.readonly', 'filled.readonly'] as const).flatMap((variant) => {
@@ -395,8 +351,7 @@ test.describe('placeholders on what they are drawn on', () => {
         expect(failures(reads, cases)).toEqual([]);
       });
 
-      // Pinned: an outline field does not tint, and a filled field's placeholder holds on its own
-      // hover and pressed steps (3.88:1 or more, the dark primary field pressed).
+      // An outline field does not tint, and a filled one's placeholder has to hold on its own steps.
       test(`an outline or filled field's placeholder keeps reading under the pointer and pressed (${where})`, async ({ page }) => {
         const reads = await readStates(page, 'placeholder-state-section', ':is([data-testid*="-outline-"], [data-testid*="-filled-"])');
         const cases: Case[] = APPEARANCES.flatMap(appearance => [
@@ -409,9 +364,7 @@ test.describe('placeholders on what they are drawn on', () => {
         expect(failures(reads, cases)).toEqual([]);
       });
 
-      // A read-only field paints the read-only gray in every variant, where text has room for 4.5:1.
-      // A filled one kept the placeholder of its fill (80% of its text color into its background),
-      // made for a colour fill: 3.52:1 on the gray (light tertiary).
+      // The gray needs 4.5:1; a filled field's own placeholder color is made for its colour fill.
       test(`a read-only field's placeholder reads on the read-only gray, in every variant and appearance (${where})`, async ({ page }) => {
         const reads = await readStates(page, 'placeholder-state-section', '[data-testid*=".readonly-"]');
         const cases: Case[] = APPEARANCES.flatMap(appearance => (['outline', 'ghost', 'filled'] as const).flatMap(variant =>

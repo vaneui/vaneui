@@ -1,17 +1,7 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
 import { useIsomorphicLayoutEffect } from './isomorphicLayoutEffect';
 
-/**
- * What the element that opens a popup is, as far as the ARIA a Menu or PopupTrigger adds to it goes:
- *
- * - `button`: a button, a link or another widget whose role takes `aria-expanded` and
- *   `aria-haspopup` (a menu item, a tab, a span with `role="button"`).
- * - `combobox`: an element with `role="combobox"`. `aria-expanded` is required on it.
- * - `field`: a text field, a textarea or a select. `aria-expanded` is not allowed on a textbox, and a
- *   native select keeps its own expanded state. A popup named after it would read its value.
- * - `other`: anything else (a `div`, a `span`, an image). It is not a widget, so it has no expanded
- *   state, and the keyboard cannot reach it.
- */
+/** A `field` takes no `aria-expanded`, a `combobox` must have it, and the keyboard cannot reach an `other`. */
 export type TriggerKind = 'button' | 'combobox' | 'field' | 'other';
 
 /** Roles that take `aria-expanded` and `aria-haspopup` (WAI-ARIA 1.2). */
@@ -63,16 +53,12 @@ export function triggerKindOfElement(el: Element): TriggerKind {
 /** The element a component renders, for the components that render a field (`Input` an `<input>`). */
 const renderedTags = new WeakMap<object, string>();
 
-/** Declares the element `component` renders, so the trigger ARIA of server markup and the first
- *  render already fits it. */
+/** Tells which element `component` renders, so that its ARIA is right in the first render too. */
 export function registerTriggerTag(component: object, tag: string): void {
   renderedTags.set(component, tag);
 }
 
-/** The kind the element a caller holds will render, before it is in the page. A component's own
- *  element is not known until it renders, so a component that has not declared it counts as a
- *  button, which is what most triggers are; the measured element corrects it before the browser
- *  paints. */
+/** The kind before the element is in the page. A component that did not say counts as a button. */
 function guessTriggerKind(element: ReactElement): TriggerKind {
   const props = (element.props ?? {}) as Record<string, unknown>;
   const type = element.type;
@@ -81,12 +67,7 @@ function guessTriggerKind(element: ReactElement): TriggerKind {
   return props.role === undefined ? 'button' : triggerKindOf('', props.role);
 }
 
-/**
- * The kind of the element `triggerRef` points at: read from the element itself after every commit,
- * because the trigger may be a component (an `Input` renders an `<input>`, a `Badge` a `<span>`) or
- * a wrapper around one (a Tooltip around a Button). Until it is in the page (and in server markup)
- * the kind is guessed from `element`.
- */
+/** Read from the element after each commit, since a trigger may be a component; guessed from `element` before. */
 export function useTriggerKind(triggerRef: RefObject<HTMLElement | null>, element: ReactElement): TriggerKind {
   const [measured, setMeasured] = useState<TriggerKind | null>(null);
   useIsomorphicLayoutEffect(() => {
@@ -100,12 +81,7 @@ export function useTriggerKind(triggerRef: RefObject<HTMLElement | null>, elemen
 /** Whether the trigger takes `aria-expanded` and `aria-haspopup`. */
 export const takesExpandedState = (kind: TriggerKind) => kind === 'button' || kind === 'combobox';
 
-/**
- * The `aria-haspopup` value for a popup of `role`. ARIA allows only `menu`, `listbox`, `tree`, `grid`
- * and `dialog` (and `true`, which means `menu`): an alert dialog is a dialog, a treegrid a grid, and
- * a popup of any other role (a region, a group) has no value, so its trigger is a plain disclosure
- * button with `aria-expanded` and `aria-controls`.
- */
+/** ARIA allows only these roles here. A popup of any other role gives its trigger `aria-expanded` alone. */
 export function hasPopupValue(role: string | undefined): 'dialog' | 'menu' | 'listbox' | 'tree' | 'grid' | undefined {
   switch (role) {
     case 'dialog':

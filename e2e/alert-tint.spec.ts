@@ -2,28 +2,7 @@ import type { CDPSession } from '@playwright/test';
 import { test, expect, type Page } from './base';
 import { contrast, distance, hue, oklab, simulate, type Rgba } from './color-vision';
 
-// The outline Alert, the default variant, on a tint of its own (fixtures: AlertTintFixtures,
-// AlertPartFixtures and AlertMarkFixtures in e2e/fixtures/alert-fixtures.tsx; each describe names
-// the one it reads).
-// An Alert with a Card's surface, border and corner read as one more Card, so an outline Alert
-// paints a surface of its own:
-//
-// - a status appearance paints its tint in the light scheme, and in the dark one a mix (OKLab) of 40%
-//   of that tint and 60% of the raised surface, so that its own outline Button, Badge and Chip,
-//   which paint the full tint there, still show on it, and so do a focused field and a toggle;
-// - the neutral appearances share a light gray, mixed the same way in the dark scheme;
-// - the components that paint that same gray as their surface take one step more on every Alert, in
-//   light: on the accent tint, as light as the gray, they were gone too;
-// - what shows a state by its fill alone (a checked toggle, a dot) keeps 3:1 on the dark tints.
-//
-// The corner is tighter than a Card's in every variant: a filled Alert next to an outline one has
-// the same corner. A filled and a ghost Alert keep everything else they had.
-//
-// What is read is what is painted: the background of a part over every background around it, its
-// text over that paint, its border and its inset ring, in floating point as the colors resolve.
-// The references are the page's own: the Card of an appearance paints its full tint, a primary
-// Card the raised surface. Limits are what a reader needs (4.5:1 text, 3:1 icons, surfaces that
-// can be told apart), never a ratio measured on one build.
+// An outline Alert paints a tint of its own, so it does not read as one more Card. Read as painted.
 
 // ── what the fixture holds ──────────────────────────────────────────────────────────────────────
 
@@ -38,29 +17,23 @@ const REGION_IDS = Object.keys(REGIONS) as Region[];
 const schemeOf = (region: string): Scheme => (region === 'light' || region === 'card' ? 'light' : 'dark');
 const isNeutral = (appearance: string) => (NEUTRAL as readonly string[]).includes(appearance);
 
-/** The components that paint the tertiary gray as their own surface, and those of them that take a
- *  pointer. A SegmentedControl's segment has no surface: it steps from the track under it. */
+/** A SegmentedControl's segment is not here: it has no surface and steps from the track under it. */
 const GRAY_PARTS = ['button', 'iconButton', 'badge', 'chip', 'badgeLink', 'chipLink', 'avatar', 'code', 'kbd', 'segmented', 'segmentedAccent'] as const;
 const PRESSABLE = ['button', 'iconButton', 'badgeLink', 'chipLink', 'segment'] as const;
 /** The parts that show a text of their own (a SegmentedControl's is in its segments). */
 const GRAY_TEXTS = [...GRAY_PARTS.filter(part => !part.startsWith('segmented')), 'segment'];
-/** The gray parts on a neutral Alert: directly, one and two wrappers deeper, in a ghost Card (which
- *  paints nothing), and with the Alert itself on another surface. */
+/** Directly, one and two wrappers deeper, in a ghost Card, and with the Alert itself on another surface. */
 const ON_NEUTRAL = ['gray-primary', 'gray-secondary', 'gray-tertiary', 'gray-nested', 'gray-deep', 'gray-ghostCard', 'gray-inDanger', 'gray-inFill'] as const;
 /** The gray parts on every outline Alert: those, and the status Alerts. */
 const ON_ALERTS = [...ON_NEUTRAL, ...STATUS.map(a => `gray-${a}`)];
-/** What paints nothing at rest and steps from the surface under it: ghost Buttons (primary, and in
- *  the Alert's appearance), a ghost IconButton, a NavLink, a ModalCloseButton (primary, its default,
- *  amber, in the Alert's appearance and ghost) and the segments of a ghost SegmentedControl (the
- *  default one and an amber one), and on the Alert itself a MenuItem and a Breadcrumb link too. */
+/** What paints nothing at rest and steps from the surface under it. */
 const CLOSES = ['close', 'closePrimary', 'closeWarning', 'closeOwn', 'closeGhost'] as const;
 const GHOST_SEGMENTS = ['ghostSegment', 'warningSegment'] as const;
 const FOLLOWERS = ['ghost', 'ghostOwn', 'ghostIcon', 'navLink', ...CLOSES, ...GHOST_SEGMENTS] as const;
 const FOLLOWERS_ON_ALERT = [...FOLLOWERS, 'menuItem', 'crumb'] as const;
 /** The toggles, which show where they are by an edge when they are off. */
 const TOGGLES = ['checkbox', 'radio', 'switch'];
-/** What shows a state by its fill alone, and the colors it takes there: the gray and the statuses,
- *  but the amber one, which has an edge of its own. */
+/** What shows a state by its fill alone. The amber one is left out: it has an edge of its own. */
 const MARKS = [...TOGGLES, 'dot'];
 const MARK_COLORS = ['secondary', 'accent', 'success', 'danger', 'info'] as const;
 /** The surfaces inside an Alert that start over. */
@@ -75,8 +48,7 @@ const SEEDS = ['#7c3aed', '#facc15', 'teal', '#3b82f6', '#ef4444', '#10b981', '#
 
 const TEXT = 4.5;
 const GRAPHIC = 3;
-/** The least OKLab distance (times 100, as in color-vision.ts, where 1 is about what a reader
- *  notices side by side) at which two surfaces count as told apart. */
+/** OKLab distance times 100, as in color-vision.ts, where 1 is about what a reader notices side by side. */
 const APART = 1.8;
 /** Two reads of one color: rounding only. */
 const SAME = 0.3;
@@ -85,8 +57,7 @@ const SAME_HUE = 15;
 /** The hover and pressed steps in OKLCH lightness, as in b-hover.spec.ts. */
 const STEP = { light: { hover: 0.045, pressed: 0.08 }, dark: { hover: 0.08, pressed: 0.14 } } as const;
 const STEP_TOLERANCE = 0.006;
-/** These take at least that step: a ModalCloseButton in a status color shows a tint of it under the
- *  pointer, further from the surface than a gray step. */
+/** A ModalCloseButton in a status color shows a tint of it, further from the surface than a gray step. */
 const AT_LEAST_THE_STEP = ['closeWarning', 'closeOwn'];
 
 // ── reading the page ────────────────────────────────────────────────────────────────────────────
@@ -201,9 +172,7 @@ async function open(page: Page, testPage: string) {
   await page.waitForSelector('[data-at="raised/region/card"]');
   await page.addStyleTag({ content: STILL });
 }
-/** Serves the page its stylesheets as a browser without relative colors reads them: every
- *  `oklch(from ...)` and the like becomes a function no browser knows, so the conditions that ask for
- *  one are false and a declaration that uses one without asking is dropped. Call it before `open`. */
+/** Every `oklch(from ...)` becomes a function no browser knows. Call it before `open`. */
 async function withoutRelativeColors(page: Page): Promise<{ count: number }> {
   const seen = { count: 0 };
   await page.route('**/*.css', async route => {
@@ -218,9 +187,7 @@ async function withoutRelativeColors(page: Page): Promise<{ count: number }> {
 /** Reads the parts of one region, or of all, whose keys match `keys` (all by default). */
 const read = (page: Page, region?: string, keys = ''): Promise<Reads> => page.evaluate(readParts, { scope: region ? `[data-at-region="${region}"]` : '', keys });
 
-/** Reads the parts whose keys match `keys` in each of the states (pseudo-classes), which are forced
- *  with the DevTools protocol (this spec runs in Chromium only) on each of them whose key ends in one
- *  of `parts`, and on the label around a segment. */
+/** The states are forced with the DevTools protocol, so this spec runs in Chromium only. */
 async function readForced(page: Page, parts: readonly string[], keys: string, states: string[][]): Promise<Reads[]> {
   await page.evaluate(({ parts, keys }) => {
     const wanted = new RegExp(keys);
@@ -261,9 +228,7 @@ const mix = (a: Lab, b: Lab, share: number) => a.map((v, i) => v + (b[i] - v) * 
 const hex = (c: Rgba | null) => (c ? '#' + c.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : 'none');
 const f = (n: number) => n.toFixed(2);
 
-/** The surface an outline Alert paints, from what the region's Cards paint: the full tint (the Card
- *  of the appearance; the tertiary one is the neutral gray) in light, 60% of the way to the raised
- *  surface (the primary Card) in dark. */
+/** The Card's full tint in light, 60% of the way to the raised surface in dark. */
 function surfaceOf(reads: Reads, region: string, appearance: string): Lab {
   const tint = reads[`${region}/${isNeutral(appearance) ? 'tertiary' : appearance}-card/card`].surface;
   return schemeOf(region) === 'light' ? tint : mix(tint, reads[`${region}/primary-card/card`].surface, 0.6);
@@ -274,8 +239,7 @@ function offSurface(label: string, alert: Read, want: Lab): string[] {
   return alert.painted && d <= SAME ? [] : [`${label}: paints ${hex(alert.paint)} (L ${alert.surface[0].toFixed(3)}), ${f(d)} off its surface (L ${want[0].toFixed(3)})`];
 }
 
-/** The variants of an Alert whose corner is not the outline Alert's, or not tighter than that of a
- *  Card of the same size. */
+/** The variants whose corner is not the outline Alert's, or not tighter than that of a Card of the same size. */
 function corners(label: string, { card, ...alerts }: Record<'outline' | 'filled' | 'ghost' | 'card', Read>): string[] {
   return Object.entries(alerts).flatMap(([variant, { radius }]) => [
     ...(radius === alerts.outline.radius ? [] : [`${label} ${variant}: corner ${radius}px, the outline Alert's is ${alerts.outline.radius}px`]),
@@ -296,8 +260,7 @@ function differences(a: Read, b: Read): string[] {
 const unlike = (reads: Reads, set: string, reference: string, parts: readonly string[] = GRAY_PARTS) =>
   parts.flatMap(part => differences(reads[`${set}/${part}`], reads[`${reference}/${part}`]).map(d => `${set}/${part}: ${d} as in ${reference}`));
 
-/** Where the ghost SegmentedControls of a set, under the pointer, are not gray, or not the same gray:
- *  a segment that is not selected steps in gray whatever the control's appearance. */
+/** A segment that is not selected steps in gray whatever the control's appearance. */
 const tintedSegments = (reads: Reads, set: string) => [
   ...GHOST_SEGMENTS.filter(part => hue(reads[`${set}/${part}`].paint) !== null).map(part => `${set}/${part}: ${hex(reads[`${set}/${part}`].paint)} is not gray`),
   ...differences(reads[`${set}/warningSegment`], reads[`${set}/ghostSegment`]).map(d => `${set}/warningSegment: ${d} as in the default control`),
@@ -330,12 +293,10 @@ function lostControls(reads: Reads, region: string, appearances: readonly string
 /** The degrees between two hues. */
 const turn = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
-/** How far the edge of a field, a toggle or a dot stands out: the better of its line and its fill,
- *  against what is around it. */
+/** How far a field, toggle or dot stands out: the better of its line and its fill. */
 const edge = (part: Read) => Math.max(contrast(part.paint, part.under), ...[part.border, part.ring].map(line => (line ? contrast(line, part.under) : 1)));
 
-/** The border of an outline Alert, and the ring of one with an inset ring instead, where they are
- *  under 3:1 against what is around the Alert. */
+/** The borders and inset rings of outline Alerts under 3:1 against what is around the Alert. */
 function faintEdges(reads: Reads, region: string, a: string): string[] {
   return ([['border', reads[`${region}/${a}-message/alert`]], ['ring', reads[`${region}/${a}-ring/alert`]]] as const).flatMap(([line, alert]) => {
     const r = contrast(alert[line]!, alert.under);
@@ -415,8 +376,7 @@ test.describe('the outline Alert', () => {
     expect(wrong).toEqual([]);
   });
 
-  // Regression guard for the surface, the text and the border: the tint is the outline Alert's alone.
-  // The corner is every Alert's: a filled Alert next to an outline one must not have another corner.
+  // The tint is the outline Alert's alone; the corner is every Alert's.
   test('a filled Alert keeps the colors of a filled Card and a ghost one paints nothing, with the corner of an outline Alert', async ({ page, testPage }) => {
     await open(page, testPage);
     const reads = await read(page);
@@ -464,9 +424,7 @@ test.describe('the outline Alert', () => {
     expect(wrong).toEqual([]);
   });
 
-  // In dark an outline status control paints the full tint: on an Alert of the full tint it is gone.
-  // `tertiary` is left out: its controls paint the neutral Alert's own gray in light and show by
-  // their ring there (the secondary ones are the gray parts below).
+  // On an Alert of the full tint these were gone in dark. `tertiary` shows by its ring in light.
   test('an outline Button, IconButton, Badge and Chip of the Alert\'s own color show on it', async ({ page, testPage }) => {
     await open(page, testPage);
     const reads = await read(page);
@@ -490,9 +448,7 @@ test.describe('the outline Alert', () => {
     expect(wrong).toEqual([]);
   });
 
-  // A toggle that is off keeps 3:1 on every neutral Alert, as on a primary Card. Otherwise no new
-  // limit: a field that stands out at 3:1 in a Card does in an Alert of the same appearance, and one
-  // that stays under it in a Card is no fainter in the Alert.
+  // A toggle that is off keeps 3:1 on a neutral Alert. A field is no fainter than in a Card.
   test('fields and unchecked toggles keep the edge they have in a Card', async ({ page, testPage }) => {
     await open(page, testPage);
     const reads = await read(page);
@@ -571,8 +527,7 @@ test.describe('the outline Alert', () => {
     expect(wrong).toEqual([]);
   });
 
-  // The edge of a surface reaches 3:1 when the system asks for more contrast, as the docs promise;
-  // the other bordered surfaces are in design-defaults.spec.ts ("more contrast").
+  // The other bordered surfaces are in design-defaults.spec.ts ("more contrast").
   test('with more contrast the border of every Alert reaches 3:1 on the page and on a Card, in the color of its status', async ({ page, testPage }) => {
     await open(page, testPage);
     const normal = await read(page, undefined, '-message/alert');
@@ -621,8 +576,7 @@ test.describe('what sits on an outline Alert', () => {
 
   // ── the gray parts ──────────────────────────────────────────────────────────────────────────────
 
-  // The page's gray is the surface of a light neutral Alert, and as light as the accent tint
-  // (#f5f5f5 on #eff6ff, a contrast of 1.00): a secondary Button, which has no border, was not there.
+  // The page's gray is the surface of a light neutral Alert, so a secondary Button was not there.
   test('the gray components show on every Alert, at any depth', async ({ page, testPage }) => {
     await open(page, testPage);
     const reads = await read(page, undefined, '/gray-');
@@ -702,11 +656,7 @@ test.describe('what sits on an outline Alert', () => {
 
   // ── what follows the surface ────────────────────────────────────────────────────────────────────
 
-  // These parts paint nothing at rest and take their hover and pressed steps from the surface under
-  // them, toward a tint of their own. On the gray of a neutral Alert the default ghost Button's tint
-  // is that same gray, and on the danger tint it is the lighter of the two, so stepping toward it
-  // gives no hover at all, or one that lightens and has no room left when pressed. A primary
-  // ModalCloseButton did the same.
+  // They step toward a tint of their own, which on a neutral or danger Alert is the surface itself.
   test('a ghost Button or SegmentedControl, a ModalCloseButton, a NavLink, a MenuItem, a Breadcrumb link and a hoverable row step from the Alert\'s own surface', async ({ page, testPage }) => {
     await open(page, testPage);
     const { rest, hover, pressed } = await readStates(page, [...FOLLOWERS_ON_ALERT, 'row'], '/follow-');
@@ -739,8 +689,7 @@ test.describe('what sits on an outline Alert', () => {
     await open(page, testPage);
     const states = await readStates(page, [...PRESSABLE, ...FOLLOWERS], '/(inAlert-|outside-|followIn-|followOut-)');
     const wrong = Object.entries(states).flatMap(([state, reads]) => REGION_IDS.flatMap(region => [
-      // what follows the surface in a Card, in an Alert of every appearance, and the gray parts in
-      // one in an Alert of every status
+      // what follows the surface in a Card, in every Alert, and the gray parts in one in every status Alert
       ...APPEARANCES.flatMap(a => unlike(reads, `${region}/followIn-${a}`, `${region}/followOut-${a}`, FOLLOWERS)),
       ...STATUS.flatMap(a => unlike(reads, `${region}/followIn-${a}`, `${region}/outside-card`, PRESSABLE)),
       // they and the gray parts in every surface, in a neutral Alert
@@ -772,11 +721,7 @@ test.describe('what sits on an outline Alert', () => {
 
   // ── browsers without relative colors ────────────────────────────────────────────────────────────
 
-  // There a part paints its hover and pressed tints as they are, not a step from its surface (before
-  // Chrome 119, Safari 16.4 and Firefox 128). The hover tint of a primary ghost Button is the gray of
-  // a light neutral Alert, so the Alert has to give both states a color of their own. The tints of a
-  // ghost Button in the Alert's own color show on it as they are, with no room for a step beyond the
-  // pressed one: its text is close to 4.5:1 there.
+  // There a part paints its tints as they are (before Chrome 119, Safari 16.4 and Firefox 128).
   test.describe('without relative colors', () => {
     // one engine without them behaves as another: the prebuilt stylesheet stands for the builds
     test.skip(({ harnessPage }) => harnessPage !== '/test.html', 'the rules are the same in every build');
@@ -785,8 +730,7 @@ test.describe('what sits on an outline Alert', () => {
       const stylesheets = await withoutRelativeColors(page);
       await open(page, testPage);
       expect(stylesheets.count, 'stylesheets rewritten').toBeGreaterThan(0);
-      // the rewrite took effect: no relative color is left in the page's rules, and each condition
-      // that asks for one is false
+      // no relative color is left in the page's rules, and each condition that asks for one is false
       const { left, asked, met } = await page.evaluate(() => {
         const found = { left: [] as string[], asked: 0, met: [] as string[] };
         const walk = (rules: CSSRuleList) => {
@@ -850,9 +794,7 @@ test.describe('what sits on an outline Alert', () => {
 test.describe('what shows a state on an outline Alert', () => {
   test.use({ sections: ['AlertMarkFixtures'] });
 
-  // A checked box or track and a dot show their state by a fill. The dark fills are mid tones that
-  // keep 3:1 on the page and on a Card; the tint of an Alert is lighter than both (2.67 to 2.89:1 for
-  // a gray toggle on a half tint). The light tints are guarded here too.
+  // A dark fill is a mid tone that keeps 3:1 on a Card, but an Alert's tint is lighter than a Card.
   test('a checked toggle and a dot reach 3:1 on every Alert, and the check or knob 3:1 on its fill, with an accent seed too', async ({ page, testPage }) => {
     await open(page, testPage);
     const wrong: string[] = [];
@@ -886,10 +828,7 @@ test.describe('what shows a state on an outline Alert', () => {
     expect(wrong).toEqual([]);
   });
 
-  // The halo is the focus color at half strength over the surface around the field. A green, amber or
-  // cyan one reaches 3:1 on the dark page and on a Card (3.17:1 and more), so it does on an Alert.
-  // The blue and the red one do not anywhere in the dark scheme (2.62 and 2.44:1 on the page): there
-  // the field's line shows the focus, on the field's own background (focus-ring-contrast.spec.ts).
+  // A blue or red halo reaches 3:1 nowhere in the dark scheme: there the field's line shows the focus.
   test('a focused field shows on every dark Alert: by its halo where it does on the page, else by its line', async ({ page, testPage }) => {
     await open(page, testPage);
     const [focused] = await readForced(page, STATUS.map(s => `${s}-field`), '/marks-', [['focus', 'focus-visible']]);

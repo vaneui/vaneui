@@ -1,8 +1,6 @@
-/**
- * Mark scroll highlight prop
- */
+/** Mark scroll highlight prop */
 
 export interface ScrollHighlightProps {
-  /** The highlight sweeps in from the inline start as the mark scrolls into view; without scroll-driven animations, or with reduced motion, it shows in full */
+  /** Sweep the highlight in as the mark scrolls into view; in full without scroll-driven animations */
   scrollHighlight?: boolean;
 }

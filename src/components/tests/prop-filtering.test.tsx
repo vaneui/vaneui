@@ -59,8 +59,7 @@ describe('Component Prop Filtering', () => {
       };
 
       try {
-        // 'disc' is in listStyle category which is NOT in ROW_CATEGORIES
-        // It should pass through to DOM and trigger a React warning
+        // no category of Row holds this prop, so it reaches the DOM and React warns
         const props: Record<string, unknown> = {
           disc: true,
           children: 'Content'
@@ -170,9 +169,7 @@ describe('Component Prop Filtering', () => {
       };
 
       try {
-        // 'decimal' is in listStyle category which is NOT in STACK_CATEGORIES
-        // It should pass through to DOM and trigger a React warning
-        // Note: using 'decimal' instead of 'disc' to avoid React warning deduplication
+        // no category of Stack holds it; not 'disc', since React gives each warning once
         const props: Record<string, unknown> = {
           decimal: true,
           children: 'Content'

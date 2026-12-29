@@ -5,12 +5,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { contrast, distance, type Deficiency, type Rgba } from '../../../e2e/color-vision';
 
-// The chart palette (`--vane-chart-1` to `8` in tokens.css, which `--color-chart-1` to `8` read, a
-// copy of the series of @vaneui/charts) colors marks a reader tells apart and reads against the
-// card: a line, a bar, a dot or a legend key is a graphic object, so each series needs 3:1 against
-// what it is drawn on (WCAG 1.4.11), in the light scheme on the white card and in the dark scheme on
-// the raised surface a Card paints (--color-bg-raised). Next to each other in the order the series
-// take them, two slots stay apart for a reader with a red-green deficiency.
+// A series is a graphic object (WCAG 1.4.11): 3:1 on the card, and neighbors apart for a red-green deficiency.
 
 const tokensCss = fs.readFileSync(path.resolve(__dirname, '../css/tokens.css'), 'utf8').replace(/\r\n/g, '\n');
 const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -44,9 +39,7 @@ function toRgba(css: string): Rgba {
   }).concat(255);
 }
 
-/** A custom property's value in a scheme: the light side in the first @theme block, the dark side
- *  in the scheme pair (`light-dark(light, dark)`) or else in the dark rule that sets it alone (the
- *  raised surface), with var() followed. */
+/** A custom property's value in a scheme, with var() followed. */
 function valueOf(name: string, scheme: Scheme, depth = 0): string {
   const theme = tokensCss.slice(tokensCss.indexOf('@theme {'), tokensCss.indexOf('\n}\n'));
   const pair = tokensCss.match(new RegExp(`^\\s*${name}:\\s*light-dark\\((.+),\\s*(.+)\\);`, 'm'));

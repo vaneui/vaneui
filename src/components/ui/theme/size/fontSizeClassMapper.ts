@@ -1,7 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, ResponsiveBreakpointClassKey } from "../../props";
 
-/* Font size via CSS vars (--fs, or breakpoint vars when responsive); inheritSize scales via --fs-em (--fs-ratio × 1em) relative to the typography ancestor — Code/Kbd override --fs-ratio to render smaller. */
+/* --fs, or its breakpoint variables when responsive. inheritSize takes --fs-em, a share of the text around it. */
 export class FontSizeClassMapper extends BaseClassMapper implements Record<ResponsiveBreakpointClassKey, string> {
   /** Base: apply font size using --fs (non-responsive) */
   base: string = "text-(length:--fs)";
@@ -19,8 +19,7 @@ export class FontSizeClassMapper extends BaseClassMapper implements Record<Respo
   }
 
   getClasses(extractedKeys: CategoryProps): string[] {
-    // Responsive overrides inheritSize: responsive components have deliberate
-    // viewport-scaled size intent that should not be collapsed to inherited size.
+    // responsiveSizing wins over inheritSize, since it asks for a size of its own.
     if (extractedKeys?.responsiveSizing === 'responsiveSizing') {
       return [this.desktop, this.tablet, this.mobile];
     }

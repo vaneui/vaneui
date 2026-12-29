@@ -1,14 +1,6 @@
-/* ==========================================
-   CSS VARIABLE CONSUMER CLASSES
-   These classes consume component-level CSS variables
-   that are set by CSS rules in vars.css based on
-   data-appearance and data-variant attributes.
-   ========================================== */
+/* These classes read the variables that the data-appearance and data-variant rules set. */
 
-/** Background consumer classes - consume --bg-color, --bg-hover-color, --bg-active-color
- * Uses bg-() syntax (background-color) instead of [background:] shorthand
- * to allow gradient overrides via className without conflicts.
- */
+/** background-color, not the shorthand, so that a gradient in className still shows. */
 export const bgConsumerClasses = {
   base: "bg-(--bg-color)",
   hover: "hover:bg-(--bg-hover-color)",
@@ -33,9 +25,7 @@ export const dividerBgConsumerClass = "bg-(--divider-color)";
 /** Accent color consumer class - consumes --accent-color */
 export const accentConsumerClass = "accent-(--accent-color)";
 
-/** Checked background consumer class - consumes --checked-bg-color.
- *  Applies on :indeterminate too, so an indeterminate checkbox is filled like a
- *  checked one and its (white) dash overlay stays visible. */
+/** For :indeterminate too, so the box is filled under its white dash. */
 export const checkedBgConsumerClass = "checked:[background:var(--checked-bg-color)] indeterminate:[background:var(--checked-bg-color)]";
-/** Checked-only background (Radio): an unchecked radio group matches `:indeterminate`, so that variant must not fill it. */
+/** For Radio: a group without a choice matches `:indeterminate`, which must not fill it. */
 export const checkedOnlyBgConsumerClass = "checked:[background:var(--checked-bg-color)]";

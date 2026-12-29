@@ -13,9 +13,7 @@ import {
   FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
 
-// No `shape`: border-radius has no effect on a border-collapse table, so the
-// rounded/pill/sharp props would be silently inert.
-/** Categories for the Table (`<table>`) component. */
+/** Categories of the Table itself. No `shape`: corners do nothing with collapsed borders. */
 export const TABLE_CATEGORIES = [
   'size',
   ...VISUAL_CORE,

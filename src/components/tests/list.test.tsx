@@ -271,8 +271,6 @@ describe('List and ListItem Components Tests', () => {
         expect(listItem).toHaveClass('text-(--text-color)'); // primary is default
         expect(listItem).toHaveClass('text-(--text-color)'); // primary is default
         expect(listItem).toHaveClass('text-(--text-color)'); // primary is default
-        // Note: In actual browser, this would inherit the CSS custom property value
-        // In test environment, we verify the inheritance pattern by ensuring no explicit color classes
       });
     });
 
@@ -459,10 +457,7 @@ describe('List and ListItem Components Tests', () => {
     });
   });
 
-  // Regression: LIST_CATEGORIES registers width/height, but ListItem's old
-  // unsized layout collection had no mappers for them — `<ListItem wFull>` was
-  // accepted and silently emitted nothing. Fixed by inheriting the shared
-  // typographyClassMappers layout group (which carries the sized mappers).
+  // ListItem lists width and height in its categories, so its theme needs the mappers for them.
   describe('ListItem Width/Height Props (former silent no-op)', () => {
     it('should apply wFull class on the list item', () => {
       const {container} = render(

@@ -43,12 +43,7 @@ import {
   Tr,
 } from '../../src';
 
-/**
- * Every text-bearing component with its default alignment, once in a right-to-left region and once
- * in a left-to-right one. `rtl.spec.ts` checks that the text starts at the reading-direction start
- * of its box. Each box is wider than its text, so the side the text sits on shows. Prefixed
- * `align-rtl-` and `align-ltr-`.
- */
+/** Each box is wider than its text, so the side the text sits on shows. */
 function AlignmentSet({ dir }: { dir: 'rtl' | 'ltr' }) {
   const id = (name: string) => `align-${dir}-${name}`;
   const word = dir === 'rtl' ? 'نص قصير' : 'Short text';
@@ -91,13 +86,7 @@ function AlignmentSet({ dir }: { dir: 'rtl' | 'ltr' }) {
   );
 }
 
-/**
- * Components whose direction comes from a custom property (the Switch thumb, the NavLink rail and
- * bar, the Progress fill, the Breadcrumb chevron), in four regions: an Arabic page, a left-to-right
- * island inside it, a right-to-left region of an English page (no `lang` of a right-to-left
- * language), and a right-to-left island in an LTR page whose `lang` is a language a build for older
- * browsers does not list as right to left. Prefixed `island-<region>-`.
- */
+/** Components whose direction comes from a custom property, in islands of the other direction and language. */
 function DirectionSet({ region }: { region: string }) {
   const id = (name: string) => `island-${region}-${name}`;
   return (
@@ -128,11 +117,7 @@ function RtlSubmenu({ prefix, portal }: { prefix: string; portal: boolean }) {
   );
 }
 
-/**
- * Right-to-left sweep (rtl.spec.ts): default alignment of every text-bearing component, the
- * chevrons that point along the reading direction, the submenu keys, components that follow their
- * own direction inside an island of the other one, and code and keys inside right-to-left text.
- */
+/** Alignment, chevrons, submenu keys, islands of the other direction, and code and keys inside RTL text. */
 export function RtlSweepFixtures() {
   return (
     <section data-testid="rtl-sweep-section" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -166,11 +151,7 @@ export function RtlSweepFixtures() {
   );
 }
 
-/**
- * Overlays opened from a region that sets its own direction, language, theme and tokens: the
- * portaled content takes the region with it (portal-context.spec.ts). The region is right to left
- * in an LTR page, dark in a light page, with a violet accent seed and square corners.
- */
+/** Portaled content takes the direction, language, theme and tokens of the region it is opened from. */
 export function PortalContextFixtures() {
   const [modalOpen, setModalOpen] = useState(false);
   const region = {

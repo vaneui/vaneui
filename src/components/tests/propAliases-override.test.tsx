@@ -5,11 +5,7 @@ import type { ThemeProviderProps } from '../themeTypes';
 import { COMPONENTS, draw, drawComponent, firstOf, themeNodeOf, type UntypedProps } from './utils/everyComponent';
 import { themeNodes } from '../../../e2e/fixtures/catalogue/model';
 
-// A `themeOverride` is the app's own code, and so is a component that calls `useTheme()`: they read
-// what the providers around them set, add to it, delete it, or spread it into a new object. All of
-// that was written with the old name of a renamed on/off prop, against a theme that held the old name.
-// Here it runs under both names, in every mix of who writes which one. Each expected result is what
-// 1.16.1 gives with the old name alone. propAliases-theme.test.tsx holds the plain customizations.
+// A themeOverride or useTheme() reads, adds and deletes old and new names, and the result is the same.
 
 // each test draws a page for every mix of the names
 jest.setTimeout(60_000);
@@ -221,8 +217,7 @@ describe.each(PAIRS)('a themeOverride and the default $old or $new', (pair) => {
   });
 
   it('can start over with an object of its own, whatever it was given', () => {
-    // unlike a copy, an object the app writes out holds the names it wrote and nothing else: a name
-    // that is missing from it was not removed from a copy
+    // unlike in a copy, a name missing here was never removed
     const own: Values = { ...nodeAt(defaultTheme, pair.path).defaults };
     const rule = mixes();
     const starting: Record<string, (theme: ThemeProps, values: Values) => void> = {

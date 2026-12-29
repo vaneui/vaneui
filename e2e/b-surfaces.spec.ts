@@ -3,17 +3,7 @@ import { test, expect, getStyle, type Locator, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['BSurfaceFixtures', 'form-controls-section'] });
 
-// One scale for the surfaces (fixtures: BSurfaceFixtures in e2e/fixtures/b-fixtures.tsx):
-// - the padding of a Card and a Modal, and of their parts, on one curve at every width;
-// - an Alert padded like a Popup;
-// - the rows of an Accordion inset like a Card;
-// - one corner curve for the surfaces (Card, Modal, Accordion, Popup and the Menu dropdown, the
-//   Select's open list), a tighter one for an Alert of any variant, which sits among Cards and in
-//   them and must not read as one more (alert-tint.spec.ts), the Tooltip keeping its own;
-// - the panel scale of a Card or Modal (14px text on a 20px line, an 18px Title) in a Popup and in
-//   an Accordion's content too.
-// Each value is the one on the scale, and each relation (an Alert like a Popup, an Accordion row like
-// a Card) is read from both elements at every size and width.
+// One scale for the surfaces: padding, corners and panel text. Each relation is read from both elements.
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
@@ -220,8 +210,7 @@ test.describe('The panel scale in a Popup and in an Accordion\'s content', () =>
         return `${style[0]}/${style[1]}`;
       };
       const cardTitle = await metrics('b-panel-card-title');
-      // the Card's own panel scale, which the other surfaces take: an md Title is 18px on a 24px
-      // line, on the 4px grid (it was 18 on 26; b-sizes.spec.ts reads every size in every panel)
+      // the Card's own panel scale, which the other surfaces take
       expect([cardTitle, await metrics('b-panel-card-text')]).toEqual(['18/24', '14/20']);
       const read: Record<string, string> = {};
       for (const where of ['popup', 'acc']) {

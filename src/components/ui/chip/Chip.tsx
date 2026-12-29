@@ -13,15 +13,11 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
   function Chip(props, ref) {
     const theme = useTheme();
     const tag = givenTag(props);
-    // Focus ring only when the chip is interactive (a link, a button or clickable); skip when
-    // user opts out with noFocusVisible (otherwise both end up in props and
-    // first-in-enum focusVisible wins).
+    // A focus ring only on a link, a button or a clickable chip, and none with noFocusVisible.
     const interactive = props.href || props.onClick || tag === 'button';
     const focusInjection = interactive && !props.noFocusVisible ? { focusVisible: true as const } : undefined;
 
-    // A clickable chip with no href or `as` stays a <span>, which the keyboard can't reach on its own,
-    // so it takes button semantics: a role, a tab stop, and Enter / Space activation. A disabled one
-    // stays focusable with aria-disabled (the same pattern as a disabled link) but doesn't activate.
+    // A clickable <span> gets a role, a tab stop and Enter / Space; a disabled one keeps its focus.
     const isSpanButton = !!props.onClick && !props.href && (tag === undefined || tag === 'span');
     const spanButtonProps = isSpanButton ? {
       role: props.role ?? 'button',
@@ -41,12 +37,7 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
       }),
     } : undefined;
 
-    // disabled + href: a placeholder link (no href, aria-disabled, still focusable, activation
-    // blocked), as Button and Link render it. A disabled chip keeps the pointer (the not-allowed
-    // cursor, a Tooltip around it), so one of any other tag (the clickable span, a div, a component
-    // passed as `as`) drops its onClick. `interactive` and `isSpanButton` above read the original
-    // props, so the placeholder keeps its focus ring and a disabled clickable span keeps its role.
-    // A <fieldset disabled> around a chip rendered as a <button> holds back its onClick too.
+    // off, by the prop or a fieldset: a link loses its href, any other tag its onClick
     const resolvedProps = useDisabledControl({ ...props }, !!props.disabled);
 
     return (

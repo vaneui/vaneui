@@ -7,19 +7,7 @@ import {
 } from '../../index';
 import type { ThemeDefaults } from '../themeTypes';
 
-/*
- * Context matrix: where a component's size can come from, crossed with every parent that hands
- * its size down. The order, from strongest to weakest:
- *
- *   1. a size prop on the component itself
- *   2. a size chosen on the parent around it (a prop, or a ThemeProvider default for the parent)
- *   3. a ThemeProvider default for the component
- *   4. the parent's own built-in size (Label and Field are sm)
- *   5. the component's own built-in size
- *
- * Every cell renders the component in its parent under a ThemeProvider and reads the size the
- * component resolved (data-size), the way a user sees it: the control's height and text follow it.
- */
+/* Strongest first: own size prop, size chosen on the parent, provider default, parent's own size, own default. */
 
 type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 type SizeProps = Partial<Record<Size, boolean>>;

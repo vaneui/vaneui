@@ -7,10 +7,7 @@ import { textConsumerClass } from "../../classes/appearanceClasses";
 import { LIST_ITEM_CATEGORIES } from "./ListItemCategories";
 import { listItemDefaults } from "./listItemDefaults";
 
-/** ListItem theme — composed over the shared `typographyClassMappers`
- *  collection so changes to the shared collection automatically reach
- *  ListItem. Includes `bgAppearance` so `<ListItem danger filled>` produces a
- *  colored background. */
+/** The shared typography mappers, plus a background for `<ListItem danger filled>`. */
 export const defaultListItemTheme: ComponentTheme<TypographyProps, ListItemTheme> = new ComponentTheme<TypographyProps, ListItemTheme>(
   "li",
   "vane-list-item [&[data-has-icon='true']]:list-none",
@@ -18,25 +15,17 @@ export const defaultListItemTheme: ComponentTheme<TypographyProps, ListItemTheme
     size: {
       text: typographyClassMappers.size.text,
       lineHeight: typographyClassMappers.size.lineHeight,
-      // delta: the shared `letterSpacing` mapper is deliberately NOT inherited —
-      // `letterSpacing` is not in LIST_ITEM_CATEGORIES, and LetterSpacingClassMapper
-      // emits a default `tracking-(--ls)` class even when the prop is absent,
-      // which would change every ListItem's class output.
+      // no `letterSpacing`: its mapper would write a class on every ListItem
     },
     appearance: {
       ...typographyClassMappers.appearance,
       // delta: list items support `filled`/`transparent` backgrounds, unlike background-less typography
       background: bgAppearance,
-      // delta: `alwaysOutput` because listItemDefaults has no appearance default
-      // (items inherit color from the parent List) — the text consumer class must
-      // still be emitted so the <li> stays bound to the cascading --text-color
+      // `alwaysOutput`, since an item has no appearance of its own and takes the List's color
       text: new SimpleConsumerClassMapper({ base: textConsumerClass, alwaysOutput: true }, 'text'),
     },
     typography: typographyClassMappers.typography,
-    // whole group inherited by reference. This also FIXES a former silent gap:
-    // LIST_ITEM_CATEGORIES registers `width`/`height`, but the old unsized layout
-    // collection had no mappers for them, so `<ListItem wFull>` was a no-op.
-    // The shared group's `cursor` mapper stays inert (`cursor` is not in LIST_ITEM_CATEGORIES).
+    // the shared group; its `cursor` mapper does nothing here, as ListItem has no such category
     layout: typographyClassMappers.layout,
   },
   listItemDefaults,

@@ -3,13 +3,7 @@ import type { CategoryProps, GapKey, ResponsiveBreakpointClassKey } from "../../
 
 type FixedGapKey = Exclude<GapKey, 'gap' | 'noGap'>;
 
-/**
- * Gap theme - applies gap using CSS variables.
- * Uses breakpoint-specific variables when responsive=true, otherwise uses simple --gap variable.
- * A fixed step (gapXs-gapXl) reads the type's own ramp (--gap-unit-xs etc., set per
- * data-vane-type in rules.css), so it stays the same at every size and every width.
- * The classes are written out in full: the stylesheet build finds them by scanning this file.
- */
+/** --gap, or its breakpoint variables when responsive; gapXs to gapXl read a fixed step. Whole class names. */
 export class GapClassMapper extends BaseClassMapper implements Record<ResponsiveBreakpointClassKey | FixedGapKey, string> {
   /** Base: apply gap using --gap (non-responsive) */
   base: string = "gap-(--gap)";

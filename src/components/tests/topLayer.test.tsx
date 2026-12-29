@@ -12,8 +12,7 @@ import { resetEscapeStack } from '../utils/escapeStack';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { renderToString } = require('react-dom/server.node') as typeof import('react-dom/server');
 
-// jsdom has no popover API: this stand-in keeps the top layer as a list, bottom to top, the way a
-// browser paints it, and answers :popover-open from it.
+// jsdom has no popover API: this keeps the top layer as a list, bottom to top.
 let layer: HTMLElement[] = [];
 const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
 const originalMatches = Element.prototype.matches;
@@ -254,12 +253,7 @@ describe('top layer', () => {
   });
 });
 
-// Overlays asked to open in one update (one click, one render, the first client commit after
-// hydration) stack by their order in the markup, as in 1.13.2: one rendered earlier sits below one
-// rendered later, in z-index and in the top layer, whichever kind each is. A portaled Overlay or
-// Modal reads the region it is rendered in before it opens (portalContext.ts); that read must not
-// move it above a Popup, Menu or Tooltip opened with it, or a scrim opened with a dropdown sheet
-// covers the sheet and takes its clicks.
+// They stack by markup order, whatever their kind, so a scrim never covers a sheet opened with it.
 describe('overlays opened in one update', () => {
   beforeEach(() => {
     resetStackCount();
@@ -274,7 +268,7 @@ describe('overlays opened in one update', () => {
 
   const zById = (id: string) => zOf(document.querySelector(`[data-testid="${id}"]`) as HTMLElement);
 
-  /** Every kind of floating element, drawn open or closed with `data-testid={id}` on the element that goes to the top layer. */
+  /** Every floating element, with `data-testid={id}` on the part that goes to the top layer. */
   interface Kind {
     name: string;
     render: (open: boolean, id: string) => React.ReactNode;

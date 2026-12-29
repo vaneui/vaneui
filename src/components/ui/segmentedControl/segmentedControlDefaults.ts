@@ -1,7 +1,6 @@
 import type { SegmentedControlProps } from "./SegmentedControlProps";
 
-/** Default props for the SegmentedControl track: a control of Button height at `sm`, as wide as its
- *  segments (`wFull` stretches them to fill the width) */
+/** As tall as a Button and as wide as its segments; `wFull` fills the width. */
 export const segmentedControlDefaults: Partial<SegmentedControlProps> = {
   sm: true,
   primary: true,

@@ -15,12 +15,7 @@ export const ModalHeader = forwardRef<HTMLDivElement, ModalHeaderProps>(
 
     const { children, ...rest } = props;
 
-    // titleId must label the title content ONLY: if it sat on the header
-    // element, the dialog's accessible name (aria-labelledby -> titleId)
-    // would concatenate the close button's "Close" label after the title.
-    // The wrapper span is display:contents, so every title child stays an
-    // individual flex item and the rendered layout is unchanged; close
-    // buttons render after the title content.
+    // The id is on a span around the title only, or the dialog's name would end in "Close".
     const titleChildren: ReactNode[] = [];
     const actionChildren: ReactNode[] = [];
     Children.toArray(children).forEach(child => {
@@ -31,11 +26,7 @@ export const ModalHeader = forwardRef<HTMLDivElement, ModalHeaderProps>(
       }
     });
 
-    // Only claim the dialog's accessible name when there is real title
-    // content. A header holding only a close button (the convenience
-    // `withCloseButton` path with no `title`, or `<ModalHeader><ModalCloseButton/>`)
-    // must NOT register a title — otherwise the dialog's aria-labelledby
-    // would point at an empty span, leaving it with no accessible name.
+    // A header with only a close button must not register a title, or the name would point at an empty span.
     const hasTitle = titleChildren.length > 0;
     useEffect(() => {
       if (!hasTitle) return;
@@ -43,8 +34,7 @@ export const ModalHeader = forwardRef<HTMLDivElement, ModalHeaderProps>(
       return () => { ctx?.setTitleMounted(false); };
     }, [ctx, hasTitle]);
 
-    // In a skeleton Modal the title is a placeholder and the close button stays usable, so the
-    // dialog can be closed while it loads. A header with a skeleton prop of its own is all placeholder.
+    // In a skeleton Modal only the title is a placeholder, so the dialog can be closed while it loads.
     const titlePlaceholder = ctx?.skeleton && rest.skeleton === undefined ? SKELETON_PLACEHOLDER_PROPS : undefined;
 
     return (

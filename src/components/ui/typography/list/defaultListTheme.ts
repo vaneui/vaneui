@@ -10,11 +10,7 @@ import { bgAppearance } from "../../theme/common/appearanceClassMappers";
 import { LIST_CATEGORIES } from "../common";
 import { listDefaults } from "./listDefaults";
 
-/** List theme composed over the shared `typographyClassMappers` collection
- *  so changes to the shared collection automatically reach List. Wires
- *  `bgAppearance`, but the `transparent: true` default (see listDefaults)
- *  suppresses it, so a List paints a background only when `transparent` is
- *  explicitly cleared (e.g. `filled transparent={false}`). */
+/** The shared typography mappers. It has a background, which the `transparent` default turns off. */
 export const defaultListTheme: ComponentTheme<ListProps, ListTheme> = new ComponentTheme<ListProps, ListTheme>(
   "ul",
   "vane-list [&_ul]:list-[circle] [&_ul_ul]:list-[square] [&_ol]:list-[lower-alpha] [&_ol_ol]:list-[lower-roman]",
@@ -22,11 +18,7 @@ export const defaultListTheme: ComponentTheme<ListProps, ListTheme> = new Compon
     size: {
       text: typographyClassMappers.size.text,
       lineHeight: typographyClassMappers.size.lineHeight,
-      // delta: the shared `letterSpacing` mapper is deliberately NOT inherited —
-      // `letterSpacing` is not in LIST_CATEGORIES, and LetterSpacingClassMapper
-      // emits a default `tracking-(--ls)` class even when the prop is absent,
-      // which would change every List's class output.
-      // delta: size-scaled logical start padding reserves indent space for list markers
+      // no `letterSpacing`: its mapper writes a class without the prop too. The start padding makes room for markers
       paddingLeft: new PlClassMapper(),
     },
     appearance: {
@@ -35,8 +27,7 @@ export const defaultListTheme: ComponentTheme<ListProps, ListTheme> = new Compon
       background: bgAppearance,
     },
     typography: typographyClassMappers.typography,
-    // whole group inherited by reference; its `cursor` mapper is inert here
-    // (`cursor` is not in LIST_CATEGORIES, and CursorClassMapper emits nothing without the key)
+    // the shared group; its `cursor` mapper does nothing here, as List has no such category
     layout: typographyClassMappers.layout,
     // deltas: list-only categories — marker style, marker position, inter-item gap
     listStyle: new ListStyleClassMapper(),

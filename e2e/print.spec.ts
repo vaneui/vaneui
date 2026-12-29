@@ -3,17 +3,7 @@ import { test, expect, type Page } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PrintFixtures'] });
 
-// Print. Paper is white, and a browser leaves out background colors unless an element asks for
-// them with `print-color-adjust: exact` (the "background graphics" box is off by default). Two
-// things went wrong on paper. A dark page printed its light text on white paper (2.4:1). And what
-// the library draws with a background lost its meaning: a checked Checkbox or Switch printed as
-// an empty box with a white check on white, a Progress printed nothing, a selected segment looked
-// like the others, and a filled Button, Badge, Card or Alert printed its white text on white.
-//
-// The checks read the printed model from the computed styles under print media: a background
-// prints only where `print-color-adjust` is `exact`, and everything else sits on white paper.
-// Text must reach 4.5:1 on what prints under it; the box of a checked toggle and a Progress value
-// 3:1 (the WCAG minimum for the parts that show a state).
+// Browsers leave out backgrounds on paper unless asked, so text and states are read on white.
 
 const SCHEMES = ['light', 'dark'] as const;
 const PAPER = 'rgb(255, 255, 255)';
@@ -21,8 +11,7 @@ const PAPER = 'rgb(255, 255, 255)';
 type Printed = {
   /** text color against the background that prints under it */
   text: Record<string, number>;
-  /** a state drawn with a background: does it print, how it stands out from what is under it, and
-   *  how far it has to (3:1, or less for a surface that is as quiet on screen) */
+  /** `contrast` is against what is under it; `min` is 3:1, or less for a surface as quiet on screen */
   states: Record<string, { prints: boolean; contrast: number; min?: number }>;
 };
 
@@ -105,8 +94,7 @@ async function printed(page: Page, scheme: string): Promise<Printed> {
     state('badge dot', byId('badge-dot'), '::before');
     // the selected segment: its own surface or the control's sliding one
     {
-      // the selected surface is as light as the track on screen (a raised step with a shadow),
-      // so on paper it has to print and differ from the track, not reach 3:1
+      // it is as light as the track on screen, so it only has to print and differ from the track
       const segment = byId('segment').closest('label') ?? byId('segment');
       const control = segment.closest('.vane-segmented-control')!;
       const own = ownPrinted(segment) ?? ownPrinted(control, '::before');
@@ -127,8 +115,7 @@ function failures({ text, states }: Printed, where: string): string[] {
 
 test.describe('print', () => {
   test.beforeEach(async ({ page, testPage }) => {
-    // a printout is laid out at once, with no transitions: load the page in print media and stop
-    // them, so the colors read are the end ones, not a step of a color transition
+    // load the page in print media without transitions, so the colors read are the end ones
     await page.emulateMedia({ media: 'print' });
     await page.goto(testPage);
     await page.waitForSelector('[data-testid="print-dark-page"]');

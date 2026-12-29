@@ -12,21 +12,18 @@ import { registerTriggerTag } from '../../utils/triggerAria';
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   function Textarea(rawProps, ref) {
     const controlProps = useThemedFieldControlProps(rawProps);
-    // the onClick (its own, or the one a Menu or PopupTrigger around it adds) runs only while the
-    // field is on: a <fieldset disabled> holds back a click a script dispatches too
+    // an onClick, also one from a Menu or PopupTrigger, runs only while the field is on, a fieldset included
     const props = useDisabledControl({ ...controlProps }, !!controlProps.disabled);
     const theme = useTheme();
     const textareaThemeBase = theme?.textarea ?? defaultTextareaTheme;
-    // inside a Label, the Label's resolved size becomes this control's size
-    // default; an explicit size prop still wins at extraction
+    // a Label's size is this control's default; an explicit size prop wins
     const labelSize = usePassedLabelSize();
     const textareaTheme = useMemo(
       () => withLabelSizeDefault(textareaThemeBase, labelSize.size, labelSize.chosen),
       [textareaThemeBase, labelSize.size, labelSize.chosen]
     );
 
-    // `field-sizing: content` ignores `rows`, so the stylesheet keeps the box at least that many
-    // lines tall from this variable when `autosize` is on (rules.css)
+    // `field-sizing: content` ignores `rows`, so rules.css keeps the minimum height from this variable
     const textareaProps = props.rows !== undefined && Number(props.rows) > 0
       ? { ...props, style: { '--textarea-rows': String(props.rows), ...props.style } as React.CSSProperties }
       : props;

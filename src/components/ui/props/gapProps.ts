@@ -1,6 +1,4 @@
-/**
- * Gap props for controlling spacing between children
- */
+/** Gap props for controlling spacing between children */
 
 export interface GapProps {
   /** Enable gap spacing between children, at the component's size */

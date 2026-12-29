@@ -1,6 +1,6 @@
 import type { PopupProps } from "../popup/PopupProps";
 
-/** Tooltip popup: smaller and filled in ink (near-white in dark mode), so it reads as an overlay label rather than a panel. */
+/** Small and filled in ink, so that it reads as a label and not as a panel. */
 export const tooltipDefaults: Partial<PopupProps> = {
   sm: true,
   fixed: true,

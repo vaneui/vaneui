@@ -28,12 +28,6 @@ const LABEL_CATEGORIES_RAW = [
   ...SR_ONLY,
 ] as const;
 
-/**
- * Categories for label form components with typography support.
- *
- * Excludes `transparent`: Label has no `bgAppearance` mapper (it never paints a
- * background, see `defaultLabelTheme.ts`), so `transparent` has no meaning here
- * and is filtered out so it can't be passed as an inert prop. Matches MenuLabel.
- */
+/** No `transparent`, since a Label paints no background. */
 export const LABEL_CATEGORIES =
   LABEL_CATEGORIES_RAW.filter(c => c !== 'transparent') as readonly Exclude<typeof LABEL_CATEGORIES_RAW[number], 'transparent'>[];
