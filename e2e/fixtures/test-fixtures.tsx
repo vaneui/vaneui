@@ -1123,6 +1123,12 @@ function SkeletonFixtures() {
       </Row>
     </Card>
   );
+  const fieldsWithParts = (place: string, skeleton?: boolean) => (
+    <>
+      <Input skeleton={skeleton} invalid prefix="$" suffix="kg" aria-label={`Price ${place}`} data-testid={`skeleton-parts-input-${place}`} />
+      <Select skeleton={skeleton} prefix={<StarIcon />} aria-label={`Plan ${place}`} data-testid={`skeleton-parts-select-${place}`}><option>Free</option></Select>
+    </>
+  );
 
   return (
     <section data-testid="skeleton-section">
@@ -1147,6 +1153,8 @@ function SkeletonFixtures() {
         <Img skeleton src={AVATAR_PHOTO} alt="" aspectSquare className="w-16" data-testid="skeleton-img" />
         <Button skeleton aria-busy={false} data-testid="skeleton-button-busy-false">Own busy</Button>
       </Row>
+      <Row flexWrap>{fieldsWithParts('own', true)}{fieldsWithParts('plain')}</Row>
+      <Col skeleton>{fieldsWithParts('inside')}</Col>
       <Col skeleton data-testid="skeleton-nav" className="w-60">
         <NavLink href="#a" active><StarIcon /> Dashboard</NavLink>
         <NavLink href="#b"><StarIcon /> Settings</NavLink>
