@@ -175,9 +175,14 @@ for (const width of [1280, 320]) {
 // check does not depend on the font or on the ring's technique. While the link has focus the clamp
 // (the link itself, or the clamped Text around it, `data-cut-box`) still shows nothing of the lines
 // it hides: with the ring turned off (outline and box shadow), so that only text can change, no
-// pixel changes outside the clamp's box, from its very edge.
+// pixel changes outside the clamp's box, from its very edge. And a clamp that takes focus itself
+// (a Title, Text or Link with `lineClamp2`, a filled one too) draws its ring clear of its own text:
+// a ring drawn inside the box crosses the marks above the first line and the descenders of the last
+// one, and on a filled clamp it sits on the clamp's own fill, where it barely shows. So no pixel
+// inside the clamp's box (1px in from its edge, which antialiasing may touch) changes when it takes
+// focus.
 
-type RingSides = { link: string; top: number; right: number; bottom: number; left: number; hidden: number };
+type RingSides = { link: string; top: number; right: number; bottom: number; left: number; hidden: number; crossed?: number };
 
 /** Where a ring is looked for, in pixels from the edge of the box: negative inside it. */
 const RING_BAND = { inside: 2, outside: 6 };
@@ -217,13 +222,23 @@ function changedOutside(before: Image, after: Image, box: Box): number {
   return count;
 }
 
+/** How many pixels change between the two pictures inside `box`, 1px in from its edge. */
+function changedInside(before: Image, after: Image, box: Box): number {
+  const changed = changedAt(before, after);
+  let count = 0;
+  for (let y = box.y + 1; y < box.y + box.height - 1; y++) {
+    for (let x = box.x + 1; x < box.x + box.width - 1; x++) if (changed(x, y)) count++;
+  }
+  return count;
+}
+
 /** The ring off, on the links that take focus: what changes then is text. */
 const RING_OFF = '[data-cut-link] { outline-style: none !important; box-shadow: none !important; }';
 
 /** Tabs from the button before the links to each link in turn and reads its ring (see above). */
 async function cutLinkRings(page: Page): Promise<RingSides[]> {
   const links = await page.locator('[data-cut-link]').evaluateAll(els => els.map(el => el.getAttribute('data-cut-link')!));
-  expect(links).toHaveLength(7);
+  expect(links).toHaveLength(8);
   await page.locator(T('rc-cut-links')).scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
 
@@ -274,7 +289,7 @@ async function cutLinkRings(page: Page): Promise<RingSides[]> {
 
     // real keys: from the button before the links, Tab until the link has focus
     await page.locator(T('rc-cut-links-start')).focus();
-    for (let i = 0; i < 9 && !(await target.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+    for (let i = 0; i < 10 && !(await target.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab');
     expect(await target.evaluate(el => el === document.activeElement), `Tab reaches ${link}`).toBe(true);
     expect(await target.boundingBox(), `${link} keeps its place when it takes focus`).toEqual(rect);
     expect(await target.evaluate(el => el.matches(':focus-visible')), `${link} takes keyboard focus (:focus-visible)`).toBe(true);
@@ -292,18 +307,33 @@ async function cutLinkRings(page: Page): Promise<RingSides[]> {
     const textOnly = decodePng(await page.screenshot({ clip, animations: 'disabled' }));
     await page.evaluate(() => document.getElementById('cut-link-ring-off')?.remove());
 
-    out.push({ link, ...ringSides(before, after, boxIn(rect)), hidden: changedOutside(before, textOnly, boxIn(clampRect)) });
+    // a clamp that takes focus itself: what changes inside its box when it takes focus
+    const ownClamp = link.includes('lineClamp') && !(await clamp.count());
+    out.push({
+      link,
+      ...ringSides(before, after, boxIn(rect)),
+      hidden: changedOutside(before, textOnly, boxIn(clampRect)),
+      ...(ownClamp ? { crossed: changedInside(before, after, boxIn(clampRect)) } : {}),
+    });
   }
   return out;
 }
 
 /** The links whose ring does not show on every side, or whose clamp shows what it hides while focused. */
 function cutRings(rings: RingSides[]): string[] {
-  return rings.flatMap(({ link, hidden, ...sides }) => [
+  return rings.flatMap(({ link, hidden, crossed: _crossed, ...sides }) => [
     ...Object.entries(sides).filter(([, share]) => share < 0.75)
       .map(([side, share]) => `${link}: its ring shows on ${Math.round(share * 100)}% of its ${side} side`),
     ...(hidden > 0 ? [`${link}: ${hidden} pixels of the text its clamp hides show outside the clamp's box while it has focus`] : []),
   ]);
+}
+
+/** The clamps that take focus themselves and draw their ring over their own text. */
+function crossedRings(rings: RingSides[]): string[] {
+  const clamps = rings.filter(r => r.crossed !== undefined);
+  expect(clamps.map(r => r.link)).toEqual(['Title lineClamp2', 'Text lineClamp2', 'Link lineClamp2', 'Text filled lineClamp2']);
+  return clamps.filter(r => r.crossed! > 0)
+    .map(r => `${r.link}: its ring crosses its text: ${r.crossed} pixels inside its box change when it takes focus`);
 }
 
 for (const width of [1280, 320]) {
@@ -322,6 +352,15 @@ for (const width of [1280, 320]) {
     test('a clamped or truncated Title, Text and Link show their whole focus ring on Tab where the engine has no overflow-clip-margin', async ({ page }) => {
       test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
       expect(cutRings(await cutLinkRings(page))).toEqual([]);
+    });
+
+    test('a clamped Title, Text and Link that take focus draw their ring clear of their own text', async ({ page }) => {
+      expect(crossedRings(await cutLinkRings(page))).toEqual([]);
+    });
+
+    test('a clamped Title, Text and Link that take focus draw their ring clear of their own text where the engine has no overflow-clip-margin', async ({ page }) => {
+      test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
+      expect(crossedRings(await cutLinkRings(page))).toEqual([]);
     });
   });
 }
