@@ -453,8 +453,8 @@ test.describe('marks above truncated and clamped text', () => {
   const targets = async (page: Page) => {
     const names = await page.evaluate(markTargets);
     expect(names.filter(n => n.includes(':'))).toEqual([]);
-    // 30 headings, 14 Titles in panels, 50 Texts in Alerts, 10 Codes, 4 Links, 2 Labels and 14 with a box of their own
-    expect(names.length).toBeGreaterThanOrEqual(124);
+    // 30 headings, 14 Titles in panels, 50 Texts in Alerts, 4 Links, 2 Labels and 13 with a box of their own
+    expect(names.length).toBeGreaterThanOrEqual(113);
     return names;
   };
   /** Draws the fixtures in the installed family whose stacked marks reach highest (MARK_FONTS). */
@@ -506,7 +506,7 @@ test.describe('marks above truncated and clamped text', () => {
     test(`the room above the first line keeps the margin and padding classes, the text and the painted box where they are where the engine has no overflow-clip-margin, on a ${device} (${width}px)`, async ({ page, testPage }) => {
       await open(page, testPage, width);
       const own = await page.evaluate(ownBoxes);
-      expect(Object.keys(own).length).toBe(14);
+      expect(Object.keys(own).length).toBe(13);
       // the fixtures do what they say on this page: the classes are in its stylesheet, the boxes paint
       const wrong = Object.entries(own).filter(([, b]) => (b.kind === 'margin' && Math.abs(b.margin[0] - 16) > 0.01)
         || (b.kind === 'padding' && Math.abs(b.padding[0] - 8) > 0.01) || (b.kind === 'paints' && !b.painted));

@@ -10,6 +10,10 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.20.0
+
+`2026-12-29`
+
 Focus shows at once, filled text paints its fill, sizes step apart and `@vaneui/ui/css` is smaller.
 
 ### Added
@@ -45,8 +49,8 @@ Focus shows at once, filled text paints its fill, sizes step apart and `@vaneui/
 - The editor describes eight props and `NavLink` indicators correctly.
 - `tokens.json` no longer calls every padding and gap a `spacing.base` step.
 - Marks above truncated or clamped text show whole in Safari, large headings, an open `Accordion`,
-  `Code`, `Link` and `Label`.
-- A clamped link's focus ring shows whole.
+  `Link` and `Label`.
+- A focused clamped link shows its whole focus ring.
 
 ### Upgrading
 

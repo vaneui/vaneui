@@ -635,8 +635,8 @@
     .vane-list-item-text { display: inline-block; max-inline-size: 100%; vertical-align: top; }
     .vane-list-item-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; overflow: hidden; }
     /* Truncated and clamped text clips without scrolling (TRUNCATED AND CLAMPED TEXT), so only this lets it shrink. */
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label, .vane-list-item-text, .vane-nav-link-label).truncate,
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label, .vane-list-item-text, .vane-nav-link-label).truncate,
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
     .vane-list-item[data-size="xs"] { --fs-unit: var(--fs-unit-xs); }
     .vane-list-item[data-size="sm"] { --fs-unit: var(--fs-unit-sm); }
     .vane-list-item[data-size="md"] { --fs-unit: var(--fs-unit-md); }
@@ -2796,18 +2796,18 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
 
 /* TRUNCATED AND CLAMPED TEXT KEEPS ITS MARKS. Unlayered, because `truncate` and `line-clamp-*` are utilities. */
 
-:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label, .vane-list-item-text, .vane-nav-link-label).truncate {
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label, .vane-list-item-text, .vane-nav-link-label).truncate {
     overflow: clip visible;
 }
 /* The clip path hides the lines past the last one, and containment keeps them from adding room to scroll. */
-:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
 .vane-list-item-clamp {
     clip-path: inset(-0.5em 0 0);
     contain: layout;
 }
 /* 0.5em of room above the box: the highest stacked marks rise a third of the font size past the tightest line. */
 @supports (overflow-clip-margin: 1px) {
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
     .vane-list-item-clamp {
         overflow: clip;
         overflow-clip-margin: 0.5em;
@@ -2815,15 +2815,30 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
 }
 /* Without overflow-clip-margin a clip stops at the box, so the clip path alone hides the lines below. */
 @supports not (overflow-clip-margin: 1px) {
-    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
     .vane-list-item-clamp {
         overflow: clip visible;
     }
 }
-/* A clip path cuts the element's own outline too, so it reaches past the focus ring (4px, a browser's own up to 6px). */
-:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-code, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):is(:focus-visible, :has(:focus-visible)),
+/* A clip path cuts the ring of a link in the text too: it reaches 6px past the sides and top, not the hidden lines. */
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):is(:focus-visible, :has(:focus-visible)),
 .vane-list-item-clamp:has(:focus-visible) {
-    clip-path: inset(min(-0.5em, -6px) -6px -6px);
+    clip-path: inset(min(-0.5em, -6px) -6px 0);
+}
+/* A clamp with focus itself clips at its box instead: its ring shows whole, but marks above it may be cut. */
+@supports (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):focus-visible {
+        clip-path: none;
+        overflow: clip;
+        /* not 0: overflow-clip-margin takes no zero without a unit */
+        overflow-clip-margin: 0px;
+    }
+}
+@supports not (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):focus-visible {
+        clip-path: none;
+        overflow: hidden;
+    }
 }
 
 /* The widest number of an ordered List, in ch. Not inherited, or a nested list takes its parent's indent. */

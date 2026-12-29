@@ -351,8 +351,9 @@ export function ContentStressFixtures() {
         <PageTitle truncate data-stress-marks="page-title">{VI} {VI}</PageTitle>
         <Link href="#vi" truncate data-stress-marks="link">{VI} {VI}</Link>
         <Link href="#vi" lineClamp2 data-stress-marks="link-clamp">{VI} {VI} {VI} {VI} {VI}</Link>
+        {/* no data-stress-marks: a truncated or clamped Code still cuts the marks above its first line */}
         <Row>
-          <Code truncate minW0 data-stress-marks="code">Ẩn Ổ {VI} {VI}</Code>
+          <Code truncate minW0>Ẩn Ổ {VI} {VI}</Code>
         </Row>
         <Label truncate data-stress-marks="label">{VI} {VI}</Label>
         <Label lineClamp2 data-stress-marks="label-clamp">{VI} {VI} {VI} {VI} {VI}</Label>
@@ -474,21 +475,8 @@ export function TruncatedMarksFixtures() {
         </Alert>
       ))}
 
-      {/* the other components that truncate and clamp; minW0 lets a Code shrink in its Row */}
+      {/* the other components that truncate and clamp; Code still cuts the marks above its first line, so it is not here */}
       <div data-testid="marks-other">
-        {TYPE_SIZES.map(size => {
-          const sized = { [size]: true };
-          return (
-            <Fragment key={size}>
-              <Row>
-                <Code {...sized} truncate minW0 data-marks={`code-${size}-truncate`}>{one}</Code>
-              </Row>
-              <Row>
-                <Code {...sized} lineClamp2 minW0 data-marks={`code-${size}-clamp`}>{several}</Code>
-              </Row>
-            </Fragment>
-          );
-        })}
         <Col>
           <Link href="#marks" truncate data-marks="link-truncate">{one}</Link>
           <Link href="#marks" lineClamp2 data-marks="link-clamp">{several}</Link>
@@ -519,7 +507,6 @@ export function TruncatedMarksFixtures() {
           <Text primary filled lineClamp2 data-marks="filled-text-clamp" data-marks-layout="paints">{several}</Text>
           <Blockquote truncate data-marks="blockquote-truncate" data-marks-layout="paints">{one}</Blockquote>
           <Blockquote lineClamp2 data-marks="blockquote-clamp" data-marks-layout="paints">{several}</Blockquote>
-          <Code truncate minW0 data-marks="code-truncate" data-marks-layout="paints">{one}</Code>
           <Label lineClamp2 className="pt-2" data-marks="class-label-padding-clamp" data-marks-layout="padding">{several}</Label>
         </Col>
       </Card>

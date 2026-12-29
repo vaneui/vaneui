@@ -704,9 +704,13 @@ undoes it below an ancestor that set it.
 A flex item does not shrink below its content's width, so a `Col` holding a long name or email in
 a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Grids, `Section` and
 `Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis. A truncated or
-clamped text (the typography, `Code`, `Link` and `Label`) keeps the accents above its first line
-(`Å`, `É`, the stacked marks of Vietnamese) and keeps its margin, padding and box, so a class of
-yours (`mt-4`) still wins and nothing moves. A clamped link shows its whole focus ring. The lines a
+clamped `Text`, `Title`, `SectionTitle`, `PageTitle`, `Blockquote`, `ListItem`, `Link` or `Label`
+(and a NavLink's label) keeps the accents above its first line (`Å`, `É`, the stacked marks of
+Vietnamese) and keeps its margin, padding and box, so a class of yours (`mt-4`) still wins and
+nothing moves. A focused clamped link draws its ring outside its box and clips at its box while
+focused, so tall marks above its first line can be cut then. A link inside a clamped text, on its
+first line, shows its whole ring; in a browser without `overflow-clip-margin` (Safari), a link at
+the start or end of the line loses that side of it. Nothing the clamp hides shows. The lines a
 clamped text hides add no room to scroll to a scroll box around it, and a clamped text has no
 baseline, so in a `Row itemsBaseline` it lines up by its bottom edge:
 

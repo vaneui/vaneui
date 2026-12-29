@@ -308,9 +308,17 @@ export function FocusRingClipFixtures() {
         <Title href="#rc-cut" lineClamp2 data-cut-link="Title lineClamp2">{LINK_TEXT}</Title>
         <Text href="#rc-cut" lineClamp2 data-cut-link="Text lineClamp2">{LINK_TEXT}</Text>
         <Link href="#rc-cut" lineClamp2 data-cut-link="Link lineClamp2">{LINK_TEXT}</Link>
+        {/* a filled clamp: a ring drawn inside its box would sit on its own fill */}
+        <Text href="#rc-cut" filled lineClamp2 data-cut-link="Text filled lineClamp2">{LINK_TEXT}</Text>
         <Title href="#rc-cut" truncate data-cut-link="Title truncate">{LINK_TEXT}</Title>
         <Text href="#rc-cut" truncate data-cut-link="Text truncate">{LINK_TEXT}</Text>
         <Link href="#rc-cut" truncate data-cut-link="Link truncate">{LINK_TEXT}</Link>
+        {/* the link takes focus here, and the clip path of the clamped paragraph around it must leave room for its ring */}
+        <Card>
+          <Text sm lineClamp2 data-cut-box="Link in a Text sm lineClamp2 in a Card">
+            Notes: <Link href="#rc-cut" data-cut-link="Link in a Text sm lineClamp2 in a Card">read them</Link> {LINK_TEXT}
+          </Text>
+        </Card>
       </Col>
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} noAnimation data-testid="rc-modal" aria-label="Settings">
