@@ -368,6 +368,12 @@ export function ContentStressFixtures() {
         <SectionTitle truncate data-stress-marks="section-title">{VI} {VI}</SectionTitle>
         <PageTitle truncate data-stress-marks="page-title">{VI} {VI}</PageTitle>
         <Link href="#vi" truncate data-stress-marks="link">{VI} {VI}</Link>
+        <Link href="#vi" lineClamp2 data-stress-marks="link-clamp">{VI} {VI} {VI} {VI} {VI}</Link>
+        <Row>
+          <Code truncate minW0 data-stress-marks="code">Ẩn Ổ {VI} {VI}</Code>
+        </Row>
+        <Label truncate data-stress-marks="label">{VI} {VI}</Label>
+        <Label lineClamp2 data-stress-marks="label-clamp">{VI} {VI} {VI} {VI} {VI}</Label>
         <Blockquote lineClamp2 data-stress-marks="blockquote-clamp">{VI} {VI} {VI} {VI} {VI}</Blockquote>
         <List>
           <ListItem truncate data-stress-marks="list-item">{VI} {VI}</ListItem>
@@ -426,11 +432,14 @@ const TYPE_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
  * text"): every size of Title, SectionTitle and PageTitle on the page, the Title of a panel (a Card,
  * a Col in a Card, an Accordion's content) and every size of Text in every size of Alert, each with
  * `truncate` and with `lineClamp2`, holding Vietnamese capitals whose stacked marks reach above the
- * line box. The spec draws them on a phone, a tablet and a desktop, where the headings take the
+ * line box, and the other components that take the same props: every size of Code, truncated in a
+ * Row (with `minW0`, as the docs show it) and clamped, and a Link and a Label holding text only. The
+ * spec draws them on a phone, a tablet and a desktop, where the headings take the
  * line of that width, and compares each with and without its own clip and the clips of the boxes
  * around it (an open Accordion's content clips while it animates). `data-marks` names the elements
  * it compares. A last panel holds what the room above the first line must not change: a Title and
- * a Text with a margin or a padding class of the app's own, a filled Text and a Blockquote
+ * a Text with a margin or a padding class of the app's own, a filled Text, a Blockquote, a Code
+ * (it paints its box) and a Label with a padding class
  * (`data-marks-layout`, compared with and without overflow-clip-margin).
  *
  * The headings sit in plain blocks, not a flex column, so turning a box's clipping off for the
@@ -501,10 +510,42 @@ export function TruncatedMarksFixtures() {
         </Alert>
       ))}
 
+      {/* the other components that take truncate and lineClamp2: inline Code at every size in a Row,
+          where minW0 lets it shrink, and a Link (on the page's line and in a Title) and a Label
+          holding text only, in a Col */}
+      <div data-testid="marks-other">
+        {TYPE_SIZES.map(size => {
+          const sized = { [size]: true };
+          return (
+            <Fragment key={size}>
+              <Row>
+                <Code {...sized} truncate minW0 data-marks={`code-${size}-truncate`}>{one}</Code>
+              </Row>
+              <Row>
+                <Code {...sized} lineClamp2 minW0 data-marks={`code-${size}-clamp`}>{several}</Code>
+              </Row>
+            </Fragment>
+          );
+        })}
+        <Col>
+          <Link href="#marks" truncate data-marks="link-truncate">{one}</Link>
+          <Link href="#marks" lineClamp2 data-marks="link-clamp">{several}</Link>
+          {/* a Link takes the line height around it: in a heading, the heading's tight line */}
+          <Title>
+            <Link href="#marks" block truncate data-marks="title-link-truncate">{one}</Link>
+          </Title>
+          <Title>
+            <Link href="#marks" lineClamp2 data-marks="title-link-clamp">{several}</Link>
+          </Title>
+          <Label truncate data-marks="label-truncate">{one}</Label>
+          <Label lineClamp2 data-marks="label-clamp">{several}</Label>
+        </Col>
+      </div>
+
       {/* what the room above the first line must leave as it is, in a panel: a margin or a padding
           class of the app's own (Tailwind's mt-4, 16px, and pt-2, 8px, in the utilities layer, as
-          an app's build writes them), a filled Text, which paints its box, and a Blockquote, whose
-          start border runs the height of its box. `data-marks-layout` names them for the
+          an app's build writes them), a filled Text and a Code, which paint their box, a Blockquote,
+          whose start border runs the height of its box, and a Label with a padding class. `data-marks-layout` names them for the
           comparison of the two paths (with and without overflow-clip-margin). */}
       <Card data-testid="marks-own-box">
         <Col>
@@ -520,6 +561,8 @@ export function TruncatedMarksFixtures() {
           <Text primary filled lineClamp2 data-marks="filled-text-clamp" data-marks-layout="paints">{several}</Text>
           <Blockquote truncate data-marks="blockquote-truncate" data-marks-layout="paints">{one}</Blockquote>
           <Blockquote lineClamp2 data-marks="blockquote-clamp" data-marks-layout="paints">{several}</Blockquote>
+          <Code truncate minW0 data-marks="code-truncate" data-marks-layout="paints">{one}</Code>
+          <Label lineClamp2 className="pt-2" data-marks="class-label-padding-clamp" data-marks-layout="padding">{several}</Label>
         </Col>
       </Card>
     </section>

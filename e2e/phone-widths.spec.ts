@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from './base';
+import { test, expect, withoutClipMargin, type Locator, type Page } from './base';
 import { findSpills } from './spills';
 import { decodePng } from './pixels';
 
@@ -235,7 +235,7 @@ test.describe('content stress', () => {
   });
 
   // the same check on the path of an engine without overflow-clip-margin (WebKit), in the engines
-  // that have the property (see withoutClipMargin below)
+  // that have the property (see withoutClipMargin in base.ts)
   test('truncated and clamped text keeps the marks stacked above its first line where the engine has no overflow-clip-margin', async ({ page, testPage }) => {
     await open(page, testPage, 375);
     test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
@@ -278,7 +278,9 @@ test.describe('content stress', () => {
 // Vietnamese stacks above its capitals (Ẩ, Ổ) reach past a tight line and are cut, so "Ẩn" reads
 // "Ấn". A heading takes the line of the screen's width (a PageTitle at md is 28px on a phone and 32px
 // on a tablet), a panel's Title the panel's line and a Text in an Alert the Alert's, so every size is
-// drawn on a phone, a tablet and a desktop. What a reader needs: no pixel of a mark above the first
+// drawn on a phone, a tablet and a desktop. Every other component that takes `truncate` and
+// `lineClamp2` is drawn too (Code at every size, a Link, a Label), since a reader meets the same cut
+// marks in any of them. What a reader needs: no pixel of a mark above the first
 // line is cut, in every engine, by the text's own clip or by a box around it (the content of an
 // open Accordion, which clips while it animates its height). An engine without overflow-clip-margin
 // (WebKit) clips the box as hidden overflow does, at the line box; the second test takes that path
@@ -307,37 +309,6 @@ function markTargets(): string[] {
     if (boxes.length === 0) names.push(`${root.getAttribute('data-marks')}: nothing clips its text, so it is not truncated`);
   }
   return names;
-}
-
-/** In the page: the stylesheets as an engine without overflow-clip-margin reads them. Each
- *  @supports block that asks for the property applies as it would there (the property taken as
- *  unsupported, the rest of the condition asked of the engine): it is dropped, or its rules apply
- *  unconditionally where the condition then holds (a `not (overflow-clip-margin: ...)` fallback).
- *  A declaration of the property outside such a block is dropped, as such an engine drops it when
- *  it parses. Returns false, changing nothing, in an engine that has no overflow-clip-margin. */
-function withoutClipMargin(): boolean {
-  if (!CSS.supports('overflow-clip-margin', '1px')) return false;
-  type Parent = CSSStyleSheet | CSSGroupingRule;
-  const visit = (parent: Parent) => {
-    const rules = parent.cssRules;
-    for (let i = rules.length - 1; i >= 0; i--) {
-      const rule = rules[i];
-      if (rule instanceof CSSSupportsRule && /overflow-clip-margin/i.test(rule.conditionText)) {
-        const condition = rule.conditionText.replace(/\(\s*overflow-clip-margin\s*:[^()]*\)/gi, '(vane-unsupported-property: 1)');
-        const inner = Array.from(rule.cssRules).map(r => r.cssText).join('\n');
-        parent.deleteRule(i);
-        if (CSS.supports(condition)) {
-          parent.insertRule(`@media all { ${inner} }`, i);
-          visit(parent.cssRules[i] as CSSGroupingRule);
-        }
-        continue;
-      }
-      if (rule instanceof CSSStyleRule && rule.style.getPropertyValue('overflow-clip-margin')) rule.style.removeProperty('overflow-clip-margin');
-      if ('cssRules' in rule) visit(rule as CSSGroupingRule);
-    }
-  };
-  for (const sheet of Array.from(document.styleSheets)) visit(sheet);
-  return true;
 }
 
 /** In the page: turns off the clips of an element (`self`), of the boxes around it (`around`), of
@@ -538,9 +509,9 @@ test.describe('marks above truncated and clamped text', () => {
   const targets = async (page: Page) => {
     const names = await page.evaluate(markTargets);
     expect(names.filter(n => n.includes(':'))).toEqual([]);
-    // 30 headings on the page, 14 Titles in panels, 50 Texts in Alerts, 12 in the panel of what the
-    // room must not change
-    expect(names.length).toBeGreaterThanOrEqual(106);
+    // 30 headings on the page, 14 Titles in panels, 50 Texts in Alerts, 10 Codes, 4 Links and 2
+    // Labels, 14 in the panel of what the room must not change
+    expect(names.length).toBeGreaterThanOrEqual(124);
     return names;
   };
   /** Draws the fixtures in the installed family whose stacked marks reach highest (MARK_FONTS). */
@@ -597,7 +568,7 @@ test.describe('marks above truncated and clamped text', () => {
     test(`the room above the first line keeps the margin and padding classes, the text and the painted box where they are where the engine has no overflow-clip-margin, on a ${device} (${width}px)`, async ({ page, testPage }) => {
       await open(page, testPage, width);
       const own = await page.evaluate(ownBoxes);
-      expect(Object.keys(own).length).toBe(12);
+      expect(Object.keys(own).length).toBe(14);
       // the fixtures do what they say on this page: the classes are in its stylesheet, the boxes paint
       const wrong = Object.entries(own).filter(([, b]) => (b.kind === 'margin' && Math.abs(b.margin[0] - 16) > 0.01)
         || (b.kind === 'padding' && Math.abs(b.padding[0] - 8) > 0.01) || (b.kind === 'paints' && !b.painted));

@@ -17,6 +17,7 @@ import {
   PopupTrigger,
   Row,
   Text,
+  Title,
   Tooltip,
 } from '../../src';
 
@@ -227,10 +228,17 @@ export function PopupKeyboardFixtures() {
 
 const RING_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
+/** Long enough to run past two lines, or one, at every width from 320 to 1280px. */
+const LINK_SENTENCE = 'Release notes for every module that was added, moved or retired this year, with the steps '
+  + 'to upgrade each one, the tests that were run on the last build, and the dates on which each change '
+  + 'reached the stable channel and the preview channel of the site, for every team that reads them.';
+const LINK_TEXT = `${LINK_SENTENCE} ${LINK_SENTENCE} ${LINK_SENTENCE}`;
+
 /**
  * Focus rings in the library's own scroll boxes (focus-ring-clip.spec.ts): a scroll box clips what
  * its content draws outside it, and a control's focus ring is drawn 2 to 4px outside the control.
- * Each box holds full-width controls at its edges. Closed at load; the spec opens each one.
+ * Each box holds full-width controls at its edges. Closed at load; the spec opens each one. Last,
+ * links that clamp (`lineClamp2`) or truncate their text, whose own clip must not cut their ring.
  */
 export function FocusRingClipFixtures() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -302,6 +310,19 @@ export function FocusRingClipFixtures() {
             </AccordionItem>
           </Accordion>
         </Row>
+      </Col>
+
+      {/* Links that clamp or truncate their text (a Title or a Text with href renders an <a>, and a
+          Link), after a button to Tab from: a focused one shows its ring on every side. The block
+          pads them so their rings are on screen at the edges of a phone. */}
+      <Col data-testid="rc-cut-links" style={{ padding: '1.5rem' }}>
+        <Button data-testid="rc-cut-links-start">Before the links</Button>
+        <Title href="#rc-cut" lineClamp2 data-cut-link="Title lineClamp2">{LINK_TEXT}</Title>
+        <Text href="#rc-cut" lineClamp2 data-cut-link="Text lineClamp2">{LINK_TEXT}</Text>
+        <Link href="#rc-cut" lineClamp2 data-cut-link="Link lineClamp2">{LINK_TEXT}</Link>
+        <Title href="#rc-cut" truncate data-cut-link="Title truncate">{LINK_TEXT}</Title>
+        <Text href="#rc-cut" truncate data-cut-link="Text truncate">{LINK_TEXT}</Text>
+        <Link href="#rc-cut" truncate data-cut-link="Link truncate">{LINK_TEXT}</Link>
       </Col>
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} noAnimation data-testid="rc-modal" aria-label="Settings">

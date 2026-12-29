@@ -223,3 +223,37 @@ export async function middleOnScreen(page: Page, control: Locator): Promise<{ x:
   expect(point.x >= 0 && point.x < view.width && point.y >= 0 && point.y < view.height, 'the point under the pointer is on screen').toBe(true);
   return point;
 }
+
+/** In the page: the stylesheets as an engine without overflow-clip-margin reads them. Each
+ *  @supports block that asks for the property applies as it would there (the property taken as
+ *  unsupported, the rest of the condition asked of the engine): it is dropped, or its rules apply
+ *  unconditionally where the condition then holds (a `not (overflow-clip-margin: ...)` fallback).
+ *  A declaration of the property outside such a block is dropped, as such an engine drops it when
+ *  it parses. Returns false, changing nothing, in an engine that has no overflow-clip-margin.
+ *  Run it with `page.evaluate(withoutClipMargin)`; the truncated and clamped text rules in
+ *  rules.css take one path with the property and another without it (phone-widths.spec.ts,
+ *  focus-ring-clip.spec.ts). */
+export function withoutClipMargin(): boolean {
+  if (!CSS.supports('overflow-clip-margin', '1px')) return false;
+  type Parent = CSSStyleSheet | CSSGroupingRule;
+  const visit = (parent: Parent) => {
+    const rules = parent.cssRules;
+    for (let i = rules.length - 1; i >= 0; i--) {
+      const rule = rules[i];
+      if (rule instanceof CSSSupportsRule && /overflow-clip-margin/i.test(rule.conditionText)) {
+        const condition = rule.conditionText.replace(/\(\s*overflow-clip-margin\s*:[^()]*\)/gi, '(vane-unsupported-property: 1)');
+        const inner = Array.from(rule.cssRules).map(r => r.cssText).join('\n');
+        parent.deleteRule(i);
+        if (CSS.supports(condition)) {
+          parent.insertRule(`@media all { ${inner} }`, i);
+          visit(parent.cssRules[i] as CSSGroupingRule);
+        }
+        continue;
+      }
+      if (rule instanceof CSSStyleRule && rule.style.getPropertyValue('overflow-clip-margin')) rule.style.removeProperty('overflow-clip-margin');
+      if ('cssRules' in rule) visit(rule as CSSGroupingRule);
+    }
+  };
+  for (const sheet of Array.from(document.styleSheets)) visit(sheet);
+  return true;
+}
