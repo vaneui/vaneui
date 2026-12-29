@@ -10,6 +10,10 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.20.0
+
+`2026-12-29`
+
 Focus shows at once, filled text paints its fill, sizes step apart and `@vaneui/ui/css` is smaller.
 
 ### Added
