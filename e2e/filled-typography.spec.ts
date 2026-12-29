@@ -1,5 +1,5 @@
 import { test, expect } from './base';
-import { CONTENT_APPEARANCES, CONTENT_SURFACES, FIELD_PARTS, ITEM_CONTENT, ITEM_DOTS, ITEM_STATES, PART_CONTENT } from './fixtures/filled-typography-fixtures';
+import { CONTENT_APPEARANCES, CONTENT_SURFACES, FIELD_PARTS, ITEM_CONTENT, ITEM_DOTS, ITEM_PROGRESS, ITEM_PROGRESS_VARIANTS, ITEM_STATES, PART_CONTENT } from './fixtures/filled-typography-fixtures';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['FilledTypographyFixtures'] });
@@ -98,7 +98,7 @@ const near = (a: number[], b: number[], tolerance = 3) => a.every((channel, i) =
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   // the last surface of whichever section the test draws
-  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"], [data-testid="nested-part-dark-info.deep"], [data-testid="part-link-dark-fill-warning"], [data-testid="beside-dark-fill-info"], [data-testid="in-part-dark-painted"], [data-testid="field-msg-dark-fill-primary"], [data-testid="item-dot-dark-fill-primary"]');
+  await page.waitForSelector('[data-testid="filled-type-surface-dark-card"], [data-testid="filled-part-dark-fill-info"], [data-testid="painted-list-dark-fill-info"], [data-testid="nested-part-dark-info.deep"], [data-testid="part-link-dark-fill-warning"], [data-testid="beside-dark-fill-info"], [data-testid="in-part-dark-painted"], [data-testid="field-msg-dark-fill-primary"], [data-testid="item-dot-dark-fill-primary"], [data-testid="item-progress-dark-fill-primary"]');
 });
 
 for (const scheme of SCHEMES) {
@@ -1317,14 +1317,24 @@ test.describe('the messages of a Field in a filled part', () => {
 // A Checkbox or a focus ring inside such an item is not checked: a NavLink is a link and a MenuItem
 // a button or link, and a control inside one is nested interactive content.
 
-/** A child of an item of FilledItemDotFixtures: its colors composited over what is drawn under it
- *  (`ground`: the item's fill or tint, or the glide pill under a link, over the surface), the
- *  contrast it shows (a dot-only Badge: its dot or its edge against the ground; a Badge with text:
- *  `dot`, its dot on the Badge, and `ink`, its text there) and whether the item paints under it. */
-type ItemDot = { id: string; item: string; child: string; paints: boolean; colors: Record<string, number[]>; ratio: number; ink?: number };
+/** A child of an item of FilledItemDotFixtures (or FilledItemProgressFixtures): its colors
+ *  composited over what is drawn under it (`ground`: the item's fill or tint, or the glide pill
+ *  under a link, over the surface), the contrast it shows (a dot-only Badge: its dot or its edge
+ *  against the ground; a Badge with text: `dot`, its dot on the Badge, and `ink`, its text there;
+ *  a Progress: `pairs`, below) and whether the item paints under it. */
+type ItemDot = {
+  id: string; item: string; child: string; paints: boolean; colors: Record<string, number[]>; ratio: number; ink?: number;
+  /** a Progress: its value on its track and on the ground, its track on the ground, and the
+   *  strongest edge of 1px or more it draws (an inset shadow) on the ground, 1 for none */
+  pairs?: { valueOnTrack: number; valueOnGround: number; trackOnGround: number; edgeOnGround: number };
+};
 
-async function readItemDots(page: import('@playwright/test').Page, scheme: string, labels = false) {
-  return page.evaluate(({ scheme, labels }) => {
+/** What readItemDots reads: the Badges of FilledItemDotFixtures (`dots`), the label of every item
+ *  (`labels`), or the Progress bars of FilledItemProgressFixtures (`progress`). */
+type ItemRead = 'dots' | 'labels' | 'progress';
+
+async function readItemDots(page: import('@playwright/test').Page, scheme: string, read: ItemRead = 'dots') {
+  return page.evaluate(({ scheme, read }) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -1380,7 +1390,28 @@ async function readItemDots(page: import('@playwright/test').Page, scheme: strin
     };
     document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
     const out: ItemDot[] = [];
-    if (labels) {
+    if (read === 'progress') {
+      // each Progress: its track over the ground, its value over the track, and its edges (with
+      // more contrast an inset shadow, drawn over the track) against the ground around the bar
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>(`.vane-progress[data-on-item^="${scheme}-"]`))) {
+        const id = el.dataset.onItem!;
+        const item = el.closest<HTMLElement>('[data-item]')!;
+        const ground = groundOf(el);
+        const s = getComputedStyle(el);
+        const track = over(toRgba(s.backgroundColor), ground);
+        const value = over(toRgba(getComputedStyle(el.querySelector('.vane-progress-fill')!).backgroundColor), track);
+        const edges = edgeColors(s.boxShadow).map(c => over(c, track));
+        const pairs = {
+          valueOnTrack: contrast(value, track),
+          valueOnGround: contrast(value, ground),
+          trackOnGround: contrast(track, ground),
+          edgeOnGround: Math.max(1, ...edges.map(e => contrast(e, ground))),
+        };
+        out.push({ id, item: item.dataset.item!, child: id.split('#')[1], paints: paintOf(item)[3] > 0, colors: { value: rgb(value), track: rgb(track), ...(edges.length ? { edge: rgb(edges[edges.length - 1]) } : {}), ground: rgb(ground) }, ratio: pairs.valueOnTrack, pairs });
+      }
+      return out;
+    }
+    if (read === 'labels') {
       // the label of each item: its text over the item's paint (or the pill under it) on the surface
       for (const item of Array.from(document.querySelectorAll<HTMLElement>(`[data-item^="${scheme}-"]`))) {
         const label = item.querySelector(':scope > .vane-nav-link-label, :scope > .vane-text-run')!;
@@ -1409,12 +1440,12 @@ async function readItemDots(page: import('@playwright/test').Page, scheme: strin
       }
     }
     return out;
-  }, { scheme, labels }) as Promise<ItemDot[]>;
+  }, { scheme, read }) as Promise<ItemDot[]>;
 }
 
 /** The dots of `readings` that do not show: a dot-only Badge under 3:1 on what it sits on, a
  *  Badge with text whose dot is under 3:1 on it or whose text is under 4.5:1 there; and an item's
- *  label (`readItemDots(page, scheme, true)`) under 4.5:1 on what it sits on. */
+ *  label (`readItemDots(page, scheme, 'labels')`) under 4.5:1 on what it sits on. */
 const dotProblems = (readings: ItemDot[], state = '') => readings.flatMap(r => {
   const paint = Object.entries(r.colors).map(([k, c]) => `${k} rgb(${c.join(', ')})`).join(', ');
   if (r.child === 'label') return r.ratio < MIN_TEXT ? [`${r.id}${state}: ${r.ratio}:1 (${paint})`] : [];
@@ -1491,12 +1522,177 @@ test.describe('a dot on a filled item', () => {
       const problems: string[] = [];
       for (const [state, classes] of [['', []], [' hovered', ['hover']], [' pressed', ['hover', 'active']]] as const) {
         await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [...classes] })));
-        const readings = await readItemDots(page, scheme, true);
+        const readings = await readItemDots(page, scheme, 'labels');
         expect(readings).toHaveLength(ITEMS);
         problems.push(...dotProblems(readings, state));
       }
       await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] })));
       await cdp.detach();
+      expect(problems).toEqual([]);
+    });
+  }
+});
+
+// ── A Progress on the fill or tint of a NavLink or MenuItem ─────────────────────────────────────
+//
+// The same family as the dot above. A NavLink or MenuItem is a surface of its own while it paints
+// its fill or tint: current, selected or open, under a glide pill, hovered or pressed. A Progress
+// shows its value by the fill against its track, so its value stands out from the track by 3:1 and
+// from what is drawn around the bar by 3:1, where the value meets the start of the bar (CLAUDE.md:
+// on a filled surface the value takes the fill's text color on a tint of it; "Progress on every
+// surface" in checked-toggle-contrast.spec.ts checks it on the page, a Card and every fill). With
+// more contrast the track draws a 1px edge (in the fill's text color on a fill), so the track stands
+// out from its surface by 3:1, by its own color or by that edge (MORE CONTRAST). An item that paints
+// is the surface under a Progress in it, so the same holds against the item's paint. A Progress in
+// an item that paints kept the colors of the surface around the item: its accent value on the
+// accent current item, a value of the item's own appearance on its fill (1.0 to 2.9:1), and on a
+// filled Card the Card's text color as value and track on the item's fill (1.0 to 2.2:1 on the
+// track); with more contrast its edge read 1.1 to 2.9:1 on a filled item and 2.4 to 2.6:1
+// on the dark tint of an outline or ghost item on a dark Card. The track itself is not held to 3:1
+// on its surface without more contrast, on an item or anywhere else.
+// So, in the light and the dark scheme, on the page, a Card and a filled accent, warning and
+// primary Card, for a NavLink and a MenuItem in four appearances (none, accent, danger, warning),
+// filled, outline and ghost (fixtures/filled-typography-fixtures.tsx, FilledItemProgressFixtures),
+// for a Progress at 60 with its default accent value, a warning one, one in the item's own
+// appearance, and the default one a wrapper deeper (in a Row inside the item):
+// - the value shows at 3:1 on its track and on what it sits on: the item's fill or tint while it is
+//   current, selected, open, under a glide pill (where it rests, and where the pointer or keyboard
+//   focus moves it), hovered or pressed, and the surface at rest, where a filled item's Progress
+//   looks as an outline item's;
+// - each state that paints is drawn: the item (or the pill) paints under the Progress (a ghost item
+//   that is the current page shows it by its weight alone and paints nothing);
+// - the Progress in a Row inside the item looks as the one straight in it;
+// - with more contrast the value shows at 3:1 on its track and on what it sits on, and the track at
+//   3:1 on what it sits on by its own color or by its edge, in every state.
+
+/** Items in a scheme of FilledItemProgressFixtures: 5 surfaces x 4 appearances x 3 variants x (5
+ *  NavLinks + 4 MenuItems). */
+const PROGRESS_ITEMS = CONTENT_SURFACES.length * CONTENT_APPEARANCES.length * ITEM_PROGRESS_VARIANTS.length * (ITEM_STATES.navLink.length + ITEM_STATES.menuItem.length);
+
+/** Whether an item paints under what it holds in its state, untouched: every state but rest (and
+ *  the link at rest in a glide Col), and but the current page of a ghost item, which shows it by its
+ *  weight alone (also in a glide Col, where the pill has no tint for it). */
+const paintsUntouched = (item: string) => !/rest$/.test(item) && !/-ghost-[^/]*-(current|glide-current)$/.test(item);
+
+/** The Progress bars of `readings` that do not show: the value under 3:1 on its track or on what
+ *  the bar sits on, and with `moreContrast` the track under 3:1 there by its own color and by its
+ *  edge. */
+const progressProblems = (readings: ItemDot[], state = '', moreContrast = false) => readings.flatMap(r => {
+  const p = r.pairs!;
+  const paint = Object.entries(r.colors).map(([k, c]) => `${k} rgb(${c.join(', ')})`).join(', ');
+  const on = r.paints ? 'what the item paints under it' : 'the surface it sits on';
+  return [
+    ...(p.valueOnTrack < 3 ? [`${r.id}${state}: its value ${p.valueOnTrack}:1 on its track (${paint})`] : []),
+    ...(p.valueOnGround < 3 ? [`${r.id}${state}: its value ${p.valueOnGround}:1 on ${on} (${paint})`] : []),
+    ...(moreContrast && Math.max(p.trackOnGround, p.edgeOnGround) < 3 ? [`${r.id}${state}: its track ${p.trackOnGround}:1 and its edge ${p.edgeOnGround}:1 on ${on} (${paint})`] : []),
+  ];
+});
+
+/** The Progress in a Row inside an item that does not look as the one straight in the same item. */
+const nestedProblems = (readings: ItemDot[], state = '') => {
+  const byId = new Map(readings.map(r => [r.id, r]));
+  const problems: string[] = [];
+  let compared = 0;
+  for (const r of readings) {
+    if (r.child !== 'progress-row') continue;
+    const direct = byId.get(r.id.replace('#progress-row', '#progress'));
+    if (!direct) { problems.push(`${r.id}: no Progress straight in the item`); continue; }
+    compared++;
+    const keys = new Set([...Object.keys(r.colors), ...Object.keys(direct.colors)]);
+    if ([...keys].some(k => !r.colors[k] || !direct.colors[k] || !near(r.colors[k], direct.colors[k], 2))) problems.push(`${r.id}${state}: ${JSON.stringify(r.colors)}, straight in the item ${JSON.stringify(direct.colors)}`);
+  }
+  return { problems, compared };
+};
+
+/** The items `selector` names (by default those at rest of a scheme: the NavLink and MenuItem at
+ *  rest and the link at rest in a glide Col): how many, `force` to put pseudo-classes (hover,
+ *  active, focus-visible) on them, and `done` to take them off. */
+async function forceOnRestItems(page: import('@playwright/test').Page, scheme: string, selector = `[data-item^="${scheme}-"][data-item$="rest"]`) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
+  const force = (classes: readonly string[]) => Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [...classes] })));
+  return { count: nodeIds.length, force, done: async () => { await force([]); await cdp.detach(); } };
+}
+
+test.describe('a Progress on a filled item', () => {
+  test.use({ sections: ['FilledItemProgressFixtures'] });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' });
+  });
+
+  for (const scheme of SCHEMES) {
+    test(`a Progress in a NavLink or MenuItem shows its value at 3:1 on its track and on the fill or tint of a current, selected or open item and under a glide pill, and on the surface at rest, where a filled item's Progress looks as an outline item's, also a Row deeper (${scheme})`, async ({ page }) => {
+      const readings = await readItemDots(page, scheme, 'progress');
+      expect(readings).toHaveLength(PROGRESS_ITEMS * ITEM_PROGRESS.length);
+      const problems = progressProblems(readings);
+      // each state that paints is drawn: the item (or the pill) paints under the Progress
+      for (const r of readings) if (paintsUntouched(r.item) && !r.paints) problems.push(`${r.id}: the ${stateOfItem(r.item)} item paints nothing under it`);
+      // at rest a filled item paints nothing: its Progress looks as an outline item's
+      const byId = new Map(readings.map(r => [r.id, r]));
+      let twins = 0;
+      for (const r of readings) {
+        if (!/-filled-.*rest#/.test(r.id)) continue;
+        const twin = byId.get(r.id.replace('-filled-', '-outline-'));
+        if (!twin) { problems.push(`${r.id}: no outline item beside it`); continue; }
+        twins++;
+        const keys = new Set([...Object.keys(r.colors), ...Object.keys(twin.colors)]);
+        if ([...keys].some(k => !r.colors[k] || !twin.colors[k] || !near(r.colors[k], twin.colors[k], 2))) problems.push(`${r.id}: ${JSON.stringify(r.colors)}, in the outline item ${JSON.stringify(twin.colors)}`);
+      }
+      // 5 surfaces x 4 appearances x 3 items at rest x the bars
+      expect(twins).toBe(CONTENT_SURFACES.length * CONTENT_APPEARANCES.length * 3 * ITEM_PROGRESS.length);
+      const nested = nestedProblems(readings);
+      expect(nested.compared).toBe(PROGRESS_ITEMS);
+      problems.push(...nested.problems);
+      expect(problems).toEqual([]);
+    });
+
+    test(`a Progress in a NavLink or MenuItem shows its value at 3:1 on its track and on the fill or tint the item paints hovered and pressed, also in a glide Col where the pill moves to it under the pointer or keyboard focus and leaves the current link, and a Row deeper (${scheme})`, async ({ page }) => {
+      test.slow(); // three reads of every bar of the scheme: hovered, pressed, and with keyboard focus in a glide Col
+      const rest = await forceOnRestItems(page, scheme);
+      expect(rest.count).toBe(PROGRESS_ITEMS / 3);
+      const problems: string[] = [];
+      for (const [state, classes] of [['hovered', ['hover']], ['pressed', ['hover', 'active']]] as const) {
+        await rest.force(classes);
+        // the items at rest, now hovered or pressed, and the current link of a glide Col, which
+        // the pill leaves for the hovered one
+        const readings = (await readItemDots(page, scheme, 'progress')).filter(r => /(rest|glide-current)$/.test(r.item));
+        expect(readings).toHaveLength(PROGRESS_ITEMS / 9 * 4 * ITEM_PROGRESS.length);
+        problems.push(...progressProblems(readings, ` ${state}`));
+        problems.push(...nestedProblems(readings, ` ${state}`).problems);
+        for (const r of readings) if (/rest$/.test(r.item) && !r.paints) problems.push(`${r.id} ${state}: the item paints nothing under it`);
+      }
+      await rest.done();
+      // keyboard focus on the link at rest of a glide Col moves the pill to it, as the pointer does
+      const focused = await forceOnRestItems(page, scheme, `[data-item^="${scheme}-"][data-item$="glide-rest"]`);
+      expect(focused.count).toBe(PROGRESS_ITEMS / 9);
+      await focused.force(['focus', 'focus-visible']);
+      const readings = (await readItemDots(page, scheme, 'progress')).filter(r => /glide-(rest|current)$/.test(r.item));
+      expect(readings).toHaveLength(PROGRESS_ITEMS / 9 * 2 * ITEM_PROGRESS.length);
+      problems.push(...progressProblems(readings, ' with keyboard focus'));
+      for (const r of readings) if (/rest$/.test(r.item) && !r.paints) problems.push(`${r.id} with keyboard focus: the pill paints nothing under it`);
+      await focused.done();
+      expect(problems).toEqual([]);
+    });
+
+    test(`with more contrast a Progress in a NavLink or MenuItem shows its value at 3:1 on its track and on what it sits on, and its track at 3:1 on what it sits on by its own color or its edge, at rest, current, selected, open, under a glide pill, hovered and pressed (${scheme})`, async ({ page }) => {
+      test.slow(); // three reads of every bar of the scheme: untouched, hovered and pressed
+      await page.emulateMedia({ contrast: 'more' });
+      const readings = await readItemDots(page, scheme, 'progress');
+      expect(readings).toHaveLength(PROGRESS_ITEMS * ITEM_PROGRESS.length);
+      // the edge is there to be read: every bar draws one with more contrast
+      const problems = [...progressProblems(readings, '', true), ...readings.filter(r => !r.colors.edge).map(r => `${r.id}: no edge with more contrast`)];
+      const rest = await forceOnRestItems(page, scheme);
+      for (const [state, classes] of [['hovered', ['hover']], ['pressed', ['hover', 'active']]] as const) {
+        await rest.force(classes);
+        const readings = (await readItemDots(page, scheme, 'progress')).filter(r => /(rest|glide-current)$/.test(r.item));
+        expect(readings).toHaveLength(PROGRESS_ITEMS / 9 * 4 * ITEM_PROGRESS.length);
+        problems.push(...progressProblems(readings, ` ${state}`, true));
+      }
+      await rest.done();
       expect(problems).toEqual([]);
     });
   }

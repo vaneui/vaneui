@@ -819,39 +819,44 @@ function ItemDots({ id, appearance }: { id: string; appearance: string }) {
 }
 
 /** On one surface: a NavLink and a MenuItem in every state of ITEM_STATES, in every appearance of
- *  CONTENT_APPEARANCES, filled and outline, each holding ITEM_DOTS and marked
- *  `data-item="<scheme>-<surface>/<kind>-<variant>-<appearance>-<state>"`. */
-function ItemDotSet({ where }: { where: string }) {
+ *  CONTENT_APPEARANCES and every one of `variants`, each holding what `content` draws for it and
+ *  marked `data-item="<scheme>-<surface>/<kind>-<variant>-<appearance>-<state>"`. */
+function ItemSet({ where, variants, content }: { where: string; variants: readonly string[]; content: (id: string, appearance: string) => React.ReactNode }) {
   const lookOf = (variant: string, appearance: string): Look => appearance === '_' ? { [variant]: true } : { [variant]: true, [appearance]: true };
   return (
     <Row flexWrap itemsStart>
-      {CONTENT_APPEARANCES.flatMap(appearance => (['filled', 'outline'] as const).map(variant => {
+      {CONTENT_APPEARANCES.flatMap(appearance => variants.map(variant => {
         const look = lookOf(variant, appearance);
         const id = (kind: string, state: string) => `${where}/${kind}-${variant}-${appearance}-${state}`;
         const item = (kind: string, state: string) => ({ 'data-item': id(kind, state) });
-        const dots = (kind: string, state: string) => <ItemDots id={id(kind, state)} appearance={appearance} />;
+        const held = (kind: string, state: string) => content(id(kind, state), appearance);
         return (
           <React.Fragment key={`${variant}-${appearance}`}>
             <Col noGap wFit>
-              <NavLink {...look} href="#item" {...item('navLink', 'rest')}>Inbox {dots('navLink', 'rest')}</NavLink>
-              <NavLink {...look} href="#item" active {...item('navLink', 'current')}>Inbox {dots('navLink', 'current')}</NavLink>
-              <NavLink {...look} href="#item" aria-selected="true" {...item('navLink', 'selected')}>Inbox {dots('navLink', 'selected')}</NavLink>
+              <NavLink {...look} href="#item" {...item('navLink', 'rest')}>Inbox {held('navLink', 'rest')}</NavLink>
+              <NavLink {...look} href="#item" active {...item('navLink', 'current')}>Inbox {held('navLink', 'current')}</NavLink>
+              <NavLink {...look} href="#item" aria-selected="true" {...item('navLink', 'selected')}>Inbox {held('navLink', 'selected')}</NavLink>
             </Col>
             <Col glide noGap wFit>
-              <NavLink {...look} href="#item" active {...item('navLink', 'glide-current')}>Inbox {dots('navLink', 'glide-current')}</NavLink>
-              <NavLink {...look} href="#item-other" {...item('navLink', 'glide-rest')}>Drafts {dots('navLink', 'glide-rest')}</NavLink>
+              <NavLink {...look} href="#item" active {...item('navLink', 'glide-current')}>Inbox {held('navLink', 'glide-current')}</NavLink>
+              <NavLink {...look} href="#item-other" {...item('navLink', 'glide-rest')}>Drafts {held('navLink', 'glide-rest')}</NavLink>
             </Col>
             <Col role="menu" aria-label={`Actions ${where} ${variant} ${appearance}`} noGap wFit>
-              <MenuItem {...look} href="#item" {...item('menuItem', 'rest')}>Archive {dots('menuItem', 'rest')}</MenuItem>
-              <MenuItem {...look} href="#item" aria-current="page" {...item('menuItem', 'current')}>Archive {dots('menuItem', 'current')}</MenuItem>
-              <MenuItem {...look} aria-selected="true" {...item('menuItem', 'selected')}>Archive {dots('menuItem', 'selected')}</MenuItem>
-              <MenuItem {...look} aria-haspopup="menu" aria-expanded="true" {...item('menuItem', 'open')}>Archive {dots('menuItem', 'open')}</MenuItem>
+              <MenuItem {...look} href="#item" {...item('menuItem', 'rest')}>Archive {held('menuItem', 'rest')}</MenuItem>
+              <MenuItem {...look} href="#item" aria-current="page" {...item('menuItem', 'current')}>Archive {held('menuItem', 'current')}</MenuItem>
+              <MenuItem {...look} aria-selected="true" {...item('menuItem', 'selected')}>Archive {held('menuItem', 'selected')}</MenuItem>
+              <MenuItem {...look} aria-haspopup="menu" aria-expanded="true" {...item('menuItem', 'open')}>Archive {held('menuItem', 'open')}</MenuItem>
             </Col>
           </React.Fragment>
         );
       }))}
     </Row>
   );
+}
+
+/** ItemSet holding ITEM_DOTS, filled and outline. */
+function ItemDotSet({ where }: { where: string }) {
+  return <ItemSet where={where} variants={['filled', 'outline']} content={(id, appearance) => <ItemDots id={id} appearance={appearance} />} />;
 }
 
 /**
@@ -876,6 +881,65 @@ export function FilledItemDotFixtures() {
             {(['accent', 'warning', 'primary'] as const).map(appearance => (
               <Card key={appearance} {...{ [appearance]: true }} filled data-testid={`item-dot-${scheme}-fill-${appearance}`}>
                 <ItemDotSet where={`${scheme}-fill-${appearance}`} />
+              </Card>
+            ))}
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// ── A Progress on the fill or tint of a NavLink or MenuItem ─────────────────────────────────────
+
+/** The variants of the items that hold a Progress. */
+export const ITEM_PROGRESS_VARIANTS = ['filled', 'outline', 'ghost'] as const;
+/** What an item holds, each Progress marked `data-on-item="<item id>#<child>"`: a Progress at 60
+ *  with its default (accent) value (`progress`), a warning one (`progress-warning`), one in the
+ *  item's own appearance (`progress-own`; primary for an item with none), and the default one a
+ *  wrapper deeper, in a Row inside the item (`progress-row`). */
+export const ITEM_PROGRESS = ['progress', 'progress-warning', 'progress-own', 'progress-row'] as const;
+
+function ItemProgress({ id, appearance }: { id: string; appearance: string }) {
+  const mark = (child: string) => ({ 'data-on-item': `${id}#${child}` });
+  const own: Look = { [appearance === '_' ? 'primary' : appearance]: true };
+  // a short bar beside the label, as a storage or upload meter in a sidebar or menu row
+  const bar = { value: 60, style: { width: 40, flexShrink: 0 } };
+  return (
+    <>
+      <Progress {...bar} aria-label="Storage" {...mark('progress')} />
+      <Progress warning {...bar} aria-label="Quota" {...mark('progress-warning')} />
+      <Progress {...own} {...bar} aria-label="Upload" {...mark('progress-own')} />
+      <Row noGap><Progress {...bar} aria-label="Sync" {...mark('progress-row')} /></Row>
+    </>
+  );
+}
+
+/**
+ * A Progress on what a NavLink or MenuItem paints (filled-typography.spec.ts, "a Progress on a
+ * filled item"): hovered, pressed, current, selected or open, and in a `glide` Col under the pill,
+ * the item paints its fill or tint (or the pill does), and a Progress in it sits on that paint. At
+ * rest the item paints nothing. Every state of ITEM_STATES, in every appearance of
+ * CONTENT_APPEARANCES, filled, outline and ghost, each holding ITEM_PROGRESS. In the light and the
+ * dark scheme, on the page (`item-progress-<scheme>-page`, a primary Section), a Card on it
+ * (`-card`), and a filled accent, warning and primary Card (`-fill-<appearance>`). Drawn only when
+ * `?sections=` names it.
+ */
+export function FilledItemProgressFixtures() {
+  if (!namedInUrl('FilledItemProgressFixtures')) return <section data-testid="filled-item-progress-section" />;
+  const set = (where: string) => <ItemSet where={where} variants={ITEM_PROGRESS_VARIANTS} content={(id, appearance) => <ItemProgress id={id} appearance={appearance} />} />;
+  return (
+    <section data-testid="filled-item-progress-section">
+      {SCHEMES.map(scheme => (
+        <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm data-testid={`item-progress-${scheme}-page`}>
+            {set(`${scheme}-page`)}
+            <Card data-testid={`item-progress-${scheme}-card`}>
+              {set(`${scheme}-card`)}
+            </Card>
+            {(['accent', 'warning', 'primary'] as const).map(appearance => (
+              <Card key={appearance} {...{ [appearance]: true }} filled data-testid={`item-progress-${scheme}-fill-${appearance}`}>
+                {set(`${scheme}-fill-${appearance}`)}
               </Card>
             ))}
           </Section>
