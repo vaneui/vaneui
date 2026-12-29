@@ -10,26 +10,26 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
-Focus shows at once, filled text paints its fill, sizes step apart, and the prebuilt stylesheet is
-smaller to download.
+Focus shows at once, filled text paints its fill, sizes step apart and the prebuilt stylesheet is
+smaller.
 
 ### Added
 
-- `tokens.json` adds the more contrast colors, shadow color and alphas, font size steps, container
+- `tokens.json` adds more contrast colors, the shadow parts, font size steps, container
   widths, `Card` padding and the serif font; motion and breakpoints name their CSS variable.
 
 ### Changed
 
-- Focus rings and a field's focus line and halo show at once and in full.
+- Focus rings and a field's focus line and halo show at once, in full.
 - A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill; a
   `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` looks like an outline one, content
   included.
 - With more contrast, a `Progress` track is gray with an edge.
-- Sizes step apart: a `Checkbox` or `Radio` at `sm`, the gap of an `Alert` at `xs`, `Tooltip` text
-  from `md` up, a `Spinner` at `lg` and `xl`, and `Title` and `SectionTitle` on a phone.
+- Sizes step apart in `Checkbox`, `Radio`, the `Alert` gap, `Tooltip` text, `Spinner`, and `Title`
+  and `SectionTitle` on a phone.
 - A `Badge`'s text is set like a `Chip`'s and its dot in whole pixels, both larger from `md` up.
-- Text and title lines and a `Table`'s first row are whole pixels everywhere; no `Text` is under
-  11px.
+- Text and title lines are on the 4px grid everywhere, a `Table`'s first row whole pixels; no `Text`
+  is under 11px.
 - `--color-chart-2` to `--color-chart-4` follow the new palette of `@vaneui/charts`.
 - `@vaneui/ui/css` holds only the components' utilities; a bare `transition` in it runs on their
   timing.
@@ -42,8 +42,10 @@ smaller to download.
   fill's colors.
 - A dot-only `Badge` or `Progress` shows on a highlighted `NavLink` or `MenuItem`; the `glide` pill
   leaves filled ones readable.
-- The editor's descriptions of eight props and the `NavLink` indicators say what they do.
-- `tokens.json` no longer says every padding and gap is a step of `spacing.base`.
+- The editor describes eight props and the `NavLink` indicators as they work.
+- `tokens.json` no longer calls every padding and gap a `spacing.base` step.
+- Marks above the first line of truncated or clamped text in Safari, and of an open `Accordion`'s
+  content, show whole.
 
 ### Upgrading
 
@@ -51,6 +53,8 @@ smaller to download.
   `overlay.background.dark`.
 - With `@vaneui/ui/css`, a Tailwind class in `className` or `extraClasses` that worked only because
   the sheet happened to hold it may stop working: use your own Tailwind build or `style`.
+- `--disabled-opacity` is `0.5` where it was `50%`, the same dimming. Where your CSS reads it as a
+  percentage, write `calc(var(--disabled-opacity) * 100%)`.
 
 ## 1.19.1
 

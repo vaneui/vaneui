@@ -193,7 +193,7 @@ In a Tailwind v4 build they are utilities too: `bg-surface-raised`, `text-ink-se
 
 **Your own value wins, at the root.** An app that declares one of the role, chart, elevation or motion names above (not `--transition-duration` or `--transition-timing`) keeps its value at the root: the library declares them in the `theme` cascade layer with no specificity (`:where()`), so your declaration on `:root` wins when it is outside any layer, in the `theme` layer, in a layer after it, or in a Tailwind `@theme` (in either order of the imports). A declaration in a layer that comes before `theme` loses: with the prebuilt stylesheet, a layer you name before `@vaneui/ui/css` loads (`@layer app, theme;`). The library also declares the colors and shadows on every `data-theme` element, so inside a `data-theme` subtree its value applies, in the subtree's scheme, and your `:root` value does not reach there; to reach every subtree, declare it on `:root[data-theme], [data-theme]:not(:root)` too. The motion names are declared on the root only, so your root value of them reaches every subtree.
 
-**`@vaneui/ui/tokens.json`:** the same tokens in the Design Tokens (DTCG) format, for design tools and token pipelines: `light.color.*` and `dark.color.*` (the same keys in both), `moreContrast.light.color.*` and `moreContrast.dark.color.*` (the colors `prefers-contrast: more` changes), `light.shadow.*` and `dark.shadow.*` (with the shadow `color`, `alpha` and `alpha-soft` they are made of), `transition.*` and `breakpoint.*` (each with its CSS name), the neutral ramp as `palette.neutral.*` (every gray of the schemes is an alias of a step, such as `{palette.neutral.950}`: resolve aliases before you read a `$value` as a color), and what the components paint: `typography.*` (the families, sans, serif, heading and mono, the weights, the font size steps and the type scale of `Text`, `Title`, `SectionTitle` and `PageTitle` per size and screen width), `spacing.*`, `radius.surface.*` and `radius.control.*`, `controlHeight.*`, `containerWidth.*`, `surfacePadding.*` (a `Card`'s padding per size and screen width), `zIndex.*`, `opacity.disabled`, `borderWidth.default`, `focusRing.*` and `overlay.*` (the scrim in each scheme, `overlay.background.light` and `.dark`, its blur and the `Modal` widths). The role tokens are aliases (`{dark.color.bg-raised}`) of the colors they name. The hover and pressed tints (`bg-hover-*`, `bg-active-*`) are the fallback for a browser without relative colors: elsewhere a component moves its own background one lightness step, so build your own hover states the same way. Every other public custom property of the stylesheet is in the file too, with its CSS name in `$extensions["com.vaneui"].css`.
+**`@vaneui/ui/tokens.json`:** the same tokens in the Design Tokens (DTCG) format, for design tools and token pipelines: `light.color.*` and `dark.color.*` (the same keys in both), `moreContrast.light.color.*` and `moreContrast.dark.color.*` (the colors `prefers-contrast: more` changes), `light.shadow.*` and `dark.shadow.*` (with the shadow `color`, `alpha` and `alpha-soft` they are made of; `--shadow-color` holds the color's RGB channels, `0 0 0`, which a shadow reads as `rgb(var(--shadow-color) / var(--shadow-alpha))`), `transition.*` and `breakpoint.*` (each with its CSS name), the neutral ramp as `palette.neutral.*` (every gray of the schemes is an alias of a step, such as `{palette.neutral.950}`: resolve aliases before you read a `$value` as a color), and what the components paint: `typography.*` (the families, sans, serif, heading and mono, the weights, the letter spacing as a share of the font size (`--ls-base` and `--ls-display` hold it in `em`), the font size steps and the type scale of `Text`, `Title`, `SectionTitle` and `PageTitle` per size and screen width), `spacing.*`, `radius.surface.*` and `radius.control.*`, `controlHeight.*`, `containerWidth.*`, `surfacePadding.*` (a `Card`'s padding per size and screen width), `zIndex.*`, `opacity.disabled` (`--disabled-opacity`, `0.5`), `borderWidth.default`, `focusRing.*` and `overlay.*` (the scrim in each scheme, `overlay.background.light` and `.dark`, its blur and the `Modal` widths). The role tokens are aliases (`{dark.color.bg-raised}`) of the colors they name. The hover and pressed tints (`bg-hover-*`, `bg-active-*`) are the fallback for a browser without relative colors: elsewhere a component moves its own background one lightness step, so build your own hover states the same way. Every other public custom property of the stylesheet is in the file too, with its CSS name in `$extensions["com.vaneui"].css`.
 
 ## Renamed Props
 
@@ -646,7 +646,9 @@ shape go on the `Accordion` (`outline` draws the border and dividers, `ghost` th
 `filled` tints the group), and the items follow its size. Wrap the content in `Text` or other
 components: the item pads it. The height animates where the browser supports `::details-content`
 and `interpolate-size` (Chrome 131), and opens at once elsewhere (Safari, Firefox) and with reduced
-motion. Keep buttons and links out of the `title`: the whole row is the toggle.
+motion. The content is clipped only while its height moves, so the accents of its first line and a
+focus ring at its top show once it is open. Keep buttons and links out of the `title`: the whole row
+is the toggle.
 
 ### Tables
 
@@ -701,7 +703,10 @@ undoes it below an ancestor that set it.
 
 A flex item does not shrink below its content's width, so a `Col` holding a long name or email in
 a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Grids, `Section` and
-`Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis:
+`Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis. A truncated or
+clamped text keeps the accents above its first line (`Å`, `É`): where the browser has no
+`overflow-clip-margin` (Safari) it takes that room from its padding and gives it back with a
+negative margin, so nothing moves, unless its `style` sets a margin or padding:
 
 ```tsx
 <Row>

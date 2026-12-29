@@ -318,7 +318,7 @@
     --ls-display: -0.022em;  /* SectionTitle, PageTitle — display tracking */
 
     /* Disabled state */
-    --disabled-opacity: 50%;
+    --disabled-opacity: 0.5;
 }
 
 /* THE NEUTRAL RAMP ON THE PAGE. tokens.json publishes every step of the ramp, so an app may read any

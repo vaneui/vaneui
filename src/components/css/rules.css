@@ -1681,7 +1681,11 @@
     /* A disabled summary takes no hover or pressed tint (its not-allowed cursor is in NATIVE DISABLED). */
     .vane-accordion-item[data-disabled="true"] > .vane-accordion-summary { --bg-hover-color: transparent; --bg-active-color: transparent; }
     /* Opening animates the height, where the engine can (::details-content, and `interpolate-size` for
-       auto): elsewhere the item opens at once. No animation with reduced motion. */
+       auto): elsewhere the item opens at once. No animation with reduced motion. The content box
+       clips only while its height moves: an open item lets go once it has grown (the clip turns off
+       at the end of the height's transition, and comes back at once when the item closes), so what
+       its content draws above its first line (the marks of a Vietnamese capital, the focus ring of a
+       control at the top) is not cut. */
     @media (prefers-reduced-motion: no-preference) {
         .vane-accordion-item { interpolate-size: allow-keywords; }
         .vane-accordion-item::details-content {
@@ -1689,7 +1693,11 @@
             overflow-y: clip;
             transition: block-size var(--transition-duration, 200ms) var(--transition-timing, ease), content-visibility var(--transition-duration, 200ms) var(--transition-timing, ease) allow-discrete;
         }
-        .vane-accordion-item[open]::details-content { block-size: auto; }
+        .vane-accordion-item[open]::details-content {
+            block-size: auto;
+            overflow-y: visible;
+            transition: block-size var(--transition-duration, 200ms) var(--transition-timing, ease), content-visibility var(--transition-duration, 200ms) var(--transition-timing, ease) allow-discrete, overflow-y var(--transition-duration, 200ms) step-end allow-discrete;
+        }
     }
 
     /* SegmentedControl: the track is as tall as a Button of its size (its padding plus a segment),
@@ -3801,7 +3809,7 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
    A clamp has to clip below its last line, so it clips at a margin a quarter of the font size wider,
    and the clip path takes the sides and the bottom back to the box. Both lose the automatic minimum
    width of a box that scrolls, so the components layer gives them `min-width: 0` (a utility still
-   wins). Browsers without overflow-clip-margin keep the hidden overflow. */
+   wins). Browsers without overflow-clip-margin take the block below. */
 @supports (overflow-clip-margin: 1px) {
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate {
         overflow: clip visible;
@@ -3811,6 +3819,33 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
         overflow: clip;
         overflow-clip-margin: 0.25em;
         clip-path: inset(-0.25em 0 0);
+    }
+}
+/* Without overflow-clip-margin (Safari) the text keeps its hidden overflow, which clips at the
+   padding box, and gets the same room above its first line from the box instead: a quarter of the
+   font size of padding above it, taken back by a negative margin of the same size. The box reaches
+   higher and nothing moves: its lines stay where they were, on the 4px grid, and so does what is
+   around it (in a flex or grid container, and in block flow as long as the margin next to it is
+   not larger than its own). A margin prop (marginT, marginY, margin) keeps its size less the room.
+   A margin or padding the element sets inline would undo the balance, so such an element keeps
+   the old clip. The NavLink label and a segment's text add the room to the padding that gives back
+   their text box trim (TEXT RUNS in the components layer). */
+@supports not (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text).truncate:not([style*="margin"], [style*="padding"]),
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):not([style*="margin"], [style*="padding"]),
+    .vane-list-item-clamp,
+    .vane-nav-link-label.truncate,
+    .vane-segmented-control-item > .vane-text-run {
+        padding-block-start: 0.25em;
+        margin-block-start: -0.25em;
+    }
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote).truncate:not([style*="margin"], [style*="padding"]):is(.m-\(--margin\), .my-\(--margin\), .mt-\(--margin\)),
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):not([style*="margin"], [style*="padding"]):is(.m-\(--margin\), .my-\(--margin\), .mt-\(--margin\)) {
+        margin-block-start: calc(var(--margin) - 0.25em);
+    }
+    @supports (text-box: trim-both cap alphabetic) {
+        .vane-nav-link-label.truncate,
+        .vane-segmented-control-item > .vane-text-run { padding-block-start: calc((1lh - 1cap) / 2 + 0.25em); }
     }
 }
 

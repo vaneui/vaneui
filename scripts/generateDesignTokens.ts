@@ -445,7 +445,8 @@ function shadowParts(scheme: Scheme): Group {
   if (channels.length !== 3 || channels.some(Number.isNaN)) throw new Error("tokens.css: --shadow-color is not three RGB channels");
   const hex = "#" + channels.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
   return {
-    color: { $type: "color", $value: colorValue(hexToOklch(hex)), $description: "The color of every shadow layer.", $extensions: cssName("shadow-color") },
+    // the custom property holds RGB channels, not a color: the description says how a shadow reads it
+    color: { $type: "color", $value: colorValue(hexToOklch(hex)), $description: "The color of every shadow layer. Its custom property holds the color's RGB channels, which a shadow reads as rgb(var(--shadow-color) / var(--shadow-alpha)).", $extensions: cssName("shadow-color") },
     alpha: { $type: "number", $value: number("shadow-alpha", scheme), $description: "The alpha of a shadow's main layer.", $extensions: cssName("shadow-alpha") },
     "alpha-soft": { $type: "number", $value: number("shadow-alpha-soft", scheme), $description: "The alpha of a shadow's soft second layer.", $extensions: cssName("shadow-alpha-soft") },
   };
@@ -769,7 +770,8 @@ function typographyGroup(): Group {
     letterSpacing: Object.fromEntries(["base", "display"].map(name => [name, {
       $type: "number",
       $value: evaluate(theme.get(`ls-${name}`)!).v,
-      $description: `In em, a share of the font size: ${name === "base" ? "body text, links and Title" : "SectionTitle"}.`,
+      // the custom property holds a length in em, not a number: the description says how to read it as one
+      $description: `In em, a share of the font size: ${name === "base" ? "body text, links and Title" : "SectionTitle and PageTitle"}. Its custom property holds it as a length in em, which calc(var(--ls-${name}) / 1em) gives as this number.`,
       $extensions: cssName(`ls-${name}`),
     }])),
   };
