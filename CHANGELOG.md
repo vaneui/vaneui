@@ -18,7 +18,7 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 ### Fixed
 
 - A change to one element, such as disabling a Button, no longer makes Chromium restyle the whole
-  page, which slowed down large pages. One rule of the skeleton placeholders caused it since 1.15.0.
+  page, which slowed down large pages. One rule of the skeleton placeholders caused it since 1.8.0.
 
 ## 1.20.0
 
