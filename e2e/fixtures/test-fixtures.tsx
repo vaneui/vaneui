@@ -80,7 +80,7 @@ import { ThemedComponent } from '../../src/components/themedComponent';
 import { defaultInputTheme } from '../../src/components/ui/input';
 import { useThemedFieldControlProps } from '../../src/components/ui/field/FieldContext';
 import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/ui/label/LabelSizeContext';
-import { PhoneFixtures, ContentStressFixtures, TruncatedMarksFixtures } from './phone-fixtures';
+import { PhoneFixtures, ContentStressFixtures, TruncatedMarksFixtures, TruncatedEndsFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
 import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
 import { TriggerAriaFixtures } from './trigger-fixtures';
@@ -4535,6 +4535,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <PhoneFixtures />
         <ContentStressFixtures />
         <TruncatedMarksFixtures />
+        <TruncatedEndsFixtures />
         <ContrastFixtures />
         <CatalogueFixtures />
         <ForcedColorFixtures />

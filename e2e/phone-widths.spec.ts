@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from './base';
 import { findSpills } from './spills';
+import { decodePng } from './pixels';
 
 // The phone pass. Most specs run at the default 1280px viewport, so a component that only breaks
 // on a phone (a label that cannot wrap, a control that cannot shrink, a token wider than the
@@ -603,6 +604,276 @@ test.describe('marks above truncated and clamped text', () => {
       expect(wrong.map(([name, b]) => `${name}: ${JSON.stringify(b)}`)).toEqual([]);
       test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so there is no other path to compare with');
       expect(boxChanges(own, await page.evaluate(ownBoxes))).toEqual([]);
+    });
+  }
+});
+
+// ── The ends of truncated and clamped text (fixtures/phone-fixtures.tsx, TruncatedEndsFixtures) ──
+//
+// A truncated line clips only across (`overflow: clip visible`), and a clamp, where the engine has
+// no overflow-clip-margin (WebKit), clips only across too, hides the lines below its last one with
+// a clip path and takes layout containment. What a reader needs from each, in every engine and on
+// both paths: a truncated line ends in an ellipsis and draws no text past its box; a clamp draws
+// nothing below its box and ends its last line in an ellipsis; the lines a clamp hides add no room
+// to scroll to a scroll box around it. The ellipsis is found by its ink, three dots no taller
+// than those of an ellipsis the page draws in the same font, so the check holds in any font.
+
+type InkRun = { left: number; right: number; top: number; bottom: number };
+
+/** The runs of columns that hold ink in a picture, from left to right, each with the rows its ink
+ *  reaches. The background is the color most pixels have; a pixel is ink when it is at least 40% as
+ *  far from it as the pixel farthest from it. */
+function inkRuns(png: Buffer): InkRun[] {
+  const { width: w, height: h, data: d } = decodePng(png);
+  const counts = new Map<number, number>();
+  for (let i = 0; i < d.length; i += 4) {
+    const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  let bg = 0;
+  let most = -1;
+  for (const [key, n] of counts) if (n > most) { most = n; bg = key; }
+  const [r0, g0, b0] = [(bg >> 16) & 255, (bg >> 8) & 255, bg & 255];
+  const dist = (i: number) => Math.abs(d[i] - r0) + Math.abs(d[i + 1] - g0) + Math.abs(d[i + 2] - b0);
+  let max = 0;
+  for (let i = 0; i < d.length; i += 4) max = Math.max(max, dist(i));
+  const runs: InkRun[] = [];
+  if (max < 48) return runs;
+  let run: InkRun | null = null;
+  for (let x = 0; x < w; x++) {
+    let top = -1;
+    let bottom = -1;
+    for (let y = 0; y < h; y++) {
+      if (dist((y * w + x) * 4) >= max * 0.4) { if (top < 0) top = y; bottom = y; }
+    }
+    if (top < 0) { if (run) runs.push(run); run = null; continue; }
+    if (!run) run = { left: x, right: x, top, bottom };
+    else { run.right = x; run.top = Math.min(run.top, top); run.bottom = Math.max(run.bottom, bottom); }
+  }
+  if (run) runs.push(run);
+  return runs;
+}
+
+/** In the page: draws "…" in the font of the element, black on white, at the top left of the
+ *  screen, and returns the area that holds it. */
+function drawReferenceEllipsis(el: Element) {
+  const s = getComputedStyle(el);
+  const span = document.createElement('span');
+  span.id = 'ends-reference-ellipsis';
+  span.textContent = '\u2026';
+  span.style.cssText = 'position: fixed; left: 0; top: 0; z-index: 2147483647; display: inline-block; padding: 8px;'
+    + ' background: #fff; color: #000; white-space: pre; text-transform: none;';
+  for (const p of ['font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'font-variant', 'font-feature-settings',
+    'font-variation-settings', 'font-kerning', 'letter-spacing', 'line-height']) {
+    span.style.setProperty(p, s.getPropertyValue(p));
+  }
+  document.body.appendChild(span);
+  const r = span.getBoundingClientRect();
+  return { x: Math.floor(r.left), y: Math.floor(r.top), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+}
+
+/** Why the ink of a line does not end in an ellipsis (`runs`, from a picture of the line), or null
+ *  when it does: its last three runs are dots, each no wider and no taller than a dot of the
+ *  reference ellipsis (`reference`, the page's "…" in the same font) by more than 2px, side by side
+ *  on one row, within one and a half times the reference's width. */
+function notAnEllipsis(runs: InkRun[], reference: InkRun[]): string | null {
+  if (reference.length !== 3) return `the page draws "…" in this font as ${reference.length} marks, not three dots`;
+  const size = (r: InkRun) => ({ width: r.right - r.left + 1, height: r.bottom - r.top + 1 });
+  const dotWidth = Math.max(...reference.map(r => size(r).width));
+  const dotHeight = Math.max(...reference.map(r => size(r).height));
+  const span = reference[2].right - reference[0].left + 1;
+  const dots: InkRun[] = [];
+  for (let i = runs.length - 1; i >= 0 && dots.length < 3; i--) {
+    if (size(runs[i]).width > dotWidth + 2 || size(runs[i]).height > dotHeight + 2) break;
+    dots.unshift(runs[i]);
+  }
+  if (runs.length === 0) return 'it draws nothing';
+  if (dots.length < 3) {
+    const mark = runs[runs.length - 1 - dots.length];
+    const before = mark ? ` after a mark ${size(mark).width}px wide and ${size(mark).height}px tall` : '';
+    return `its ink ends in ${dots.length} dots${before} (a dot of the ellipsis is ${dotWidth}px by ${dotHeight}px)`;
+  }
+  const width = dots[2].right - dots[0].left + 1;
+  if (width > span * 1.5 + 2) return `its last three dots are ${width}px across (the ellipsis is ${span}px)`;
+  const middles = dots.map(r => (r.top + r.bottom) / 2);
+  if (Math.max(...middles) - Math.min(...middles) > 2) return 'its last three dots are not on one row';
+  return null;
+}
+
+test.describe('the ends of truncated and clamped text', () => {
+  test.use({ sections: ['TruncatedEndsFixtures'] });
+
+  const PATHS = [
+    { name: '', strip: false },
+    { name: ' where the engine has no overflow-clip-margin', strip: true },
+  ] as const;
+
+  const open = async (page: Page, testPage: string, strip: boolean) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto(testPage);
+    await page.waitForSelector('[data-testid="truncated-ends-section"]');
+    await page.evaluate(() => document.fonts.ready);
+    // WebKit has no overflow-clip-margin: the first test of each pair reads that path there
+    if (strip) test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
+  };
+
+  /** Why the ink in the area of the element does not end in an ellipsis, or null when it does. */
+  const ellipsisCheck = async (page: Page, el: Locator, area: { x: number; y: number; width: number; height: number }) => {
+    const runs = inkRuns(await page.screenshot({ clip: area }));
+    const reference = await page.screenshot({ clip: await el.evaluate(drawReferenceEllipsis) });
+    await page.evaluate(() => document.getElementById('ends-reference-ellipsis')?.remove());
+    return notAnEllipsis(runs, inkRuns(reference));
+  };
+
+  /** In the page: marks the element that holds the text of each element with the attribute (the
+   *  element itself, or the label, list item text or segment run inside it), read from where its
+   *  text is and not from how it clips, with `data-ends-target`, and returns their names. */
+  const targetsOf = (attribute: string) => (page: Page) => page.evaluate((attr) => {
+    const names: string[] = [];
+    for (const root of Array.from(document.querySelectorAll(`[${attr}]`))) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: n => (n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+      });
+      const boxes: Element[] = [];
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (t.parentElement && !boxes.includes(t.parentElement)) boxes.push(t.parentElement);
+      }
+      boxes.forEach((n, i) => {
+        const name = `${root.getAttribute(attr)}${boxes.length > 1 ? `-${i + 1}` : ''}`;
+        n.setAttribute('data-ends-target', name);
+        names.push(name);
+      });
+    }
+    return names;
+  }, attribute);
+
+  for (const { name: path, strip } of PATHS) {
+    test(`a truncated line ends in an ellipsis and draws no text past its box${path}`, async ({ page, testPage }) => {
+      await open(page, testPage, strip);
+      const names = await targetsOf('data-ends')(page);
+      // a Text, a Title, a NavLink label, a ListItem and three segments
+      expect(names.length).toBe(7);
+      const wrong: string[] = [];
+      for (const name of names) {
+        const el = page.locator(`[data-ends-target="${name}"]`);
+        await el.scrollIntoViewIfNeeded();
+        const { box, textRight } = await el.evaluate((node) => {
+          const r = node.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const right = Math.max(...Array.from(range.getClientRects()).map(x => x.right));
+          return { box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, textRight: right };
+        });
+        // the fixture does what it says: the text is wider than its box
+        if (textRight <= box.right + 1) { wrong.push(`${name}: its text fits, so it is not truncated`); continue; }
+        // nothing of its text in the 12px past the inline end of its box
+        const pastEnd = { x: Math.ceil(box.right), y: Math.floor(box.top), width: 12, height: Math.ceil(box.bottom) - Math.floor(box.top) };
+        const past = await changedBy(page, el, pastEnd, { color: 'transparent' });
+        if (past > 0) wrong.push(`${name}: ${past} pixels of its text are drawn past its box`);
+        const area = { x: Math.floor(box.left), y: Math.floor(box.top), width: Math.floor(box.right) - Math.floor(box.left), height: Math.ceil(box.bottom) - Math.floor(box.top) };
+        const why = await ellipsisCheck(page, el, area);
+        if (why) wrong.push(`${name}: no ellipsis at the end: ${why}`);
+      }
+      expect(wrong).toEqual([]);
+    });
+
+    test(`a clamp draws nothing below its box and ends its last line in an ellipsis${path}`, async ({ page, testPage }) => {
+      await open(page, testPage, strip);
+      const names = await targetsOf('data-ends-clamp')(page);
+      // a Text, a Title and a ListItem
+      expect(names.length).toBe(3);
+      const wrong: string[] = [];
+      for (const name of names) {
+        const el = page.locator(`[data-ends-target="${name}"]`);
+        await el.scrollIntoViewIfNeeded();
+        const { box, lines, lineHeight } = await el.evaluate((node) => {
+          const r = node.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          // the lines of its text, hidden ones too, by the top of their boxes
+          const found: { top: number; bottom: number }[] = [];
+          for (const rect of Array.from(range.getClientRects())) {
+            if (rect.width === 0) continue;
+            const line = found.find(l => Math.abs(l.top - rect.top) < 2);
+            if (line) line.bottom = Math.max(line.bottom, rect.bottom);
+            else found.push({ top: rect.top, bottom: rect.bottom });
+          }
+          found.sort((a, b) => a.top - b.top);
+          return {
+            box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+            lines: found,
+            lineHeight: parseFloat(getComputedStyle(node).lineHeight) || 24,
+          };
+        });
+        // the fixture does what it says: four lines and more, clamped to two
+        if (lines.length < 4) { wrong.push(`${name}: its text takes ${lines.length} lines, not four or more`); continue; }
+        if (lines[1].top >= box.bottom || lines[2].top < box.bottom - 2) { wrong.push(`${name}: it does not show two lines`); continue; }
+        // nothing of its text in the two lines below its box
+        const below = { x: Math.floor(box.left), y: Math.ceil(box.bottom), width: Math.floor(box.right) - Math.floor(box.left), height: Math.ceil(2 * lineHeight) };
+        const past = await changedBy(page, el, below, { color: 'transparent' });
+        if (past > 0) wrong.push(`${name}: ${past} pixels of the lines it hides are drawn below its box`);
+        // its second line, the last it shows, ends in an ellipsis
+        const top = Math.max(Math.floor(lines[1].top), Math.ceil(lines[0].bottom));
+        const area = { x: Math.floor(box.left), y: top, width: Math.floor(box.right) - Math.floor(box.left), height: Math.min(Math.ceil(lines[1].bottom), Math.floor(box.bottom)) - top };
+        const why = await ellipsisCheck(page, el, area);
+        if (why) wrong.push(`${name}: its last line has no ellipsis at the end: ${why}`);
+      }
+      expect(wrong).toEqual([]);
+    });
+
+    test(`a clamp at the end of a scroll box adds no room to scroll${path}`, async ({ page, testPage }) => {
+      await open(page, testPage, strip);
+      const boxes = page.locator('[data-ends-scroll]');
+      // a Col and a Card
+      expect(await boxes.count()).toBe(2);
+      const wrong: string[] = [];
+      for (const box of await boxes.all()) {
+        const name = await box.getAttribute('data-ends-scroll');
+        // the box's room to scroll with the clamp's text, and with the words of its first two
+        // lines only, which the clamp shows whole and hides nothing of
+        const room = await box.evaluate((scroller) => {
+          const clamp = scroller.querySelector('[data-ends-scroll-clamp]')!;
+          const walker = document.createTreeWalker(clamp, NodeFilter.SHOW_TEXT, {
+            acceptNode: n => (n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+          });
+          const text = walker.nextNode() as Text;
+          const full = text.data;
+          const lines = () => {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const tops: number[] = [];
+            for (const rect of Array.from(range.getClientRects())) {
+              if (rect.width > 0 && !tops.some(t => Math.abs(t - rect.top) < 2)) tops.push(rect.top);
+            }
+            return tops.length;
+          };
+          const measure = () => ({ scroll: scroller.scrollHeight, client: scroller.clientHeight, height: clamp.getBoundingClientRect().height, lines: lines() });
+          const clamped = measure();
+          const words = full.split(' ');
+          let lo = 1;
+          let hi = words.length;
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            text.data = words.slice(0, mid).join(' ');
+            if (lines() <= 2) lo = mid; else hi = mid - 1;
+          }
+          text.data = words.slice(0, lo).join(' ');
+          const twoLines = measure();
+          text.data = full;
+          return { clamped, twoLines };
+        });
+        // the fixture does what it says: the clamp hides lines, and the box scrolls
+        if (room.clamped.lines < 4) { wrong.push(`${name}: the clamp's text takes ${room.clamped.lines} lines, not four or more`); continue; }
+        if (room.twoLines.lines !== 2 || Math.abs(room.twoLines.height - room.clamped.height) > 0.5) {
+          wrong.push(`${name}: the clamp is ${room.clamped.height}px tall, and ${room.twoLines.height}px with ${room.twoLines.lines} lines of text`);
+          continue;
+        }
+        if (room.twoLines.scroll <= room.twoLines.client) { wrong.push(`${name}: the box does not scroll`); continue; }
+        if (Math.abs(room.clamped.scroll - room.twoLines.scroll) > 1) {
+          wrong.push(`${name}: it scrolls ${room.clamped.scroll}px with the clamp's text and ${room.twoLines.scroll}px with the two lines it shows`);
+        }
+      }
+      expect(wrong).toEqual([]);
     });
   }
 });

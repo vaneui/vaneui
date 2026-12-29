@@ -525,3 +525,60 @@ export function TruncatedMarksFixtures() {
     </section>
   );
 }
+
+/** Plain text for the ends of truncated and clamped lines: no punctuation, no marks above the
+ *  letters and no letter that reaches below the baseline (g, j, p, q, y), so the last ink of a line
+ *  is its ellipsis and no line reaches into the line below it. */
+const ENDS_TEXT = 'Each release note tells which modules were added at the start of the month and how the tests were run on the last build of the site';
+
+/**
+ * The ends of truncated and clamped text (phone-widths.spec.ts, "the ends of truncated and clamped
+ * text"), in boxes 15rem wide on the page, so what is past their inline end is the page. A
+ * truncated Text, Title, NavLink label, ListItem and segment labels with no room (`data-ends`)
+ * draw an ellipsis and no text past their box. A `lineClamp2` Text, Title and ListItem holding
+ * four lines and more (`data-ends-clamp`) draw nothing below their box and end their second line
+ * in an ellipsis. A Col and a Card with a fixed height that scroll (`data-ends-scroll`) end in a
+ * `lineClamp2` Text holding many lines (`data-ends-scroll-clamp`): the lines it hides add no room
+ * to scroll.
+ */
+export function TruncatedEndsFixtures() {
+  const many = `${ENDS_TEXT} ${ENDS_TEXT}`;
+  return (
+    <section data-testid="truncated-ends-section">
+      <Col data-testid="ends-truncate" style={{ width: '15rem' }}>
+        <Text truncate data-ends="text">{ENDS_TEXT}</Text>
+        <Title truncate data-ends="title">{ENDS_TEXT}</Title>
+        <Col noGap>
+          <NavLink href="#ends" data-ends="nav-link">{ENDS_TEXT}</NavLink>
+        </Col>
+        <List>
+          <ListItem truncate data-ends="list-item">{ENDS_TEXT}</ListItem>
+        </List>
+        <SegmentedControl aria-label="Release notes" defaultValue="modules" wFull data-ends="segment">
+          <SegmentedControlItem value="modules">Modules added this month</SegmentedControlItem>
+          <SegmentedControlItem value="tests">Tests run on the last build</SegmentedControlItem>
+          <SegmentedControlItem value="site">Notes about the site</SegmentedControlItem>
+        </SegmentedControl>
+      </Col>
+
+      <Col data-testid="ends-clamp" style={{ width: '15rem' }}>
+        <Text lineClamp2 data-ends-clamp="text">{many}</Text>
+        <Title lineClamp2 data-ends-clamp="title">{many}</Title>
+        <List>
+          <ListItem lineClamp2 data-ends-clamp="list-item">{many}</ListItem>
+        </List>
+      </Col>
+
+      <Col overflowYAuto tabIndex={0} role="region" aria-label="Release notes in a column" data-ends-scroll="col" style={{ width: '15rem', height: '8rem' }}>
+        <Text>Each release note tells which modules were added this month</Text>
+        <Text>The tests were run on the last build of the site</Text>
+        <Text lineClamp2 data-ends-scroll-clamp>{many}</Text>
+      </Col>
+      <Card overflowYAuto tabIndex={0} role="region" aria-label="Release notes in a card" data-ends-scroll="card" style={{ width: '15rem', height: '10rem' }}>
+        <Title>Release notes</Title>
+        <Text>Each release note tells which modules were added this month</Text>
+        <Text lineClamp2 data-ends-scroll-clamp>{many}</Text>
+      </Card>
+    </section>
+  );
+}
