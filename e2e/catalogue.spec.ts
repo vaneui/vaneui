@@ -6,6 +6,7 @@ import { findSpills } from './spills';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['CatalogueFixtures'] });
+test.describe.configure({ timeout: 300_000 });
 
 // Every component in every appearance, variant and state of its theme, on every surface and in every mode.
 
@@ -691,98 +692,7 @@ test.describe('an outline surface on a fill', () => {
   }
 });
 
-// A state must change the look. CI's fonts draw 400 and 600 alike, so a change of weight alone is let off there.
-
-/** The two weights and the family asked for; `weightOnlyState` adds the fonts the page drew it in. */
-type WeightOnly = { text: string; from: string; to: string; family: string };
-
-/** Null unless weight is all that changed, across the line of 500 to 600, and the font draws both alike. */
-async function weightOnlyState(page: Page, cellId: string, baseId: string): Promise<{ texts: WeightOnly[]; drawn: string[] } | null> {
-  const texts = await page.evaluate(async ({ cellId, baseId }) => {
-    const cell = document.querySelector(`[data-testid="${cellId}"]`);
-    const base = document.querySelector(`[data-testid="${baseId}"]`);
-    if (!cell || !base) return null;
-    const ours = [cell, ...Array.from(cell.querySelectorAll('*'))];
-    const theirs = [base, ...Array.from(base.querySelectorAll('*'))];
-    if (ours.length !== theirs.length || ours.some((el, i) => el.tagName !== theirs[i].tagName)) return null;
-    const differ = new Set<string>();
-    const reweighted: { el: Element; text: string; style: CSSStyleDeclaration; from: string; to: string }[] = [];
-    ours.forEach((el, i) => {
-      for (const pseudo of [null, '::before', '::after', '::marker', '::placeholder']) {
-        const a = getComputedStyle(el, pseudo), b = getComputedStyle(theirs[i], pseudo);
-        for (const name of new Set([...Array.from(a), ...Array.from(b)])) {
-          if (!name.startsWith('--') && a.getPropertyValue(name) !== b.getPropertyValue(name)) differ.add(name);
-        }
-        if (a.fontWeight === b.fontWeight) continue;
-        // the text this box draws: its own text nodes, a field's value, a pseudo-element's content, a placeholder
-        const text = pseudo === null
-          ? (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value
-            : Array.from(el.childNodes).filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent ?? '').join(''))
-          : pseudo === '::placeholder' ? el.getAttribute('placeholder') ?? ''
-          : /^"(.*)"$/.exec(a.content)?.[1] ?? '';
-        const shown = el.getClientRects().length > 0 && a.visibility === 'visible' && !el.closest('.vane-sr-only, .sr-only');
-        if (text.trim() && shown) reweighted.push({ el, text: text.trim(), style: a, from: b.fontWeight, to: a.fontWeight });
-      }
-    });
-    if (differ.size !== 1 || !differ.has('font-weight') || !reweighted.length) return null;
-    // across the line between 500 and 600, which a font with faces on both sides draws with two faces
-    const regularToBold = ({ from, to }: { from: string; to: string }) => {
-      const [lighter, heavier] = [parseFloat(from), parseFloat(to)].sort((x, y) => x - y);
-      return lighter <= 500 && heavier >= 600;
-    };
-    if (!reweighted.every(regularToBold)) return null;
-    await document.fonts.ready;
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    const out: { text: string; from: string; to: string; family: string }[] = [];
-    for (const { text, style, from, to } of reweighted) {
-      const size = parseFloat(style.fontSize);
-      const fonts = [from, to].map(w => `${style.fontStyle} ${w} ${style.fontSize} ${style.fontFamily}`);
-      await Promise.all(fonts.map(f => document.fonts.load(f, text)));
-      // a font string the canvas refuses leaves the one before it: nothing measured, nothing let off
-      const widths = fonts.map(f => { ctx.font = '1px x-unset'; ctx.font = f; return ctx.font === '1px x-unset' ? NaN : ctx.measureText(text).width; });
-      if (widths.some(Number.isNaN) || widths[0] !== widths[1]) return null;
-      canvas.width = Math.ceil(widths[0] + 2 * size);
-      canvas.height = Math.ceil(3 * size);
-      const [lighter, heavier] = fonts.map(f => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.font = f;
-        ctx.fillStyle = '#000';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(text, size, canvas.height / 2);
-        return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      });
-      // no ink (no glyph for the text) proves nothing about the font
-      if (!lighter.some((v, i) => i % 4 === 3 && v > 0)) return null;
-      if (lighter.some((v, i) => v !== heavier[i])) return null;
-      out.push({ text: text.slice(0, 24), from, to, family: style.fontFamily });
-    }
-    // marked for the lookup of the fonts drawn below, which removes the mark
-    reweighted.forEach(({ el }) => el.setAttribute('data-cat-weight-text', ''));
-    return out;
-  }, { cellId, baseId });
-  if (!texts) return null;
-  // the fonts the browser drew the texts in, for the record (the family list names what is asked for)
-  const cdp = await page.context().newCDPSession(page);
-  const drawn = new Set<string>();
-  try {
-    await cdp.send('DOM.enable');
-    await cdp.send('CSS.enable');
-    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-cat-weight-text]' });
-    for (const nodeId of nodeIds) {
-      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
-      fonts.forEach(f => drawn.add(f.familyName));
-    }
-  } finally {
-    await cdp.detach();
-    await page.evaluate(() => document.querySelectorAll('[data-cat-weight-text]').forEach(el => el.removeAttribute('data-cat-weight-text')));
-  }
-  return { texts, drawn: [...drawn] };
-}
-
 test('every state changes how the component looks', async ({ page, testPage }) => {
-  test.setTimeout(180_000);
   await open(page, testPage, 'forced');
   const same: string[] = [];
   const cells = (await cellsOf(page, 'fc-light')).filter(c => c.state && !QUIET_ON_SCREEN.has(`${c.recipe}--${c.state}`)
@@ -790,20 +700,7 @@ test('every state changes how the component looks', async ({ page, testPage }) =
   for (const cell of cells) {
     // two renders match to the bit; at least 50 pixels, so an antialiased edge or a caret is not a state
     const changed = changedPixels(await shot(page.getByTestId(cell.id)), await shot(page.getByTestId(baseOf(cell))), 6);
-    if (changed >= 50) continue;
-    // a weight change the page's font cannot draw (see above): checked by its computed weight
-    const weight = await weightOnlyState(page, cell.id, baseOf(cell));
-    if (weight) {
-      const weights = [...new Set(weight.texts.map(t => `font-weight ${t.from} to ${t.to}`))].join(', ');
-      const families = [...new Set(weight.texts.map(t => t.family))].join(' | ');
-      const note = `${cell.id}: ${weights} is the only change from its base (${changed}px), and the page's font draws the two weights the same `
-        + `(font-family: ${families}; drawn in ${weight.drawn.join(', ') || 'an unknown font'}). Checked by its computed weight.`;
-      test.info().annotations.push({ type: 'state shown by weight alone', description: note });
-      // the CI reporter prints no annotations; a line that starts with ::notice is one on the Actions run
-      console.log(`\n::notice title=Catalogue state shown by weight alone::${note}`);
-      continue;
-    }
-    same.push(`${cell.id} (${changed}px)`);
+    if (changed < 50) same.push(`${cell.id} (${changed}px)`);
   }
   expect(same).toEqual([]);
 });
@@ -967,7 +864,6 @@ for (const palette of ['light', 'dark'] as const) {
 }
 
 test('keyboard focus shows on everything that takes it (normal colors)', async ({ page, testPage }) => {
-  test.setTimeout(300_000);
   await open(page, testPage, 'forced');
   const hidden: string[] = [];
   for (const scope of ['fc-light', 'fc-dark']) {
@@ -1110,7 +1006,6 @@ test.describe('print', () => {
 // Every box and line of text mirrors. A drawing inside an svg does not (a check mark); the svg's box does.
 
 test('every entry mirrors under dir="rtl"', async ({ page, testPage }) => {
-  test.setTimeout(180_000);
   await open(page, testPage, 'rtl');
   const off = await page.evaluate(() => {
     // Without inline boxes and words: bidi orders a run of Latin words left to right, as it should.

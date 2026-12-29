@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, type Page } from './base';
+import { test, expect, endAnimations, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PlaceholderContrastFixtures'] });
@@ -112,6 +112,7 @@ test('the Select placeholder starts selected and muted', async ({ page }) => {
   await expect(select).toHaveValue('');
   const placeholder = await select.evaluate((el) => getComputedStyle(el).color);
   await select.selectOption('ee');
+  await endAnimations(page);
   const value = await select.evaluate((el) => getComputedStyle(el).color);
   // the placeholder still reads apart from a chosen value
   expect(placeholder).not.toBe(value);

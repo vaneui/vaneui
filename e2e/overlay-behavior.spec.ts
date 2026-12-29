@@ -35,6 +35,11 @@ async function openLifecycleModal(page: Page) {
   await expect(page.locator(T('ob-life-modal'))).toHaveAttribute('data-state', 'entered');
 }
 
+/** A popup starts to close on a press outside one task after it opens: waits for that task. */
+async function closesOnPressOutside(page: Page) {
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
+}
+
 test.describe('Overlay lifecycle: closing keeps the content mounted', () => {
   test('the dialog is the same DOM node while it fades out', async ({ page }) => {
     await openLifecycleModal(page);
@@ -102,6 +107,8 @@ test.describe('Backdrop click with a Menu open in the Modal', () => {
     await page.locator(T('ob-layer-trigger')).click();
     const menu = page.locator(T('ob-layer-menu'));
     await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
+    await closesOnPressOutside(page);
 
     await page.mouse.click(5, 5);
     await expect(menu).toHaveCount(0);

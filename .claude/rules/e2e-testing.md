@@ -12,6 +12,7 @@ paths:
 - Test harness: `e2e/fixtures/test-harness.tsx` (served at `/test.html` via Vite from `e2e/fixtures/`)
 - Run headless: `npm run test:e2e`
 - Run interactive: `npm run test:e2e:ui`
+- Before a push: `npm run check:push` runs the Firefox and Safari projects (CLAUDE.md, "Before a Push")
 
 ## Architecture
 
@@ -39,6 +40,25 @@ E2e tests validate **computed CSS styles in a real browser**. They complement Je
    - Name the sections it reads with `test.use({ sections: [...] })` under the imports
    - Navigate to `testPage` (from the `test` fixtures), wait for `[data-testid]`
    - Test: correct HTML tag, key CSS properties, size scaling, appearance differences
+
+## Fonts
+
+The harness pages load their own fonts (`e2e/fixtures/fonts.ts`: Inter for `--font-sans`, JetBrains Mono
+for `--font-mono`, every weight), so a text is as wide and as bold in CI as on your machine. Two places
+still draw in a font of the machine, so no test may count on the width of a text there: the serif body
+font of the page, for text outside a component, and characters Inter lacks (Arabic, CJK).
+
+A page with web fonts is slow to take pictures of in WebKit: it lays all text out again for each
+screenshot and for each stylesheet a test adds or removes (0.1s on a full page). A test that compares
+many pictures adds its rules once and switches them with an attribute (`unclip` in `phone-widths.spec.ts`).
+
+## Shares in CI
+
+CI runs the browser tests in twelve jobs, `npm run test:e2e:shard -- <share>/12` each. The script
+(`scripts/e2e-shard.mjs`) deals the tests out one by one, those with the longest timeout first, because
+long tests are written next to each other. So give a long test the time it needs with
+`test.describe.configure({ timeout })`, where the list of tests shows it, not with `test.setTimeout`
+inside the test.
 
 ## Fixture sections
 
@@ -134,47 +154,8 @@ every recipe in every appearance, variant and state on the surface `?catalogue=<
 - A new appearance, variant or theme state needs nothing: the model picks it up from the theme.
 - A gap that stays open goes in `KNOWN` in `catalogue.spec.ts` with its reason and measured value,
   never as a lower threshold.
-- CI's browser image (`mcr.microsoft.com/playwright:<version>-noble`) has neither DejaVu nor Inter,
-  so it draws the harness text in a font with a regular face only, and a semibold or bold weight
-  draws like the regular one there (with the image's font folders, 400 to 700 drew alike). A state
-  shown by its weight alone (a ghost NavLink that is active, a ghost MenuItem that is the current page)
-  changes no pixel in CI, so "every state changes how the component looks" checks it by its
-  computed weight there: it passes only when `font-weight` is the one computed style that differs
-  from its base, the step crosses the line between 500 and 600 (the lighter weight 500 or less, the
-  heavier 600 or more) and the page draws its text alike at both weights, pixel for pixel, and it
-  is recorded in an annotation and a `::notice` line. In a font with faces on both sides of that
-  line, a weight of 500 or less draws a face of 500 or less and one of 600 or more a face of 600 or
-  more (in Inter or Segoe UI, 600 draws the semibold face), so such a step draws with two faces. A
-  font with a regular face only draws it with one face, and shows it only where the browser makes
-  up a bold face, which Chromium does for a weight more than 200 above the face's own: in CI's
-  WenQuanYi Zen Hei (a 500 face) 600 and 700 draw like 400 and 800 does not; in a 400 face
-  (IPAGothic, Unifont, also in CI's image) 600 draws like 400 and 700 draws apart. A step on one
-  side of the line (400 to 500, 600 to 700) is never let off. The check compares the pixels of the
-  fonts it runs with: to see what CI sees, run it with CI's fonts (below).
-- To see CI's fonts locally, save this as `fonts.conf` in a folder of your own and point
-  `FONTCONFIG_FILE` at it; `fc-match 'system\-ui'` then gives WenQuanYi Zen Hei (without the
-  backslash fontconfig reads `-ui` as a size). It needs the `<include>` of the system rules: with
-  the `<dir>` lines alone, `system-ui` resolves to FreeSerif.
-
-  ```xml
-  <?xml version="1.0"?>
-  <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-  <fontconfig>
-    <dir>/usr/share/fonts/truetype/liberation</dir>
-    <dir>/usr/share/fonts/truetype/noto</dir>
-    <dir>/usr/share/fonts/opentype/ipafont-gothic</dir>
-    <dir>/usr/share/fonts/truetype/wqy</dir>
-    <dir>/usr/share/fonts/opentype/tlwg</dir>
-    <dir>/usr/share/fonts/truetype/freefont</dir>
-    <dir>/usr/share/fonts/opentype/unifont</dir>
-    <cachedir prefix="xdg">fontconfig</cachedir>
-    <include ignore_missing="yes">/etc/fonts/conf.d</include>
-  </fontconfig>
-  ```
-
-  For example `FONTCONFIG_FILE=<that folder>/fonts.conf npx playwright test e2e/catalogue.spec.ts -g "every state changes how the component looks" --project=prebuilt`.
-- The spec is long (about 25 minutes in Chromium with four workers, and six shards of its own in
-  CI); run one sweep with `-g`, for example `-g "print"`.
+- The spec is long (about 25 minutes in Chromium with four workers); run one sweep with `-g`, for
+  example `-g "print"`.
 
 ## Eight more places to look
 
@@ -213,8 +194,11 @@ Notes that cost a day to learn:
   has the customizable select but not `overflow-clip-margin`, so a block that asked only for
   `appearance: base-select` drew a long value under the chevron there. Skip a spec on the same
   condition as the block it tests.
-- Colors: finish the element's animations (`el.getAnimations().forEach(a => a.finish())`) before
-  reading a color after a state change.
+- Colors and boxes: end the animations (`endAnimations(page)`) before reading a color after a state
+  change, and wait for `popupsSettled(page)` before measuring a popup. Read a moment earlier, they are a
+  step on the way, and the test fails on a slow machine only.
+- A popup closes on a press outside from one task after it opens. A test that presses outside right
+  after opening one waits for that task first (`closesOnPressOutside` in `overlay-behavior.spec.ts`).
 - Selectors a consumer's build rewrites (`:dir()` lowered to `:lang()` by lightningcss with Next.js
   targets) fail only after that build: add the spec to `NEXT_PIPELINE_SPECS`.
 - A floating element is checked at each edge in every engine (`CROSS_ENGINE_SPECS`): on screen,
@@ -245,6 +229,8 @@ import { test, expect, getStyle, getColor, getFontSize } from './base';
 | `getBorderTopColor(locator)` | `Promise<string>` | Computed `border-top-color` (longhand — use when sides may differ) |
 | `getFontSize(locator)` | `Promise<number>` | Computed font-size in px |
 | `getSvgWidth(locator)` | `Promise<number>` | First descendant SVG's computed width in px |
+| `endAnimations(page)` | `Promise<void>` | Ends the running transitions and animations; endless and scroll-driven ones go on |
+| `popupsSettled(page)` | `Promise<void>` | Waits until an open popup is placed and drawn at its full size |
 | `isVisibleColor(color)` | `boolean` | Whether a color string is non-transparent (not `transparent` / zero-alpha) |
 | `TRANSPARENT` | `string` | `'rgba(0, 0, 0, 0)'` — fully-transparent background serialization |
 
