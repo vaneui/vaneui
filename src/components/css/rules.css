@@ -2713,15 +2713,23 @@ svg:is([data-skeleton] *) {
     block-size: 1lh;
 }
 
+/* A placeholder keeps no motion of its own, also where nothing pulses. */
+.vane-spinner:is([data-skeleton], [data-skeleton] *),
+.vane-progress[data-indeterminate="true"]:is([data-skeleton], [data-skeleton] *) > .vane-progress-fill {
+    animation: none;
+}
+
 /* The pulse is opacity on the placeholders themselves: surfaces stay, and no frame styles the page again. */
-@media (prefers-reduced-motion: no-preference) {
-    /* Left out: a text, item or cell that paints a fill, and an item or cell that holds a surface. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    /* Left out: what paints a fill or holds a surface, which would fade too, and what the app hides by opacity. */
     :is(
         .vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-avatar-group, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton, svg, img, video, canvas,
         :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list-item, .vane-table-cell):not([data-variant="filled"]),
-        .vane-link, .vane-table-caption, .vane-menu-label, .vane-breadcrumb-item, :is(.vane-nav-link, .vane-menu-item):empty,
-        .vane-text-run, .vane-label-text, .vane-nav-link-label, .vane-accordion-title, :is(.vane-field, .vane-field-control-row) > .vane-label
-    ):is([data-skeleton], [data-skeleton] *):not(:is(.vane-list-item, .vane-table-cell):has([data-vane-type="layout"][class~="bg-(--bg-color)"])) {
+        .vane-link, .vane-label, .vane-table-caption, .vane-menu-label, .vane-breadcrumb-item, :is(.vane-nav-link, .vane-menu-item):empty,
+        .vane-text-run, .vane-label-text, .vane-nav-link-label, .vane-accordion-title,
+        /* Text given as a plain element, which gets no span of the library's. A div may hold a surface. */
+        :is(.vane-nav-link, .vane-menu-item, .vane-alert) > :is(span, strong, em, b, i, small, p, a):not([data-vane-type])
+    ):is([data-skeleton], [data-skeleton] *):not(.opacity-0, :is(.vane-text, .vane-link, .vane-label, .vane-blockquote, .vane-list-item, .vane-table-cell):has([data-vane-type="layout"][class~="bg-(--bg-color)"])) {
         animation: vane-skeleton-pulse 1.6s ease-in-out infinite;
 
         /* A placeholder in a placeholder fades with it, not twice. */
