@@ -302,7 +302,7 @@ export function FocusRingClipFixtures() {
         </Row>
       </Col>
 
-      {/* links whose own clip must not cut their ring; the padding keeps the rings on screen at the edges of a phone */}
+      {/* links whose ring no clip may cut, theirs or a clamp's around them; the padding keeps it on a phone's screen */}
       <Col data-testid="rc-cut-links" style={{ padding: '1.5rem' }}>
         <Button data-testid="rc-cut-links-start">Before the links</Button>
         <Title href="#rc-cut" lineClamp2 data-cut-link="Title lineClamp2">{LINK_TEXT}</Title>

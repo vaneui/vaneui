@@ -2820,7 +2820,7 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
         overflow: clip visible;
     }
 }
-/* A clip path cuts the ring of a link in the text too: it reaches 6px past the sides and top, not the hidden lines. */
+/* A clip path cuts a link's ring in the text too: 6px of room at the sides, 0.5em (6px at least) on top, none below. */
 :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):is(:focus-visible, :has(:focus-visible)),
 .vane-list-item-clamp:has(:focus-visible) {
     clip-path: inset(min(-0.5em, -6px) -6px 0);

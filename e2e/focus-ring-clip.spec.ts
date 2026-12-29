@@ -156,7 +156,7 @@ for (const width of [1280, 320]) {
   });
 }
 
-// Clips cut focus rings: a cut link must show its ring on all four sides, clear of its text, and no hidden line.
+// Clips cut focus rings: a link shows its whole ring and no hidden line, and a focused clamp's ring is off its text.
 
 type RingSides = { link: string; top: number; right: number; bottom: number; left: number; hidden: number; crossed?: number };
 
@@ -217,7 +217,7 @@ async function cutLinkRings(page: Page): Promise<RingSides[]> {
   await page.locator(T('rc-cut-links')).scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
 
-  // the fixtures do what they say: each is a link whose text is cut, with room on screen for its ring
+  // the fixtures do what they say: each is a link, its text or its clamp's is cut, and its ring has room on screen
   const view = page.viewportSize()!;
   const setup = await page.locator('[data-cut-link]').evaluateAll((els, view) => els.map((el) => {
     const name = el.getAttribute('data-cut-link')!;
