@@ -3842,19 +3842,32 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
         overflow: clip visible;
     }
 }
-/* A clip path also clips the element's own outline and the outline of a link inside it. A focused
-   clamp (a Text, Title or Link with `href`) draws its ring just inside its box, so the clip path
-   keeps it on every side and still hides the lines below. While the clamp or a control in it has
-   keyboard focus, the clip path reaches 6px out at the sides, and at the top the more of 6px and
-   the marks' half of the font size, for the ring of a link on its lines (2px wide 2px off the link,
-   or a browser's own ring); it stays at the bottom edge, so nothing of the hidden lines shows. No
-   padding or margin changes. */
+/* A clip path also clips the element's own outline and the outline of a link inside it. While a
+   control in a clamp has keyboard focus, the clip path reaches 6px out at the sides, and at the top
+   the more of 6px and the marks' half of the font size, for the ring of a link on its lines (2px
+   wide 2px off the link, or a browser's own ring); it stays at the bottom edge, so nothing of the
+   hidden lines shows. A clamp that has keyboard focus itself (a Text, Title or Link with `href`)
+   drops the clip path and clips at its own box while it has focus, as 1.19.1 did: a box's clip
+   leaves its own outline, so the ring shows whole outside the box and clear of its text, and the
+   hidden lines stay hidden. Marks above its first line may be cut while it has focus. Its rules
+   outweigh the clamp rules of both paths and come after the rule above; the margin is `0px`,
+   since a unitless 0 is no value of overflow-clip-margin. No padding or margin changes. */
 :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):is(:focus-visible, :has(:focus-visible)),
 .vane-list-item-clamp:has(:focus-visible) {
     clip-path: inset(min(-0.5em, -6px) -6px 0);
 }
-:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):focus-visible {
-    outline-offset: -2px;
+@supports (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):focus-visible {
+        clip-path: none;
+        overflow: clip;
+        overflow-clip-margin: 0px;
+    }
+}
+@supports not (overflow-clip-margin: 1px) {
+    :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-label):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5):focus-visible {
+        clip-path: none;
+        overflow: hidden;
+    }
 }
 
 /* The widest number of an ordered List, in ch (see the List rules in the components layer). It must

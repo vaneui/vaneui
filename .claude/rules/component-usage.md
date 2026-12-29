@@ -707,8 +707,9 @@ a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Gri
 clamped `Text`, `Title`, `SectionTitle`, `PageTitle`, `Blockquote`, `ListItem`, `Link` or `Label`
 (and a NavLink's label) keeps the accents above its first line (`Å`, `É`, the stacked marks of
 Vietnamese) and keeps its margin, padding and box, so a class of yours (`mt-4`) still wins and
-nothing moves. A focused clamped link draws its focus ring just inside its box, and a link inside a
-clamped text shows its whole ring; nothing the clamp hides shows while either has focus. The lines a
+nothing moves. A focused clamped link draws its ring outside its box and clips at its box while
+focused, so tall marks above its first line can be cut then. A link inside a clamped text, on its
+first line, shows its whole ring. Nothing the clamp hides shows. The lines a
 clamped text hides add no room to scroll to a scroll box around it, and a clamped text has no
 baseline, so in a `Row itemsBaseline` it lines up by its bottom edge:
 
