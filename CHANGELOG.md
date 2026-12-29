@@ -56,6 +56,8 @@ smaller to download.
   the sheet happened to hold it may stop working: use your own Tailwind build or `style`.
 - `--disabled-opacity` is `0.5` where it was `50%`, the same dimming. Where your CSS reads it as a
   percentage, write `calc(var(--disabled-opacity) * 100%)`.
+- A clamped text adds no room to scroll and has no baseline: in a `Row itemsBaseline` it sits by its
+  bottom edge. Where the row's text is one size, `itemsStart` lines it up as before.
 
 ## 1.19.1
 

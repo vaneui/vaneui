@@ -3813,30 +3813,33 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
    to hide the lines below its last one. With overflow-clip-margin it clips at a margin half the
    font size wider, and the clip path takes the sides and the bottom back to the box. Without it
    (Safari) a clip stops at the box, so the clamp clips only across, as a truncated line does, and
-   the clip path alone hides the lines below; layout containment keeps those lines from adding room
-   to scroll to a scroll box around it (a Popup, a Modal's body, the page). Containment also takes
-   its baseline away, so in a row that aligns its items on their baselines a clamp sits by its
-   bottom edge there.
+   the clip path alone hides the lines below. A clip path only stops those lines being drawn, and
+   the clip margin lets them count as overflow, so on both paths layout containment keeps them from
+   adding room to scroll to a scroll box around it (a Popup, a Modal's body, the page). Containment
+   also takes its baseline away, so in a row that aligns its items on their baselines a clamp sits
+   by its bottom edge, in every browser.
    None of these boxes scrolls, so they lose the automatic minimum width of one: the components
    layer gives them `min-width: 0` (a utility still wins). The NavLink label and a segment's text
    clip across the same way (a segment's in the components layer). */
 :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate {
     overflow: clip visible;
 }
+:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
+.vane-list-item-clamp {
+    clip-path: inset(-0.5em 0 0);
+    contain: layout;
+}
 @supports (overflow-clip-margin: 1px) {
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
     .vane-list-item-clamp {
         overflow: clip;
         overflow-clip-margin: 0.5em;
-        clip-path: inset(-0.5em 0 0);
     }
 }
 @supports not (overflow-clip-margin: 1px) {
     :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5),
     .vane-list-item-clamp {
         overflow: clip visible;
-        clip-path: inset(-0.5em 0 0);
-        contain: layout;
     }
 }
 

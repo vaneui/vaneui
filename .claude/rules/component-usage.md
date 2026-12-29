@@ -706,8 +706,8 @@ a `Row` pushes the row wider. `minW0` (on `Row`, `Col`, `Stack`, `Card`, the Gri
 `Container`) lets it shrink, and a `truncate` text inside then ends in an ellipsis. A truncated or
 clamped text keeps the accents above its first line (`Å`, `É`, the stacked marks of Vietnamese)
 and keeps its margin, padding and box, so a class of yours (`mt-4`) still wins and nothing moves.
-Where the browser has no `overflow-clip-margin` (Safari) a clamped text has no baseline, so in a
-`Row itemsBaseline` it lines up by its bottom edge:
+The lines a clamped text hides add no room to scroll to a scroll box around it, and a clamped
+text has no baseline, so in a `Row itemsBaseline` it lines up by its bottom edge:
 
 ```tsx
 <Row>
