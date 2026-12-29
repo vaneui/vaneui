@@ -26,6 +26,9 @@ const CHANGES: Record<string, () => void> = {
   'an empty element appended to one Card': () => {
     document.querySelector('[data-testid="contrast-section"] .vane-card')!.append(document.createElement('div'));
   },
+  'an empty element put before everything on the page': () => {
+    document.body.prepend(document.createElement('div'));
+  },
 };
 
 for (const [name, sections] of [
@@ -78,4 +81,16 @@ test.describe('the marks and icons around a skeleton field', () => {
       }
     });
   }
+
+  test('are hidden with the skeleton on the part, as a provider default sets it', async ({ page, testPage }) => {
+    await page.goto(testPage);
+    for (const [field, count] of [['input', INPUT_PARTS.length], ['select', SELECT_PARTS.length]] as const) {
+      const read = await page.getByTestId(`skeleton-parts-${field}-plain`).evaluate(el =>
+        Array.from(el.parentElement!.children).filter(part => part !== el).map(part => {
+          part.setAttribute('data-skeleton', '');
+          return getComputedStyle(part).visibility;
+        }));
+      expect(read, field).toEqual(Array(count).fill('hidden'));
+    }
+  });
 });
