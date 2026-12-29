@@ -925,7 +925,7 @@ describe("Component theme coverage tests", () => {
     };
     createThemeTests(sectionConfig);
 
-    // Cells, the Table and the Caption have no background, so no `transparent`; the row groups do.
+    // Only the row groups have a mapper that reads `transparent`, so the Table, its cells and Caption do not take it.
     const tableConfig: ComponentTestConfig = {
       propsType: "TableProps",
       categories: TABLE_CATEGORIES,

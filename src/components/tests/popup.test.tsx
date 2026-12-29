@@ -1079,7 +1079,7 @@ describe('Popup Component Tests', () => {
       );
 
       const popup2 = baseElement2.querySelector('.vane-popup') as HTMLElement;
-      // at 700 a popup of 200 runs 100px past the 800px window, so it shifts left to 600
+      // 200 wide from 700 does not fit the 800px window, so it lines up with the anchor's right edge: left is 560
       const leftValue = parseFloat(popup2.style.left);
       expect(leftValue).toBeLessThanOrEqual(800);
     });
@@ -1105,7 +1105,7 @@ describe('Popup Component Tests', () => {
 
       const popup = baseElement.querySelector('.vane-popup') as HTMLElement;
       const leftValue = parseFloat(popup.style.left);
-      // left is 70 minus the popup's width, which would be negative
+      // jsdom gives this popup no width, so its left is the anchor's right edge, 70, and nothing has to shift
       expect(leftValue).toBeGreaterThanOrEqual(0);
     });
 
@@ -1130,7 +1130,7 @@ describe('Popup Component Tests', () => {
 
       const popup = baseElement.querySelector('.vane-popup') as HTMLElement;
       const topValue = parseFloat(popup.style.top);
-      // the popup is shifted up so that it ends inside the 400px window
+      // jsdom gives this popup no height, so it keeps the anchor's top, 350, and nothing has to shift
       expect(topValue).toBeLessThanOrEqual(400);
       expect(topValue).toBeGreaterThanOrEqual(0);
     });

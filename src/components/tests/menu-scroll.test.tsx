@@ -6,7 +6,7 @@ import { render, fireEvent, act } from '@testing-library/react';
 
 import { Menu, MenuItem, Popup, Button, ThemeProvider, defaultTheme } from '../../index';
 
-// jsdom has no CSS.supports and no layout: the path is switched on here, and only the lists are checked.
+// jsdom has no CSS.supports and no layout: the anchor path is switched on, only the position-try lists are checked.
 
 const originalCSS = (globalThis as { CSS?: unknown }).CSS;
 (globalThis as { CSS?: unknown }).CSS = { supports: () => true };

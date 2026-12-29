@@ -4,7 +4,7 @@ import { boxIn, changedPixels, decodePng, distance, edgeInk, inkShare, pixel, sh
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ForcedColorFixtures'], viewport: { width: 1280, height: 900 } });
 
-// Forced colors drop shadows, gradients and background colors. Element screenshots only: a full page drops them.
+// Forced colors drop shadows, gradients and fills. Shoot elements only: a full page ends the emulation in Chromium.
 
 const PALETTES = ['light', 'dark'] as const;
 const SCHEMES = ['light', 'dark'] as const;

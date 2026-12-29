@@ -11,7 +11,7 @@ test.use({
 
 // ── Helpers (single-spec) ─────────────────────────────────────────────────────
 
-/** Dark page, neutral-950: as --color-bg-primary in the dark block of tokens.css. */
+/** Dark page, neutral-950: as the dark side of --color-bg-primary in tokens.css. */
 const DARK_BG_PRIMARY = 'oklch(14.5% 0 0)';
 
 /** Dark raised surface, neutral-900: as --color-bg-raised in the dark block of tokens.css. */
@@ -53,7 +53,7 @@ async function shownLightness(locator: Locator): Promise<number> {
   return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
 }
 
-/** Dark scrim: as --overlay-bg in the dark block of tokens.css, stronger than the light 50%. */
+/** Dark scrim: as the dark side of --overlay-bg in tokens.css, stronger than the light 50%. */
 const DARK_OVERLAY_BG = 'oklch(0 0 0 / 70%)';
 
 /** data-theme="dark" on <html>, the way the docs name first. Each test has a fresh page, so it never leaks. */
@@ -236,8 +236,6 @@ test.describe('Dark outline text contrast (WCAG)', () => {
   }
 });
 
-// <html data-theme="dark"> is the only mode that reaches portaled content (Modal, Popup, Overlay)
-
 test.describe('Shadows follow data-theme', () => {
   // Shadow tokens composed once on :root kept the alphas of the page in a subtree of the other scheme.
   const shadow = (page: Page, id: string) => getStyle(page.locator(`[data-testid="${id}"]`), 'box-shadow');
@@ -265,6 +263,7 @@ test.describe('Shadows follow data-theme', () => {
   });
 });
 
+// <html data-theme="dark"> themes the whole page, portaled content (Modal, Popup, Overlay) included
 test.describe('html-level dark mode (primary documented mode)', () => {
   test('flipping html re-themes in-flow content outside any data-theme wrapper', async ({ page }) => {
     const surface = page.locator('[data-testid="dm-light-surface"]');
@@ -294,7 +293,7 @@ test.describe('html-level dark mode (primary documented mode)', () => {
 
     await enableHtmlDark(page);
 
-    // the modal is in a portal at the end of <body>, which only the attribute on <html> reaches
+    // the modal is in a portal and opened outside any data-theme wrapper, so it follows <html>
     expect(await getBg(content)).not.toBe(lightBg);
     expect(await rendersAs(content, 'background-color', DARK_BG_RAISED)).toBe(true);
     expect(await getColor(text)).not.toBe(lightColor);

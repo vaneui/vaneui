@@ -3,7 +3,7 @@ import * as path from 'path';
 import { ComponentKeys } from '../ui/props/keys';
 import { RadiusClassMapper } from '../ui/theme/layout/radiusClassMapper';
 
-/** They sit in `@supports (anchor-name: --a)`. How they render is in e2e/anchor-effects.spec.ts. */
+/** The anchor effects sit in `@supports (anchor-name: --a)`; e2e/anchor-effects.spec.ts checks how they render. */
 
 const css = fs.readFileSync(path.resolve(__dirname, '../css/rules.css'), 'utf-8');
 

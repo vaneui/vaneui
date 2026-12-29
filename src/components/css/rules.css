@@ -344,7 +344,7 @@
         }
     }
 
-    /* The browser paints the open list from the options' own colors: the field's, or a Menu's surface for an outline one. */
+    /* The browser paints the open list from the options' own colors: the field's, or raised for a primary outline one. */
     .vane-select { --select-list-bg: var(--bg-color); }
     .vane-select[data-appearance="primary"][data-variant="outline"] { --select-list-bg: var(--color-bg-raised, var(--color-bg-primary)); }
     .vane-select option, .vane-select optgroup {
@@ -634,7 +634,7 @@
     /* The item's text is cut in this span, so the <li> keeps its marker, level with the first line. */
     .vane-list-item-text { display: inline-block; max-inline-size: 100%; vertical-align: top; }
     .vane-list-item-clamp { display: -webkit-inline-box; -webkit-box-orient: vertical; overflow: hidden; }
-    /* It clips without scrolling where the marks can be kept (TRUNCATED AND CLAMPED TEXT), so it can shrink in a row. */
+    /* Truncated text clips without scrolling here (TRUNCATED AND CLAMPED TEXT), so only this lets it shrink in a row. */
     @supports (overflow-clip-margin: 1px) {
         :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-link, .vane-blockquote, .vane-list-item-text, .vane-nav-link-label).truncate,
         :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote):is(.line-clamp-2, .line-clamp-3, .line-clamp-4, .line-clamp-5) { min-width: 0; }
@@ -667,7 +667,7 @@
     .vane-card[data-size="lg"] { --gap-unit: 6; --py-unit: 8;  --py-unit-desktop: 8;  --py-unit-tablet: 6; --py-unit-mobile: 5; }
     .vane-card[data-size="xl"] { --gap-unit: 8; --py-unit: 10; --py-unit-desktop: 10; --py-unit-tablet: 8; --py-unit-mobile: 6; }
 
-    /* Container: its gutter stops growing before its block padding, like a Section's. The ratio of 2 doubles --px. */
+    /* Container: on a tablet and a phone its gutter stops growing, like a Section's. The ratio of 2 doubles --px. */
     .vane-container {
         --aspect-ratio: 2;
         --py-unit: 8; --py-unit-desktop: 8; --py-unit-tablet: 6; --py-unit-mobile: 4;
@@ -750,7 +750,7 @@
     .vane-popup[data-size="lg"] { --py-unit: 5; --py-unit-desktop: 5; --py-unit-tablet: 4;   --py-unit-mobile: 3; }
     .vane-popup[data-size="xl"] { --py-unit: 6; --py-unit-desktop: 6; --py-unit-tablet: 5;   --py-unit-mobile: 4; }
 
-    /* Section: the gutter stops at lg (--px-unit-*), since the screen bounds it; the block padding goes on. */
+    /* Section: on a tablet and a phone the gutter stops at lg, since the screen bounds it; the block padding goes on. */
     .vane-section {
         --lh: var(--lh-base);
         --py-unit-desktop: 12;
@@ -1364,7 +1364,7 @@
         --vane-segment-br: max(0px, var(--br) - var(--py));
     }
     .vane-segmented-control.vane-squircle[data-size] { --vane-segment-br-squircle: max(0px, var(--br-squircle) - var(--py)); }
-    /* A segment with the control's shape takes those corners. --br is for a browser without corner-shape. */
+    /* A segment with the control's shape takes those corners. In a squircle --br is for want of corner-shape. */
     .vane-segmented-control.rounded-\(--br\) > .vane-segmented-control-item.rounded-\(--br\),
     .vane-segmented-control.vane-squircle > .vane-segmented-control-item.vane-squircle { --br: var(--vane-segment-br); }
     .vane-segmented-control.vane-squircle > .vane-segmented-control-item.vane-squircle { --br-squircle: var(--vane-segment-br-squircle); }
@@ -1428,7 +1428,7 @@
     /* Read-only, a segment does not react to the pointer; with the Field's error the track takes a danger ring. */
     .vane-segmented-control[aria-readonly="true"] .vane-segmented-control-item:not(:has(> .vane-segmented-control-input:checked)):hover { color: var(--vane-segment-ink, var(--color-text-secondary)); }
     .vane-segmented-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--vane-danger-ink); }
-    /* The ring sits on the track, in the segment's focus color; a ghost control has none, so in a surface ring's color. */
+    /* The ring sits on the track, in the segment's focus color. A ghost control has no track: a surface's ring color. */
     .vane-segmented-control-item:has(> .vane-segmented-control-input:focus-visible) {
         outline: 2px solid var(--focus-color);
         outline-offset: 0;
@@ -1698,7 +1698,7 @@
                 calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * r * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (r + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - r)))
                 calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * g * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (g + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - g)))
                 calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1))) * b * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.36 - alpha) * 100000, 1)) * (b + (0.21 * alpha + 0.0105) / max(1 - alpha, 0.001) * (1 - b))) / 1) var(--vane-dark-mix));
-            /* Not current, it paints nothing at rest, so its press goes on away from the page, past the hover. */
+            /* A filled NavLink or MenuItem at rest paints nothing, so its press goes on away from the page, past the hover. */
             --vane-seed-filled-item-press: color-mix(in oklab, color(from color(from var(--vane-seed) srgb-linear r g b / calc(0.2126 * r + 0.7152 * g + 0.0722 * b)) srgb-linear
                 calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * r * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * r)
                 calc((1 - (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1))) * g * max(0.47, (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * 0.18 / max(alpha, 0.001)) + (clamp(0, (0.03 - alpha) * 100000, 1) + (1 - clamp(0, (0.17913 - alpha) * 100000, 1)) * clamp(0, (0.275 - alpha) * 100000, 1)) * g)
@@ -1943,6 +1943,7 @@
     @supports (color: oklch(from light-dark(red, red) calc(l * 0.5) c h)) {
         /* One rule per selector: a build that wraps a list in :is() would give all of them the heaviest weight. */
         [data-variant] {
+            /* Written out in both colors: a variable holding it is copied twice into every part, and a big page restyles slower. */
             --bg-hover-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.045 + 0.07 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-hover-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
             --bg-active-color: oklch(from color-mix(in oklch, oklch(from oklab(from color-mix(in oklab, color-mix(in oklab, oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 0 / 1), oklab(from color(from var(--vane-rest) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l 0 1 / 1) var(--vane-dark-mix, 0%)), oklab(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) 0 l 0 / 1)) calc(2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) 0 0 / calc(clamp(0.05, min((2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1)) / (2 * a), (1 - (2 * l + (0.08 + 0.12 * b) * clamp(-1, (a - l) * 100000, 1))) / (1 - 2 * a)), 1))) l 0 none / alpha), oklch(from color(from var(--vane-press-tint) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1) / 1) l c h / 1) 0.1%) l max(0, c * alpha * 1000 * (alpha - 0.001) / 0.999 - 0.00001) calc(h + 0) / 1);
         }
@@ -2050,7 +2051,7 @@
         --text-color: var(--app-text-filled);
         --link-text: var(--app-text-filled);
     }
-    /* In a glide Row or Col the pill paints it for keyboard focus too. :where() lets a fill's text win. */
+    /* In a glide Row or Col the pill paints that fill on keyboard focus too. :where() lets a fill's text win. */
     @supports (anchor-name: --a) {
         :where(.vane-glide:not([data-skeleton], [data-skeleton] *):not(:has(> .vane-nav-link:not([data-disabled="true"], :disabled):hover))) > .vane-nav-link[data-variant="filled"]:not([data-active], [aria-current]:not([aria-current="false"]), [aria-selected="true"], [data-disabled="true"]):focus-visible {
             --text-color: var(--app-text-filled);
@@ -2096,7 +2097,7 @@
         --bg-hover-color: inherit;
         --bg-active-color: inherit;
     }
-    /* On a fill it stays on the fill's hover step, pressed too, so this has to outweigh FILL STEPS. */
+    /* A read-only ghost field on a fill keeps its hover step, pressed too: [data-appearance] outweighs FILL STEPS. */
     [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) :is(.vane-input, .vane-textarea, .vane-select)[data-appearance][data-readonly="true"][data-variant="ghost"]:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) {
         --bg-hover-color: inherit;
         --bg-color: var(--bg-hover-color);
@@ -2118,7 +2119,7 @@
     }
     /* The strong text color off a fill, the trail's own on one (BreadcrumbItem reads the variable). */
     .vane-breadcrumb-item { --breadcrumb-strong-color: var(--color-text-primary); }
-    /* It steps from the surface under it, in gray (HOVER AND PRESSED STEPS). */
+    /* It steps from the surface under it, in its appearance's tint (HOVER AND PRESSED STEPS). */
     .vane-breadcrumb-item[href]:not([aria-current="page"], [aria-disabled="true"]):hover { background-color: var(--bg-hover-color); }
     .vane-breadcrumb-item[href]:not([aria-current="page"], [aria-disabled="true"]):active { background-color: var(--bg-active-color); }
     [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) .vane-breadcrumb .vane-breadcrumb-item:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) { --breadcrumb-strong-color: currentColor; }
@@ -2232,7 +2233,7 @@
     :where([data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))))) :is(.vane-input, .vane-select, .vane-textarea):is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="outline"] {
         --ring-color: color-mix(in oklab, var(--app-focus), var(--vane-fill-ink, var(--app-focus)) var(--vane-dark-mix));
     }
-    /* --vane-fill-ink-dark is the fill's text where that is dark, else transparent, so 1% of the own line shows. */
+    /* --vane-fill-ink-dark is the fill's text where that is dark, else transparent: then the own line shows in full. */
     @supports (color: oklch(from light-dark(red, red) l c h / clamp(0, (0.5 - l) * 1000, 1))) {
         :is(.vane-input, .vane-select, .vane-textarea) {
             --vane-fill-ink-dark: oklch(from var(--vane-fill-ink) l c h / clamp(0, (0.5 - l) * 1000, 1));
@@ -2258,7 +2259,7 @@
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
         --vane-danger-ink: color-mix(in oklab, var(--text-color) 80%, var(--vane-seed-danger-ink, var(--color-text-danger)));
     }
-    /* In the dark scheme a stronger tone, or the invalid line looks like the valid one. The origin is a pair here. */
+    /* A stronger tone in the dark scheme, or the invalid line looks valid. The test asks for a light-dark() origin. */
     @supports (color: oklch(from light-dark(red, red) max(l, round(l, 1)) 0 0)) {
         :is(.vane-input, .vane-select, .vane-textarea)[data-variant="filled"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid) {
             --vane-danger-tone: color-mix(in oklab, oklch(from var(--text-color) max(l, round(l, 1)) 0 0) 65%, var(--vane-seed-danger-ink, var(--color-text-danger)));
@@ -2345,7 +2346,7 @@
         --checked-bg-color: var(--color-bg-form);
     }
 
-    /* The surface does not change when checked, so the border draws the box, in the color of the mark. */
+    /* Checked, the box takes only its appearance's tint, so the border draws it, in the color of the mark. */
     .vane-checkbox:is([data-variant="outline"], [data-variant="ghost"]):is(:checked, :indeterminate) {
         --border-color: var(--vane-fill-ink, var(--app-text));
         --ring-color: var(--vane-fill-ink, var(--app-text));
@@ -2395,7 +2396,7 @@
     }
     .vane-switch-wrapper[data-variant="filled"] > .vane-switch-thumb { box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 
-    /* The surface does not change when checked, so the border draws the track, in the color of the thumb. */
+    /* Checked, the track takes only its appearance's tint, so the border draws it, in the color of the thumb. */
     .vane-switch:is([data-variant="outline"], [data-variant="ghost"]):checked {
         --border-color: var(--vane-fill-ink, var(--app-text));
         --ring-color: var(--vane-fill-ink, var(--app-text));
@@ -3118,12 +3119,12 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
     50% { --vane-skeleton-pulse: 0.55; }
 }
 
-/* Without field-sizing an autosize box stays at its rows, so the resize handle comes back. */
+/* Without field-sizing the box stays at its rows: the resize handle comes back. Unlayered, over resize-none. */
 @supports not (field-sizing: content) {
     .vane-textarea.field-sizing-content { resize: vertical; }
 }
 
-/* As tall as the roomier side. Set as height, without anchor(): Chrome and WebKit get max-height and insets wrong. */
+/* As tall as the roomier side, by height: Chrome ignores max-height here. y and x avoid anchor(), 0 in WebKit. */
 @position-try --vane-popup-cap-below {
     height: calc(100% - var(--popup-gap, 0px));
     top: clamp(0px, calc((anchor(top) + 100vh - 200%) * 1000), 100%);

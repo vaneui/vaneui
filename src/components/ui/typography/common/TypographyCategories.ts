@@ -29,7 +29,7 @@ const CURSOR = ['cursor'] as const;
 /** Letter spacing property for text tracking */
 const LETTER_SPACING = ['letterSpacing'] as const;
 
-/** Without `transparent`, since typography paints no background. */
+/** Without `transparent`: a `filled` Text or title gets its background from rules.css, not from a class. */
 export const TYPOGRAPHY_CATEGORIES = [
   ...TYPOGRAPHY_FULL,
   ...TEXT_WRAP,

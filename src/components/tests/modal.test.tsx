@@ -1220,7 +1220,7 @@ describe('Modal Component Tests', () => {
         </ThemeProvider>
       );
 
-      // a Fragment is looked into, or a second ModalBody would wrap the header and its padding
+      // a Fragment is looked into, or an extra ModalBody would wrap it, with the header inside the body's padding
       expect(structure(wrapped.baseElement)).toEqual(expected);
       expect(expected).toEqual({ bodies: 1, headers: 1, headerInsideBody: false });
     });

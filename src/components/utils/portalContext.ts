@@ -53,7 +53,7 @@ export function readPortalContext(source: Element, target: Element = source.owne
 const sameContext = (a: PortalContext | undefined, b: PortalContext): boolean =>
   !!a && JSON.stringify(a) === JSON.stringify(b);
 
-/** Read from the anchor, or from an empty `<template>` that stands in place for one commit only. */
+/** The context at the anchor, or at `marker`, which is in place for one commit. The overlay opens once `ready`. */
 export function usePortalContext(
   active: boolean,
   getAnchor?: () => Element | null,

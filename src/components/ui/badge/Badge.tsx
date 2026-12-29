@@ -11,7 +11,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     const theme = useTheme();
     // A focus ring only with an href, which renders an <a>.
     const focusInjection = props.href && !props.noFocusVisible ? { focusVisible: true as const } : undefined;
-    // off, by the prop or a fieldset: a link loses its href, any other tag its onClick
+    // disabled: a link loses its href, any other tag its onClick; a <fieldset disabled> stops only a <button>'s onClick
     const resolvedProps = useDisabledControl({ ...props }, !!props.disabled);
     // a dot with no text is a picture of a status: with a label, it is announced as one
     const dotOnly = props.dot && (props.children === undefined || props.children === null || props.children === false || props.children === '');

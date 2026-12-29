@@ -656,7 +656,7 @@ test.describe('what sits on an outline Alert', () => {
 
   // ── what follows the surface ────────────────────────────────────────────────────────────────────
 
-  // They step toward a tint of their own, which on a neutral or danger Alert is the surface itself.
+  // In light a primary ghost's tint is a neutral Alert's own gray and lighter than a danger one: no darker step.
   test('a ghost Button or SegmentedControl, a ModalCloseButton, a NavLink, a MenuItem, a Breadcrumb link and a hoverable row step from the Alert\'s own surface', async ({ page, testPage }) => {
     await open(page, testPage);
     const { rest, hover, pressed } = await readStates(page, [...FOLLOWERS_ON_ALERT, 'row'], '/follow-');
@@ -828,7 +828,7 @@ test.describe('what shows a state on an outline Alert', () => {
     expect(wrong).toEqual([]);
   });
 
-  // A blue or red halo reaches 3:1 nowhere in the dark scheme: there the field's line shows the focus.
+  // A halo that reaches 3:1 on the dark page must reach it on an Alert too; else the line shows the focus.
   test('a focused field shows on every dark Alert: by its halo where it does on the page, else by its line', async ({ page, testPage }) => {
     await open(page, testPage);
     const [focused] = await readForced(page, STATUS.map(s => `${s}-field`), '/marks-', [['focus', 'focus-visible']]);

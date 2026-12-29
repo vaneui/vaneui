@@ -28,7 +28,7 @@ const PX = ['px-(--px-desktop)', 'max-tablet:px-(--px-tablet)', 'max-mobile:px-(
 const GAP = ['gap-(--gap-desktop)', 'max-tablet:gap-(--gap-tablet)', 'max-mobile:gap-(--gap-mobile)'];
 const FS = ['text-(length:--fs-desktop)', 'max-tablet:text-(length:--fs-tablet)', 'max-mobile:text-(length:--fs-mobile)'];
 
-// The stylesheet build scans this file, so a class only for a test is put together at run time.
+// The e2e Tailwind build scans this file, so a class only for a test is put together at run time.
 const withVariant = (variant: string, cls: string) => `${variant}:${cls}`;
 
 function classesOf(ui: React.ReactElement): string[] {

@@ -37,7 +37,7 @@ import type {
   TextRoleProps
 } from '../../props';
 
-/** Typography props. No `transparent`, as text paints no background; for highlighted text use `Mark`. */
+/** Typography props. No `transparent`: only `filled` text paints a background. For highlighted text use `Mark`. */
 export type TypographyProps = BaseProps &
   AsProps &
   // only the inherit props typography has categories for; the others would leak to the DOM

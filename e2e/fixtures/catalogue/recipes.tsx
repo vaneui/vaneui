@@ -8,7 +8,7 @@ import {
   Text, Textarea, Tfoot, Th, Thead, Title, Tr,
 } from '../../../src';
 
-/** How to draw each component. A new one needs a recipe or an entry in EXEMPT (catalogue-coverage.test.ts). */
+/** How to draw each component. A new one needs a recipe or an entry in EXEMPT (catalogue-coverage.test.tsx). */
 
 export type Draw = {
   /** appearance and variant props, plus the theme states (`disabled`, `invalid`, `readOnly`) */

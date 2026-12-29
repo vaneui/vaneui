@@ -170,7 +170,7 @@ test.describe('Spinner', () => {
     expect(danger).not.toBe(success);
   });
 
-  // A filled Spinner paints no fill, so its ring is the color of a plain Text of its appearance there.
+  // A filled Spinner's ring is the color of a plain Text of its appearance: tested in filled-typography.spec.ts.
 
   // the reason a bare Spinner must NOT resolve an appearance of its own
   test('a bare Spinner inherits the surface it sits on', async ({ page }) => {

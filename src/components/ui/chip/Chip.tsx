@@ -37,7 +37,7 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
       }),
     } : undefined;
 
-    // off, by the prop or a fieldset: a link loses its href, any other tag its onClick
+    // disabled: a link loses its href, any other tag its onClick; a <fieldset disabled> stops only a <button>'s onClick
     const resolvedProps = useDisabledControl({ ...props }, !!props.disabled);
 
     return (

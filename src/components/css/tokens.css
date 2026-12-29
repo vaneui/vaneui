@@ -12,7 +12,7 @@
     /* Tuned: the dark field line, 3:1 on the tint of a status Field too, where 500 is not. */
     --color-neutral-475: oklch(58% 0 0);
     --color-neutral-500: oklch(55.6% 0 0);
-    /* Tuned: light tertiary text, 4.5:1 on its pressed step; the dark off track and the dark secondary fill. */
+    /* Tuned: light tertiary text, 4.5:1 on its pressed step; the dark secondary fill and a dark Switch's off track. */
     --color-neutral-550: oklch(50.4% 0 0);
     --color-neutral-600: oklch(43.9% 0 0);
     --color-neutral-700: oklch(37.1% 0 0);
@@ -38,7 +38,7 @@
     --color-text-warning: oklch(46% 0.114 61.907);
     --color-text-info: oklch(47.7% 0.105 223.128);
 
-    /* Filled text colors: the lightest text that keeps 4.5:1 on its fill. */
+    /* Filled text colors: 4.5:1 or more on the fill. White or near-white, a light tint, or dark amber on warning. */
     --color-text-filled-primary: var(--color-neutral-50);
     --color-text-filled-secondary: var(--color-neutral-50);
     --color-text-filled-tertiary: var(--color-neutral-50);
@@ -165,7 +165,7 @@
     --squircle-scale: 2.4;
     --fs-base: calc(var(--spacing) * 0.5);
 
-    /* In em, for inline components that inherit their size; Code sets --fs-ratio to 0.875, for one. */
+    /* In em, for inline components that inherit their size: 1em, times --fs-ratio where one is set. */
     --fs-em: calc(var(--fs-ratio, 1) * 1em);
 
     --breakpoint-mobile: 48rem;
@@ -228,7 +228,7 @@
     --shadow-layout-lg:  0 10px 20px -5px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 2px 6px -2px rgb(var(--shadow-color) / var(--shadow-alpha-soft));
     --shadow-layout-xl:  0 16px 32px -6px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 3px 8px -2px rgb(var(--shadow-color) / var(--shadow-alpha-soft));
 
-    /* Layer shadows: by what a surface floats over, not by its size, each deeper than a <Card shadow>'s. */
+    /* Layer shadows: by what a surface floats over, not by its size, each deeper than --shadow-layout-md. */
     --shadow-popup:  0 12px 24px -6px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 4px 8px -2px rgb(var(--shadow-color) / var(--shadow-alpha-soft));
     --shadow-modal:  0 24px 48px -12px rgb(var(--shadow-color) / var(--shadow-alpha)), 0 8px 16px -4px rgb(var(--shadow-color) / var(--shadow-alpha-soft));
 
@@ -253,9 +253,8 @@
     --disabled-opacity: 0.5;
 }
 
-/* THE NEUTRAL RAMP ON THE PAGE: a build declares only what a rule reads, so this reads every step and one token. */
+/* THE NEUTRAL RAMP ON THE PAGE: a build declares only the variables a rule reads, so this rule reads every step. */
 :where(:root, :host) {
-    --vane-unread-token: var(--color-text-filled-link);
     --vane-neutral-ramp: var(--color-neutral-50) var(--color-neutral-100) var(--color-neutral-150)
         var(--color-neutral-200) var(--color-neutral-300) var(--color-neutral-325) var(--color-neutral-400)
         var(--color-neutral-475) var(--color-neutral-500) var(--color-neutral-550) var(--color-neutral-600)
@@ -439,7 +438,7 @@
     /* Two steps from the filled background. What is not listed is the same in both schemes. */
     --color-bg-filled-active-primary: light-dark(oklch(32% 0 0), oklch(80% 0 0)); /* neutral-750 / neutral-325 */
 
-    /* A step above the raised surfaces. A field's line is lighter still, for 3:1 (WCAG 1.4.11). */
+    /* A step above a raised surface in the dark scheme; there a field's line is lighter still, 3:1 (WCAG 1.4.11). */
     --color-border-primary: light-dark(oklch(92.2% 0 0), oklch(26.9% 0 0)); /* neutral-200 / neutral-800 */
     --color-border-secondary: light-dark(oklch(92.2% 0 0), oklch(26.9% 0 0)); /* neutral-200 / neutral-800 */
     --color-border-tertiary: light-dark(oklch(92.2% 0 0), oklch(26.9% 0 0)); /* neutral-200 / neutral-800 */

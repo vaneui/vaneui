@@ -223,7 +223,7 @@ describe('Modal Enhancements', () => {
         </ThemeProvider>
       );
 
-      // on the title alone, or the name would be "Settings Close"
+      // the title's id is on the title alone, or the dialog's name would be "Settings Close"
       const dialog = getByRole('dialog', { name: 'Settings' });
       expect(dialog).toHaveAccessibleName('Settings');
       expect(dialog).not.toHaveAccessibleName(/Close/);

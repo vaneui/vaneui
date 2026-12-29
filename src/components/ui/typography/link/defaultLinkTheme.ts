@@ -9,7 +9,7 @@ import { DisabledVisualClassMapper } from "../../theme/appearance/disabledClassM
 import { LINK_CATEGORIES } from "./LinkCategories";
 import { linkDefaults } from "./linkDefaults";
 
-/* The shared typography mappers, with the differences below. No background, as for all typography. */
+/* The shared typography mappers, with the differences below. A Link paints no background. */
 export const defaultLinkTheme: ComponentTheme<TypographyProps, LinkTheme> = new ComponentTheme<TypographyProps, LinkTheme>(
   "a",
   "vane-link hover:underline",

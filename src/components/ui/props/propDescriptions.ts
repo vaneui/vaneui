@@ -724,7 +724,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Height limit of a floating component by its size, 12rem at xs to 28rem at xl (--max-height).",
     "props": {
       "clampHeight": {
-        "description": "Cap the whole box at a height for its size (--max-height). A Popup's content scrolls past it anyway."
+        "description": "Cap the whole box at a height for its size (--max-height). Only this caps a Menu; a Popup scrolls there anyway."
       }
     }
   },

@@ -41,6 +41,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           PACKAGE_NAME=$(node -p "require('./package.json').name")
+          # In an empty folder, and with the scope's registry named: a project .npmrc could answer and skip the review.
           if [ "$(cd "$(mktemp -d)" && npm view --registry=https://registry.npmjs.org/ --@vaneui:registry=https://registry.npmjs.org/ "$PACKAGE_NAME@$VERSION" version 2>/dev/null || true)" = "$VERSION" ]; then
             echo "Version $VERSION is already published: nothing to review."
             exit 0

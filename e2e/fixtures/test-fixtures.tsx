@@ -3302,7 +3302,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </Col>
         </section>
 
-        {/* Parts that paint no surface take the fill's text color, whatever their own variant */}
+        {/* On a fill these take its text color; a Breadcrumb's own `filled` is no such fill */}
         <section data-testid="fill-parts">
           <Card filled data-testid="fill-parts-primary">
             <Breadcrumb><BreadcrumbItem href="#fp" data-testid="fill-parts-primary-crumb">Home</BreadcrumbItem><BreadcrumbItem data-testid="fill-parts-primary-current">Here</BreadcrumbItem></Breadcrumb>
@@ -4164,7 +4164,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </div>
         </section>
 
-        {/* Portaled, so only <html data-theme="dark"> themes it. Mounted last, to keep earlier z-indexes stable */}
+        {/* In no data-theme wrapper, so <html> themes it. Mounted last, to keep earlier z-indexes stable */}
         <section data-testid="dark-portal-section">
           <Modal
             open

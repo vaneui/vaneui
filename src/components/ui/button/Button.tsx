@@ -18,7 +18,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const spinnerTheme = theme?.button.spinner ?? defaultButtonSpinnerTheme;
 
     const isDisabled = rest.disabled || loading;
-    // off, by the prop or a fieldset: a link loses its href, any other tag its onClick
+    // disabled: a link loses its href, any other tag its onClick; a <fieldset disabled> stops only a <button>'s onClick
     const resolvedProps = useDisabledControl(rest, !!isDisabled);
     // text gets a span of its own, so the stylesheet can center it by the capital height
     const label = wrapTextRuns(resolvedProps.children);

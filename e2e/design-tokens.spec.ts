@@ -627,7 +627,7 @@ test.describe("an app's own value of a token wins over the library's", () => {
   }
 });
 
-// Two names from before the set must stay where 1.14.0 declared them, or an upgrade changes an app's timing.
+// --transition-duration and --transition-timing must stay where 1.14.0 declared them, or an app's timing changes.
 
 type Timing = 'app' | 'library';
 const APP_MOTION = { duration: '500ms', timing: 'cubic-bezier(0.1, 0.5, 0.6, 0.7)' };

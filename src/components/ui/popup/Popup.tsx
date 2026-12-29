@@ -161,7 +161,7 @@ function supportsAnchorPositioning(): boolean {
   return _supportsAnchorPositioning;
 }
 
-// Chrome tries at most five options, so each list ends there. The capped ones are in rules.css.
+// Chrome tries at most five options, so an edge-aligned popup has five. The capped ones are in rules.css.
 function getTryFallbacks(placement: PopupPlacement): string {
   const [side, align] = placement.split('-');
   if (placement === 'top' || placement === 'bottom') {
@@ -427,7 +427,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       seen.box ??= anchorBox;
       // the side and the edge the browser took
       const took = (seen.moved && placed.placement) || measurePlacement(anchorBox, box, placement);
-      // Its width stays while it is open, so its labels do not wrap again as the anchor is scrolled.
+      // The width it may take is kept while it is open, so its labels do not wrap again as the anchor is scrolled.
       const onScreen = !cssAnchoring || placed.by === 'screen';
       const reach = onScreen ? Infinity : placed.reach ?? Math.max(box.width, widthAt(anchorBox, took, gap));
       // With `wFull` it takes the width there is; read from the stylesheet, since `mobileWFull` depends on the window.
@@ -437,7 +437,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
 
       // with `matchWidth` the browser keeps it as wide as its anchor, but at a place on the screen the script does
       const sizedByScript = matchWidth && onScreen;
-      // Never narrower than it was, unless what it is given now is.
+      // One wider than it was given cannot be narrower and keeps its width; any other takes no more than given now.
       const { left = 0, right = -Infinity } = placed.style;
       const had = placed.given ?? (onScreen ? windowSize().width - Number(left) - Number(right) : 0);
       const width = sizedByScript ? matchedWidth(popup, anchorBox.width) : full ? given : box.width < had + 0.5 ? Math.min(box.width, given) : box.width;
@@ -639,7 +639,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       ...props.style,
       ...placed.style,
     } as React.CSSProperties;
-    // on the content, not the popup: an inert popup could take no focus
+    // `skeleton` makes the content a placeholder, not the popup: an inert popup could take no focus
     const busy = skeleton && (props as Record<string, unknown>)['aria-busy'] === undefined ? { 'aria-busy': true } : {};
     // While it closes it takes no focus: focus that went in would be lost when it unmounts.
     const closing = state === 'exiting' && !effectiveOpen;

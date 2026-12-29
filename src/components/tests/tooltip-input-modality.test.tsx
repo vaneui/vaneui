@@ -6,7 +6,7 @@ import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
 
-// A tap does not open it, and keyboard focus shows it at once, so the trigger is described as focus lands.
+// A tap opens no tooltip, and keyboard focus shows it at once, so the trigger is described as focus lands.
 
 const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 

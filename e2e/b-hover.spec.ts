@@ -519,7 +519,7 @@ function twinFailures(label: string, states: States, twin: States): string[] {
   return out;
 }
 
-// A part that paints nothing at rest steps from the outline Card around the third fill, not from the fill.
+// At rest the text is a known gap (KNOWN_DEEP_FILL in catalogue.spec.ts), so it is read hovered and pressed only.
 test.describe('In a fill nested three levels deep', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', CDP_ONLY);
   test.use({ sections: ['BDeepFillHoverFixtures'] });

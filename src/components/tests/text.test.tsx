@@ -244,7 +244,7 @@ describe('Text Component Tests', () => {
       );
 
       const text = container.querySelector('p');
-      // the rule for the data attribute sets --text-color
+      // it has no data attribute of its own, so --text-color comes from the element around it or from the root
       expect(text).toHaveClass('text-(--text-color)');
     });
 
@@ -402,7 +402,7 @@ describe('Text Component Tests', () => {
       expect(anchor).toHaveClass('text-(--text-color)'); // primary color
       expect(anchor).toHaveClass('font-semibold'); // font weight
       expect(anchor).toHaveAttribute('data-size', 'lg');
-      // only the font family here: the font-size class gives way to text-(--text-color)
+      // the font-size class is there too: text-(--text-color) sets only the color and does not replace it
       expect(anchor).toHaveClass('font-sans'); // default font family
       expect(anchor).toHaveClass('leading-(--lh)'); // CSS variable line height (primary overrides inherit appearance, so no inheritSize)
     });

@@ -33,8 +33,6 @@ smaller.
 - `--color-chart-2` to `--color-chart-4` follow the new palette of `@vaneui/charts`.
 - `@vaneui/ui/css` holds only the components' utilities; a bare `transition` in it runs on their
   timing.
-- The package is smaller: every comment in its code, types and stylesheets is one line, so the editor
-  describes each prop in one line.
 
 ### Fixed
 

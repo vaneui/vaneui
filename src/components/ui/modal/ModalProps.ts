@@ -86,7 +86,7 @@ export type ModalProps = BaseProps &
     scrollLock?: boolean;
     /** Trap focus inside modal (default: true) */
     focusTrap?: boolean;
-    /** Makes the page behind inert (default: true). `data-vane-overlay` on an element of yours keeps it usable. */
+    /** Makes the page inert (default: true). `data-vane-overlay` on a direct child of `<body>` keeps that usable. */
     inertBackground?: boolean;
     /** Return focus to trigger element on close (default: true) */
     returnFocus?: boolean;
@@ -112,6 +112,6 @@ export type ModalProps = BaseProps &
     title?: React.ReactNode;
     /** Modal footer content — renders a ModalFooter */
     footer?: React.ReactNode;
-    /** Show close button in header (default: true when title is set, false otherwise) */
+    /** Show a close button in the header, or in the corner when there is no title (default: true) */
     withCloseButton?: boolean;
   };

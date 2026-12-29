@@ -367,7 +367,7 @@ describe('Inherit Appearance Prop', () => {
     });
   });
 
-  // jsdom resolves no CSS: a parent with the attributes and a child with only the class inherit its color.
+  // jsdom resolves no CSS, so these check the DOM: attributes on the parent, only the color class on the child.
 
   describe('Composition: inherit children inside appearance parents', () => {
 

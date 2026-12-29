@@ -63,6 +63,7 @@ export function useThemedFieldControlProps<P extends ThemedFieldControlProps>(pr
 
 /**
  * The wiring of a `Field` (id, ARIA, state) for a control VaneUI does not ship. The control's own props win.
+ * @remarks The label uses `for`: a control that is no native form element needs its own `aria-labelledby`.
  * @example <input type="date" {...useFieldControlProps(props)} />
  */
 export function useFieldControlProps<P extends FieldControlProps = FieldControlProps>(props: P = {} as P): P {

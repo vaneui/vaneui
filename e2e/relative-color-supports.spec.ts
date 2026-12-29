@@ -66,7 +66,7 @@ async function holdingPair(page: import('@playwright/test').Page, names: string[
   }, names);
 }
 
-// A condition no current browser passes, or one with var() in it, would guard nothing.
+// A condition this browser fails drops the colors it guards; one with var() in it passes in every browser.
 test('every @supports condition that needs relative colors passes in this browser, and none holds var()', async ({ page }) => {
   const { conditions } = await readStylesheets(page);
   const guards = conditions.filter(c => requiresRelativeColor([c.condition]));

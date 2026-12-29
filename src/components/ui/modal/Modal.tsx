@@ -288,7 +288,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           aria-modal="true"
           aria-labelledby={titleMounted ? titleId : undefined}
           aria-describedby={bodyMounted ? bodyId : undefined}
-          // on the parts, not here: an inert dialog could be neither focused nor closed
+          // `skeleton` goes to the parts, not here: an inert dialog could be neither focused nor closed
           aria-busy={skeleton || undefined}
           data-state={isHidden ? undefined : contentTransition.state}
           {...{

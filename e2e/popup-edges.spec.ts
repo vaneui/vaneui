@@ -760,7 +760,7 @@ test.describe('A popup that scrolls inside', () => {
     });
   });
 
-  // This limit is on the list, not on the popup, so the browser places the popup again only when let go.
+  // A popup's 20rem limit is on its list, not on the popup, so the browser places the popup again only when let go.
   test('centred: a long popup of links beside its trigger stays inside the window as the page scrolls', async ({ page, browserName }) => {
     const { popup, trigger } = partsOf(page, 'centred');
     const view = await viewportOf(page);
@@ -1601,6 +1601,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     await page.route('**/*.css', async (route) => {
       const response = await route.fetch();
       const body = (await response.text()).replace(/\(anchor-name:/g, () => { checks++; return '(no-anchor-name:'; });
+      // Safari before 26 does not read justify-self and align-self on a box between two insets either
       await route.fulfill({ response, body: `${body}\n.vane-popup { justify-self: auto !important; align-self: auto !important; }` });
     });
     await page.goto(testPage);

@@ -3,7 +3,7 @@ import { test, expect, getBg, TRANSPARENT } from './base';
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['text-appearance-bg-section', 'label-align-section'] });
 
-// They are text: an appearance colors the text only and paints no background.
+// Label, List and ListItem are text: an appearance colors the text only and paints no background.
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);

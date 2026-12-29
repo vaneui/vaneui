@@ -84,7 +84,7 @@ const END_VAR = '--field-end-section';
 const START_TEXT_VAR = '--field-start-text';
 const END_TEXT_VAR = '--field-end-text';
 
-/** The width of a text section until it is measured: one `ch` a character. No var(), which would resolve too early. */
+/** A text section's width until it is measured, one `ch` a character. A var() would resolve on the wrapper. */
 function estimateWidth(node: React.ReactNode): string | undefined {
   if (typeof node !== 'string' && typeof node !== 'number') return undefined;
   return `${String(node).length}ch`;

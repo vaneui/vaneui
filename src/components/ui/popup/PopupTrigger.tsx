@@ -137,7 +137,7 @@ export function PopupTrigger({
     handleClose();
   }, [handleClose]);
 
-  // The pointer leaving ends the hover only: focus on the trigger or in the popup keeps it open (WCAG 1.4.13).
+  // The pointer leaving ends the hover only: keyboard focus on the trigger, or focus in the popup, keeps it open.
   const handlePointerLeave = useCallback(() => {
     if (hasKeyboardFocus(anchorRef.current) || hasFocus(popupRef.current)) return;
     handleClose();

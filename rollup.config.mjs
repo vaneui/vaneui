@@ -32,7 +32,7 @@ const entries = await glob([
 /* React itself, whose hooks and context run on the client only. The JSX runtime does not count. */
 const RUNTIME_REACT_IMPORT = /\bfrom\s*['"]react['"]|\bimport\s*['"]react['"]|\brequire\(\s*['"]react['"]\s*\)/;
 
-/** Not to a chunk that only uses the JSX runtime, so a Server Component can read `defaultTheme`. */
+/** 'use client' only on chunks that import React itself, so a Server Component can read `defaultTheme`. */
 function useClientPlugin() {
   return {
     name: "use-client",

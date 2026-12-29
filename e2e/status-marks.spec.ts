@@ -206,7 +206,7 @@ test.describe('the current item of a filled NavLink or MenuItem', () => {
   }
 });
 
-// On a fill the mark takes the fill's text color: the accent mark does not show there.
+// On a fill the accent mark does not show: an outline or ghost item's mark takes the fill's text color instead.
 test.describe('an active NavLink\'s indicator on a fill', () => {
   for (const scheme of MARK_SCHEMES) {
     test(`shows at 3:1 on the item, in a filled Card of every appearance, in every appearance and variant, squircle and sharp (${scheme})`, async ({ page }) => {
@@ -301,7 +301,7 @@ test.describe('the rail of a sharp indicatorStart NavLink on a fill', () => {
 
 // ── known and open ───────────────────────────────────────────────────────────────────────────────
 
-/** Known gaps, as measured: a look not listed reads 3:1 or more, and a gap may shrink, never grow. */
+/** Known gaps until the selected segment's look is decided. One not listed reads 3:1; a gap may only shrink. */
 const KNOWN_SEGMENT: Record<string, Record<string, number>> = {
   'light-page': { 'outline-_': 1.26, 'outline-primary': 1.26, 'outline-accent': 1.66, 'outline-secondary': 1.26, 'outline-tertiary': 1.26, 'outline-success': 1.4, 'outline-danger': 1.76, 'outline-warning': 1.33, 'outline-info': 1.32, 'ghost-_': 1.27, 'ghost-primary': 1.27, 'ghost-accent': 1.26, 'ghost-secondary': 1.27, 'ghost-tertiary': 1.27, 'ghost-success': 1.23, 'ghost-danger': 1.29, 'ghost-warning': 1.26, 'ghost-info': 1.24 },
   'light-card': { 'outline-_': 1.26, 'outline-primary': 1.26, 'outline-accent': 1.66, 'outline-secondary': 1.26, 'outline-tertiary': 1.26, 'outline-success': 1.4, 'outline-danger': 1.76, 'outline-warning': 1.33, 'outline-info': 1.32, 'ghost-_': 1.27, 'ghost-primary': 1.27, 'ghost-accent': 1.26, 'ghost-secondary': 1.27, 'ghost-tertiary': 1.27, 'ghost-success': 1.23, 'ghost-danger': 1.29, 'ghost-warning': 1.26, 'ghost-info': 1.24 },

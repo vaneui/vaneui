@@ -81,7 +81,7 @@ export function useTriggerKind(triggerRef: RefObject<HTMLElement | null>, elemen
 /** Whether the trigger takes `aria-expanded` and `aria-haspopup`. */
 export const takesExpandedState = (kind: TriggerKind) => kind === 'button' || kind === 'combobox';
 
-/** ARIA allows only these roles here. A popup of any other role gives its trigger `aria-expanded` alone. */
+/** The `aria-haspopup` for a popup's role, or none: such a trigger keeps `aria-expanded` and `aria-controls`. */
 export function hasPopupValue(role: string | undefined): 'dialog' | 'menu' | 'listbox' | 'tree' | 'grid' | undefined {
   switch (role) {
     case 'dialog':

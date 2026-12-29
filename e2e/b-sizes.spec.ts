@@ -321,7 +321,7 @@ test.describe('One field background', () => {
     await page.addStyleTag({ content: declare(token, value) });
   };
 
-  // The open list is a raised surface: --color-bg-primary moves it, --color-bg-form does not.
+  // The open list is a raised surface: it moves with a Card, which --color-bg-form does not reach.
 
   /** The Selects whose list is read: on the page and on a Card. */
   const SELECTS = ['select', 'card-select'];

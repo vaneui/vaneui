@@ -18,7 +18,7 @@ type ControlAttributes =
 
 type ControlElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-// The events, children and className come from the control's side. No aspect ratio: a Field fits its parts.
+// FieldProps declares the events, BaseProps children and className. No aspect ratio: a Field fits its parts.
 type CleanedColProps = Omit<CleanHTMLProps<ColProps, 'type' | 'onChange' | 'onBlur' | 'onFocus' | 'radioGroup'>, keyof AspectProps>;
 
 /** Field component props */

@@ -10,7 +10,7 @@ export default defineConfig({
       '@vaneui/ui': path.resolve(__dirname, '../../src/index.ts'),
     },
   },
-  // Both pages are built for `vite preview`: a dev server transforms on every request, slow on a cold CI.
+  // Every page is built for `vite preview`: a dev server transforms on every request, slow on a cold CI.
   build: {
     rollupOptions: {
       input: {

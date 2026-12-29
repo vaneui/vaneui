@@ -30,7 +30,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     }, [hasAccessibleName]);
 
     const isDisabled = rest.disabled || loading;
-    // off, by the prop or a fieldset: a link loses its href, any other tag its onClick
+    // disabled: a link loses its href, any other tag its onClick; a <fieldset disabled> stops only a <button>'s onClick
     const resolvedProps = useDisabledControl(rest, !!isDisabled);
     // a letter or symbol used as the icon gets a span, so the stylesheet can center it by the capital height
     const label = wrapTextRuns(resolvedProps.children);

@@ -468,7 +468,7 @@ test.describe('a --focus-color set on a control', () => {
       const controls = await page.evaluate(({ root, custom }) => {
         const kit = (window as unknown as { ringKit: Kit }).ringKit;
         const want = kit.toRgba(custom);
-        // the halo is the color at part strength: compare the hue channels only
+        // alpha is left out: only the hue tells whose color the halo is
         const isWanted = (c: Rgba) => [0, 1, 2].every((i) => Math.abs(c[i] - want[i]) <= 4);
         const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="custom-focus-${root}"] [data-custom-focus]`));
         const drawnBy = (el: HTMLElement) => el.closest<HTMLElement>('.vane-segmented-control-item') ?? el;

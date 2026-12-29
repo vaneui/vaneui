@@ -9,7 +9,7 @@ import {
   Select, Switch, Text, Textarea, ThemeProvider, Title, defaultTheme,
 } from '../../index';
 
-// They keep pointer events while off, so where no native `disabled` helps, the component holds back the click.
+// A control that is off keeps pointer events, so without a native `disabled` the component holds back the click.
 
 const wrap = (ui: ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
 
@@ -852,7 +852,7 @@ describe('a SegmentedControlItem in a <fieldset disabled>, with no disabled prop
   });
 });
 
-// Cancelled in React's onClick, the click was already recorded, and the next real one reported no change.
+// Cancelled only in React's onClick, a click counts as a change, and the next real one would report none.
 
 type ReEnableProps = { controlled: boolean; disabled: boolean; onChange: () => void };
 

@@ -1,6 +1,6 @@
 import { LAYOUT_CORE, VISUAL_CORE, VARIANT, SHAPE, PADDING, MARGIN, WIDTH, TYPOGRAPHY_STYLE_CORE } from "../props/categoryBuilders";
 
-/** Categories of the track. They reach the segments too, while the track stays neutral. */
+/** Categories of the track, which stays neutral. Size, appearance, variant and shape reach the segments too. */
 export const SEGMENTED_CONTROL_CATEGORIES = [
   ...LAYOUT_CORE,
   ...VISUAL_CORE,

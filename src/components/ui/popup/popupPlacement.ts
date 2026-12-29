@@ -91,7 +91,7 @@ export function fullWidth(anchor: Box, requested: PopupPlacement, gap: number, l
   return Math.max(least, Math.min(here < needed && needed <= there ? there : here, most));
 }
 
-/** How much of `reach` it gets now: beside its anchor no more than the roomier side has. */
+/** How much of `reach` a popup gets: beside its anchor no more than the roomier side has, or it lies over it. */
 export function reachNow(anchor: Box, requested: PopupPlacement, gap: number, reach: number): number {
   return axisOf(requested) === 'y' ? reach : Math.min(reach, Math.max(widthAt(anchor, 'left', gap), widthAt(anchor, 'right', gap)));
 }

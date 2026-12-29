@@ -81,7 +81,7 @@ describe('addAnchorName', () => {
   });
 });
 
-// jsdom has no CSS.supports, so the path is switched on before the first Popup renders, which remembers it.
+// jsdom has no CSS.supports, so the anchor path is switched on before the first Popup renders, which remembers it.
 describe('Popup anchor-name with a shared anchor', () => {
   const originalCSS = (globalThis as { CSS?: unknown }).CSS;
 

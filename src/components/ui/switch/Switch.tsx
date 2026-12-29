@@ -34,7 +34,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       [inputThemeBase, labelSize.size, labelSize.chosen]
     );
 
-    // the wrapper draws the track, so a size of the input reaches it, but not the default, which would win
+    // the wrapper sets the track's size, so it takes the input's; the default would beat a switch.wrapper default
     const inputSize = pickFirstTruthyKeyByCategory(
       rawProps as unknown as Record<string, unknown>,
       switchInputTheme.defaults as unknown as Record<string, unknown>,

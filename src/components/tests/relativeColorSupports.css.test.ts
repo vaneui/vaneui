@@ -89,7 +89,7 @@ describe('relative colors and the @supports conditions around them', () => {
     expect(withVar).toEqual([]);
   });
 
-  // Both take a field's text color, a pair in a data-theme subtree, so a condition on `red` is not enough.
+  // The invalid tone and the placeholder read --text-color, which can be a pair, so a test on `red` is not enough.
   it('tests a light-dark() origin wherever a relative color can take its origin from a light-dark() pair', () => {
     const open = uses
       .filter(use => use.pairOrigins.length > 0 && !requiresLightDarkOrigin(use.conditions))

@@ -11,7 +11,7 @@ export const NavLink = forwardRef<HTMLElement, NavLinkProps>(
     const { active, children, ...rest } = props;
     const theme = useTheme();
 
-    // off, by the prop or a fieldset: a link loses its href, any other tag its onClick
+    // disabled: a link loses its href, any other tag its onClick; a <fieldset disabled> stops only a <button>'s onClick
     const resolvedRest = useDisabledControl(rest, !!rest.disabled);
     // NavLink renders as <a> when it has an href, otherwise as <button> (see defaultNavLinkTheme).
     const rendersAsButton = !props.href;

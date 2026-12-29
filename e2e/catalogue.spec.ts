@@ -11,7 +11,7 @@ test.use({ sections: ['CatalogueFixtures'] });
 
 // Known and open. Never lower a threshold for a cell: list it here with the reason and what was measured.
 
-/** Paint no surface of their own. The states sweep leaves them out; the text checks do not. */
+/** The states sweep leaves out their `filled` cells, which have no state of their own; the text checks do not. */
 const SURFACELESS = ['text', 'title', 'sectionTitle', 'pageTitle', 'blockquote', 'list', 'listItem', 'label', 'menuLabel'];
 /** A selector that matches no element: no filled text is left out of the text checks any more. */
 const KNOWN_FILLED_TEXT = ':not(*)';
@@ -20,7 +20,7 @@ const KNOWN_FILLED_TEXT = ':not(*)';
 const KNOWN_ONE_LINE_LABELS: Record<string, number> = { button: 402, badge: 285, chip: 394, kbd: 351, linkedBadge: 285, linkedChip: 394 };
 const KNOWN_PHONE_PAGE_WIDTH = 694;
 
-/** A read-only toggle looks like an editable one on purpose: faded by 70%, its edge fell to 2.2:1. */
+/** A read-only toggle looks like an editable one on purpose: at 70% opacity its edge fell to 2.2:1. */
 const QUIET_ON_SCREEN = new Set(['checkbox--readOnly', 'radio--readOnly', 'radioGroup--readOnly', 'switch--readOnly', 'segmentedControl--readOnly']);
 
 /** The ratio measured per appearance and state (`*`: any). A gap may shrink, never grow. */
@@ -562,7 +562,7 @@ test.describe('a pressed step beyond the hover', () => {
   }
 });
 
-// It takes the pointer but no input, so a step would mislead. The sweep above skips an unchanged hover.
+// A read-only field takes no input, so a step would mislead. The sweep above skips an unchanged hover.
 
 type FieldLook = { cell: string; field: string; paint: number[]; color: string; border: string; shadow: string };
 

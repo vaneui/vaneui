@@ -170,7 +170,7 @@ test.describe('Checkbox: xs size floor', () => {
 });
 
 test.describe('Checkbox: ring color tracks border color', () => {
-  // So the ring matches the border, unchecked and checked.
+  // rules.css sets --ring-color next to --border-color, so a ring has the color of the border, checked or not.
   async function getRingColor(locator: Locator): Promise<string> {
     // The ring is an inset box-shadow of --ring-color.
     return locator.evaluate(
@@ -195,7 +195,7 @@ test.describe('Checkbox: ring color tracks border color', () => {
 
     expect(ring).not.toBe('');
     expect(isVisibleColor(ring)).toBe(true);
-    // Both come from --checked-bg-color.
+    // Both come from --app-text: a checked outline box shows by its border, in the color of its mark.
     expect(border).not.toBe('rgba(0, 0, 0, 0)');
   });
 });

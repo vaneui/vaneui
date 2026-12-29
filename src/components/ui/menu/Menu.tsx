@@ -299,7 +299,7 @@ export function Menu({
     tabTargetFromTrigger,
   }), [closeMenu, closeOnItemClick, loop, isSubmenu, closeSelf, setOpenSubmenu, closeOpenSubmenu, tabTargetFromTrigger]);
 
-  // opens on the inline-end side by default, read from the trigger's direction
+  // a submenu opens on the inline-end side by default; the direction is read from its trigger when it opens
   const hasExplicitPlacement = ComponentKeys.placement.some(
     (k) => (popupProps as Record<string, unknown>)[k]
   );

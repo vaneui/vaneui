@@ -9,7 +9,7 @@ type ThemeLike = { tag: unknown; defaults: Record<string, unknown> };
 const isTheme = (value: unknown): value is ThemeLike =>
   typeof value === 'object' && value !== null && 'tag' in value && 'defaults' in value;
 
-/** ComponentTheme keeps these private. catalogue-coverage.test.ts fails if every node comes back empty. */
+/** ComponentTheme keeps these private. catalogue-coverage.test.tsx fails if every node comes back empty. */
 const categoriesOf = (theme: ThemeLike): readonly string[] =>
   (theme as unknown as { categories?: readonly string[] }).categories ?? [];
 
