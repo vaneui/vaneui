@@ -552,7 +552,8 @@ Card's padding); set `--skeleton-text-width` to give every bar one length. An em
 (`--skeleton-label-width`). Placeholder text of the expected length matches the loaded layout
 more closely. Keep text in a component of its own (`Text`, `Title`, a cell): Safari draws the bar
 over text placed straight in a `Row`, `Col`, `Card`, `Stack`, `Section` or `Container` as a thin
-line. The placeholders pulse, and stand still with reduced motion. Their fill is a tint of the
+line. The placeholders fade in and out while the surfaces and lines around them stay; text without a
+component of its own stands still, and with reduced motion nothing moves. Their fill is a tint of the
 surface they sit on (the page, a Card, an Alert, a fill), so they show on a dark Card or a filled
 one too. Set `--skeleton-color` to change the tint.
 

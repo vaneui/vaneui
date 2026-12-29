@@ -15,6 +15,11 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 - Comments in the shipped types and stylesheets are one line of at most 120 characters, so an editor
   describes a prop in one line.
 
+### Fixed
+
+- `skeleton`: the placeholders fade smoothly, also on a slow or busy page and in older versions of
+  Firefox, at almost no processor cost.
+
 ## 1.20.0
 
 `2026-12-29`
