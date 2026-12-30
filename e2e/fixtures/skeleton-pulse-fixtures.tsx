@@ -54,12 +54,28 @@ function PulseSet() {
         <Textarea aria-label="Bio" data-testid="pulse-textarea" />
         <Select aria-label="Country" data-testid="pulse-select"><option>Estonia</option></Select>
         <Progress value={60} aria-label="Done" data-testid="pulse-progress" />
+        <Progress indeterminate aria-label="Working" data-testid="pulse-progress-indeterminate" />
         <Skeleton data-testid="pulse-skeleton" />
         <Row>
           <Link href="#pulse-link" data-testid="pulse-link">Profile</Link>
           <Text className="opacity-0" data-testid="hidden-hint">Copied</Text>
           <IconButton className="opacity-0" aria-label="Remove" data-testid="hidden-row-action"><Dot /></IconButton>
         </Row>
+
+        {/* what is dimmed while it is off fades from full strength too, or it would show almost no pulse */}
+        <Row flexWrap>
+          <Button disabled data-testid="pulse-button-disabled">Save</Button>
+          <Button filled loading data-testid="pulse-button-loading">Save</Button>
+          <Badge disabled data-testid="pulse-badge-disabled">New</Badge>
+          <Link href="#pulse-disabled" disabled data-testid="pulse-link-disabled">Billing</Link>
+          <Label row data-testid="pulse-label-disabled"><Checkbox disabled data-testid="pulse-checkbox-in-label-disabled" />Digest</Label>
+        </Row>
+        <Input disabled aria-label="Team" data-testid="pulse-input-disabled" />
+        <Field disabled label="Plan" data-testid="pulse-field-disabled"><Input data-testid="pulse-input-in-field-disabled" /></Field>
+        <fieldset disabled>
+          <Button data-testid="pulse-button-in-fieldset">Invite</Button>
+          <Input aria-label="Seat" data-testid="pulse-input-in-fieldset" />
+        </fieldset>
 
         {/* a placeholder in a placeholder */}
         <Text data-testid="pulse-text">
