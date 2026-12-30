@@ -1434,6 +1434,16 @@ describe('Popup and the presses around its opening', () => {
     fireEvent.click(el);
   };
 
+  /** A tap so short that the browser holds the timers back until the finger has lifted. */
+  const quickTap = async (el: Element) => {
+    firePointer('pointerDown', el, 'touch');
+    firePointer('pointerUp', el, 'touch');
+    await runTimers();
+    fireEvent.mouseDown(el);
+    fireEvent.mouseUp(el);
+    fireEvent.click(el);
+  };
+
   /** What a plain `fireEvent` in an app's own test sends: pointer events with no `pointerType`. */
   const untypedPress = (el: Element) => {
     fireEvent.pointerDown(el);
@@ -1518,6 +1528,7 @@ describe('Popup and the presses around its opening', () => {
     it.each<[string, OpenOn, (el: Element) => void | Promise<void>]>([
       ['the pointerdown of a mouse', 'onPointerDown', press],
       ['the pointerdown of a finger', 'onPointerDown', tap],
+      ['the pointerdown of a quick tap', 'onPointerDown', quickTap],
       ['a mousedown', 'onMouseDown', press],
       ['the mousedown of a tap', 'onMouseDown', tap],
       ['a click', 'onClick', press],

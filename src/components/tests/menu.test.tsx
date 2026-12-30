@@ -538,6 +538,37 @@ describe('Menu Component Tests', () => {
       expect(document.activeElement).toBe(getByRole('menuitem', { name: focused }));
     });
 
+    // Such an opening sends the trigger no click or key that would choose the first focus again.
+    it('should focus the first item when the app opens it after an ArrowUp that Escape took back', () => {
+      function OpenedByTheApp() {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <Menu open={open} onOpenChange={setOpen} trigger={<Button>Trigger</Button>}>
+              <MenuItem>Item 1</MenuItem>
+              <MenuItem>Item 2</MenuItem>
+              <MenuItem>Item 3</MenuItem>
+            </Menu>
+            <Button onClick={() => setOpen(true)}>Show the menu</Button>
+          </>
+        );
+      }
+      const { getByRole, queryByRole } = renderMenu(<OpenedByTheApp />);
+      const trigger = getByRole('button', { name: 'Trigger' });
+      trigger.focus();
+
+      // no time passes in between, so the menu closes before the frame that takes the first focus
+      fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+      expect(getByRole('menu')).toBeInTheDocument();
+      fireEvent.keyDown(trigger, { key: 'Escape' });
+      act(() => { jest.advanceTimersByTime(400); });
+      expect(queryByRole('menu')).not.toBeInTheDocument();
+
+      fireEvent.click(getByRole('button', { name: 'Show the menu' }));
+      act(() => { jest.advanceTimersByTime(50); });
+      expect(document.activeElement).toBe(getByRole('menuitem', { name: 'Item 1' }));
+    });
+
     it('should focus the first item on a click after an ArrowUp that the app ignored', () => {
       const mayChange = jest.fn((_open: boolean) => true).mockReturnValueOnce(false);
       function IgnoresTheFirstRequest() {
