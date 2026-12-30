@@ -1,4 +1,4 @@
-import { test, expect } from './base';
+import { test, expect, popupsSettled } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({
@@ -60,10 +60,6 @@ async function rectOf(loc: import('./base').Locator): Promise<Rect> {
     return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height };
   });
 }
-async function settle(page: import('./base').Page) {
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
-  await page.waitForTimeout(50);
-}
 
 test.describe('Popup positioning bug fixes (2026-08-10)', () => {
   // BUG-03: a popup wider than the viewport is capped, not run off-screen.
@@ -72,7 +68,7 @@ test.describe('Popup positioning bug fixes (2026-08-10)', () => {
     await page.locator('[data-testid="pos-wide-anchor"]').click();
     const popup = page.locator('[data-testid="pos-wide-popup"]');
     await expect(popup).toBeVisible();
-    await settle(page);
+    await popupsSettled(page);
     const p = await rectOf(popup);
     const vw = await page.evaluate(() => window.innerWidth);
     expect(p.left).toBeGreaterThanOrEqual(-1);
@@ -85,7 +81,7 @@ test.describe('Popup positioning bug fixes (2026-08-10)', () => {
     await page.locator('[data-testid="pos-arrow-anchor"]').click();
     const popup = page.locator('[data-testid="pos-arrow-popup"]');
     await expect(popup).toBeVisible();
-    await settle(page);
+    await popupsSettled(page);
     const arrow = await rectOf(popup.locator('.vane-popup-arrow'));
     const anchor = await rectOf(page.locator('[data-testid="pos-arrow-anchor"]'));
     const arrowCx = arrow.left + arrow.width / 2;
@@ -99,7 +95,7 @@ test.describe('Popup positioning bug fixes (2026-08-10)', () => {
     await page.locator('[data-testid="pos-arrow-anchor"]').click();
     const popup = page.locator('[data-testid="pos-arrow-popup"]');
     await expect(popup).toBeVisible();
-    await settle(page);
+    await popupsSettled(page);
     const overflow = await popup.evaluate((el) => {
       const cs = getComputedStyle(el);
       return { x: cs.overflowX, y: cs.overflowY };
@@ -117,7 +113,7 @@ test.describe('Popup positioning bug fixes (2026-08-10)', () => {
     await page.locator('[data-testid="pos-edge-anchor"]').click();
     const popup = page.locator('[data-testid="pos-edge-popup"]');
     await expect(popup).toBeVisible();
-    await settle(page);
+    await popupsSettled(page);
     const dp = await popup.getAttribute('data-placement');
     const p = await rectOf(popup);
     const a = await rectOf(page.locator('[data-testid="pos-edge-anchor"]'));
@@ -138,7 +134,7 @@ test.describe('Popup positioning bug fixes (2026-08-10)', () => {
     await page.locator('[data-testid="pos-fb-anchor"]').click();
     const popup = page.locator('[data-testid="pos-fb-popup"]');
     await expect(popup).toBeVisible();
-    await settle(page);
+    await popupsSettled(page);
     const dp = await popup.getAttribute('data-placement');
     const p = await rectOf(popup);
     const a = await rectOf(page.locator('[data-testid="pos-fb-anchor"]'));
@@ -151,7 +147,7 @@ test.describe('Popup positioning bug fixes (2026-08-10)', () => {
     await page.locator(`[data-testid="${id}-anchor"]`).click();
     const popup = page.locator(`[data-testid="${id}-popup"]`);
     await expect(popup).toBeVisible();
-    await settle(page);
+    await popupsSettled(page);
     const arrow = await rectOf(popup.locator('.vane-popup-arrow'));
     const anchor = await rectOf(page.locator(`[data-testid="${id}-anchor"]`));
     return side === 'below' ? arrow.top - anchor.bottom : arrow.left - anchor.right;

@@ -197,6 +197,9 @@ function changedOutside(before: Image, after: Image, box: Box): number {
   return count;
 }
 
+/** The box and the 1px beside it that the smoothed edge of a letter at the start or end of a line colors. */
+const withTextFringe = ({ x, width, ...rest }: Box): Box => ({ ...rest, x: x - 1, width: width + 2 });
+
 /** How many pixels change between the two pictures inside `box`, 1px in from its edge. */
 function changedInside(before: Image, after: Image, box: Box): number {
   const changed = changedAt(before, after);
@@ -270,7 +273,7 @@ async function cutLinkRings(page: Page): Promise<RingSides[]> {
     await target.evaluate(el => el.getAnimations().forEach(a => a.finish()));
     const after = decodePng(await page.screenshot({ clip, animations: 'disabled' }));
 
-    // with the ring off, only text the clamp hides can change outside its box
+    // with the ring off, only text can change outside the clamp's box: lines it hides, or a letter's soft edge
     await page.evaluate((css) => {
       const style = document.createElement('style');
       style.id = 'cut-link-ring-off';
@@ -286,7 +289,7 @@ async function cutLinkRings(page: Page): Promise<RingSides[]> {
     out.push({
       link,
       ...ringSides(before, after, boxIn(rect)),
-      hidden: changedOutside(before, textOnly, boxIn(clampRect)),
+      hidden: changedOutside(before, textOnly, withTextFringe(boxIn(clampRect))),
       ...(ownClamp ? { crossed: changedInside(before, after, boxIn(clampRect)) } : {}),
     });
   }

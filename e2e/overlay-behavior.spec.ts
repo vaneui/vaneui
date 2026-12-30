@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from './base';
+import { test, expect, waitForFocusIn, type Locator, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ZIndexFixtures', 'OverlayBehaviorFixtures'] });
@@ -33,6 +33,11 @@ async function forceJsPositioning(page: Page) {
 async function openLifecycleModal(page: Page) {
   await page.locator(T('ob-life-open')).click();
   await expect(page.locator(T('ob-life-modal'))).toHaveAttribute('data-state', 'entered');
+}
+
+/** A popup starts to close on a press outside one task after it opens: waits for that task. */
+async function closesOnPressOutside(page: Page) {
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
 }
 
 test.describe('Overlay lifecycle: closing keeps the content mounted', () => {
@@ -102,6 +107,8 @@ test.describe('Backdrop click with a Menu open in the Modal', () => {
     await page.locator(T('ob-layer-trigger')).click();
     const menu = page.locator(T('ob-layer-menu'));
     await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
+    await closesOnPressOutside(page);
 
     await page.mouse.click(5, 5);
     await expect(menu).toHaveCount(0);
@@ -153,10 +160,12 @@ test.describe('Focus return from a Modal opened by a menu item', () => {
     await trigger.click();
     // Wait until the menu has scaled in: Playwright retries a click on a moving element and scrolls the page.
     await expect(page.locator(T('ob-focus-menu'))).toHaveAttribute('data-state', 'entered');
+    await waitForFocusIn(page.locator(T('ob-focus-menu')));
     await page.locator(T('ob-focus-item')).click();
     await expect(page.locator(T('ob-focus-modal'))).toHaveAttribute('data-state', 'entered');
     // the menu, and the item that had focus, are gone by now
     await expect(page.locator(T('ob-focus-menu'))).toHaveCount(0);
+    await waitForFocusIn(page.locator(T('ob-focus-modal')));
 
     await page.keyboard.press('Escape');
     await expect(page.locator(T('ob-focus-modal'))).toHaveCount(0);
@@ -176,6 +185,7 @@ async function openMenuWithKeyboard(page: Page, trigger: Locator, menu: Locator)
   await trigger.focus();
   await page.keyboard.press('Enter');
   await expect(menu).toHaveAttribute('data-state', 'entered');
+  await waitForFocusIn(menu);
 }
 
 /** The menu's scroll box: its visible area (without a scrollbar) and whether its content overflows. */
