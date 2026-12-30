@@ -215,9 +215,10 @@ Notes that cost a day to learn:
 - Escape and a press outside need no wait once the popup or dialog is open. A popup closes on the first press
   outside that begins after it opened, and a dialog closed before it took the focus leaves it on what opened
   the dialog. A test that passes only with a wait there has found a bug. The one exception is a `mousedown` that
-  a script dispatches without a `pointerdown` before it: it counts from the next task on. To test such a gap,
-  hold back the page's timers or frames, so it is there on every run (`delayZeroTimers` and
-  `holdFramesUntilClosing` in `overlay-behavior.spec.ts`).
+  a script dispatches without a `pointerdown` before it: it counts from the next task on. When a finger or pen
+  opened the popup before it lifted, such a `mousedown` does not count from the lift to the next `pointerdown`.
+  To test such a gap, hold back the page's timers or frames, so it is there on every run (`delayZeroTimers`
+  and `holdFramesUntilClosing` in `overlay-behavior.spec.ts`).
 - Selectors a consumer's build rewrites (`:dir()` lowered to `:lang()` by lightningcss with Next.js
   targets) fail only after that build: add the spec to `NEXT_PIPELINE_SPECS`.
 - A floating element is checked at each edge in every engine (`CROSS_ENGINE_SPECS`): on screen,

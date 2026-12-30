@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, createEvent, act } from '@testing-library/react';
 
 import {
   Popup,
@@ -1406,34 +1406,59 @@ describe('Popup and the presses around its opening', () => {
 
   const runTimers = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
 
+  type PointerEventName = 'pointerDown' | 'pointerUp' | 'pointerCancel';
+
+  /** jsdom has no PointerEvent, so `fireEvent.pointerDown` and the others lose the `pointerType`. */
+  const firePointer = (name: PointerEventName, el: Element, pointerType: 'mouse' | 'touch') => {
+    const event = createEvent[name](el);
+    Object.defineProperty(event, 'pointerType', { value: pointerType });
+    fireEvent(el, event);
+  };
+
   /** A press of the mouse. No timer runs between its first two events. */
   const press = (el: Element) => {
-    fireEvent.pointerDown(el, { pointerType: 'mouse' });
+    firePointer('pointerDown', el, 'mouse');
     fireEvent.mouseDown(el);
-    fireEvent.pointerUp(el, { pointerType: 'mouse' });
+    firePointer('pointerUp', el, 'mouse');
     fireEvent.mouseUp(el);
     fireEvent.click(el);
   };
 
   /** A tap of a finger. Its mouse events come once the finger has lifted, and timers run before that. */
   const tap = async (el: Element) => {
-    fireEvent.pointerDown(el, { pointerType: 'touch' });
+    firePointer('pointerDown', el, 'touch');
     await runTimers();
-    fireEvent.pointerUp(el, { pointerType: 'touch' });
+    firePointer('pointerUp', el, 'touch');
     fireEvent.mouseDown(el);
     fireEvent.mouseUp(el);
     fireEvent.click(el);
   };
 
-  type OpenOn = 'onPointerDown' | 'onMouseDown' | 'onClick';
+  /** What a plain `fireEvent` in an app's own test sends: pointer events with no `pointerType`. */
+  const untypedPress = (el: Element) => {
+    fireEvent.pointerDown(el);
+    fireEvent.mouseDown(el);
+    fireEvent.pointerUp(el);
+    fireEvent.mouseUp(el);
+    fireEvent.click(el);
+  };
+
+  type OpenOn = 'onPointerDown' | 'onMouseDown' | 'onClick' | 'windowPointerDown';
 
   type OpenedElsewhereProps = Partial<PopupProps> & { on?: OpenOn; mountedOnlyOpen?: boolean };
 
   function OpenedElsewhere({ on = 'onClick', mountedOnlyOpen = false, onClose, ...popupProps }: OpenedElsewhereProps) {
     const anchorRef = React.useRef<HTMLSpanElement>(null);
     const [open, setOpen] = React.useState(false);
+    const onWindow = on === 'windowPointerDown';
     // A browser has React render before the event reaches the document; under act() only flushSync does.
-    const opens = { [on]: () => flushSync(() => setOpen(true)) };
+    const opens = onWindow ? {} : { [on]: () => flushSync(() => setOpen(true)) };
+    React.useEffect(() => {
+      if (!onWindow) return;
+      const openNow = () => flushSync(() => setOpen(true));
+      window.addEventListener('pointerdown', openNow, true);
+      return () => window.removeEventListener('pointerdown', openNow, true);
+    }, [onWindow]);
     return (
       <ThemeProvider theme={defaultTheme}>
         <span ref={anchorRef} data-testid="anchor">Anchor</span>
@@ -1496,6 +1521,9 @@ describe('Popup and the presses around its opening', () => {
       ['a mousedown', 'onMouseDown', press],
       ['the mousedown of a tap', 'onMouseDown', tap],
       ['a click', 'onClick', press],
+      // the opening comes before the document sees that pointerdown
+      ['the pointerdown of a mouse, caught on the window', 'windowPointerDown', press],
+      ['the pointerdown of a finger, caught on the window', 'windowPointerDown', tap],
     ])('should stay open through the press that opened it from %s, and close on the next', async (_, on, pressWith) => {
       const onClose = jest.fn();
       render(<OpenedElsewhere on={on} mountedOnlyOpen={mountedOnlyOpen} onClose={onClose} />);
@@ -1511,6 +1539,27 @@ describe('Popup and the presses around its opening', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
   });
+
+  // A page passes on a press in an iframe this way. No late mousedown follows the release of a mouse.
+  it.each<[string, OpenOn, (el: Element) => void]>([
+    ['a mouse', 'onPointerDown', press],
+    ['a mouse', 'onMouseDown', press],
+    ['events with no pointer type', 'onPointerDown', untypedPress],
+    ['events with no pointer type', 'onMouseDown', untypedPress],
+  ])(
+    'should close on a mousedown that a script sends alone, once timers have run, when %s opened it from %s',
+    async (_, on, pressWith) => {
+      const onClose = jest.fn();
+      render(<OpenedElsewhere on={on} onClose={onClose} />);
+      pressWith(screen.getByTestId('opener'));
+      await runTimers();
+      expect(popup()).toBeInTheDocument();
+
+      fireEvent.mouseDown(document.body);
+      expect(popup()).not.toBeInTheDocument();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it.each<[string, string, Partial<PopupProps>]>([
     ['on its anchor', 'anchor', {}],
@@ -1533,8 +1582,8 @@ describe('Popup and the presses around its opening', () => {
     press(screen.getByTestId('opener'));
 
     const outside = screen.getByTestId('outside');
-    fireEvent.pointerDown(outside, { pointerType: 'touch' });
-    fireEvent.pointerCancel(outside, { pointerType: 'touch' });
+    firePointer('pointerDown', outside, 'touch');
+    firePointer('pointerCancel', outside, 'touch');
     await runTimers();
     expect(popup()).toBeInTheDocument();
 
