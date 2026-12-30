@@ -11,6 +11,18 @@ npm install
 npm run playground   # Build CSS then start the Vite playground with hot reload
 ```
 
+`npm install` also turns on a git hook. It refuses to push a commit whose code, tests or dependencies
+changed until `npm run check:push` has passed on it: the unit tests on React 18 and the browser tests in
+Firefox and Safari, which most failed runs on GitHub came from. It needs those two browsers:
+
+```bash
+npx playwright install --with-deps firefox webkit
+npm run check:push
+```
+
+Keep a pull request a draft until it is finished, and push unfinished work with `git push --no-verify`.
+CI runs no tests on a draft and starts them when you mark it ready for review.
+
 ## Common Commands
 
 ### Build Commands
@@ -21,6 +33,7 @@ npm run playground   # Build CSS then start the Vite playground with hot reload
 ### Development Commands
 - `npm run type-check` - Run TypeScript type checking without emitting files
 - `npm test` - Run Jest tests (includes TypeScript type checking)
+- `npm run check:push` - Run the Firefox, Safari and React 18 tests a push needs
 - `npm run playground` - Start development playground with CSS hot reloading
 
 ### Component Development
@@ -671,7 +684,8 @@ there is only a step to take, `Upgrading` alone is enough.
    date out of it, so the generated anchor stays `#id-1-0-2` rather than trailing the
    whole date.
 2. `npm version x.y.z --no-git-tag-version`, then commit both files.
-3. Push `main` (publishes an `alpha` smoke-test build through the full gate).
+3. Run `npm run check:push` if the code changed since it last passed, then push `main` (publishes an
+   `alpha` smoke-test build through the full gate).
 4. Once that run is green, `git push origin main:prod`. That triggers
    `npm-publish-stable.yml`, which republishes the same tree to the `latest` dist-tag and
    creates the git tag plus the GitHub release. Push `prod` only after the alpha run has

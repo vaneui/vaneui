@@ -96,9 +96,34 @@ When a task matches an agent's trigger below, you **MUST** delegate to that agen
 - `npm test` — Jest test suite (ts-jest, jsdom)
 - `npm run test:e2e` — Playwright e2e tests (visual & computed style validation)
 - `npm run test:e2e:ui` — Playwright interactive UI mode
+- `npm run test:e2e:shard -- 3/12` — one of n even shares of the browser tests, as each CI job runs them
+- `npm run check:push` — the Firefox, Safari and React 18 tests; a push needs them (see "Before a Push")
 - `npm run playground` — Dev server with CSS hot reload
 - `npm run build:css:ui` — Tailwind CLI for component styles
 - `npm run build:css:vars` — Tailwind CLI for CSS variables
+
+## Before a Push
+
+Most failed runs in GitHub Actions came from a bug only Firefox or Safari has, seen there for the first
+time and then fixed one push at a time, and from unfinished work that was pushed. So:
+
+1. **Push finished work only.** A test goes up in the same push as the code that makes it pass: commit
+   the test writer's work on its own, but push it with the implementer's. No debug probes in a pull
+   request that is ready for review.
+2. **Commit, then run `npm run check:push`.** It runs the unit tests on React 18 and every Firefox and
+   Safari spec, with CI's retries and workers. Fix everything it finds before you push, not one failure
+   per push. The browsers come from `npx playwright install --with-deps firefox webkit`.
+3. **The pre-push hook holds you to it** (`.githooks/pre-push`, turned on by `npm install`). It refuses a
+   commit whose code, tests or dependencies the check has not passed on. A change to the docs or the
+   version alone goes through, and so does code that is on `main`. Merging `main` into a branch
+   brings new code, so run the check again.
+4. **Keep a pull request a draft until it is finished.** CI skips the tests of a draft and runs them when
+   it is marked ready for review; until that run ends, "skipped" does not mean passed.
+   `git push --no-verify` is for unfinished work on a branch with a draft or no pull request, never for
+   `main`, `prod` or a pull request that is ready.
+
+A test that passes only on a retry is a bug: find what it reads too early (a color or a box in the middle
+of an animation, a listener that is not attached yet) and fix it.
 
 ## Release Policy
 

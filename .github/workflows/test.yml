@@ -4,6 +4,7 @@ name: Test Suite
 on:
   pull_request:
     branches: [ main, prod ]
+    types: [ opened, synchronize, reopened, ready_for_review ]
 
 permissions:
   contents: read
@@ -13,8 +14,10 @@ concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 
+# A draft holds unfinished work, so its tests wait until it is marked ready for review.
 jobs:
   test:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -65,6 +68,7 @@ jobs:
         run: npm run check:package
 
   e2e:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     # The Playwright image has the browsers: installing them took up to 17 minutes. Shards run side by side.
     timeout-minutes: 30
@@ -73,9 +77,7 @@ jobs:
       fail-fast: false
       matrix:
         playwright: ['1.60.0']
-        # The catalogue's 125 long tests have shards of their own: they ran past the timeout in one.
-        suite: [specs, catalogue]
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
     steps:
       - name: Checkout Code
@@ -100,16 +102,9 @@ jobs:
           fi
 
       # No package build: `npm run e2e:serve` builds the stylesheets and fixture pages from src.
-      - name: Run E2E Tests (${{ matrix.suite }}, shard ${{ matrix.shard }} of 6)
-        run: |
-          if [ "$SUITE" = catalogue ]; then
-            npx playwright test --grep 'catalogue\.spec\.ts' --shard="$SHARD/6"
-          else
-            npx playwright test --grep-invert 'catalogue\.spec\.ts' --shard="$SHARD/6"
-          fi
+      - name: Run E2E Tests (shard ${{ matrix.shard }} of 12)
+        run: npm run test:e2e:shard -- ${{ matrix.shard }}/12
         env:
-          SUITE: ${{ matrix.suite }}
-          SHARD: ${{ matrix.shard }}
           CI: true
           # Actions sets HOME=/github/home, which root does not own here, and Firefox then refuses to launch.
           HOME: /root

@@ -1,4 +1,4 @@
-import { test, expect, getStyle, getFontSize, getBg, getColor, type Locator, type Page } from './base';
+import { test, expect, popupsSettled, getStyle, getFontSize, getBg, getColor, type Locator, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ArrowFlipFixtures', 'TooltipFixtures'] });
@@ -14,10 +14,6 @@ async function rectOf(loc: Locator): Promise<Rect> {
     return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height };
   });
 }
-async function settle(page: Page) {
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
-  await page.waitForTimeout(50);
-}
 async function px(loc: Locator, property: string): Promise<number> {
   return parseFloat(await getStyle(loc, property));
 }
@@ -28,7 +24,7 @@ test.beforeEach(async ({ page, testPage }) => {
   await page.locator('[data-testid="tooltip-show"]').click();
   await page.locator('[data-testid="tooltip-section"]').scrollIntoViewIfNeeded();
   await expect(page.locator('[data-testid="tooltip-sm"]')).toBeVisible();
-  await settle(page);
+  await popupsSettled(page);
 });
 
 test.describe('Tooltip label scale', () => {
@@ -77,7 +73,7 @@ test.describe('Tooltip label scale', () => {
     const tooltip = page.locator('[data-testid="tooltip-sm"]');
     const desktop = await px(tooltip, 'padding-top');
     await page.setViewportSize({ width: 375, height: 800 });
-    await settle(page);
+    await popupsSettled(page);
     expect(await px(tooltip, 'padding-top')).toBe(desktop);
   });
 

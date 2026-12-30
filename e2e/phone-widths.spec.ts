@@ -281,8 +281,6 @@ function markTargets(): string[] {
 /** In the page: turns off the clips of the element, of the boxes around it, of both, or of neither. */
 type Unclip = 'self' | 'around' | 'all' | 'none';
 function unclip([selector, mode]: [string, Unclip]) {
-  const STYLE = 'marks-unclip-style';
-  document.getElementById(STYLE)?.remove();
   for (const n of Array.from(document.querySelectorAll('[data-marks-unclip]'))) n.removeAttribute('data-marks-unclip');
   if (mode === 'none') return;
   const target = document.querySelector(selector);
@@ -290,8 +288,11 @@ function unclip([selector, mode]: [string, Unclip]) {
     if (n !== target || mode !== 'around') n.setAttribute('data-marks-unclip', '');
     if (mode === 'self') break;
   }
+}
+
+/** In the page: the rules of `unclip`, once, since each new stylesheet makes WebKit lay out all text in web fonts again. */
+function addUnclipRules() {
   const style = document.createElement('style');
-  style.id = STYLE;
   // two rules: an engine without ::details-content drops that rule alone
   style.textContent = '[data-marks-unclip] { overflow: visible !important; clip-path: none !important; contain: none !important; }\n'
     + '[data-marks-unclip]::details-content { overflow: visible !important; clip-path: none !important; contain: none !important; }';
@@ -301,6 +302,7 @@ function unclip([selector, mode]: [string, Unclip]) {
 /** For each target, the pixels a clip hides at the start of its first line and in the room above it. */
 async function cutMarks(page: Page, names: string[]): Promise<string[]> {
   const cut: string[] = [];
+  await page.evaluate(addUnclipRules);
   for (const name of names) {
     const selector = `[data-marks-target="${name}"]`;
     const target = page.locator(selector);
@@ -443,6 +445,8 @@ function boxChanges(before: Record<string, OwnBox>, after: Record<string, OwnBox
 
 test.describe('marks above truncated and clamped text', () => {
   test.use({ sections: ['TruncatedMarksFixtures'] });
+  // four pictures of each of more than a hundred texts, and WebKit lays the page out again for each picture
+  test.describe.configure({ timeout: 180_000 });
 
   const open = async (page: Page, testPage: string, width: number) => {
     await page.setViewportSize({ width, height: 800 });
@@ -473,13 +477,11 @@ test.describe('marks above truncated and clamped text', () => {
 
   for (const { device, width } of MARK_WIDTHS) {
     test(`no pixel of the marks above the first line is cut, on a ${device} (${width}px)`, async ({ page, testPage }) => {
-      test.slow();
       await open(page, testPage, width);
       expect(await cutMarks(page, await targets(page))).toEqual([]);
     });
 
     test(`no pixel of the marks above the first line is cut where the engine has no overflow-clip-margin, on a ${device} (${width}px)`, async ({ page, testPage }) => {
-      test.slow();
       await open(page, testPage, width);
       // WebKit has no overflow-clip-margin: the test above reads that path there
       test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
@@ -488,14 +490,12 @@ test.describe('marks above truncated and clamped text', () => {
 
     // in the installed font whose marks reach highest: the page's own may draw them low, and hide a clip that cuts them
     test(`no pixel of the marks above the first line is cut in the font whose marks reach highest, on a ${device} (${width}px)`, async ({ page, testPage }) => {
-      test.slow();
       await open(page, testPage, width);
       const tallest = await drawInTallestMarks(page);
       expect(await cutMarks(page, await targets(page)), `drawn in ${tallest.family}`).toEqual([]);
     });
 
     test(`no pixel of the marks above the first line is cut in the font whose marks reach highest where the engine has no overflow-clip-margin, on a ${device} (${width}px)`, async ({ page, testPage }) => {
-      test.slow();
       await open(page, testPage, width);
       test.skip(!(await page.evaluate(withoutClipMargin)), 'this engine has no overflow-clip-margin, so the test above checks the same path');
       const tallest = await drawInTallestMarks(page);

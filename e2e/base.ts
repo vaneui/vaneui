@@ -26,6 +26,30 @@ export const test = base.extend<FixtureOptions & { testPage: string }>({
 
 // Shared helpers: import these instead of writing them again. A helper of one spec stays in that spec.
 
+/** Ends the running transitions and animations, so a read sees where they lead. Scroll-driven ones go on. */
+export async function endAnimations(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      const isEndless = animation.effect?.getComputedTiming().endTime === Infinity;
+      const followsTime = animation.timeline === document.timeline;
+      if (followsTime && !isEndless) animation.finish();
+    }
+  });
+}
+
+/** Waits until an open popup is placed and drawn at its full size. */
+export async function popupsSettled(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await endAnimations(page);
+  await page.waitForTimeout(50);
+}
+
+/** Waits for the focus an opening popup or dialog takes a frame later: a key or a scroll before that is lost. */
+export async function waitForFocusIn(surface: Locator): Promise<void> {
+  const element = await surface.elementHandle();
+  await surface.page().waitForFunction((el) => !!el?.contains(document.activeElement), element);
+}
+
 /** Get a resolved computed style property from an element */
 export async function getStyle(locator: Locator, property: string): Promise<string> {
   return locator.evaluate(

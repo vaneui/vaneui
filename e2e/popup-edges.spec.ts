@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from './base';
+import { test, expect, waitForFocusIn, type Locator, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PopupEdgeFixtures'] });
@@ -156,6 +156,7 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
       const menu = page.getByTestId('edge-mid-menu');
       await trigger.click();
       await expect(menu).toBeVisible();
+      await waitForFocusIn(menu);
 
       const view = await viewportOf(page);
       const t = await boxOf(trigger);
@@ -184,6 +185,7 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
         await page.getByTestId(`edge-${id}-trigger`).click();
         const menu = page.getByTestId(testId);
         await expect(menu).toBeVisible();
+        await waitForFocusIn(menu);
         const scroll = menu.locator('.vane-popup-scroll');
         await scroll.evaluate((el) => { el.scrollTop = 60; });
         const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -264,8 +266,6 @@ test.describe('A popup that scrolls inside', () => {
 
   // three times: now and then WebKit does send the animationend of the shortest animation
   const OPENINGS = ['first', 'second', 'third'];
-  /** An opening menu moves focus to an item and scrolls to it: a scroll or a key before that is lost. */
-  const focusIsInside = (page: Page) => page.waitForFunction(() => !!document.activeElement?.closest('.vane-popup'));
 
   for (const id of ['menu', 'side', 'plain', 'clamped'] as const) {
     test(`${id}: a scroll made as it opens stays while the pointer moves over its rows, during the open animation and after it`, async ({ page }) => {
@@ -274,6 +274,7 @@ test.describe('A popup that scrolls inside', () => {
       for (const opening of OPENINGS) {
         await trigger.click();
         await scroll.waitFor();
+        await waitForFocusIn(popup);
         // as soon as it is on the screen, where someone can scroll it
         await frames(page);
         await scrollDown(scroll);
@@ -313,6 +314,7 @@ test.describe('A popup that scrolls inside', () => {
         await trigger.focus();
         await page.keyboard.press('Enter');
         await expect(popup).toHaveAttribute('data-state', 'entered');
+        await waitForFocusIn(popup);
         await frames(page, 4);
       };
       const placed = async () => {
@@ -361,7 +363,7 @@ test.describe('A popup that scrolls inside', () => {
       await trigger.focus();
       await page.keyboard.press('Enter');
       await expect(popup).toHaveAttribute('data-state', 'entered');
-      await focusIsInside(page);
+      await waitForFocusIn(popup);
       await scrollDown(scroll);
       await frames(page);
       const view = await viewportOf(page);
@@ -469,7 +471,7 @@ test.describe('A popup that scrolls inside', () => {
       await trigger.focus();
       await page.keyboard.press('Enter');
       await expect(popup).toHaveAttribute('data-state', 'entered');
-      await focusIsInside(page);
+      await waitForFocusIn(popup);
       await scrollDown(scroll);
       for (const height of [900, 480]) {
         await page.setViewportSize({ width: 1000, height });
@@ -509,7 +511,7 @@ test.describe('A popup that scrolls inside', () => {
       await partsOf(page, id).trigger.focus();
       await page.keyboard.press(key);
       await partsOf(page, id).scroll.waitFor();
-      await focusIsInside(page);
+      await waitForFocusIn(partsOf(page, id).popup);
     };
     const openAndRest = async (page: Page, id: string) => {
       await open(page, id);
@@ -539,7 +541,8 @@ test.describe('A popup that scrolls inside', () => {
           (el as HTMLElement).click();
           const look = () => {
             const rows = document.querySelectorAll('[data-testid="scroll-plain-popup"] .vane-popup-scroll button');
-            if (rows.length < 60) { requestAnimationFrame(look); return; }
+            const hasFocus = document.activeElement?.closest('[data-testid="scroll-plain-popup"]');
+            if (rows.length < 60 || !hasFocus) { requestAnimationFrame(look); return; }
             setTimeout(() => { rows[59].scrollIntoView({ behavior: 'smooth' }); done(); }, ms);
           };
           look();
@@ -798,7 +801,7 @@ test.describe('A popup that scrolls inside', () => {
       await trigger.focus();
       await page.keyboard.press('Enter');
       await expect(popup).toHaveAttribute('data-state', 'entered');
-      await focusIsInside(page);
+      await waitForFocusIn(popup);
       await frames(page, 6);
     };
     const wrongAt = (page: Page, id: string, limit?: number) => {
@@ -972,7 +975,7 @@ test.describe('A popup that scrolls inside', () => {
         await trigger.focus();
         await page.keyboard.press('Enter');
         await expect(popup).toHaveAttribute('data-state', 'entered');
-        await focusIsInside(page);
+        await waitForFocusIn(popup);
         await frames(page, 6);
       };
       const place = id === 'side' ? 'placeRightStart' : 'placeBottomStart';
@@ -1072,6 +1075,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     await trigger.focus();
     if (bar.kind !== 'tooltip') await page.keyboard.press('Enter');
     await expect(popup).toBeVisible();
+    if (bar.kind !== 'tooltip') await waitForFocusIn(popup);
     await frames(page, 4);
     return { trigger: await boxOf(trigger), popup: await boxOf(popup) };
   };
@@ -1952,6 +1956,7 @@ test.describe('A long menu beside a fixed trigger, open while the page scrolls',
       const popup = page.getByTestId(`edge-${id}-popup`);
       await trigger.click();
       await expect(popup).toBeVisible();
+      await waitForFocusIn(popup);
       await frames(page, 4);
       await page.keyboard.press('End');
       const last = popup.getByRole('menuitem').last();

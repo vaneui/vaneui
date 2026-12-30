@@ -1,4 +1,4 @@
-import { test, expect, getStyle, getColor, type Locator, type Page } from './base';
+import { test, expect, getStyle, getColor, waitForFocusIn, type Locator, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['menu-section', 'checkbox-section'] });
@@ -223,6 +223,7 @@ test.describe('Menu near a screen edge', () => {
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(menu).toHaveAttribute('data-state', 'entered');
+    await waitForFocusIn(menu);
 
     const view = await viewportOf(page);
     const t = await boxOf(trigger);

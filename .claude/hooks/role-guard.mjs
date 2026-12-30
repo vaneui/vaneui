@@ -26,6 +26,9 @@ const CHECK_CONFIG = [
   /^src\/setuptests\.[cm]?[jt]sx?$/,
   // builds the stylesheet the `next` e2e project runs on
   /^scripts\/nextconsumercss\.ts$/,
+  // which browser tests CI runs, and what a push needs to pass
+  /^scripts\/(e2e-shard|check-push|use-git-hooks)\.mjs$/,
+  /^\.githooks\//,
   // what `check:package` lets pass
   /^\.attw\.json$/,
   /^\.claude\/rules\/(testing|e2e-testing)\.md$/,
