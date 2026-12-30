@@ -10,6 +10,12 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.20.1
+
+`2026-12-30`
+
+Small changes no longer restyle the whole page, and skeleton placeholders fade smoothly.
+
 ### Changed
 
 - Comments in the shipped types and stylesheets are one line of at most 120 characters, so an editor
@@ -26,6 +32,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 - With `skeleton`, give a sticky header a `z-index`, or the placeholders show above it. Hide a part
   with `visibility`, not with `opacity` in `style`.
+- With `@vaneui/ui/css`, the class `list-none` no longer works on a `ListItem` or a list of your own:
+  use `style={{ listStyle: 'none' }}`.
 
 ## 1.20.0
 
