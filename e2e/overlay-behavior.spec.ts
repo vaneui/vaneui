@@ -35,9 +35,32 @@ async function openLifecycleModal(page: Page) {
   await expect(page.locator(T('ob-life-modal'))).toHaveAttribute('data-state', 'entered');
 }
 
-/** A popup starts to close on a press outside one task after it opens: waits for that task. */
-async function closesOnPressOutside(page: Page) {
-  await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
+/** From now on the page's `setTimeout(fn, 0)` runs seconds late, as on a page that is busy. */
+async function delayZeroTimers(page: Page) {
+  await page.evaluate(() => {
+    const native = window.setTimeout;
+    window.setTimeout = ((run: TimerHandler, delay?: number, ...args: unknown[]) => native(run, delay || 5000, ...args)) as typeof setTimeout;
+  });
+}
+
+/** From now on the page's animation frames wait until `dialog` starts to close, as on a page that is busy. */
+async function holdFramesUntilClosing(page: Page, dialog: string) {
+  await page.evaluate((selector) => {
+    const held = new Map<number, FrameRequestCallback>();
+    let lastId = 0;
+    window.requestAnimationFrame = (frame) => {
+      held.set(++lastId, frame);
+      return lastId;
+    };
+    window.cancelAnimationFrame = (id) => { held.delete(id); };
+    const observer = new MutationObserver(() => {
+      if (document.querySelector(selector)?.getAttribute('data-state') !== 'exiting') return;
+      const due = Array.from(held.values());
+      held.clear();
+      for (const frame of due) frame(performance.now());
+    });
+    observer.observe(document.body, { subtree: true, attributeFilter: ['data-state'] });
+  }, dialog);
 }
 
 test.describe('Overlay lifecycle: closing keeps the content mounted', () => {
@@ -104,11 +127,11 @@ test.describe('Backdrop click with a Menu open in the Modal', () => {
     await page.locator(T('ob-layer-open')).click();
     const dialog = page.locator(T('ob-layer-modal'));
     await expect(dialog).toBeVisible();
+    await delayZeroTimers(page);
     await page.locator(T('ob-layer-trigger')).click();
     const menu = page.locator(T('ob-layer-menu'));
     await expect(menu).toBeVisible();
     await expect(menu.getByRole('menuitem').first()).toBeFocused();
-    await closesOnPressOutside(page);
 
     await page.mouse.click(5, 5);
     await expect(menu).toHaveCount(0);
@@ -165,13 +188,29 @@ test.describe('Focus return from a Modal opened by a menu item', () => {
     await expect(page.locator(T('ob-focus-modal'))).toHaveAttribute('data-state', 'entered');
     // the menu, and the item that had focus, are gone by now
     await expect(page.locator(T('ob-focus-menu'))).toHaveCount(0);
-    await waitForFocusIn(page.locator(T('ob-focus-modal')));
 
     await page.keyboard.press('Escape');
     await expect(page.locator(T('ob-focus-modal'))).toHaveCount(0);
 
     await expect(trigger).toBeFocused();
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollBefore)).toBeLessThanOrEqual(1);
+  });
+
+  test('focus stays on the menu trigger when Escape comes before the dialog has taken focus', async ({ page }) => {
+    const trigger = page.locator(T('ob-focus-trigger'));
+    const menu = page.locator(T('ob-focus-menu'));
+    const dialog = page.locator(T('ob-focus-modal'));
+    await trigger.click();
+    await expect(menu).toHaveAttribute('data-state', 'entered');
+    await waitForFocusIn(menu);
+    await holdFramesUntilClosing(page, T('ob-focus-modal'));
+
+    await page.locator(T('ob-focus-item')).click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await expect(trigger).toBeFocused();
   });
 });
 

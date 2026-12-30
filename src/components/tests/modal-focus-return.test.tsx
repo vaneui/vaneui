@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
-import { useState } from 'react';
-import { render, fireEvent, act } from '@testing-library/react';
+import { Fragment, StrictMode, useRef, useState } from 'react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 
 import { Modal, Menu, MenuItem, Button, Popup, ThemeProvider, defaultTheme } from '../../index';
 import { resetStackCount } from '../utils/stackingContext';
@@ -103,5 +103,102 @@ describe('Modal focus return through a closed menu', () => {
     settle();
 
     expect(document.activeElement).toBe(getByTestId('anchor'));
+  });
+});
+
+// A dialog takes the first focus a frame after it opens, and Escape can come before that frame.
+describe('A dialog and the frame of its first focus', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    resetStackCount();
+    resetOverlayStack();
+    resetEscapeStack();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const pass = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
+  const FRAME = 20;
+  const EXIT = 400;
+
+  function ModalFromButton() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button data-testid="opener" onClick={() => setOpen(true)}>Rename</Button>
+        <Modal open={open} onClose={() => setOpen(false)} title="Rename file">content</Modal>
+      </>
+    );
+  }
+
+  // In a browser this one is inert while it closes and refuses the focus; jsdom does not know inert.
+  function ModalPopupFromButton() {
+    const anchorRef = useRef<HTMLButtonElement>(null);
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button ref={anchorRef} data-testid="opener" onClick={() => setOpen(true)}>Rename</Button>
+        <Popup modal open={open} onClose={() => setOpen(false)} anchorRef={anchorRef} aria-label="Rename file">content</Popup>
+      </>
+    );
+  }
+
+  describe.each([
+    ['Modal', ModalFromButton],
+    ['Popup modal', ModalPopupFromButton],
+  ])('%s', (_, FromButton) => {
+    const openFromButton = () => {
+      const opener = screen.getByTestId('opener');
+      opener.focus();
+      fireEvent.click(opener);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      return opener;
+    };
+
+    it('should leave the focus on the opener when Escape closes it before that frame', () => {
+      render(<ThemeProvider theme={defaultTheme}><FromButton /></ThemeProvider>);
+      const opener = openFromButton();
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(document.activeElement).toBe(opener);
+
+      pass(FRAME);
+      // still there, in its exit animation, and no longer the place for the focus
+      expect(document.body.querySelector('[role="dialog"]')).toBeInTheDocument();
+      expect(document.activeElement).toBe(opener);
+
+      pass(EXIT);
+      expect(document.body.querySelector('[role="dialog"]')).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it.each([
+      ['', Fragment],
+      [' under StrictMode', StrictMode],
+    ])('should take the focus in that frame when it stays open%s', (_, Mode) => {
+      render(<Mode><ThemeProvider theme={defaultTheme}><FromButton /></ThemeProvider></Mode>);
+      openFromButton();
+
+      pass(FRAME);
+      expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+      pass(EXIT);
+      expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+    });
+  });
+
+  // In place it opens as it mounts, where StrictMode sets the trap, releases it and sets it again.
+  it('should take the focus when it mounts open under StrictMode', () => {
+    render(
+      <StrictMode>
+        <ThemeProvider theme={defaultTheme}>
+          <Modal open portal={false} onClose={() => {}} title="Rename file">content</Modal>
+        </ThemeProvider>
+      </StrictMode>
+    );
+
+    pass(FRAME);
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
   });
 });

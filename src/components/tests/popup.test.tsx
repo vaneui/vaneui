@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, fireEvent, act } from '@testing-library/react';
+import { flushSync } from 'react-dom';
+import { render, screen, fireEvent, createEvent, act } from '@testing-library/react';
 
 import {
   Popup,
@@ -9,6 +10,8 @@ import {
 } from '../../index';
 import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
+import { resetEscapeStack } from '../utils/escapeStack';
+import type { PopupProps } from '../ui/popup';
 
 // Most Popups here have no name; the warning about it is tested in popup-accessible-name.test.tsx.
 let unnamedPopupWarning: jest.SpyInstance;
@@ -212,7 +215,7 @@ describe('Popup Component Tests', () => {
         </ThemeProvider>
       );
 
-      // Wait for setTimeout in click outside handler
+      // A mousedown sent alone, with no pointerdown, counts once timers have run
       await act(async () => {
         await new Promise(resolve => setTimeout(resolve, 10));
       });
@@ -232,7 +235,7 @@ describe('Popup Component Tests', () => {
         </ThemeProvider>
       );
 
-      // Wait for setTimeout in click outside handler
+      // A mousedown sent alone, with no pointerdown, counts once timers have run
       await act(async () => {
         await new Promise(resolve => setTimeout(resolve, 10));
       });
@@ -253,7 +256,7 @@ describe('Popup Component Tests', () => {
         </ThemeProvider>
       );
 
-      // Wait for setTimeout in click outside handler
+      // A mousedown sent alone, with no pointerdown, counts once timers have run
       await act(async () => {
         await new Promise(resolve => setTimeout(resolve, 10));
       });
@@ -273,7 +276,7 @@ describe('Popup Component Tests', () => {
         </ThemeProvider>
       );
 
-      // Wait for setTimeout in click outside handler
+      // A mousedown sent alone, with no pointerdown, counts once timers have run
       await act(async () => {
         await new Promise(resolve => setTimeout(resolve, 10));
       });
@@ -1377,7 +1380,7 @@ describe('Popup Component Tests', () => {
       const { rerender, getByTestId } = render(<Tree childOpen={false} />);
       rerender(<Tree childOpen={true} />);
 
-      // the outside-click handler is added in a setTimeout(0); without this the test proves nothing
+      // a mousedown sent alone counts once timers have run; without this the test proves nothing
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 10));
       });
@@ -1390,6 +1393,296 @@ describe('Popup Component Tests', () => {
       fireEvent.mouseDown(document.body);
       expect(onParentClose).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+// A popup closes on the next press outside, however soon it comes, and never on the press that opened it.
+describe('Popup and the presses around its opening', () => {
+  beforeEach(() => {
+    resetStackCount();
+    resetOverlayStack();
+    resetEscapeStack();
+  });
+
+  const runTimers = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+
+  type PointerEventName = 'pointerDown' | 'pointerUp' | 'pointerCancel';
+
+  /** jsdom has no PointerEvent, so `fireEvent.pointerDown` and the others lose the `pointerType`. */
+  const firePointer = (name: PointerEventName, el: Element, pointerType: 'mouse' | 'touch') => {
+    const event = createEvent[name](el);
+    Object.defineProperty(event, 'pointerType', { value: pointerType });
+    fireEvent(el, event);
+  };
+
+  /** A press of the mouse. No timer runs between its first two events. */
+  const press = (el: Element) => {
+    firePointer('pointerDown', el, 'mouse');
+    fireEvent.mouseDown(el);
+    firePointer('pointerUp', el, 'mouse');
+    fireEvent.mouseUp(el);
+    fireEvent.click(el);
+  };
+
+  /** A tap of a finger. Its mouse events come once the finger has lifted, and timers run before that. */
+  const tap = async (el: Element) => {
+    firePointer('pointerDown', el, 'touch');
+    await runTimers();
+    firePointer('pointerUp', el, 'touch');
+    fireEvent.mouseDown(el);
+    fireEvent.mouseUp(el);
+    fireEvent.click(el);
+  };
+
+  /** A tap so short that the browser holds the timers back until the finger has lifted. */
+  const quickTap = async (el: Element) => {
+    firePointer('pointerDown', el, 'touch');
+    firePointer('pointerUp', el, 'touch');
+    await runTimers();
+    fireEvent.mouseDown(el);
+    fireEvent.mouseUp(el);
+    fireEvent.click(el);
+  };
+
+  /** What a plain `fireEvent` in an app's own test sends: pointer events with no `pointerType`. */
+  const untypedPress = (el: Element) => {
+    fireEvent.pointerDown(el);
+    fireEvent.mouseDown(el);
+    fireEvent.pointerUp(el);
+    fireEvent.mouseUp(el);
+    fireEvent.click(el);
+  };
+
+  type OpenOn = 'onPointerDown' | 'onMouseDown' | 'onClick' | 'windowPointerDown';
+
+  type OpenedElsewhereProps = Partial<PopupProps> & { on?: OpenOn; mountedOnlyOpen?: boolean };
+
+  function OpenedElsewhere({ on = 'onClick', mountedOnlyOpen = false, onClose, ...popupProps }: OpenedElsewhereProps) {
+    const anchorRef = React.useRef<HTMLSpanElement>(null);
+    const [open, setOpen] = React.useState(false);
+    const onWindow = on === 'windowPointerDown';
+    // A browser has React render before the event reaches the document; under act() only flushSync does.
+    const opens = onWindow ? {} : { [on]: () => flushSync(() => setOpen(true)) };
+    React.useEffect(() => {
+      if (!onWindow) return;
+      const openNow = () => flushSync(() => setOpen(true));
+      window.addEventListener('pointerdown', openNow, true);
+      return () => window.removeEventListener('pointerdown', openNow, true);
+    }, [onWindow]);
+    return (
+      <ThemeProvider theme={defaultTheme}>
+        <span ref={anchorRef} data-testid="anchor">Anchor</span>
+        <button data-testid="opener" {...opens}>Open</button>
+        <p data-testid="outside">Elsewhere on the page</p>
+        {(open || !mountedOnlyOpen) && (
+          <Popup
+            open={open}
+            onClose={() => { onClose?.(); setOpen(false); }}
+            anchorRef={anchorRef}
+            aria-label="Details"
+            noAnimation
+            {...popupProps}
+          >
+            <span data-testid="inside">Content</span>
+          </Popup>
+        )}
+      </ThemeProvider>
+    );
+  }
+
+  const popup = () => screen.queryByRole('dialog', { name: 'Details' });
+
+  it('should close on a press outside right after it opened with the page', () => {
+    const onClose = jest.fn();
+    const anchorRef = React.createRef<HTMLButtonElement>();
+    render(
+      <ThemeProvider theme={defaultTheme}>
+        <button ref={anchorRef}>Anchor</button>
+        <Popup open onClose={onClose} anchorRef={anchorRef} aria-label="Details">Content</Popup>
+      </ThemeProvider>
+    );
+
+    press(document.body);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // A popup mounted by the press that opens it was not there to see that press begin.
+  describe.each([
+    ['mounted all the time', false],
+    ['mounted only while it is open', true],
+  ])('%s', (_, mountedOnlyOpen) => {
+    it.each<OpenOn>(['onPointerDown', 'onMouseDown', 'onClick'])(
+      'should close on the next press outside, before any timer has run, when opened from %s',
+      (on) => {
+        const onClose = jest.fn();
+        render(<OpenedElsewhere on={on} mountedOnlyOpen={mountedOnlyOpen} onClose={onClose} />);
+        press(screen.getByTestId('opener'));
+        expect(popup()).toBeInTheDocument();
+
+        press(screen.getByTestId('outside'));
+        expect(popup()).not.toBeInTheDocument();
+        expect(onClose).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it.each<[string, OpenOn, (el: Element) => void | Promise<void>]>([
+      ['the pointerdown of a mouse', 'onPointerDown', press],
+      ['the pointerdown of a finger', 'onPointerDown', tap],
+      ['the pointerdown of a quick tap', 'onPointerDown', quickTap],
+      ['a mousedown', 'onMouseDown', press],
+      ['the mousedown of a tap', 'onMouseDown', tap],
+      ['a click', 'onClick', press],
+      // the opening comes before the document sees that pointerdown
+      ['the pointerdown of a mouse, caught on the window', 'windowPointerDown', press],
+      ['the pointerdown of a finger, caught on the window', 'windowPointerDown', tap],
+    ])('should stay open through the press that opened it from %s, and close on the next', async (_, on, pressWith) => {
+      const onClose = jest.fn();
+      render(<OpenedElsewhere on={on} mountedOnlyOpen={mountedOnlyOpen} onClose={onClose} />);
+
+      await pressWith(screen.getByTestId('opener'));
+      expect(popup()).toBeInTheDocument();
+      await runTimers();
+      expect(popup()).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+
+      press(screen.getByTestId('outside'));
+      expect(popup()).not.toBeInTheDocument();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // A page passes on a press in an iframe this way. No late mousedown follows the release of a mouse.
+  it.each<[string, OpenOn, (el: Element) => void]>([
+    ['a mouse', 'onPointerDown', press],
+    ['a mouse', 'onMouseDown', press],
+    ['events with no pointer type', 'onPointerDown', untypedPress],
+    ['events with no pointer type', 'onMouseDown', untypedPress],
+  ])(
+    'should close on a mousedown that a script sends alone, once timers have run, when %s opened it from %s',
+    async (_, on, pressWith) => {
+      const onClose = jest.fn();
+      render(<OpenedElsewhere on={on} onClose={onClose} />);
+      pressWith(screen.getByTestId('opener'));
+      await runTimers();
+      expect(popup()).toBeInTheDocument();
+
+      fireEvent.mouseDown(document.body);
+      expect(popup()).not.toBeInTheDocument();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it.each<[string, string, Partial<PopupProps>]>([
+    ['on its anchor', 'anchor', {}],
+    ['inside it', 'inside', {}],
+    ['outside with closeOnClickOutside={false}', 'outside', { closeOnClickOutside: false }],
+  ])('should stay open on a press %s, before and after its timers run', async (_, target, props) => {
+    render(<OpenedElsewhere {...props} />);
+    press(screen.getByTestId('opener'));
+
+    press(screen.getByTestId(target));
+    expect(popup()).toBeInTheDocument();
+    await runTimers();
+    press(screen.getByTestId(target));
+    expect(popup()).toBeInTheDocument();
+  });
+
+  // Such a touch sends no mousedown. On a phone the popup follows its anchor while the page scrolls.
+  it('should stay open when a finger outside scrolls the page, and close on the press after that', async () => {
+    render(<OpenedElsewhere />);
+    press(screen.getByTestId('opener'));
+
+    const outside = screen.getByTestId('outside');
+    firePointer('pointerDown', outside, 'touch');
+    firePointer('pointerCancel', outside, 'touch');
+    await runTimers();
+    expect(popup()).toBeInTheDocument();
+
+    press(outside);
+    expect(popup()).not.toBeInTheDocument();
+  });
+
+  /** A page that keeps its anchor in state, so every render, one on `pointerdown` too, brings a new `anchorRef`. */
+  function RendersOnPointerDown({ anchorKey = 'first', onClose }: { anchorKey?: string; onClose: () => void }) {
+    const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
+    const [open, setOpen] = React.useState(true);
+    const [presses, setPresses] = React.useState(0);
+    return (
+      <ThemeProvider theme={defaultTheme}>
+        <div onPointerDown={() => setPresses(presses + 1)}>
+          <button key={anchorKey} ref={setAnchor} data-testid="anchor">Anchor</button>
+          <p data-testid="outside">Presses: {presses}</p>
+        </div>
+        {anchor && (
+          <Popup
+            open={open}
+            onClose={() => { onClose(); setOpen(false); }}
+            anchorRef={{ current: anchor }}
+            aria-label="Details"
+            noAnimation
+          >
+            Content
+          </Popup>
+        )}
+      </ThemeProvider>
+    );
+  }
+
+  it.each<[string, (el: Element) => void | Promise<void>]>([
+    ['a mouse', press],
+    ['a finger', tap],
+  ])('should close once on a press of %s outside when the page renders in the middle of it', async (_, pressWith) => {
+    const onClose = jest.fn();
+    render(<RendersOnPointerDown onClose={onClose} />);
+    await runTimers();
+
+    await pressWith(screen.getByTestId('outside'));
+    expect(screen.getByTestId('outside')).toHaveTextContent('Presses: 1');
+    expect(popup()).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('should stay open on a press on the element that replaced its anchor', async () => {
+    const onClose = jest.fn();
+    const { rerender } = render(<RendersOnPointerDown onClose={onClose} />);
+    const firstAnchor = screen.getByTestId('anchor');
+    rerender(<RendersOnPointerDown anchorKey="second" onClose={onClose} />);
+    expect(screen.getByTestId('anchor')).not.toBe(firstAnchor);
+    await runTimers();
+
+    await tap(screen.getByTestId('anchor'));
+    expect(popup()).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('should leave nothing listening when it closes before any timer has run', async () => {
+    const onClose = jest.fn();
+    render(<OpenedElsewhere onClose={onClose} />);
+    press(screen.getByTestId('opener'));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(popup()).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await runTimers();
+    press(screen.getByTestId('outside'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // opened again, one press still closes it once
+    press(screen.getByTestId('opener'));
+    await runTimers();
+    press(screen.getByTestId('outside'));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('should leave nothing listening when it unmounts before any timer has run', async () => {
+    const onClose = jest.fn();
+    const { unmount } = render(<OpenedElsewhere onClose={onClose} />);
+    press(screen.getByTestId('opener'));
+    unmount();
+
+    await runTimers();
+    press(document.body);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 
