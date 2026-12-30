@@ -19,6 +19,13 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 - A change to one element, such as disabling a Button, no longer makes Chromium restyle the whole
   page, which slowed down large pages. One rule of the skeleton placeholders caused it since 1.8.0.
+- `skeleton`: the placeholders fade smoothly, also on a slow or busy page and in older versions of
+  Firefox, at almost no processor cost.
+
+### Upgrading
+
+- With `skeleton`, give a sticky header a `z-index`, or the placeholders show above it. Hide a part
+  with `visibility`, not with `opacity` in `style`.
 
 ## 1.20.0
 
