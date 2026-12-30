@@ -76,7 +76,7 @@ jobs:
       # Every shard runs to the end, so one run reports all the failures.
       fail-fast: false
       matrix:
-        playwright: ['1.60.0']
+        playwright: ['1.66.1']
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     container: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
     steps:
