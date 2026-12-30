@@ -2731,6 +2731,9 @@ svg:is([data-skeleton] *) {
         :is(.vane-nav-link, .vane-menu-item, .vane-alert) > :is(span, strong, em, b, i, small, p, a):not([data-vane-type])
     ):is([data-skeleton], [data-skeleton] *):not(.opacity-0, :is(.vane-text, .vane-link, .vane-label, .vane-blockquote, .vane-list-item, .vane-table-cell):has([data-vane-type="layout"][class~="bg-(--bg-color)"])) {
         animation: vane-skeleton-pulse 1.6s ease-in-out infinite;
+        /* A disabled part rests dimmed, near the low point, and WebKit restarts its opacity transition each frame. */
+        opacity: 1;
+        transition: none;
 
         /* A placeholder in a placeholder fades with it, not twice. */
         & & { animation: none; }

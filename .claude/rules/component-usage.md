@@ -566,7 +566,8 @@ what a `Text`, `ListItem` or cell holds besides a painted surface (a `Divider`, 
 The fade is the element's `opacity`, which paints a part above a sticky header that has no `z-index`:
 give the header one. Hide a part with `visibility` or the `opacity-0` class (your own Tailwind build),
 not with `opacity` in `style`, which the fade replaces, or leave the part out while loading. A
-disabled part, or one with another `opacity-*` class, fades from full strength like the others.
+part with another `opacity-*` class fades from full strength like the others, and so do most disabled
+parts (a `Select` or a toggle keeps its dimming).
 
 On a `Modal` or a `Popup`, `skeleton` makes the content the placeholder, not the dialog, so the
 dialog can still take focus and be closed while it loads. The dialog gets `aria-busy="true"`; a
