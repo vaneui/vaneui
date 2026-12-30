@@ -1,3 +1,5 @@
+const sendsMousedownAfterLift = ({ pointerType }: PointerEvent) => pointerType === 'touch' || pointerType === 'pen';
+
 /** Calls `onPress` with the `mousedown` of each press that begins after this call. Returns the cleanup. */
 export function listenForNewPresses(onPress: (event: MouseEvent) => void): () => void {
   let pressBegan = false;
@@ -10,9 +12,9 @@ export function listenForNewPresses(onPress: (event: MouseEvent) => void): () =>
     pressBegan = true;
     counts = true;
   };
-  // The end of a press that began before the call. A finger sends the mousedown of that press only after this.
-  const onPointerUp = () => {
-    if (pressBegan) return;
+  // The end of a press that began before the call: a finger or a pen sends its mousedown only after this.
+  const onPointerUp = (event: PointerEvent) => {
+    if (pressBegan || !sendsMousedownAfterLift(event)) return;
     clearTimeout(timeoutId);
     counts = false;
   };
@@ -20,13 +22,14 @@ export function listenForNewPresses(onPress: (event: MouseEvent) => void): () =>
     if (counts) onPress(event);
   };
 
-  document.addEventListener('pointerdown', onPointerDown, true);
-  document.addEventListener('pointerup', onPointerUp, true);
+  // On window, so a call made while window handles a pointerdown does not count that press as a new one.
+  window.addEventListener('pointerdown', onPointerDown, true);
+  window.addEventListener('pointerup', onPointerUp, true);
   document.addEventListener('mousedown', onMouseDown);
   return () => {
     clearTimeout(timeoutId);
-    document.removeEventListener('pointerdown', onPointerDown, true);
-    document.removeEventListener('pointerup', onPointerUp, true);
+    window.removeEventListener('pointerdown', onPointerDown, true);
+    window.removeEventListener('pointerup', onPointerUp, true);
     document.removeEventListener('mousedown', onMouseDown);
   };
 }
