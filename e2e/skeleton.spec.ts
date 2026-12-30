@@ -441,6 +441,9 @@ test.describe('pulse', () => {
         };
       }));
     await page.waitForTimeout(400); // a transition that follows the pulse starts after it
+    // turning motion on starts one on the hidden bar of a Progress, and ending it by hand would end a faulty one too
+    await expect.poll(() => page.evaluate(() => Array.from(document.querySelectorAll('.vane-progress-fill'))
+      .flatMap(bar => bar.getAnimations()).filter(a => a instanceof CSSTransition).length)).toBe(0);
     const transitions = await page.evaluate(() => document.getAnimations()
       .filter((a): a is CSSTransition => a instanceof CSSTransition).map(a => a.transitionProperty));
     expect([...new Set(transitions)]).toEqual([]);
@@ -454,6 +457,19 @@ test.describe('pulse', () => {
       for (const name in style) if (name !== 'opacity' && style[name] !== weak[i].style[name]) changed[name] = id;
     });
     expect(changed).toEqual({});
+  });
+
+  test('a part that turns disabled as the skeleton comes on fades with no transition beside it', async ({ page }) => {
+    const button = page.getByTestId('skeleton-pulse-light').getByTestId('pulse-button');
+    const running = await button.evaluate(async (el) => {
+      const around = el.closest('[data-skeleton]')!;
+      around.removeAttribute('data-skeleton');
+      await new Promise(resolve => setTimeout(resolve, 400)); // drawn as a Button, with the transitions of one
+      around.setAttribute('data-skeleton', '');
+      (el as HTMLButtonElement).disabled = true;
+      return el.getAnimations().map(a => a instanceof CSSTransition ? a.transitionProperty : (a as CSSAnimation).animationName);
+    });
+    expect(running).toEqual(['vane-skeleton-pulse']);
   });
 
   // the system colors of a contrast theme swing far more than a tint does
