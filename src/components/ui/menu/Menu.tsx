@@ -132,6 +132,10 @@ export function Menu({
 
   // ArrowUp on the closed trigger opens with focus on the LAST enabled item
   const focusLastOnOpenRef = useRef(false);
+  // forgotten on every close, as the frame below may not have used it
+  useEffect(() => {
+    if (!effectiveOpen) focusLastOnOpenRef.current = false;
+  }, [effectiveOpen]);
 
   // focus first (or last, when opened via ArrowUp) menu item on open
   useEffect(() => {
@@ -208,6 +212,8 @@ export function Menu({
       if (typeof original === 'function') {
         (original as (e: React.MouseEvent) => void)(e);
       }
+      // the app may have ignored an ArrowUp before this
+      focusLastOnOpenRef.current = false;
       toggleMenu();
     },
     [trigger, toggleMenu]

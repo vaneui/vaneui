@@ -290,7 +290,7 @@ export function createFocusTrap(
   const returnTargets = getReturnTargets(triggerElement);
   activeTraps.push(container);
 
-  requestAnimationFrame(() => {
+  const firstFocusFrame = requestAnimationFrame(() => {
     // Content that placed focus itself (an autoFocus field) keeps it; an explicit initialFocus wins.
     if (!initialFocus?.current && containsFlat(container, deepActiveElement())) {
       initialLandings.set(container, deepActiveElement());
@@ -332,6 +332,7 @@ export function createFocusTrap(
   document.addEventListener('keydown', handleKeyDown);
 
   return () => {
+    cancelAnimationFrame(firstFocusFrame);
     document.removeEventListener('keydown', handleKeyDown);
     const at = activeTraps.lastIndexOf(container);
     if (at !== -1) activeTraps.splice(at, 1);
