@@ -1,4 +1,4 @@
-import { test, expect, getStyle, getBg, getColor, isVisibleColor, TRANSPARENT, type Locator, type Page } from './base';
+import { test, expect, getStyle, getBg, getColor, isVisibleColor, TRANSPARENT, endAnimations, type Locator, type Page } from './base';
 import { decodePng, pixel, distance, type Image } from './pixels';
 
 // The fixture sections this spec reads (see `sections` in ./base).
@@ -440,6 +440,7 @@ test.describe('pulse', () => {
           style: Object.fromEntries(Array.from(style, name => [name, style.getPropertyValue(name)])),
         };
       }));
+    await endAnimations(page); // turning motion on starts a transition of its own
     await page.waitForTimeout(400); // a transition that follows the pulse starts after it
     const transitions = await page.evaluate(() => document.getAnimations()
       .filter((a): a is CSSTransition => a instanceof CSSTransition).map(a => a.transitionProperty));
