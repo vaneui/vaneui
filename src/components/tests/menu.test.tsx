@@ -507,6 +507,35 @@ describe('Menu Component Tests', () => {
       const items = document.body.querySelectorAll('[role="menuitem"]');
       expect(document.activeElement).toBe(items[1]);
     });
+
+    // Enter and Space reach the trigger as a click.
+    it.each<[string, (trigger: HTMLElement) => void, string]>([
+      ['a click', (trigger) => fireEvent.click(trigger), 'Item 1'],
+      ['ArrowDown', (trigger) => fireEvent.keyDown(trigger, { key: 'ArrowDown' }), 'Item 1'],
+      ['ArrowUp', (trigger) => fireEvent.keyDown(trigger, { key: 'ArrowUp' }), 'Item 3'],
+    ])('should choose the first focus by %s alone after an ArrowUp that Escape took back', (_, openWith, focused) => {
+      const { getByRole } = renderMenu(
+        <Menu trigger={<Button>Trigger</Button>}>
+          <MenuItem>Item 1</MenuItem>
+          <MenuItem>Item 2</MenuItem>
+          <MenuItem>Item 3</MenuItem>
+        </Menu>
+      );
+      const trigger = getByRole('button', { name: 'Trigger' });
+      trigger.focus();
+
+      // no time passes in between, so the menu closes before the frame that takes the first focus
+      fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+      expect(getByRole('menu')).toBeInTheDocument();
+      fireEvent.keyDown(trigger, { key: 'Escape' });
+      act(() => { jest.advanceTimersByTime(400); });
+      expect(document.body.querySelector('[role="menu"]')).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(trigger);
+
+      openWith(trigger);
+      act(() => { jest.advanceTimersByTime(50); });
+      expect(document.activeElement).toBe(getByRole('menuitem', { name: focused }));
+    });
   });
 
   describe('Typeahead', () => {

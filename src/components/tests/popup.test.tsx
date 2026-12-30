@@ -1427,7 +1427,9 @@ describe('Popup and the presses around its opening', () => {
 
   type OpenOn = 'onPointerDown' | 'onMouseDown' | 'onClick';
 
-  function OpenedElsewhere({ on = 'onClick', onClose, ...popupProps }: Partial<PopupProps> & { on?: OpenOn }) {
+  type OpenedElsewhereProps = Partial<PopupProps> & { on?: OpenOn; mountedOnlyOpen?: boolean };
+
+  function OpenedElsewhere({ on = 'onClick', mountedOnlyOpen = false, onClose, ...popupProps }: OpenedElsewhereProps) {
     const anchorRef = React.useRef<HTMLSpanElement>(null);
     const [open, setOpen] = React.useState(false);
     // A browser has React render before the event reaches the document; under act() only flushSync does.
@@ -1437,16 +1439,18 @@ describe('Popup and the presses around its opening', () => {
         <span ref={anchorRef} data-testid="anchor">Anchor</span>
         <button data-testid="opener" {...opens}>Open</button>
         <p data-testid="outside">Elsewhere on the page</p>
-        <Popup
-          open={open}
-          onClose={() => { onClose?.(); setOpen(false); }}
-          anchorRef={anchorRef}
-          aria-label="Details"
-          noAnimation
-          {...popupProps}
-        >
-          <span data-testid="inside">Content</span>
-        </Popup>
+        {(open || !mountedOnlyOpen) && (
+          <Popup
+            open={open}
+            onClose={() => { onClose?.(); setOpen(false); }}
+            anchorRef={anchorRef}
+            aria-label="Details"
+            noAnimation
+            {...popupProps}
+          >
+            <span data-testid="inside">Content</span>
+          </Popup>
+        )}
       </ThemeProvider>
     );
   }
@@ -1467,39 +1471,45 @@ describe('Popup and the presses around its opening', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it.each<OpenOn>(['onPointerDown', 'onMouseDown', 'onClick'])(
-    'should close on the next press outside, before any timer has run, when opened from %s',
-    (on) => {
+  // A popup mounted by the press that opens it was not there to see that press begin.
+  describe.each([
+    ['mounted all the time', false],
+    ['mounted only while it is open', true],
+  ])('%s', (_, mountedOnlyOpen) => {
+    it.each<OpenOn>(['onPointerDown', 'onMouseDown', 'onClick'])(
+      'should close on the next press outside, before any timer has run, when opened from %s',
+      (on) => {
+        const onClose = jest.fn();
+        render(<OpenedElsewhere on={on} mountedOnlyOpen={mountedOnlyOpen} onClose={onClose} />);
+        press(screen.getByTestId('opener'));
+        expect(popup()).toBeInTheDocument();
+
+        press(screen.getByTestId('outside'));
+        expect(popup()).not.toBeInTheDocument();
+        expect(onClose).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it.each<[string, OpenOn, (el: Element) => void | Promise<void>]>([
+      ['the pointerdown of a mouse', 'onPointerDown', press],
+      ['the pointerdown of a finger', 'onPointerDown', tap],
+      ['a mousedown', 'onMouseDown', press],
+      ['the mousedown of a tap', 'onMouseDown', tap],
+      ['a click', 'onClick', press],
+    ])('should stay open through the press that opened it from %s, and close on the next', async (_, on, pressWith) => {
       const onClose = jest.fn();
-      render(<OpenedElsewhere on={on} onClose={onClose} />);
-      press(screen.getByTestId('opener'));
+      render(<OpenedElsewhere on={on} mountedOnlyOpen={mountedOnlyOpen} onClose={onClose} />);
+
+      await pressWith(screen.getByTestId('opener'));
       expect(popup()).toBeInTheDocument();
+      await runTimers();
+      expect(popup()).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
 
       press(screen.getByTestId('outside'));
       expect(popup()).not.toBeInTheDocument();
       expect(onClose).toHaveBeenCalledTimes(1);
-    }
-  );
-
-  it.each<[string, OpenOn, (el: Element) => void | Promise<void>]>([
-    ['the pointerdown of a mouse', 'onPointerDown', press],
-    ['the pointerdown of a finger', 'onPointerDown', tap],
-    ['a mousedown', 'onMouseDown', press],
-    ['the mousedown of a tap', 'onMouseDown', tap],
-    ['a click', 'onClick', press],
-  ])('should stay open through the press that opened it from %s, and close on the next', async (_, on, pressWith) => {
-    const onClose = jest.fn();
-    render(<OpenedElsewhere on={on} onClose={onClose} />);
-
-    await pressWith(screen.getByTestId('opener'));
-    expect(popup()).toBeInTheDocument();
-    await runTimers();
-    expect(popup()).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-
-    press(screen.getByTestId('outside'));
-    expect(popup()).not.toBeInTheDocument();
-    expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 
   it.each<[string, string, Partial<PopupProps>]>([
