@@ -755,7 +755,7 @@ describe("Component theme coverage tests", () => {
       themes: [
         { name: "defaultListTheme", theme: defaultListTheme }
       ],
-      // inheritColor and inheritBg are handled by ComponentTheme.tsx (gates data-appearance emission), not by class mappers
+      // inheritColor is handled by ComponentTheme.tsx (gates data-appearance emission); inheritBg is deprecated and does nothing
       componentExtractedCategories: ['inheritColor', 'inheritBg'],
     };
     createThemeTests(listConfig);

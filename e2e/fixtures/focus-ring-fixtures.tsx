@@ -13,6 +13,7 @@ import {
   Code,
   Col,
   IconButton,
+  Img,
   Input,
   Kbd,
   Label,
@@ -22,11 +23,13 @@ import {
   NavLink,
   Progress,
   Radio,
+  RadioGroup,
   Row,
   Section,
   SegmentedControl,
   SegmentedControlItem,
   Select,
+  Stack,
   Switch,
   Text,
   Textarea,
@@ -88,6 +91,9 @@ function RingControls({ at }: { at: string }) {
       </SegmentedControl>
       <Input aria-label="Name" placeholder="Name" {...ring('input')} />
       <Card href="#ring" sm {...ring('card-link')}><Text>Plan</Text></Card>
+      <Row href="#ring" {...ring('row-link')}><Text>Plan</Text></Row>
+      <Col href="#ring" {...ring('col-link')}><Text>Plan</Text></Col>
+      <Stack href="#ring" {...ring('stack-link')}><Text>Plan</Text></Stack>
       {/* the row draws the ring the Button draws; the item is marked, and its first stop is its row */}
       <Accordion>
         <AccordionItem title="Plan" defaultOpen {...ring('accordion-summary')}>
@@ -163,7 +169,7 @@ function RingSurfaces({ scheme }: { scheme: string }) {
           </Row>
         </Col>
       </Alert>
-      {/* a filled Card link placed directly in a filled Card: every pair of appearances */}
+      {/* a filled Card link in a Row in a filled Card: every pair of appearances (DirectRingFixtures has no Row) */}
       {APPEARANCES.map((outer) => (
         <Card key={outer} filled {...{ [outer]: true }}>
           <Row flexWrap>
@@ -462,6 +468,112 @@ export function FocusTransitionFixtures() {
       {(['light', 'dark'] as const).map((scheme) => (
         <div key={scheme} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
           <Section primary sm><FocusTransitionControls at={scheme} /></Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const LINKED_LOOKS: [string, object][] = [
+  ['default', {}],
+  ...APPEARANCES.map((appearance): [string, object] => [appearance, { [appearance]: true }]),
+  ...APPEARANCES.map((appearance): [string, object] => [`filled-${appearance}`, { filled: true, [appearance]: true }]),
+];
+
+/** A linked Row, Col and Stack next to a linked Card of the same look, whose ring they draw too. */
+function LinkedBoxes({ at }: { at: string }) {
+  return (
+    <>
+      {LINKED_LOOKS.map(([look, props]) => {
+        const box = (kind: string) => ({ ...props, href: '#linked', 'data-linked': `${at}/${look}/${kind}` });
+        return (
+          <Col key={look}>
+            <Card sm {...box('card')}><Text>Plan</Text></Card>
+            <Row {...box('row')}><Text>Plan</Text></Row>
+            <Col {...box('col')}><Text>Plan</Text></Col>
+            <Stack {...box('stack')}><Text>Plan</Text></Stack>
+          </Col>
+        );
+      })}
+    </>
+  );
+}
+
+/** Linked boxes on the page, on a Card, on a fill and below a seed colour. Drawn only when `?sections=` names it. */
+export function LinkedBoxRingFixtures() {
+  if (!namedInUrl('LinkedBoxRingFixtures')) return <section data-testid="linked-box-section" />;
+  return (
+    <section data-testid="linked-box-section">
+      {(['light', 'dark'] as const).map((scheme) => (
+        <div key={scheme} data-testid={`linked-box-${scheme}`} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm>
+            <Col><LinkedBoxes at={`${scheme}/page`} /></Col>
+            <Card><Col><LinkedBoxes at={`${scheme}/card`} /></Col></Card>
+            <Card filled success><Col><LinkedBoxes at={`${scheme}/filled-success`} /></Col></Card>
+            <Col style={{ '--seed-accent': '#7c3aed', '--seed-danger': '#0d9488' } as React.CSSProperties}><LinkedBoxes at={`${scheme}/seeded`} /></Col>
+            {/* no links, but a page can make them a tab stop */}
+            <Col>
+              <Card sm href="#linked" data-linked={`${scheme}/tab-stops/default/card`}><Text>Plan</Text></Card>
+              <Img tabIndex={0} focusVisible alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" style={{ width: 40, height: 40 }} data-linked={`${scheme}/tab-stops/default/img`} />
+              <RadioGroup tabIndex={0} focusVisible aria-label="Plan" data-linked={`${scheme}/tab-stops/default/radio-group`}><Label row><Radio value="a" />Free</Label></RadioGroup>
+            </Col>
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** Focusable boxes with no wrapper between them and the surface around them, marked `data-direct-ring`. */
+function directRings(at: string) {
+  const ring = (control: string) => ({ 'data-direct-ring': `${at}/${control}` });
+  return [
+    ...(['outline', 'filled', 'ghost'] as const).flatMap((variant) => FIELD_APPEARANCES.map((appearance) => (
+      <Card key={`${variant}-${appearance}`} href="#direct" sm {...{ [variant]: true }} {...(appearance === 'default' ? {} : { [appearance]: true })} {...ring(`card-${variant}-${appearance}`)}><Text>Plan</Text></Card>
+    ))),
+    ...(['default', 'accent', 'danger', 'filled-accent', 'filled-warning'] as const).flatMap((look) => {
+      const props = Object.fromEntries(look.split('-').filter((prop) => prop !== 'default').map((prop) => [prop, true]));
+      return [
+        <Row key={`row-${look}`} href="#direct" {...props} {...ring(`row-${look}`)}><Text>Plan</Text></Row>,
+        <Col key={`col-${look}`} href="#direct" {...props} {...ring(`col-${look}`)}><Text>Plan</Text></Col>,
+        <Stack key={`stack-${look}`} href="#direct" {...props} {...ring(`stack-${look}`)}><Text>Plan</Text></Stack>,
+      ];
+    }),
+    <Button key="button" {...ring('button')}>Change</Button>,
+    <Link key="link" href="#direct" {...ring('link')}>Terms</Link>,
+  ];
+}
+
+const DIRECT_SURFACES: [string, (content: React.ReactNode) => React.ReactNode][] = [
+  ...APPEARANCES.map((appearance): [string, (content: React.ReactNode) => React.ReactNode] => [
+    `card-${appearance}`, (content) => <Card filled {...{ [appearance]: true }}>{content}</Card>,
+  ]),
+  ['seed-violet', (content) => <Card filled accent style={{ '--seed-accent': '#7c3aed' } as React.CSSProperties}>{content}</Card>],
+  ['seed-lime', (content) => <Card filled success style={{ '--seed-success': '#a3e635' } as React.CSSProperties}>{content}</Card>],
+  ['section-danger', (content) => <Section filled danger>{content}</Section>],
+  ['alert-warning', (content) => <Alert filled warning flexWrap>{content}</Alert>],
+];
+
+/** Each surface holds the controls itself, then an outline and a filled Card that do. Drawn only when named. */
+export function DirectRingFixtures() {
+  const named = namedInUrl('DirectRingFixtures');
+  return (
+    <section data-testid="direct-ring-section">
+      {named && SCHEMES.map((scheme) => (
+        <div key={scheme} data-testid={`direct-ring-${scheme}`} {...(scheme === 'light' ? undefined : { 'data-theme': 'dark' })}>
+          <Section primary sm>
+            {DIRECT_SURFACES.map(([id, wrap]) => {
+              const at = `${scheme}-${id}`;
+              const surface = wrap(
+                <>
+                  {directRings(at)}
+                  <Card>{directRings(`${at}/outline-card`)}</Card>
+                  <Card filled danger>{directRings(`${at}/filled-card`)}</Card>
+                </>,
+              );
+              return <React.Fragment key={id}>{scheme === 'raised' ? <Card>{surface}</Card> : surface}</React.Fragment>;
+            })}
+          </Section>
         </div>
       ))}
     </section>

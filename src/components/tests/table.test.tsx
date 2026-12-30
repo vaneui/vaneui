@@ -15,6 +15,7 @@ import {
   Caption,
   ThemeProvider,
   defaultTheme,
+  type CaptionProps,
 } from '../../index';
 
 const BORDER_B_CLASS = 'border-b-[length:var(--bw)]';
@@ -314,6 +315,24 @@ describe('Table Component Tests', () => {
       expect(caption).toHaveClass('text-(--text-color)', 'text-start');
       expect(caption).toHaveClass('text-(length:--fs)'); // font-size scales with size
       expect(caption).toHaveAttribute('data-vane-type', 'layout');
+    });
+
+    // the stylesheet gives an appearance its text color by the variant next to it (e2e/table-caption.spec.ts)
+    it.each<[string, CaptionProps, string, string]>([
+      ['is secondary by default', {}, 'secondary', 'outline'],
+      ['takes an appearance of its own', { danger: true }, 'danger', 'outline'],
+      ['keeps a variant of its own', { ghost: true }, 'secondary', 'ghost'],
+      ['takes both', { filled: true, accent: true }, 'accent', 'filled'],
+    ])('%s', (_, props, appearance, variant) => {
+      const { container } = render(<ThemeProvider><Table><Caption {...props}>My table</Caption></Table></ThemeProvider>);
+      const caption = container.querySelector('caption');
+      expect(caption).toHaveAttribute('data-appearance', appearance);
+      expect(caption).toHaveAttribute('data-variant', variant);
+    });
+
+    it('paints no surface, line or fill', () => {
+      const { container } = render(<ThemeProvider><Table><Caption>My table</Caption></Table></ThemeProvider>);
+      expect([...container.querySelector('caption')!.classList].filter(c => /^(bg|border|inset-ring|shadow)-/.test(c))).toEqual([]);
     });
   });
 

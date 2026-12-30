@@ -7,7 +7,8 @@ import {
   List,
   ListItem,
   ThemeProvider,
-  defaultTheme
+  defaultTheme,
+  type ThemeProviderProps
 } from '../../index';
 import { FONT_SIZE_CLASS } from './utils/classAssertions';
 
@@ -567,6 +568,39 @@ describe('List and ListItem Components Tests', () => {
     });
   });
 
+  describe('the element follows the marker, whoever sets it', () => {
+    const listIn = (provider: Omit<ThemeProviderProps, 'children'>, props: ListProps = {}) => {
+      const { container } = render(<ThemeProvider {...provider}><List {...props}><ListItem>a</ListItem></List></ThemeProvider>);
+      const list = container.querySelector('.vane-list')!;
+      return { tag: list.tagName.toLowerCase(), marker: [...list.classList].filter(c => c.startsWith('list-') && !/^list-(inside|outside)$/.test(c)) };
+    };
+
+    it.each([
+      ['listDecimal', 'ol', 'list-decimal'],
+      ['listLowerAlpha', 'ol', 'list-[lower-alpha]'],
+      ['listLowerRoman', 'ol', 'list-[lower-roman]'],
+      ['listDisc', 'ul', 'list-disc'],
+      ['listSquare', 'ul', 'list-[square]'],
+    ])('a provider default of %s renders <%s>', (key, tag, marker) => {
+      expect(listIn({ themeDefaults: { list: { [key]: true } } })).toEqual({ tag, marker: [marker] });
+    });
+
+    it('a themeOverride of the defaults renders <ol> too', () => {
+      const themeOverride: ThemeProviderProps['themeOverride'] = (t) => { t.list.defaults = { ...t.list.defaults, listDecimal: true }; return t; };
+      expect(listIn({ themeOverride })).toEqual({ tag: 'ol', marker: ['list-decimal'] });
+    });
+
+    it.each<[string, ListProps, string, string]>([
+      ['listDisc wins over a numbered provider default', { listDisc: true }, 'ul', 'list-disc'],
+      ['listDecimal={false} brings the bullets back', { listDecimal: false }, 'ul', 'list-disc'],
+      ['listLowerRoman keeps the <ol>', { listLowerRoman: true }, 'ol', 'list-[lower-roman]'],
+      ['another prop leaves it alone', { lg: true }, 'ol', 'list-decimal'],
+      ['an element of its own wins', { as: 'ul' }, 'ul', 'list-decimal'],
+    ])('%s', (_, props, tag, marker) => {
+      expect(listIn({ themeDefaults: { list: { listDecimal: true } } }, props)).toEqual({ tag, marker: [marker] });
+    });
+  });
+
   describe('Indent for wide numbers', () => {
     const items = (n: number) => Array.from({ length: n }, (_, i) => <ListItem key={i}>item</ListItem>);
     const markerOf = (props: Record<string, unknown>, count: number, style?: React.CSSProperties) => {
@@ -626,58 +660,34 @@ describe('List and ListItem Components Tests', () => {
     });
   });
 
-  describe('Nested marker progression', () => {
-    it('nested ul gets list-[circle] and ul>ul gets list-[square]', () => {
+  // which marker each level draws is computed in e2e/list-markers.spec.ts
+  describe('Nested markers', () => {
+    const nested = (outer: ListProps, inner: ListProps) => {
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
-          <List>
-            <ListItem>L0</ListItem>
-            <ListItem>
-              <List>
-                <ListItem>L1</ListItem>
-                <ListItem>
-                  <List>
-                    <ListItem>L2</ListItem>
-                  </List>
-                </ListItem>
-              </List>
-            </ListItem>
-          </List>
+          <List {...outer}><ListItem>L0<List {...inner}><ListItem>L1</ListItem></List></ListItem></List>
         </ThemeProvider>
       );
-      const root = container.querySelector('ul')!;
-      // Root stays `list-disc`
-      expect(root).toHaveClass('list-disc');
-      // The root's class string must include the descendant-selector utilities
-      expect(root.className).toContain('[&_ul]:list-[circle]');
-      expect(root.className).toContain('[&_ul_ul]:list-[square]');
-      expect(root.className).toContain('[&_ol]:list-[lower-alpha]');
-      expect(root.className).toContain('[&_ol_ol]:list-[lower-roman]');
+      return [container.querySelector('.vane-list')!, container.querySelector('.vane-list .vane-list')!];
+    };
+
+    it.each<[string, ListProps, ListProps, string, string]>([
+      ['bullets in bullets', {}, {}, 'UL', 'UL'],
+      ['numbers in numbers', { listDecimal: true }, { listDecimal: true }, 'OL', 'OL'],
+      ['numbers in bullets', {}, { listDecimal: true }, 'UL', 'OL'],
+      ['bullets in numbers', { listDecimal: true }, {}, 'OL', 'UL'],
+    ])('%s keep the element of each', (_, outer, inner, outerTag, innerTag) => {
+      expect(nested(outer, inner).map(list => list.tagName)).toEqual([outerTag, innerTag]);
     });
 
-    it('nested ol structure carries the ordered-family progression selectors', () => {
-      const { container } = render(
-        <ThemeProvider theme={defaultTheme}>
-          <List listDecimal>
-            <ListItem>L0</ListItem>
-            <ListItem>
-              <List listDecimal>
-                <ListItem>L1</ListItem>
-              </List>
-            </ListItem>
-          </List>
-        </ThemeProvider>
-      );
-      const root = container.querySelector('ol')!;
-      expect(root).toBeInTheDocument();
-      expect(root).toHaveClass('list-decimal');
-      // The root <ol> carries the descendant-selector utilities just like a <ul> root
-      expect(root.className).toContain('[&_ol]:list-[lower-alpha]');
-      expect(root.className).toContain('[&_ol_ol]:list-[lower-roman]');
-      // And the nested <ol> exists and inherits the same base class (every <List> gets it)
-      const nested = root.querySelector('ol');
-      expect(nested).toBeInTheDocument();
-      expect(nested).toHaveClass('list-decimal');
+    it('the first level shows its own marker', () => {
+      expect(nested({}, {})[0]).toHaveClass('list-disc');
+      expect(nested({ listDecimal: true }, { listDecimal: true })[0]).toHaveClass('list-decimal');
+    });
+
+    it('a List sets no marker of a List inside it by a class, which would beat the marker prop there', () => {
+      const setsInner = [...nested({}, { listSquare: true })[0].classList].filter(c => /^\[&.*\]:list-/.test(c));
+      expect(setsInner).toEqual([]);
     });
   });
 

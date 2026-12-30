@@ -1,7 +1,7 @@
-import { test, expect, getFontSize, getColor } from './base';
+import { test, expect, getFontSize, getColor, getStyle } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
-test.use({ sections: ['inherit-size-section', 'icon-container-section'] });
+test.use({ sections: ['inherit-size-section', 'inherit-size-titles', 'icon-container-section'] });
 
 test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
@@ -28,4 +28,24 @@ test.describe('Font-size inheritance via inheritSize flag', () => {
     expect(codeFs).toBeLessThan(titleFs);
     expect(codeFs).toBeCloseTo(titleFs * 0.875, 0);
   });
+});
+
+// The titles have sizes per screen width of their own, and one more scale inside a Card.
+test.describe('inheritSize on the titles', () => {
+  const SCREENS = [['a desktop', 1280], ['a tablet', 900], ['a phone', 375]] as const;
+
+  for (const [screen, width] of SCREENS) {
+    test(`a title has the size and the line of the text around it, on ${screen}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const text: Record<string, string> = {};
+      for (const place of ['page', 'card', 'card-col']) {
+        for (const kind of ['text', 'title', 'section-title', 'page-title', 'sized-title']) {
+          const el = page.getByTestId(`ist-${place}-${kind}`);
+          text[`${place} ${kind}`] = `${await getStyle(el, 'font-size')} on ${await getStyle(el, 'line-height')}`;
+        }
+      }
+      // the parent sets 33px text on 41px lines
+      expect(text).toEqual(Object.fromEntries(Object.keys(text).map(key => [key, '33px on 41px'])));
+    });
+  }
 });

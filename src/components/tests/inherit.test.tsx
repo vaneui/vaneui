@@ -22,7 +22,9 @@ import {
   Kbd,
   Mark,
   ThemeProvider,
-  defaultTheme
+  defaultTheme,
+  type ThemeProviderProps,
+  type TypographyProps
 } from '../../index';
 import { FONT_SIZE_CLASS } from './utils/classAssertions';
 
@@ -751,7 +753,7 @@ describe('Inherit Appearance Prop', () => {
       expect(link).toHaveClass('leading-(--lh)');
     });
 
-    it('inherit appearance expands to inheritColor/Bg/Border but NOT inheritSize', () => {
+    it('inherit appearance takes the color around it but NOT its size', () => {
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
           <Text inheritAppearance>Text</Text>
@@ -760,7 +762,7 @@ describe('Inherit Appearance Prop', () => {
       const text = container.querySelector('p');
       // inheritColor suppresses data-appearance
       expect(text).not.toHaveAttribute('data-appearance');
-      // inherit does NOT expand to inheritSize — size uses own --fs variable
+      // the size is its own --fs variable
       expect(text).toHaveClass(FONT_SIZE_CLASS);
       expect(text).toHaveClass('leading-(--lh)');
     });
@@ -791,7 +793,7 @@ describe('Inherit Appearance Prop', () => {
       expect(code).toHaveClass(FONT_SIZE_CLASS);
     });
 
-    it('Title (responsive) keeps own size — responsive overrides inheritSize', () => {
+    it('Title keeps its own responsive size without inheritSize', () => {
       const { container } = render(
         <ThemeProvider theme={defaultTheme}>
           <Title>Title</Title>
@@ -802,6 +804,44 @@ describe('Inherit Appearance Prop', () => {
       expect(title).toHaveClass('text-(length:--fs-desktop)');
       expect(title).not.toHaveClass('text-(length:--fs-em)');
       expect(title).not.toHaveClass(FONT_SIZE_CLASS);
+    });
+
+    describe.each([
+      ['Title', Title, 'title'],
+      ['SectionTitle', SectionTitle, 'sectionTitle'],
+      ['PageTitle', PageTitle, 'pageTitle'],
+    ] as const)('%s with inheritSize', (_, Heading, node) => {
+      const headingIn = (props: TypographyProps, themeDefaults?: ThemeProviderProps['themeDefaults']) => {
+        const { container } = render(<ThemeProvider themeDefaults={themeDefaults}><Heading {...props}>Text</Heading></ThemeProvider>);
+        return container.querySelector('h1, h2, h3')!;
+      };
+      const expectInherited = (heading: Element) => {
+        const sizes = [...heading.classList].filter(c => c.includes('text-(length:'));
+        expect(sizes).toEqual(['text-(length:--fs-em)']);
+        expect(heading).toHaveClass('leading-[inherit]');
+        expect(heading).not.toHaveClass('leading-(--lh)');
+        // its rules in the stylesheet set the line height of the title's own size
+        expect(heading).not.toHaveAttribute('data-responsive');
+      };
+
+      it('takes the size and the line of the text around it', () => {
+        expectInherited(headingIn({ inheritSize: true }));
+      });
+
+      it('takes them with a size prop too, as a Text does', () => {
+        expectInherited(headingIn({ inheritSize: true, lg: true }));
+      });
+
+      it('takes them from a provider default', () => {
+        expectInherited(headingIn({}, { [node]: { inheritSize: true } }));
+      });
+
+      it('has its own size again with noInheritSize, and without the prop', () => {
+        for (const own of [headingIn({}), headingIn({ inheritSize: false }), headingIn({ noInheritSize: true }, { [node]: { inheritSize: true } })]) {
+          expect(own).toHaveClass('text-(length:--fs-desktop)', 'max-tablet:text-(length:--fs-tablet)', 'max-mobile:text-(length:--fs-mobile)', 'leading-(--lh)');
+          expect(own).toHaveAttribute('data-responsive');
+        }
+      });
     });
 
     it('inheritColor suppresses data-appearance even with explicit appearance', () => {
