@@ -75,6 +75,7 @@ function PulseSet() {
         <fieldset disabled>
           <Button data-testid="pulse-button-in-fieldset">Invite</Button>
           <Input aria-label="Seat" data-testid="pulse-input-in-fieldset" />
+          <Field label="Role" data-testid="pulse-field-in-fieldset"><Input data-testid="pulse-input-in-field-in-fieldset" /></Field>
         </fieldset>
 
         {/* a placeholder in a placeholder */}
