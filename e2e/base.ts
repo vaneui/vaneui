@@ -44,6 +44,12 @@ export async function popupsSettled(page: Page): Promise<void> {
   await page.waitForTimeout(50);
 }
 
+/** Waits for the focus an opening popup or dialog takes a frame later: a key or a scroll before that is lost. */
+export async function waitForFocusIn(surface: Locator): Promise<void> {
+  const element = await surface.elementHandle();
+  await surface.page().waitForFunction((el) => !!el?.contains(document.activeElement), element);
+}
+
 /** Get a resolved computed style property from an element */
 export async function getStyle(locator: Locator, property: string): Promise<string> {
   return locator.evaluate(

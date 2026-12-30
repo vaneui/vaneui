@@ -206,6 +206,11 @@ Notes that cost a day to learn:
 - Colors and boxes: end the animations (`endAnimations(page)`) before reading a color after a state
   change, and wait for `popupsSettled(page)` before measuring a popup. Read a moment earlier, they are a
   step on the way, and the test fails on a slow machine only.
+- A menu, a dialog or the popup of a clicked `PopupTrigger` takes focus a frame later, and scrolls to it.
+  On a slow machine that frame comes after `data-state="entered"`, so a test that presses a key, scrolls
+  or clicks an item waits for `waitForFocusIn(menu)` first. Name the menu: the page can hold other open ones.
+  A hover card, a Tooltip, a popup opened by focus or a plain `Popup` without `autoFocus` or `modal`
+  takes none, and waiting for it hangs.
 - A popup closes on a press outside from one task after it opens. A test that presses outside right
   after opening one waits for that task first (`closesOnPressOutside` in `overlay-behavior.spec.ts`).
 - Selectors a consumer's build rewrites (`:dir()` lowered to `:lang()` by lightningcss with Next.js
@@ -240,6 +245,7 @@ import { test, expect, getStyle, getColor, getFontSize } from './base';
 | `getSvgWidth(locator)` | `Promise<number>` | First descendant SVG's computed width in px |
 | `endAnimations(page)` | `Promise<void>` | Ends the running transitions and animations; endless and scroll-driven ones go on |
 | `popupsSettled(page)` | `Promise<void>` | Waits until an open popup is placed and drawn at its full size |
+| `waitForFocusIn(surface)` | `Promise<void>` | Waits until a menu, a dialog or the popup of a clicked `PopupTrigger` has taken focus |
 | `isVisibleColor(color)` | `boolean` | Whether a color string is non-transparent (not `transparent` / zero-alpha) |
 | `TRANSPARENT` | `string` | `'rgba(0, 0, 0, 0)'` — fully-transparent background serialization |
 

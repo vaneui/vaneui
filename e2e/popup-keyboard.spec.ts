@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './base';
+import { test, expect, waitForFocusIn, type Page } from './base';
 
 // Tab goes from the trigger into its popup and on to the control after it, with and without `source`.
 
@@ -195,11 +195,9 @@ for (const mode of ['browser', 'script'] as const) {
 
     test('popups in a Modal: Tab stays in the dialog and visits each popup after its trigger', async ({ page }) => {
       await page.locator(T('pk-modal-open')).click();
-      await expect(page.locator(T('pk-modal'))).toBeVisible();
       // the dialog puts focus on its first stop
-      await expect.poll(() => focused(page)).not.toBe('pk-modal-open');
+      await waitForFocusIn(page.locator(T('pk-modal')));
       const firstStop = await focused(page);
-      expect(firstStop).not.toBe('BODY');
       await page.locator(T('pk-m-first')).focus();
       expect(await walk(page, tab(1))).toEqual(['pk-m-trigger']);
       await page.keyboard.press('Enter');

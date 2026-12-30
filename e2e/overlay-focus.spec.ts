@@ -1,4 +1,4 @@
-import { test, expect, type Locator } from './base';
+import { test, expect, waitForFocusIn } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['OverlayFocusFixtures'] });
@@ -11,12 +11,6 @@ test.beforeEach(async ({ page, testPage }) => {
   await page.goto(testPage);
   await page.waitForSelector(T('overlay-focus-section'));
 });
-
-/** Waits for the dialog's own first focus (it runs a frame after the dialog opens). */
-async function waitForFocusIn(dialog: Locator) {
-  await expect(dialog).toBeVisible();
-  await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-}
 
 test.describe('Modal Tab order', () => {
   // A placeholder, a disabled fieldset and a closed details element are no tab stops; an editing host is.
