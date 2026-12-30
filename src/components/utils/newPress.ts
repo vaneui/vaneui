@@ -1,4 +1,4 @@
-const sendsMousedownAfterLift = ({ pointerType }: PointerEvent) => pointerType === 'touch' || pointerType === 'pen';
+const maySendMousedownAfterLift = ({ pointerType }: PointerEvent) => pointerType === 'touch' || pointerType === 'pen';
 
 /** Calls `onPress` with the `mousedown` of each press that begins after this call. Returns the cleanup. */
 export function listenForNewPresses(onPress: (event: MouseEvent) => void): () => void {
@@ -12,9 +12,9 @@ export function listenForNewPresses(onPress: (event: MouseEvent) => void): () =>
     pressBegan = true;
     counts = true;
   };
-  // The end of a press that began before the call: a finger or a pen sends its mousedown only after this.
+  // The end of a press begun before the call: a finger, and some pens, send its mousedown only after the lift.
   const onPointerUp = (event: PointerEvent) => {
-    if (pressBegan || !sendsMousedownAfterLift(event)) return;
+    if (pressBegan || !maySendMousedownAfterLift(event)) return;
     clearTimeout(timeoutId);
     counts = false;
   };
