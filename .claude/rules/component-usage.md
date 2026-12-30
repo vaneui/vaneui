@@ -552,9 +552,22 @@ Card's padding); set `--skeleton-text-width` to give every bar one length. An em
 (`--skeleton-label-width`). Placeholder text of the expected length matches the loaded layout
 more closely. Keep text in a component of its own (`Text`, `Title`, a cell): Safari draws the bar
 over text placed straight in a `Row`, `Col`, `Card`, `Stack`, `Section` or `Container` as a thin
-line. The placeholders pulse, and stand still with reduced motion. Their fill is a tint of the
-surface they sit on (the page, a Card, an Alert, a fill), so they show on a dark Card or a filled
-one too. Set `--skeleton-color` to change the tint.
+line. The fill of a placeholder is a tint of the surface it sits on (the page, a Card, an Alert, a
+fill), so it shows on a dark Card or a filled one too. Set `--skeleton-color` to change the tint.
+
+The placeholders fade in and out while the surfaces and lines around them stay. With reduced motion
+or in forced colors nothing moves. Some text stands still: text without a component of its own, the
+own text of a filled `Text`, title, `Blockquote`, `ListItem` or cell (its fill would fade with it),
+and the own text of a `Text`, `Link`, `Blockquote`, `ListItem` or cell that also holds a `Card` or
+another painted surface. The bar of a `Blockquote`, a `divided` line that belongs to a `Text`, and
+what a `Text`, `ListItem` or cell holds besides a painted surface (a `Divider`, the tint of a current
+`NavLink`) fade with it.
+
+The fade is the element's `opacity`, which paints a part above a sticky header that has no `z-index`:
+give the header one. Hide a part with `visibility` or the `opacity-0` class (your own Tailwind build),
+not with `opacity` in `style`, which the fade replaces, or leave the part out while loading. A
+part with another `opacity-*` class fades from full strength like the others, and so do most disabled
+parts (a `Select` or a toggle keeps its dimming).
 
 On a `Modal` or a `Popup`, `skeleton` makes the content the placeholder, not the dialog, so the
 dialog can still take focus and be closed while it loads. The dialog gets `aria-busy="true"`; a

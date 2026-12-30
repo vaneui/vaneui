@@ -2598,11 +2598,6 @@
 }
 
 /* SKELETON: text turns into bars and boxes into solid shapes; a container keeps its surface. Unlayered. */
-@property --vane-skeleton-pulse {
-    syntax: "<number>";
-    inherits: true;
-    initial-value: 1;
-}
 
 /* The nearest surface that paints gives placeholders their tint, Table rows their steps and --vane-fill-ink. */
 [data-vane-type="layout"]:not([data-variant="ghost"], [data-variant="filled"])[class~="bg-(--bg-color)"]:not(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton) {
@@ -2648,7 +2643,7 @@
 }
 
 :is([data-skeleton], [data-skeleton] *) {
-    --vane-skeleton-fill: color-mix(in oklab, var(--skeleton-color, var(--vane-skeleton-ink, var(--color-text-secondary))) calc(var(--vane-skeleton-pulse) * 20%), var(--vane-skeleton-surface, var(--color-bg-primary)));
+    --vane-skeleton-fill: color-mix(in oklab, var(--skeleton-color, var(--vane-skeleton-ink, var(--color-text-secondary))) 20%, var(--vane-skeleton-surface, var(--color-bg-primary)));
     color: transparent;
     text-decoration: line-through solid var(--vane-skeleton-fill) 0.7em;
     text-shadow: none;
@@ -2685,8 +2680,9 @@ svg:is([data-skeleton] *) {
 }
 
 /* The marks and icons that only decorate a control are hidden with it. */
-:is(.vane-checkbox, .vane-radio, .vane-switch):is([data-skeleton], [data-skeleton] *) ~ *,
-:is([data-skeleton] *, :has(> [data-skeleton]) > *):is(.vane-input-section, .vane-input-error-icon, .vane-select-chevron),
+:is(.vane-checkbox, .vane-radio, .vane-switch)[data-skeleton] ~ *,
+[data-skeleton] :is(.vane-checkbox, .vane-radio, .vane-switch) ~ *,
+:is(.vane-input-section, .vane-input-error-icon, .vane-select-chevron):is([data-skeleton], [data-skeleton] *, [data-skeleton] ~ *, :has(~ [data-skeleton])),
 [data-skeleton] .vane-breadcrumb-separator,
 [data-skeleton] .vane-accordion-chevron {
     visibility: hidden;
@@ -2718,10 +2714,29 @@ svg:is([data-skeleton] *) {
     block-size: 1lh;
 }
 
-/* With reduced motion the placeholders stand still. */
-@media (prefers-reduced-motion: no-preference) {
-    [data-skeleton]:not([data-skeleton] *) {
+/* A placeholder keeps no motion of its own, also where nothing pulses. */
+.vane-spinner:is([data-skeleton], [data-skeleton] *),
+.vane-progress[data-indeterminate="true"]:is([data-skeleton], [data-skeleton] *) > .vane-progress-fill {
+    animation: none;
+}
+
+/* The pulse is opacity on the placeholders themselves: surfaces stay, and no frame styles the page again. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    /* Left out: what paints a fill or holds a surface, which would fade too, and what the app hides by opacity. */
+    :is(
+        .vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-avatar-group, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton, svg, img, video, canvas,
+        :is(.vane-text, .vane-title, .vane-section-title, .vane-page-title, .vane-blockquote, .vane-list-item, .vane-table-cell):not([data-variant="filled"]),
+        .vane-link, .vane-label, .vane-table-caption, .vane-menu-label, .vane-breadcrumb-item, :is(.vane-nav-link, .vane-menu-item):empty,
+        .vane-text-run, .vane-label-text, .vane-nav-link-label, .vane-accordion-title,
+        /* Text given as a plain element, which gets no span of the library's. A div may hold a surface. */
+        :is(.vane-nav-link, .vane-menu-item, .vane-alert) > :is(span, strong, em, b, i, small, p, a):not([data-vane-type])
+    ):is([data-skeleton], [data-skeleton] *):not(.opacity-0, :is(.vane-text, .vane-link, .vane-label, .vane-blockquote, .vane-list-item, .vane-table-cell):has([data-vane-type="layout"][class~="bg-(--bg-color)"])) {
         animation: vane-skeleton-pulse 1.6s ease-in-out infinite;
+        /* WebKit restarts an opacity transition every frame when a part turns disabled as the skeleton comes on. */
+        transition: none;
+
+        /* A placeholder in a placeholder fades with it, not twice. */
+        & & { animation: none; }
     }
 }
 
@@ -3128,7 +3143,8 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
 }
 
 @keyframes vane-skeleton-pulse {
-    50% { --vane-skeleton-pulse: 0.55; }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
 }
 
 /* Without field-sizing the box stays at its rows: the resize handle comes back. Unlayered, over resize-none. */
