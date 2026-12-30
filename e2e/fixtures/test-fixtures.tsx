@@ -83,7 +83,7 @@ import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/
 import { PhoneFixtures, ContentStressFixtures, TruncatedMarksFixtures, TruncatedEndsFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
 import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
-import { TriggerAriaFixtures } from './trigger-fixtures';
+import { PointerTriggerFixtures, TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
 import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
@@ -95,6 +95,7 @@ import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './s
 import { CaptionSurfaceFixtures, FilledTableCaptionFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
+import { ControlPlacementFixtures } from './placement-fixtures';
 import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
 import { SkeletonPulseFixtures } from './skeleton-pulse-fixtures';
@@ -3270,6 +3271,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
 
         {/* ── Trigger ARIA: what Menu, PopupTrigger and Tooltip add to each kind of trigger ── */}
         <TriggerAriaFixtures />
+        <PointerTriggerFixtures />
 
         {/* ── Popup positioning + Modal behavior regressions (2026-08-10 fixes) ── */}
         <PopupPositioningFixtures />
@@ -4407,6 +4409,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <FilledItemProgressFixtures />
         <SurfaceBorderFixtures />
         <BlockLayoutPropsFixtures />
+        <ControlPlacementFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />
         <PopupKeyboardFixtures />

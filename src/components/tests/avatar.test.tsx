@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { createRef, type ReactElement } from 'react';
+import { createRef, Fragment, type ReactElement, type ReactNode } from 'react';
 import { render, fireEvent } from '@testing-library/react';
 
 import { Avatar, AvatarGroup, ThemeProvider, defaultTheme } from '../../index';
@@ -268,6 +268,55 @@ describe('AvatarGroup', () => {
       </AvatarGroup>
     );
     expect(avatars(container)).toHaveLength(2);
+  });
+
+  describe('avatars inside a fragment', () => {
+    const people = (names: string) => [...names].map(name => <Avatar key={name} name={name} />);
+    const letters = (container: HTMLElement) => avatars(container).map(avatar => avatar.textContent).join('');
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it.each<[string, ReactNode]>([
+      ['one fragment', <>{people('ABCDE')}</>],
+      ['a fragment written out', <><Avatar name="A" /><Avatar name="B" /><Avatar name="C" /><Avatar name="D" /><Avatar name="E" /></>],
+      ['a fragment in a fragment', <><><Avatar name="A" /><Avatar name="B" /></>{people('CDE')}</>],
+      ['a fragment after an avatar', [<Avatar key="A" name="A" />, <Fragment key="rest">{people('BCDE')}</Fragment>]],
+      ['two fragments with the same keys in them', [
+        <Fragment key="1"><Avatar key="x" name="A" /><Avatar key="y" name="B" /></Fragment>,
+        <Fragment key="2"><Avatar key="x" name="C" /><Avatar key="y" name="D" /><Avatar key="z" name="E" /></Fragment>,
+      ]],
+      ['a fragment with empty children', <>{null}{people('AB')}{false}{people('CDE')}{undefined}</>],
+    ])('should count towards max: %s', (_name, children) => {
+      const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const { container } = renderUi(<AvatarGroup max={2}>{children}</AvatarGroup>);
+      expect(letters(container)).toBe('AB+3');
+      expect(avatars(container)[2]).toHaveAccessibleName('3 more');
+      expect(error).not.toHaveBeenCalled();
+    });
+
+    it('should count towards total', () => {
+      const { container } = renderUi(<AvatarGroup total={10}><>{people('ABC')}</></AvatarGroup>);
+      expect(letters(container)).toBe('ABC+7');
+    });
+
+    it('should all show without max, and an empty fragment is no avatar', () => {
+      const { container } = renderUi(<AvatarGroup max={3}><></><>{people('ABC')}</></AvatarGroup>);
+      expect(letters(container)).toBe('ABC');
+    });
+
+    it('should keep the avatar it had when the one before it goes', () => {
+      const ui = (names: string) => (
+        <ThemeProvider theme={defaultTheme}>
+          <AvatarGroup max={3}><>{people(names)}</></AvatarGroup>
+        </ThemeProvider>
+      );
+      const { container, rerender } = render(ui('ABC'));
+      const second = avatars(container)[1];
+      rerender(ui('BC'));
+      expect(avatars(container)[0]).toBe(second);
+    });
   });
 
   it('should not leak its props to the DOM, and forward the ref', () => {

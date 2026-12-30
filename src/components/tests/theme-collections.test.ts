@@ -1,94 +1,58 @@
-import { COMPONENT, defaultTheme, themeDefaults, type ThemeExtraClasses } from '../../';
+import { COMPONENT, ComponentKeys, DeprecatedKeys, defaultTheme, themeDefaults, type ThemeExtraClasses } from '../../';
 
 // Utility to compare sets irrespective of order
 const toSorted = (arr: string[]) => [...arr].sort();
 
-/** Each has a boolean prop, so it belongs in the defaults, not in a base class. Child selectors are fine. */
-const REPLACEABLE_CLASSES: Record<string, string> = {
-  // items
-  'items-start': 'itemsStart', 'items-end': 'itemsEnd', 'items-center': 'itemsCenter',
-  'items-baseline': 'itemsBaseline', 'items-stretch': 'itemsStretch',
-  // justify
-  'justify-start': 'justifyStart', 'justify-end': 'justifyEnd', 'justify-center': 'justifyCenter',
-  'justify-between': 'justifyBetween', 'justify-around': 'justifyAround', 'justify-evenly': 'justifyEvenly',
-  // cursor
-  'cursor-pointer': 'cursorPointer', 'cursor-default': 'cursorDefault',
-  'cursor-not-allowed': 'cursorNotAllowed', 'cursor-none': 'cursorNone',
-  // position
-  'relative': 'relative', 'absolute': 'absolute', 'fixed': 'fixed', 'sticky': 'sticky',
-  // display
-  'flex': 'flex', 'inline-flex': 'inlineFlex', 'block': 'block', 'inline-block': 'inlineBlock',
-  'grid': 'grid', 'hidden': 'hidden', 'inline': 'inline', 'contents': 'contents',
-  // overflow
-  'overflow-auto': 'overflowAuto', 'overflow-hidden': 'overflowHidden',
-  'overflow-scroll': 'overflowScroll', 'overflow-visible': 'overflowVisible',
-  // direction
-  'flex-row': 'row', 'flex-col': 'column',
-  'flex-row-reverse': 'rowReverse', 'flex-col-reverse': 'columnReverse',
-  // wrap
-  'flex-wrap': 'flexWrap', 'flex-nowrap': 'flexNoWrap',
-  // font weight
-  'font-thin': 'thin', 'font-light': 'light', 'font-normal': 'normal',
-  'font-medium': 'medium', 'font-semibold': 'semibold', 'font-bold': 'bold',
-  'font-extrabold': 'extrabold', 'font-black': 'black',
-  // text align
-  'text-left': 'textLeft', 'text-center': 'textCenter',
-  'text-right': 'textRight', 'text-justify': 'textJustify',
-  'text-start': 'textStart', 'text-end': 'textEnd',
-  // text decoration
-  'underline': 'underline', 'line-through': 'lineThrough', 'no-underline': 'noUnderline',
-  // text transform
-  'uppercase': 'uppercase', 'lowercase': 'lowercase', 'capitalize': 'capitalize',
-  // width
-  'w-full': 'wFull', 'w-fit': 'wFit', 'w-auto': 'wAuto', 'w-screen': 'wScreen',
-  // height
-  'h-full': 'hFull', 'h-fit': 'hFit', 'h-auto': 'hAuto', 'h-screen': 'hScreen',
-  // display (stragglers)
-  'inline-grid': 'inlineGrid', 'table': 'table', 'table-cell': 'tableCell',
-  // position (straggler)
-  'static': 'static',
-  // justify (stragglers)
-  'justify-stretch': 'justifyStretch', 'justify-baseline': 'justifyBaseline',
-  // wrap (straggler)
-  'flex-wrap-reverse': 'flexWrapReverse',
-  // cursor (stragglers)
-  'cursor-text': 'cursorText', 'cursor-move': 'cursorMove', 'cursor-wait': 'cursorWait',
-  // pointer events
-  'pointer-events-none': 'pointerEventsNone', 'pointer-events-auto': 'pointerEventsAuto',
-  // font style / family
-  'italic': 'italic', 'not-italic': 'notItalic',
-  'font-sans': 'sans', 'font-serif': 'serif', 'font-mono': 'mono', 'font-heading': 'heading',
-  'font-extralight': 'extralight',
-  // text decoration / transform (stragglers)
-  'overline': 'overline', 'normal-case': 'normalCase',
-  // shape (border radius)
-  'rounded-full': 'pill', 'rounded-none': 'sharp',
-  // transition
-  'transition': 'transition', 'transition-none': 'noTransition',
-  // background / list style
-  'bg-transparent': 'transparent', 'list-disc': 'disc', 'list-decimal': 'decimal',
-  // truncation / line clamp
-  'truncate': 'truncate', 'line-clamp-2': 'lineClamp2', 'line-clamp-3': 'lineClamp3',
-  'line-clamp-4': 'lineClamp4', 'line-clamp-5': 'lineClamp5', 'line-clamp-none': 'noTruncate',
-  // letter spacing
-  'tracking-tighter': 'trackingTighter', 'tracking-tight': 'trackingTight',
-  'tracking-normal': 'trackingNormal', 'tracking-wide': 'trackingWide',
-  'tracking-wider': 'trackingWider', 'tracking-widest': 'trackingWidest',
-  // whitespace
-  'whitespace-nowrap': 'whitespaceNowrap', 'whitespace-normal': 'whitespaceNormal',
-  'whitespace-pre': 'whitespacePre', 'whitespace-pre-wrap': 'whitespacePreWrap',
-  'whitespace-pre-line': 'whitespacePreLine', 'whitespace-break-spaces': 'whitespaceBreakSpaces',
-  // object fit
-  'object-cover': 'objectCover', 'object-contain': 'objectContain', 'object-fill': 'objectFill',
-  'object-none': 'objectNone', 'object-scale-down': 'objectScaleDown',
-  // overflow (stragglers — axis + clip)
-  'overflow-clip': 'overflowClip',
-  'overflow-x-auto': 'overflowXAuto', 'overflow-y-auto': 'overflowYAuto',
-  'overflow-x-hidden': 'overflowXHidden', 'overflow-y-hidden': 'overflowYHidden',
-  'overflow-x-clip': 'overflowXClip', 'overflow-y-clip': 'overflowYClip',
-  'overflow-x-visible': 'overflowXVisible', 'overflow-y-visible': 'overflowYVisible',
-  'overflow-x-scroll': 'overflowXScroll', 'overflow-y-scroll': 'overflowYScroll',
+type Mapper = { getClasses: (keys: Record<string, string>) => string[] };
+type Node = { path: string; base: string; themes: unknown };
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+/** Every theme node in `defaultTheme`, at any depth. */
+function themeNodes(tree: object = defaultTheme, path = ''): Node[] {
+  return Object.entries(tree).flatMap(([key, value]) => {
+    if (!isObject(value)) return [];
+    const at = path ? `${path}.${key}` : key;
+    return 'base' in value && 'themes' in value
+      ? [{ path: at, base: value.base as string, themes: value.themes }]
+      : themeNodes(value, at);
+  });
+}
+
+const mappersIn = (tree: unknown): Mapper[] => {
+  if (!isObject(tree)) return [];
+  return 'getClasses' in tree ? [tree as unknown as Mapper] : Object.values(tree).flatMap(mappersIn);
 };
+
+const tokensOf = (classes: string[]): string[] => classes.flatMap(name => name.split(/\s+/)).filter(Boolean);
+/** A class that always applies: no variant, child selector or value in brackets. */
+const isPlain = (token: string): boolean => !/[:[(]/.test(token);
+const camelCase = (token: string): string => token.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+
+/** A state, a size or the place in a table cell (`verticalAlign` sets a variable): no utility class of their name. */
+const NOT_ONE_UTILITY = ['size', 'skeleton', 'disabled', 'readOnly', 'autosize', 'verticalAlign'];
+
+const propGroups = Object.entries(ComponentKeys).filter(([category]) => !NOT_ONE_UTILITY.includes(category));
+const isOldName = (prop: string): boolean => prop in DeprecatedKeys;
+
+/** The prop for every class that has one: read from the class mappers, so a new prop is in it by itself. */
+function propsByClass(): Map<string, string> {
+  const found = new Map<string, string>();
+  const mappers = new Set(themeNodes().flatMap(node => mappersIn(node.themes)));
+  for (const mapper of mappers) {
+    const always = new Set(tokensOf(mapper.getClasses({})));
+    for (const [category, props] of propGroups) {
+      for (const prop of props.filter(name => !isOldName(name))) {
+        const tokens = tokensOf(mapper.getClasses({ [category]: prop })).filter(token => !always.has(token));
+        if (tokens.length === 1 && isPlain(tokens[0]) && !found.has(tokens[0])) found.set(tokens[0], prop);
+      }
+    }
+  }
+  return found;
+}
+
+/** A prop is named after its class, also when it emits more than that class (`truncate`, `h-screen`). */
+const propNames = new Set<string>(propGroups.flatMap(([, props]) => [...props]));
 
 describe('Theme structure consistency', () => {
   test('COMPONENT contains the same items as ThemeProps (defaultTheme keys)', () => {
@@ -170,43 +134,36 @@ describe('Theme structure consistency', () => {
     expect(toSorted(extraKeys)).toEqual(toSorted(componentList));
   });
 
-  test('No replaceable Tailwind classes in component base class strings', () => {
-    // A class with a boolean prop belongs in the defaults; child, conditional and bracket classes are fine.
-    const violations: string[] = [];
+  describe('Classes that have a boolean prop', () => {
+    const byClass = propsByClass();
+    const propFor = (token: string): string | undefined =>
+      byClass.get(token) ?? (propNames.has(camelCase(token)) ? camelCase(token) : undefined);
 
-    function checkBase(name: string, base: string) {
-      const tokens = base.split(/\s+/);
-      for (const token of tokens) {
-        // Skip child/variant/conditional selectors (contain : before the class)
-        if (token.includes(':')) continue;
-        // Skip arbitrary value brackets
-        if (token.includes('[')) continue;
-
-        if (REPLACEABLE_CLASSES[token]) {
-          violations.push(
-            `${name}: base class "${token}" should use ` +
-            `"${REPLACEABLE_CLASSES[token]}" in defaults instead`
-          );
-        }
+    test('are read from the class mappers', () => {
+      const samples = {
+        'items-center': 'itemsCenter', 'flex-col': 'column', 'flex-nowrap': 'flexNowrap', 'rounded-full': 'pill',
+        'font-medium': 'fontMedium', 'font-sans': 'fontSans', 'list-disc': 'listDisc', 'truncate': 'truncate',
+        'h-screen': 'hScreen', 'transition': 'transition', 'shrink-0': 'noShrink', 'flex-1': 'flex1',
+        'self-center': 'alignSelfCenter', 'justify-self-end': 'justifySelfEnd', 'aspect-square': 'aspectSquare',
+        'min-w-0': 'minW0', 'min-h-dvh': 'minHDvh', 'text-balance': 'textBalance', 'tabular-nums': 'tabularNums',
+      };
+      expect(Object.fromEntries(Object.keys(samples).map(token => [token, propFor(token)]))).toEqual(samples);
+      for (const token of ['appearance-none', 'align-middle', 'mx-auto', 'inset-0', 'select-none', 'vane-button']) {
+        expect(propFor(token)).toBeUndefined();
       }
-    }
+    });
 
-    for (const key of Object.keys(defaultTheme)) {
-      const value = (defaultTheme as unknown as Record<string, unknown>)[key];
-      if (value && typeof value === 'object' && 'base' in value && typeof (value as { base: unknown }).base === 'string') {
-        checkBase(key, (value as { base: string }).base);
-      } else if (value && typeof value === 'object') {
-        // Handle nested themes (checkbox.input, checkbox.wrapper, modal.content, etc.)
-        for (const subKey of Object.keys(value)) {
-          const subTheme = (value as Record<string, unknown>)[subKey];
-          if (subTheme && typeof subTheme === 'object' && 'base' in subTheme && typeof (subTheme as { base: unknown }).base === 'string') {
-            checkBase(`${key}.${subKey}`, (subTheme as { base: string }).base);
-          }
-        }
-      }
-    }
-
-    expect(violations).toEqual([]);
+    test('are in no base class string', () => {
+      const nodes = themeNodes();
+      expect(nodes.map(node => node.path)).toEqual(expect.arrayContaining(['badge', 'button.main', 'navLink.label']));
+      // the class of a base string always wins, so no prop and no provider could take it off
+      const violations = nodes.flatMap(({ path, base }) =>
+        tokensOf([base])
+          .filter(token => isPlain(token) && propFor(token) !== undefined)
+          .map(token => `${path}: base class "${token}" should use "${propFor(token)}" in defaults instead`)
+      );
+      expect(violations).toEqual([]);
+    });
   });
 
   test('themeDefaults aggregator covers every component in defaultTheme', () => {

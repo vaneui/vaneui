@@ -1,9 +1,11 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
 import {
+  Modal,
   ModalBody,
+  ModalHeader,
   ThemeProvider,
   defaultTheme
 } from '../../index';
@@ -117,6 +119,98 @@ describe('ModalBody Component Tests', () => {
       const body = container.querySelector('.vane-modal-body');
       expect(body).toHaveClass('overflow-hidden');
       expect(body).not.toHaveClass('overflow-auto');
+    });
+  });
+
+  describe('The description a screen reader reads for the dialog', () => {
+    const wrap = (ui: React.ReactElement) => <ThemeProvider theme={defaultTheme}>{ui}</ThemeProvider>;
+    const dialog = () => screen.getByRole('dialog');
+    const describers = () => (dialog().getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+
+    /** Every id the dialog names is on the page, and no id is there twice. */
+    const expectSoundIds = () => {
+      for (const id of describers()) {
+        expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
+      }
+      const ids = Array.from(document.querySelectorAll('[id]'), element => element.id);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    };
+
+    it('is the body, also when the body has an id of its own', () => {
+      render(wrap(<Modal open title="Terms"><ModalBody id="terms">You agree to pay.</ModalBody></Modal>));
+      expect(document.getElementById('terms')).toHaveTextContent('You agree to pay.');
+      expect(dialog()).toHaveAccessibleDescription('You agree to pay.');
+      expectSoundIds();
+    });
+
+    it('is the body with an id of its own in strict mode', () => {
+      render(
+        <React.StrictMode>
+          {wrap(<Modal open title="Terms"><ModalBody id="terms">You agree to pay.</ModalBody></Modal>)}
+        </React.StrictMode>
+      );
+      expect(dialog()).toHaveAccessibleDescription('You agree to pay.');
+      expectSoundIds();
+    });
+
+    it('follows an id that changes, comes and goes while the dialog is open', () => {
+      const ui = (id?: string) => wrap(
+        <Modal open title="Terms"><ModalBody id={id}>You agree to pay.</ModalBody></Modal>
+      );
+      const { rerender } = render(ui());
+      for (const id of ['terms', 'terms-2', undefined, 'terms']) {
+        rerender(ui(id));
+        expect(dialog()).toHaveAccessibleDescription('You agree to pay.');
+        expectSoundIds();
+      }
+    });
+
+    it('is gone once the body with an id of its own is taken out', () => {
+      const ui = (body: boolean) => wrap(
+        <Modal open>
+          <ModalHeader>Terms</ModalHeader>
+          {body ? <ModalBody id="terms">You agree to pay.</ModalBody> : null}
+        </Modal>
+      );
+      const { rerender } = render(ui(true));
+      expect(dialog()).toHaveAccessibleDescription('You agree to pay.');
+      rerender(ui(false));
+      expect(dialog()).not.toHaveAttribute('aria-describedby');
+      rerender(ui(true));
+      expect(dialog()).toHaveAccessibleDescription('You agree to pay.');
+    });
+
+    it('comes from a body of its own id each when a dialog has two', () => {
+      const ui = (first: boolean, second: boolean) => wrap(
+        <Modal open>
+          <ModalHeader>Terms</ModalHeader>
+          {first ? <ModalBody key="first">You agree to pay.</ModalBody> : null}
+          {second ? <ModalBody key="second">You can cancel.</ModalBody> : null}
+        </Modal>
+      );
+      const { rerender } = render(ui(true, true));
+      expectSoundIds();
+      expect(dialog()).toHaveAccessibleDescription(expect.stringMatching(/You agree to pay\.|You can cancel\./));
+
+      rerender(ui(true, false));
+      expectSoundIds();
+      expect(dialog()).toHaveAccessibleDescription('You agree to pay.');
+
+      rerender(ui(true, true));
+      rerender(ui(false, true));
+      expectSoundIds();
+      expect(dialog()).toHaveAccessibleDescription('You can cancel.');
+    });
+
+    it('is the one the Modal names itself, when it names one', () => {
+      render(wrap(
+        <>
+          <p id="summary">The short version.</p>
+          <Modal open title="Terms" aria-describedby="summary"><ModalBody id="terms">You agree to pay.</ModalBody></Modal>
+        </>
+      ));
+      expect(dialog()).toHaveAttribute('aria-describedby', 'summary');
+      expect(document.getElementById('terms')).toHaveTextContent('You agree to pay.');
     });
   });
 });

@@ -374,35 +374,16 @@ describe('Checkbox Component Tests', () => {
     });
   });
 
+  // the outer box takes the width, so the checkbox drawn in it keeps its size and its mark stays on it
   describe('Width Props', () => {
-    it('should apply wFull class for full width', () => {
+    it.each([['wFull', 'w-full'], ['wFit', 'w-fit'], ['wAuto', 'w-auto']])('should give %s to the outer box', (prop, name) => {
       const {container} = render(
         <ThemeProvider theme={defaultTheme}>
-          <Checkbox wFull />
+          <Checkbox {...{ [prop]: true }} />
         </ThemeProvider>
       );
-      const el = container.querySelector('input');
-      expect(el).toHaveClass('w-full');
-    });
-
-    it('should apply wFit class for fit-content width', () => {
-      const {container} = render(
-        <ThemeProvider theme={defaultTheme}>
-          <Checkbox wFit />
-        </ThemeProvider>
-      );
-      const el = container.querySelector('input');
-      expect(el).toHaveClass('w-fit');
-    });
-
-    it('should apply wAuto class for auto width', () => {
-      const {container} = render(
-        <ThemeProvider theme={defaultTheme}>
-          <Checkbox wAuto />
-        </ThemeProvider>
-      );
-      const el = container.querySelector('input');
-      expect(el).toHaveClass('w-auto');
+      expect(container.firstElementChild).toHaveClass(name);
+      expect(container.querySelector('input')).not.toHaveClass(name);
     });
   });
 

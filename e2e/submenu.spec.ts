@@ -22,6 +22,24 @@ test.describe('Nested submenu (B2)', () => {
     await expect(page.locator('[data-testid="sm-save"]')).toBeVisible();
   });
 
+  test('a click on the item of a submenu that the pointer opened leaves it open', async ({ page }) => {
+    await page.click('[data-testid="sm-root-trigger"]');
+    await page.hover('[data-testid="sm-submenu-trigger"]');
+    await expect(page.locator('[data-testid="sm-doc1"]')).toBeVisible();
+
+    for (let click = 0; click < 2; click += 1) {
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      await expect(page.locator('[data-testid="sm-doc1"]')).toBeVisible();
+      await expect(page.locator('[data-testid="sm-new"]')).toBeVisible();
+    }
+
+    // it still takes a pick
+    await page.click('[data-testid="sm-doc1"]');
+    await expect(page.locator('[data-testid="sm-new"]')).toBeHidden();
+  });
+
   test('the submenu opens to the inline-end side of its trigger', async ({ page }) => {
     await page.click('[data-testid="sm-root-trigger"]');
     await page.click('[data-testid="sm-submenu-trigger"]');
