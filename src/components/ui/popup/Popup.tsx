@@ -15,6 +15,7 @@ import { usePortalContext, portalContextAttributes } from '../../utils/portalCon
 import { pushEscapeHandler, ignoreEscape } from '../../utils/escapeStack';
 import { getFocusableElements, getTabStops, retainPopupTabOrder, useFocusTrap } from '../../utils/focusTrap';
 import { registerOverlay, isInOverlayFamily, setOverlayOpener, recordOutsidePressDismissal } from '../../utils/overlayStack';
+import { listenForNewPresses } from '../../utils/newPress';
 import { addAnchorName } from '../../utils/anchorName';
 import { INERT_PROPS, SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
 import { fullWidth, measurePlacement, placeBeside, placeOnScreen, reachNow, shiftedByPageScroll, tieTo, widthAt, windowSize, type Box, type PopupPlacement, type Size } from './popupPlacement';
@@ -544,34 +545,23 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       };
     }, [effectiveOpen, anchorRef]);
 
+    const handlePress = (event: MouseEvent) => {
+      const target = event.target as Node;
+      const popup = popupRef.current;
+      // a press in a popup opened from this one is inside too
+      if ((popup && isInOverlayFamily(target, popup)) || anchorRef.current?.contains(target)) return;
+
+      // tells a Modal that the press closed a layer above it; a tooltip is no layer
+      if (popup && role !== 'tooltip') recordOutsidePressDismissal(event, popup);
+      onCloseRef.current?.();
+    };
+    // In a ref, so that a render in the middle of a press does not start the listening again.
+    const handlePressRef = useRef(handlePress);
+    useIsomorphicLayoutEffect(() => { handlePressRef.current = handlePress; });
     useEffect(() => {
       if (!effectiveOpen || !closeOnClickOutside) return;
-
-      const handleClickOutside = (event: MouseEvent) => {
-        const target = event.target as Node;
-        const popup = popupRef.current;
-        const anchor = anchorRef.current;
-
-        // a press in a popup opened from this one is inside too
-        if ((popup && isInOverlayFamily(target, popup)) || anchor?.contains(target)) {
-          return;
-        }
-
-        // tells a Modal that the press closed a layer above it; a tooltip is no layer
-        if (popup && role !== 'tooltip') recordOutsidePressDismissal(event, popup);
-        onCloseRef.current?.();
-      };
-
-      // defer attach to avoid closing on the click that opened the popup
-      const timeoutId = setTimeout(() => {
-        document.addEventListener('mousedown', handleClickOutside);
-      }, 0);
-
-      return () => {
-        clearTimeout(timeoutId);
-        document.removeEventListener('mousedown', handleClickOutside);
-      };
-    }, [effectiveOpen, closeOnClickOutside, anchorRef, role]);
+      return listenForNewPresses((event) => handlePressRef.current(event));
+    }, [effectiveOpen, closeOnClickOutside]);
 
     // A tab stop only when it overflows and holds no control, or it is an empty stop before the first control.
     const scrollMayTakeFocus = !(role && (COMPOSITE_ROLES.includes(role) || role === 'tooltip'));

@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import { useState } from 'react';
 import { render, fireEvent, act } from '@testing-library/react';
 
 import {
@@ -506,6 +507,95 @@ describe('Menu Component Tests', () => {
       act(() => { jest.advanceTimersByTime(50); });
       const items = document.body.querySelectorAll('[role="menuitem"]');
       expect(document.activeElement).toBe(items[1]);
+    });
+
+    // Enter and Space reach the trigger as a click.
+    it.each<[string, (trigger: HTMLElement) => void, string]>([
+      ['a click', (trigger) => fireEvent.click(trigger), 'Item 1'],
+      ['ArrowDown', (trigger) => fireEvent.keyDown(trigger, { key: 'ArrowDown' }), 'Item 1'],
+      ['ArrowUp', (trigger) => fireEvent.keyDown(trigger, { key: 'ArrowUp' }), 'Item 3'],
+    ])('should choose the first focus by %s alone after an ArrowUp that Escape took back', (_, openWith, focused) => {
+      const { getByRole } = renderMenu(
+        <Menu trigger={<Button>Trigger</Button>}>
+          <MenuItem>Item 1</MenuItem>
+          <MenuItem>Item 2</MenuItem>
+          <MenuItem>Item 3</MenuItem>
+        </Menu>
+      );
+      const trigger = getByRole('button', { name: 'Trigger' });
+      trigger.focus();
+
+      // no time passes in between, so the menu closes before the frame that takes the first focus
+      fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+      expect(getByRole('menu')).toBeInTheDocument();
+      fireEvent.keyDown(trigger, { key: 'Escape' });
+      act(() => { jest.advanceTimersByTime(400); });
+      expect(document.body.querySelector('[role="menu"]')).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(trigger);
+
+      openWith(trigger);
+      act(() => { jest.advanceTimersByTime(50); });
+      expect(document.activeElement).toBe(getByRole('menuitem', { name: focused }));
+    });
+
+    // Such an opening sends the trigger no click or key that would choose the first focus again.
+    it('should focus the first item when the app opens it after an ArrowUp that Escape took back', () => {
+      function OpenedByTheApp() {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <Menu open={open} onOpenChange={setOpen} trigger={<Button>Trigger</Button>}>
+              <MenuItem>Item 1</MenuItem>
+              <MenuItem>Item 2</MenuItem>
+              <MenuItem>Item 3</MenuItem>
+            </Menu>
+            <Button onClick={() => setOpen(true)}>Show the menu</Button>
+          </>
+        );
+      }
+      const { getByRole, queryByRole } = renderMenu(<OpenedByTheApp />);
+      const trigger = getByRole('button', { name: 'Trigger' });
+      trigger.focus();
+
+      // no time passes in between, so the menu closes before the frame that takes the first focus
+      fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+      expect(getByRole('menu')).toBeInTheDocument();
+      fireEvent.keyDown(trigger, { key: 'Escape' });
+      act(() => { jest.advanceTimersByTime(400); });
+      expect(queryByRole('menu')).not.toBeInTheDocument();
+
+      fireEvent.click(getByRole('button', { name: 'Show the menu' }));
+      act(() => { jest.advanceTimersByTime(50); });
+      expect(document.activeElement).toBe(getByRole('menuitem', { name: 'Item 1' }));
+    });
+
+    it('should focus the first item on a click after an ArrowUp that the app ignored', () => {
+      const mayChange = jest.fn((_open: boolean) => true).mockReturnValueOnce(false);
+      function IgnoresTheFirstRequest() {
+        const [open, setOpen] = useState(false);
+        return (
+          <Menu
+            open={open}
+            onOpenChange={(next) => { if (mayChange(next)) setOpen(next); }}
+            trigger={<Button>Trigger</Button>}
+          >
+            <MenuItem>Item 1</MenuItem>
+            <MenuItem>Item 2</MenuItem>
+            <MenuItem>Item 3</MenuItem>
+          </Menu>
+        );
+      }
+      const { getByRole, queryByRole } = renderMenu(<IgnoresTheFirstRequest />);
+      const trigger = getByRole('button', { name: 'Trigger' });
+
+      fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+      act(() => { jest.advanceTimersByTime(50); });
+      expect(mayChange.mock.calls).toEqual([[true]]);
+      expect(queryByRole('menu')).not.toBeInTheDocument();
+
+      fireEvent.click(trigger);
+      act(() => { jest.advanceTimersByTime(50); });
+      expect(document.activeElement).toBe(getByRole('menuitem', { name: 'Item 1' }));
     });
   });
 

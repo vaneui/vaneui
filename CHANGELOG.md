@@ -10,6 +10,23 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.20.2
+
+`2026-12-30`
+
+A press outside closes a popup or menu from the moment it opens, and menus and dialogs put the focus
+in the right place.
+
+### Fixed
+
+- `Popup` and `Menu`: a press outside closes them, however soon after opening it comes. In a `Modal`
+  that press no longer closes the dialog together with the menu.
+- `Popup`: one opened by the `pointerdown` of a finger stays open when the finger lifts.
+- `Modal`: when it closes right after opening, for example with Escape, the focus stays on the button
+  that opened it.
+- `Menu`: after ArrowUp opened it and Escape closed it at once, a click on the trigger focuses the
+  first item again, not the last.
+
 ## 1.20.1
 
 `2026-12-30`

@@ -299,7 +299,7 @@ describe('Backdrop click with a popup open in the Modal', () => {
     resetEscapeStack();
   });
 
-  // the outside-press listener is attached on the next task, so the click that opened it does not close it
+  // a mousedown sent alone, with no pointerdown, counts once timers have run
   const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
   const clickBackdrop = () => {
     fireEvent.mouseDown(getBackdrop());
@@ -327,6 +327,33 @@ describe('Backdrop click with a popup open in the Modal', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     clickBackdrop();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // No timer runs between the click that opens the menu and the press: a busy page, or a fast hand.
+  it('should close only the Menu on a press right after it opened, and the Modal on the next', () => {
+    const onClose = jest.fn();
+    render(
+      <ThemeProvider theme={defaultTheme}>
+        <Modal open onClose={onClose} title="Edit">
+          <Menu trigger={<Button data-testid="trigger">Actions</Button>} noAnimation>
+            <MenuItem>Duplicate</MenuItem>
+          </Menu>
+        </Modal>
+      </ThemeProvider>
+    );
+    const pressBackdrop = () => {
+      fireEvent.pointerDown(getBackdrop());
+      clickBackdrop();
+    };
+    fireEvent.click(document.body.querySelector('[data-testid="trigger"]')!);
+    expect(document.body.querySelector('[role="menu"]')).toBeInTheDocument();
+
+    pressBackdrop();
+    expect(document.body.querySelector('[role="menu"]')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    pressBackdrop();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
