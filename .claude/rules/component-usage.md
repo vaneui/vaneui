@@ -559,11 +559,14 @@ The placeholders fade in and out while the surfaces and lines around them stay. 
 or in forced colors nothing moves. Some text stands still: text without a component of its own, the
 own text of a filled `Text`, title, `Blockquote`, `ListItem` or cell (its fill would fade with it),
 and the own text of a `Text`, `Link`, `Blockquote`, `ListItem` or cell that also holds a `Card` or
-another painted surface. A `divided` line that belongs to a `Text` fades with it.
+another painted surface. The bar of a `Blockquote`, a `divided` line that belongs to a `Text`, and
+what a `Text`, `ListItem` or cell holds besides a painted surface (a `Divider`, the tint of a current
+`NavLink`) fade with it.
 
 The fade is the element's `opacity`, which paints a part above a sticky header that has no `z-index`:
 give the header one. Hide a part with `visibility` or the `opacity-0` class (your own Tailwind build),
-not with `opacity` in `style`, which the fade replaces, or leave the part out while loading.
+not with `opacity` in `style`, which the fade replaces, or leave the part out while loading. A
+disabled part, or one with another `opacity-*` class, fades from full strength like the others.
 
 On a `Modal` or a `Popup`, `skeleton` makes the content the placeholder, not the dialog, so the
 dialog can still take focus and be closed while it loads. The dialog gets `aria-busy="true"`; a

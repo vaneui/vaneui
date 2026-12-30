@@ -20,6 +20,11 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 - `skeleton`: the placeholders fade smoothly, also on a slow or busy page and in older versions of
   Firefox, at almost no processor cost.
 
+### Upgrading
+
+- With `skeleton`, give a sticky header a `z-index`, or the placeholders show above it. Hide a part
+  with `visibility`, not with `opacity` in `style`.
+
 ## 1.20.0
 
 `2026-12-29`
