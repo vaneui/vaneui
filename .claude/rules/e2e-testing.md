@@ -207,12 +207,17 @@ Notes that cost a day to learn:
   change, and wait for `popupsSettled(page)` before measuring a popup. Read a moment earlier, they are a
   step on the way, and the test fails on a slow machine only.
 - A menu, a dialog or the popup of a clicked `PopupTrigger` takes focus a frame later, and scrolls to it.
-  On a slow machine that frame comes after `data-state="entered"`, so a test that presses a key, scrolls
-  or clicks an item waits for `waitForFocusIn(menu)` first. Name the menu: the page can hold other open ones.
+  On a slow machine that frame comes after `data-state="entered"`, so a test that scrolls, clicks an item or
+  presses any key but Escape waits for `waitForFocusIn(menu)` first. Name the menu: the page can hold other
+  open ones.
   A hover card, a Tooltip, a popup opened by focus or a plain `Popup` without `autoFocus` or `modal`
   takes none, and waiting for it hangs.
-- A popup closes on a press outside from one task after it opens. A test that presses outside right
-  after opening one waits for that task first (`closesOnPressOutside` in `overlay-behavior.spec.ts`).
+- Escape and a press outside need no wait once the popup or dialog is open. A popup closes on the first press
+  outside that begins after it opened, and a dialog closed before it took the focus leaves it on what opened
+  the dialog. A test that passes only with a wait there has found a bug. The one exception is a `mousedown` that
+  a script dispatches without a `pointerdown` before it: it counts from the next task on. To test such a gap,
+  hold back the page's timers or frames, so it is there on every run (`delayZeroTimers` and
+  `holdFramesUntilClosing` in `overlay-behavior.spec.ts`).
 - Selectors a consumer's build rewrites (`:dir()` lowered to `:lang()` by lightningcss with Next.js
   targets) fail only after that build: add the spec to `NEXT_PIPELINE_SPECS`.
 - A floating element is checked at each edge in every engine (`CROSS_ENGINE_SPECS`): on screen,

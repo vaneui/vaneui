@@ -1542,6 +1542,59 @@ describe('Popup and the presses around its opening', () => {
     expect(popup()).not.toBeInTheDocument();
   });
 
+  /** A page that keeps its anchor in state, so every render, one on `pointerdown` too, brings a new `anchorRef`. */
+  function RendersOnPointerDown({ anchorKey = 'first', onClose }: { anchorKey?: string; onClose: () => void }) {
+    const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
+    const [open, setOpen] = React.useState(true);
+    const [presses, setPresses] = React.useState(0);
+    return (
+      <ThemeProvider theme={defaultTheme}>
+        <div onPointerDown={() => setPresses(presses + 1)}>
+          <button key={anchorKey} ref={setAnchor} data-testid="anchor">Anchor</button>
+          <p data-testid="outside">Presses: {presses}</p>
+        </div>
+        {anchor && (
+          <Popup
+            open={open}
+            onClose={() => { onClose(); setOpen(false); }}
+            anchorRef={{ current: anchor }}
+            aria-label="Details"
+            noAnimation
+          >
+            Content
+          </Popup>
+        )}
+      </ThemeProvider>
+    );
+  }
+
+  it.each<[string, (el: Element) => void | Promise<void>]>([
+    ['a mouse', press],
+    ['a finger', tap],
+  ])('should close once on a press of %s outside when the page renders in the middle of it', async (_, pressWith) => {
+    const onClose = jest.fn();
+    render(<RendersOnPointerDown onClose={onClose} />);
+    await runTimers();
+
+    await pressWith(screen.getByTestId('outside'));
+    expect(screen.getByTestId('outside')).toHaveTextContent('Presses: 1');
+    expect(popup()).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('should stay open on a press on the element that replaced its anchor', async () => {
+    const onClose = jest.fn();
+    const { rerender } = render(<RendersOnPointerDown onClose={onClose} />);
+    const firstAnchor = screen.getByTestId('anchor');
+    rerender(<RendersOnPointerDown anchorKey="second" onClose={onClose} />);
+    expect(screen.getByTestId('anchor')).not.toBe(firstAnchor);
+    await runTimers();
+
+    await tap(screen.getByTestId('anchor'));
+    expect(popup()).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('should leave nothing listening when it closes before any timer has run', async () => {
     const onClose = jest.fn();
     render(<OpenedElsewhere onClose={onClose} />);
