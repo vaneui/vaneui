@@ -669,6 +669,8 @@ type Bar = {
   matchWidth?: boolean;
   arrow?: boolean;
   limit?: { by: 'clampHeight' | 'style' | 'class'; max: number };
+  /** How long the File menu takes to open, in ms. */
+  fileOpening?: number;
 };
 
 export function PopupBesideFixtures() {
@@ -698,7 +700,7 @@ export function PopupBesideFixtures() {
   } as Record<string, unknown>;
   return (
     <section data-testid="popup-beside-section">
-      <Menu trigger={<Button data-testid="beside-menu-trigger">File</Button>}>
+      <Menu transitionDuration={bar.fileOpening} trigger={<Button data-testid="beside-menu-trigger">File</Button>}>
         <MenuItem>Rename</MenuItem>
         <Menu data-testid="beside-short-submenu" trigger={<MenuItem data-testid="beside-short-trigger">Open recent</MenuItem>}>
           {['Budget', 'Roadmap', 'Zoning plan'].map(label => <MenuItem key={label}>{label}</MenuItem>)}

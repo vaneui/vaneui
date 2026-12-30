@@ -50,10 +50,12 @@ font of the page, for text outside a component, and characters Inter lacks (Arab
 
 CI's image also smooths letters in color, so a letter that starts at the edge of a box tints the pixel
 beside it. When a test that counts pixels fails in CI and passes on your Linux machine, run it in CI's
-image (the version in `.github/workflows/test.yml`), against the pages `npm run e2e:serve` serves:
+image (the version of the installed Playwright, as in `.github/workflows/test.yml`), against the pages
+`npm run e2e:serve` serves:
 
 ```bash
-docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" mcr.microsoft.com/playwright:v1.60.0-noble \
+version=$(node -p "require('@playwright/test/package.json').version")
+docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" "mcr.microsoft.com/playwright:v$version-noble" \
   npx playwright test e2e/focus-ring-clip.spec.ts --project=prebuilt --output=/tmp/results
 ```
 
