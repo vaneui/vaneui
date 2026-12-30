@@ -68,6 +68,59 @@ describe('createFocusTrap', () => {
     trigger.remove();
   });
 
+  // The trap focuses the dialog a frame after it is made. By then the dialog can be on its way out again.
+  describe('released before its first focus', () => {
+    let trigger: HTMLButtonElement;
+    let field: HTMLInputElement;
+    let elsewhere: HTMLButtonElement;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      trigger = document.createElement('button');
+      field = document.createElement('input');
+      elsewhere = document.createElement('button');
+      container.append(field);
+      document.body.append(trigger, elsewhere);
+      trigger.focus();
+    });
+
+    afterEach(() => {
+      trigger.remove();
+      elsewhere.remove();
+      jest.useRealTimers();
+    });
+
+    const runFrame = () => jest.advanceTimersByTime(20);
+
+    it('leaves the focus on the trigger it gave it back to', () => {
+      createFocusTrap(container, trigger)();
+      runFrame();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('leaves the focus on the trigger also with an initialFocus', () => {
+      createFocusTrap(container, trigger, { initialFocus: { current: field } })();
+      runFrame();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('leaves the focus where the app put it when it gives none back', () => {
+      const cleanup = createFocusTrap(container, trigger, { returnFocus: false });
+      elsewhere.focus();
+      cleanup();
+      runFrame();
+      expect(document.activeElement).toBe(elsewhere);
+    });
+
+    it('still takes the first focus when it is made again before the frame', () => {
+      createFocusTrap(container, trigger)();
+      const cleanup = createFocusTrap(container, trigger, { initialFocus: { current: field } });
+      runFrame();
+      expect(document.activeElement).toBe(field);
+      cleanup();
+    });
+  });
+
   // Where focus goes when the trap is released and the element that had focus is no longer usable.
   describe('returning focus when the trigger is gone', () => {
     let first: HTMLButtonElement;
