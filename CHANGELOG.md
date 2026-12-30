@@ -10,6 +10,13 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.20.2
+
+`2026-12-30`
+
+A press outside closes a popup or menu from the moment it opens, and menus and dialogs put the focus
+in the right place.
+
 ### Fixed
 
 - `Popup` and `Menu`: a press outside closes them, however soon after opening it comes. In a `Modal`
