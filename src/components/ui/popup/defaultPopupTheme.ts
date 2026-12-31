@@ -19,7 +19,7 @@ export const defaultPopupTheme = new ComponentTheme<PopupProps, PopupTheme>(
       pointerEvents: new PointerEventsClassMapper(),
       minWidth: new MinWidthClassMapper(),
       maxHeight: new MaxHeightClassMapper(),
-      // The popup pins itself to an edge of its anchor with these (see getAnchorStyles in Popup.tsx).
+      // The popup pins itself to an edge of its anchor with these (see POSITION_AREAS in Popup.tsx).
       alignSelf: new AlignSelfClassMapper(),
       justifySelf: new JustifySelfClassMapper(),
     },

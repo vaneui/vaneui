@@ -51,6 +51,8 @@ const POSITION_AREAS: Record<PopupPlacement, string> = {
   'right-start':  'right span-bottom',
   'right-end':    'right span-top',
 };
+/** Beside the anchor and at its end, where the popup aligns itself to the end of its area. */
+const isAtSideEnd = (placement: PopupPlacement) => placement === 'left-end' || placement === 'right-end';
 
 // The tip of the turned square reaches size * 0.7071 past the edge, and the gap grows by that.
 const ARROW_SIZE_FALLBACK = 7;
@@ -139,7 +141,7 @@ function hasOwnPlace(popup: HTMLElement, placement: PopupPlacement, gap: number,
   // The browser turns the values of the library round where it flips the popup, and Firefox adds `span-all`.
   const turned = (values: (string | undefined)[]) => values.join().replace(/auto|span-all /g, '').replace(/left|right/g, 'x').replace(/top|bottom/g, 'y').replace(/(flex-)?(start|end)/g, 'edge');
   const isAligned = turned([style.getPropertyValue('position-area'), style.alignSelf, style.justifySelf])
-    !== turned([popup.style.getPropertyValue('position-area'), getAnchorStyles(placement).alignSelf, '']);
+    !== turned([popup.style.getPropertyValue('position-area'), isAtSideEnd(placement) ? 'end' : undefined, '']);
   const styles = popup.computedStyleMap?.();
   const isPart = (size: 'width' | 'height') => `${styles?.get(size) ?? popup.style[size]}`.includes('%');
   // (without a layout, as in a test, it has no `offsetWidth`)
@@ -247,7 +249,7 @@ export function hasOwnPopupWidth(matchWidth: boolean, style: unknown, className:
 }
 
 const anchorSelfProps = (placement: PopupPlacement) =>
-  placement === 'left-end' || placement === 'right-end' ? { alignSelfEnd: true } : undefined;
+  isAtSideEnd(placement) ? { alignSelfEnd: true } : undefined;
 
 // Roles whose items take the focus, so the scroll box must be no tab stop.
 const COMPOSITE_ROLES = ['menu', 'menubar', 'listbox', 'tree', 'treegrid', 'grid', 'tablist', 'radiogroup'];
