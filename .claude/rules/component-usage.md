@@ -781,9 +781,10 @@ at its own width. A `Code` with `truncate minW0` ends a long key in an ellipsis:
 </Row>
 ```
 
-A `vertical` `Divider` in a `Row` is as tall as the row. A height in its `style` or in a class of yours
-makes it shorter, and the row places it, or its `alignSelf*` prop does. Firefox and Safari draw one that
-takes its height from your own CSS at the top of the row: give it `alignSelfCenter`.
+A `vertical` `Divider` in a `Row` is as tall as the row. A height of yours (in its `style`, in a class or in
+a provider's `extraClasses`) makes it shorter, and the row places it, or its `alignSelf*` prop does. In
+Firefox and Safari, and in every browser in a `Row itemsBaseline`, one with a class that sets no height
+(`mx-2`, a color) shows only in a row with a height of its own: use `style` in place of the class there.
 
 ```tsx
 <Row>
