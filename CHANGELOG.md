@@ -47,6 +47,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 - If your app inverts the picker icon of a filled date or time `Input`, remove that: the icon takes the
   field's text color.
+- If your CSS gives a filled `Input` or `Select` a light background, its icons and chevron can be too light
+  on it. Put those classes under `filled` in `extraClasses`, and they stay gray.
 
 ## 1.20.3
 

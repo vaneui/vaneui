@@ -486,7 +486,7 @@
 
     /* VERTICAL DIVIDER IN A ROW: 100% of a row that is as tall as its items is no height, and stretch is. */
     .vane-divider { --vane-divider-h: 100%; }
-    @supports (height: stretch) and (height: calc-size(auto, size)) {
+    @supports (height: stretch) and (not (-webkit-hyphens: none)) {
         :is(.flex-row, .flex-row-reverse):not(.items-baseline) > .vane-divider { --vane-divider-h: stretch; }
         /* at its own baseline, its lower end, a line that tall would push the row apart */
         .items-baseline:is(.flex-row, .flex-row-reverse) > [data-row-height].h-\(--vane-divider-h\) {
@@ -494,8 +494,8 @@
             align-self: flex-start;
         }
     }
-    /* Firefox has no such keyword and Safari gives it no height there. */
-    @supports not ((height: stretch) and (height: calc-size(auto, size))) {
+    /* Firefox has no such keyword; Safari, the one with -webkit-hyphens, gives it no height there. */
+    @supports not ((height: stretch) and (not (-webkit-hyphens: none))) {
         :is(.flex-row, .flex-row-reverse) > [data-row-height].h-\(--vane-divider-h\):not(.absolute, .fixed, .self-auto, .self-start, .self-end, .self-center, .self-baseline) {
             --vane-divider-h: auto;
             align-self: stretch;

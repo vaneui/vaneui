@@ -186,6 +186,15 @@ test.describe('vertical Divider', () => {
     }
   });
 
+  // CSS cannot see this height, and only Chromium needs no align-self to fill the row
+  test('one with a height from a rule that names no class of it stays in the middle, in Chromium', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Firefox and Safari put it at the top');
+    await page.addStyleTag({ content: '[data-testid="vd-tall-child"] { height: 16px }' });
+    const line = await lineIn(page, 'vd-tall-child');
+    expect(line.height).toBe(16);
+    expect(line.top).toBeCloseTo(line.bottom, 0);
+  });
+
   test.describe('with a class of the app', () => {
     const WITH_HEIGHT = ['app-class', 'app-class-auto', 'app-class-end', 'app-extra', 'app-provider'].map(id => `vd-${id}`);
     const heights = async (page: Page) => Object.fromEntries(await Promise.all(WITH_HEIGHT.map(async id => [id, (await lineIn(page, id)).height])));
