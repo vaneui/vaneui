@@ -74,7 +74,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     // a wrapper that is a box takes the props that size and place the control, or the icon would part from it
     const boxed = sectioned || invalid;
     const { wrapperProps, fieldProps } = boxed
-      ? splitFieldBox(props)
+      ? splitFieldBox(props, inputTheme)
       : { wrapperProps: BOXLESS_WRAPPER, fieldProps: props };
     // until the sections are measured (server markup), a text section reserves its estimated width
     const wrapperStyle = sectioned

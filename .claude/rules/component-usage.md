@@ -15,7 +15,7 @@ import '@vaneui/ui/css';   // self-contained: tokens + rules + utilities
 import { ThemeProvider, Button, Card, Row, Stack, Text, Title } from '@vaneui/ui';
 ```
 
-The prebuilt stylesheet holds the utilities VaneUI's own components use and no others; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless a component uses the same class, and most (`max-w-md`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. A bare `transition` class in it runs on the components' `--transition-duration` and `--transition-timing`. For arbitrary utilities, use Option B or the `style` prop.
+The prebuilt stylesheet holds the utilities VaneUI's own components use and no others; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless a component uses the same class, and most (`w-80`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. A bare `transition` class in it runs on the components' `--transition-duration` and `--transition-timing`. For arbitrary utilities, use Option B or the `style` prop.
 
 **Option B — your own Tailwind v4 build.** Add all four lines to your main CSS file:
 
@@ -225,7 +225,7 @@ Write the new name. The old one still works, on the component and in a `ThemePro
 | Vertical layout (no padding) | `Col` | Flexbox column, no padding |
 | Page-width wrapper | `Container` | Centered, max-width, no padding |
 | Semantic page section | `Section` | Flex column with padding, responsive |
-| Equal-column grid | `Grid2`-`Grid6` | CSS Grid with N columns, fewer below 1024px and 768px. `noCollapse` keeps N at every width, `autoFit` fits the columns to the grid's own width (at least `--grid-min`, 12rem, at most N). `divided` draws 1px lines between cells instead of the gap |
+| Equal-column grid | `Grid2`-`Grid6` | CSS Grid with N columns, fewer below 1024px and 768px. `noCollapse` keeps N at every width, `autoFit` fits the columns to the grid's own width (at least `--grid-min`, 12rem, at most N). `tabletCols1` to `tabletCols4` and `mobileCols1` to `mobileCols3` set the count below 1024px and 768px. `divided` draws 1px lines between cells instead of the gap |
 | Page heading | `PageTitle` | Renders `<h1>`, responsive |
 | Section heading | `SectionTitle` | Renders `<h2>`, responsive |
 | Subsection heading | `Title` | Renders `<h3>`, responsive |
@@ -1181,9 +1181,16 @@ Stacking a `Row` keeps its default `itemsCenter`, so the stacked children shrink
 ### Grid columns
 
 `Grid2` to `Grid6` show fewer columns on smaller screens: below 1024px Grid3 shows 2, Grid4 2,
-Grid5 3 and Grid6 4; below 768px Grid2 and Grid3 show 1, the others 2. Two props change that:
+Grid5 3 and Grid6 4; below 768px Grid2 and Grid3 show 1, the others 2. These props change that:
 
 ```tsx
+{/* stat cards: four across, two on a tablet, one on a phone */}
+<Grid4 mobileCols1>
+  {stats.map(stat => (
+    <Card key={stat.label}><Text label>{stat.label}</Text><Text metric>{stat.value}</Text></Card>
+  ))}
+</Grid4>
+
 {/* three short figures stay three across on a phone */}
 <Grid3 noCollapse divided>
   <Col itemsCenter paddingY><Title>18</Title><Text sm secondary>Reports</Text></Col>
@@ -1196,6 +1203,10 @@ Grid5 3 and Grid6 4; below 768px Grid2 and Grid3 show 1, the others 2. Two props
   {plans.map(plan => <Card key={plan.id}>{plan.name}</Card>)}
 </Grid4>
 ```
+
+`mobileCols1` to `mobileCols3` set the columns below 768px, `tabletCols1` to `tabletCols4` those below
+1024px. A phone shows no more columns than the tablet count, unless a `mobileCols*` prop sets its own.
+Next to `noCollapse` or `autoFit` the set count wins on its screens.
 
 `noCollapse` keeps the grid's column count at every width. `autoFit` lays the columns out by the
 grid's own width instead of the screen's, so a grid in a sidebar or a narrow card fits it too:
@@ -1499,6 +1510,29 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
   <Card>Fills the container width</Card>
 </Container>
 ```
+
+## Maximum width
+
+`maxWXs`, `maxWSm`, `maxWMd`, `maxWLg` and `maxWXl` hold a component to 20, 24, 28, 32 or 36rem, and
+`maxWProse` to 65 characters of its own text, whatever its size prop. With `wFull` it still fills a
+narrower box, such as a phone's screen:
+
+```tsx
+<Section minHDvh itemsCenter justifyCenter>
+  <Card wFull maxWMd>
+    <Title>Sign in</Title>
+    <Field type="email" label="Email" />
+    <Button filled>Continue</Button>
+  </Card>
+</Section>
+
+<Text maxWProse>{article.intro}</Text>
+```
+
+They are on `Card`, `Row`, `Col`, `Stack`, `Section`, the Grids, `Text`, the titles, `Blockquote`,
+`List`, `Input`, `Textarea`, `Select`, `Field`, `Alert`, `Accordion`, `Img`, `Skeleton`, `Progress` and
+`Button`. A `Container` and a `Modal` take their maximum from their size prop. An `autosize` field
+grows with its text up to the maximum.
 
 ## className Usage
 

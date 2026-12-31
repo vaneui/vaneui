@@ -13,6 +13,9 @@ const PLACING_KEYS: ReadonlySet<string> = new Set([
   'hidden',
 ]);
 
+/** A field in a wrapper hands it a maximum width too. A toggle takes none. */
+const FIELD_PLACING_KEYS: ReadonlySet<string> = new Set([...PLACING_KEYS, ...ComponentKeys.maxW]);
+
 const PLACING_STYLES: ReadonlySet<string> = new Set([
   'flex', 'flexBasis', 'flexGrow', 'flexShrink', 'alignSelf', 'justifySelf', 'placeSelf', 'order',
   'gridArea', 'gridColumn', 'gridColumnStart', 'gridColumnEnd', 'gridRow', 'gridRowStart', 'gridRowEnd',
@@ -27,13 +30,18 @@ const WIDTH_STYLES: ReadonlySet<string> = new Set([
 ]);
 
 type Untyped = Record<string, unknown>;
+type ProviderTheme = { defaults: object; extraClasses: object };
 
 /** The props of a control apart: those that place it, for its outer box, and the rest, for the field inside. */
-function splitPlacing<P extends object>(props: P, isBoxStyle: (name: string, value: unknown) => boolean) {
+function splitPlacing<P extends object>(
+  props: P,
+  placingKeys: ReadonlySet<string>,
+  isBoxStyle: (name: string, value: unknown) => boolean
+) {
   const boxProps: Untyped = {};
   const fieldProps: Untyped = {};
   for (const [name, value] of Object.entries(props)) {
-    (PLACING_KEYS.has(name) ? boxProps : fieldProps)[name] = value;
+    (placingKeys.has(name) ? boxProps : fieldProps)[name] = value;
   }
   const style = Object.entries((props as { style?: CSSProperties }).style ?? {});
   const styleOf = (onBox: boolean) => {
@@ -47,38 +55,49 @@ function splitPlacing<P extends object>(props: P, isBoxStyle: (name: string, val
 
 const placesIt = (name: string, value: unknown) => PLACING_STYLES.has(name) || (name === 'display' && value === 'none');
 
+/** Moves what a provider sets on the field in these categories to the box. Returns its extra classes for them. */
+function placeFromProvider(
+  categories: readonly ComponentCategoryKey[], props: object, theme: ProviderTheme, boxProps: Untyped, fieldProps: object
+): string[] {
+  const defaults = theme.defaults as Untyped;
+  const boxClasses: string[] = [];
+  for (const category of categories) {
+    const fromProvider = pickFirstTruthyKeyByCategory({}, defaults, category);
+    if (fromProvider && FIELD_PLACING_KEYS.has(fromProvider)) (fieldProps as Untyped)[fromProvider] = false;
+    const key = pickFirstTruthyKeyByCategory(props as Untyped, defaults, category);
+    if (!key || !FIELD_PLACING_KEYS.has(key)) continue;
+    boxProps[key] = true;
+    const extra = readKey(theme.extraClasses as Record<string, string | undefined>, key);
+    if (extra) boxClasses.push(extra);
+  }
+  return boxClasses;
+}
+
 /** For an Input or Select in a wrapper. `disabled` goes to both: the wrapper dims, the field has the attribute. */
-export function splitFieldBox<P extends object>(props: P): { wrapperProps: Untyped; fieldProps: P } {
-  const { boxProps, fieldProps } = splitPlacing(props, (name, value) => placesIt(name, value) || WIDTH_STYLES.has(name));
+export function splitFieldBox<P extends object>(props: P, fieldTheme: ProviderTheme): { wrapperProps: Untyped; fieldProps: P } {
+  const { boxProps, fieldProps } = splitPlacing(
+    props, FIELD_PLACING_KEYS, (name, value) => placesIt(name, value) || WIDTH_STYLES.has(name)
+  );
+  const boxClasses = placeFromProvider(['maxW'], props, fieldTheme, boxProps, fieldProps);
   // its chevron and sections are placed against the wrapper, so that never becomes static
   delete boxProps.static;
   const style = boxProps.style as CSSProperties | undefined;
   if (style?.position === 'static') delete style.position;
   delete (fieldProps as Untyped).className;
   const { className, disabled } = props as Untyped;
-  return { wrapperProps: { ...boxProps, className, disabled }, fieldProps };
+  // the app's own class comes last, so that it wins
+  const wrapperClass = [...boxClasses, className].filter(Boolean).join(' ') || undefined;
+  return { wrapperProps: { ...boxProps, className: wrapperClass, disabled }, fieldProps };
 }
 
-type ToggleTheme = { defaults: object; extraClasses: object };
-
 /** For a Checkbox, Radio or Switch. What a provider gives the input's theme node to place it goes to the box too. */
-export function splitToggleBox<P extends object>(props: P, inputTheme: ToggleTheme): {
+export function splitToggleBox<P extends object>(props: P, inputTheme: ProviderTheme): {
   boxProps: Untyped;
   boxClasses: string[];
   inputProps: P;
 } {
   // a width or height in `style` stays on the input, which is the drawn box
-  const { boxProps, fieldProps } = splitPlacing(props, placesIt);
-  const defaults = inputTheme.defaults as Untyped;
-  const boxClasses: string[] = [];
-  for (const category of PLACING_CATEGORIES) {
-    const fromProvider = pickFirstTruthyKeyByCategory({}, defaults, category);
-    if (fromProvider && PLACING_KEYS.has(fromProvider)) (fieldProps as Untyped)[fromProvider] = false;
-    const key = pickFirstTruthyKeyByCategory(props as Untyped, defaults, category);
-    if (!key || !PLACING_KEYS.has(key)) continue;
-    boxProps[key] = true;
-    const extra = readKey(inputTheme.extraClasses as Record<string, string | undefined>, key);
-    if (extra) boxClasses.push(extra);
-  }
+  const { boxProps, fieldProps } = splitPlacing(props, PLACING_KEYS, placesIt);
+  const boxClasses = placeFromProvider(PLACING_CATEGORIES, props, inputTheme, boxProps, fieldProps);
   return { boxProps, boxClasses, inputProps: fieldProps };
 }

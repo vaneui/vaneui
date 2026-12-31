@@ -1,7 +1,7 @@
 import { ComponentTheme, defaultSizedLayoutClassMappers } from "../theme/common";
 import type { SkeletonProps } from "./SkeletonProps";
 import type { SkeletonTheme } from "./SkeletonTheme";
-import { RadiusClassMapper, ShrinkClassMapper, AspectClassMapper } from "../theme/layout";
+import { RadiusClassMapper, ShrinkClassMapper, AspectClassMapper, MaxWClassMapper } from "../theme/layout";
 import { MarginClassMapper } from "../theme/size";
 import { SKELETON_CATEGORIES } from "./SkeletonCategories";
 import { skeletonDefaults } from "./skeletonDefaults";
@@ -16,6 +16,7 @@ export const defaultSkeletonTheme = new ComponentTheme<SkeletonProps, SkeletonTh
     },
     layout: {
       ...defaultSizedLayoutClassMappers,
+      maxW: new MaxWClassMapper(),
       radius: new RadiusClassMapper(),
       shrink: new ShrinkClassMapper(),
       aspect: new AspectClassMapper(),

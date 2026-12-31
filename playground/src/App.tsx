@@ -114,7 +114,7 @@ function App() {
 
           {/* ═══ 2. DATA LAYOUT ═════════════════════════════════════════════ */}
           <Divider />
-          <SectionTitle>2. Data screens: table alignment, digits, minW0, divided, grid columns, block props</SectionTitle>
+          <SectionTitle>2. Data screens: table alignment, digits, minW0, maxW, divided, grid columns, block props</SectionTitle>
 
           <DataLayoutShowcase />
 

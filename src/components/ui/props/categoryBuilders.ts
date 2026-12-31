@@ -63,14 +63,16 @@ export const SCROLL_SHADOW = ['scrollShadow'] as const;
 export const SCROLL_FADE = ['scrollFade'] as const;
 export const GLIDE = ['glide'] as const;
 export const MULTIPLE = ['multiple'] as const;
-// Grid2-6: keep the column count at every width, or fit the columns to the grid's own width
-export const GRID_COLUMNS = ['gridColumns'] as const;
+// Grid2-6: keep the column count at every width or fit it to the grid's own width, and the count on a tablet and phone
+export const GRID_COLUMNS = ['gridColumns', 'tabletCols', 'mobileCols'] as const;
 // Table cells: vertical-align, set once on the table, a section or a row
 export const VERTICAL_ALIGN = ['verticalAlign'] as const;
 // Digit spacing (inherited): tabular or proportional figures
 export const FONT_VARIANT_NUMERIC = ['fontVariantNumeric'] as const;
 // Flex/grid item min-width: 0, so the box can shrink below its content
 export const MIN_W = ['minW'] as const;
+// Named maximum width (max-w-md). Not on a component with a maximum of its own: Container, the overlays.
+export const MAX_W = ['maxW'] as const;
 // Minimum height of a box: minHDvh fills the visible viewport at least (min-h-dvh)
 export const MIN_H = ['minH'] as const;
 // Line breaking of headings and short text: balanced or pretty wrapping (text-wrap)
@@ -109,6 +111,7 @@ export const CHIP_CATEGORIES = UI_ELEMENT_CATEGORIES;
 export const CODE_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...TRUNCATE, ...MIN_W] as const;
 export const KBD_CATEGORIES = UI_ELEMENT_CATEGORIES;
 export const MARK_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...SCROLL_HIGHLIGHT] as const;
+// What Button and IconButton share: Button's theme adds MAX_W, which a square button has no use for
 export const BUTTON_CATEGORIES = UI_ELEMENT_CATEGORIES;
 export const ICON_BUTTON_CATEGORIES = [...BUTTON_CATEGORIES, ...ASPECT] as const;
 
@@ -138,7 +141,7 @@ const LAYOUT_BOX_CATEGORIES = [
   ...FONT_VARIANT_NUMERIC,
 ] as const;
 
-export const GRID_CATEGORIES = [...LAYOUT_BOX_CATEGORIES, ...DIVIDED, ...GRID_COLUMNS] as const;
+export const GRID_CATEGORIES = [...LAYOUT_BOX_CATEGORIES, ...MAX_W, ...DIVIDED, ...GRID_COLUMNS] as const;
 
 // Container is a flex column wrapper — supports breakpoint/shadow/ring/textAlign (unlike Grid).
 export const CONTAINER_CATEGORIES = [
@@ -168,6 +171,7 @@ export const RESPONSIVE_LAYOUT_CATEGORIES = [
   ...SCROLL_SHADOW,
   ...SCROLL_FADE,
   ...MIN_W,
+  ...MAX_W,
   ...MIN_H,
   ...CURSOR,
   ...FONT_VARIANT_NUMERIC,

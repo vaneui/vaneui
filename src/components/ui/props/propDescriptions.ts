@@ -728,6 +728,30 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "maxW": {
+    "name": "Max W",
+    "description": "Maximum width by name, whatever the component's size. Next to `wFull` it fills a narrower parent.",
+    "props": {
+      "maxWXs": {
+        "description": "At most 20rem (320px) wide"
+      },
+      "maxWSm": {
+        "description": "At most 24rem (384px) wide"
+      },
+      "maxWMd": {
+        "description": "At most 28rem (448px) wide: a sign-in card, a short form"
+      },
+      "maxWLg": {
+        "description": "At most 32rem (512px) wide"
+      },
+      "maxWXl": {
+        "description": "At most 36rem (576px) wide"
+      },
+      "maxWProse": {
+        "description": "At most 65 characters of the component's own text wide: a line that reads well"
+      }
+    }
+  },
   "minH": {
     "name": "Min H",
     "description": "Minimum height of a box.",
@@ -752,6 +776,21 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "props": {
       "constrainWidth": {
         "description": "Constrain to a size-dependent minimum width (uses --popup-min-w CSS variable)"
+      }
+    }
+  },
+  "mobileCols": {
+    "name": "Mobile Cols",
+    "description": "Columns of a Grid2-6 below 768px, in place of its own.",
+    "props": {
+      "mobileCols1": {
+        "description": "One column below 768px"
+      },
+      "mobileCols2": {
+        "description": "Two columns below 768px"
+      },
+      "mobileCols3": {
+        "description": "Three columns below 768px"
       }
     }
   },
@@ -1169,6 +1208,24 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "props": {
       "strongBorder": {
         "description": "Paint the border in the appearance's strong color instead of its soft one"
+      }
+    }
+  },
+  "tabletCols": {
+    "name": "Tablet Cols",
+    "description": "Columns of a Grid2-6 below 1024px, in place of its own. A phone shows no more than these.",
+    "props": {
+      "tabletCols1": {
+        "description": "One column below 1024px"
+      },
+      "tabletCols2": {
+        "description": "Two columns below 1024px. A phone keeps the grid's own count when that is lower."
+      },
+      "tabletCols3": {
+        "description": "Three columns below 1024px. A phone keeps the grid's own count when that is lower."
+      },
+      "tabletCols4": {
+        "description": "Four columns below 1024px. A phone keeps the grid's own count when that is lower."
       }
     }
   },

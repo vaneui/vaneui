@@ -38,6 +38,7 @@ import type {
   HeightProps,
   CursorProps,
   MinWProps,
+  MaxWProps,
   MinHProps,
   FontVariantNumericProps
 } from "../props";
@@ -78,6 +79,7 @@ export type CardProps = BaseProps &
   ResponsiveProps &
   WidthProps &
   MinWProps &
+  MaxWProps &
   MinHProps &
   FontVariantNumericProps &
   HeightProps &

@@ -60,7 +60,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     );
 
     // What sizes and places the control goes on the wrapper, or the chevron would part from the field.
-    const { wrapperProps, fieldProps: ownFieldProps } = splitFieldBox(props);
+    const { wrapperProps, fieldProps: ownFieldProps } = splitFieldBox(props, selectTheme);
     const {
       onMouseDown, onKeyDown,
       placeholder, children,

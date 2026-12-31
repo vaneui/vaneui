@@ -36,6 +36,7 @@ import type {
   TransitionProps,
   WhitespaceProps, WordBreakProps,
   WidthProps,
+  MaxWProps,
   HeightProps
 } from "../props";
 
@@ -75,6 +76,7 @@ export type ButtonProps = BaseProps &
   WhitespaceProps &
   WordBreakProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   CleanHTMLProps<React.ButtonHTMLAttributes<HTMLButtonElement>> &
   Partial<CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>>> & {

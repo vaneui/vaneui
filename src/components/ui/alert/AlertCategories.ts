@@ -8,6 +8,7 @@ import {
   MARGIN,
   VARIANT,
   WIDTH,
+  MAX_W,
   HEIGHT,
   COMMON_MODIFIERS,
 } from "../props/categoryBuilders";
@@ -23,6 +24,7 @@ export const ALERT_CATEGORIES = [
   ...MARGIN,
   ...VARIANT,
   ...WIDTH,
+  ...MAX_W,
   ...HEIGHT,
   ...COMMON_MODIFIERS,
 ] as const;

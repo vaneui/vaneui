@@ -30,9 +30,12 @@ import type {
   WidthProps,
   HeightProps,
   MinWProps,
+  MaxWProps,
   MinHProps,
   FontVariantNumericProps,
-  GridColumnsProps
+  GridColumnsProps,
+  TabletColsProps,
+  MobileColsProps
 } from '../props';
 
 /** No breakpoint, shadow, ring or text-align props: they do nothing on a grid. Use a Card or Section around it. */
@@ -64,8 +67,11 @@ export type GridProps = BaseProps &
   MarginProps &
   WidthProps &
   MinWProps &
+  MaxWProps &
   MinHProps &
   FontVariantNumericProps &
   GridColumnsProps &
+  TabletColsProps &
+  MobileColsProps &
   HeightProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>>;

@@ -24,6 +24,7 @@ import type {
   PaddingProps,
   TruncateProps,
   WidthProps,
+  MaxWProps,
   HeightProps,
   TransparentProps,
   ResponsiveProps,
@@ -60,6 +61,7 @@ export type ListProps = BaseProps &
   PaddingProps &
   VariantProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   TransparentProps &
   ResponsiveProps &

@@ -20,6 +20,7 @@ import type {
   AspectProps,
   ShrinkProps,
   WidthProps,
+  MaxWProps,
   HeightProps,
   TransparentProps,
   ResponsiveProps,
@@ -46,6 +47,7 @@ export type ImgProps = BaseProps &
   AspectProps &
   ShrinkProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   TransparentProps &
   ResponsiveProps &

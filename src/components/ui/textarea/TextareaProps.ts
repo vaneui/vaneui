@@ -35,6 +35,7 @@ import type {
   ResponsiveProps,
   TransitionProps,
   WidthProps,
+  MaxWProps,
   HeightProps,
   StatusProps,
   TruncateProps,
@@ -79,6 +80,7 @@ export type TextareaProps = BaseProps &
   ResponsiveProps &
   TransitionProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   StatusProps &
   TruncateProps &

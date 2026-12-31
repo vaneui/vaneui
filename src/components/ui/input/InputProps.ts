@@ -35,6 +35,7 @@ import type {
   ResponsiveProps,
   TransitionProps,
   WidthProps,
+  MaxWProps,
   HeightProps,
   StatusProps,
   TruncateProps,
@@ -78,6 +79,7 @@ export type InputProps = BaseProps &
   ResponsiveProps &
   TransitionProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   StatusProps &
   TruncateProps &

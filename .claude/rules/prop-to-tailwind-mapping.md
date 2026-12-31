@@ -118,11 +118,31 @@ If a Tailwind class has a prop equivalent, **use the prop**. Never put these cla
 |------|---------------|
 | `minW0` | `min-w-0` |
 
+## Max Width
+
+| Prop | Tailwind Class |
+|------|---------------|
+| `maxWXs` | `max-w-xs` |
+| `maxWSm` | `max-w-sm` |
+| `maxWMd` | `max-w-md` |
+| `maxWLg` | `max-w-lg` |
+| `maxWXl` | `max-w-xl` |
+| `maxWProse` | `max-w-prose` |
+
+With `truncate` or `autosize` the class is `max-w-[min(100%,...)]`, so the component stays inside its parent.
+
 ## Min Height
 
 | Prop | Tailwind Class |
 |------|---------------|
 | `minHDvh` | `min-h-dvh` |
+
+## Grid Columns
+
+| Prop | Tailwind Class |
+|------|---------------|
+| `tabletCols1` to `tabletCols4` | `max-tablet:grid-cols-1` to `max-tablet:grid-cols-4` (a phone shows no more) |
+| `mobileCols1` to `mobileCols3` | `max-mobile:grid-cols-1` to `max-mobile:grid-cols-3` |
 
 ## Table Cell Alignment
 

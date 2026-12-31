@@ -5,6 +5,7 @@ import type {
 import type { FontSizeClassMapper } from "../../theme/size/fontSizeClassMapper";
 import type { LineHeightClassMapper } from "../../theme/size/lineHeightClassMapper";
 import type { PlClassMapper } from "../../theme/size/plClassMapper";
+import type { MaxWClassMapper } from "../../theme/layout/maxWClassMapper";
 import type { SimpleConsumerClassMapper } from "../../theme/appearance/simpleConsumerClassMapper";
 import type { ListStyleClassMapper } from "../../theme/list/listStyleClassMapper";
 import type { ListPositionClassMapper } from "../../theme/list/listPositionClassMapper";
@@ -20,7 +21,7 @@ export interface ListTheme extends BaseTypographyComponentTheme {
     background: SimpleConsumerClassMapper;
     text: SimpleConsumerClassMapper;
   };
-  layout: DefaultSizedLayoutClassMappers;
+  layout: DefaultSizedLayoutClassMappers & { maxW: MaxWClassMapper };
   listStyle: ListStyleClassMapper;
   listPosition: ListPositionClassMapper;
   listGap: ListGapClassMapper;

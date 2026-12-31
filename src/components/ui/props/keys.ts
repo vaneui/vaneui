@@ -57,6 +57,7 @@ import {
   VERTICAL_ALIGN,
   FONT_VARIANT_NUMERIC,
   MIN_W,
+  MAX_W,
   MIN_H,
   TEXT_WRAP,
   TEXT_ROLE,
@@ -119,6 +120,7 @@ export {
   VERTICAL_ALIGN,
   FONT_VARIANT_NUMERIC,
   MIN_W,
+  MAX_W,
   MIN_H,
   TEXT_WRAP,
   TEXT_ROLE,
@@ -300,6 +302,7 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...VERTICAL_ALIGN,
   ...FONT_VARIANT_NUMERIC,
   ...MIN_W,
+  ...MAX_W,
   ...MIN_H,
   ...TEXT_WRAP,
   ...TEXT_ROLE,
@@ -417,6 +420,8 @@ export const ComponentKeys = {
   width: ['wFull', 'wFit', 'wAuto', 'wScreen'] as const,
   /** Minimum width of a flex or grid item: minW0 lets it shrink below its content (min-w-0) */
   minW: ['minW0'] as const,
+  /** Maximum width by name, whatever the size: maxWXs (20rem) to maxWXl (36rem), or maxWProse (65 characters) */
+  maxW: ['maxWXs', 'maxWSm', 'maxWMd', 'maxWLg', 'maxWXl', 'maxWProse'] as const,
   /** Minimum height of a box: minHDvh makes it at least as tall as the visible viewport (min-h-dvh) */
   minH: ['minHDvh'] as const,
   /** Full width below a breakpoint, on top of the base width. Widest-first, like hide. */
@@ -479,6 +484,10 @@ export const ComponentKeys = {
   multiple: ['multiple'] as const,
   /** Grid2-6: `noCollapse` keeps the column count at every width; `autoFit` fits columns of at least --grid-min. */
   gridColumns: ['noCollapse', 'autoFit'] as const,
+  /** Grid2-6: the columns below 1024px. A phone shows no more, unless mobileCols says so. */
+  tabletCols: ['tabletCols1', 'tabletCols2', 'tabletCols3', 'tabletCols4'] as const,
+  /** Grid2-6: the columns below 768px */
+  mobileCols: ['mobileCols1', 'mobileCols2', 'mobileCols3'] as const,
   /** Loading placeholder: the size and shape stay, the content is hidden, and every component inside follows. */
   skeleton: ['skeleton'] as const,
   /** Mark highlight sweeps in from the inline start as the mark scrolls into view */
@@ -620,6 +629,8 @@ export type VerticalAlignKey = typeof ComponentKeys.verticalAlign[number];
 export type FontVariantNumericKey = typeof ComponentKeys.fontVariantNumeric[number];
 /** Minimum width keys: minW0 */
 export type MinWKey = typeof ComponentKeys.minW[number];
+/** Maximum width keys: maxWXs, maxWSm, maxWMd, maxWLg, maxWXl, maxWProse */
+export type MaxWKey = typeof ComponentKeys.maxW[number];
 /** Minimum height keys: minHDvh */
 export type MinHKey = typeof ComponentKeys.minH[number];
 /** Text wrap keys: textBalance, textPretty */
@@ -632,6 +643,10 @@ export type GlideKey = typeof ComponentKeys.glide[number];
 export type MultipleKey = typeof ComponentKeys.multiple[number];
 /** Grid columns keys: noCollapse, autoFit */
 export type GridColumnsKey = typeof ComponentKeys.gridColumns[number];
+/** Grid columns below 1024px: tabletCols1, tabletCols2, tabletCols3, tabletCols4 */
+export type TabletColsKey = typeof ComponentKeys.tabletCols[number];
+/** Grid columns below 768px: mobileCols1, mobileCols2, mobileCols3 */
+export type MobileColsKey = typeof ComponentKeys.mobileCols[number];
 /** Loading placeholder key */
 export type SkeletonKey = typeof ComponentKeys.skeleton[number];
 /** Mark scroll highlight key */

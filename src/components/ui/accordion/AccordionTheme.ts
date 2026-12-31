@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import type { BaseComponentTheme, DefaultSizedLayoutClassMappers, DefaultLayoutClassMappers } from "../theme/common";
 import type { SimpleConsumerClassMapper, ShadowAppearanceClassMapper, DisabledVisualClassMapper } from "../theme/appearance";
 import type { StrongBorderClassMapper } from "../theme/appearance";
-import type { BorderClassMapper, DirectionClassMapper, RadiusClassMapper, RingClassMapper, MultipleClassMapper, CursorClassMapper, FocusVisibleClassMapper, TransitionClassMapper, ShrinkClassMapper } from "../theme/layout";
+import type { BorderClassMapper, DirectionClassMapper, RadiusClassMapper, RingClassMapper, MultipleClassMapper, MaxWClassMapper, CursorClassMapper, FocusVisibleClassMapper, TransitionClassMapper, ShrinkClassMapper } from "../theme/layout";
 import type { GapClassMapper, MarginClassMapper, PxClassMapper, PyClassMapper, FontSizeClassMapper } from "../theme/size";
 import type { FontFamilyClassMapper, FontWeightClassMapper } from "../theme/typography";
 
@@ -12,6 +12,7 @@ export interface AccordionTheme extends BaseComponentTheme {
     margin: MarginClassMapper;
   };
   layout: DefaultSizedLayoutClassMappers & {
+    maxW: MaxWClassMapper;
     border: BorderClassMapper;
     ring: RingClassMapper;
     radius: RadiusClassMapper;

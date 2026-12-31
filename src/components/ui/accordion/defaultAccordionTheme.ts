@@ -2,7 +2,7 @@ import { ComponentTheme, defaultSizedLayoutClassMappers, bgAppearance, textAppea
 import type { AccordionProps } from "./AccordionProps";
 import type { AccordionTheme } from "./AccordionTheme";
 import { StrongBorderClassMapper } from "../theme/appearance";
-import { BorderClassMapper, DirectionClassMapper, RadiusClassMapper, RingClassMapper, MultipleClassMapper } from "../theme/layout";
+import { BorderClassMapper, DirectionClassMapper, RadiusClassMapper, RingClassMapper, MultipleClassMapper, MaxWClassMapper } from "../theme/layout";
 import { MarginClassMapper } from "../theme/size";
 import { ACCORDION_CATEGORIES } from "./AccordionCategories";
 import { accordionDefaults } from "./accordionDefaults";
@@ -17,6 +17,7 @@ export const defaultAccordionTheme = new ComponentTheme<AccordionProps, Accordio
     },
     layout: {
       ...defaultSizedLayoutClassMappers,
+      maxW: new MaxWClassMapper(),
       border: new BorderClassMapper(),
       ring: new RingClassMapper(),
       radius: new RadiusClassMapper(),

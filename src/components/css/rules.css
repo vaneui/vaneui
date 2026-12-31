@@ -2591,6 +2591,14 @@
     .vane-list:where(:not([class*=" [&_ul_ul]:list-none"], [class*=" [&_ul_ul]:list-d"], [class*=" [&_ul_ul]:list-["])) ul ul:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: square; }
     .vane-list:where(:not([class*=" [&_ol]:list-none"], [class*=" [&_ol]:list-d"], [class*=" [&_ol]:list-["])) ol:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: lower-alpha; }
     .vane-list:where(:not([class*=" [&_ol_ol]:list-none"], [class*=" [&_ol_ol]:list-d"], [class*=" [&_ol_ol]:list-["])) ol ol:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: lower-roman; }
+
+    /* MAXIMUM WIDTH OF AN IMG: `max-w-md` takes the place of the reset's 100%, and a wide picture would leave its box. */
+    .vane-img.max-w-xs { max-width: min(100%, var(--container-xs)); }
+    .vane-img.max-w-sm { max-width: min(100%, var(--container-sm)); }
+    .vane-img.max-w-md { max-width: min(100%, var(--container-md)); }
+    .vane-img.max-w-lg { max-width: min(100%, var(--container-lg)); }
+    .vane-img.max-w-xl { max-width: min(100%, var(--container-xl)); }
+    .vane-img.max-w-prose { max-width: min(100%, 65ch); }
 }
 
 /* ACCORDION FOCUS RING: inside the summary, since the Accordion clips its rows. Unlayered, to beat the utility. */

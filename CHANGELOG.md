@@ -10,10 +10,16 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+### Added
+
+- `maxWXs` to `maxWXl` and `maxWProse`: a maximum width, as in `<Card wFull maxWMd>`.
+- `Grid2` to `Grid6`: columns for a tablet (`tabletCols1` to `tabletCols4`) and a phone (`mobileCols1` to
+  `mobileCols3`).
+
 ### Changed
 
-- `Caption`: on an outline or ghost `Table` it is secondary text. `<Caption primary>`, or the appearance
-  of its Table, brings the old color back.
+- `Caption`: on an outline or ghost `Table` it is secondary text. `<Caption primary>`, or its Table's
+  appearance, brings the old color back.
 - `List`: a nested List draws its own marker, from a prop or a `ThemeProvider`. Under a provider's
   `listDecimal`, `listDisc` keeps its bullets.
 - `IconButton` and the titles: a prop or a `ThemeProvider` can replace their default `aspectSquare` and
@@ -26,7 +32,7 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ### Fixed
 
-- `Menu`: an item that opens a submenu keeps the menu open, and items in a form do not submit it.
+- `Menu`: an item with a submenu keeps the menu open, and items in a form do not submit it.
 - `PopupTrigger`: with `triggerOnFocus` and `triggerOnClick`, the first click opens the popup, and Escape
   closes it for good.
 - `Tooltip`, `PopupTrigger` and `Menu`: the trigger keeps its own `aria-describedby` and `aria-controls`.
@@ -36,9 +42,9 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 - `Row`, `Col`, `Stack`, `Text` and the titles: with `href`, they draw the theme's focus ring.
 - `ThemeProvider`: `listDecimal`, `vertical`, `noFocusVisible` and two sides (`borderT` with `borderB`)
   work as defaults.
-- `Modal`, `Popup` and `Overlay`: they close fully even if `transitionDuration` changes meanwhile.
+- `Modal`, `Popup` and `Overlay`: close fully even if `transitionDuration` changes meanwhile.
 - On filled surfaces and in filled fields, a `ModalCloseButton`, icons, `Breadcrumb` separators, borders
-  and the line of a `Blockquote` show.
+  and a `Blockquote`'s line show.
 - `AccordionItem`: disabling an open one calls `onOpenChange(false)`.
 - With React 19, a ref callback can return a cleanup.
 - Small fixes to `Field`, `Checkbox`, `Popup`, `Modal`, `AvatarGroup`, `List` and the titles.

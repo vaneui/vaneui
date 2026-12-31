@@ -20,6 +20,7 @@ import type {
   VariantProps,
   TransparentProps,
   WidthProps,
+  MaxWProps,
   HeightProps,
   MultipleProps,
 } from "../props";
@@ -46,6 +47,7 @@ export type AccordionProps = BaseProps &
   VariantProps &
   TransparentProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   MultipleProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLElement>> & {

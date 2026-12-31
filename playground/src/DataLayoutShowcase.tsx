@@ -1,10 +1,12 @@
 import {
   Avatar,
   Badge,
+  Button,
   Card,
   Code,
   Col,
   Divider,
+  Field,
   Grid2,
   Grid3,
   Grid4,
@@ -34,7 +36,7 @@ const PLANS = [
   { name: 'Starter', value: '$7,720', share: '6%' },
 ];
 
-/* Table cell alignment, tabular digits, minW0 and divided Row, Col and Stack. */
+/* Table cell alignment, tabular digits, minW0, maximum widths, divided boxes and the columns of a Grid. */
 export function DataLayoutShowcase() {
   return (
     <Col itemsStretch className="w-full">
@@ -134,6 +136,31 @@ export function DataLayoutShowcase() {
           </Grid4>
         </Card>
       </Grid2>
+
+      <Card>
+        <Title>Grid4 mobileCols1</Title>
+        <Text sm secondary>Four figures across, two on a tablet, and one instead of two on a phone.</Text>
+        <Grid4 mobileCols1>
+          {PLANS.map(plan => (
+            <Card key={plan.name} sm>
+              <Text label>{plan.name}</Text>
+              <Text metric>{plan.value}</Text>
+            </Card>
+          ))}
+        </Grid4>
+      </Card>
+
+      <Card>
+        <Title>maxWMd and maxWProse</Title>
+        <Text sm secondary maxWProse>
+          A sign-in card at most 28rem wide, which still fills a phone, and a note that ends its lines at 65 characters.
+        </Text>
+        <Card wFull maxWMd>
+          <Title>Sign in</Title>
+          <Field type="email" label="Email" />
+          <Button filled>Continue</Button>
+        </Card>
+      </Card>
 
       <Grid2>
         <Card>

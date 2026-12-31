@@ -6,6 +6,7 @@ import {
   SHAPE,
   VARIANT,
   WIDTH,
+  MAX_W,
   HEIGHT,
   COMMON_MODIFIERS,
   ASPECT,
@@ -15,4 +16,4 @@ import {
 export const OBJECT_FIT = ['objectFit'] as const;
 
 /** Categories for image media components */
-export const IMG_CATEGORIES = [...LAYOUT_CORE, 'shrink', ...VISUAL_CORE, ...BORDER, ...VISUAL_DECORATION, ...SHAPE, ...VARIANT, ...OBJECT_FIT, ...ASPECT, ...WIDTH, ...HEIGHT, ...COMMON_MODIFIERS] as const;
+export const IMG_CATEGORIES = [...LAYOUT_CORE, 'shrink', ...VISUAL_CORE, ...BORDER, ...VISUAL_DECORATION, ...SHAPE, ...VARIANT, ...OBJECT_FIT, ...ASPECT, ...WIDTH, ...MAX_W, ...HEIGHT, ...COMMON_MODIFIERS] as const;
