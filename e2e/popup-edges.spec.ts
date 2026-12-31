@@ -1214,6 +1214,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     .fixture-half { width: 50%; }
     .fixture-dropped { transform: translateY(20px); }
     .fixture-scaled { scale: 0.9; }
+    .fixture-relative { position: relative; }
   `;
   // (without room there, a browser may turn one around to the opposite corner)
   const AT_THE_CORNER: OwnPlace[] = [
@@ -1221,9 +1222,11 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     ['position-area: right span-bottom', 'placeBottomStart', { className: 'fixture-beside' }, (t, p) => ({ left: [t.right, t.left - p.width], top: [t.top + 4, t.bottom - 4 - p.height] })],
     // (half of its gap is above it)
     ['position-area: center', 'placeBottomStart', { className: 'fixture-over' }, (t, p) => ({ left: [(t.left + t.right - p.width) / 2], top: [levelWith(t, p) + 2] })],
+    ['justifySelfEnd', 'placeRight', { justifySelfEnd: true }, (t, p, view) => ({ left: [view.width - p.width], top: [levelWith(t, p)] })],
     ['a style of half the room', 'placeLeft', { style: { width: '50%' } }, (t, p) => ({ left: [t.left - 4 - p.width], top: [levelWith(t, p)], width: t.left / 2 })],
     ['a class of half the room', 'placeLeft', { className: 'fixture-half' }, (t, p) => ({ left: [t.left - 4 - p.width], top: [levelWith(t, p)], width: t.left / 2 })],
   ];
+  const IN_THE_PAGE: OwnPlace = ['position: relative', 'placeLeft', { className: 'fixture-relative' }, (t, p) => ({ left: [t.left - 4 - p.width], top: [levelWith(t, p)] })];
   const OWN_PLACES: OwnPlace[] = [
     ['hFull', 'placeRight', { hFull: true }, (t) => ({ left: [t.right + 4], top: [t.top], height: t.height })],
     ['alignSelfStart', 'placeRight', { alignSelfStart: true }, (t) => ({ left: [t.right + 4], top: [t.top] })],
@@ -1297,24 +1300,27 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
           .fixture-scaled { scale: 0.9; }
           .fixture-turned { rotate: -3deg; }
           .fixture-grows { transition: scale .2s; } @starting-style { .fixture-grows { scale: 0.95; } }
+          .fixture-unrolls { transform-origin: right; }
         ` });
-        const looks: [string, Record<string, unknown>][] = [
-          ...['fixture-scaled', 'fixture-turned', 'fixture-grows'].map((className): [string, Record<string, unknown>] => [className, { className }]),
-          ["the library's own opening", { noAnimation: false }],
+        const rightEdgeOf = (box: Box) => ({ ...centreOf(box), x: box.right });
+        const looks: [name: string, props: Record<string, unknown>, stays: typeof centreOf][] = [
+          ...['fixture-scaled', 'fixture-turned', 'fixture-grows'].map((className): [string, Record<string, unknown>, typeof centreOf] => [className, { className }, centreOf]),
+          ["the library's own opening", { noAnimation: false }, centreOf],
+          ['that opening from its right edge', { noAnimation: false, className: 'fixture-unrolls' }, rightEdgeOf],
         ];
         const wrong: string[] = [];
         for (const [place, top] of [['placeBottom', 180], ['placeTopEnd', 220], ['placeRight', 180], ['placeRight', NEAR_BOTTOM]] as const) {
           const bar: Bar = { place, ...inPage(400, top), rows: 4 };
           const { popup, trigger } = await openBar(page, bar);
-          const plain = centreOf(popup);
           await closeBar(page);
-          for (const [name, props] of looks) {
+          for (const [name, props, stays] of looks) {
+            const plain = stays(popup);
             const drawn = watchPopup(page, 20);
             await openBar(page, { ...bar, props });
             // near the bottom one that the app moves may be anywhere from the place of a plain one to level with its button
-            const lowest = top === NEAR_BOTTOM && 'className' in props ? centreOf(trigger).y : plain.y;
+            const lowest = top === NEAR_BOTTOM && !('noAnimation' in props) ? centreOf(trigger).y : plain.y;
             const off = (await drawn).map((box) => {
-              const { x, y: down } = centreOf(box);
+              const { x, y: down } = stays(box);
               return Math.max(Math.abs(x - plain.x), plain.y - down, down - lowest);
             });
             const most = Math.max(...off);
@@ -1339,10 +1345,11 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
         expect(wrong).toEqual([]);
       });
 
-      test('stays where a position-area or a width of the app puts it, near the corner of the window', async ({ page }) => {
+      test('stays where a position, an alignment or a width of the app puts it, near the corner of the window', async ({ page, browserName }) => {
         await page.addStyleTag({ content: OWN_CLASSES });
         const wrong: string[] = [];
-        for (const own of AT_THE_CORNER) {
+        // (Firefox keeps one that is not fixed in the first window of the page, off its button)
+        for (const own of browserName === 'firefox' ? AT_THE_CORNER : [...AT_THE_CORNER, IN_THE_PAGE]) {
           const [name, place, props] = own;
           // (a page scrolls to a control that takes the focus outside the window)
           await openBar(page, { place, ...inPage(900, NEAR_BOTTOM), props: { ...props, autoFocus: false } });
@@ -1498,7 +1505,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     test.use({ viewport: VIEW });
 
     const NOTE = 'Billing, members and API keys are here. Only an owner of this workspace can change them.';
-    const KINDS: Omit<Bar, 'at'>[] = [{ rows: 4 }, { rows: 4, arrow: true }, { kind: 'menu', rows: 4 }, { kind: 'tooltip', text: NOTE, maxWidth: 160 }];
+    const KINDS: Omit<Bar, 'at'>[] = [{ rows: 4 }, { rows: 4, arrow: true }, { rows: 4, offset: -8 }, { kind: 'menu', rows: 4 }, { kind: 'tooltip', text: NOTE, maxWidth: 160 }];
 
     /** Scrolls the page to `y` and puts the button at `top` in the window, by a margin when it is in the flow of the page. */
     const putButtonAt = async (page: Page, bar: Bar, top: number, y: number): Promise<Bar> => {
@@ -1519,7 +1526,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       const { popup: p, trigger: t } = await openBar(page, await putButtonAt(page, bar, top, y));
       const { popup } = barParts(page);
       // the tip of the arrow is 5px out of its popup
-      const wrong = misplaced(p, t, bar.place!, await viewportOf(page), bar.arrow ? 9 : 4);
+      const wrong = misplaced(p, t, bar.place!, await viewportOf(page), bar.offset ?? (bar.arrow ? 9 : 4));
       const hidden = await popup.locator('.vane-popup-scroll').evaluate((el) => el.scrollHeight - el.clientHeight);
       if (hidden > 1) wrong.push(`${hidden}px of it do not show`);
       if (bar.arrow) {
@@ -1539,7 +1546,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       const now = await scrollYOf(page);
       if (Math.abs(now - y) > 0.5) wrong.push(`the page scrolled by ${now - y}px`);
       await closeBar(page);
-      const name = `${bar.kind ?? 'popup'} ${bar.place}${bar.arrow ? ' with an arrow' : ''}${bar.matchWidth ? ' with matchWidth' : ''}`;
+      const name = `${bar.kind ?? 'popup'} ${bar.place}${bar.arrow ? ' with an arrow' : ''}${bar.offset ? ` ${-bar.offset}px over it` : ''}${bar.matchWidth ? ' with matchWidth' : ''}`;
       return wrong.map((what) => `${name}, button from ${[t.left, t.top].map(Math.round)} to ${[t.right, t.bottom].map(Math.round)}: ${what}`);
     };
 
