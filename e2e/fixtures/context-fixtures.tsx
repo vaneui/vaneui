@@ -612,6 +612,13 @@ export function PopupScrollFixtures() {
   const [added, setAdded] = useState(0);
   const [few, setFew] = useState(false);
   const [count, setCount] = useState<number>();
+  // how long each of them takes to open and to close, in ms
+  const [opening, setOpening] = useState<number>();
+  useEffect(() => {
+    const onOpening = (event: Event) => setOpening((event as CustomEvent<number>).detail);
+    window.addEventListener('fixture:opening', onOpening);
+    return () => window.removeEventListener('fixture:opening', onOpening);
+  }, []);
   useEffect(() => {
     const onRows = (event: Event) => {
       const { detail } = event as CustomEvent<'add' | 'few' | number>;
@@ -632,7 +639,7 @@ export function PopupScrollFixtures() {
               'Zoom to fit',
               ...Array.from({ length: added }, (_, i) => `Added filter ${i + 1}`),
             ].slice(0, few ? 3 : undefined);
-            const props = { ...popupProps, 'data-testid': `scroll-${id}-popup` };
+            const props = { ...popupProps, ...(opening ? { transitionDuration: opening } : undefined), 'data-testid': `scroll-${id}-popup` };
             const trigger = <Button data-testid={`scroll-${id}-trigger`}>Saved filters</Button>;
             return links ? (
               <PopupTrigger
@@ -657,6 +664,8 @@ export function PopupScrollFixtures() {
 /** Popups whose trigger sits in another fixed box. The `fixture:bar` event moves the bar and says what opens. */
 type Bar = {
   at: React.CSSProperties;
+  /** The button sits in the page, in a box that was never fixed: WebKit goes on placing a popup as in the fixed one. */
+  inPage?: boolean;
   kind?: 'popup' | 'menu' | 'tooltip';
   place?: string;
   offset?: number;
@@ -669,6 +678,8 @@ type Bar = {
   matchWidth?: boolean;
   arrow?: boolean;
   limit?: { by: 'clampHeight' | 'style' | 'class'; max: number };
+  /** Props of the popup beyond these: a style, a class, a prop of an app. */
+  props?: Record<string, unknown>;
   /** How long the File menu takes to open, in ms. */
   fileOpening?: number;
 };
@@ -696,6 +707,7 @@ export function PopupBesideFixtures() {
     ...(limit?.by === 'style' ? { style: { maxHeight: limit.max } } : undefined),
     ...(limit?.by === 'class' ? { className: 'fixture-limit' } : undefined),
     noAnimation: true,
+    ...bar.props,
     'data-testid': 'beside-bar-popup',
   } as Record<string, unknown>;
   return (
@@ -710,7 +722,7 @@ export function PopupBesideFixtures() {
         </Menu>
       </Menu>
       {limit?.by === 'class' && <style>{`.fixture-limit { max-height: ${limit.max}px; }`}</style>}
-      <div style={{ position: 'fixed', ...at, zIndex: 1 }}>
+      <div key={bar.inPage ? 'page' : 'bar'} style={{ position: 'fixed', ...at, zIndex: 1 }}>
         {kind === 'menu' ? (
           <Menu key={barKey} {...barProps} trigger={trigger}>
             {labels.map(label => <MenuItem key={label}>{label}</MenuItem>)}

@@ -170,17 +170,14 @@ describe('Popup: a browser that shifts the popup by the page scroll', () => {
   });
 });
 
-// `left`: where a browser left the popup. Chromium 160 and WebKit 27 do the first with one centred on its anchor.
 describe('Popup: on a page that is not scrolled', () => {
   const size = { width: 200, height: 120 };
   const atTheBottom = { top: 720, left: 16, width: 80, height: 32 };
+  // `left`: where Chromium 160 and WebKit 27 leave one centred on its anchor
   it.each([
-    ['cut by the bottom of the window', { placeRight: true }, atTheBottom, { ...size, left: 100, top: 676 }, { ...size, left: 100, top: 648 }],
-    ['cut by the top of the window', { placeLeft: true }, { ...atTheBottom, left: 900, top: 8 }, { ...size, left: 696, top: -36 }, { ...size, left: 696, top: 0 }],
-    ['away from its anchor', { placeBottomStart: true }, anchorBox, { ...placedBox, top: 600 }, placedBox],
-    ['over its anchor', { placeBottomStart: true }, anchorBox, { ...placedBox, top: anchorBox.top }, placedBox],
-    ['over its anchor, with room on its other side', { placeRightStart: true }, { ...anchorBox, left: 900 }, { ...size, left: 824, top: 370 }, { ...size, left: 696, top: 370 }],
-  ] as [string, Partial<PopupProps>, Box, Box, Box][])('should put right a popup that the browser left %s, and leave one in its place to the browser', (_, place, anchor, left, right) => {
+    ['bottom', { placeRight: true }, atTheBottom, { ...size, left: 100, top: 676 }, { ...size, left: 100, top: 648 }],
+    ['top', { placeLeft: true }, { ...atTheBottom, left: 900, top: 8 }, { ...size, left: 696, top: -36 }, { ...size, left: 696, top: 0 }],
+  ] as [string, Partial<PopupProps>, Box, Box, Box][])('should put right a popup that is cut by the %s of the window, and leave one in its place to the browser', (_, place, anchor, left, right) => {
     boxes = { anchor, popup: right };
     const { unmount } = render(wrap(<Anchored place={place} />));
     settle();
@@ -202,6 +199,36 @@ describe('Popup: on a page that is not scrolled', () => {
     const popup = screen.getByTestId('popup');
     expect(isPlacedByScript(popup)).toBe(false);
     expect(popup.style.marginLeft).toBe('-12px');
+  });
+});
+
+// It is whole in the window, and the scroll of the page does not explain where it is.
+describe('Popup: one that an app puts in a place of its own', () => {
+  const anchor = { top: 370, left: 500, width: 80, height: 32 };
+  const size = { width: 200, height: 120 };
+  const zoomed = { top: 300, left: 400, width: 160, height: 64 };
+  const CASES: [string, Partial<PopupProps>, Box, Box][] = [
+    ['level with the top of its anchor, by alignSelfStart', { placeRight: true, alignSelfStart: true }, anchor, { ...size, left: 584, top: 370 }],
+    ['level with the bottom of its anchor, by alignSelfEnd', { placeLeft: true, alignSelfEnd: true }, anchor, { ...size, left: 296, top: 282 }],
+    ['at the edge of the window, by justifySelfStart', { placeBottom: true, justifySelfStart: true }, anchor, { ...size, left: 0, top: 406 }],
+    ['nudged by top and left', { placeBottomStart: true, style: { top: 6, left: 10 } }, anchor, { ...size, left: 510, top: 412 }],
+    ['at the corner of its anchor, by a position-area in a class', { placeBottomStart: true, className: 'corner' }, anchor, { ...size, left: 580, top: 406 }],
+    ['over its anchor, by a position-area in a class', { placeBottomStart: true, className: 'over' }, anchor, { ...size, left: 440, top: 326 }],
+    ['scaled by .9 under its anchor', { placeBottomStart: true, style: { scale: '0.9' } }, anchor, { width: 180, height: 108, left: 510, top: 412 }],
+    ['scaled by .9 beside its anchor', { placeRight: true, style: { scale: '0.9' } }, anchor, { width: 180, height: 108, left: 594, top: 332 }],
+    ['zoomed by 2 with the page', { placeBottomStart: true }, zoomed, { width: 400, height: 240, left: 400, top: 372 }],
+    ['where Firefox leaves it when a transform lifts its anchor by 4px', { placeBottomStart: true }, { ...anchor, top: 366 }, { ...size, left: 500, top: 406 }],
+  ];
+
+  it.each(CASES)('should be left to the browser: %s', (_, place, anchorAt, popupAt) => {
+    for (const y of [0, 300]) {
+      setScroll(0, y);
+      boxes = { anchor: anchorAt, popup: popupAt };
+      render(wrap(<Anchored place={place} />));
+      settle();
+      expect({ scroll: y, byScript: isPlacedByScript(screen.getByTestId('popup')) }).toEqual({ scroll: y, byScript: false });
+      cleanup();
+    }
   });
 });
 
