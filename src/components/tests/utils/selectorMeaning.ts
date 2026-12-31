@@ -353,3 +353,55 @@ export function compare(before: Selector[], after: Selector[], { weights = true 
   }
   return { matched };
 }
+
+const PARSED = new Map<string, Selector[]>();
+const parsed = (list: string): Selector[] => PARSED.get(list) ?? PARSED.set(list, parseList(list)).get(list)!;
+
+const KNOWN_TO_ALL = /^:(is|where|not|has)$/;
+const statesIn = (lists: string[]) => new Set(lists.join().match(/(?<![\\:]):[a-z-]+/g)?.filter(name => !KNOWN_TO_ALL.test(name)));
+
+type Styled = { prop: string; lists: string[] };
+
+/** The selector lists behind each declaration, by its text and place. A build merges and splits rules, but not these. */
+export function styledBy(css: string): Map<string, Styled> {
+  const styled = new Map<string, Styled>();
+  postcss.parse(css).walkDecls(({ prop, value, important, parent }) => {
+    if (parent?.type !== 'rule') return;
+    const places: string[] = [];
+    for (let around = parent.parent; around && around.type !== 'root'; around = around.parent as typeof around) {
+      places.unshift('name' in around ? `@${around.name} ${around.params}` : (around as Rule).selector);
+    }
+    if (places.some(place => /^@\S*keyframes /.test(place))) return;
+    const declaration = [...places, `${prop}: ${value}${important ? ' !important' : ''}`].join(' ');
+    if (!styled.has(declaration)) styled.set(declaration, { prop, lists: [] });
+    styled.get(declaration)!.lists.push((parent as Rule).selector);
+  });
+  return styled;
+}
+
+/** What the first sheet styles in a browser that does not know one of its pseudo-classes, and the second does not. */
+export function lostInOlderBrowsers(before: string, after: string): string[] {
+  const now = styledBy(after);
+  const changes = new Map<string, { was: string[]; is: string[]; props: Set<string> }>();
+  for (const [declaration, { prop, lists }] of styledBy(before)) {
+    const later = now.get(declaration)?.lists ?? [];
+    const was = lists.filter(list => !later.includes(list));
+    const is = later.filter(list => !lists.includes(list));
+    if (!was.length) continue;
+    const key = JSON.stringify([was, is]);
+    if (!changes.has(key)) changes.set(key, { was, is, props: new Set() });
+    changes.get(key)!.props.add(prop);
+  }
+  const lost: string[] = [];
+  for (const { was, is, props } of changes.values()) {
+    for (const unknown of statesIn(was)) {
+      const read = (list: string) => (list.includes(unknown) ? readWithout(unknown, parsed(list)) : parsed(list));
+      const left = is.map(read);
+      // a list that is read at all lacks only the alternatives that name the pseudo-class
+      if (is.length && left.every(list => list.length)) continue;
+      const { difference } = compare(was.flatMap(read), left.flat(), { weights: false });
+      if (difference) lost.push(`without ${unknown}, ${[...props].join(' and ')} on ${difference}`);
+    }
+  }
+  return lost;
+}

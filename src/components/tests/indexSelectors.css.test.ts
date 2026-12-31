@@ -5,8 +5,9 @@ import postcss, { type AtRule, type Rule } from 'postcss';
 import { type Selector } from 'postcss-selector-parser';
 import { indexSelectors } from '../../../scripts/indexSelectorsTransform';
 import { stripComments, transform as scopePreflight } from '../../../scripts/scopePreflightTransform';
+import { APP_BUILDS, tailwindBuild } from './utils/appBuild';
 import {
-  compare, couldBeFiledByClass, filedUnder, hidesAnAncestor, namesAnAncestor, parseList, readWithout, subjectOf,
+  compare, couldBeFiledByClass, filedUnder, hidesAnAncestor, lostInOlderBrowsers, namesAnAncestor, parseList, readWithout, subjectOf,
 } from './utils/selectorMeaning';
 
 /** The step on every rule of the library's own CSS: the same elements, with the same weight, found sooner. */
@@ -107,6 +108,22 @@ describe.each(Object.keys(SHEETS))('the selectors of %s after the step', name =>
 it('writes out many rules of rules.css, so that the checks above compare something', () => {
   const [before, after] = [SHEETS['rules.css'], indexSelectors(SHEETS['rules.css'])].map(rulesOf);
   expect(before.filter((rule, i) => rule.selector !== after[i].selector).length).toBeGreaterThan(100);
+});
+
+describe('an app builds the library\'s CSS once more, for its own browsers', () => {
+  let before = '';
+  let after = '';
+
+  beforeAll(() => {
+    before = tailwindBuild(Object.values(SHEETS).join('\n'));
+    after = indexSelectors(before);
+  });
+
+  it.each(Object.keys(APP_BUILDS))('with %s: one that does not know a pseudo-class still styles all it styled before the step', name => {
+    const [then, now] = [before, after].map(APP_BUILDS[name]);
+    expect(rulesOf(then).length).toBeGreaterThan(900);
+    expect(lostInOlderBrowsers(then, now)).toEqual([]);
+  });
 });
 
 describe('the rules the step cannot help, as they are written in the source', () => {

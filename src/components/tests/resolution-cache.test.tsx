@@ -225,6 +225,47 @@ describe('a theme whose settings change between two elements', () => {
   });
 });
 
+describe('keys the caller works out for getClasses() stay the caller\'s own', () => {
+  const EXTRA = { sm: 'extra-sm', lg: 'extra-lg', secondary: 'extra-secondary', danger: 'extra-danger', invalid: 'extra-invalid' };
+  const themed = (path: string) => {
+    const theme = unusedCopy(nodeAt(path));
+    theme.extraClasses = { ...EXTRA } as never;
+    return theme;
+  };
+  const extrasOf = (classes: readonly string[]) => classes.filter(name => name.startsWith('extra-')).sort();
+
+  it('edited after the call, they change neither a later call nor an element', () => {
+    const keys: Record<string, string> = { size: 'sm' };
+    const theme = themed('badge');
+    expect(extrasOf(theme.getClasses({}, keys))).toEqual(['extra-sm']);
+    keys.size = 'lg';
+    keys.appearance = 'danger';
+    expect(extrasOf(theme.getClasses({}, { size: 'sm' }))).toEqual(['extra-sm']);
+    expect(extrasOf(theme.getClasses({}, keys))).toEqual(['extra-danger', 'extra-lg']);
+  });
+
+  it.each(['badge', 'input'])('%s: all of them edited after the call, an element that resolves to the same is as on a new copy', path => {
+    const theme = themed(path);
+    const untouched = resolve(themed(path), {});
+    const { categories, defaults } = theme as unknown as { categories: ComponentCategoryKey[]; defaults: Values };
+    const keys: Record<string, string> = {};
+    for (const category of categories) {
+      const key = ComponentKeys[category].find(name => defaults[name] === true);
+      if (key) keys[category] = key;
+    }
+    expect(theme.getClasses({}, keys)).toEqual(untouched.classList);
+    Object.assign(keys, { size: 'lg', appearance: 'danger', validity: 'invalid', skeleton: 'skeleton' });
+    expect(difference(resolve(theme, {}), untouched)).toBeUndefined();
+  });
+
+  it('inherited ones count like own ones, also for a later call with the same', () => {
+    const inherited = Object.create({ size: 'sm' }) as Record<string, string>;
+    const theme = themed('badge');
+    expect(theme.getClasses({}, inherited)).toEqual(themed('badge').getClasses({}, { size: 'sm' }));
+    expect(extrasOf(theme.getClasses({}, { size: 'sm' }))).toEqual(['extra-sm']);
+  });
+});
+
 describe('extra classes and a className that could run together', () => {
   // whatever a cache puts between the two, a class may hold it too
   const BETWEEN = ['', ' ', '|', ':', ';', ',', '/', '-', '_', '.', '#', '@', '&', '+', '=', '~', '!', '*', '\n', '\t', '\0', '\u0001', '\u001f', '"', "'", '","', '][', 'undefined'];

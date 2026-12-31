@@ -1,8 +1,9 @@
 import postcss, { type Rule } from 'postcss';
 import { indexSelectors } from '../../../scripts/indexSelectorsTransform';
+import { APP_BUILDS } from './utils/appBuild';
 import {
-  compare, couldBeFiledByClass, filedUnder, matches, namesAnAncestor, parseList, reading, readWithout, treesFor, dice, selectorsIn, weightOf,
-  type El,
+  compare, couldBeFiledByClass, filedUnder, lostInOlderBrowsers, matches, namesAnAncestor, parseList, reading, readWithout, treesFor, dice,
+  selectorsIn, styledBy, weightOf, type El,
 } from './utils/selectorMeaning';
 
 /** The step that writes the alternatives of a selector out, so that the browser files each under its own class. */
@@ -78,29 +79,31 @@ describe('the reader of these tests', () => {
   });
 });
 
+const WRITTEN_OUT: [selector: string, count: number][] = [
+  [':is(.vane-button, .vane-icon-button)[data-loading="true"]', 2],
+  [':is(.vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="xs"]', 3],
+  [':is(.vane-input, .vane-select, .vane-textarea):is([data-status="error"], :user-invalid):not(:focus-visible)', 3],
+  [':where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-link):not(.truncate, .text-nowrap)', 3],
+  [':where(:is(.vane-button, .vane-input, a.vane-card[href]):not(:disabled, :is(.vane-input):is([data-readonly="true"]))):hover', 3],
+  [':is(a.vane-card, a.vane-chip, a.vane-badge)[href]:hover', 3],
+  [':is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]', 2],
+  [':is(.vane-list:not(:where(.bg-\\(--bg-color\\))), .vane-menu-label)[data-variant="filled"]', 2],
+  [':is(.vane-input, .vane-textarea)::placeholder', 2],
+  [':is(.vane-checkbox, .vane-radio):before', 2],
+  [':is(:where(.a, .b), .c)', 3],
+  [':is(.a, :is(.b, :where(.c, .d)))', 4],
+  [':where(:is(.a, .b):is(:hover, :focus))', 2],
+  ['a:is(.a, .b)', 2],
+  ['*:is(.a, .b)', 2],
+  ['.p > :is(.q .a, .b)', 2],
+  ['.p :is(.q > .a, .r ~ .b, .c)', 3],
+  [':is(.p > .a, .b ~ .c):hover', 2],
+  [':is(.a, .b):is(.c, .d)', 2],
+  ['.other, :is(.a, .b), .last', 4],
+];
+
 describe('an alternative of the subject becomes a selector of its own', () => {
-  it.each([
-    [':is(.vane-button, .vane-icon-button)[data-loading="true"]', 2],
-    [':is(.vane-nav-link, .vane-menu-item, .vane-menu-label)[data-size="xs"]', 3],
-    [':is(.vane-input, .vane-select, .vane-textarea):is([data-status="error"], :user-invalid):not(:focus-visible)', 3],
-    [':where(.flex-row, .flex-row-reverse) > :is(.vane-text, .vane-title, .vane-link):not(.truncate, .text-nowrap)', 3],
-    [':where(:is(.vane-button, .vane-input, a.vane-card[href]):not(:disabled, :is(.vane-input):is([data-readonly="true"]))):hover', 3],
-    [':is(a.vane-card, a.vane-chip, a.vane-badge)[href]:hover', 3],
-    [':is(.vane-nav-link[data-active], .vane-menu-item[aria-current]:not([aria-current="false"]))[data-variant="outline"]', 2],
-    [':is(.vane-list:not(:where(.bg-\\(--bg-color\\))), .vane-menu-label)[data-variant="filled"]', 2],
-    [':is(.vane-input, .vane-textarea)::placeholder', 2],
-    [':is(.vane-checkbox, .vane-radio):before', 2],
-    [':is(:where(.a, .b), .c)', 3],
-    [':is(.a, :is(.b, :where(.c, .d)))', 4],
-    [':where(:is(.a, .b):is(:hover, :focus))', 2],
-    ['a:is(.a, .b)', 2],
-    ['*:is(.a, .b)', 2],
-    ['.p > :is(.q .a, .b)', 2],
-    ['.p :is(.q > .a, .r ~ .b, .c)', 3],
-    [':is(.p > .a, .b ~ .c):hover', 2],
-    [':is(.a, .b):is(.c, .d)', 2],
-    ['.other, :is(.a, .b), .last', 4],
-  ])('%s', (selector, count) => {
+  it.each(WRITTEN_OUT)('%s', (selector, count) => {
     const selectors = stepped(selector);
     expect(change(selector)).toEqual({ matched: expect.any(Number) });
     expect(selectors.flatMap(parseList).map(filedUnder).filter(file => file !== 'class')).toEqual([]);
@@ -149,19 +152,35 @@ describe('each keeps the weight the list gives it', () => {
   });
 });
 
+const ONE_NOT_KNOWN = [
+  ':is(.a, .b:not-known-yet)',
+  ':is(.a, .b, :not-known-yet)',
+  ':is(:not-known-yet .a, .b)',
+  ':is(.a:not(:not-known-yet), .b)',
+  ':is(.a:is(:hover, :not-known-yet), .b)',
+  ':where(.a, .b:has(:not-known-yet))::before',
+  '.other, .a:is(:not-known-yet *)',
+  '.other, .a:is(.b:not-known-yet > *)',
+  ':is([data-status="error"], :not-known-yet, .vane-input-error-icon, .vane-select-chevron)',
+  ':is(.vane-checkbox:is(:checked, :not-known-yet), .vane-radio:checked)[data-variant="filled"]',
+  ':is(.a, .b:where(:not-known-yet))',
+  ':is(.a, p.b:not-known-yet)',
+  ':is(.a:not-known-yet, #b)',
+  ':is(.a, .b:not-known-yet)::before',
+  '.p > :is(.a, .q > .b:not-known-yet)',
+  ':is(.a, .b:not-known-yet) > :is(.c, .d)',
+  // a list of one, which a build may write without the list
+  ':is(.a:is(:not-known-yet), .b)',
+  ':is(:is(.a:not-known-yet), .b)',
+  ':is(.p:is(:not-known-yet) > .a, .b)',
+  ':is(.a:not(.c):is(:not-known-yet), .b)',
+  // and all of them, so that only the rest of the selector list or a rule merged with it is left
+  '.other, :is(.a:not-known-yet, .b:not-known-yet)',
+  ':where(.a:not-known-yet, .b:not-known-yet)::before, .other',
+];
+
 describe('a browser that does not know one alternative still applies the rule to the others', () => {
-  it.each([
-    ':is(.a, .b:not-known-yet)',
-    ':is(.a, .b, :not-known-yet)',
-    ':is(:not-known-yet .a, .b)',
-    ':is(.a:not(:not-known-yet), .b)',
-    ':is(.a:is(:hover, :not-known-yet), .b)',
-    ':where(.a, .b:has(:not-known-yet))::before',
-    '.other, .a:is(:not-known-yet *)',
-    '.other, .a:is(.b:not-known-yet > *)',
-    ':is([data-status="error"], :not-known-yet, .vane-input-error-icon, .vane-select-chevron)',
-    ':is(.vane-checkbox:is(:checked, :not-known-yet), .vane-radio:checked)[data-variant="filled"]',
-  ])('%s', selector => {
+  it.each(ONE_NOT_KNOWN)('%s', selector => {
     const [before, after] = [parseList(selector), stepped(selector).flatMap(parseList)];
     expect(change(selector).difference).toBeUndefined();
     const [then, now] = [before, after].map(list => readWithout(':not-known-yet', list));
@@ -169,9 +188,45 @@ describe('a browser that does not know one alternative still applies the rule to
     expect(compare(then, now, { weights: false })).toEqual({ matched: expect.any(Number) });
   });
 
+  /** Each rule with a declaration of its own, after a rule with the same one, which a build merges it with. */
+  const sheet = ONE_NOT_KNOWN.map((selector, i) => `.next { --case-${i}: 1 }\n${selector} { --case-${i}: 1 }`).join('\n');
+  const named = (text: string) => text.replace(/--case-(\d+)/g, (_, i) => ONE_NOT_KNOWN[Number(i)]);
+
+  it.each(Object.keys(APP_BUILDS))('also after the build of an app with %s', name => {
+    const [then, now] = [sheet, indexSelectors(sheet)].map(APP_BUILDS[name]);
+    expect(styledBy(then).size).toBe(ONE_NOT_KNOWN.length);
+    expect(lostInOlderBrowsers(then, now).map(named)).toEqual([]);
+  });
+
+  it('the reader finds what a build takes from such a browser, in a rule it merged or split too', () => {
+    const lost = (before: string, after: string) => lostInOlderBrowsers(before + BODY, after + BODY);
+    expect(lost(':is(.a, .b:not-known-yet)', '.a, .b:not-known-yet')).toEqual(['without :not-known-yet, color on any element.a: element, now no match']);
+    expect(lost(`.a${BODY} :is(.b:not-known-yet)`, '.a, .b:not-known-yet')).toHaveLength(1);
+    expect(lost(':is(.a, .b:not-known-yet)', `.a${BODY} .b:not-known-yet`)).toEqual([]);
+    expect(lost(':is(.a, .b:not-known-yet)', '.a, :is(.b:not-known-yet)')).toEqual([]);
+  });
+
   it('the reader drops the whole rule for one it does not know outside :is() and :where()', () => {
     expect(readWithout(':not-known-yet', parseList('.a, .b:not-known-yet'))).toEqual([]);
     expect(readWithout(':not-known-yet', parseList(':is(.a, .b:not-known-yet)')).map(String)).toEqual([':is(.a)']);
+  });
+});
+
+describe('what the step wrote keeps its meaning in the build of an app', () => {
+  const SELECTORS = [
+    ...WRITTEN_OUT.map(([selector]) => selector), ...ONE_NOT_KNOWN,
+    ':is(.a, #b)', ':is(.a, .b.c)', ':is(.a, #b)[data-c]:hover', ':is(p.a, .b.c.d)::before', ':is(.a, svg, #q > .c)', ':where(.a, #b):focus',
+    ':is(:where(.a, #x), .b)', '.a:is(.p > .q *)::before', ':is(.a, .b):is([data-skeleton] *)', '.last:is(.peer ~ *)', '.a:is(.p .b)',
+  ];
+  const sheet = SELECTORS.map((selector, i) => `${selector} { --case-${i}: 1 }`).join('\n');
+
+  it.each(Object.keys(APP_BUILDS))('%s', name => {
+    const built = styledBy(APP_BUILDS[name](indexSelectors(sheet)));
+    const differences = SELECTORS.flatMap((selector, i) => {
+      const { difference } = compare(parseList(selector), built.get(`--case-${i}: 1`)?.lists.flatMap(parseList) ?? []);
+      return difference ? [`${selector}\n  ${difference}`] : [];
+    });
+    expect(differences).toEqual([]);
   });
 });
 
