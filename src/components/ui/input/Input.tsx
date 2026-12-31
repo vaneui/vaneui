@@ -2,14 +2,15 @@ import { forwardRef, useMemo, useRef, type CSSProperties } from 'react';
 import type { InputProps } from "./InputProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
-import { useThemedFieldControlProps } from "../field/FieldContext";
+import { FieldControlContext, useThemedFieldControlProps } from "../field/FieldContext";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { defaultInputTheme } from "./defaultInputTheme";
 import { defaultInputErrorIconTheme } from "./defaultInputErrorIconTheme";
 import { defaultInputWrapperTheme } from "./defaultInputWrapperTheme";
 import { defaultInputSectionTheme } from "./defaultInputSectionTheme";
-import { hasSection, sectionKeysOf, splitWrapperProps, useSectionWidths, withSectionEstimates } from "./fieldSections";
+import { hasSection, sectionKeysOf, useSectionWidths, withSectionEstimates } from "./fieldSections";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
+import { splitFieldBox } from "../../utils/placing";
 import { useDisabledControl } from "../../utils/disabledLink";
 import type { InputWrapperProps } from "./InputWrapperProps";
 import { registerTriggerTag } from '../../utils/triggerAria';
@@ -71,7 +72,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     // a wrapper that is a box takes the props that size and place the control, or the icon would part from it
     const boxed = sectioned || invalid;
     const { wrapperProps, fieldProps } = boxed
-      ? splitWrapperProps(props as unknown as Record<string, unknown>)
+      ? splitFieldBox(props)
       : { wrapperProps: BOXLESS_WRAPPER, fieldProps: props };
     // until the sections are measured (server markup), a text section reserves its estimated width
     const wrapperStyle = sectioned
@@ -90,7 +91,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       >
         {hasStart ? (
           <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
-            {prefix}
+            {/* a control in it is not the Field's: it takes neither its id nor its error */}
+            <FieldControlContext.Provider value={null}>{prefix}</FieldControlContext.Provider>
           </ThemedComponent>
         ) : null}
         <ThemedComponent ref={ref} theme={inputTheme} {...fieldProps} />
@@ -101,7 +103,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         ) : null}
         {hasEnd ? (
           <ThemedComponent ref={endRef} theme={sectionTheme} data-side="end" {...sectionKeys}>
-            {suffix}
+            <FieldControlContext.Provider value={null}>{suffix}</FieldControlContext.Provider>
           </ThemedComponent>
         ) : null}
       </ThemedComponent>

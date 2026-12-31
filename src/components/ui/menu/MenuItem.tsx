@@ -6,6 +6,7 @@ import { useMenuContext } from './MenuContext';
 import { createScopedKeydownHandler } from '../../utils/scopedKeydownHandler';
 import { wrapTextRuns } from '../../utils/textRuns';
 import { cancelIfDisabled } from '../../utils/disabledLink';
+import { givenTag } from '../../utils/givenTag';
 import { defaultMenuItemTheme } from './defaultMenuItemTheme';
 import { isRtl } from '../../utils/direction';
 
@@ -59,7 +60,6 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
       parentSelector: '[data-menu-dropdown]',
       siblingSelector: '[data-menu-item]:not([data-disabled])',
       loop,
-      orientation: 'vertical',
       onKeyDown: (event) => {
         const origKeyDown = rest.onKeyDown;
         if (typeof origKeyDown === 'function') {
@@ -124,8 +124,12 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
       [disabled, rest.onMouseEnter, ctx]
     );
 
+    // A <button> without a type submits the form around it.
+    const isUntypedButton = !rest.href && (givenTag(rest) ?? 'button') === 'button' && rest.type === undefined;
+
     const mergedProps = {
       ...rest,
+      ...(isUntypedButton ? { type: 'button' as const } : {}),
       // menuitemcheckbox / menuitemradio (with aria-checked) are the checkable forms, so a passed role wins
       role: rest.role ?? 'menuitem',
       // every item starts out of the tab order; handleFocus moves the one tab stop

@@ -7,7 +7,7 @@ import { pageTitleDefaults } from "./pageTitleDefaults";
 /** Page title specific theme - uses responsive font size */
 export const defaultPageTitleTheme = new ComponentTheme<TypographyProps, TextTheme>(
   "h1",
-  "vane-page-title text-balance",
+  "vane-page-title",
   typographyClassMappers,
   pageTitleDefaults,
   TYPOGRAPHY_CATEGORIES,

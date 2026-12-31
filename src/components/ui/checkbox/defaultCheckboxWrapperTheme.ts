@@ -1,7 +1,7 @@
 import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { CheckboxProps } from "./CheckboxProps";
 import { SimpleConsumerClassMapper, DisabledOpacityClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
-import { FocusVisibleClassMapper, AlignSelfClassMapper, SrOnlyClassMapper } from "../theme/layout";
+import { FocusVisibleClassMapper, AlignSelfClassMapper, SrOnlyClassMapper, WidthClassMapper } from "../theme/layout";
 import { SizeClassMapper } from "../theme/size";
 import { focusVisibleConsumerClass } from "../classes/appearanceClasses";
 import { CHECKBOX_CATEGORIES } from "./CheckboxCategories";
@@ -25,6 +25,7 @@ export const defaultCheckboxWrapperTheme = new ComponentTheme<CheckboxProps, Che
       ...defaultLayoutClassMappers,
       focusVisible: new FocusVisibleClassMapper(),
       alignSelf: new AlignSelfClassMapper(),
+      width: new WidthClassMapper(),
       srOnly: new SrOnlyClassMapper(),
     },
     appearance: {

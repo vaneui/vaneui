@@ -1,7 +1,7 @@
 import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { SwitchProps } from "./SwitchProps";
 import { SimpleConsumerClassMapper, DisabledOpacityClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
-import { FocusVisibleClassMapper, AlignSelfClassMapper, SrOnlyClassMapper } from "../theme/layout";
+import { FocusVisibleClassMapper, AlignSelfClassMapper, SrOnlyClassMapper, WidthClassMapper } from "../theme/layout";
 import { SizeClassMapper } from "../theme/size";
 import { focusVisibleConsumerClass } from "../classes/appearanceClasses";
 import { SWITCH_CATEGORIES } from "./SwitchCategories";
@@ -22,6 +22,7 @@ export const defaultSwitchWrapperTheme = new ComponentTheme<SwitchProps, SwitchW
       ...defaultLayoutClassMappers,
       focusVisible: new FocusVisibleClassMapper(),
       alignSelf: new AlignSelfClassMapper(),
+      width: new WidthClassMapper(),
       srOnly: new SrOnlyClassMapper(),
     },
     appearance: {

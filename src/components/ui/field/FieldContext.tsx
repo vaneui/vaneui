@@ -1,4 +1,5 @@
 import { createContext, useContext, type AriaAttributes } from 'react';
+import { joinIds } from '../../utils/joinIds';
 
 /** Ids and validity a Field publishes to whichever control it wraps. */
 export interface FieldControlContextValue {
@@ -32,14 +33,8 @@ export type FieldControlProps = FieldWiringProps & {
   'aria-invalid'?: AriaAttributes['aria-invalid'];
 };
 
-/** Joins two ARIA id lists, each id once: a control can get the Field's wiring twice, and would be read twice. */
-function join(a: string | undefined, b: string | undefined): string | undefined {
-  const ids = new Set(`${a ?? ''} ${b ?? ''}`.split(/\s+/).filter(Boolean));
-  return [...ids].join(' ') || undefined;
-}
-
 function withFieldWiring<P extends FieldWiringProps>(props: P, field: FieldControlContextValue): P {
-  const describedBy = join(props['aria-describedby'], field.describedBy);
+  const describedBy = joinIds(props['aria-describedby'], field.describedBy);
   return {
     ...props,
     id: props.id ?? field.id,
@@ -86,8 +81,8 @@ export function useFieldGroupProps<P extends FieldGroupProps>(props: P): P {
   const field = useContext(FieldControlContext);
   if (!field) return props;
 
-  const labelledBy = join(props['aria-labelledby'], field.labelId);
-  const describedBy = join(props['aria-describedby'], field.describedBy);
+  const labelledBy = joinIds(props['aria-labelledby'], field.labelId);
+  const describedBy = joinIds(props['aria-describedby'], field.describedBy);
   return {
     ...props,
     ...(labelledBy ? { 'aria-labelledby': labelledBy } : {}),

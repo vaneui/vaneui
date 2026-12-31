@@ -1,8 +1,9 @@
-import { Children, forwardRef, isValidElement, useMemo } from 'react';
+import { forwardRef, useMemo } from 'react';
 import type React from 'react';
 import type { AvatarGroupProps } from "./AvatarGroupProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
+import { flattenChildren } from "../../utils/flattenChildren";
 import { resolvePassedSize } from "../label/LabelSizeContext";
 import { AvatarGroupContext } from "./AvatarGroupContext";
 import { Avatar } from "./Avatar";
@@ -16,7 +17,7 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
     const passed = resolvePassedSize(props, groupTheme, groupTheme, { size: null, chosen: false });
     const size = useMemo(() => ({ size: passed.size, chosen: passed.chosen }), [passed.size, passed.chosen]);
 
-    const items = Children.toArray(children).filter(isValidElement);
+    const items = flattenChildren(children);
     const limit = typeof max === 'number' && Number.isFinite(max) && max >= 0 ? Math.floor(max) : items.length;
     const shown = items.slice(0, limit);
     const count = Math.max(typeof total === 'number' && Number.isFinite(total) ? Math.floor(total) : 0, items.length);

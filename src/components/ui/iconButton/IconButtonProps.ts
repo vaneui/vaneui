@@ -36,7 +36,8 @@ import type {
   TransitionProps,
   WhitespaceProps, WordBreakProps,
   WidthProps,
-  HeightProps
+  HeightProps,
+  AspectProps
 } from "../props";
 
 /** The props of a Button, for a square button with only an icon. */
@@ -77,6 +78,7 @@ export type IconButtonProps = BaseProps &
   WordBreakProps &
   WidthProps &
   HeightProps &
+  AspectProps &
   CleanHTMLProps<React.ButtonHTMLAttributes<HTMLButtonElement>> &
   Partial<CleanHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>>> & {
   /** URL to navigate to (renders component as anchor tag) */

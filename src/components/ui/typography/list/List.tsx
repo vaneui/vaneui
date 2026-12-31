@@ -1,8 +1,9 @@
-import { Children, forwardRef, isValidElement } from 'react';
+import { forwardRef } from 'react';
 import type { CSSProperties } from 'react';
 import type { ListProps } from "./ListProps";
 import { useTheme } from "../../../themeContext";
 import { ThemedComponent } from "../../../themedComponent";
+import { flattenChildren } from "../../../utils/flattenChildren";
 import { pickFirstTruthyKeyByCategory } from "../../../utils/componentUtils";
 import { warnSemanticTagOverride } from "../../../utils/warnSemanticTag";
 import { defaultListTheme } from "./defaultListTheme";
@@ -31,7 +32,7 @@ function markerWidth(marker: string): number {
 /** Width in `ch` of an ordered list's widest number, when the default indent cannot hold it. */
 function widestMarker(style: string | undefined, start: unknown, reversed: unknown, children: ListProps['children']): number | undefined {
   if (style !== 'listDecimal' && style !== 'listLowerAlpha' && style !== 'listLowerRoman') return undefined;
-  const count = Children.toArray(children).filter(isValidElement).length;
+  const count = flattenChildren(children).length;
   if (count === 0) return undefined;
   const from = start === undefined || start === null || start === '' || !Number.isFinite(Number(start))
     ? (reversed ? count : 1)

@@ -9,7 +9,9 @@ import { ThemeProvider } from '../../ThemeProvider';
 import { defaultMenuPopupTheme } from './defaultMenuPopupTheme';
 import { defaultMenuDividerTheme } from '../divider/defaultMenuDividerTheme';
 import { ComponentKeys } from '../props';
-import { composeRefs, getElementRef } from '../../utils/composeRefs';
+import { getElementRef } from '../../utils/composeRefs';
+import { useMergedRef } from '../../utils/mergedRef';
+import { joinIds } from '../../utils/joinIds';
 import { useTriggerLabelId } from '../../utils/triggerLabel';
 import { registerTriggerSlot } from '../../utils/triggerSlot';
 import { takesExpandedState, useTriggerKind, useWarnNonButtonTrigger } from '../../utils/triggerAria';
@@ -84,12 +86,13 @@ export function Menu({
   }, [setOpen, disabled]);
 
   const toggleMenu = useCallback(() => {
-    if (effectiveOpen) {
-      closeMenu();
-    } else {
+    if (!effectiveOpen) {
       openMenu();
+    } else if (!isSubmenu) {
+      // the click on a submenu's trigger often comes after the hover that opened it, so it never closes one
+      closeMenu();
     }
-  }, [effectiveOpen, closeMenu, openMenu]);
+  }, [effectiveOpen, isSubmenu, closeMenu, openMenu]);
 
   // Tab closes the whole tree and goes on from the root trigger. The library moves it, as engines differ here.
   const tabTargetFromTrigger = useCallback((backwards: boolean): HTMLElement | null => {
@@ -251,9 +254,13 @@ export function Menu({
   );
 
   // hover opens a submenu (mouse parity with the keyboard ArrowRight)
-  const handleTriggerMouseEnter = useCallback(() => {
+  const handleTriggerMouseEnter = useCallback((e: React.MouseEvent) => {
+    const original = (trigger as React.ReactElement<Record<string, unknown>>).props?.onMouseEnter;
+    if (typeof original === 'function') {
+      (original as (e: React.MouseEvent) => void)(e);
+    }
     if (isSubmenu) openMenu();
-  }, [isSubmenu, openMenu]);
+  }, [trigger, isSubmenu, openMenu]);
 
   // The menu is named by its trigger unless the app names it; a trigger without an id gets one for this.
   const menuHasOwnName = Boolean(
@@ -273,11 +280,13 @@ export function Menu({
     ? { 'aria-haspopup': 'menu', 'aria-expanded': effectiveOpen }
     : {};
 
-  // the app's own ref on the trigger is kept, which cloneElement would replace
+  // the app's own ref and aria-controls on the trigger are kept, which cloneElement would replace
+  const triggerRef = useMergedRef(getElementRef<HTMLElement>(trigger), anchorRef);
+  const ownControls = (trigger as React.ReactElement<{ 'aria-controls'?: string }>).props?.['aria-controls'];
   const triggerElement = cloneElement(trigger, {
-    ref: composeRefs(getElementRef(trigger), anchorRef),
+    ref: triggerRef,
     ...disclosureAria,
-    'aria-controls': effectiveOpen ? menuId : undefined,
+    'aria-controls': joinIds(ownControls, effectiveOpen ? menuId : undefined),
     onClick: handleClick,
     onKeyDown: handleKeyDown,
     ...(isSubmenu

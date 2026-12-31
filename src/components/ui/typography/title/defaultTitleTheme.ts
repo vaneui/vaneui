@@ -7,7 +7,7 @@ import { titleDefaults } from "./titleDefaults";
 /** Title specific theme - uses responsive font size */
 export const defaultTitleTheme = new ComponentTheme<TypographyProps, TextTheme>(
   "h3",
-  "vane-title text-balance",
+  "vane-title",
   typographyClassMappers,
   titleDefaults,
   TYPOGRAPHY_CATEGORIES,

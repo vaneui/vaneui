@@ -7,6 +7,7 @@ export const titleDefaults: Partial<TypographyProps> = {
   fontHeading: true,
   fontSemibold: true,
   textStart: true,
+  textBalance: true,
   outline: true,
   inheritAppearance: true,
   responsiveSizing: true,

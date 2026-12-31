@@ -10,6 +10,41 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+### Changed
+
+- `Title`, `SectionTitle`, `PageTitle` and `IconButton`: `textBalance` and `aspectSquare` are now
+  default props, so a prop or a `ThemeProvider` can replace them.
+- `Modal`: TypeScript rejects the props in `overlayProps` that had no effect, such as `portal`.
+
+### Fixed
+
+- `Menu`: a click on an item that opens a submenu no longer closes the menu, and the item runs an
+  `onMouseEnter` of its own.
+- `MenuItem`: picking one inside a form no longer submits the form.
+- `PopupTrigger`: with `triggerOnFocus` and `triggerOnClick`, the first click opens the popup, and
+  Escape closes it for good.
+- `PopupTrigger`: a hover or focus handler in `popupProps` no longer closes a hover card early.
+- `Tooltip`, `PopupTrigger` and `Menu`: the trigger keeps its own `aria-describedby` and
+  `aria-controls`.
+- `Popup`: a `className` no longer shows a popup hidden by `keepMounted` or `hideWhenDetached`.
+- `Checkbox`, `Radio` and `Switch`: `alignSelf*`, `*Hide`, `*Show`, `hidden` and the position and
+  width props act on the whole control.
+- `Select` and an `Input` with a `prefix` or `suffix`: `hidden` and the position props act on the
+  whole field.
+- `Field`: a control in the `prefix` or `suffix` of its `Input` no longer takes the label.
+- `Modal`: a `ModalBody` with its own `id`, or a second one, describes the dialog to a screen reader.
+- `Modal`, `Popup` and `Overlay`: a new `transitionDuration` while closing no longer leaves them on
+  the page.
+- `AccordionItem`: disabling an open one calls `onOpenChange(false)`.
+- `AvatarGroup` and ordered `List`: children in a fragment are counted.
+- `Checkbox`: with `invalid`, only the input has `aria-invalid`.
+- With React 19, a ref callback can return a cleanup on every component.
+
+### Upgrading
+
+- A width or height in the `style` of a `Checkbox`, `Radio` or `Switch` now sizes the space around the
+  drawn box. Use a size prop to change the box.
+
 ## 1.20.2
 
 `2026-12-30`

@@ -36,6 +36,9 @@ import type {
 } from "../props";
 import type { OverlayProps } from "../overlay";
 
+/** What the Modal decides for its scrim. */
+type ModalOwnedOverlayProp = 'open' | 'onClose' | 'portal' | 'keepMounted' | 'noAnimation' | 'transitionDuration' | 'onEnterComplete' | 'onExitComplete';
+
 export type ModalProps = BaseProps &
   AsProps &
   SizeProps &
@@ -92,8 +95,8 @@ export type ModalProps = BaseProps &
     returnFocus?: boolean;
     /** Ref to element that should receive focus when modal opens */
     initialFocus?: React.RefObject<HTMLElement | null>;
-    /** Props passed to the internal Overlay component */
-    overlayProps?: Partial<OverlayProps>;
+    /** Props for the scrim behind the dialog. When it opens and closes, and where it renders, is up to the Modal. */
+    overlayProps?: Omit<Partial<OverlayProps>, ModalOwnedOverlayProp>;
     /** Keep DOM mounted when closed (default: false) */
     keepMounted?: boolean;
     /** Disable enter/exit animations (default: false) */

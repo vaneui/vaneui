@@ -359,9 +359,13 @@ a button or link in a section stays clickable.
 <Field type="url" label="Homepage" prefix="https://" />
 ```
 
-With a section, or while `invalid` (the error icon sits in the same wrapper), `className`, the width props, the flex props (`flex1`, `flexAuto`, `flexNone`,
-`noShrink`) and the sizing part of `style` (width, margin, flex) apply to the wrapper around the
-field, as on `Select`, so `<Input flex1 prefix={...}>` in a `Row` grows like a plain field.
+With a section, or while `invalid` (the error icon sits in the same wrapper), `className` and what
+places the field apply to the wrapper around it, as on `Select`: the width and flex props (`flex1`,
+`flexAuto`, `flexNone`, `noShrink`), `alignSelf*`, `*Hide`, `*Show`, `hidden`, the position props and
+the same keys of `style` (width, margin, flex, position). So `<Input flex1 prefix={...}>` in a `Row`
+grows like a plain field, and `<Select mobileHide>` hides its chevron too. A control of its own in a
+section (a `Select` for the currency) is no part of the `Field` around the Input: give it an
+`aria-label`, and its own `disabled` or `readOnly`.
 
 `<Textarea autosize>` grows with its text and has no resize handle; `rows` sets the height it
 starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default is `resizeY`.
@@ -801,7 +805,9 @@ label that draws it (`<Col as="label" cursorPointer>`), and give the label an ou
 
 `alignSelfCenter` (and the other `alignSelf*` props) on an `Input`, `Select` or `Textarea` places
 the field in a `Row` that stretches its items; on an Input with a section and on a Select it goes
-to the wrapper around the field.
+to the wrapper around the field. On a `Checkbox`, `Radio` or `Switch` too, whatever places the
+control (`alignSelf*`, `*Hide`, `*Show`, `hidden`, the position, width and flex props and the same
+keys of `style`) goes to its outer box, and the drawn box keeps its size.
 
 ### Scroll effects
 
@@ -1010,6 +1016,10 @@ Shift+Enter in a new window.
 </PopupTrigger>
 ```
 
+A handler in `popupProps` (`onMouseEnter`, `onFocus`) runs next to the ones that keep a hover card
+open. With `triggerOnFocus` and `triggerOnClick` together, the first click opens the popup and the
+next one closes it.
+
 A `Popup` used on its own needs the anchor's ref (`anchorRef` is required):
 
 ```tsx
@@ -1045,7 +1055,8 @@ reach it: put it inside an `IconButton` or `Button` instead.
 ```
 
 A `Tooltip` around a `Menu` or a `PopupTrigger` goes onto the button that opens it, so the button
-is described by the tooltip and the menu or popup opens as before.
+is described by the tooltip and the menu or popup opens as before. The trigger keeps an
+`aria-describedby` or `aria-controls` of its own next to the popup's.
 
 An open popup's content comes right after its trigger in the Tab order, though it is rendered at the
 end of `<body>`: Tab from the trigger goes into a hover card, a focus popup or a Tooltip with a link,

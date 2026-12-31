@@ -2,7 +2,6 @@ export interface ScopedKeydownHandlerOptions {
   parentSelector: string;
   siblingSelector: string;
   loop?: boolean;
-  orientation?: 'vertical' | 'horizontal';
   onKeyDown?: (event: React.KeyboardEvent<HTMLElement>) => void;
 }
 
@@ -60,12 +59,8 @@ export function createScopedKeydownHandler(
     parentSelector,
     siblingSelector,
     loop = true,
-    orientation = 'vertical',
     onKeyDown,
   } = options;
-
-  const nextKey = orientation === 'vertical' ? 'ArrowDown' : 'ArrowRight';
-  const prevKey = orientation === 'vertical' ? 'ArrowUp' : 'ArrowLeft';
 
   return (event: React.KeyboardEvent<HTMLElement>) => {
     onKeyDown?.(event);
@@ -85,7 +80,7 @@ export function createScopedKeydownHandler(
     let nextIndex: number | null = null;
 
     switch (event.key) {
-      case nextKey: {
+      case 'ArrowDown': {
         event.preventDefault();
         if (currentIndex < siblings.length - 1) {
           nextIndex = currentIndex + 1;
@@ -94,7 +89,7 @@ export function createScopedKeydownHandler(
         }
         break;
       }
-      case prevKey: {
+      case 'ArrowUp': {
         event.preventDefault();
         if (currentIndex > 0) {
           nextIndex = currentIndex - 1;

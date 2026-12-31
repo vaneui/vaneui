@@ -2,7 +2,7 @@ import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, TruncateKey } from "../../props";
 
 export class TruncateClassMapper extends BaseClassMapper implements Record<TruncateKey, string> {
-  /** `text-nowrap` takes out the titles' `text-balance`, which would turn wrapping on again. */
+  /** With `text-nowrap`, since a `text-balance` from elsewhere would turn wrapping on again. */
   truncate: string = "truncate text-nowrap";
   /** Keeps a fit-width component inside its parent, so that its text can truncate. Not next to `wScreen`. */
   fitParent: string = "max-w-full";

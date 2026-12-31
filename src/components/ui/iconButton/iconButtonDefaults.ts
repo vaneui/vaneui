@@ -21,4 +21,5 @@ export const iconButtonDefaults: Partial<IconButtonProps> = {
   // a definite width: with auto, a column that stretches its items would make a bar of the square
   wFit: true,
   hFit: true,
+  aspectSquare: true,
 };

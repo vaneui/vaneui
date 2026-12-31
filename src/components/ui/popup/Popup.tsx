@@ -35,31 +35,22 @@ interface Placed {
 }
 const UNPLACED: Placed = { by: 'nothing', style: {}, placement: null };
 
-interface AnchorStyles {
-  positionArea: string;
-  justifySelf?: string;
-  alignSelf?: string;
-}
-
 // top/bottom span the row so that a wide popup is not cut to its anchor; the default alignment fits RTL.
-function getAnchorStyles(placement: PopupPlacement): AnchorStyles {
-  const map: Record<PopupPlacement, AnchorStyles> = {
-    'top':    { positionArea: 'top span-all' },
-    'bottom': { positionArea: 'bottom span-all' },
-    'left':   { positionArea: 'center left' },
-    'right':  { positionArea: 'center right' },
+const POSITION_AREAS: Record<PopupPlacement, string> = {
+  'top':    'top span-all',
+  'bottom': 'bottom span-all',
+  'left':   'center left',
+  'right':  'center right',
 
-    'top-start':    { positionArea: 'top span-right' },
-    'top-end':      { positionArea: 'top span-left' },
-    'bottom-start': { positionArea: 'bottom span-right' },
-    'bottom-end':   { positionArea: 'bottom span-left' },
-    'left-start':   { positionArea: 'left span-bottom' },
-    'left-end':     { positionArea: 'left span-top',    alignSelf: 'end' },
-    'right-start':  { positionArea: 'right span-bottom' },
-    'right-end':    { positionArea: 'right span-top',   alignSelf: 'end' },
-  };
-  return map[placement];
-}
+  'top-start':    'top span-right',
+  'top-end':      'top span-left',
+  'bottom-start': 'bottom span-right',
+  'bottom-end':   'bottom span-left',
+  'left-start':   'left span-bottom',
+  'left-end':     'left span-top',
+  'right-start':  'right span-bottom',
+  'right-end':    'right span-top',
+};
 
 // The tip of the turned square reaches size * 0.7071 past the edge, and the gap grows by that.
 const ARROW_SIZE_FALLBACK = 7;
@@ -179,7 +170,7 @@ function getTryFallbacks(placement: PopupPlacement): string {
   return ['flip-block, flip-inline, flip-block flip-inline', ...caps].join(', ');
 }
 
-// The alignment is set by props (see anchorSelfProps).
+// The alignment is set by a prop (see anchorSelfProps).
 function buildCssAnchorStyles(
   anchorName: string,
   placement: PopupPlacement,
@@ -187,10 +178,9 @@ function buildCssAnchorStyles(
   matchWidth: boolean,
   arrow: boolean,
 ): React.CSSProperties {
-  const anchor = getAnchorStyles(placement);
   return {
     positionAnchor: `--${anchorName}`,
-    positionArea: anchor.positionArea,
+    positionArea: POSITION_AREAS[placement],
     positionTryFallbacks: getTryFallbacks(placement),
     ...getOffsetStyle(placement, offset, arrow),
     ...(matchWidth ? { width: 'anchor-size(width)' } : undefined),
@@ -226,19 +216,8 @@ export function hasOwnPopupWidth(matchWidth: boolean, style: unknown, className:
   return typeof className === 'string' && MAX_WIDTH_CLASS.test(className);
 }
 
-function anchorSelfProps(placement: PopupPlacement): Record<string, boolean> {
-  const anchor = getAnchorStyles(placement);
-  const justifyMap: Record<string, string> = {
-    start: 'justifySelfStart', end: 'justifySelfEnd', center: 'justifySelfCenter', stretch: 'justifySelfStretch',
-  };
-  const alignMap: Record<string, string> = {
-    start: 'alignSelfStart', end: 'alignSelfEnd', center: 'alignSelfCenter', stretch: 'alignSelfStretch',
-  };
-  const out: Record<string, boolean> = {};
-  if (anchor.justifySelf && justifyMap[anchor.justifySelf]) out[justifyMap[anchor.justifySelf]] = true;
-  if (anchor.alignSelf && alignMap[anchor.alignSelf]) out[alignMap[anchor.alignSelf]] = true;
-  return out;
-}
+const anchorSelfProps = (placement: PopupPlacement) =>
+  placement === 'left-end' || placement === 'right-end' ? { alignSelfEnd: true } : undefined;
 
 // Roles whose items take the focus, so the scroll box must be no tab stop.
 const COMPOSITE_ROLES = ['menu', 'menubar', 'listbox', 'tree', 'treegrid', 'grid', 'tablist', 'radiogroup'];
@@ -628,19 +607,21 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       ...(portal ? portalContext?.style : undefined),
       ...props.style,
       ...placed.style,
+      ...(isHidden ? { display: 'none' } : undefined),
     } as React.CSSProperties;
     // `skeleton` makes the content a placeholder, not the popup: an inert popup could take no focus
     const busy = skeleton && (props as Record<string, unknown>)['aria-busy'] === undefined ? { 'aria-busy': true } : {};
     // While it closes it takes no focus: focus that went in would be lost when it unmounts.
     const closing = state === 'exiting' && !effectiveOpen;
     const ownWidth = hasOwnPopupWidth(matchWidth, props.style, props.className) ? { 'data-own-width': '' } : undefined;
-    const mergedProps = { ...busy, ...(portal ? portalContextAttributes(portalContext) : undefined), ...props, ...ownWidth, ...(closing ? INERT_PROPS : undefined), style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
+    // last, so that an app class for the display does not show a closed one
+    const className = [props.className, isHidden ? 'hidden' : isDetached ? 'invisible' : undefined].filter(Boolean).join(' ') || undefined;
+    const mergedProps = { ...busy, ...(portal ? portalContextAttributes(portalContext) : undefined), ...props, ...ownWidth, ...(closing ? INERT_PROPS : undefined), className, style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
 
     const content = (
       <ThemedComponent
         ref={mergedRef}
         theme={popupTheme}
-        className={isHidden ? 'hidden' : isDetached ? 'invisible' : undefined}
         data-state={isHidden ? undefined : state}
         data-placement={placed.placement || undefined}
         aria-hidden={(isHidden || isDetached) || undefined}

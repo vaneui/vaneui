@@ -96,13 +96,15 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
           ...(portal ? portalContextAttributes(portalContext) : undefined),
           ...props,
           pointerEventsNone,
-          className: [isHidden ? 'hidden' : undefined, consumerClassName].filter(Boolean).join(' ') || undefined,
+          // last, so that an app class for the display does not show a closed one
+          className: [consumerClassName, isHidden ? 'hidden' : undefined].filter(Boolean).join(' ') || undefined,
           onClick: composeEventHandlers(consumerOnClick, handleClick),
           style: {
             '--z-index': zIndex,
             ...(transitionDuration !== 200 ? { '--transition-duration': `${transitionDuration}ms` } : undefined),
             ...(portal ? portalContext?.style : undefined),
             ...consumerStyle,
+            ...(isHidden ? { display: 'none' } : undefined),
           } as React.CSSProperties,
         }}
       >

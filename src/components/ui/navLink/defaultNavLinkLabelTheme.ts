@@ -6,16 +6,18 @@ import { navLinkLabelDefaults } from "./navLinkLabelDefaults";
 import { WidthClassMapper } from "../theme/layout/widthClassMapper";
 import { OverflowClassMapper } from "../theme/layout/overflowClassMapper";
 import { WhitespaceClassMapper } from "../theme/layout/whitespaceClassMapper";
+import { MinWClassMapper } from "../theme/layout/minWClassMapper";
 import { FlexClassMapper } from "../theme/layout/flexClassMapper";
 
 export const defaultNavLinkLabelTheme = new ComponentTheme<NavLinkLabelProps, NavLinkLabelTheme>(
   "span",
-  "vane-nav-link-label min-w-0",
+  "vane-nav-link-label",
   {
     layout: {
       overflow: new OverflowClassMapper(),
       whitespace: new WhitespaceClassMapper(),
       width: new WidthClassMapper(),
+      minW: new MinWClassMapper(),
       flex: new FlexClassMapper(),
     },
     typography: {

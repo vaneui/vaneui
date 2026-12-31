@@ -128,6 +128,7 @@ export {
 import {
   BADGE_CATEGORIES,
   BUTTON_CATEGORIES,
+  ICON_BUTTON_CATEGORIES,
   CHIP_CATEGORIES,
   CODE_CATEGORIES,
   KBD_CATEGORIES,
@@ -176,7 +177,7 @@ import { ACCORDION_CATEGORIES } from '../accordion/AccordionCategories';
 
 // Re-export for backward compatibility
 export { BADGE_CATEGORIES };
-export { BUTTON_CATEGORIES };
+export { BUTTON_CATEGORIES, ICON_BUTTON_CATEGORIES };
 export { CARD_CATEGORIES };
 export { CHIP_CATEGORIES };
 export { CODE_CATEGORIES, KBD_CATEGORIES };
@@ -711,7 +712,7 @@ export type ComponentKey = typeof COMPONENT[number];
 export const ComponentCategories: Record<ComponentKey, readonly string[]> = {
   badge: BADGE_CATEGORIES,
   button: BUTTON_CATEGORIES,
-  iconButton: BUTTON_CATEGORIES,
+  iconButton: ICON_BUTTON_CATEGORIES,
   card: CARD_CATEGORIES,
   checkbox: CHECKBOX_CATEGORIES,
   chip: CHIP_CATEGORIES,

@@ -8,6 +8,7 @@ export const pageTitleDefaults: Partial<TypographyProps> = {
   fontSemibold: true,
   trackingTight: true,
   textStart: true,
+  textBalance: true,
   outline: true,
   inheritAppearance: true,
   responsiveSizing: true,

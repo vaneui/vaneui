@@ -17,60 +17,6 @@ export function sectionKeysOf(props: Record<string, unknown>, defaults: Record<s
   return keys as Partial<InputSectionProps>;
 }
 
-// Inline style that sizes or places the control goes on the wrapper; the rest stays on the field.
-const WRAPPER_STYLE_KEYS = new Set<string>([
-  'width', 'minWidth', 'maxWidth', 'inlineSize', 'minInlineSize', 'maxInlineSize',
-  'flex', 'flexBasis', 'flexGrow', 'flexShrink', 'alignSelf', 'justifySelf', 'order',
-  'gridArea', 'gridColumn', 'gridColumnStart', 'gridColumnEnd', 'gridRow', 'gridRowStart', 'gridRowEnd',
-  'margin', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
-  'marginInline', 'marginInlineStart', 'marginInlineEnd', 'marginBlock', 'marginBlockStart', 'marginBlockEnd',
-]);
-
-export function splitStyle(style: CSSProperties | undefined): { wrapperStyle?: CSSProperties; fieldStyle?: CSSProperties } {
-  if (!style) return {};
-  const wrapperStyle: Record<string, unknown> = {};
-  const fieldStyle: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(style)) {
-    (WRAPPER_STYLE_KEYS.has(key) ? wrapperStyle : fieldStyle)[key] = value;
-  }
-  return {
-    wrapperStyle: Object.keys(wrapperStyle).length > 0 ? wrapperStyle : undefined,
-    fieldStyle: Object.keys(fieldStyle).length > 0 ? fieldStyle : undefined,
-  };
-}
-
-/** Props that size and place the whole control, so they go on the wrapper (not the field) */
-export const WRAPPER_PROP_KEYS = [
-  'className',
-  'wFull', 'wFit', 'wAuto', 'wScreen',
-  'mobileWFull', 'tabletWFull', 'laptopWFull', 'desktopWFull',
-  'mobileHide', 'tabletHide', 'laptopHide', 'desktopHide',
-  'mobileShow', 'tabletShow', 'laptopShow', 'desktopShow',
-  'flex1', 'flexAuto', 'flexNone',
-  'noShrink',
-  'alignSelfAuto', 'alignSelfStart', 'alignSelfEnd', 'alignSelfCenter', 'alignSelfStretch', 'alignSelfBaseline',
-] as const;
-
-/** Splits the props into the wrapper's and the field's. `disabled` goes to both: dimming and attribute. */
-export function splitWrapperProps<P extends Record<string, unknown>>(props: P): {
-  wrapperProps: Record<string, unknown>;
-  fieldProps: Record<string, unknown>;
-} {
-  const wrapperProps: Record<string, unknown> = {};
-  const fieldProps: Record<string, unknown> = { ...props };
-  for (const key of WRAPPER_PROP_KEYS) {
-    if (key in fieldProps) {
-      wrapperProps[key] = fieldProps[key];
-      delete fieldProps[key];
-    }
-  }
-  const { wrapperStyle, fieldStyle } = splitStyle(props.style as CSSProperties | undefined);
-  wrapperProps.style = wrapperStyle;
-  fieldProps.style = fieldStyle;
-  wrapperProps.disabled = props.disabled;
-  return { wrapperProps, fieldProps };
-}
-
 /** A section slot is present when it holds something React renders */
 export function hasSection(node: React.ReactNode): boolean {
   return node !== undefined && node !== null && node !== false && node !== true && node !== '';

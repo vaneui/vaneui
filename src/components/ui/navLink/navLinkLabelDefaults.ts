@@ -7,4 +7,6 @@ export const navLinkLabelDefaults: Partial<NavLinkLabelProps> = {
   overflowClip: true,
   // the label takes the free space, so a trailing Badge or icon sits at the row's end
   flex1: true,
+  // so that a label longer than the row is cut instead of widening it
+  minW0: true,
 };
