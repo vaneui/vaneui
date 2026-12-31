@@ -10,6 +10,12 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+## 1.20.3
+
+`2026-12-31`
+
+Popups, menus and tooltips beside a button show whole near the edge of the window in current browsers.
+
 ### Fixed
 
 - `Popup`, `Menu` and `Tooltip`: opened on the left or right of a button near the bottom of the window,
