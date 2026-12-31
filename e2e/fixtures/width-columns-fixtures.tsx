@@ -112,6 +112,8 @@ export function MaxWidthFixtures() {
       <Space id="mw-class-card" width={1000}><Card wFull {...cap} className="max-w-40">Sign in</Card></Space>
       <Space id="mw-truncate-wide" width={1000}><Text wFit truncate {...cap}>{COPY}</Text></Space>
       <Space id="mw-truncate-narrow" width={300}><Text wFit truncate {...cap}>{COPY}</Text></Space>
+      <Space id="mw-picture-wide" width={1000}><Img src={PIXEL} alt="" {...cap} /></Space>
+      <Space id="mw-picture-narrow" width={300}><Img src={PIXEL} alt="" {...cap} /></Space>
       <Col data-testid="mw-in-col"><Card wFull {...cap}>Sign in</Card></Col>
       <Row data-testid="mw-in-row"><Card wFull {...cap}>Sign in</Card></Row>
     </section>

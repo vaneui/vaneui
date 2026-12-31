@@ -119,6 +119,10 @@ test.describe('A maximum width', () => {
     await test.step('keeps a truncated Text as wide as its words inside a box narrower than the maximum', () => {
       expect.soft(widths(all, ['truncate-wide', 'truncate-narrow'])).toEqual({ 'truncate-wide': 448, 'truncate-narrow': 300 });
     });
+
+    await test.step('keeps a picture larger than both inside its box, without wFull too', () => {
+      expect.soft(widths(all, ['picture-wide', 'picture-narrow'])).toEqual({ 'picture-wide': 448, 'picture-narrow': 300 });
+    });
   });
 
   for (const viewport of [375, 320]) {
