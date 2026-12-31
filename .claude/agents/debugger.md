@@ -21,7 +21,7 @@ You are a debugging specialist for the VaneUI React component library. Your job 
 ## VaneUI Architecture (Trace Paths)
 
 ### Prop Resolution Issues
-Props flow: Component → `pickFirstTruthyKeyByCategory()` (in `src/components/utils/`) → `getClasses()` walks theme tree → `twMerge()` combines classes → `getComponentConfig()` strips boolean props → DOM element.
+Props flow: Component → `themedElement()` → `getComponentConfig()`, which splits the boolean props from the rest, resolves them per category, walks the theme tree for their classes and merges those with `twMerge()` → DOM element. It keeps what it resolved per theme instance, so a mapper or defaults object edited in place after the first render has no effect; `extraClasses` is read on every call.
 
 **When a boolean prop silently fails to render**, the first place to check is `src/components/tests/componentThemeCoverage.test.ts` — if the component isn't registered there, missing mappers or default handlers go undetected. A prop "doing nothing" with no error usually means the category key has no theme mapper, which this test would have caught.
 
