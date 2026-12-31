@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { useRef } from 'react';
 import { render, fireEvent, act, screen, cleanup } from '@testing-library/react';
 
-import { Popup, Menu, MenuItem, Button, Text, ThemeProvider, defaultTheme, type PopupProps } from '../../index';
+import { Popup, Modal, Menu, MenuItem, Button, Text, ThemeProvider, defaultTheme, type PopupProps } from '../../index';
 import { resetStackCount } from '../utils/stackingContext';
 import { resetOverlayStack } from '../utils/overlayStack';
 import { resetEscapeStack } from '../utils/escapeStack';
@@ -191,15 +191,6 @@ describe('Popup: on a page that is not scrolled', () => {
     expect(style.getPropertyValue('position-area')).toBe('');
     expect([drawnLeft(style, right.width), style.top]).toEqual([right.left, `${right.top}px`]);
   });
-
-  it('should leave a popup that the app moves by a margin of its own where the browser puts it', () => {
-    boxes = { anchor: anchorBox, popup: { ...placedBox, left: placedBox.left - 12 } };
-    render(wrap(<Anchored place={{ placeBottomStart: true, style: { marginLeft: -12 } }} />));
-    settle();
-    const popup = screen.getByTestId('popup');
-    expect(isPlacedByScript(popup)).toBe(false);
-    expect(popup.style.marginLeft).toBe('-12px');
-  });
 });
 
 // It is whole in the window, and the scroll of the page does not explain where it is.
@@ -207,11 +198,8 @@ describe('Popup: one that an app puts in a place of its own', () => {
   const anchor = { top: 370, left: 500, width: 80, height: 32 };
   const size = { width: 200, height: 120 };
   const zoomed = { top: 300, left: 400, width: 160, height: 64 };
-  const CASES: [string, Partial<PopupProps>, Box, Box][] = [
-    ['level with the top of its anchor, by alignSelfStart', { placeRight: true, alignSelfStart: true }, anchor, { ...size, left: 584, top: 370 }],
-    ['level with the bottom of its anchor, by alignSelfEnd', { placeLeft: true, alignSelfEnd: true }, anchor, { ...size, left: 296, top: 282 }],
-    ['at the edge of the window, by justifySelfStart', { placeBottom: true, justifySelfStart: true }, anchor, { ...size, left: 0, top: 406 }],
-    ['nudged by top and left', { placeBottomStart: true, style: { top: 6, left: 10 } }, anchor, { ...size, left: 510, top: 412 }],
+  type Case = [name: string, place: Partial<PopupProps>, anchor: Box, placed: Box];
+  const ON_THE_PAGE: Case[] = [
     ['at the corner of its anchor, by a position-area in a class', { placeBottomStart: true, className: 'corner' }, anchor, { ...size, left: 580, top: 406 }],
     ['over its anchor, by a position-area in a class', { placeBottomStart: true, className: 'over' }, anchor, { ...size, left: 440, top: 326 }],
     ['scaled by .9 under its anchor', { placeBottomStart: true, style: { scale: '0.9' } }, anchor, { width: 180, height: 108, left: 510, top: 412 }],
@@ -219,8 +207,15 @@ describe('Popup: one that an app puts in a place of its own', () => {
     ['zoomed by 2 with the page', { placeBottomStart: true }, zoomed, { width: 400, height: 240, left: 400, top: 372 }],
     ['where Firefox leaves it when a transform lifts its anchor by 4px', { placeBottomStart: true }, { ...anchor, top: 366 }, { ...size, left: 500, top: 406 }],
   ];
+  // there a browser may leave a popup anywhere: only its styles tell that it is in its place (e2e has those of a class)
+  const IN_A_DIALOG: Case[] = [
+    ['nudged by top and left', { placeBottomStart: true, style: { top: 6, left: 10 } }, anchor, { ...size, left: 510, top: 412 }],
+    ['moved by a margin', { placeBottomStart: true, style: { marginLeft: -12 } }, anchor, { ...size, left: 488, top: 406 }],
+    ['half as wide as the room beside its anchor', { placeLeft: true, style: { width: '50%' } }, anchor, { ...size, width: 250, left: 246, top: 326 }],
+    ['moved by a transform', { placeRight: true, style: { transform: 'translateY(20px)' } }, anchor, { ...size, left: 584, top: 346 }],
+  ];
 
-  it.each(CASES)('should be left to the browser: %s', (_, place, anchorAt, popupAt) => {
+  it.each(ON_THE_PAGE)('should be left to the browser: %s', (_, place, anchorAt, popupAt) => {
     for (const y of [0, 300]) {
       setScroll(0, y);
       boxes = { anchor: anchorAt, popup: popupAt };
@@ -229,6 +224,18 @@ describe('Popup: one that an app puts in a place of its own', () => {
       expect({ scroll: y, byScript: isPlacedByScript(screen.getByTestId('popup')) }).toEqual({ scroll: y, byScript: false });
       cleanup();
     }
+  });
+
+  it.each(IN_A_DIALOG)('should be left to the browser in a dialog that opens on a scrolled page: %s', (_, place, anchorAt, popupAt) => {
+    setScroll(0, 300);
+    boxes = { anchor: anchorAt, popup: popupAt };
+    render(wrap(<Modal open aria-label="Report"><Anchored place={place} /></Modal>));
+    settle();
+    const popup = screen.getByTestId('popup');
+    const asItOpened = isPlacedByScript(popup);
+    act(() => { jest.advanceTimersByTime(1000); });
+    scrollWindow();
+    expect({ asItOpened, afterAScroll: isPlacedByScript(popup) }).toEqual({ asItOpened: false, afterAScroll: false });
   });
 });
 
