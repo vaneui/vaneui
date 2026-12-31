@@ -57,6 +57,10 @@ const LOOK = [
   ...['top', 'right', 'bottom', 'left'].flatMap(side => ['width', 'style', 'color'].map(part => `border-${side}-${part}`)),
   'outline-width', 'outline-style', 'outline-color',
 ];
+const PAINT = [
+  'color', 'background-color', 'background-image', 'box-shadow', 'opacity', 'fill', 'stroke',
+  'border-top-color', 'border-left-color', 'outline-style', 'outline-color',
+];
 const CORNER_LOOK = ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius', 'corner-top-left-shape', 'corner-bottom-right-shape'];
 
 async function open(page: Page, testPage: string, look: Look) {
@@ -70,7 +74,7 @@ async function open(page: Page, testPage: string, look: Look) {
   });
 }
 
-/** Where a component with classes looks different from the one without: `Card filled: padding-top 24px -> 0px`. */
+/** Where a component with classes looks different from the one without: `Card filled [1] .vane-text: color red -> blue`. */
 const differences = (page: Page, properties: readonly string[] = LOOK, classedOnly = false) =>
   page.evaluate(({ properties, classedOnly }) => {
     const read = (cell: HTMLElement) => {
@@ -78,26 +82,28 @@ const differences = (page: Page, properties: readonly string[] = LOOK, classedOn
       // a floating component is drawn at the end of <body>, not in its cell
       const root = !classedOnly && cell.contains(marked) ? cell : marked;
       // without its own shape a SegmentedControl draws a sliding segment in `::before`, with one it does not
-      const pseudos = classedOnly ? [undefined] : [undefined, '::before', '::after'];
+      const pseudos = classedOnly ? [undefined] : [undefined, '::before', '::after', '::placeholder'];
       // the box a popup scrolls in reaches into the popup's padding, for the focus rings, and paints nothing itself
-      return [root, ...(classedOnly ? [] : root.querySelectorAll('*:not(.vane-popup-scroll)'))].flatMap(el => pseudos.map(pseudo => {
+      return [root, ...(classedOnly ? [] : root.querySelectorAll('*:not(.vane-popup-scroll)'))].flatMap(el => pseudos.map((pseudo) => {
+        const part = `${el === marked ? 'itself' : `.${[...el.classList].find(c => c.startsWith('vane-')) ?? el.localName}`}${pseudo ?? ''}`;
         const style = getComputedStyle(el, pseudo);
-        if (pseudo && ['none', 'normal'].includes(style.content)) return null;
-        return properties.map(p => style.getPropertyValue(p));
+        const drawn = pseudo === '::placeholder' ? el.matches('[placeholder]') : !pseudo || !['none', 'normal'].includes(style.content);
+        return { part, values: drawn ? properties.map(p => style.getPropertyValue(p)) : null };
       }));
     };
     const cells = [...document.querySelectorAll<HTMLElement>('[data-cf]')];
     const bare = new Map(cells.filter(c => c.dataset.cfAt === '0').map(c => [c.dataset.cf, read(c)]));
     const found = new Set<string>();
     for (const cell of cells.filter(c => c.dataset.cfAt !== '0')) {
-      read(cell).forEach((style, i) => {
-        const base = bare.get(cell.dataset.cf)![i];
+      read(cell).forEach(({ part, values: style }, i) => {
+        const base = bare.get(cell.dataset.cf)![i].values;
+        const name = `${cell.dataset.cf} [${cell.dataset.cfAt}] ${part}`;
         if (!style || !base) {
-          if (style !== base) found.add(`${cell.dataset.cf}: a pseudo-element came or went`);
+          if (style !== base) found.add(`${name} came or went`);
           return;
         }
         properties.forEach((p, k) => {
-          if (style[k] !== base[k]) found.add(`${cell.dataset.cf} [${cell.dataset.cfAt}]: ${p} ${base[k]} -> ${style[k]}`);
+          if (style[k] !== base[k]) found.add(`${name}: ${p} ${base[k]} -> ${style[k]}`);
         });
       });
     }
@@ -126,6 +132,30 @@ async function looksOf(page: Page, name: string, at: number) {
   await page.mouse.move(0, 0);
   await page.mouse.up();
   return { focused, hovered, pressed };
+}
+
+const STATES_OF_A_CONTROL: Record<string, string[]> = {
+  'at rest': [], focused: ['focus', 'focus-visible'], hovered: ['hover'], pressed: ['hover', 'active'],
+};
+
+/** `differences` in PAINT on the surfaces and what sits in them, at rest and what more there is in every other state. */
+async function surfaceDifferences(page: Page, ignore: (difference: string) => boolean = () => false) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-cf] :is(a, button, input, select, textarea, summary, tr)' });
+  const found: Record<string, readonly string[]> = {};
+  const atRest = new Set<string>();
+  for (const [state, forcedPseudoClasses] of Object.entries(STATES_OF_A_CONTROL)) {
+    await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses })));
+    await endAnimations(page);
+    const all = (await differences(page, PAINT)).filter(difference => !ignore(difference) && !atRest.has(difference));
+    found[state] = firstOf(all);
+    if (state === 'at rest') all.forEach(difference => atRest.add(difference));
+  }
+  await cdp.detach();
+  return found;
 }
 
 /** What the `vane-fallback:` classes change on the page: `Card filled [1]: padding-top 44px -> 24px`. */
@@ -192,6 +222,15 @@ async function addRules(page: Page, classes: readonly AppClass[], place: 'before
   await endAnimations(page);
 }
 
+const SCHEMES = ['light', 'dark'] as const;
+const NO_DIFFERENCES = Object.fromEntries(Object.keys(STATES_OF_A_CONTROL).map(state => [state, []]));
+
+async function openSurfaces(page: Page, testPage: string, scheme: typeof SCHEMES[number], cls: string) {
+  await open(page, testPage, { classes: [cls], surfaces: true });
+  await page.evaluate((scheme) => { document.documentElement.dataset.theme = scheme; }, scheme);
+  await endAnimations(page);
+}
+
 const CONTROLS = ['Button default', 'Button filled', 'IconButton ghost', 'NavLink default', 'MenuItem default', 'Input default', 'Input filled'];
 
 const BOXES = ['Button filled', 'Card default', 'Input default', 'Badge default', 'Chip default', 'PageTitle default'];
@@ -203,6 +242,33 @@ const OWN_LOOK = {
   width: '288px', height: '112px', 'background-color': FUCHSIA, color: LIME, 'border-top-left-radius': '32px',
 };
 
+for (const scheme of SCHEMES) {
+  test(`a background of the app on a surface on a fill changes nothing for what sits in it (${scheme})`, async ({ page, testPage }) => {
+    await openSurfaces(page, testPage, scheme, BACKGROUND.cls);
+    await addRules(page, [BACKGROUND], 'after');
+    const itsBackground = (difference: string) => difference.includes(' itself: background-color ') && difference.endsWith(`-> ${FUCHSIA}`);
+    expect(await surfaceDifferences(page, itsBackground)).toEqual(NO_DIFFERENCES);
+
+    const painted = await page.locator('[data-cf-at="1"]').evaluateAll(cells => cells.map(cell => getComputedStyle(cell.querySelector(`.${(cell as HTMLElement).dataset.cfId}`)!).backgroundColor));
+    expect(new Set(painted)).toEqual(new Set([FUCHSIA]));
+  });
+}
+
+test('a transparent class on a surface on a fill is the `transparent` prop: what sits in it is still on the fill', async ({ page, testPage }) => {
+  await openSurfaces(page, testPage, 'light', utility('bg', 'transparent'));
+  // the surfaces with the class become the twins of those with the prop
+  const left = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-cf]')].filter((cell) => {
+    const [name, look] = cell.dataset.cf!.split(' ');
+    const isTwin = ['Card', 'Row'].includes(name) && look === 'outline' && cell.dataset.cfAt === '1';
+    const isBase = look === 'transparent' && cell.dataset.cfAt === '0';
+    if (isTwin) cell.dataset.cf = `${name} transparent`;
+    if (!isTwin && !isBase) cell.remove();
+    return isTwin || isBase;
+  }).length);
+  expect(left).toBe(4);
+  expect(await surfaceDifferences(page)).toEqual(NO_DIFFERENCES);
+});
+
 test.describe('with the prebuilt stylesheet', () => {
   test.skip(({ harnessPage }) => harnessPage !== '/test.html', 'an app\'s Tailwind build has a rule for the classes it finds');
 
@@ -213,8 +279,7 @@ test.describe('with the prebuilt stylesheet', () => {
 
   for (const onFill of [false, true]) {
     test(`a class without a rule changes nothing ${onFill ? 'in a filled Card' : 'on the page'}`, async ({ page, testPage }) => {
-      // an outline surface on a fill gives its background up with its class, so its text is read there (below)
-      const classes = [list(...EVERY_VALUE), list(...ONE_PART), list(...ONE_WIDTH), list(...STATES), list(...(onFill ? [COLOR] : COLORS))];
+      const classes = [list(...EVERY_VALUE), list(...ONE_PART), list(...ONE_WIDTH), list(...STATES), list(...COLORS)];
       await open(page, testPage, { classes, onFill });
       for (const width of [1300, 900, 600]) {
         await page.setViewportSize({ width, height: 900 });
@@ -252,6 +317,13 @@ test.describe('with the prebuilt stylesheet', () => {
     const unreadable = failing.filter(({ name, at }) => at === '1' && !bare.includes(name)).map(({ name }) => name);
     expect([...new Set(unreadable)]).toEqual([]);
   });
+
+  for (const scheme of SCHEMES) {
+    test(`a surface on a fill, and what sits in it, look the same with a background class without a rule (${scheme})`, async ({ page, testPage }) => {
+      await openSurfaces(page, testPage, scheme, BACKGROUND.cls);
+      expect(await surfaceDifferences(page)).toEqual(NO_DIFFERENCES);
+    });
+  }
 
   test('an extra class of a ThemeProvider without a rule changes nothing', async ({ page, testPage }) => {
     await open(page, testPage, { classes: [list(...EVERY_VALUE), list(...ONE_WIDTH), list(...COLORS)], via: 'extraClasses' });
@@ -301,9 +373,13 @@ test.describe('with the prebuilt stylesheet', () => {
 test.describe('with an app\'s own Tailwind build', () => {
   test.skip(({ harnessPage }) => harnessPage !== '/test-tailwind.html', 'the prebuilt stylesheet holds the fallback rules');
 
-  test('no rule reads a fallback class, and the theme keeps the classes that still count', async ({ page, testPage }) => {
+  test('a fallback class paints nothing, and the theme keeps the classes that still count', async ({ page, testPage }) => {
     await open(page, testPage, { classes: [list(...ONE_WIDTH), list(...STATES), list(...EVERY_VALUE, ...COLORS)] });
-    expect(await selectorsWith(page, ['vane-fallback'])).toEqual([]);
+    const fallbacks = await page.locator('[class*="vane-fallback:"]').evaluateAll(els => [...new Set(els.flatMap(el => [...el.classList]))].filter(cls => cls.startsWith('vane-fallback:')));
+    // a surface on a fill is told by it, whatever background the app gives it
+    const surface = at('vane-fallback', utility('bg', '(--bg-color)'));
+    expect(fallbacks).toContain(surface);
+    expect((await selectorsWith(page, fallbacks)).filter(cls => cls !== surface)).toEqual([]);
     expect(firstOf(await withoutFallbacks(page))).toEqual([]);
 
     // from 1024px on a `max-tablet:` class is off, and so is a state class at rest
