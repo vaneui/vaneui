@@ -1,13 +1,16 @@
-import { cloneElement, forwardRef, isValidElement, useMemo } from 'react';
+import { cloneElement, forwardRef, isValidElement } from 'react';
 import type React from 'react';
 import type { TooltipProps } from "./TooltipProps";
 import { PopupTrigger } from "../popup/PopupTrigger";
-import { useTheme } from "../../themeContext";
-import { ThemeProvider } from "../../ThemeProvider";
+import { ThemeContext, useTheme } from "../../themeContext";
+import { defaultTheme } from "../../defaultTheme";
 import { composeRefs, getElementRef } from "../../utils/composeRefs";
+import { createPartThemes } from "../../utils/customizeTheme";
 import { triggerSlotOf } from "../../utils/triggerSlot";
 import { wrapTextRuns } from "../../utils/textRuns";
 import { defaultTooltipTheme } from "./defaultTooltipTheme";
+
+const popupThemeOf = createPartThemes();
 
 // Popup lifecycle callbacks stay on the tooltip; every other handler belongs to the trigger.
 const POPUP_CALLBACKS = new Set(['onEnterComplete', 'onExitComplete']);
@@ -36,10 +39,7 @@ export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
       disabled,
       ...directProps
     } = props;
-    const theme = useTheme();
-    const tooltipTheme = theme?.tooltip ?? defaultTooltipTheme;
-    // pushed as defaults rather than props so every visual aspect stays themeable
-    const childThemeDefaults = useMemo(() => ({ popup: tooltipTheme.defaults }), [tooltipTheme]);
+    const theme = useTheme() ?? defaultTheme;
 
     // Around a Menu or PopupTrigger it moves onto their button, or it would describe the popup.
     const slot = triggerSlotOf(children);
@@ -81,8 +81,12 @@ export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
         } as Record<string, unknown>)
       : children;
 
+    // pushed as defaults rather than props so every visual aspect stays themeable
+    const { defaults } = theme.tooltip ?? defaultTooltipTheme;
+    const popupTheme = popupThemeOf(theme, [defaults], '', () => ({ popup: defaults }));
+
     return (
-      <ThemeProvider themeDefaults={childThemeDefaults}>
+      <ThemeContext.Provider value={popupTheme}>
         <PopupTrigger
           content={label}
           triggerOnHover
@@ -98,7 +102,7 @@ export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
         >
           {trigger as React.ReactElement}
         </PopupTrigger>
-      </ThemeProvider>
+      </ThemeContext.Provider>
     );
   }
 );

@@ -1,7 +1,7 @@
 import { forwardRef, Children, isValidElement } from 'react';
 import type { NavLinkProps } from './NavLinkProps';
 import { useTheme } from '../../themeContext';
-import { ThemedComponent } from '../../themedComponent';
+import { ThemedComponent, themedElement } from '../../themedComponent';
 import { useDisabledControl } from '../../utils/disabledLink';
 import { defaultNavLinkTheme } from './defaultNavLinkTheme';
 import { defaultNavLinkLabelTheme } from './defaultNavLinkLabelTheme';
@@ -40,14 +40,15 @@ export const NavLink = forwardRef<HTMLElement, NavLinkProps>(
     const textParts = firstText < 0 ? [] : items.slice(firstText, lastText + 1);
     const trailing = firstText < 0 ? [] : items.slice(lastText + 1);
 
-    return (
-      <ThemedComponent ref={ref} theme={theme?.navLink.root ?? defaultNavLinkTheme} {...mergedProps}>
-        {leading}
-        {textParts.length > 0 && (
-          <ThemedComponent theme={theme?.navLink.label ?? defaultNavLinkLabelTheme}>{textParts}</ThemedComponent>
-        )}
-        {trailing}
-      </ThemedComponent>
+    return themedElement(
+      theme?.navLink.root ?? defaultNavLinkTheme,
+      mergedProps,
+      ref,
+      leading,
+      textParts.length > 0 && (
+        <ThemedComponent theme={theme?.navLink.label ?? defaultNavLinkLabelTheme}>{textParts}</ThemedComponent>
+      ),
+      trailing
     );
   }
 );

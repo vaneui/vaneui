@@ -11,7 +11,7 @@ You are a code reviewer for the VaneUI React component library. Review code chan
 
 ## Component Structure
 - All components must use `forwardRef` with proper generic types
-- Components must use `ThemedComponent` wrapper with theme from `useTheme()`
+- Components must return `themedElement(theme, props, ref)` for the root, with the theme from `useTheme()`; `<ThemedComponent>` is only for a part inside another element
 - Components must set `data-vane-type` attribute (`"ui"` for interactive/typography, `"layout"` for structural)
 - Components with `href` prop must support auto tag-switching (e.g., Button renders as `<a>` when `href` is provided)
 

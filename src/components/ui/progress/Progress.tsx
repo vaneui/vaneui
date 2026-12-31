@@ -1,6 +1,6 @@
 import { forwardRef, type CSSProperties } from 'react';
 import type { ProgressProps } from "./ProgressProps";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { defaultProgressTheme } from "./defaultProgressTheme";
@@ -33,27 +33,28 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(
 
     if (scroll) {
       // the scrollbar tells the position already, so this one is hidden from assistive technology
-      return (
-        <ThemedComponent ref={ref} theme={trackTheme} aria-hidden="true" {...{ ...props, style }}>
-          <ThemedComponent theme={fillTheme} {...fillProps} />
-        </ThemedComponent>
+      return themedElement(
+        trackTheme,
+        { 'aria-hidden': 'true', ...props, style },
+        ref,
+        <ThemedComponent theme={fillTheme} {...fillProps} />
       );
     }
 
-    return (
-      <ThemedComponent
-        ref={ref}
-        theme={trackTheme}
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={range}
+    return themedElement(
+      trackTheme,
+      {
+        role: 'progressbar',
+        'aria-valuemin': 0,
+        'aria-valuemax': range,
         // indeterminate: no aria-valuenow, which is how assistive tech tells "busy" from a value
-        aria-valuenow={indeterminate ? undefined : current}
-        data-indeterminate={indeterminate ? 'true' : undefined}
-        {...{ ...props, style: indeterminate ? style : { ...style, '--progress': ratio } as CSSProperties }}
-      >
-        <ThemedComponent theme={fillTheme} aria-hidden="true" {...fillProps} />
-      </ThemedComponent>
+        'aria-valuenow': indeterminate ? undefined : current,
+        'data-indeterminate': indeterminate ? 'true' : undefined,
+        ...props,
+        style: indeterminate ? style : { ...style, '--progress': ratio } as CSSProperties,
+      },
+      ref,
+      <ThemedComponent theme={fillTheme} aria-hidden="true" {...fillProps} />
     );
   }
 );

@@ -1,6 +1,6 @@
 import { createContext, forwardRef, useContext, useMemo } from 'react';
 import type { LabelProps } from "./LabelProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { warnSemanticTagOverride } from "../../utils/warnSemanticTag";
 import { LabelSizeChosenContext, LabelSizeContext, resolvePassedSize, usePassedLabelSize, withLabelSizeDefault } from "./LabelSizeContext";
@@ -28,17 +28,15 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
     const passed = resolvePassedSize(props, labelThemeBase, labelTheme, { size: fieldSize, chosen: enclosing.chosen });
     const resolvedSize = passed.size ?? 'md';
 
-    return (
-      <ThemedComponent theme={labelTheme} ref={ref} {...props}>
-        <LabelSizeContext.Provider value={resolvedSize}>
-          <LabelSizeChosenContext.Provider value={passed.chosen}>
-            <InsideLabelContext.Provider value={true}>
-              {wrapTextRuns(props.children, LABEL_TEXT_CLASS, { joinInline: true })}
-            </InsideLabelContext.Provider>
-          </LabelSizeChosenContext.Provider>
-        </LabelSizeContext.Provider>
-      </ThemedComponent>
-    );
+    return themedElement(labelTheme, props, ref, (
+      <LabelSizeContext.Provider value={resolvedSize}>
+        <LabelSizeChosenContext.Provider value={passed.chosen}>
+          <InsideLabelContext.Provider value={true}>
+            {wrapTextRuns(props.children, LABEL_TEXT_CLASS, { joinInline: true })}
+          </InsideLabelContext.Provider>
+        </LabelSizeChosenContext.Provider>
+      </LabelSizeContext.Provider>
+    ));
   }
 );
 

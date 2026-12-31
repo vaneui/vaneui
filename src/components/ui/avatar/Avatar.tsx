@@ -1,7 +1,7 @@
 import { forwardRef, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type { AvatarProps } from "./AvatarProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { withLabelSizeDefault } from "../label/LabelSizeContext";
 import { useIsomorphicLayoutEffect } from "../../utils/isomorphicLayoutEffect";
@@ -68,11 +68,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
       content = initials || avatarTheme.themes.fallbackElement();
     }
 
-    return (
-      <ThemedComponent ref={ref} theme={avatarTheme} {...pictureRole} {...props}>
-        {content}
-      </ThemedComponent>
-    );
+    return themedElement(avatarTheme, { ...pictureRole, ...props }, ref, content);
   }
 );
 

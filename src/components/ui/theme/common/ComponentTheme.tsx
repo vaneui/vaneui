@@ -19,6 +19,7 @@ import { FontVariantNumericClassMapper } from "../typography/fontVariantNumericC
 import { DeepPartial } from "../../../utils/deepPartial";
 import { DisplayClassMapper } from "../layout/displayClassMapper";
 import { twMerge } from "tailwind-merge";
+import { createBoundedCache, type BoundedCache } from "../../../utils/boundedCache";
 import { OverflowClassMapper } from "../layout/overflowClassMapper";
 import { WidthClassMapper } from "../layout/widthClassMapper";
 import { HeightClassMapper } from "../layout/heightClassMapper";
@@ -34,14 +35,19 @@ const NATIVE_DISABLED_TAGS = new Set([
   'button', 'input', 'select', 'textarea', 'fieldset', 'optgroup', 'option',
 ]);
 
-// consumed here and never forwarded to the DOM; category props are stripped through omitKeys
+// consumed here and never forwarded to the DOM, like the props of a category
 const INTERNAL_PROPS = new Set(['className', 'as', 'tag', 'children', 'theme']);
 
 // attributes a tag does not take, for components that render more than one (type on an <a>, href on a <button>)
-const TAG_INVALID_ATTRS: Record<string, readonly string[]> = {
-  a: ['type', 'form', 'formAction', 'formEncType', 'formMethod', 'formNoValidate', 'formTarget'],
-  button: ['href', 'target', 'download', 'rel', 'hrefLang', 'ping'],
-};
+const TAG_INVALID_ATTRS: ReadonlyMap<unknown, ReadonlySet<string>> = new Map([
+  ['a', new Set(['type', 'form', 'formAction', 'formEncType', 'formMethod', 'formNoValidate', 'formTarget'])],
+  ['button', new Set(['href', 'target', 'download', 'rel', 'hrefLang', 'ping'])],
+]);
+
+const READONLY_TAGS = new Set(['input', 'textarea']);
+const FORM_CONTROL_TAGS = new Set(['input', 'textarea', 'select']);
+// ARIA has no aria-readonly on a radio or a button, so those keep the native attribute and data-readonly
+const TYPES_WITHOUT_ARIA_READONLY = new Set(['radio', 'button', 'submit', 'reset', 'image']);
 
 const hasFalseProp = (props: Record<string, unknown>, category: ComponentCategoryKey): boolean =>
   CanonicalKeys[category].some(k => readKey(props, k) === false);
@@ -124,26 +130,48 @@ export const defaultTypographyClassMappers: DefaultTypographyClassMappers = {
   fontVariantNumeric: new FontVariantNumericClassMapper(),
 };
 
-/* Kept per instance: the fixed keys and classes, and the classes found for each set of resolved keys. */
+/* How many entries of a theme's caches stay. A className can be computed, so there is no end of them. */
+const CACHE_LIMIT = 500;
+
+/* What follows from a set of resolved keys. Shared between elements, so never written to. */
+interface KeySet {
+  /** starts the key of a merged class list, in place of the long signature */
+  id: string;
+  keys: Readonly<Record<string, string>>;
+  /** the base classes and the output of the mappers, not merged */
+  classes: readonly string[];
+  /** names and values of the `data-*` attributes by turns */
+  attributes: readonly string[];
+}
+
+/* What a set of theme props resolves to. */
+interface Resolution {
+  keySet: KeySet;
+  /** dev only: what to tell of props that exclude each other */
+  conflicts?: readonly string[];
+}
+
+/* Kept per instance, for as long as its theme lives. */
 interface ResolutionState {
-  /** boolean prop names consumed by the theme system (union of all category keys) — stripped from DOM props */
-  omitKeys: ReadonlySet<string>;
-  /** `base` pre-split on whitespace, empty entries removed */
-  baseClasses: readonly string[];
-  /** extracted-keys signature → theme-tree walk output (pre-filtered, treated as immutable) */
-  walkCache: Map<string, readonly string[]>;
-  /** every mapper's below-breakpoint repeat classes (BaseClassMapper.responsiveClasses), collected on first use */
-  responsiveClasses?: ReadonlySet<string>;
-  /** index into `categories` of every boolean key the theme reads */
+  /** index into `categories` of every boolean key the theme reads; these never reach the DOM */
   keyCategory: ReadonlyMap<string, number>;
   /** index into `categories` of every role category (ROLE_CATEGORIES) the theme reads */
   roleCategories: readonly number[];
-  /** the `defaults` object `fallbackKeys` was resolved from */
-  fallbackDefaults?: object;
+  /** `base` split on whitespace, empty entries removed */
+  baseClasses: readonly string[];
+  /** every mapper's below-breakpoint repeat classes (BaseClassMapper.responsiveClasses), collected on first use */
+  responsiveClasses?: ReadonlySet<string>;
+  /** the `defaults` object that `defaultKeys` and `resolutions` come from */
+  defaults: object;
   /** per category: the key it resolves to when no prop names a key of it */
-  fallbackKeys?: readonly (string | undefined)[];
-  /** extracted-keys signature → merged class string, for renders without className or extraClasses */
-  classCache: Map<string, string>;
+  defaultKeys?: readonly (string | undefined)[];
+  /** theme props and their values → what they resolve to */
+  resolutions: BoundedCache<Resolution>;
+  /** signature of the resolved keys → what follows from them */
+  keySets: BoundedCache<KeySet>;
+  lastKeySetId: number;
+  /** resolved keys, extra classes and className → merged class string */
+  classes: BoundedCache<string>;
 }
 
 /* for...in, not Object.keys: the mappers also read inherited keys, so the signature has to hold them. */
@@ -158,8 +186,16 @@ function signatureOf(extractedKeys: Record<string, string>): string {
   return signature;
 }
 
+/* The caller of getClasses() may go on and edit the object it passed, which the cache must not see. */
+function copyOf(extractedKeys: Record<string, string>): Record<string, string> {
+  const copy: Record<string, string> = {};
+  for (const category in extractedKeys) copy[category] = extractedKeys[category];
+  return copy;
+}
+
 const NO_PROPS: Record<string, boolean> = Object.freeze({}) as Record<string, boolean>;
-const NO_CLASSES: readonly string[] = Object.freeze([]) as readonly string[];
+
+const splitClasses = (classes: string): string[] => classes.split(/\s+/).filter(Boolean);
 
 /* In a WeakMap, not on the instance: clones copy instance fields, and would share or break this state. */
 const resolutionStateMap = new WeakMap<object, ResolutionState>();
@@ -217,22 +253,27 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     let state = resolutionStateMap.get(this);
     if (state === undefined) {
       const keyCategory = new Map<string, number>();
-      this.categories.forEach((category, index) => {
-        for (const key of ComponentKeys[category]) keyCategory.set(key, index);
-      });
       const roleCategories: number[] = [];
       this.categories.forEach((category, index) => {
+        for (const key of ComponentKeys[category]) keyCategory.set(key, index);
         if (ROLE_CATEGORIES[category] !== undefined) roleCategories.push(index);
       });
       state = {
-        omitKeys: new Set<string>(keyCategory.keys()),
-        roleCategories,
-        baseClasses: this.base ? this.base.split(/\s+/).filter(Boolean) : [],
-        walkCache: new Map(),
         keyCategory,
-        classCache: new Map(),
+        roleCategories,
+        baseClasses: this.base ? splitClasses(this.base) : [],
+        defaults: this.defaults,
+        resolutions: createBoundedCache(CACHE_LIMIT),
+        keySets: createBoundedCache(CACHE_LIMIT),
+        lastKeySetId: 0,
+        classes: createBoundedCache(CACHE_LIMIT),
       };
       resolutionStateMap.set(this, state);
+    }
+    if (state.defaults !== this.defaults) {
+      state.defaults = this.defaults;
+      state.defaultKeys = undefined;
+      state.resolutions = createBoundedCache(CACHE_LIMIT);
     }
     return state;
   }
@@ -264,40 +305,29 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     return key;
   }
 
-  /* The active key of each category, with `inherit` expanded. What no prop names is worked out once per defaults. */
+  /* The active key of each category, with roles and `inherit` expanded. */
   private resolveExtractedKeys(props: P): Record<string, string> {
     const componentProps = props as unknown as Record<string, boolean>;
     const defaults = this.defaults as Record<string, boolean>;
     const ownDefaults = this.ownDefaults as Record<string, boolean>;
     const state = this.resolutionState();
+    const categories = this.categories;
 
-    if (state.fallbackKeys === undefined || state.fallbackDefaults !== defaults) {
-      state.fallbackKeys = this.categories.map(category => this.resolveCategory(NO_PROPS, defaults, ownDefaults, category));
-      state.fallbackDefaults = defaults;
-    }
-    const fallbackKeys = state.fallbackKeys;
-
-    // the categories a prop names a key of, as `true` or `false` (undefined counts as not set)
-    let touched: boolean[] | undefined;
+    // what the defaults alone give; only the categories a prop names a key of are worked out again
+    state.defaultKeys ??= categories.map(category => this.resolveCategory(NO_PROPS, defaults, ownDefaults, category));
+    const activeKeys = state.defaultKeys.slice();
     for (const name in componentProps) {
       const index = state.keyCategory.get(name);
-      if (index !== undefined) {
-        const value = componentProps[name];
-        if (value === true || value === false) {
-          (touched ??= [])[index] = true;
-        }
+      if (index !== undefined && componentProps[name] !== undefined) {
+        activeKeys[index] = this.resolveCategory(componentProps, defaults, ownDefaults, categories[index]);
       }
     }
 
     const extractedKeys: Record<string, string> = {};
-    const categories = this.categories;
     for (let index = 0; index < categories.length; index++) {
-      const category = categories[index];
-      const key = touched !== undefined && touched[index]
-        ? this.resolveCategory(componentProps, defaults, ownDefaults, category)
-        : fallbackKeys[index];
+      const key = activeKeys[index];
       if (key !== undefined) {
-        extractedKeys[category] = key;
+        extractedKeys[categories[index]] = key;
       }
     }
 
@@ -310,7 +340,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
         const keyIndex = state.keyCategory.get(key);
         if (keyIndex === undefined || componentProps[key] === false) continue;
         const category = categories[keyIndex];
-        if (touched !== undefined && touched[keyIndex] && ComponentKeys[category].some(k => componentProps[k] === true)) continue;
+        if (ComponentKeys[category].some(k => componentProps[k] === true)) continue;
         extractedKeys[category] = key;
       }
     }
@@ -332,57 +362,141 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
   }
 
   getClasses(props: P, precomputedKeys?: Record<string, string>): string[] {
-    const extractedKeys = precomputedKeys ?? this.resolveExtractedKeys(props);
-    return [...this.themeClasses(extractedKeys), ...this.extraClassList(extractedKeys)];
+    const keySet = this.keySetOf(precomputedKeys ? copyOf(precomputedKeys) : this.resolveExtractedKeys(props));
+    return [...keySet.classes, ...splitClasses(this.extraClassesOf(keySet.keys))];
   }
 
-  /* The base classes and the mapper output for the resolved keys (cached per key set). */
-  private themeClasses(extractedKeys: Record<string, string>, signature: string = signatureOf(extractedKeys)): string[] {
+  private keySetOf(keys: Record<string, string>): KeySet {
     const state = this.resolutionState();
-
-    const classes: string[] = state.baseClasses.slice();
-
-    let walkClasses = state.walkCache.get(signature);
-    if (walkClasses === undefined) {
-      const collected: string[] = [];
-      const walk = (map: object) => {
-        for (const key of Object.keys(map)) {
-          const node = (map as ThemeMap<P>)[key];
-
-          if (node instanceof BaseClassMapper) {
-            collected.push(...node.getClasses(extractedKeys));
-          } else if (node && typeof node === "object" && !Array.isArray(node)) {
-            walk(node);
-          }
-        }
+    const signature = signatureOf(keys);
+    let keySet = state.keySets.get(signature);
+    if (keySet === undefined) {
+      keySet = {
+        id: `${++state.lastKeySetId}|`,
+        keys,
+        classes: [...state.baseClasses, ...this.mapperClasses(keys)],
+        attributes: this.dataAttributes(keys),
       };
-      walk(this.themes);
-      walkClasses = collected.filter(Boolean);
-      state.walkCache.set(signature, walkClasses);
+      state.keySets.set(signature, keySet);
     }
-    classes.push(...walkClasses);
-
-    return classes;
+    return keySet;
   }
 
-  /* The provider's extra classes, read on every call, so that the cached classes stay valid when they change. */
-  private extraClassList(extractedKeys: Record<string, string>): readonly string[] {
+  private mapperClasses(extractedKeys: Record<string, string>): string[] {
+    const collected: string[] = [];
+    const walk = (map: object) => {
+      for (const key of Object.keys(map)) {
+        const node = (map as ThemeMap<P>)[key];
+
+        if (node instanceof BaseClassMapper) {
+          collected.push(...node.getClasses(extractedKeys));
+        } else if (node && typeof node === "object" && !Array.isArray(node)) {
+          walk(node);
+        }
+      }
+    };
+    walk(this.themes);
+    return collected.filter(Boolean);
+  }
+
+  private dataAttributes(extractedKeys: Record<string, string>): string[] {
+    const attributes: string[] = [];
+    if (this.vaneType) {
+      attributes.push('data-vane-type', this.vaneType);
+    }
+    if (extractedKeys.size) {
+      attributes.push('data-size', extractedKeys.size);
+    }
+    if (extractedKeys.responsiveSizing === 'responsiveSizing') {
+      attributes.push('data-responsive', '');
+    }
+    // none with inheritColor, so the colors come from around; a variant alone would only change the text
+    if (extractedKeys.appearance && extractedKeys.inheritColor !== 'inheritColor') {
+      attributes.push('data-appearance', extractedKeys.appearance);
+      if (extractedKeys.variant) {
+        attributes.push('data-variant', extractedKeys.variant);
+      }
+    }
+    return attributes;
+  }
+
+  /* What the given theme props resolve to. `signature` tells every one of them that is not undefined. */
+  private resolve(props: P, signature: string): Resolution {
+    const { resolutions } = this.resolutionState();
+    let resolution = resolutions.get(signature);
+    if (resolution === undefined) {
+      resolution = { keySet: this.keySetOf(this.resolveExtractedKeys(props)) };
+      resolutions.set(signature, resolution);
+    }
+    return resolution;
+  }
+
+  /* Types cannot say that only one prop of a category may be set, and key order decides, not JSX order. */
+  private findConflicts(props: P): string[] {
+    const conflicts: string[] = [];
+    const tagName = typeof this.tag === 'string' ? `<${this.tag}>` : 'component';
+    for (const category of this.categories) {
+      const truthyKeys = CanonicalKeys[category].filter(k => readKey(props as Record<string, unknown>, k) === true);
+      if (truthyKeys.length < 2) continue;
+      const found = `VaneUI: conflicting ${category} props on ${tagName}: ${truthyKeys.join(', ')}`;
+      if (!MULTI_VALUE_CATEGORIES.has(category)) {
+        conflicts.push(`${found} — "${truthyKeys[0]}" wins (canonical key order, not JSX order). Pass only one prop per category.`);
+        continue;
+      }
+      const reset = resetConflictKey(truthyKeys);
+      if (reset) {
+        conflicts.push(`${found} — "${reset}" resets and wins over the side toggles. Pass either side toggles or a reset, not both.`);
+      }
+    }
+    return conflicts;
+  }
+
+  /* The provider's extra classes for the resolved keys, read on every call, as an app may edit them. */
+  private extraClassesOf(extractedKeys: Readonly<Record<string, string>>): string {
     let hasExtraClasses = false;
     for (const _ in this.extraClasses) {
       hasExtraClasses = true;
       break;
     }
     if (!hasExtraClasses) {
-      return NO_CLASSES;
+      return '';
     }
-    const classes: string[] = [];
-    for (const value of Object.values(extractedKeys)) {
-      const existingClasses = value ? readKey(this.extraClasses as Record<string, string | undefined>, value) : undefined;
-      if (existingClasses) {
-        classes.push(...existingClasses.split(/\s+/).filter(Boolean));
+    let classes = '';
+    for (const category in extractedKeys) {
+      const extra = readKey(this.extraClasses as Record<string, string | undefined>, extractedKeys[category]);
+      if (extra) {
+        classes += classes ? ` ${extra}` : extra;
       }
     }
     return classes;
+  }
+
+  /* The theme's classes with the provider's and the app's on top, merged once for each set of the three. */
+  private classesOf(keySet: KeySet, extraClasses: string, className: string): string {
+    const { classes } = this.resolutionState();
+    // the length first, since a class may hold any separator
+    const key = extraClasses === ''
+      ? keySet.id + className
+      : `${extraClasses.length}+${keySet.id}${extraClasses}${className}`;
+    let merged = classes.get(key);
+    if (merged === undefined) {
+      merged = this.mergeClasses(keySet.classes, splitClasses(extraClasses), className);
+      classes.set(key, merged);
+    }
+    return merged;
+  }
+
+  /* A later class takes the place of an earlier one that sets the same. */
+  private mergeClasses(themeClasses: readonly string[], extraClasses: readonly string[], className: string): string {
+    if (extraClasses.length === 0 && !className) {
+      return twMerge(...themeClasses);
+    }
+    const overrides = extraClasses.length > 0
+      ? (className ? `${extraClasses.join(' ')} ${className}` : extraClasses.join(' '))
+      : className;
+    // an override takes out the classes below the breakpoints too, which twMerge leaves in
+    const kept = dropOverriddenResponsiveClasses([...themeClasses, ...extraClasses], this.responsiveClasses(), overrides);
+    return twMerge(...kept, className);
   }
 
   /* The classes this theme can emit that only repeat a value below a breakpoint. */
@@ -431,155 +545,88 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
   }
 
   getComponentConfig(props: P) {
-    const componentProps = props as unknown as Record<string, boolean>;
-    const extractedKeys = this.resolveExtractedKeys(props);
-
-    // dev only: types cannot say that only one prop of a category may be set, and key order decides, not JSX order
-    if (process.env.NODE_ENV !== 'production') {
-      for (const category of this.categories) {
-        const truthyKeys = CanonicalKeys[category].filter(k => readKey(componentProps, k) === true);
-        if (MULTI_VALUE_CATEGORIES.has(category)) {
-          const reset = resetConflictKey(truthyKeys);
-          if (reset) {
-            const tagName = typeof this.tag === 'string' ? `<${this.tag}>` : 'component';
-            console.warn(
-              `VaneUI: conflicting ${category} props on ${tagName}: ${truthyKeys.join(', ')} — "${reset}" resets and wins over the side toggles. Pass either side toggles or a reset, not both.`
-            );
-          }
-          continue;
-        }
-        if (truthyKeys.length > 1) {
-          const tagName = typeof this.tag === 'string' ? `<${this.tag}>` : 'component';
-          console.warn(
-            `VaneUI: conflicting ${category} props on ${tagName}: ${truthyKeys.join(', ')} — "${truthyKeys[0]}" wins (canonical key order, not JSX order). Pass only one prop per category.`
-          );
-        }
-      }
-    }
-
-    const { omitKeys } = this.resolutionState();
-
-    // One pass over the props that are there, leaving out the theme's own.
     const rawProps = props as Record<PropertyKey, unknown>;
-    const other: Record<PropertyKey, unknown> = {};
-    for (const key of Object.keys(rawProps)) {
-      if (omitKeys.has(key) || INTERNAL_PROPS.has(key)) {
-        continue;
+    const Tag: React.ElementType = givenTag(props) ?? this.getTag(props) ?? "div";
+    const isElement = typeof Tag === 'string';
+    const invalidAttrs = TAG_INVALID_ATTRS.get(Tag);
+    // native `disabled` only where the tag has it: a disabled link has to stay in the tab order
+    const takesDisabled = !isElement || NATIVE_DISABLED_TAGS.has(Tag);
+
+    // One pass over the props: the theme's own make up the signature, the others go on to the element.
+    const { keyCategory } = this.resolutionState();
+    const finalProps: Record<PropertyKey, unknown> = {};
+    let signature = '';
+    for (const name of Object.keys(rawProps)) {
+      const value = rawProps[name];
+      if (keyCategory.has(name)) {
+        if (value !== undefined) {
+          signature += name;
+          signature += value === true ? '+' : value === false ? '-' : '?';
+        }
+      } else if (!INTERNAL_PROPS.has(name) && !invalidAttrs?.has(name) && (takesDisabled || name !== 'disabled')) {
+        finalProps[name] = value;
       }
-      other[key] = rawProps[key];
     }
     // symbol keys are forwarded too, and Object.keys leaves them out
     for (const sym of Object.getOwnPropertySymbols(rawProps)) {
       if (Object.prototype.propertyIsEnumerable.call(rawProps, sym)) {
-        other[sym] = rawProps[sym];
+        finalProps[sym] = rawProps[sym];
       }
     }
 
-    const { className } = props;
-    const componentTag: React.ElementType = givenTag(props) ?? this.getTag(props) ?? "div";
-
-    // native `disabled` only where the tag has it: a disabled link has to stay in the tab order
-    const supportsNativeDisabled =
-      typeof componentTag !== 'string' || NATIVE_DISABLED_TAGS.has(componentTag);
-    if (rawProps.disabled !== undefined && supportsNativeDisabled) {
-      other.disabled = rawProps.disabled;
-    } else if (!supportsNativeDisabled && 'disabled' in other) {
-      // a tag without native `disabled` shows the state by data-disabled and aria-disabled
-      delete other.disabled;
+    // `disabled` and `readOnly` are props of the theme that a tag with the native attribute takes as well
+    const { disabled, readOnly } = rawProps;
+    if (disabled !== undefined && takesDisabled) {
+      finalProps.disabled = disabled;
+    }
+    if (readOnly !== undefined && (!isElement || READONLY_TAGS.has(Tag))) {
+      finalProps.readOnly = readOnly;
     }
 
-    // `readOnly` is a category, so it was stripped; the tags that have the native attribute get it back
-    if (rawProps.readOnly !== undefined &&
-        (typeof componentTag !== 'string' || componentTag === 'input' || componentTag === 'textarea')) {
-      other.readOnly = rawProps.readOnly;
-    }
-
-    // drop attributes that don't belong on the resolved tag
-    if (typeof componentTag === 'string') {
-      const invalidAttrs = TAG_INVALID_ATTRS[componentTag];
-      if (invalidAttrs) {
-        for (const attr of invalidAttrs) {
-          if (attr in other) delete other[attr];
-        }
+    const resolution = this.resolve(props, signature);
+    if (process.env.NODE_ENV !== 'production') {
+      resolution.conflicts ??= this.findConflicts(props);
+      for (const conflict of resolution.conflicts) {
+        console.warn(conflict);
       }
     }
 
-    const extraClasses = this.extraClassList(extractedKeys);
-    const signature = signatureOf(extractedKeys);
-    let finalClasses: string;
-    if (extraClasses.length === 0 && !className) {
-      // nothing to merge in: the merged theme classes depend on the resolved keys alone
-      const classCache = this.resolutionState().classCache;
-      let cached = classCache.get(signature);
-      if (cached === undefined) {
-        cached = twMerge(...this.themeClasses(extractedKeys, signature));
-        classCache.set(signature, cached);
-      }
-      finalClasses = cached;
-    } else {
-      let themeGeneratedClasses: readonly string[] = [...this.themeClasses(extractedKeys, signature), ...extraClasses];
-      // an override takes out the classes below the breakpoints too, which twMerge leaves in
-      const overrides = extraClasses.length > 0
-        ? (className ? `${extraClasses.join(' ')} ${className}` : extraClasses.join(' '))
-        : className;
-      if (overrides) {
-        themeGeneratedClasses = dropOverriddenResponsiveClasses(themeGeneratedClasses, this.responsiveClasses(), overrides);
-      }
-      finalClasses = twMerge(...themeGeneratedClasses, className);
+    const { keySet } = resolution;
+    const { keys, attributes } = keySet;
+    for (let i = 0; i < attributes.length; i += 2) {
+      finalProps[attributes[i]] = attributes[i + 1];
     }
-
-    const dataAttributes = other as Record<string, unknown>;
-    if (this.vaneType) {
-      dataAttributes['data-vane-type'] = this.vaneType;
+    if (disabled) {
+      finalProps['data-disabled'] = 'true';
     }
-    if (extractedKeys.size) {
-      dataAttributes['data-size'] = extractedKeys.size;
-    }
-    if (extractedKeys.responsiveSizing === 'responsiveSizing') {
-      dataAttributes['data-responsive'] = '';
-    }
-    // none with inheritColor, so the colors come from around; a variant alone would only change the text
-    const hasAppearance = extractedKeys.appearance && extractedKeys.inheritColor !== 'inheritColor';
-    if (hasAppearance) {
-      dataAttributes['data-appearance'] = extractedKeys.appearance;
-    }
-    if (extractedKeys.variant && hasAppearance) {
-      dataAttributes['data-variant'] = extractedKeys.variant;
-    }
-    if (rawProps.disabled) {
-      dataAttributes['data-disabled'] = 'true';
-    }
-    if (rawProps.readOnly) {
-      dataAttributes['data-readonly'] = 'true';
-      // aria-readonly belongs on the control itself; a toggle's wrapper span only takes the visual cue
-      const isFormControlTag = typeof componentTag !== 'string' || ['input', 'textarea', 'select'].includes(componentTag);
-      // ARIA has no aria-readonly on a radio or a button, so those keep the native attribute and data-readonly
+    if (readOnly) {
+      finalProps['data-readonly'] = 'true';
       const inputType = typeof rawProps.type === 'string' ? rawProps.type.toLowerCase() : '';
-      const takesNoReadonly = ['radio', 'button', 'submit', 'reset', 'image'].includes(inputType);
-      if (rawProps['aria-readonly'] === undefined && isFormControlTag && !takesNoReadonly) {
-        dataAttributes['aria-readonly'] = 'true';
+      // aria-readonly belongs on the control itself; a toggle's wrapper span only takes the visual cue
+      if (rawProps['aria-readonly'] === undefined && (!isElement || FORM_CONTROL_TAGS.has(Tag)) && !TYPES_WITHOUT_ARIA_READONLY.has(inputType)) {
+        finalProps['aria-readonly'] = 'true';
       }
     }
-    // rules.css draws the placeholder from data-skeleton; ThemedComponent adds `inert`, by the React version
-    if (extractedKeys.skeleton) {
-      dataAttributes['data-skeleton'] = '';
+    // rules.css draws the placeholder from data-skeleton; themedElement adds `inert`, by the React version
+    if (keys.skeleton) {
+      finalProps['data-skeleton'] = '';
       const hidden = rawProps['aria-hidden'] === true || rawProps['aria-hidden'] === 'true';
       if (rawProps['aria-busy'] === undefined && !hidden) {
-        dataAttributes['aria-busy'] = 'true';
+        finalProps['aria-busy'] = 'true';
       }
     }
     // an error must not be told by color alone, so aria-invalid is set unless the app sets it
-    if (extractedKeys.validity === 'invalid') {
-      dataAttributes['data-status'] = 'error';
+    if (keys.validity === 'invalid') {
+      finalProps['data-status'] = 'error';
       if (rawProps['aria-invalid'] === undefined) {
-        dataAttributes['aria-invalid'] = 'true';
+        finalProps['aria-invalid'] = 'true';
       }
     }
 
     return {
-      Tag: componentTag,
-      finalClasses,
-      finalProps: other,
+      Tag,
+      finalClasses: this.classesOf(keySet, this.extraClassesOf(keys), props.className || ''),
+      finalProps,
     };
   }
 }

@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import type { IconProps } from "./IconProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { defaultIconTheme } from "./defaultIconTheme";
 
@@ -17,7 +17,7 @@ export const Icon = forwardRef<HTMLSpanElement, IconProps>(
           ? { role: 'img' as const }
           : { 'aria-hidden': true as const }
         : {};
-    return <ThemedComponent theme={theme?.icon ?? defaultIconTheme} ref={ref} {...props} {...a11yProps} />;
+    return themedElement(theme?.icon ?? defaultIconTheme, { ...props, ...a11yProps }, ref);
   }
 );
 

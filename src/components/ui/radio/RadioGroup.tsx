@@ -1,7 +1,7 @@
 import { forwardRef, useContext, useId, useMemo } from 'react';
 import type { RadioGroupProps } from './RadioGroupProps';
 import { useTheme } from "../../themeContext";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { RadioGroupContext } from "./RadioGroupContext";
 import { FieldControlContext, useFieldGroupProps } from "../field/FieldContext";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
@@ -45,17 +45,15 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
     return (
       <RadioGroupContext.Provider value={group}>
         <FieldControlContext.Provider value={null}>
-          <ThemedComponent
-            theme={groupTheme}
-            ref={ref}
-            role="radiogroup"
+          {themedElement(groupTheme, {
+            role: 'radiogroup',
             // radiogroup supports these states in ARIA 1.2; the radios carry the native attributes
-            aria-disabled={disabled || undefined}
-            aria-readonly={readOnly || undefined}
-            aria-required={required || undefined}
-            aria-invalid={invalid || undefined}
-            {...rest}
-          />
+            'aria-disabled': disabled || undefined,
+            'aria-readonly': readOnly || undefined,
+            'aria-required': required || undefined,
+            'aria-invalid': invalid || undefined,
+            ...rest,
+          }, ref)}
         </FieldControlContext.Provider>
       </RadioGroupContext.Provider>
     );

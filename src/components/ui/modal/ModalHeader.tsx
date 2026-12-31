@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, Children, isValidElement } from 'react';
 import type { ReactNode } from 'react';
 import type { ModalHeaderProps } from "./ModalHeaderProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useModalContext } from './ModalContext';
 import { getModalPart, markModalPart } from './modalParts';
@@ -37,11 +37,12 @@ export const ModalHeader = forwardRef<HTMLDivElement, ModalHeaderProps>(
     // In a skeleton Modal only the title is a placeholder, so the dialog can be closed while it loads.
     const titlePlaceholder = ctx?.skeleton && rest.skeleton === undefined ? SKELETON_PLACEHOLDER_PROPS : undefined;
 
-    return (
-      <ThemedComponent theme={theme?.modal.header ?? defaultModalHeaderTheme} ref={ref} {...rest}>
-        <span id={ctx?.titleId} className="contents" {...titlePlaceholder}>{titleChildren}</span>
-        {actionChildren}
-      </ThemedComponent>
+    return themedElement(
+      theme?.modal.header ?? defaultModalHeaderTheme,
+      rest,
+      ref,
+      <span id={ctx?.titleId} className="contents" {...titlePlaceholder}>{titleChildren}</span>,
+      actionChildren
     );
   }
 );

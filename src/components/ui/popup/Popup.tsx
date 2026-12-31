@@ -3,7 +3,7 @@ import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { createPortal } from 'react-dom';
 import type { PopupProps } from "./PopupProps";
 import { useTheme } from '../../themeContext';
-import { ThemedComponent } from '../../themedComponent';
+import { themedElement } from '../../themedComponent';
 import { defaultPopupTheme } from './defaultPopupTheme';
 import { pickFirstTruthyKeyByCategory } from '../../utils/componentUtils';
 import { useTransition } from '../../utils/transition';
@@ -339,7 +339,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     }, [onCloseProp, setOpen]);
 
     // Open popups are not in the server markup, as nothing could place them there.
-    const hydrated = useHydrated();
+    const hydrated = useHydrated((open && !disabled) || (portal && keepMounted));
     const effectiveOpen = open && !disabled && hydrated;
     // the direction, language and data-theme of the anchor's region, not those of <body>
     const { context: portalContext } = usePortalContext(portal && effectiveOpen, () => anchorRef.current);
@@ -662,6 +662,8 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     }, [hideWhenDetached, effectiveOpen, anchorRef, anchorGeneration]);
 
     if (!mounted && !keepMounted) return null;
+    // nothing on the server and in the hydrating render: there is no portal target, and the markup would differ
+    if (portal && !hydrated) return null;
 
     const isHidden = !mounted && keepMounted;
 
@@ -682,33 +684,22 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const ownWidth = hasOwnPopupWidth(matchWidth, props.style, props.className) ? { 'data-own-width': '' } : undefined;
     const mergedProps = { ...busy, ...(portal ? portalContextAttributes(portalContext) : undefined), ...props, ...ownWidth, ...(closing ? INERT_PROPS : undefined), style, id: popupId, role, ...(modal ? { 'aria-modal': true } : {}), ...anchorSelfProps(placement), ...(isDetached ? { pointerEventsNone: true } : {}) };
 
-    const content = (
-      <ThemedComponent
-        ref={mergedRef}
-        theme={popupTheme}
-        className={isHidden ? 'hidden' : isDetached ? 'invisible' : undefined}
-        data-state={isHidden ? undefined : state}
-        data-placement={placed.placement || undefined}
-        aria-hidden={(isHidden || isDetached) || undefined}
-        {...mergedProps}
-      >
-        {/* A box of its own, so that a height limit never cuts off the arrow. */}
-        <div ref={scrollRef} className="vane-popup-scroll" {...(skeleton ? SKELETON_PLACEHOLDER_PROPS : undefined)}>{children}</div>
-        {arrow && (
-          <div className="vane-popup-arrow" aria-hidden="true" />
-        )}
-      </ThemedComponent>
+    const content = themedElement(
+      popupTheme,
+      {
+        className: isHidden ? 'hidden' : isDetached ? 'invisible' : undefined,
+        'data-state': isHidden ? undefined : state,
+        'data-placement': placed.placement || undefined,
+        'aria-hidden': (isHidden || isDetached) || undefined,
+        ...mergedProps,
+      },
+      mergedRef,
+      // A box of its own, so that a height limit never cuts off the arrow.
+      <div ref={scrollRef} className="vane-popup-scroll" {...(skeleton ? SKELETON_PLACEHOLDER_PROPS : undefined)}>{children}</div>,
+      arrow && <div className="vane-popup-arrow" aria-hidden="true" />
     );
 
-    if (portal) {
-      // nothing on the server and in the hydrating render: there is no portal target, and the markup would differ
-      if (!hydrated) {
-        return null;
-      }
-      return createPortal(content, document.body);
-    }
-
-    return content;
+    return portal ? createPortal(content, document.body) : content;
   }
 );
 

@@ -1,136 +1,96 @@
-import { useContext, useMemo } from 'react';
-import type { ThemeProviderProps } from './themeTypes';
+import { useContext, useRef } from 'react';
+import type { ThemeProps, ThemeProviderProps } from './themeTypes';
 import { ThemeContext } from './themeContext';
 import { defaultTheme } from './defaultTheme';
-import { copyNode, deepClone, deepMerge, mergeDefaults, resolveOverriddenDefaults, snapshotDefaults } from "./utils/deepMerge";
-import { withBothNames } from "./ui/props";
+import { deepClone, deepMerge, resolveOverriddenDefaults, snapshotDefaults } from "./utils/deepMerge";
+import { hasSameContent, snapshotContent } from './utils/contentSnapshot';
+import { withCustomization } from './utils/customizeTheme';
+import { useIsomorphicLayoutEffect } from './utils/isomorphicLayoutEffect';
 
-// the usual mistake is `{ button: { filled: true } }`, which has to name the part: `button.main`
-const warnDeadCustomization = (option: string, path: string, hint: string): void => {
-  if (process.env.NODE_ENV !== 'production') {
-    console.warn(
-      `VaneUI ThemeProvider: ${option} path "${path}" does not match any theme node and will have no effect. ${hint}`
-    );
-  }
-};
+type Options = Omit<ThemeProviderProps, 'children'>;
 
-const SUB_THEME_HINT = 'Components with sub-themes need the nested form, e.g. { button: { main: { filled: true } } }.';
+function makeTheme(
+  parentTheme: ThemeProps | null,
+  { theme: themeObject, themeDefaults, extraClasses, themeOverride, mergeStrategy }: Options
+): ThemeProps {
+  const baseTheme = mergeStrategy === 'replace'
+    ? defaultTheme
+    : parentTheme ?? defaultTheme;
 
-type ThemeNode = Record<string, unknown>;
-
-const isObjectLike = (value: unknown): value is ThemeNode =>
-  typeof value === 'object' && value !== null;
-
-// the two per-node slots a provider customizes, and how an incoming value combines with the node's own
-const CUSTOMIZATION_SLOTS = {
-  defaults: {
-    option: 'themeDefaults',
-    merge: (current: ThemeNode, incoming: ThemeNode): ThemeNode =>
-      mergeDefaults(current as Record<string, boolean>, incoming as Record<string, boolean>),
-  },
-  extraClasses: {
-    option: 'extraClasses',
-    merge: (current: ThemeNode, incoming: ThemeNode): ThemeNode =>
-      withBothNames({ ...current, ...withBothNames(incoming) }),
-  },
-} as const;
-
-type CustomizationSlot = keyof typeof CUSTOMIZATION_SLOTS;
-
-/* Copies only the changed nodes and their ancestors, so the base theme and its class caches stay as they are. */
-function withCustomization<T>(
-  themeNode: T,
-  customization: unknown,
-  slot: CustomizationSlot,
-  path: string = ''
-): T {
-  if (!isObjectLike(themeNode) || !isObjectLike(customization)) {
-    return themeNode;
+  // keeps the context's identity across renders
+  if (themeObject === undefined &&
+      themeDefaults === undefined &&
+      extraClasses === undefined &&
+      typeof themeOverride !== 'function') {
+    return baseTheme;
   }
 
-  // a node that owns the slot takes the customization, unless the customization nests the slot name itself
-  const current = slot in themeNode ? themeNode[slot] : undefined;
-  if (isObjectLike(current) && !(slot in customization)) {
-    const copy: ThemeNode = copyNode(themeNode);
-    copy[slot] = CUSTOMIZATION_SLOTS[slot].merge(current, customization);
-    return copy as T;
+  // No step writes to baseTheme: each copies what it changes and shares the rest.
+  let finalTheme = themeObject
+    ? deepMerge(baseTheme, themeObject)
+    : baseTheme;
+
+  // themeOverride may change anything it is given, so it gets a copy of the whole tree
+  if (typeof themeOverride === 'function') {
+    const clone = deepClone(finalTheme);
+    const before = snapshotDefaults(clone);
+    finalTheme = resolveOverriddenDefaults(themeOverride(clone), before);
   }
 
-  let copy: ThemeNode | undefined;
-  for (const key in customization) {
-    const keyPath = path ? `${path}.${key}` : key;
-    const child = key in themeNode ? themeNode[key] : undefined;
-    const childCustomization = customization[key];
-    // an absent branch (`button: compact ? { ... } : undefined`) customizes nothing, as in deepMerge
-    if (childCustomization === undefined || childCustomization === null) {
-      continue;
-    }
-    if (isObjectLike(child) && isObjectLike(childCustomization)) {
-      const nextChild = withCustomization(child, childCustomization, slot, keyPath);
-      if (nextChild !== child) {
-        copy ??= copyNode(themeNode);
-        copy[key] = nextChild;
-      }
-    } else {
-      warnDeadCustomization(CUSTOMIZATION_SLOTS[slot].option, keyPath, SUB_THEME_HINT);
-    }
+  if (themeDefaults !== undefined) {
+    finalTheme = withCustomization(finalTheme, themeDefaults, 'defaults');
   }
 
-  return (copy ?? themeNode) as T;
+  if (extraClasses !== undefined) {
+    finalTheme = withCustomization(finalTheme, extraClasses, 'extraClasses');
+  }
+
+  return finalTheme;
 }
 
-export function ThemeProvider(
-  {
-    children,
-    theme: themeObject,
-    themeDefaults,
-    extraClasses,
-    themeOverride,
-    mergeStrategy = 'merge'
-  }: ThemeProviderProps) {
+/** A theme, the options last given for it, and what two of them held when it was made. */
+interface MadeTheme {
+  theme: ThemeProps;
+  parentTheme: ThemeProps | null;
+  options: Options;
+  themeDefaults: unknown;
+  extraClasses: unknown;
+}
+
+/* Written inline, `themeDefaults` and `extraClasses` are new objects on every render, so their content counts. */
+function isMadeFrom(made: MadeTheme, parentTheme: ThemeProps | null, options: Options): boolean {
+  const last = made.options;
+  return parentTheme === made.parentTheme
+    && options.mergeStrategy === last.mergeStrategy
+    && options.theme === last.theme
+    && options.themeOverride === last.themeOverride
+    && (options.themeDefaults === last.themeDefaults || hasSameContent(options.themeDefaults, made.themeDefaults))
+    && (options.extraClasses === last.extraClasses || hasSameContent(options.extraClasses, made.extraClasses));
+}
+
+export function ThemeProvider({ children, mergeStrategy = 'merge', ...given }: ThemeProviderProps) {
+  const options: Options = { ...given, mergeStrategy };
   // null when this is the root provider (context default is null — P2-3)
   const parentTheme = useContext(ThemeContext);
+  const lastRef = useRef<MadeTheme | null>(null);
 
-  const mergedTheme = useMemo(() => {
-      const baseTheme = mergeStrategy === 'replace'
-        ? defaultTheme
-        : parentTheme ?? defaultTheme;
-
-      // keeps the context's identity across renders
-      if (themeObject === undefined &&
-          themeDefaults === undefined &&
-          extraClasses === undefined &&
-          typeof themeOverride !== 'function') {
-        return baseTheme;
-      }
-
-      // No step writes to baseTheme: each copies what it changes and shares the rest.
-      let finalTheme = themeObject
-        ? deepMerge(baseTheme, themeObject)
-        : baseTheme;
-
-      // themeOverride may change anything it is given, so it gets a copy of the whole tree
-      if (typeof themeOverride === 'function') {
-        const clone = deepClone(finalTheme);
-        const before = snapshotDefaults(clone);
-        finalTheme = resolveOverriddenDefaults(themeOverride(clone), before);
-      }
-
-      if (themeDefaults !== undefined) {
-        finalTheme = withCustomization(finalTheme, themeDefaults, 'defaults');
-      }
-
-      if (extraClasses !== undefined) {
-        finalTheme = withCustomization(finalTheme, extraClasses, 'extraClasses');
-      }
-
-      return finalTheme;
-    },
-    [themeObject, themeDefaults, extraClasses, themeOverride, mergeStrategy, parentTheme]
-  );
+  const last = lastRef.current;
+  const made: MadeTheme = last && isMadeFrom(last, parentTheme, options)
+    ? { ...last, options }
+    : {
+        theme: makeTheme(parentTheme, options),
+        parentTheme,
+        options,
+        themeDefaults: snapshotContent(options.themeDefaults),
+        extraClasses: snapshotContent(options.extraClasses),
+      };
+  // on commit, so that a render React throws away leaves nothing behind
+  useIsomorphicLayoutEffect(() => {
+    lastRef.current = made;
+  });
 
   return (
-    <ThemeContext.Provider value={mergedTheme}>
+    <ThemeContext.Provider value={made.theme}>
       {children}
     </ThemeContext.Provider>
   );

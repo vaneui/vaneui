@@ -23,7 +23,7 @@ When implementing a new component, ALL of these steps must be completed:
 
 - [ ] Create component file: `src/components/ui/{component}/{Component}.tsx`
   - Use `forwardRef` with correct element type
-  - Use `ThemedComponent` wrapper with `useTheme()`
+  - Return `themedElement(theme, props, ref)` for the root, with `useTheme()`; `<ThemedComponent>` only for parts inside it
   - Set `displayName`
   - Export component and props type
 

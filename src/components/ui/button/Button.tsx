@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import type { ButtonProps } from "./ButtonProps";
 import { useTheme } from "../../themeContext";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { useDisabledControl } from "../../utils/disabledLink";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { wrapTextRuns } from "../../utils/textRuns";
@@ -36,17 +36,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       )
       : undefined;
 
-    return (
-      <ThemedComponent ref={ref} theme={buttonTheme} {...resolvedProps} {...loadingProps}>
-        {label}
-        {loading && (
-          <ThemedComponent theme={spinnerTheme} aria-hidden="true">
-            {/* no role: aria-busy on the button already says that it loads */}
-            <Spinner role={undefined} {...(size ? { [size]: true } : {})} />
-          </ThemedComponent>
-        )}
+    return themedElement(buttonTheme, { ...resolvedProps, ...loadingProps }, ref, label, loading && (
+      <ThemedComponent theme={spinnerTheme} aria-hidden="true">
+        {/* no role: aria-busy on the button already says that it loads */}
+        <Spinner role={undefined} {...(size ? { [size]: true } : {})} />
       </ThemedComponent>
-    );
+    ));
   }
 );
 

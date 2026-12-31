@@ -2,7 +2,7 @@ import { forwardRef, useRef, useEffect, useMemo, useCallback, type MouseEvent } 
 import type { CheckboxProps } from './CheckboxProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { useMergedRef } from "../../utils/mergedRef";
 import { useDisabledInputClickGuard } from "../../utils/disabledLink";
@@ -90,16 +90,17 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     // srOnly hides the whole control (the wrapper); the input stays in the tab order
     const wrapperProps = { ...themeProps, srOnly };
 
-    return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps}>
-        <ThemedComponent theme={checkboxInputTheme} ref={mergedInputRef} {...inputProps} />
-        {/* decorative overlays — the real state lives on the <input>; hide them from AT */}
-        <ThemedComponent theme={checkTheme} aria-hidden="true">
-          {checkTheme.themes.checkElement()}
-        </ThemedComponent>
-        <ThemedComponent theme={indeterminateTheme} aria-hidden="true">
-          {indeterminateTheme.themes.indeterminateElement()}
-        </ThemedComponent>
+    return themedElement(
+      wrapperTheme,
+      { className, ...wrapperProps },
+      undefined,
+      <ThemedComponent theme={checkboxInputTheme} ref={mergedInputRef} {...inputProps} />,
+      // decorative overlays — the real state lives on the <input>; hide them from AT
+      <ThemedComponent theme={checkTheme} aria-hidden="true">
+        {checkTheme.themes.checkElement()}
+      </ThemedComponent>,
+      <ThemedComponent theme={indeterminateTheme} aria-hidden="true">
+        {indeterminateTheme.themes.indeterminateElement()}
       </ThemedComponent>
     );
   }

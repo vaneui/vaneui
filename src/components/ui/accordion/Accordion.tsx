@@ -1,6 +1,6 @@
 import { forwardRef, useId, useMemo } from 'react';
 import type { AccordionProps } from "./AccordionProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { AccordionContext } from "./AccordionContext";
@@ -30,7 +30,7 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(
 
     return (
       <AccordionContext.Provider value={context}>
-        <ThemedComponent ref={ref} theme={mainTheme} {...props} />
+        {themedElement(mainTheme, props, ref)}
       </AccordionContext.Provider>
     );
   }

@@ -3,13 +3,14 @@ import type { MenuProps } from './MenuProps';
 import { MenuContext, useMenuContext, type MenuContextValue } from './MenuContext';
 import { useControllableState } from '../../utils/controllableState';
 import { Popup } from '../popup/Popup';
-import { useTheme } from '../../themeContext';
-// hands the menu's defaults to its Popup and Divider, at the cost of loading the whole theme registry
-import { ThemeProvider } from '../../ThemeProvider';
+import { ThemeContext, useTheme } from '../../themeContext';
+// the theme for its Popup and Divider is made from the page's, at the cost of loading the whole theme registry
+import { defaultTheme } from '../../defaultTheme';
 import { defaultMenuPopupTheme } from './defaultMenuPopupTheme';
 import { defaultMenuDividerTheme } from '../divider/defaultMenuDividerTheme';
 import { ComponentKeys } from '../props';
 import { composeRefs, getElementRef } from '../../utils/composeRefs';
+import { createPartThemes } from '../../utils/customizeTheme';
 import { useTriggerLabelId } from '../../utils/triggerLabel';
 import { registerTriggerSlot } from '../../utils/triggerSlot';
 import { takesExpandedState, useTriggerKind, useWarnNonButtonTrigger } from '../../utils/triggerAria';
@@ -17,6 +18,8 @@ import { isInOverlayFamily } from '../../utils/overlayStack';
 import { getTabStopFrom } from '../../utils/focusTrap';
 import { isRtl } from '../../utils/direction';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
+
+const childThemeOf = createPartThemes();
 
 export function Menu({
   children,
@@ -264,6 +267,7 @@ export function Menu({
     (trigger as React.ReactElement<{ id?: string }>).props?.id,
     `${menuId}-trigger`,
     !menuHasOwnName,
+    effectiveOpen || !!popupProps.keepMounted,
   );
 
   // aria-haspopup and aria-expanded only where ARIA allows them; any other trigger gets aria-controls alone
@@ -289,9 +293,9 @@ export function Menu({
       : {}),
   } as Record<string, unknown>);
 
-  const theme = useTheme();
-  const menuPopupTheme = theme?.menu.popup ?? defaultMenuPopupTheme;
-  const menuDividerTheme = theme?.menu.divider ?? defaultMenuDividerTheme;
+  const theme = useTheme() ?? defaultTheme;
+  const popupDefaults = (theme.menu.popup ?? defaultMenuPopupTheme).defaults;
+  const dividerDefaults = (theme.menu.divider ?? defaultMenuDividerTheme).defaults;
 
   // memoized so MenuItems don't re-render on every Menu render
   const ctx: MenuContextValue = useMemo(() => ({
@@ -322,27 +326,17 @@ export function Menu({
     (k) => (popupProps as Record<string, unknown>)[k]
   );
 
-  // memoized: a new object on every render would copy the theme again
-  const childThemeDefaults = useMemo(() => {
-    const childSizeDefaults = explicitSize ? { [explicitSize]: true } : undefined;
-    return {
-      popup: menuPopupTheme.defaults,
-      divider: childSizeDefaults
-        ? { ...menuDividerTheme.defaults, ...childSizeDefaults }
-        : menuDividerTheme.defaults,
-      ...(childSizeDefaults && {
-        menu: {
-          item: childSizeDefaults,
-          label: childSizeDefaults,
-        },
-      }),
-    };
-  }, [menuPopupTheme, menuDividerTheme, explicitSize]);
+  const childSizeDefaults = explicitSize && { [explicitSize]: true };
+  const childTheme = childThemeOf(theme, [popupDefaults, dividerDefaults], explicitSize ?? '', () => ({
+    popup: popupDefaults,
+    divider: { ...dividerDefaults, ...childSizeDefaults },
+    ...(childSizeDefaults && { menu: { item: childSizeDefaults, label: childSizeDefaults } }),
+  }));
 
   return (
     <MenuContext.Provider value={ctx}>
       {triggerElement}
-      <ThemeProvider themeDefaults={childThemeDefaults}>
+      <ThemeContext.Provider value={childTheme}>
         <Popup
           ref={setContentNode}
           open={effectiveOpen}
@@ -359,7 +353,7 @@ export function Menu({
         >
           {children}
         </Popup>
-      </ThemeProvider>
+      </ThemeContext.Provider>
     </MenuContext.Provider>
   );
 }

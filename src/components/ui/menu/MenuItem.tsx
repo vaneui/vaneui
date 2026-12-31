@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useMemo } from 'react';
 import type { MenuItemProps } from './MenuItemProps';
 import { useTheme } from '../../themeContext';
-import { ThemedComponent } from '../../themedComponent';
+import { themedElement } from '../../themedComponent';
 import { useMenuContext } from './MenuContext';
 import { createScopedKeydownHandler } from '../../utils/scopedKeydownHandler';
 import { wrapTextRuns } from '../../utils/textRuns';
@@ -141,15 +141,12 @@ export const MenuItem = forwardRef<HTMLElement, MenuItemProps>(
       onMouseEnter: handleMouseEnter,
     };
 
-    return (
-      <ThemedComponent
-        ref={ref}
-        theme={theme?.menu.item ?? defaultMenuItemTheme}
-        {...mergedProps}
-      >
-        {/* text gets a span of its own, so the stylesheet can center it by the capital height */}
-        {wrapTextRuns(rest.children)}
-      </ThemedComponent>
+    return themedElement(
+      theme?.menu.item ?? defaultMenuItemTheme,
+      mergedProps,
+      ref,
+      // text gets a span of its own, so the stylesheet can center it by the capital height
+      wrapTextRuns(rest.children)
     );
   }
 );

@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useReducer, useRef, type RefObject } from 'react';
 import { useIsomorphicLayoutEffect } from './isomorphicLayoutEffect';
 import { triggerKindOfElement } from './triggerAria';
 
@@ -25,14 +25,19 @@ function fieldNameSource(field: HTMLElement, fallbackId: string): NameSource | u
   return hint ? { label: hint } : undefined;
 }
 
-/** Names a popup after its opener. The id is read from the element itself, which may be wrapped. */
+/**
+ * Names a popup after its opener. The id is read from the element itself, which may be wrapped.
+ * @param onPage whether the popup is in the page, open or kept there: only then is a new name rendered at once
+ */
 export function useTriggerLabelId(
   triggerRef: RefObject<HTMLElement | null>,
   declaredId: string | undefined,
   fallbackId: string,
   enabled: boolean,
+  onPage: boolean,
 ): PopupNameProps {
-  const [source, setSource] = useState<NameSource>({ labelledBy: declaredId || fallbackId });
+  const name = useRef<NameSource>({ labelledBy: declaredId || fallbackId });
+  const [, renderAgain] = useReducer((count: number) => count + 1, 0);
 
   // after every commit: the trigger element can be replaced, or its id or label changed, by a later render
   useIsomorphicLayoutEffect(() => {
@@ -44,9 +49,12 @@ export function useTriggerLabelId(
       if (!trigger.id) trigger.id = fallbackId;
       next = { labelledBy: trigger.id };
     }
-    if (!sameSource(next, source)) setSource(next);
+    if (sameSource(next, name.current)) return;
+    name.current = next;
+    if (onPage) renderAgain();
   });
 
   if (!enabled) return {};
+  const source = name.current;
   return 'labelledBy' in source ? { 'aria-labelledby': source.labelledBy } : { 'aria-label': source.label };
 }

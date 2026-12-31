@@ -1,7 +1,7 @@
 import { Children, Fragment, forwardRef, isValidElement } from 'react';
 import type React from 'react';
 import type { BreadcrumbProps } from "./BreadcrumbProps";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { BreadcrumbItemContext } from "./BreadcrumbContext";
 import { defaultBreadcrumbTheme } from "./defaultBreadcrumbTheme";
@@ -29,20 +29,18 @@ export const Breadcrumb = forwardRef<HTMLElement, BreadcrumbProps>(
     const items = trailItems(children);
     const explicitCurrent = items.some(({ item }) => (item.props as { current?: unknown }).current !== undefined);
 
-    return (
-      <ThemedComponent ref={ref} theme={mainTheme} aria-label="Breadcrumb" {...props}>
-        <ThemedComponent theme={listTheme}>
-          {items.map(({ key, item }, index) => (
-            <BreadcrumbItemContext.Provider
-              key={key}
-              value={{ index, last: index === items.length - 1, explicitCurrent, separator }}
-            >
-              {item}
-            </BreadcrumbItemContext.Provider>
-          ))}
-        </ThemedComponent>
+    return themedElement(mainTheme, { 'aria-label': 'Breadcrumb', ...props }, ref, (
+      <ThemedComponent theme={listTheme}>
+        {items.map(({ key, item }, index) => (
+          <BreadcrumbItemContext.Provider
+            key={key}
+            value={{ index, last: index === items.length - 1, explicitCurrent, separator }}
+          >
+            {item}
+          </BreadcrumbItemContext.Provider>
+        ))}
       </ThemedComponent>
-    );
+    ));
   }
 );
 

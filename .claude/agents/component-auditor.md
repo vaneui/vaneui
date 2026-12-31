@@ -11,7 +11,7 @@ You are a component auditor for the VaneUI library. Check components against the
 
 ## Structure Audit
 - [ ] Uses `forwardRef` with correct element type generic
-- [ ] Uses `ThemedComponent` wrapper
+- [ ] Returns `themedElement(...)` for the root; `<ThemedComponent>` only for parts inside it
 - [ ] Has proper TypeScript props type (intersection of relevant prop categories + HTML attributes)
 - [ ] Exported from `src/index.ts`
 - [ ] Has `displayName` or named function (for React DevTools)

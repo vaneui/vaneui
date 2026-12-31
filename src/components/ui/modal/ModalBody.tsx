@@ -1,6 +1,6 @@
 import { forwardRef, useEffect } from 'react';
 import type { ModalBodyProps } from "./ModalBodyProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useModalContext } from './ModalContext';
 import { markModalPart } from './modalParts';
@@ -22,7 +22,7 @@ export const ModalBody = forwardRef<HTMLDivElement, ModalBodyProps>(
       ...props,
       id: props.id ?? ctx?.bodyId,
     };
-    return <ThemedComponent theme={theme?.modal.body ?? defaultModalBodyTheme} ref={ref} {...mergedProps} />;
+    return themedElement(theme?.modal.body ?? defaultModalBodyTheme, mergedProps, ref);
   }
 );
 

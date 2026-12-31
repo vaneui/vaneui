@@ -1,7 +1,7 @@
 import type React from 'react';
 import { forwardRef, useMemo } from 'react';
 import type { TextareaProps } from "./TextareaProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
@@ -28,7 +28,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       ? { ...props, style: { '--textarea-rows': String(props.rows), ...props.style } as React.CSSProperties }
       : props;
 
-    return <ThemedComponent ref={ref} theme={textareaTheme} {...textareaProps} />
+    return themedElement(textareaTheme, textareaProps, ref);
   }
 );
 

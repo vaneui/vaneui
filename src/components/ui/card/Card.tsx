@@ -1,6 +1,6 @@
 import React, { forwardRef, useEffect, useRef } from 'react';
 import type { CardProps } from "./CardProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useMergedRef } from "../../utils/mergedRef";
 import { isCardPart } from './cardParts';
@@ -47,10 +47,10 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     const focusInjection = props.href && !props.noFocusVisible ? { focusVisible: true as const } : undefined;
 
     if (isCompoundMode) {
-      return <ThemedComponent ref={mergedRef} theme={cardTheme} noPadding {...focusInjection} {...ownPadding} {...props}>{children}</ThemedComponent>;
+      return themedElement(cardTheme, { noPadding: true, ...focusInjection, ...ownPadding, ...props }, mergedRef, children);
     }
 
-    return <ThemedComponent ref={mergedRef} theme={cardTheme} {...focusInjection} {...ownPadding} {...props}>{children}</ThemedComponent>;
+    return themedElement(cardTheme, { ...focusInjection, ...ownPadding, ...props }, mergedRef, children);
   }
 );
 

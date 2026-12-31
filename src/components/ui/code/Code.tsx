@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import type { CodeProps } from "./CodeProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useDisabledControl } from "../../utils/disabledLink";
 import { defaultCodeTheme } from "./defaultCodeTheme";
@@ -12,7 +12,7 @@ export const Code = forwardRef<HTMLElement, CodeProps>(
     const focusInjection = props.href && !props.noFocusVisible ? { focusVisible: true as const } : undefined;
     // disabled: a link loses its href, any other tag its onClick; a <fieldset disabled> stops only a <button>'s onClick
     const resolvedProps = useDisabledControl({ ...props }, !!props.disabled);
-    return <ThemedComponent theme={theme?.code ?? defaultCodeTheme} ref={ref} {...focusInjection} {...resolvedProps} />
+    return themedElement(theme?.code ?? defaultCodeTheme, { ...focusInjection, ...resolvedProps }, ref);
   }
 );
 
