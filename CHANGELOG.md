@@ -10,6 +10,14 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+### Fixed
+
+- `className` and `extraClasses`: with `@vaneui/ui/css`, a Tailwind class that the stylesheet does not hold
+  leaves the component as it is, with its padding, size, colors and corners.
+- `MenuLabel`: its text starts at the same place as the text of the menu items below it, at every size.
+- `Modal`: one with a form opens with the focus in its first field, when that field is in view. `initialFocus`
+  and `autoFocus` still win. A `modal` `Popup` does the same.
+
 ## 1.20.3
 
 `2026-12-31`

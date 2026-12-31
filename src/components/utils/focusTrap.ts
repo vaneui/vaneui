@@ -229,7 +229,27 @@ export interface FocusTrapOptions {
 // Where a trap's initial focus landed, so a later pass can tell whether the user has moved it since.
 const initialLandings = new WeakMap<HTMLElement, Element | null>();
 
-// Focus initialFocus, or else the first focusable element, or else the container.
+// What a person types into or chooses from, and not a button.
+const FIELD_SELECTOR = [
+  'input:not([type="hidden"], [type="button"], [type="submit"], [type="reset"], [type="image"])',
+  'textarea',
+  'select',
+  '[contenteditable]:not([contenteditable="false"])',
+].join(', ');
+
+/** Whether no scroll box in `container` cuts `el` off, so that focus on it scrolls nothing. */
+function isInView(el: HTMLElement, container: HTMLElement): boolean {
+  const { top, bottom } = el.getBoundingClientRect();
+  for (let box = flatParent(el); box && containsFlat(container, box); box = flatParent(box)) {
+    if (getComputedStyle(box).overflowY === 'visible') continue;
+    const edges = box.getBoundingClientRect();
+    // a pixel for the border and for rounding
+    if (top < edges.top - 1 || bottom > edges.bottom + 1) return false;
+  }
+  return true;
+}
+
+// Focus initialFocus, or else the first form field if it is in view, or the first focusable element, or the container.
 function focusInitial(container: HTMLElement, initialFocus?: RefObject<HTMLElement | null>): void {
   const target = initialFocus?.current;
   if (target) {
@@ -240,7 +260,10 @@ function focusInitial(container: HTMLElement, initialFocus?: RefObject<HTMLEleme
     }
   }
   const elements = getFocusableElements(container);
-  if (elements.length > 0) {
+  const field = getTabStops(container).find((el) => el.matches(FIELD_SELECTOR));
+  if (field && isInView(field, container)) {
+    field.focus({ preventScroll: true });
+  } else if (elements.length > 0) {
     elements[0].focus();
   } else {
     // fallback: make container itself focusable

@@ -15,7 +15,7 @@ import '@vaneui/ui/css';   // self-contained: tokens + rules + utilities
 import { ThemeProvider, Button, Card, Row, Stack, Text, Title } from '@vaneui/ui';
 ```
 
-The prebuilt stylesheet holds the utilities VaneUI's own components use and no others; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless a component uses the same class, and most (`max-w-md`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. A bare `transition` class in it runs on the components' `--transition-duration` and `--transition-timing`. For arbitrary utilities, use Option B or the `style` prop.
+The prebuilt stylesheet holds the utilities VaneUI's own components use and no others; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless a component uses the same class, and most (`max-w-md`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. Such a class changes nothing: `<Card className="p-6">` keeps the padding of a Card. A class you have a rule for, in a stylesheet of your own loaded before or after this one, wins over the component's. A bare `transition` class in it runs on the components' `--transition-duration` and `--transition-timing`. For arbitrary utilities, use Option B or the `style` prop.
 
 **Option B — your own Tailwind v4 build.** Add all four lines to your main CSS file:
 
@@ -573,7 +573,7 @@ On a `Modal` or a `Popup`, `skeleton` makes the content the placeholder, not the
 dialog can still take focus and be closed while it loads. The dialog gets `aria-busy="true"`; a
 Modal's body, footer and title turn into placeholders and its close button stays usable (a part
 with its own `skeleton` prop keeps it), and a Popup's content box does. When `skeleton` turns off,
-the dialog's initial focus (`initialFocus`, or its first control) runs again, unless the user has
+the dialog's initial focus (see [Modal dialog](#modal-dialog)) runs again, unless the user has
 moved focus since.
 
 `Skeleton` is a box for an area with no component of its own. It is full width and one line of
@@ -968,6 +968,16 @@ const [open, setOpen] = useState(false);
 An open Modal makes the rest of the page inert. VaneUI's own overlays stay usable. A child of `<body>` that has to stay usable too (a toast region, a container another library portals there) takes the `data-vane-overlay` attribute, or registers itself with the ref from `useOverlayRegistration()`. A registered element deeper in the page (a toast region rendered inside the app root) stays usable too, and the rest of the page around it is still made inert. `inertBackground={false}` turns the inert pass off for one modal.
 
 An open `Modal`, `Overlay` or `Popup` (a Menu dropdown and a Tooltip too) sits in the browser's top layer, as a manual popover: nothing on the page covers it, whatever its `z-index`, and an ancestor with `overflow: hidden` or a `transform` does not clip a popup rendered in place (`portal={false}`). An `Overlay` rendered in place that is `absolute` stays in the page instead: it covers its nearest positioned ancestor (`<Card relative>`) and keeps its `z-index`. The latest one opened is on top (of those opened in one update, such as a scrim and a dropdown sheet opened by one click, the one rendered later in the markup), and a popup opened from a dialog sits above it. Everything outside the top layer paints under an open overlay, so an element of your own that must show above a Modal (a toast region) takes `data-vane-overlay` or `useOverlayRegistration()` as above: while a VaneUI overlay is open, VaneUI lifts it into the top layer too, above the overlay (the nearest `position: fixed` element at or around it, else the element itself), and puts it back when the last one closes. A popover of another library (an element with its own `popover` attribute) is left alone. Browsers without the popover API (before Chrome 114, Firefox 125 and Safari 17) stack the overlays by `z-index` as before.
+
+A dialog with a form opens with the focus in its first field that can take it: an input, a textarea, a
+select, a checkbox or an editable text, and in a group of radios the checked one. The field has to be
+in view: below a long text the dialog opens at its top, with the focus on its first focusable element
+(the close button in the header), as a dialog without a field does. An element with `autoFocus` or the
+ref in `initialFocus` wins. A `Popup` with `modal` does the same.
+
+```tsx
+<Modal open={open} onClose={close} initialFocus={cancelRef}>...</Modal>
+```
 
 The focus trap keeps Tab inside the dialog. Two invisible focus guards (`span.vane-focus-guard`)
 sit before and after the dialog in its overlay: a key pressed inside an iframe never reaches the
@@ -1467,7 +1477,7 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 
 ## className Usage
 
-`className` and `style` are for things VaneUI props don't cover (width, height, custom positioning, etc.). With the prebuilt `@vaneui/ui/css` a class works only when a VaneUI component uses it too, so give other values in `style`, or use your own Tailwind build (Option B):
+`className` and `style` are for things VaneUI props don't cover (width, height, custom positioning, etc.). With the prebuilt `@vaneui/ui/css` a class works only when a VaneUI component uses it too, or when a stylesheet of yours has a rule for it. Any other class changes nothing, and the component keeps its own padding, size, colors and corners. So give other values in `style`, or use your own Tailwind build (Option B):
 
 ```tsx
 <Card className="w-full">Full-width card</Card>
@@ -1476,4 +1486,4 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 <Row sticky primary style={{ zIndex: 10 }}>Sticky header</Row>  {/* sticks at top: 0 (set --sticky-top to clear a fixed bar); primary paints a surface so content doesn't show through */}
 ```
 
-User `className` always wins over theme classes via `twMerge`. That holds at every width: a responsive component (`Section`, `Card`, `Stack`, `Container`, `Alert`, `Modal`, `Popup`, the titles) repeats its padding, gap and font size for tablet and mobile, and a class that overrides one of those values replaces all three, so in your own Tailwind build `<Section className="py-8">` keeps `py-8` on a phone, and so does a `py-8` given through the ThemeProvider's `extraClasses`. Override the whole value (`py-*`, `px-*`, `p-*`, `gap-*`, a font-size class): a one-sided class such as `pt-*` or `gap-x-*` still gives way to the theme below 1024px. Explicit responsive props (`mobileStack`, `tabletHide`, `mobileWFull`) and the Grid column collapse are not overridden by a class without a breakpoint.
+User `className` always wins over theme classes, once it has a rule on the page. A theme class it replaces stays in the `class` attribute as `vane-fallback:<class>`, which only the prebuilt stylesheet reads and which gives way to any rule for your class; so in a test look for a whole class (`toHaveClass`), not for a part of the attribute. It holds at every width: a responsive component (`Section`, `Card`, `Stack`, `Container`, `Alert`, `Modal`, `Popup`, the titles) repeats its padding, gap and font size for tablet and mobile, and a class that overrides one of those values replaces all three, so in your own Tailwind build `<Section className="py-8">` keeps `py-8` on a phone, and so does a `py-8` given through the ThemeProvider's `extraClasses`. Override the whole value (`py-*`, `px-*`, `p-*`, `gap-*`, a font-size class): a one-sided class such as `pt-*` or `gap-x-*` still gives way to the theme below 1024px. Explicit responsive props (`mobileStack`, `tabletHide`, `mobileWFull`) and the Grid column collapse are not overridden by a class without a breakpoint.

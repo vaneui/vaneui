@@ -23,7 +23,7 @@ import { OverflowClassMapper } from "../layout/overflowClassMapper";
 import { WidthClassMapper } from "../layout/widthClassMapper";
 import { HeightClassMapper } from "../layout/heightClassMapper";
 import { pickFirstTruthyKeyByCategory, collectTruthyKeysByCategory, MULTI_VALUE_CATEGORIES, resetConflictKey } from "../../../utils/componentUtils";
-import { dropOverriddenResponsiveClasses } from "./responsiveOverride";
+import { mergeClasses } from "./mergeClasses";
 import { givenTag } from "../../../utils/givenTag";
 
 type ComponentProps = AsProps & { className?: string; children?: React.ReactNode; };
@@ -517,15 +517,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       }
       finalClasses = cached;
     } else {
-      let themeGeneratedClasses: readonly string[] = [...this.themeClasses(extractedKeys, signature), ...extraClasses];
-      // an override takes out the classes below the breakpoints too, which twMerge leaves in
-      const overrides = extraClasses.length > 0
-        ? (className ? `${extraClasses.join(' ')} ${className}` : extraClasses.join(' '))
-        : className;
-      if (overrides) {
-        themeGeneratedClasses = dropOverriddenResponsiveClasses(themeGeneratedClasses, this.responsiveClasses(), overrides);
-      }
-      finalClasses = twMerge(...themeGeneratedClasses, className);
+      finalClasses = mergeClasses(this.themeClasses(extractedKeys, signature), extraClasses, className, this.responsiveClasses());
     }
 
     const dataAttributes = other as Record<string, unknown>;

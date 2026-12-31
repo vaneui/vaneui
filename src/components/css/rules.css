@@ -473,7 +473,7 @@
     /* A header cell is a quarter taller (10px above and below at sm), so the header row stands apart. */
     .vane-table-head .vane-table-cell { --py: calc(var(--py-unit) * 1.25 * var(--spacing)); }
     /* A first-row cell has no line above it to share, so it gives half a line back and the rows below start on a pixel. */
-    .vane-table:not([class*="border-t-"], [class*="border-y-"], [class~="border-[length:var(--bw)]"]) > :is(.vane-table-head, .vane-table-body, .vane-table-foot):not(:is(.vane-table-head, .vane-table-body, .vane-table-foot) ~ *) > .vane-table-row:first-child > .vane-table-cell[class*="border-b-"]:not([class*="border-t-"], [class*="border-y-"], [class~="border-[length:var(--bw)]"]) {
+    .vane-table:not([class*="border-t-"], [class*="border-y-"], [class*="border-[length:var(--bw)]"]) > :is(.vane-table-head, .vane-table-body, .vane-table-foot):not(:is(.vane-table-head, .vane-table-body, .vane-table-foot) ~ *) > .vane-table-row:first-child > .vane-table-cell[class*="border-b-"]:not([class*="border-t-"], [class*="border-y-"], [class*="border-[length:var(--bw)]"]) {
         --vane-cell-trim: calc(var(--bw) / 2);
     }
     /* The nearest align prop wins, from Table to cell. A nested table starts at the top again. */
@@ -914,10 +914,10 @@
         background-position: left 50% bottom 2px;
     }
 
-    /* MenuLabel: the text of the items it labels, and never taller than one. */
-    .vane-menu-label { --lh: var(--lh-base); --py-unit: 1; --aspect-ratio: 2; --br-unit: 0.15; }
-    .vane-menu-label[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); --py-unit: 0.75; }
-    .vane-menu-label[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 0.875; }
+    /* MenuLabel: the text and the side padding of the items it labels, and never taller than one. */
+    .vane-menu-label { --lh: var(--lh-base); --py-unit: 1; --aspect-ratio: 4; --br-unit: 0.15; }
+    .vane-menu-label[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); --py-unit: 0.75; --aspect-ratio: calc(2 / 0.75); }
+    .vane-menu-label[data-size="sm"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 0.875; --aspect-ratio: calc(3 / 0.875); }
     .vane-menu-label[data-size="md"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 1; }
     .vane-menu-label[data-size="lg"] { --fs-unit: var(--fs-unit-sm); --lh: calc(20 / 14); --py-unit: 1.25; }
     .vane-menu-label[data-size="xl"] { --fs-unit: var(--fs-unit-md); --lh: 1.5; --py-unit: 1.5; }

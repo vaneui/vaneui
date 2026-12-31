@@ -14,7 +14,7 @@ interface SelectorScan {
 }
 
 /** Follows quotes, escapes and depth. */
-const scanSelector = (text: string): SelectorScan => {
+export const scanSelector = (text: string): SelectorScan => {
   const depths: number[] = new Array(text.length);
   const masked: boolean[] = new Array(text.length);
   const stack: ("(" | "[")[] = [];

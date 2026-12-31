@@ -90,7 +90,7 @@ export type ModalProps = BaseProps &
     inertBackground?: boolean;
     /** Return focus to trigger element on close (default: true) */
     returnFocus?: boolean;
-    /** Ref to element that should receive focus when modal opens */
+    /** Element to focus when the modal opens (default: its first form field in view, else its first control) */
     initialFocus?: React.RefObject<HTMLElement | null>;
     /** Props passed to the internal Overlay component */
     overlayProps?: Partial<OverlayProps>;
