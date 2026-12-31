@@ -110,6 +110,7 @@ test.describe('A maximum width', () => {
         expect.soft(px(long.field), `the field of a long ${control}`).toBe(320);
         expect.soft(long.partsOut, `the parts of a long ${control}`).toBeLessThanOrEqual(1);
       }
+      expect.soft(widths(all, ['autosize-narrow'])).toEqual({ 'autosize-narrow': 300 });
     });
 
     await test.step("wins over a screen's width, and gives way to an app's own class", () => {
@@ -122,6 +123,10 @@ test.describe('A maximum width', () => {
 
     await test.step('keeps a picture larger than both inside its box, without wFull too', () => {
       expect.soft(widths(all, ['picture-wide', 'picture-narrow'])).toEqual({ 'picture-wide': 448, 'picture-narrow': 300 });
+    });
+
+    await test.step("leaves an app's own classes for each screen on a picture alone", () => {
+      expect.soft(widths(all, ['picture-class'])).toEqual({ 'picture-class': 512 });
     });
   });
 

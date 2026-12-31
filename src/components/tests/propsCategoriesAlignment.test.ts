@@ -1,7 +1,7 @@
 /** A category missing from a Props type cannot be used in TypeScript; the compile error names the key. */
 import { ComponentKeys, type ComponentCategoryKey } from '../ui/props';
 import {
-  BUTTON_CATEGORIES, BADGE_CATEGORIES, CHIP_CATEGORIES, CODE_CATEGORIES, KBD_CATEGORIES,
+  BUTTON_CATEGORIES, ICON_BUTTON_CATEGORIES, BADGE_CATEGORIES, CHIP_CATEGORIES, CODE_CATEGORIES, KBD_CATEGORIES,
   ICON_CATEGORIES, GRID_CATEGORIES, CONTAINER_CATEGORIES, MARK_CATEGORIES,
   STACK_CATEGORIES, ROW_CATEGORIES,
 } from '../ui/props/categoryBuilders';
@@ -116,7 +116,7 @@ type AssertNoExtraCategoryFlags<P, C extends readonly ComponentCategoryKey[]> =
 // a line that does not compile names the flags its Props type lacks
 const assertions: true[] = [
   true as AssertCategoriesCovered<ButtonProps, typeof BUTTON_CATEGORIES>,
-  true as AssertCategoriesCovered<IconButtonProps, typeof BUTTON_CATEGORIES>,
+  true as AssertCategoriesCovered<IconButtonProps, typeof ICON_BUTTON_CATEGORIES>,
   true as AssertCategoriesCovered<BadgeProps, typeof BADGE_CATEGORIES>,
   true as AssertCategoriesCovered<ChipProps, typeof CHIP_CATEGORIES>,
   true as AssertCategoriesCovered<CodeProps, typeof CODE_CATEGORIES>,

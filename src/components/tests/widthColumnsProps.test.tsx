@@ -2,10 +2,11 @@ import '@testing-library/jest-dom';
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import {
-  Accordion, AccordionItem, Alert, Blockquote, Button, Card, Checkbox, Col, ComponentKeys, Field, Grid2, Grid3, Grid4,
-  Grid5, Grid6, Img, Input, List, ListItem, PageTitle, Progress, Radio, Row, Section, SectionTitle, Select, Skeleton,
-  Stack, Switch, Text, Textarea, ThemeProvider, Title, defaultTheme,
+  Accordion, AccordionItem, Alert, Blockquote, Button, Card, Checkbox, Col, ComponentCategories, ComponentKeys, Field, Grid2,
+  Grid3, Grid4, Grid5, Grid6, Img, Input, List, ListItem, PageTitle, Progress, Radio, Row, Section, SectionTitle, Select,
+  Skeleton, Stack, Switch, Text, Textarea, ThemeProvider, Title, defaultTheme,
 } from '../../index';
+import type { ComponentKey } from '../../index';
 import { ComponentTheme } from '../ui/theme/common/ComponentTheme';
 
 // Drawn widths and column counts are measured in e2e/width-columns.spec.ts; here is what each prop writes, and where.
@@ -17,6 +18,12 @@ type ProviderProps = Partial<Parameters<typeof ThemeProvider>[0]>;
 
 const MAX_WIDTHS = {
   maxWXs: 'max-w-xs', maxWSm: 'max-w-sm', maxWMd: 'max-w-md', maxWLg: 'max-w-lg', maxWXl: 'max-w-xl', maxWProse: 'max-w-prose',
+};
+/** A picture has no width of its own to stop at, so its maximum is never wider than its parent. */
+const PICTURE_WIDTHS: typeof MAX_WIDTHS = {
+  maxWXs: 'max-w-[min(100%,var(--container-xs))]', maxWSm: 'max-w-[min(100%,var(--container-sm))]',
+  maxWMd: 'max-w-[min(100%,var(--container-md))]', maxWLg: 'max-w-[min(100%,var(--container-lg))]',
+  maxWXl: 'max-w-[min(100%,var(--container-xl))]', maxWProse: 'max-w-[min(100%,65ch)]',
 };
 const MAX_WIDTH_KEYS = Object.keys(MAX_WIDTHS) as Array<keyof typeof MAX_WIDTHS>;
 
@@ -125,12 +132,13 @@ describe('maximum width', () => {
   });
 
   describe.each(Object.entries(CAPPED))('%s', (path, component) => {
+    const written = path === 'img' ? PICTURE_WIDTHS : MAX_WIDTHS;
     const fromProvider = (key: string) => ({ themeDefaults: atPath(path, { [key]: true }) }) as ProviderProps;
 
     it.each(MAX_WIDTH_KEYS)('writes %s once and hands nothing to the DOM', key => {
       const outer = draw(component({ [key]: true }));
-      expect(maxWidthsOf(shown(outer))).toEqual([MAX_WIDTHS[key]]);
-      expect(maxWidthsIn(outer)).toEqual([MAX_WIDTHS[key]]);
+      expect(maxWidthsOf(shown(outer))).toEqual([written[key]]);
+      expect(maxWidthsIn(outer)).toEqual([written[key]]);
       expect(leaked(outer)).toEqual([]);
       expect(errors).not.toHaveBeenCalled();
       expect(warnings).not.toHaveBeenCalled();
@@ -141,21 +149,25 @@ describe('maximum width', () => {
     });
 
     it('takes one from a provider, which a prop on the element replaces and false turns off', () => {
-      expect(maxWidthsOf(shown(draw(component(), fromProvider('maxWMd'))))).toEqual(['max-w-md']);
-      expect(maxWidthsOf(shown(draw(component({ maxWXl: true }), fromProvider('maxWMd'))))).toEqual(['max-w-xl']);
+      expect(maxWidthsOf(shown(draw(component(), fromProvider('maxWMd'))))).toEqual([written.maxWMd]);
+      expect(maxWidthsOf(shown(draw(component({ maxWXl: true }), fromProvider('maxWMd'))))).toEqual([written.maxWXl]);
       const off = draw(component({ maxWMd: false }), fromProvider('maxWMd'));
       expect({ classes: maxWidthsIn(off), leaked: leaked(off) }).toEqual({ classes: [], leaked: [] });
     });
 
     it('takes the extra classes a provider names by the key, with that key alone', () => {
       const extra = { extraClasses: atPath(path, { maxWMd: 'app-narrow' }) } as ProviderProps;
-      expect(shown(draw(component({ maxWMd: true }), extra))).toHaveClass('max-w-md', 'app-narrow');
+      expect(shown(draw(component({ maxWMd: true }), extra))).toHaveClass(written.maxWMd, 'app-narrow');
       expect(shown(draw(component({ maxWLg: true }), extra))).not.toHaveClass('app-narrow');
     });
 
     it("gives way to an app's own class", () => {
       const outer = draw(component({ maxWMd: true, className: 'max-w-40' }));
       expect({ classes: maxWidthsIn(outer), leaked: leaked(outer) }).toEqual({ classes: ['max-w-40'], leaked: [] });
+    });
+
+    it('is listed for the component in ComponentCategories', () => {
+      expect(ComponentCategories[path.split('.')[0] as ComponentKey]).toContain('maxW');
     });
 
     it('warns about two at once', () => {

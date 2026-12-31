@@ -114,6 +114,8 @@ export function MaxWidthFixtures() {
       <Space id="mw-truncate-narrow" width={300}><Text wFit truncate {...cap}>{COPY}</Text></Space>
       <Space id="mw-picture-wide" width={1000}><Img src={PIXEL} alt="" {...cap} /></Space>
       <Space id="mw-picture-narrow" width={300}><Img src={PIXEL} alt="" {...cap} /></Space>
+      <Space id="mw-picture-class" width={1000}><Img src={PIXEL} alt="" className="max-w-xs md:max-w-lg" /></Space>
+      <Space id="mw-autosize-narrow" width={300}><Input autosize maxWMd aria-label="Name" defaultValue={COPY} /></Space>
       <Col data-testid="mw-in-col"><Card wFull {...cap}>Sign in</Card></Col>
       <Row data-testid="mw-in-row"><Card wFull {...cap}>Sign in</Card></Row>
     </section>
