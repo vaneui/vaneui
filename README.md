@@ -83,9 +83,9 @@ Props are grouped into mutually exclusive categories. Pass one value per categor
 | **Size** | `xs`, `sm`, `md`, `lg`, `xl` |
 | **Appearance** | `primary`, `accent`, `secondary`, `tertiary`, `success`, `danger`, `warning`, `info`, `inheritAppearance` |
 | **Variant** | `filled`, `outline` (default), `ghost` |
-| **Shape** | `pill`, `rounded`, `sharp`, `squircle` (default) |
+| **Shape** | `squircle` (default for controls and cards), `rounded`, `pill`, `sharp` |
 | **Typography** | `fontSans`, `fontSerif`, `fontMono`, `fontBold`, `fontSemibold`, `italic`, `underline`, `uppercase`, `textCenter`, ... |
-| **Layout** | `gap`/`noGap`, `padding`/`noPadding`, `shadow`/`noShadow`, `flex`, `grid`, `itemsCenter`, ... |
+| **Layout** | `gap`/`noGap`, `padding`/`noPadding`, `shadow`/`noShadow`, `flex`, `grid`, `itemsCenter`, `wFull`, `maxWMd`, ... |
 
 Each component accepts only the categories that apply to it, and the theme maps each prop to Tailwind utility classes. Components come with defaults, so write only what differs: Button is already `sm`, `primary`, `outline` and `squircle`, and Row and Stack already have `gap`. Each docs page lists a component's props and defaults.
 
@@ -101,15 +101,17 @@ Every component is exported from `@vaneui/ui`. Each name links to its docs page.
 
 | Category | Components |
 |---|---|
-| **Basic** | [Button](https://vaneui.com/docs/basic-components/button), [IconButton](https://vaneui.com/docs/basic-components/icon-button), [NavLink](https://vaneui.com/docs/basic-components/navlink), [Badge](https://vaneui.com/docs/basic-components/badge), [Chip](https://vaneui.com/docs/basic-components/chip), [Code](https://vaneui.com/docs/basic-components/code), [Kbd](https://vaneui.com/docs/basic-components/kbd), [Mark](https://vaneui.com/docs/basic-components/mark), [Icon](https://vaneui.com/docs/basic-components/icon), [Alert](https://vaneui.com/docs/basic-components/alert), [Spinner](https://vaneui.com/docs/basic-components/spinner), [Avatar](https://vaneui.com/docs/basic-components/avatar) (AvatarGroup), [Breadcrumb](https://vaneui.com/docs/basic-components/breadcrumb) (BreadcrumbItem), [Skeleton](https://vaneui.com/docs/basic-components/skeleton) |
+| **Basic** | [Button](https://vaneui.com/docs/basic-components/button), [IconButton](https://vaneui.com/docs/basic-components/icon-button), [NavLink](https://vaneui.com/docs/basic-components/navlink), [Badge](https://vaneui.com/docs/basic-components/badge), [Chip](https://vaneui.com/docs/basic-components/chip), [Code](https://vaneui.com/docs/basic-components/code), [Kbd](https://vaneui.com/docs/basic-components/kbd), [Mark](https://vaneui.com/docs/basic-components/mark), [Icon](https://vaneui.com/docs/basic-components/icon), [Alert](https://vaneui.com/docs/basic-components/alert), [Spinner](https://vaneui.com/docs/basic-components/spinner), [Avatar](https://vaneui.com/docs/basic-components/avatar) (AvatarGroup), [Breadcrumb](https://vaneui.com/docs/basic-components/breadcrumb) (BreadcrumbItem), [Skeleton](https://vaneui.com/docs/basic-components/skeleton), [Progress](https://vaneui.com/docs/basic-components/progress) |
 | **Form** | [Input](https://vaneui.com/docs/form-components/input), [Checkbox](https://vaneui.com/docs/form-components/checkbox), [Label](https://vaneui.com/docs/form-components/label), [Field](https://vaneui.com/docs/form-components/field), [Textarea](https://vaneui.com/docs/form-components/textarea), [Select](https://vaneui.com/docs/form-components/select), [Radio and RadioGroup](https://vaneui.com/docs/form-components/radio), [Switch](https://vaneui.com/docs/form-components/switch), [SegmentedControl](https://vaneui.com/docs/form-components/segmented-control) |
 | **Typography** | [Text](https://vaneui.com/docs/typography-components/text), [PageTitle](https://vaneui.com/docs/typography-components/page-title), [SectionTitle](https://vaneui.com/docs/typography-components/section-title), [Title](https://vaneui.com/docs/typography-components/title), [Link](https://vaneui.com/docs/typography-components/link), [List and ListItem](https://vaneui.com/docs/typography-components/list), [Blockquote](https://vaneui.com/docs/typography-components/blockquote) |
-| **Layout** | [Container](https://vaneui.com/docs/layout-components/container), [Section](https://vaneui.com/docs/layout-components/section), [Row](https://vaneui.com/docs/layout-components/row), [Col](https://vaneui.com/docs/layout-components/col), [Stack](https://vaneui.com/docs/layout-components/stack), [Card](https://vaneui.com/docs/layout-components/card) (CardHeader, CardBody, CardFooter), [Grid2 to Grid6](https://vaneui.com/docs/layout-components/grid), [Divider](https://vaneui.com/docs/layout-components/divider), [Img](https://vaneui.com/docs/layout-components/img), [Table](https://vaneui.com/docs/layout-components/table) (Thead, Tbody, Tfoot, Tr, Th, Td, Caption) |
+| **Layout** | [Container](https://vaneui.com/docs/layout-components/container), [Section](https://vaneui.com/docs/layout-components/section), [Row](https://vaneui.com/docs/layout-components/row), [Col](https://vaneui.com/docs/layout-components/col), [Stack](https://vaneui.com/docs/layout-components/stack), [Card](https://vaneui.com/docs/layout-components/card) (CardHeader, CardBody, CardFooter), [Grid2 to Grid6](https://vaneui.com/docs/layout-components/grid), [Divider](https://vaneui.com/docs/layout-components/divider), [Img](https://vaneui.com/docs/layout-components/img), [Table](https://vaneui.com/docs/layout-components/table) (Thead, Tbody, Tfoot, Tr, Th, Td, Caption), [Accordion](https://vaneui.com/docs/layout-components/accordion) (AccordionItem) |
 | **Overlay** | [Overlay](https://vaneui.com/docs/overlay-components/overlay), [Modal](https://vaneui.com/docs/overlay-components/modal) (ModalHeader, ModalBody, ModalFooter, ModalCloseButton), [Popup](https://vaneui.com/docs/overlay-components/popup) (PopupTrigger), [Menu](https://vaneui.com/docs/overlay-components/menu) (MenuItem, MenuLabel), [Tooltip](https://vaneui.com/docs/overlay-components/tooltip) |
 
 Props shared by many components, such as layout and typography props, are on [Common Props](https://vaneui.com/docs/reference/common-props).
 
-Per-component entry points such as `@vaneui/ui/button` and `@vaneui/ui/card` are also available for bundlers that do not fully tree-shake barrel exports. `@vaneui/ui/tokens.json` holds the design tokens (the neutral ramp, colors in both schemes and under more contrast, shadows, motion, breakpoints, the type scale, spacing, corners, control heights, container widths, surface padding, z-index, the overlay scrim and Modal widths, and the disabled, border and focus ring values) in the Design Tokens (DTCG) format, for design tools and token pipelines. Every gray of the schemes is an alias of a step of the ramp, such as `{palette.neutral.950}`, which a pipeline resolves to the color.
+Per-component entry points such as `@vaneui/ui/button` and `@vaneui/ui/card` are also available for bundlers that do not fully tree-shake barrel exports.
+
+`@vaneui/ui/tokens.json` has all design tokens (colors, type, spacing, corners, shadows and more) in the Design Tokens (DTCG) format, for design tools.
 
 ## Theming
 
@@ -119,8 +121,8 @@ Every component can be customized at three levels.
 
 ```css
 :root {
-  --color-text-primary: #8b5cf6;
-  --br-scale: 0.5; /* every corner at half its radius: 0 is square; above 1 only surfaces get rounder */
+  --seed-accent: #7c3aed; /* your brand color, for every `accent` component, light and dark */
+  --br-scale: 0.5; /* corners at half their radius, 0 for square ones */
 }
 ```
 
@@ -139,7 +141,7 @@ A class like this one, in `className` or in `extraClasses` below, needs the Tail
   themeDefaults={{ button: { main: { pill: true, lg: true } } }}
   extraClasses={{ button: { main: { primary: 'shadow-md' } } }}
   themeOverride={(t) => {
-    t.link.defaults = { ...t.link.defaults, underline: true };
+    t.link.defaults = { ...t.link.defaults, noUnderline: true };
     return t;
   }}
 >
