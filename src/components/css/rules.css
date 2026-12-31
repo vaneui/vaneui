@@ -590,6 +590,11 @@
     .vane-list[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 8; }
     /* A long number (998, xxxviii) widens the indent: --vane-list-marker is its width in ch, plus 1.5ch. */
     .vane-list[data-size] { --pl: max(calc(var(--py-unit) * var(--spacing)), calc((var(--vane-list-marker, -9) + 1.5) * 1ch)); }
+    /* Plain HTML lists in a List, as Markdown gives them, change their marker per level. */
+    :where(.vane-list ul:not(.vane-list)) { list-style-type: circle; }
+    :where(.vane-list ul ul:not(.vane-list)) { list-style-type: square; }
+    :where(.vane-list ol:not(.vane-list)) { list-style-type: lower-alpha; }
+    :where(.vane-list ol ol:not(.vane-list)) { list-style-type: lower-roman; }
 
     /* Text: line heights on a 4px grid, 12/16, 14/20, 16/24, 18/28 and 20/28. */
     .vane-text { --lh: 1.5; --ls: var(--ls-base); }
@@ -2005,8 +2010,13 @@
     }
 
     /* FOCUS RING ON A FILL. A fill can match a focus color, so it hands its own text color to the rings drawn on it. */
-    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) { --vane-fill-ink: var(--app-text-filled); }
-    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > * { --vane-ring-on-fill: var(--vane-fill-ink); }
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) { --vane-fill-ink: var(--app-text-filled); --vane-fill-ring: var(--app-text-filled); }
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > * { --vane-ring-on-fill: var(--vane-fill-ring); }
+    /* A fill straight in a fill hands its color on under a second name, so its own ring still reads the first. */
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) { --vane-fill-ring: inherit; --vane-fill-ring-nested: var(--app-text-filled); }
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > * { --vane-ring-on-fill: var(--vane-fill-ring-nested); }
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) { --vane-fill-ring: var(--app-text-filled); --vane-fill-ring-nested: inherit; }
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > * { --vane-ring-on-fill: var(--vane-fill-ring); }
     [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) > * { --vane-ring-on-fill: initial; }
 
     /* THE FOCUS COLOR OF A FIELD OR SEGMENT: declared where it reads, and layered, so one set on the field wins. */
@@ -2021,6 +2031,10 @@
     }
     /* A row inherits its Accordion's color, which in a fill is meant for the fill: it declares its own again. */
     .vane-accordion-summary {
+        --focus-color: var(--vane-ring-on-fill, var(--app-focus, var(--color-focus-primary)));
+    }
+    /* Without an appearance a linked Row, Col or Stack has no variant rule to give its ring a color. */
+    [data-vane-type].focus-visible\:outline-\(--focus-color\):not([data-variant], .vane-breadcrumb-item) {
         --focus-color: var(--vane-ring-on-fill, var(--app-focus, var(--color-focus-primary)));
     }
 
@@ -2479,6 +2493,18 @@
 .vane-input[data-status="error"] {
     --vane-field-pad-end: calc(var(--px) + var(--icon-size) + var(--gap));
     padding-inline-end: var(--vane-field-pad-end);
+}
+
+/* LIST MARKERS BY LEVEL: for a nested List nobody chose a marker for. Unlayered, to beat its default list-disc. */
+.vane-list ul[data-level-marker].list-disc { list-style-type: circle; }
+.vane-list ul ul[data-level-marker].list-disc { list-style-type: square; }
+.vane-list ol[data-level-marker].list-disc { list-style-type: lower-alpha; }
+.vane-list ol ol[data-level-marker].list-disc { list-style-type: lower-roman; }
+
+/* VERTICAL DIVIDER IN A ROW: 100% of a row that is as tall as its items is no height. Unlayered, to beat h-full. */
+:is(.flex-row, .flex-row-reverse) > .vane-divider.w-\(--bw\).h-full:not(.self-auto, .self-start, .self-end, .self-center, .self-baseline, [style*="height"]) {
+    align-self: stretch;
+    height: auto;
 }
 
 /* ACCORDION FOCUS RING: inside the summary, since the Accordion clips its rows. Unlayered, to beat the utility. */

@@ -2,7 +2,7 @@ import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { DividerProps } from "./DividerProps";
 import { SimpleConsumerClassMapper } from "../theme/appearance";
 import { PyClassMapper, PxClassMapper } from "../theme/size";
-import { OrientationClassMapper, WidthClassMapper, HeightClassMapper, FlexClassMapper, ShrinkClassMapper } from "../theme/layout";
+import { OrientationClassMapper, WidthClassMapper, HeightClassMapper, FlexClassMapper, ShrinkClassMapper, AlignSelfClassMapper } from "../theme/layout";
 import { dividerBgConsumerClass } from "../classes/appearanceClasses";
 import { DIVIDER_CATEGORIES } from "./DividerCategories";
 import type { DividerTheme } from "./DividerTheme";
@@ -28,6 +28,7 @@ export const defaultDividerTheme = new ComponentTheme<DividerProps, DividerTheme
       height: new HeightClassMapper(),
       flex: new FlexClassMapper(),
       shrink: new ShrinkClassMapper(),
+      alignSelf: new AlignSelfClassMapper(),
     },
   },
   dividerDefaults,

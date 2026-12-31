@@ -1,4 +1,4 @@
-import { ComponentTheme, layoutClassMappers } from "../theme/common";
+import { ComponentTheme, layoutClassMappers, focusVisibleBoxAppearance } from "../theme/common";
 import type { RowProps } from "./RowProps";
 import type { RowTheme } from "./RowTheme";
 import { ROW_CATEGORIES } from "../props/categoryBuilders";
@@ -15,6 +15,10 @@ export const defaultRowTheme = new ComponentTheme<RowProps, RowTheme>(
     size: {
       ...layoutClassMappers.size,
       breakpoint: new BreakpointClassMapper(),
+    },
+    appearance: {
+      ...layoutClassMappers.appearance,
+      focusVisible: focusVisibleBoxAppearance,
     },
     layout: {
       ...layoutClassMappers.layout,

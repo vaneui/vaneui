@@ -1,12 +1,12 @@
 /** Shape props for controlling component border radius */
 
 export interface ShapeProps {
-  /** Medium rounded corners (default) */
+  /** Round corners at the plain radius of the size */
   rounded?: boolean;
   /** Fully rounded corners (circular) */
   pill?: boolean;
   /** No rounded corners (square) */
   sharp?: boolean;
-  /** Smooth corners (`corner-shape: squircle`) with a larger radius; exactly `rounded` where not supported */
+  /** Smooth corners (`corner-shape: squircle`), most components' default; exactly `rounded` where not supported */
   squircle?: boolean;
 }

@@ -5,7 +5,7 @@ export interface SizeProps {
   xs?: boolean;
   /** Small size */
   sm?: boolean;
-  /** Medium size (default) */
+  /** Medium size */
   md?: boolean;
   /** Large size */
   lg?: boolean;

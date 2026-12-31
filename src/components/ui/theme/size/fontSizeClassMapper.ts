@@ -19,7 +19,7 @@ export class FontSizeClassMapper extends BaseClassMapper implements Record<Respo
   }
 
   getClasses(extractedKeys: CategoryProps): string[] {
-    // responsiveSizing wins over inheritSize, since it asks for a size of its own.
+    // ComponentTheme leaves both set only where a responsive size was asked for, so that one comes first
     if (extractedKeys?.responsiveSizing === 'responsiveSizing') {
       return [this.desktop, this.tablet, this.mobile];
     }

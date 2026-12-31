@@ -8,10 +8,11 @@ import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeCont
 import { defaultTextareaTheme } from "./defaultTextareaTheme";
 import { useDisabledControl } from "../../utils/disabledLink";
 import { registerTriggerTag } from '../../utils/triggerAria';
+import { withoutWordBreak } from '../../utils/withoutCategories';
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   function Textarea(rawProps, ref) {
-    const controlProps = useThemedFieldControlProps(rawProps);
+    const controlProps = useThemedFieldControlProps(withoutWordBreak(rawProps));
     // an onClick, also one from a Menu or PopupTrigger, runs only while the field is on, a fieldset included
     const props = useDisabledControl({ ...controlProps }, !!controlProps.disabled);
     const theme = useTheme();

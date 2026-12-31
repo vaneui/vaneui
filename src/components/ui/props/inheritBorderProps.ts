@@ -1,7 +1,7 @@
-/** Take the border color from the typography around it. */
+/** Deprecated: these props do nothing. A border has the color of its appearance. */
 export interface InheritBorderProps {
-  /** Inherit border color from parent via CSS variable cascade */
+  /** @deprecated Does nothing: a border has the color of its appearance. */
   inheritBorder?: boolean;
-  /** Keep own border color; do not inherit from parent */
+  /** @deprecated Does nothing, as inheritBorder does. */
   noInheritBorder?: boolean;
 }

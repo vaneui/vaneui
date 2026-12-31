@@ -177,10 +177,3 @@ export const RESPONSIVE_LAYOUT_CATEGORIES = [
 export const STACK_CATEGORIES = [...RESPONSIVE_LAYOUT_CATEGORIES, ...DIVIDED] as const;
 // Row adds `glide`: one pill slides between its NavLinks. Col mirrors both in COL_CATEGORIES.
 export const ROW_CATEGORIES = [...RESPONSIVE_LAYOUT_CATEGORIES, ...GLIDE, ...DIVIDED] as const;
-
-/** @deprecated Use UI_ELEMENT_CATEGORIES */
-export const INTERACTIVE_CATEGORIES = UI_ELEMENT_CATEGORIES;
-/** @deprecated Use CONTAINER_CATEGORIES */
-export const BASIC_LAYOUT_CATEGORIES = CONTAINER_CATEGORIES;
-/** @deprecated Use RESPONSIVE_LAYOUT_CATEGORIES */
-export const FLEX_LAYOUT_CATEGORIES = RESPONSIVE_LAYOUT_CATEGORIES;

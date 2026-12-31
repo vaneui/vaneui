@@ -118,7 +118,7 @@ export interface BasicFlexLayoutComponentTheme extends BaseComponentTheme {
 // Stack, Row and Col can change direction below a breakpoint and, with an href, show a focus ring.
 export interface FlexLayoutComponentTheme extends BaseComponentTheme {
   size: LayoutSizeClassMapper & { breakpoint: BreakpointClassMapper };
-  appearance: LayoutAppearanceClassMappers;
+  appearance: LayoutAppearanceClassMappers & { focusVisible: SimpleConsumerClassMapper };
   layout: LayoutLayoutClassMappers & { focusVisible: FocusVisibleClassMapper; divided: FlexDividedClassMapper };
   typography: { textAlign: TextAlignClassMapper };
 }

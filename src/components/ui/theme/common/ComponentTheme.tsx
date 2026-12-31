@@ -264,7 +264,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     return key;
   }
 
-  /* The active key of each category, with `inherit` expanded. What no prop names is worked out once per defaults. */
+  /* The active key of each category, with `inheritAppearance` expanded. What no prop names is worked out once per defaults. */
   private resolveExtractedKeys(props: P): Record<string, string> {
     const componentProps = props as unknown as Record<string, boolean>;
     const defaults = this.defaults as Record<string, boolean>;
@@ -315,17 +315,16 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       }
     }
 
-    // expand `inheritAppearance` shorthand into COLOR/BG/BORDER only (size inheritance is opt-in via inheritSize)
-    if (extractedKeys.appearance === 'inheritAppearance') {
-      if (!extractedKeys.inheritColor) {
-        extractedKeys.inheritColor = 'inheritColor';
-      }
-      if (!extractedKeys.inheritBg) {
-        extractedKeys.inheritBg = 'inheritBg';
-      }
-      if (!extractedKeys.inheritBorder) {
-        extractedKeys.inheritBorder = 'inheritBorder';
-      }
+    // `inheritAppearance` turns inheritColor on; the size is inherited only through inheritSize
+    if (extractedKeys.appearance === 'inheritAppearance' && !extractedKeys.inheritColor) {
+      extractedKeys.inheritColor = 'inheritColor';
+    }
+
+    // an inheritSize someone set wins over the default responsive size of a title
+    const inheritsSize = extractedKeys.inheritSize === 'inheritSize'
+      && (componentProps.inheritSize === true || ownDefaults.inheritSize !== true);
+    if (inheritsSize && componentProps.responsiveSizing !== true) {
+      delete extractedKeys.responsiveSizing;
     }
 
     return extractedKeys;
@@ -376,8 +375,10 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       return NO_CLASSES;
     }
     const classes: string[] = [];
-    for (const value of Object.values(extractedKeys)) {
-      const existingClasses = value ? readKey(this.extraClasses as Record<string, string | undefined>, value) : undefined;
+    const extraClasses = this.extraClasses as Record<string, string | undefined>;
+    // border and margin hold all their active sides in one value
+    for (const key of Object.values(extractedKeys).flatMap(value => value.split(' '))) {
+      const existingClasses = readKey(extraClasses, key);
       if (existingClasses) {
         classes.push(...existingClasses.split(/\s+/).filter(Boolean));
       }

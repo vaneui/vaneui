@@ -15,9 +15,9 @@ export class JustifyClassMapper extends BaseClassMapper implements Record<Justif
   justifyAround: string = "justify-around";
   /** Distribute flex items with equal space around them, including edges */
   justifyEvenly: string = "justify-evenly";
-  /** Stretch flex items to fill the main axis */
+  /** Flex items stay at the start; the auto-sized columns of a grid stretch */
   justifyStretch: string = "justify-stretch";
-  /** Align flex items along their baseline on the main axis */
+  /** Deprecated: the browser treats it as the start */
   justifyBaseline: string = "justify-baseline";
 
 

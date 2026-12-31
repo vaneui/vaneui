@@ -39,6 +39,9 @@ export const ringAppearance = new SimpleConsumerClassMapper({ base: ringConsumer
 /** Focus-visible outline appearance */
 export const focusVisibleAppearance = new SimpleConsumerClassMapper({ base: focusVisibleConsumerClass }, 'focusVisible');
 
+/** Focus-visible outline of a box that has no appearance by default (Row, Col, Stack, Img), so always written */
+export const focusVisibleBoxAppearance = new SimpleConsumerClassMapper({ base: focusVisibleConsumerClass, alwaysOutput: true }, 'focusVisible');
+
 /** Accent color appearance (Checkbox) */
 export const accentAppearance = new SimpleConsumerClassMapper({ base: accentConsumerClass }, 'accent');
 

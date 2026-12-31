@@ -1,6 +1,10 @@
 import type React from 'react';
 import type { ColProps } from "../col/ColProps";
-import type { BaseProps, ControlProps, AspectProps, AutosizeProps, ResizeProps } from "../props";
+import type {
+  BaseProps, ControlProps, AutosizeProps, ResizeProps,
+  AspectProps, DividedProps, StrongBorderProps, ScrollShadowProps, ScrollFadeProps, GlideProps, PointerEventsProps,
+  MinWProps, MinHProps, FontVariantNumericProps,
+} from "../props";
 import type { CleanHTMLProps } from "../props/baseProps";
 
 /** Which control a Field renders: a control kind, or a native input type. */
@@ -18,8 +22,12 @@ type ControlAttributes =
 
 type ControlElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-// FieldProps declares the events, BaseProps children and className. No aspect ratio: a Field fits its parts.
-type CleanedColProps = Omit<CleanHTMLProps<ColProps, 'type' | 'onChange' | 'onBlur' | 'onFocus' | 'radioGroup'>, keyof AspectProps>;
+// What a Col takes and a Field has no use for: it fits its parts, scrolls nothing and has no NavLinks.
+type NoEffectProps = AspectProps & DividedProps & StrongBorderProps & ScrollShadowProps & ScrollFadeProps & GlideProps
+  & PointerEventsProps & MinWProps & MinHProps & FontVariantNumericProps;
+
+// FieldProps declares the events, BaseProps children and className.
+type CleanedColProps = Omit<CleanHTMLProps<ColProps, 'type' | 'onChange' | 'onBlur' | 'onFocus' | 'radioGroup'>, keyof NoEffectProps>;
 
 /** Field component props */
 export type FieldProps = BaseProps & CleanedColProps & ControlProps & ControlAttributes & AutosizeProps & ResizeProps & {

@@ -1,4 +1,4 @@
-import { ComponentTheme, defaultSizedLayoutClassMappers, bgAppearance, borderAppearance, ringAppearance, focusVisibleAppearance, shadowAppearance } from "../theme/common";
+import { ComponentTheme, defaultSizedLayoutClassMappers, bgAppearance, borderAppearance, ringAppearance, focusVisibleBoxAppearance, shadowAppearance } from "../theme/common";
 import type { ImgProps } from "./ImgProps";
 import { BorderClassMapper, RingClassMapper, FocusVisibleClassMapper, RadiusClassMapper, ObjectFitClassMapper, ShrinkClassMapper, AspectClassMapper } from "../theme/layout";
 import type { ImgTheme } from "./ImgTheme";
@@ -23,7 +23,7 @@ export const defaultImgTheme = new ComponentTheme<ImgProps, ImgTheme>(
       background: bgAppearance,
       border: borderAppearance,
       ring: ringAppearance,
-      focusVisible: focusVisibleAppearance,
+      focusVisible: focusVisibleBoxAppearance,
       shadow: shadowAppearance,
     }
   },
