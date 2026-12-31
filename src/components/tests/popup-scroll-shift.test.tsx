@@ -22,8 +22,21 @@ type Box = { top: number; left: number; width: number; height: number };
 const rect = ({ top, left, width, height }: Box) =>
   ({ top, left, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) }) as DOMRect;
 
+/** A browser moves the gap of a popup that it flips to the margin on its other side; jsdom does not. */
+const flipMargins = (style: CSSStyleDeclaration, popup: DOMRect, anchor: DOMRect) => {
+  const has = (margin: 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft') => parseFloat(style[margin]) > 0;
+  if (popup.top >= anchor.bottom ? has('marginBottom') : popup.bottom <= anchor.top && has('marginTop')) {
+    [style.marginTop, style.marginBottom] = [style.marginBottom, style.marginTop];
+  }
+  if (popup.left >= anchor.right ? has('marginRight') : popup.right <= anchor.left && has('marginLeft')) {
+    [style.marginLeft, style.marginRight] = [style.marginRight, style.marginLeft];
+  }
+  return style;
+};
+
 let boxes: Record<string, Box> = {};
 let rectSpy: jest.SpyInstance;
+let styleSpy: jest.SpyInstance;
 let errorSpy: jest.SpyInstance;
 const setScroll = (x: number, y: number) => {
   Object.defineProperty(window, 'scrollX', { value: x, configurable: true });
@@ -38,11 +51,11 @@ const scrollWindow = () => {
   settle();
 };
 /** Two frames at each offset. A popup taken for shifted stays with the script, so one look at the end is enough. */
-const scrollThrough = (offsets: (readonly [number, number])[]) => act(() => {
+const scrollThrough = (offsets: (readonly [number, number])[], ms = 34) => act(() => {
   for (const [x, y] of offsets) {
     setScroll(x, y);
     window.dispatchEvent(new Event('scroll'));
-    jest.advanceTimersByTime(34);
+    jest.advanceTimersByTime(ms);
   }
 });
 /** From `from` up to `to`, one offset in each 5px: two places are taken for each other within 2px. */
@@ -59,10 +72,17 @@ beforeEach(() => {
     const box = boxes[this.getAttribute('data-testid') ?? ''];
     return box ? rect(box) : rect({ top: 0, left: 0, width: 0, height: 0 });
   });
+  const computed = window.getComputedStyle.bind(window);
+  styleSpy = jest.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+    const style = computed(element, pseudo);
+    const isPopup = boxes.popup && element.getAttribute('data-testid') === 'popup';
+    return isPopup ? flipMargins(style, rect(boxes.popup), rect(boxes.anchor)) : style;
+  });
 });
 
 afterEach(() => {
   rectSpy.mockRestore();
+  styleSpy.mockRestore();
   // React warns there about an update in the wrong place (flushSync in an effect, a missing act)
   const logged = errorSpy.mock.calls.map(([message]) => String(message));
   errorSpy.mockRestore();
@@ -82,6 +102,9 @@ function Anchored({ place = { placeBottomStart: true } }: { place?: Partial<Popu
     </>
   );
 }
+
+/** Whether the script says where it goes: at a place on the screen, or (`none`) at insets from its anchor. */
+const isPlacedByScript = (popup: HTMLElement) => ['', 'none'].includes(popup.style.getPropertyValue('position-area'));
 
 const anchorBox = { top: 370, left: 100, width: 80, height: 32 };
 // 4px (the default offset) under the anchor
@@ -113,15 +136,22 @@ describe('Popup: a browser that shifts the popup by the page scroll', () => {
     settle();
     scrollWindow();
 
-    expect(popup.style.getPropertyValue('position-area')).not.toBe('');
+    expect(isPlacedByScript(popup)).toBe(false);
     expect(popup.style.top).toBe('');
   });
 
-  it('should keep the CSS anchor path on a page at scroll 0', () => {
-    boxes = { anchor: anchorBox, popup: { ...placedBox, top: -500 } };
+  // as Chromium and Firefox draw it when the page scrolls
+  it('should keep the CSS anchor path when the popup follows its anchor a frame later', () => {
+    setScroll(0, 300);
+    boxes = { anchor: anchorBox, popup: placedBox };
     render(wrap(<Anchored />));
     settle();
-    expect(screen.getByTestId('popup').style.getPropertyValue('position-area')).not.toBe('');
+    const upBy60 = (box: Box) => ({ ...box, top: box.top - 60 });
+    boxes.anchor = upBy60(anchorBox);
+    scrollThrough([[0, 360]], 17);
+    boxes.popup = upBy60(placedBox);
+    settle();
+    expect(isPlacedByScript(screen.getByTestId('popup'))).toBe(false);
   });
 
   it('should check again on scroll, where the shift shows up', () => {
@@ -129,7 +159,7 @@ describe('Popup: a browser that shifts the popup by the page scroll', () => {
     render(wrap(<Anchored />));
     const popup = screen.getByTestId('popup');
     settle();
-    expect(popup.style.getPropertyValue('position-area')).not.toBe('');
+    expect(isPlacedByScript(popup)).toBe(false);
 
     setScroll(0, 600);
     boxes.popup = { ...placedBox, top: placedBox.top - 600 };
@@ -137,6 +167,41 @@ describe('Popup: a browser that shifts the popup by the page scroll', () => {
 
     expect(popup.style.getPropertyValue('position-area')).toBe('');
     expect(popup.style.top).toBe('406px');
+  });
+});
+
+// `left`: where a browser left the popup. Chromium 160 and WebKit 27 do the first with one centred on its anchor.
+describe('Popup: on a page that is not scrolled', () => {
+  const size = { width: 200, height: 120 };
+  const atTheBottom = { top: 720, left: 16, width: 80, height: 32 };
+  it.each([
+    ['cut by the bottom of the window', { placeRight: true }, atTheBottom, { ...size, left: 100, top: 676 }, { ...size, left: 100, top: 648 }],
+    ['cut by the top of the window', { placeLeft: true }, { ...atTheBottom, left: 900, top: 8 }, { ...size, left: 696, top: -36 }, { ...size, left: 696, top: 0 }],
+    ['away from its anchor', { placeBottomStart: true }, anchorBox, { ...placedBox, top: 600 }, placedBox],
+    ['over its anchor', { placeBottomStart: true }, anchorBox, { ...placedBox, top: anchorBox.top }, placedBox],
+    ['over its anchor, with room on its other side', { placeRightStart: true }, { ...anchorBox, left: 900 }, { ...size, left: 824, top: 370 }, { ...size, left: 696, top: 370 }],
+  ] as [string, Partial<PopupProps>, Box, Box, Box][])('should put right a popup that the browser left %s, and leave one in its place to the browser', (_, place, anchor, left, right) => {
+    boxes = { anchor, popup: right };
+    const { unmount } = render(wrap(<Anchored place={place} />));
+    settle();
+    expect(isPlacedByScript(screen.getByTestId('popup'))).toBe(false);
+    unmount();
+
+    boxes.popup = left;
+    render(wrap(<Anchored place={place} />));
+    settle();
+    const { style } = screen.getByTestId('popup');
+    expect(style.getPropertyValue('position-area')).toBe('');
+    expect([drawnLeft(style, right.width), style.top]).toEqual([right.left, `${right.top}px`]);
+  });
+
+  it('should leave a popup that the app moves by a margin of its own where the browser puts it', () => {
+    boxes = { anchor: anchorBox, popup: { ...placedBox, left: placedBox.left - 12 } };
+    render(wrap(<Anchored place={{ placeBottomStart: true, style: { marginLeft: -12 } }} />));
+    settle();
+    const popup = screen.getByTestId('popup');
+    expect(isPlacedByScript(popup)).toBe(false);
+    expect(popup.style.marginLeft).toBe('-12px');
   });
 });
 
@@ -185,7 +250,6 @@ describe('Popup: a page scrolled along the other axis than the popup opens on', 
     settle();
     return screen.getByTestId('popup');
   };
-  const isPlacedByScript = (popup: HTMLElement) => popup.style.getPropertyValue('position-area') === '';
   const shiftedBy = (x: number, y: number, placed: Box) => ({ ...placed, left: placed.left - x, top: placed.top - y });
   // down, sideways, sideways on a right-to-left page (it counts down from 0), and a little of both
   const SCROLLS = [[0, 600], [600, 0], [-600, 0], [40, 60]] as const;
@@ -284,7 +348,6 @@ describe('Popup: a page a little larger than its window, or one that runs right 
     settle();
     return screen.getByTestId('popup');
   };
-  const isPlacedByScript = (popup: HTMLElement) => popup.style.getPropertyValue('position-area') === '';
 
   /** A popup belongs 4px from its anchor on one side, inside the window and level with the anchor. */
   const misplaced = (popup: Box, anchor: Box, place: string, view: PageBox['view']): string[] => {
@@ -448,6 +511,14 @@ describe('Popup: a page a little larger than its window, or one that runs right 
     expect(taken).toEqual([]);
   }, 30_000);
 
+  // The root element keeps the height it had with the address bar.
+  it('should leave a popup where the browser puts it in the room that a phone has once its address bar is hidden', () => {
+    setPage({ view: { width: 375, height: 667 }, width: 375, height: 1462, dir: 'ltr' });
+    define(window, { innerHeight: 723 });
+    boxes = { anchor: { left: 16, top: 560, width: 65, height: 32 }, popup: { left: 16, top: 596, width: 142, height: 118 } };
+    expect(isPlacedByScript(open('placeBottomStart'))).toBe(false);
+  });
+
   // With no room on either side the browser pushes a popup over its anchor, which looked like a shifted one.
   describe('with room for the popup on neither side of its anchor', () => {
     const phone = { width: 375, height: 500 };
@@ -482,8 +553,10 @@ describe('Popup: a page a little larger than its window, or one that runs right 
       expect(taken).toEqual([]);
     });
 
-    // `given`: measured in WebKit 26 for popups of 262 by 118px, Right Start to Left End, in a fixed bar
-    const WEBKIT: [string, PageBox, [number, number], [number, number], [number, number][]][] = [
+    // `given`: measured in a fixed bar for popups of 262 by 118px, Right Start to Left End; in WebKit 26 if not said
+    const ELSEWHERE: [string, PageBox, [number, number], [number, number], [number, number][]][] = [
+      ['a page that is not scrolled, the anchor at the bottom, in Chromium 160 and WebKit 27', { view: phone, width: 375, height: 1128, dir: 'ltr' }, [0, 0], [94, 460],
+        [[113, 460], [113, 417], [113, 374], [0, 460], [0, 417], [0, 374]]],
       ['a page scrolled down', { view: phone, width: 375, height: 1128, dir: 'ltr' }, [0, 300], [140, 200],
         [[113, -100], [113, -143], [113, -186], [0, -100], [0, -143], [0, -186]]],
       ['a page scrolled down, the anchor at the bottom', { view: phone, width: 375, height: 1128, dir: 'ltr' }, [0, 300], [94, 460],
@@ -495,7 +568,7 @@ describe('Popup: a page a little larger than its window, or one that runs right 
       ['a page a little wider than the window, scrolled down and to its end', { view: phone, width: 385, height: 1128, dir: 'ltr' }, [10, 300], [140, 200],
         [[113, -100], [113, -143], [113, -186], [-10, -100], [-10, -143], [-10, -186]]],
     ];
-    it.each(WEBKIT)('should end up in the window, level with its anchor, on %s where WebKit puts it elsewhere', (_, page, scroll, [left, top], given) => {
+    it.each(ELSEWHERE)('should end up in the window, level with its anchor, where the browser puts it elsewhere on %s', (_, page, scroll, [left, top], given) => {
       setPage(page);
       setScroll(...scroll);
       const anchor = { left, top, width: 65.33, height: 32 };
