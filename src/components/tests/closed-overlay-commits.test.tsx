@@ -16,6 +16,9 @@ const { renderToString } = require('react-dom/server.node') as typeof import('re
 
 const noop = () => undefined;
 
+// React 18 says it for every layout effect, since the library sees jsdom's window and does not take this for a server
+const isServerRenderInJsdom = (message: string) => message.startsWith('Warning: useLayoutEffect does nothing on the server');
+
 let errors: jest.SpyInstance;
 let warnings: jest.SpyInstance;
 beforeEach(() => {
@@ -26,7 +29,7 @@ beforeEach(() => {
   warnings = jest.spyOn(console, 'warn').mockImplementation(noop);
 });
 afterEach(() => {
-  const reported = errors.mock.calls.map(call => String(call[0]));
+  const reported = errors.mock.calls.map(call => String(call[0])).filter(message => !isServerRenderInJsdom(message));
   errors.mockRestore();
   warnings.mockRestore();
   jest.useRealTimers();
