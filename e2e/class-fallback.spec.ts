@@ -1,0 +1,317 @@
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect, endAnimations, type Page } from './base';
+import type { Look } from './fixtures/class-fallback-fixtures';
+
+// A class of the app takes a theme class out. With no rule for it on the page, the component keeps its look.
+
+test.use({ sections: ['ClassFallbackFixtures'] });
+test.describe.configure({ timeout: 90_000 });
+
+// The fixture stylesheet is built from this file too, so a class name is put together at run time.
+const utility = (...parts: string[]) => parts.join('-');
+const at = (variant: string, cls: string) => `${variant}:${cls}`;
+
+type AppClass = { cls: string; declarations: string; media?: string; state?: string };
+
+const FUCHSIA = 'rgb(168, 0, 183)';
+const LIME = 'rgb(73, 125, 0)';
+const BELOW_TABLET = '(width < 64rem)';
+const PADDING = { cls: utility('p', '11'), declarations: 'padding: 44px' };
+const GAP = { cls: utility('gap', '11'), declarations: 'gap: 44px' };
+const FONT_SIZE = { cls: utility('text', '6xl'), declarations: 'font-size: 60px; line-height: var(--tw-leading, 62px)' };
+const BORDER = { cls: utility('border', '8'), declarations: 'border-width: 8px' };
+const BORDER_COLOR = { cls: utility('border', 'lime', '700'), declarations: `border-color: ${LIME}` };
+const SHADOW = { cls: utility('shadow', '2xl'), declarations: '--tw-shadow: 0 25px 50px 0 rgb(0, 0, 0); box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)' };
+const WIDTH = { cls: utility('w', '72'), declarations: 'width: 288px' };
+const HEIGHT = { cls: utility('h', '28'), declarations: 'height: 112px' };
+const CORNERS = { cls: utility('rounded', '4xl'), declarations: 'border-radius: 32px' };
+const BACKGROUND = { cls: utility('bg', 'fuchsia', '700'), declarations: `background-color: ${FUCHSIA}` };
+const COLOR = { cls: utility('text', 'lime', '700'), declarations: `color: ${LIME}` };
+const LINE_HEIGHT = { cls: utility('leading', '11'), declarations: '--tw-leading: 44px; line-height: 44px' };
+const EXACT_FONT_SIZE = { cls: utility('text', '[37px]'), declarations: 'font-size: 37px' };
+const SIDES = { cls: utility('px', '7'), declarations: 'padding-inline: 28px' };
+const START = { cls: utility('ps', '9'), declarations: 'padding-inline-start: 36px' };
+const COLUMN_GAP = { cls: utility('gap', 'x', '7'), declarations: 'column-gap: 28px' };
+const TABLET_PADDING = { cls: at('max-tablet', utility('py', '9')), declarations: 'padding-block: 36px', media: BELOW_TABLET };
+const TABLET_SIDES = { cls: at('max-tablet', utility('px', '9')), declarations: 'padding-inline: 36px', media: BELOW_TABLET };
+const TABLET_GAP = { cls: at('max-tablet', utility('gap', '9')), declarations: 'gap: 36px', media: BELOW_TABLET };
+const TABLET_FONT_SIZE = { cls: at('max-tablet', utility('text', '[37px]')), declarations: 'font-size: 37px', media: BELOW_TABLET };
+const HOVER_BACKGROUND = { cls: at('hover', BACKGROUND.cls), declarations: BACKGROUND.declarations, state: ':hover' };
+const HOVER_COLOR = { cls: at('hover', COLOR.cls), declarations: COLOR.declarations, state: ':hover' };
+const PRESSED_BACKGROUND = { cls: at('active', BACKGROUND.cls), declarations: BACKGROUND.declarations, state: ':active' };
+const FOCUS_COLOR = { cls: at('focus-visible', utility('outline', 'lime', '700')), declarations: `outline-color: ${LIME}`, state: ':focus-visible' };
+
+const list = (...classes: AppClass[]) => classes.map(c => c.cls).join(' ');
+
+const EVERY_VALUE = [PADDING, GAP, FONT_SIZE, BORDER, BORDER_COLOR, SHADOW, WIDTH, HEIGHT];
+const ONE_PART = [SIDES, START, COLUMN_GAP, EXACT_FONT_SIZE, LINE_HEIGHT];
+const ONE_WIDTH = [TABLET_PADDING, TABLET_SIDES, TABLET_GAP, TABLET_FONT_SIZE];
+const STATES = [HOVER_BACKGROUND, HOVER_COLOR, PRESSED_BACKGROUND, FOCUS_COLOR];
+const COLORS = [BACKGROUND, COLOR];
+const ALL = [...EVERY_VALUE, ...ONE_PART, ...ONE_WIDTH, ...STATES, ...COLORS, CORNERS];
+
+const LOOK = [
+  'width', 'height', 'min-width', 'display', 'opacity',
+  'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'row-gap', 'column-gap',
+  'font-size', 'line-height', 'font-weight', 'letter-spacing', 'color', 'background-color', 'background-image', 'box-shadow',
+  ...['top', 'right', 'bottom', 'left'].flatMap(side => ['width', 'style', 'color'].map(part => `border-${side}-${part}`)),
+  'outline-width', 'outline-style', 'outline-color',
+];
+const CORNER_LOOK = ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius', 'corner-top-left-shape', 'corner-bottom-right-shape'];
+
+async function open(page: Page, testPage: string, look: Look) {
+  await page.goto(`${testPage}&look=${encodeURIComponent(JSON.stringify(look))}`);
+  await page.waitForSelector('[data-cf]');
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations().filter(a => a.timeline === document.timeline)) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+  });
+}
+
+/** Where a component with classes looks different from the one without: `Card filled: padding-top 24px -> 0px`. */
+const differences = (page: Page, properties: readonly string[] = LOOK, classedOnly = false) =>
+  page.evaluate(({ properties, classedOnly }) => {
+    const read = (cell: HTMLElement) => {
+      const marked = document.querySelector(`.${cell.dataset.cfId}`)!;
+      // a floating component is drawn at the end of <body>, not in its cell
+      const root = !classedOnly && cell.contains(marked) ? cell : marked;
+      // without its own shape a SegmentedControl draws a sliding segment in `::before`, with one it does not
+      const pseudos = classedOnly ? [undefined] : [undefined, '::before', '::after'];
+      // the box a popup scrolls in reaches into the popup's padding, for the focus rings, and paints nothing itself
+      return [root, ...(classedOnly ? [] : root.querySelectorAll('*:not(.vane-popup-scroll)'))].flatMap(el => pseudos.map(pseudo => {
+        const style = getComputedStyle(el, pseudo);
+        if (pseudo && ['none', 'normal'].includes(style.content)) return null;
+        return properties.map(p => style.getPropertyValue(p));
+      }));
+    };
+    const cells = [...document.querySelectorAll<HTMLElement>('[data-cf]')];
+    const bare = new Map(cells.filter(c => c.dataset.cfAt === '0').map(c => [c.dataset.cf, read(c)]));
+    const found = new Set<string>();
+    for (const cell of cells.filter(c => c.dataset.cfAt !== '0')) {
+      read(cell).forEach((style, i) => {
+        const base = bare.get(cell.dataset.cf)![i];
+        if (!style || !base) {
+          if (style !== base) found.add(`${cell.dataset.cf}: a pseudo-element came or went`);
+          return;
+        }
+        properties.forEach((p, k) => {
+          if (style[k] !== base[k]) found.add(`${cell.dataset.cf} [${cell.dataset.cfAt}]: ${p} ${base[k]} -> ${style[k]}`);
+        });
+      });
+    }
+    return [...found];
+  }, { properties, classedOnly });
+
+/** How the component itself looks focused, hovered and pressed. */
+async function looksOf(page: Page, name: string, at: number) {
+  const cell = page.locator(`[data-cf="${name}"][data-cf-at="${at}"]`);
+  const component = page.locator(`.${await cell.getAttribute('data-cf-id')}`);
+  const read = async () => {
+    await endAnimations(page);
+    return component.evaluate((el, properties) => {
+      const style = getComputedStyle(el);
+      return Object.fromEntries(properties.map(p => [p, style.getPropertyValue(p)]));
+    }, LOOK);
+  };
+  await page.keyboard.press('Tab');
+  await component.focus();
+  const focused = await read();
+  await component.blur();
+  await component.hover();
+  const hovered = await read();
+  await page.mouse.down();
+  const pressed = await read();
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  return { focused, hovered, pressed };
+}
+
+/** What the `vane-fallback:` classes change on the page: `Card filled [1]: padding-top 44px -> 24px`. */
+async function withoutFallbacks(page: Page) {
+  const properties = [...LOOK, ...CORNER_LOOK];
+  const read = async () => {
+    await endAnimations(page);
+    return page.evaluate(properties => [...document.querySelectorAll<HTMLElement>('[data-cf], [popover]')].flatMap(root =>
+      [root, ...root.querySelectorAll('*')].map((el) => {
+        const style = getComputedStyle(el);
+        const name = root.dataset.cf ? `${root.dataset.cf} [${root.dataset.cfAt}]` : root.classList[0];
+        return { name, values: properties.map(p => style.getPropertyValue(p)) };
+      })), properties);
+  };
+  const withThem = await read();
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('[class*="vane-fallback:"]')) {
+      el.setAttribute('data-cf-classes', el.getAttribute('class')!);
+      el.setAttribute('class', [...el.classList].filter(c => !c.startsWith('vane-fallback:')).join(' '));
+    }
+  });
+  const without = await read();
+  await page.evaluate(() => document.querySelectorAll('[data-cf-classes]').forEach(el => el.setAttribute('class', el.getAttribute('data-cf-classes')!)));
+  return withThem.flatMap(({ name, values }, i) => values.flatMap((value, k) =>
+    (value === without[i].values[k] ? [] : [`${name}: ${properties[k]} ${without[i].values[k]} -> ${value}`])));
+}
+
+/** The values of OWN_LOOK on the components themselves. */
+const looks = (page: Page, names: readonly string[], at: number) =>
+  page.evaluate(({ names, at, properties }) => Object.fromEntries(names.map((name) => {
+    const cell = document.querySelector<HTMLElement>(`[data-cf="${name}"][data-cf-at="${at}"]`)!;
+    const style = getComputedStyle(document.querySelector(`.${cell.dataset.cfId}`)!);
+    return [name, Object.fromEntries(properties.map(p => [p, style.getPropertyValue(p)]))];
+  })), { names, at, properties: Object.keys(OWN_LOOK) });
+
+/** Which of the class names a selector of the page's stylesheets holds. */
+const selectorsWith = (page: Page, classes: readonly string[]) =>
+  page.evaluate((classes) => {
+    const selectors: string[] = [];
+    const walk = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule) selectors.push(rule.selectorText);
+        if ('cssRules' in rule) walk(rule.cssRules as CSSRuleList);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+    const all = selectors.join('\n');
+    return classes.filter(cls => all.includes(`.${CSS.escape(cls)}`));
+  }, classes);
+
+const firstOf = (found: readonly string[]) => (found.length > 20 ? [...found.slice(0, 20), `and ${found.length - 20} more`] : found);
+
+/** The app's own rules, as its Tailwind build writes them, before or after the stylesheets of the page. */
+async function addRules(page: Page, classes: readonly AppClass[], place: 'before' | 'after') {
+  const rules = classes.map(({ cls, declarations, media, state = '' }) => {
+    const rule = `.${cls.replace(/[^\w-]/g, c => `\\${c}`)}${state} { ${declarations} }`;
+    return media ? `@media ${media} { ${rule} }` : rule;
+  });
+  await page.evaluate(({ css, place }) => {
+    const style = document.createElement('style');
+    style.textContent = css;
+    if (place === 'before') document.head.prepend(style); else document.head.append(style);
+  }, { css: `@layer theme, base, components, utilities; @layer utilities { ${rules.join('\n')} }`, place });
+  await endAnimations(page);
+}
+
+const CONTROLS = ['Button default', 'Button filled', 'IconButton ghost', 'NavLink default', 'MenuItem default', 'Input default', 'Input filled'];
+
+const BOXES = ['Button filled', 'Card default', 'Input default', 'Badge default', 'Chip default', 'PageTitle default'];
+
+/** EVERY_VALUE, COLORS and CORNERS as the app wrote them. */
+const OWN_LOOK = {
+  'padding-top': '44px', 'padding-right': '44px', 'column-gap': '44px', 'font-size': '60px', 'line-height': '62px',
+  'border-top-width': '8px', 'border-top-color': LIME, 'box-shadow': expect.stringContaining('rgb(0, 0, 0) 0px 25px 50px 0px'),
+  width: '288px', height: '112px', 'background-color': FUCHSIA, color: LIME, 'border-top-left-radius': '32px',
+};
+
+test.describe('with the prebuilt stylesheet', () => {
+  test.skip(({ harnessPage }) => harnessPage !== '/test.html', 'an app\'s Tailwind build has a rule for the classes it finds');
+
+  test('the classes of these tests have no rule on the page', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [] });
+    expect(await selectorsWith(page, ALL.map(({ cls }) => cls))).toEqual([]);
+  });
+
+  for (const onFill of [false, true]) {
+    test(`a class without a rule changes nothing ${onFill ? 'in a filled Card' : 'on the page'}`, async ({ page, testPage }) => {
+      // an outline surface on a fill gives its background up with its class, so its text is read there (below)
+      const classes = [list(...EVERY_VALUE), list(...ONE_PART), list(...ONE_WIDTH), list(...STATES), list(...(onFill ? [COLOR] : COLORS))];
+      await open(page, testPage, { classes, onFill });
+      for (const width of [1300, 900, 600]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect({ width, found: firstOf(await differences(page)) }).toEqual({ width, found: [] });
+        const corners = await differences(page, CORNER_LOOK);
+        expect({ width, corners: firstOf(corners) }).toEqual({ width, corners: [] });
+      }
+      await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+      await endAnimations(page);
+      expect({ dark: firstOf(await differences(page)) }).toEqual({ dark: [] });
+    });
+  }
+
+  test('a corner class without a rule leaves the radius and the shape of the corners', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [CORNERS.cls] });
+    expect(firstOf(await differences(page, CORNER_LOOK, true))).toEqual([]);
+  });
+
+  test('a class without a rule changes nothing on an open dialog or popup', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [list(...EVERY_VALUE, ...COLORS), list(...ONE_WIDTH, ...STATES)], floating: true });
+    for (const width of [1300, 900, 600]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect({ width, found: firstOf(await differences(page, [...LOOK, ...CORNER_LOOK])) }).toEqual({ width, found: [] });
+    }
+  });
+
+  test('a background class without a rule leaves the text on a fill readable', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [BACKGROUND.cls], onFill: true });
+    const { violations } = await new AxeBuilder({ page }).include('[data-testid="cf-fill"]').withRules(['color-contrast']).analyze();
+    const failing = await page.evaluate(targets => targets.map((target) => {
+      const cell = document.querySelector(target)!.closest<HTMLElement>('[data-cf]')!;
+      return { name: cell.dataset.cf!, at: cell.dataset.cfAt! };
+    }), violations.flatMap(v => v.nodes.map(node => String(node.target[0]))));
+    const bare = failing.filter(({ at }) => at === '0').map(({ name }) => name);
+    const unreadable = failing.filter(({ name, at }) => at === '1' && !bare.includes(name)).map(({ name }) => name);
+    expect([...new Set(unreadable)]).toEqual([]);
+  });
+
+  test('an extra class of a ThemeProvider without a rule changes nothing', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [list(...EVERY_VALUE), list(...ONE_WIDTH), list(...COLORS)], via: 'extraClasses' });
+    for (const width of [1300, 900, 600]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect({ width, found: firstOf(await differences(page)) }).toEqual({ width, found: [] });
+    }
+  });
+
+  test('a state class without a rule changes nothing on a focused, hovered or pressed control', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [list(...STATES)] });
+    for (const name of CONTROLS) expect({ name, ...await looksOf(page, name, 1) }).toEqual({ name, ...await looksOf(page, name, 0) });
+  });
+
+  for (const place of ['before', 'after'] as const) {
+    test(`the rules of the app win when they load ${place} the stylesheet`, async ({ page, testPage }) => {
+      await open(page, testPage, { classes: [list(...EVERY_VALUE, ...COLORS, CORNERS), list(...ONE_WIDTH), list(...STATES)] });
+      await addRules(page, ALL, place);
+      for (const [name, look] of Object.entries(await looks(page, BOXES, 1))) expect({ name, ...look }).toEqual({ name, ...OWN_LOOK });
+
+      for (const name of CONTROLS) {
+        const { focused, hovered, pressed } = await looksOf(page, name, 3);
+        // a field draws its focus as a shadow
+        if (!name.startsWith('Input')) expect({ name, ...focused }).toMatchObject({ name, 'outline-color': LIME });
+        expect({ name, ...hovered }).toMatchObject({ name, 'background-color': FUCHSIA, color: LIME });
+        expect({ name, ...pressed }).toMatchObject({ name, 'background-color': FUCHSIA });
+      }
+
+      await page.setViewportSize({ width: 900, height: 900 });
+      for (const [name, look] of Object.entries(await looks(page, ['Section default', 'Card default', 'Alert default'], 2))) {
+        expect({ name, ...look }).toMatchObject({ name, 'padding-top': '36px', 'padding-right': '36px', 'column-gap': '36px' });
+      }
+      expect((await looks(page, ['PageTitle default'], 2))['PageTitle default']).toMatchObject({ 'font-size': '37px' });
+    });
+  }
+
+  test('next to the rules of the app a fallback class changes nothing', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [list(...EVERY_VALUE, ...COLORS, CORNERS), list(...ONE_WIDTH, ...STATES), list(SIDES, START, COLUMN_GAP, LINE_HEIGHT)] });
+    await addRules(page, ALL, 'after');
+    for (const width of [1300, 900]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect({ width, found: firstOf(await withoutFallbacks(page)) }).toEqual({ width, found: [] });
+    }
+  });
+});
+
+test.describe('with an app\'s own Tailwind build', () => {
+  test.skip(({ harnessPage }) => harnessPage !== '/test-tailwind.html', 'the prebuilt stylesheet holds the fallback rules');
+
+  test('no rule reads a fallback class, and the theme keeps the classes that still count', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [list(...ONE_WIDTH), list(...STATES), list(...EVERY_VALUE, ...COLORS)] });
+    expect(await selectorsWith(page, ['vane-fallback'])).toEqual([]);
+    expect(firstOf(await withoutFallbacks(page))).toEqual([]);
+
+    // from 1024px on a `max-tablet:` class is off, and so is a state class at rest
+    const atRest = (await differences(page)).filter(found => !found.includes('[3]'));
+    expect(firstOf(atRest)).toEqual([]);
+
+    // a Menu rounds its items by the padding and the border its own classes give it
+    await open(page, testPage, { classes: [list(...EVERY_VALUE)], floating: true });
+    expect(firstOf(await withoutFallbacks(page))).toEqual([]);
+  });
+});

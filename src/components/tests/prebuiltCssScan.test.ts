@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
+import { gzipSync } from 'zlib';
 import postcss, { type AtRule, type Rule } from 'postcss';
 import { stripComments, transform } from '../../../scripts/scopePreflightTransform';
 
@@ -62,6 +63,10 @@ function classNames(selector: string): string[] {
   return [...selector.matchAll(/\.((?:\\.|[\w-])+)/g)].map(m => m[1].replace(/\\(.)/g, '$1'));
 }
 
+/** Every theme class the sheet holds a `vane-fallback:` name for. */
+const utilityClassesOfFallbacks = (css: string): string[] =>
+  [...css.matchAll(/:where\(\.vane-fallback\\:((?:\\.|[\w-])+)\)/g)].map(m => m[1].replace(/\\(.)/g, '$1'));
+
 /** Every class a rule of the utilities layer is written for. */
 function utilityClasses(css: string): string[] {
   const names = new Set<string>();
@@ -101,6 +106,17 @@ describe('the prebuilt stylesheet', () => {
     expect(classes.length).toBeGreaterThan(100);
     const foreign = classes.filter(name => !source.includes(name)).sort();
     expect({ count: foreign.length, first: foreign.slice(0, 40) }).toEqual({ count: 0, first: [] });
+  });
+
+  it('takes a fallback for each of its utility classes in under 3KB more over the network', () => {
+    // required here, so the other tests of the sheet run without it
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { addClassFallbacks } = require('../../../scripts/classFallbacks') as { addClassFallbacks(css: string): string };
+    const shipped = addClassFallbacks(built);
+    const compound = utilityClasses(built).filter(name => !/^(\[|.*\*:|.*(peer|group)-|vane-)/.test(name));
+    const named = new Set(utilityClassesOfFallbacks(shipped));
+    expect(compound.filter(name => !named.has(name))).toEqual([]);
+    expect(gzipSync(shipped).length - gzipSync(built).length).toBeLessThan(3000);
   });
 
   it('runs a bare `transition` on the components\' duration and curve, not Tailwind\'s 150ms default', () => {
