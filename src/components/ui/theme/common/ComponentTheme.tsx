@@ -186,6 +186,13 @@ function signatureOf(extractedKeys: Record<string, string>): string {
   return signature;
 }
 
+/* The caller of getClasses() may go on and edit the object it passed, which the cache must not see. */
+function copyOf(extractedKeys: Record<string, string>): Record<string, string> {
+  const copy: Record<string, string> = {};
+  for (const category in extractedKeys) copy[category] = extractedKeys[category];
+  return copy;
+}
+
 const NO_PROPS: Record<string, boolean> = Object.freeze({}) as Record<string, boolean>;
 
 const splitClasses = (classes: string): string[] => classes.split(/\s+/).filter(Boolean);
@@ -355,7 +362,7 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
   }
 
   getClasses(props: P, precomputedKeys?: Record<string, string>): string[] {
-    const keySet = this.keySetOf(precomputedKeys ?? this.resolveExtractedKeys(props));
+    const keySet = this.keySetOf(precomputedKeys ? copyOf(precomputedKeys) : this.resolveExtractedKeys(props));
     return [...keySet.classes, ...splitClasses(this.extraClassesOf(keySet.keys))];
   }
 

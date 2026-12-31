@@ -57,7 +57,8 @@ const canBeFiledByClass = (selector: Selector): boolean => isFiledByClass(select
 
 /** Known to every browser that knows the list. Outside it, a part that a browser does not know drops the whole rule. */
 const isPlain = (selector: Selector): boolean =>
-  selector.nodes.every((node) => ["class", "id", "attribute", "tag", "universal", "combinator"].includes(node.type) || isList(node));
+  selector.nodes.every((node) =>
+    ["class", "id", "attribute", "tag", "universal", "combinator"].includes(node.type) || (isList(node) && node.nodes.every(isPlain)));
 
 /** A compound names one type at most. */
 const canMerge = (selector: Selector, parts: Node[]): boolean => [...subjectOf(selector), ...parts].filter(isType).length < 2;
@@ -77,8 +78,10 @@ const padding = ([ids, classes, types]: Weight): Node[] =>
 /** The selector with one alternative in place of a list, as heavy as with the list. */
 function withAlternative(selector: Selector, at: number, alternative: Selector, weight: Weight): Selector {
   if (nameOf(selector.nodes[at]) === ":where") return withParts(selector, at, [listOfOne(":where", alternative)]);
-  if (compare(weightOf(alternative), weight) < 0) return withParts(selector, at, [listOfOne(":where", alternative), ...padding(weight)]);
-  const needsList = !isPlain(alternative) || alternative.nodes.some(isCombinator) || !canMerge(selector, alternative.nodes);
+  // the build of an app writes an `:is()` of one without the `:is()`, but keeps a `:where()`
+  const needsWhere = !isPlain(alternative) || compare(weightOf(alternative), weight) < 0;
+  if (needsWhere) return withParts(selector, at, [listOfOne(":where", alternative), ...padding(weight)]);
+  const needsList = alternative.nodes.some(isCombinator) || !canMerge(selector, alternative.nodes);
   return withParts(selector, at, needsList ? [listOfOne(":is", alternative)] : alternative.nodes);
 }
 
