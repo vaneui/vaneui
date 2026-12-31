@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ComponentKeys, Field, Input, Modal, Select, Textarea, ThemeProvider } from '../../index';
-import { NO_EFFECT_ON_SCRIM } from './noEffectProps';
+import { NO_EFFECT_ON_SCRIM } from './utils/noEffectProps';
 
 // An app can still write these (deprecated, or untyped for aspect*): they do nothing and must not become attributes.
 

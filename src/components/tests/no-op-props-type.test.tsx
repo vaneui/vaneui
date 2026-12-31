@@ -2,7 +2,7 @@ import type React from 'react';
 import { render } from '@testing-library/react';
 import { Field, Input, Select, Textarea, ThemeProvider } from '../../index';
 import type { FieldProps, InputProps, SelectProps, TextareaProps } from '../../index';
-import type { NO_EFFECT_ON_FIELD, NO_EFFECT_ON_TEXT_CONTROL } from './noEffectProps';
+import type { NO_EFFECT_ON_FIELD, NO_EFFECT_ON_TEXT_CONTROL } from './utils/noEffectProps';
 
 // An app that wrote one of these before must still compile, and the compile error names the prop that is gone.
 

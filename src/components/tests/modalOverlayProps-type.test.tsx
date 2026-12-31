@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 
 import { Modal, ThemeProvider, defaultTheme } from '../../index';
 import type { ModalProps } from '../../index';
-import type { NO_EFFECT_ON_SCRIM } from './noEffectProps';
+import type { NO_EFFECT_ON_SCRIM } from './utils/noEffectProps';
 
 type ScrimProps = NonNullable<ModalProps['overlayProps']>;
 
