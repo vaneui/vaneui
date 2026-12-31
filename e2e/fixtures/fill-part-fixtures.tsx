@@ -30,8 +30,11 @@ import {
   Tbody,
   Td,
   Text,
+  ThemeProvider,
   Title,
   Tr,
+  type ThemeDefaults,
+  type ThemeExtraClasses,
 } from '../../src';
 import { namedInUrl } from './sections';
 
@@ -139,11 +142,13 @@ const FIELD_STATES: Record<string, Look> = {
   invalid: { invalid: true },
   disabled: { disabled: true },
   readonly: { readOnly: true },
+  'readonly-invalid': { readOnly: true, invalid: true },
   required: { required: true, defaultValue: '' },
 };
 
-/** A Select and an Input per state (`select-<state>`, `input-<state>`) and a date field, a seed set around them. */
-function Fields({ look: { style, ...look }, states }: { look: Look; states: string[] }) {
+/** `select-<state>` and `input-<state>`, date and time fields and lines in sections, with a seed set around them. */
+function Fields({ look: { style, ...appearance }, field, states }: { look: Look; field?: Look; states: string[] }) {
+  const look = { ...appearance, ...field };
   return (
     <Cells style={style}>
       {states.map(state => (
@@ -157,9 +162,16 @@ function Fields({ look: { style, ...look }, states }: { look: Look; states: stri
         </React.Fragment>
       ))}
       <Part name="date"><Input {...look} type="date" aria-label="Start" /></Part>
+      <Part name="time"><Input {...look} type="time" aria-label="From" /></Part>
+      <Part name="line-prefix"><Input {...look} prefix={<Row borderEnd>https://</Row>} aria-label="Site" /></Part>
+      <Part name="line-suffix"><Input {...look} suffix={<Row borderStart>kg</Row>} aria-label="Weight" /></Part>
+      <Part name="line-select"><Select {...look} prefix={<Row borderEnd>Plan</Row>} aria-label="Plan"><option>Team</option></Select></Part>
     </Cells>
   );
 }
+
+/** A Divider on the fill of a look, which the lines in a field of that look are compared with. */
+const DividerOn = ({ look }: { look: string }) => <Card xs {...LOOKS[look]} filled><Part name="divider"><Divider /></Part></Card>;
 
 /** Filled fields of every look in every state, on the page: `<scheme>/filled/<look>`. */
 export function FillFieldFixtures() {
@@ -170,6 +182,7 @@ export function FillFieldFixtures() {
         <Page key={scheme} scheme={scheme}>
           {FILLS.map(look => (
             <form key={look} data-surface={`${scheme}/filled/${look}`} onSubmit={event => event.preventDefault()}>
+              <DividerOn look={look} />
               <Fields look={{ ...LOOKS[look], filled: true }} states={Object.keys(FIELD_STATES)} />
             </form>
           ))}
@@ -182,7 +195,7 @@ export function FillFieldFixtures() {
 /** Fields on a filled Card: filled ones of every look on a dark and a light fill, unfilled ones on every fill. */
 export function FillFieldOnFillFixtures() {
   if (!namedInUrl('FillFieldOnFillFixtures')) return <section data-testid="fill-field-on-fill-section" />;
-  const states = ['rest', 'invalid'];
+  const states = ['rest', 'invalid', 'readonly', 'readonly-invalid'];
   return (
     <section data-testid="fill-field-on-fill-section">
       {SCHEMES.map(scheme => (
@@ -191,16 +204,120 @@ export function FillFieldOnFillFixtures() {
             <React.Fragment key={look}>
               {['primary', 'warning'].map(fill => (
                 <Card key={fill} {...LOOKS[fill]} filled data-surface={`${scheme}/filled-on-${fill}/${look}`}>
+                  <DividerOn look={look} />
                   <Fields look={{ ...LOOKS[look], filled: true }} states={states} />
                 </Card>
               ))}
-              <Card {...LOOKS[look]} filled data-surface={`${scheme}/ghost-on/${look}`}><Fields look={{ ghost: true }} states={states} /></Card>
+              <Card {...LOOKS[look]} filled data-surface={`${scheme}/ghost-on/${look}`}><DividerOn look={look} /><Fields look={{ ghost: true }} states={states} /></Card>
               <Card {...LOOKS[look]} filled data-surface={`${scheme}/outline-on/${look}`}><Fields look={{}} states={states} /></Card>
               <Card {...LOOKS[look]} filled>
                 <Card data-surface={`${scheme}/ghost-in-card-on/${look}`}><Fields look={{ ghost: true }} states={states} /></Card>
               </Card>
             </React.Fragment>
           ))}
+        </Page>
+      ))}
+    </section>
+  );
+}
+
+type AppPaint = { background: string; ink: string; classes: string; variables: string; ownClass: string };
+
+/** What an app paints its filled fields, on its light and on its dark page. */
+const APP_PAINT: Record<string, AppPaint> = {
+  light: {
+    background: '#f3f4f6', ink: '#111827', classes: 'bg-gray-100 text-gray-900',
+    variables: '[--bg-color:#f3f4f6] [--text-color:#111827]', ownClass: 'app-field',
+  },
+  dark: {
+    background: '#1f2937', ink: '#f3f4f6', classes: 'bg-gray-800 text-gray-100',
+    variables: '[--bg-color:#1f2937] [--text-color:#f3f4f6]', ownClass: 'app-field-dark',
+  },
+};
+const APP_SHEET = Object.values(APP_PAINT).map(({ ownClass, background, ink }) => `.${ownClass} { background-color: ${background}; color: ${ink}; }`).join(' ');
+
+const forFields = (classes: Record<string, string>): ThemeExtraClasses => ({ input: classes, select: classes });
+const FILLED_BY_DEFAULT: ThemeDefaults = { input: { filled: true }, select: { filled: true } };
+
+/** Each way an app repaints a filled field: through a provider, or on the field. */
+const APP_WAYS: Record<string, (paint: AppPaint, look: string) => { classes?: ThemeExtraClasses; defaults?: ThemeDefaults; field?: Look }> = {
+  'classes for filled': ({ classes }) => ({ classes: forFields({ filled: classes }) }),
+  'classes for filled, the default': ({ classes }) => ({ classes: forFields({ filled: classes }), defaults: FILLED_BY_DEFAULT }),
+  'classes for the appearance': ({ classes }, look) => ({ classes: forFields({ [look]: classes }) }),
+  'variables in classes for filled': ({ variables }) => ({ classes: forFields({ filled: variables }) }),
+  'a class of its own stylesheet': ({ ownClass }) => ({ classes: forFields({ filled: ownClass }) }),
+  'colors in style': ({ background, ink }) => ({ field: { style: { backgroundColor: background, color: ink } } }),
+  'variables in style': ({ background, ink }) => ({ field: { style: { '--bg-color': background, '--text-color': ink } as React.CSSProperties } }),
+  'a class for its size that paints nothing': () => ({ classes: forFields({ sm: 'shadow-sm' }) }),
+  'variables in className': ({ variables }) => ({ field: { className: variables } }),
+};
+export const APP_WAY_NAMES = Object.keys(APP_WAYS);
+export const APP_LOOKS = ['primary', 'danger', 'warning'];
+
+const OWN_PART_CLASSES = '[&>.vane-select-chevron]:text-red-500 [&>.vane-input-section]:text-red-500 [&>.vane-input-error-icon]:text-red-500';
+const RED = { sm: 'text-red-500' };
+const OWN_PART_THEME: ThemeExtraClasses = { selectChevron: RED, inputSection: RED, inputErrorIcon: RED };
+
+/** Fields an app repaints (`<scheme>/<way>/<look>`), and fields with an app's own colors on their parts. */
+export function AppFieldFixtures() {
+  if (!namedInUrl('AppFieldFixtures')) return <section data-testid="app-field-section" />;
+  const states = ['rest', 'invalid'];
+  const red = <Part name="red"><div className="bg-red-500" style={{ height: 8 }} /></Part>;
+  return (
+    <section data-testid="app-field-section">
+      <style>{APP_SHEET}</style>
+      {SCHEMES.map(scheme => (
+        <Page key={scheme} scheme={scheme}>
+          {APP_WAY_NAMES.flatMap(way => APP_LOOKS.map(look => {
+            const { classes, defaults, field } = APP_WAYS[way](APP_PAINT[scheme], look);
+            return (
+              <div key={`${way}/${look}`} data-surface={`${scheme}/${way}/${look}`}>
+                <ThemeProvider themeDefaults={defaults} extraClasses={classes}>
+                  <Fields look={{ ...LOOKS[look], ...(defaults ? undefined : { filled: true }) }} field={field} states={states} />
+                </ThemeProvider>
+              </div>
+            );
+          }))}
+          {['filled', 'ghost', 'outline'].map(variant => (
+            <div key={variant} data-surface={`${scheme}/own-part-classes/${variant}`}>
+              {red}<Fields look={{ [variant]: true }} field={{ className: OWN_PART_CLASSES }} states={states} />
+            </div>
+          ))}
+          <Card filled data-surface={`${scheme}/own-part-classes/ghost-on-a-fill`}>{red}<Fields look={{ ghost: true }} field={{ className: OWN_PART_CLASSES }} states={states} /></Card>
+          <div data-surface={`${scheme}/own-part-theme/filled`}>
+            {red}<ThemeProvider extraClasses={OWN_PART_THEME}><Fields look={{ filled: true }} states={states} /></ThemeProvider>
+          </div>
+        </Page>
+      ))}
+    </section>
+  );
+}
+
+/** How an app sets the color of the lines in a filled Card. */
+const OWN_LINES: Record<string, Look> = {
+  class: { className: '[--border-color:red]' },
+  style: { style: { '--border-color': 'red' } as React.CSSProperties },
+  strong: { strongBorder: true },
+};
+
+/** Filled Cards that set the line color of what is in them: `<scheme>/<how>/<fill>`. */
+export function AppLineFixtures() {
+  if (!namedInUrl('AppLineFixtures')) return <section data-testid="app-line-section" />;
+  return (
+    <section data-testid="app-line-section">
+      {SCHEMES.map(scheme => (
+        <Page key={scheme} scheme={scheme}>
+          {Object.entries(OWN_LINES).flatMap(([how, { style, ...own }]) => FILLS.map(fill => (
+            <div key={`${how}/${fill}`} data-surface={`${scheme}/${how}/${fill}`}>
+              <Card {...LOOKS[fill]} {...own} style={{ ...LOOKS[fill].style, ...style }} filled data-part="card">
+                <Cells>
+                  {quotes}
+                  <Part name="row-border"><Row borderB><Text>Seats</Text></Row></Part>
+                  <Part name="col-border"><Col border><Text>Seats</Text></Col></Part>
+                </Cells>
+              </Card>
+            </div>
+          )))}
         </Page>
       ))}
     </section>
