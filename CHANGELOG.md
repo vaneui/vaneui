@@ -39,6 +39,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
   `borderB` work as defaults.
 - `Modal`, `Popup` and `Overlay`: a new `transitionDuration` while closing no longer leaves them on the
   page.
+- On filled surfaces and in filled fields, a `ModalCloseButton`, icons, `Breadcrumb` separators, borders
+  and the line of a `Blockquote` show.
 - `AccordionItem`: disabling an open one calls `onOpenChange(false)`.
 - With React 19, a ref callback can return a cleanup.
 - Small fixes to `Field`, `Checkbox`, `Popup`, `Modal`, `AvatarGroup`, ordered `List` and the titles.

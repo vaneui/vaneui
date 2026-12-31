@@ -11,7 +11,7 @@ import { defaultSelectTheme } from "./defaultSelectTheme";
 import { defaultSelectChevronTheme } from "./defaultSelectChevronTheme";
 import { defaultSelectWrapperTheme } from "./defaultSelectWrapperTheme";
 import { defaultInputSectionTheme } from "../input/defaultInputSectionTheme";
-import { hasSection, sectionKeysOf, useSectionWidths, withSectionEstimates } from "../input/fieldSections";
+import { fillKeysOf, hasSection, sectionKeysOf, useSectionWidths, withSectionEstimates } from "../input/fieldSections";
 import { useDisabledControl } from "../../utils/disabledLink";
 import { registerTriggerTag } from '../../utils/triggerAria';
 import { withoutWordBreak } from '../../utils/withoutCategories';
@@ -41,6 +41,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const chevronSize = (fieldSize ? { [fieldSize]: true } : {}) as Partial<SelectChevronProps>;
     // a start section takes the field's size, font family and weight
     const sectionKeys = sectionKeysOf(
+      props as unknown as Record<string, unknown>,
+      selectTheme.defaults as unknown as Record<string, unknown>
+    );
+    const fillKeys = fillKeysOf(
       props as unknown as Record<string, unknown>,
       selectTheme.defaults as unknown as Record<string, unknown>
     );
@@ -105,7 +109,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         data-start-section={hasStart ? '' : undefined}
       >
         {hasStart ? (
-          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
+          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys} {...fillKeys}>
             {/* a control in it is not the Field's: it takes neither its id nor its error */}
             <FieldControlContext.Provider value={null}>{prefix}</FieldControlContext.Provider>
           </ThemedComponent>
@@ -114,7 +118,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           {showPlaceholder && <option value="" disabled hidden>{placeholder}</option>}
           {children}
         </ThemedComponent>
-        <ThemedComponent theme={chevronTheme} aria-hidden="true" {...chevronSize}>
+        <ThemedComponent theme={chevronTheme} aria-hidden="true" {...chevronSize} {...fillKeys}>
           {chevronTheme.themes.chevronElement()}
         </ThemedComponent>
       </ThemedComponent>

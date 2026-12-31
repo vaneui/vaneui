@@ -7,6 +7,8 @@ import type { InputSectionProps } from './InputSectionProps';
 // a prefix or a unit reads like the value next to it, not like the text around the field
 const SECTION_CATEGORIES = ['size', 'fontFamily', 'fontWeight'] as const;
 
+type FillKeys = { 'data-appearance'?: string; 'data-variant'?: string; style?: CSSProperties };
+
 /** The field's resolved size, font family and weight (own prop > Label size > theme default), as section props */
 export function sectionKeysOf(props: Record<string, unknown>, defaults: Record<string, unknown>): Partial<InputSectionProps> {
   const keys: Record<string, boolean> = {};
@@ -15,6 +17,21 @@ export function sectionKeysOf(props: Record<string, unknown>, defaults: Record<s
     if (key) keys[key] = true;
   }
   return keys as Partial<InputSectionProps>;
+}
+
+/** What a filled field hands the parts that sit on its fill: its palette, with the seeds of its own style. */
+export function fillKeysOf(props: Record<string, unknown>, defaults: Record<string, unknown>): FillKeys {
+  const variant = pickFirstTruthyKeyByCategory(props, defaults, 'variant');
+  const appearance = pickFirstTruthyKeyByCategory(props, defaults, 'appearance');
+  const inherits = pickFirstTruthyKeyByCategory(props, defaults, 'inheritColor') === 'inheritColor';
+  // a read-only field paints a muted gray, where the parts keep their own color
+  if (variant !== 'filled' || !appearance || inherits || props.readOnly) return {};
+  const seeds = Object.entries(props.style ?? {}).filter(([name]) => name.startsWith('--seed-'));
+  return {
+    'data-appearance': appearance,
+    'data-variant': variant,
+    ...(seeds.length > 0 ? { style: Object.fromEntries(seeds) } : {}),
+  };
 }
 
 /** A section slot is present when it holds something React renders */

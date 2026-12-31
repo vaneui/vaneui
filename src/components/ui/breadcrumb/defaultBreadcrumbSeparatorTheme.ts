@@ -14,7 +14,7 @@ export const defaultBreadcrumbSeparatorTheme = new ComponentTheme<BreadcrumbSepa
   {
     separatorElement: breadcrumbSeparatorIcon,
     appearance: {
-      color: new SimpleConsumerClassMapper({ base: "text-(--color-text-tertiary)", alwaysOutput: true }, 'text'),
+      color: new SimpleConsumerClassMapper({ base: "text-(--breadcrumb-separator-color)", alwaysOutput: true }, 'text'),
     },
     layout: {
       ...defaultLayoutClassMappers,

@@ -8,7 +8,7 @@ import { defaultInputTheme } from "./defaultInputTheme";
 import { defaultInputErrorIconTheme } from "./defaultInputErrorIconTheme";
 import { defaultInputWrapperTheme } from "./defaultInputWrapperTheme";
 import { defaultInputSectionTheme } from "./defaultInputSectionTheme";
-import { hasSection, sectionKeysOf, useSectionWidths, withSectionEstimates } from "./fieldSections";
+import { fillKeysOf, hasSection, sectionKeysOf, useSectionWidths, withSectionEstimates } from "./fieldSections";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { splitFieldBox } from "../../utils/placing";
 import { useDisabledControl } from "../../utils/disabledLink";
@@ -62,6 +62,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       props as unknown as Record<string, unknown>,
       inputTheme.defaults as unknown as Record<string, unknown>
     );
+    const fillKeys = fillKeysOf(
+      props as unknown as Record<string, unknown>,
+      inputTheme.defaults as unknown as Record<string, unknown>
+    );
 
     // an autosize field takes its wrapper with it, so that a wrapper that is a box fits the field
     const autosize = pickFirstTruthyKeyByCategory(
@@ -91,19 +95,19 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         data-end-section={hasEnd ? '' : undefined}
       >
         {hasStart ? (
-          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
+          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys} {...fillKeys}>
             {/* a control in it is not the Field's: it takes neither its id nor its error */}
             <FieldControlContext.Provider value={null}>{prefix}</FieldControlContext.Provider>
           </ThemedComponent>
         ) : null}
         <ThemedComponent ref={ref} theme={inputTheme} {...fieldProps} />
         {invalid ? (
-          <ThemedComponent theme={errorIconTheme} aria-hidden="true" {...iconSize}>
+          <ThemedComponent theme={errorIconTheme} aria-hidden="true" {...iconSize} {...fillKeys}>
             {errorIconTheme.themes.errorIconElement()}
           </ThemedComponent>
         ) : null}
         {hasEnd ? (
-          <ThemedComponent ref={endRef} theme={sectionTheme} data-side="end" {...sectionKeys}>
+          <ThemedComponent ref={endRef} theme={sectionTheme} data-side="end" {...sectionKeys} {...fillKeys}>
             <FieldControlContext.Provider value={null}>{suffix}</FieldControlContext.Provider>
           </ThemedComponent>
         ) : null}
