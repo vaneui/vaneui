@@ -18,7 +18,7 @@ import { registerOverlay, isInOverlayFamily, setOverlayOpener, recordOutsidePres
 import { listenForNewPresses } from '../../utils/newPress';
 import { addAnchorName } from '../../utils/anchorName';
 import { INERT_PROPS, SKELETON_PLACEHOLDER_PROPS } from '../../utils/inertProps';
-import { fullWidth, isMisplaced, measurePlacement, placeBeside, placeOnScreen, reachNow, tieTo, widthAt, windowSize, type Box, type PopupPlacement, type Size } from './popupPlacement';
+import { fullWidth, isMisplaced, measurePlacement, placeBeside, placeOnScreen, reachNow, shiftedByPageScroll, tieTo, widthAt, windowSize, type Box, type PopupPlacement, type Size } from './popupPlacement';
 import { lookInFrame, stopLooking } from './lookInFrame';
 
 /** The browser places an open popup; the script places one that scrolls inside or is in the wrong place. */
@@ -41,13 +41,13 @@ interface AnchorStyles {
   alignSelf?: string;
 }
 
-// A centred one spans the window: one cell keeps it only in the page. The default alignment centres it, in RTL too.
+// top/bottom span the row so that a wide popup is not cut to its anchor; the default alignment fits RTL.
 function getAnchorStyles(placement: PopupPlacement): AnchorStyles {
   const map: Record<PopupPlacement, AnchorStyles> = {
     'top':    { positionArea: 'top span-all' },
     'bottom': { positionArea: 'bottom span-all' },
-    'left':   { positionArea: 'left span-all' },
-    'right':  { positionArea: 'right span-all' },
+    'left':   { positionArea: 'center left' },
+    'right':  { positionArea: 'center right' },
 
     'top-start':    { positionArea: 'top span-right' },
     'top-end':      { positionArea: 'top span-left' },
@@ -103,8 +103,10 @@ function layoutBox(popup: HTMLElement): Box {
   const roundUp = (size: number) => Math.ceil(size * 64) / 64;
   const width = roundUp(parseFloat(style.width) || rect.width);
   const height = roundUp(parseFloat(style.height) || rect.height);
-  const left = rect.left + (rect.width - width) / 2;
-  const top = rect.top + (rect.height - height) / 2;
+  // scaled from its centre, or from where the app says
+  const [x = width / 2, y = height / 2] = (style.transformOrigin?.match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+  const left = rect.left + (rect.width - width) * (x / width || 0);
+  const top = rect.top + (rect.height - height) * (y / height || 0);
   return { top, left, width, height, right: left + width, bottom: top + height };
 }
 
@@ -133,6 +135,25 @@ function readOwnLimit(popup: HTMLElement, given: React.CSSProperties['maxHeight'
 
 /** Whether a box is where another one was, but for less than a pixel. */
 const isAt = (a: Box, b: Box) => (['top', 'right', 'bottom', 'left'] as const).every(side => Math.abs(a[side] - b[side]) < 1);
+
+/** Whether the app has a say in where its popup is drawn: by its position, a margin, an alignment, a transform or `zoom`. */
+function hasOwnPlace(popup: HTMLElement, placement: PopupPlacement, gap: number): boolean {
+  const style = getComputedStyle(popup);
+  const total = (prefix: string) => ['top', 'right', 'bottom', 'left']
+    .reduce((sum, side) => sum + Math.abs(parseFloat(style.getPropertyValue(prefix + side)) || 0), 0);
+  const isSet = (value?: string) => !!value && !/^(auto|none)$/.test(value);
+  // an end alignment is the library's, and the browser may turn it around
+  const isAligned = isSet(style.justifySelf) || (isSet(style.alignSelf) && !(/^(left|right)-end$/.test(placement) && /start|end/.test(style.alignSelf)));
+  // While it opens the library scales it: `matrix(0.95, 0, 0, 0.95, 0, 0)`.
+  const scale = parseFloat(style.transform.slice('matrix('.length)) || 1;
+  const isMoved = isSet(style.translate) || !!popup.style.transform || (isSet(style.transform) && !style.transform.endsWith(', 0, 0)'));
+  // (without a layout, as in a test, it has no `offsetWidth`)
+  const { width, height } = popup.getBoundingClientRect();
+  const isResized = popup.offsetWidth > 0 && Math.max(Math.abs(width / scale - popup.offsetWidth), Math.abs(height / scale - popup.offsetHeight)) >= 1;
+  // a script would give it that part of the window, not of the room beside its anchor
+  const isPartOfRoom = popup.style.width.endsWith('%') || popup.style.height.endsWith('%');
+  return isPartOfRoom || style.position === 'absolute' || total('') > 0 || Math.abs(total('margin-') - gap) > 0.5 || isAligned || isMoved || isResized;
+}
 
 /** The margins that cut the window down to `box`. */
 function marginsAround(box: Box): string {
@@ -291,8 +312,8 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const [placed, setPlaced] = useState(UNPLACED);
     // the inner scroll box (rendered below)
     const scrollRef = useRef<HTMLDivElement>(null);
-    // where the anchor was when the popup was last looked at, and whether it had moved by then
-    const anchorSeenRef = useRef<{ box: Box | null; moved: boolean }>({ box: null, moved: false });
+    // where the anchor was when the popup was last looked at, whether it had moved by then, and may be lost to the browser
+    const anchorSeenRef = useRef<{ box: Box | null; moved: boolean; drifts?: boolean }>({ box: null, moved: false });
     // the max-height the popup has of its own, and what it may depend on
     const ownLimitRef = useRef({ key: '', value: 'none' });
 
@@ -451,16 +472,17 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       }
 
       let by = cssAnchoring ? placed.by : 'screen';
+      if (by === 'browser' && (height > place.room + 1 || (hidden > 1 && box.height < pxOf(ownLimit) - 1))) by = 'tie';
       // (not while the anchor moves: Chromium and Firefox have the popup in its new place a frame after a scroll)
-      const misplaced = !seen.moved && isMisplaced(anchorBox, box, computed, placement);
-      if (by === 'browser' && (misplaced || height > place.room + 1 || (hidden > 1 && box.height < pxOf(ownLimit) - 1))) by = 'tie';
+      else if (by === 'browser' && !seen.moved && shiftedByPageScroll(anchorBox, box, placement, gap)) by = 'screen';
+      else if (by === 'browser' && !seen.moved && isMisplaced(anchorBox, box, placement, gap, !!seen.drifts) && !hasOwnPlace(popup, placement, gap)) by = 'tie';
 
       const byScript = (tiedTo: string | null) => ({ ...placeByScript(tiedTo, anchorBox, place, given, ownLimit, matchWidth, full), reach });
       const next: Placed = by === 'browser'
         ? { by, style: byBrowser(), placement: took }
         : byScript(by === 'tie' ? anchorName : null);
       if (JSON.stringify(next) !== JSON.stringify(placed)) return next;
-      // Tied, but not where it belongs: the browser may be as wrong about the edges of its anchor.
+      // Tied, but not where it belongs: Firefox moves it off a sticky anchor, and WebKit off one in a fixed box.
       return by === 'tie' && !seen.moved && !isAt(box, place.box) ? byScript(null) : undefined;
     };
     const measureRef = useRef(measure);
@@ -481,16 +503,18 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       const [anchor, popup] = [anchorRef.current, popupRef.current];
       if (!effectiveOpen || !anchor || !popup) return;
       const seen = anchorSeenRef.current;
-      // Looked at twice as it opens and after a scroll: a browser may move the popup in the frame after.
-      let lookAgain = true;
+      // Chromium loses an anchor in a popup that still grows, and Firefox one in a popup that the page scrolls.
+      const parent = resolveParentOverlay();
+      seen.drifts = !!parent && parent.dataset.state !== 'entered';
+      let scrolled = false;
       let watched = '';
       let unwatch = () => {};
       const look = () => {
         const box = anchor.getBoundingClientRect();
         seen.moved = !!seen.box && !isAt(seen.box, box);
         seen.box = box;
-        if (seen.moved || lookAgain) follow();
-        lookAgain = false;
+        if (seen.moved || scrolled) follow();
+        scrolled = false;
         const margins = marginsAround(box);
         if (!seen.moved && margins !== watched) {
           unwatch();
@@ -505,7 +529,8 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       // a scroll of its own list moves neither the popup nor its anchor
       const onScroll = ({ target }: Event) => {
         if (target instanceof Node && popup.contains(target)) return;
-        lookAgain = true;
+        scrolled = true;
+        seen.drifts = !!parent;
         follow();
       };
       window.addEventListener('scroll', onScroll, true);

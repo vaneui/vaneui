@@ -148,13 +148,13 @@ export function measurePlacement(anchorRect: Box, popupRect: Box, requested: Pop
   return (side + suffix) as PopupPlacement;
 }
 
-/** The spans of a box, or of the rooms a popup may have: across and down. */
+/** The spans of a box, or of the rooms a popup may have been given: across and down. */
 type Axes<T> = { x: T; y: T };
 
 const spansOf = (box: Box): Axes<Span> => ({ x: [box.left, box.right], y: [box.top, box.bottom] });
 
-/** Whether `popup` is where a browser puts it: beside the anchor on one axis, and level or centred on the other. */
-function isInPlace(anchor: Axes<Span>, popup: Axes<Span>, rooms: Axes<Span[]>, placement: PopupPlacement, mayBePushed: (from?: 'start' | 'end') => boolean): boolean {
+/** Whether `popup` is where a browser puts it: a gap away on one axis, and level or centred on the other. */
+function isInPlace(anchor: Axes<Span>, popup: Axes<Span>, rooms: Axes<Span[]>, placement: PopupPlacement, gaps: number[], mayBePushed: (from?: 'start' | 'end') => boolean): boolean {
   const near = (a: number, b: number) => Math.abs(a - b) <= 2;
   return (['x', 'y'] as const).every((axis) => {
     const [from, to] = anchor[axis];
@@ -164,27 +164,61 @@ function isInPlace(anchor: Axes<Span>, popup: Axes<Span>, rooms: Axes<Span[]>, p
       const kept = keptIn([Math.min(from, roomStart), Math.max(to, roomEnd)], place, size);
       return near(start, kept) && (pushed || near(place, kept));
     });
-    if (axis === axisOf(placement)) return isAt(from - size, mayBePushed()) || isAt(to, mayBePushed());
+    if (axis === axisOf(placement)) return gaps.some(gap => isAt(from - gap - size, mayBePushed()) || isAt(to + gap, mayBePushed()));
     return isAt(from, mayBePushed('start')) || isAt(to - size, mayBePushed('end')) || (!placement.includes('-') && isAt((from + to - size) / 2, true));
   });
 }
 
-/** Whether the browser left a popup away from its anchor or out of the window: each engine does so in cases of its own. */
-export function isMisplaced(anchorBox: Box, popupBox: Box, style: CSSStyleDeclaration, placement: PopupPlacement): boolean {
-  const isDrawn = popupBox.width > 0 || popupBox.height > 0;
-  if (!isDrawn) return false;
+// With room on neither side it is pushed over its anchor. Above or below it always has room.
+function pushesOf(anchor: Axes<Span>, popup: Axes<Span>, placement: PopupPlacement, gap: number) {
+  const depth = popup.x[1] - popup.x[0] + gap;
+  const mayBePushed = axisOf(placement) === 'x' && depth > anchor.x[0] && depth > windowSize().width - anchor.x[1];
+  return (edge?: Edge) => mayBePushed && (!edge || placement.endsWith(edge));
+}
+
+// WebKit is off by the page scroll when the anchor is in a fixed box; such a popup is placed by script.
+export function shiftedByPageScroll(anchorBox: Box, popupBox: Box, placement: PopupPlacement, gap: number): boolean {
+  const { scrollX, scrollY } = window;
+  if (!scrollX && !scrollY) return false;
   const anchor = spansOf(anchorBox);
-  // the box a browser places: the gap to the anchor is a margin, and an app may move the popup by another
-  const margin = (side: 'Top' | 'Right' | 'Bottom' | 'Left') => parseFloat(style[`margin${side}`]) || 0;
-  const popup: Axes<Span> = {
-    x: [popupBox.left - margin('Left'), popupBox.right + margin('Right')],
-    y: [popupBox.top - margin('Top'), popupBox.bottom + margin('Bottom')],
-  };
+  const popup = spansOf(popupBox);
   const { width, height } = windowSize();
-  // With room on neither side it is pushed over its anchor. Above or below it always has room.
-  const depth = popup.x[1] - popup.x[0];
-  const mayBePushed = axisOf(placement) === 'x' && depth > anchor.x[0] && depth > width - anchor.x[1];
+  if (isInPlace(anchor, popup, { x: [[0, width]], y: [[0, height]] }, placement, [gap], pushesOf(anchor, popup, placement, gap))) return false;
+  const movedBack: Axes<Span> = {
+    x: [popup.x[0] + scrollX, popup.x[1] + scrollX],
+    y: [popup.y[0] + scrollY, popup.y[1] + scrollY],
+  };
+  const { scrollWidth, scrollHeight } = document.documentElement;
+  const rooms: Axes<Span[]> = {
+    x: [[0, width], [scrollX, scrollX + width], [0, scrollWidth], [width - scrollWidth, width]],
+    y: [[0, height], [scrollY, scrollY + height], [0, scrollHeight]],
+  };
+  return isInPlace(anchor, movedBack, rooms, placement, [gap, 0], () => true);
+}
+
+/** Whether the window cuts off a popup that fits in it, or the browser lost its anchor (`drifts`: it is known to). */
+export function isMisplaced(anchorBox: Box, popupBox: Box, placement: PopupPlacement, gap: number, drifts: boolean): boolean {
+  const { scrollX, scrollY } = window;
+  const { width, height } = windowSize();
   // (a phone that hides its address bar has room for it under `height`)
-  const rooms: Axes<Span[]> = { x: [[0, width]], y: [[0, height], [0, window.innerHeight]] };
-  return !isInPlace(anchor, popup, rooms, placement, edge => mayBePushed && (!edge || placement.endsWith(edge)));
+  const lowest = Math.max(height, window.innerHeight);
+  const anchor = spansOf(anchorBox);
+  const popup = spansOf(popupBox);
+  const isAnchorInView = anchor.x[1] > 0 && anchor.x[0] < width && anchor.y[1] > 0 && anchor.y[0] < lowest;
+  const isPlacedIn = (rooms: Axes<Span[]>, mayBePushed: (edge?: Edge) => boolean, at = popup) => isInPlace(anchor, at, rooms, placement, [gap], mayBePushed);
+  const view: Axes<Span[]> = { x: [[0, width]], y: [[0, height], [0, lowest]] };
+  if (!isAnchorInView || isPlacedIn(view, pushesOf(anchor, popup, placement, gap))) return false;
+  const fits = popupBox.width <= width && popupBox.height <= lowest;
+  const isCut = popup.x[0] < -1 || popup.x[1] > width + 1 || popup.y[0] < -1 || popup.y[1] > lowest + 1;
+  // Chromium and WebKit push one that has no room beside its anchor into the page, not into the window.
+  if (fits && isCut && isPlacedIn({ x: [popup.x], y: [popup.y] }, () => true)) return true;
+  if ((!scrollX && !scrollY) || isPlacedIn(view, () => true)) return false;
+  // WebKit takes an anchor in a box that was fixed for one that is further on by the page scroll.
+  const movedBack: Axes<Span> = {
+    x: [popup.x[0] - scrollX, popup.x[1] - scrollX],
+    y: [popup.y[0] - scrollY, popup.y[1] - scrollY],
+  };
+  const anywhere: Span = [-Infinity, Infinity];
+  const rooms: Axes<Span[]> = { x: [anywhere, [-scrollX, width - scrollX]], y: [anywhere, [-scrollY, height - scrollY]] };
+  return drifts || isPlacedIn(rooms, edge => !edge || placement.endsWith(edge), movedBack);
 }
