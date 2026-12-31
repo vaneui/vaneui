@@ -14,7 +14,6 @@ const PLACING_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 const PLACING_STYLES: ReadonlySet<string> = new Set([
-  'width', 'minWidth', 'maxWidth', 'inlineSize', 'minInlineSize', 'maxInlineSize',
   'flex', 'flexBasis', 'flexGrow', 'flexShrink', 'alignSelf', 'justifySelf', 'placeSelf', 'order',
   'gridArea', 'gridColumn', 'gridColumnStart', 'gridColumnEnd', 'gridRow', 'gridRowStart', 'gridRowEnd',
   'margin', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
@@ -23,8 +22,8 @@ const PLACING_STYLES: ReadonlySet<string> = new Set([
   'inset', 'insetInline', 'insetInlineStart', 'insetInlineEnd', 'insetBlock', 'insetBlockStart', 'insetBlockEnd',
 ]);
 
-const HEIGHT_STYLES: ReadonlySet<string> = new Set([
-  'height', 'minHeight', 'maxHeight', 'blockSize', 'minBlockSize', 'maxBlockSize',
+const WIDTH_STYLES: ReadonlySet<string> = new Set([
+  'width', 'minWidth', 'maxWidth', 'inlineSize', 'minInlineSize', 'maxInlineSize',
 ]);
 
 type Untyped = Record<string, unknown>;
@@ -50,7 +49,7 @@ const placesIt = (name: string, value: unknown) => PLACING_STYLES.has(name) || (
 
 /** For an Input or Select in a wrapper. `disabled` goes to both: the wrapper dims, the field has the attribute. */
 export function splitFieldBox<P extends object>(props: P): { wrapperProps: Untyped; fieldProps: P } {
-  const { boxProps, fieldProps } = splitPlacing(props, placesIt);
+  const { boxProps, fieldProps } = splitPlacing(props, (name, value) => placesIt(name, value) || WIDTH_STYLES.has(name));
   // its chevron and sections are placed against the wrapper, so that never becomes static
   delete boxProps.static;
   const style = boxProps.style as CSSProperties | undefined;
@@ -68,8 +67,8 @@ export function splitToggleBox<P extends object>(props: P, inputTheme: ToggleThe
   boxClasses: string[];
   inputProps: P;
 } {
-  // its drawn box keeps the size of the control, so a height is one of the outer box, as a width is
-  const { boxProps, fieldProps } = splitPlacing(props, (name, value) => placesIt(name, value) || HEIGHT_STYLES.has(name));
+  // a width or height in `style` stays on the input, which is the drawn box
+  const { boxProps, fieldProps } = splitPlacing(props, placesIt);
   const defaults = inputTheme.defaults as Untyped;
   const boxClasses: string[] = [];
   for (const category of PLACING_CATEGORIES) {

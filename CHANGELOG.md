@@ -12,58 +12,41 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ### Changed
 
-- `Title`, `SectionTitle`, `PageTitle` and `IconButton`: `textBalance` and `aspectSquare` are now
-  default props, so a prop or a `ThemeProvider` can replace them.
-- `List`: a marker prop on a nested List wins, for example `<List listSquare>`. Without one, a nested
-  List still changes its marker per level.
-- `Caption`: the caption of an outline or ghost `Table` is secondary text, and takes a color of its own
-  from a prop such as `danger`.
-- `Modal`: TypeScript rejects the props in `overlayProps` that had no effect, such as `portal`.
-- `Field`, `Input`, `Textarea`, `Select`: TypeScript rejects props that had no effect there, such as
-  `minW0` on a Field or `breakAll` on an Input.
+- `Caption`: the caption of an outline or ghost `Table` is secondary text. `<Caption primary>` brings the
+  old color back.
+- `List`: a marker prop such as `listSquare` or `listLowerAlpha` on a nested List draws that marker.
+- `Title`, `SectionTitle`, `PageTitle` and `IconButton`: `textBalance` and `aspectSquare` are default
+  props, so a prop or a `ThemeProvider` can replace them.
 
 ### Deprecated
 
-- `justifyBaseline`, `inheritBg`, `noInheritBg`, `inheritBorder` and `noInheritBorder`: they never did
-  anything, so you can delete them.
+- Props that never did anything: `justifyBaseline`, `inheritBg`, `inheritBorder`, and some on `Field`, the
+  text fields and in the `overlayProps` of a `Modal`. You can delete them.
 
 ### Fixed
 
-- `Menu`: a click on an item that opens a submenu no longer closes the menu, and the item runs an
-  `onMouseEnter` of its own.
-- `MenuItem`: picking one inside a form no longer submits the form.
-- `PopupTrigger`: with `triggerOnFocus` and `triggerOnClick`, the first click opens the popup, and
-  Escape closes it for good.
-- `PopupTrigger`: a hover or focus handler in `popupProps` no longer closes a hover card early.
-- `Tooltip`, `PopupTrigger` and `Menu`: the trigger keeps its own `aria-describedby` and
-  `aria-controls`.
-- `Popup`: a `className` no longer shows a popup hidden by `keepMounted` or `hideWhenDetached`.
-- `Checkbox`, `Radio` and `Switch`: `alignSelf*`, `*Hide`, `*Show`, `hidden` and the position and
-  width props act on the whole control.
-- `Select` and an `Input` with a `prefix` or `suffix`: `hidden` and the position props act on the
-  whole field.
-- `Field`: a control in the `prefix` or `suffix` of its `Input` no longer takes the label.
-- `Modal`: a `ModalBody` with its own `id`, or a second one, describes the dialog to a screen reader.
-- `Modal`, `Popup` and `Overlay`: a new `transitionDuration` while closing no longer leaves them on
-  the page.
-- `AccordionItem`: disabling an open one calls `onOpenChange(false)`.
-- `AvatarGroup` and ordered `List`: children in a fragment are counted.
-- `Checkbox`: with `invalid`, only the input has `aria-invalid`.
-- With React 19, a ref callback can return a cleanup on every component.
+- `Menu`: a click on an item that opens a submenu keeps the menu open, and picking an item in a form does
+  not submit it.
+- `PopupTrigger`: with `triggerOnFocus` and `triggerOnClick`, the first click opens the popup, and Escape
+  closes it for good.
+- `Tooltip`, `PopupTrigger` and `Menu`: the trigger keeps its own `aria-describedby` and `aria-controls`.
+- `Checkbox`, `Radio`, `Switch`, `Select` and an `Input` with a `prefix` or `suffix`: `hidden` and the
+  props that hide, place or widen a control act on the whole of it.
 - `Divider`: a `vertical` one in a `Row` is as tall as the row, and takes the `alignSelf` props.
-- `Row`, `Col`, `Stack`: with `href`, their focus ring has the theme's color. A linked `Card` straight in
-  a filled one shows its ring too.
-- `Title`, `SectionTitle`, `PageTitle`: `inheritSize` works.
-- `ThemeProvider`: two sides set as defaults, such as `borderT` and `borderB`, both show, and
-  `extraClasses` for each of them apply.
-- `ThemeProvider`: `listDecimal`, `vertical` and `noFocusVisible` as defaults do the same as the props,
-  also for screen readers.
-- Editor hints for the size, shape, variant, placement and focus props describe what they do.
+- `Row`, `Col`, `Stack`, `Text`, `Title`, `SectionTitle` and `PageTitle`: with `href`, they draw the
+  theme's focus ring.
+- `ThemeProvider`: `listDecimal`, `vertical`, `noFocusVisible` and two sides such as `borderT` and
+  `borderB` work as defaults.
+- `Modal`, `Popup` and `Overlay`: a new `transitionDuration` while closing no longer leaves them on the
+  page.
+- `AccordionItem`: disabling an open one calls `onOpenChange(false)`.
+- With React 19, a ref callback can return a cleanup.
+- Small fixes to `Field`, `Checkbox`, `Popup`, `Modal`, `AvatarGroup`, ordered `List` and the titles.
 
 ### Upgrading
 
-- A width or height in the `style` of a `Checkbox`, `Radio` or `Switch` now sizes the space around the
-  drawn box. Use a size prop to change the box.
+- A class that sets the height of a `vertical` `Divider` in a `Row`: add `alignSelfCenter`, or Firefox and
+  Safari draw the line at the top of the row.
 
 ## 1.20.2
 

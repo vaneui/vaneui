@@ -39,6 +39,7 @@ import type {
   StatusProps,
   TruncateProps,
   WhitespaceProps,
+  DeprecatedWordBreakProps,
   AutosizeProps
 } from '../props';
 
@@ -81,6 +82,7 @@ export type SelectProps = BaseProps &
   StatusProps &
   TruncateProps &
   WhitespaceProps &
+  DeprecatedWordBreakProps &
   AutosizeProps &
   CleanHTMLProps<React.SelectHTMLAttributes<HTMLSelectElement>> & {
   /** Prompt shown until an option is picked. With `required` it fails validation; ignored with `multiple`. */

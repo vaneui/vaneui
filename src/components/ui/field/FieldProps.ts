@@ -1,10 +1,6 @@
 import type React from 'react';
 import type { ColProps } from "../col/ColProps";
-import type {
-  BaseProps, ControlProps, AutosizeProps, ResizeProps,
-  AspectProps, DividedProps, StrongBorderProps, ScrollShadowProps, ScrollFadeProps, GlideProps, PointerEventsProps,
-  MinWProps, MinHProps, FontVariantNumericProps,
-} from "../props";
+import type { BaseProps, ControlProps, AutosizeProps, ResizeProps, AspectProps } from "../props";
 import type { CleanHTMLProps } from "../props/baseProps";
 
 /** Which control a Field renders: a control kind, or a native input type. */
@@ -22,15 +18,39 @@ type ControlAttributes =
 
 type ControlElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-// What a Col takes and a Field has no use for: it fits its parts, scrolls nothing and has no NavLinks.
-type NoEffectProps = AspectProps & DividedProps & StrongBorderProps & ScrollShadowProps & ScrollFadeProps & GlideProps
-  & PointerEventsProps & MinWProps & MinHProps & FontVariantNumericProps;
+/** Props of a Col for which a Field has no use: it fits its parts, scrolls nothing and has no NavLinks. */
+export interface DeprecatedFieldColProps {
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  divided?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  strongBorder?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  scrollShadow?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  scrollFade?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  glide?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  pointerEventsAuto?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  pointerEventsNone?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  minW0?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  minHDvh?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  tabularNums?: boolean;
+  /** @deprecated Does nothing on a Field, except one with `radioGroup`. */
+  proportionalNums?: boolean;
+}
 
-// FieldProps declares the events, BaseProps children and className.
-type CleanedColProps = Omit<CleanHTMLProps<ColProps, 'type' | 'onChange' | 'onBlur' | 'onFocus' | 'radioGroup'>, keyof NoEffectProps>;
+// FieldProps declares the events, BaseProps children and className. An aspect, which does nothing, never was a prop here.
+type CleanedColProps = Omit<
+  CleanHTMLProps<ColProps, 'type' | 'onChange' | 'onBlur' | 'onFocus' | 'radioGroup'>, keyof DeprecatedFieldColProps | keyof AspectProps
+>;
 
 /** Field component props */
-export type FieldProps = BaseProps & CleanedColProps & ControlProps & ControlAttributes & AutosizeProps & ResizeProps & {
+export type FieldProps = BaseProps & CleanedColProps & DeprecatedFieldColProps & ControlProps & ControlAttributes & AutosizeProps & ResizeProps & {
   /** Label text, associated with the control via htmlFor */
   label?: React.ReactNode;
   /** Help text below the control, linked with aria-describedby. An empty string renders nothing */
