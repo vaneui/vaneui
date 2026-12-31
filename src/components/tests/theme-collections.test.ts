@@ -145,7 +145,7 @@ describe('Theme structure consistency', () => {
         'font-medium': 'fontMedium', 'font-sans': 'fontSans', 'list-disc': 'listDisc', 'truncate': 'truncate',
         'h-screen': 'hScreen', 'transition': 'transition', 'shrink-0': 'noShrink', 'flex-1': 'flex1',
         'self-center': 'alignSelfCenter', 'justify-self-end': 'justifySelfEnd', 'aspect-square': 'aspectSquare',
-        'min-w-0': 'minW0', 'min-h-dvh': 'minHDvh', 'text-balance': 'textBalance', 'tabular-nums': 'tabularNums',
+        'min-w-0': 'minW0', 'max-w-md': 'maxWMd', 'max-w-prose': 'maxWProse', 'min-h-dvh': 'minHDvh', 'text-balance': 'textBalance', 'tabular-nums': 'tabularNums',
       };
       expect(Object.fromEntries(Object.keys(samples).map(token => [token, propFor(token)]))).toEqual(samples);
       for (const token of ['appearance-none', 'align-middle', 'mx-auto', 'inset-0', 'select-none', 'vane-button']) {

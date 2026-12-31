@@ -99,6 +99,7 @@ import { ListMarkerFixtures } from './list-marker-fixtures';
 import { StyledDividerFixtures, VerticalDividerFixtures } from './vertical-divider-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
 import { ControlPlacementFixtures } from './placement-fixtures';
+import { GridColsFixtures, MaxWidthFixtures } from './width-columns-fixtures';
 import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
 import { SkeletonPulseFixtures } from './skeleton-pulse-fixtures';
@@ -4435,6 +4436,8 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <SurfaceBorderFixtures />
         <BlockLayoutPropsFixtures />
         <ControlPlacementFixtures />
+        <MaxWidthFixtures />
+        <GridColsFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />
         <PopupKeyboardFixtures />

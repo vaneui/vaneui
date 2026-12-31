@@ -52,6 +52,10 @@ import type { MenuItemProps, MenuLabelProps } from '../ui/menu';
 import type { NavLinkProps, NavLinkLabelProps } from '../ui/navLink';
 import type { TypographyProps, LinkProps, ListProps, ListItemProps } from '../ui/typography';
 import type { FieldProps } from '../ui/field';
+import type { AlertProps } from '../ui/alert';
+import type { RadioProps } from '../ui/radio';
+import type { SwitchProps } from '../ui/switch';
+import type { TooltipProps } from '../ui/tooltip';
 import type { NO_EFFECT_ON_FIELD, NO_EFFECT_ON_TEXT_CONTROL } from './utils/noEffectProps';
 import type { ProgressProps, ProgressFillProps } from '../ui/progress';
 import { PROGRESS_CATEGORIES } from '../ui/progress/ProgressCategories';
@@ -210,6 +214,51 @@ const reverseAssertions: true[] = [
   true as AssertNoExtraCategoryFlags<Omit<BreadcrumbProps, keyof DeprecatedBreadcrumbVariantProps>, typeof BREADCRUMB_CATEGORIES>,
 ];
 
+type AssertNone<P, C extends ComponentCategoryKey> =
+  [Extract<keyof P, CategoryFlagKeys<[C]>>] extends [never] ? true : Extract<keyof P, CategoryFlagKeys<[C]>>;
+
+// the parts and boxes with a width of their own reject a maximum, and only a Grid has columns to set
+const placeAssertions: true[] = [
+  true as AssertCategoriesCovered<AlertProps, ['maxW']>,
+  true as AssertCategoriesCovered<ButtonProps, ['maxW']>,
+  true as AssertCategoriesCovered<CardProps, ['maxW']>,
+  true as AssertCategoriesCovered<RowProps, ['maxW']>,
+  true as AssertCategoriesCovered<ColProps, ['maxW']>,
+  true as AssertCategoriesCovered<StackProps, ['maxW']>,
+  true as AssertCategoriesCovered<SectionProps, ['maxW']>,
+  true as AssertCategoriesCovered<TypographyProps, ['maxW']>,
+  true as AssertCategoriesCovered<ListProps, ['maxW']>,
+  true as AssertCategoriesCovered<InputProps, ['maxW']>,
+  true as AssertCategoriesCovered<TextareaProps, ['maxW']>,
+  true as AssertCategoriesCovered<SelectProps, ['maxW']>,
+  true as AssertCategoriesCovered<FieldProps, ['maxW']>,
+  true as AssertCategoriesCovered<AccordionProps, ['maxW']>,
+  true as AssertCategoriesCovered<ImgProps, ['maxW']>,
+  true as AssertCategoriesCovered<SkeletonProps, ['maxW']>,
+  true as AssertCategoriesCovered<ProgressProps, ['maxW']>,
+  true as AssertCategoriesCovered<GridProps, ['maxW', 'mobileCols', 'tabletCols']>,
+  true as AssertNone<ContainerProps, 'maxW'>,
+  true as AssertNone<OverlayProps, 'maxW'>,
+  true as AssertNone<PopupProps, 'maxW'>,
+  true as AssertNone<TooltipProps, 'maxW'>,
+  true as AssertNone<ModalProps, 'maxW'>,
+  true as AssertNone<ModalHeaderProps, 'maxW'>,
+  true as AssertNone<ModalBodyProps, 'maxW'>,
+  true as AssertNone<ModalFooterProps, 'maxW'>,
+  true as AssertNone<ModalCloseButtonProps, 'maxW'>,
+  true as AssertNone<CardHeaderProps, 'maxW'>,
+  true as AssertNone<CardBodyProps, 'maxW'>,
+  true as AssertNone<CardFooterProps, 'maxW'>,
+  true as AssertNone<TableProps, 'maxW'>,
+  true as AssertNone<ThProps, 'maxW'>,
+  true as AssertNone<TdProps, 'maxW'>,
+  true as AssertNone<CheckboxProps, 'maxW'>,
+  true as AssertNone<RadioProps, 'maxW'>,
+  true as AssertNone<SwitchProps, 'maxW'>,
+  true as AssertNone<RowProps, 'mobileCols' | 'tabletCols'>,
+  true as AssertNone<CardProps, 'mobileCols' | 'tabletCols'>,
+];
+
 describe('Props/Categories alignment', () => {
   it('should expose every category-driven flag on the corresponding Props type (compile-time)', () => {
     expect(assertions.every(Boolean)).toBe(true);
@@ -217,5 +266,9 @@ describe('Props/Categories alignment', () => {
 
   it('should not expose category-driven flags a component omits from its categories (compile-time)', () => {
     expect(reverseAssertions.every(Boolean)).toBe(true);
+  });
+
+  it('should offer a maximum width and grid columns where they do something, and nowhere else (compile-time)', () => {
+    expect(placeAssertions.every(Boolean)).toBe(true);
   });
 });

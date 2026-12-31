@@ -1199,6 +1199,25 @@ describe("Component theme coverage tests", () => {
     });
   });
 
+  describe("Width and column props reach a mapper of each theme that takes them", () => {
+    const themes = {
+      defaultCardTheme, defaultRowTheme, defaultColTheme, defaultStackTheme, defaultSectionTheme, defaultGrid2Theme,
+      defaultGrid3Theme, defaultGrid4Theme, defaultGrid5Theme, defaultGrid6Theme, defaultTextTheme, defaultTitleTheme,
+      defaultSectionTitleTheme, defaultPageTitleTheme, defaultBlockquoteTheme, defaultListTheme, defaultInputTheme,
+      defaultInputWrapperTheme, defaultTextareaTheme, defaultSelectWrapperTheme, defaultFieldTheme, defaultAlertTheme,
+      defaultAccordionTheme, defaultImgTheme, defaultSkeletonTheme, defaultProgressTheme, defaultButtonTheme,
+    };
+    const reads = (theme: { themes?: unknown }) => [...collectReadCategories(tester.collectBaseClassMappers(theme.themes))];
+
+    it.each(Object.entries(themes))("maxW in %s", (_name, theme) => {
+      expect(reads(theme)).toContain('maxW');
+    });
+
+    it.each(Object.entries(themes).filter(([name]) => name.startsWith('defaultGrid')))("mobileCols and tabletCols in %s", (_name, theme) => {
+      expect(reads(theme)).toEqual(expect.arrayContaining(['mobileCols', 'tabletCols']));
+    });
+  });
+
   // A component that is not registered above fails here.
   describe("Theme coverage completeness", () => {
     // Collect all ComponentTheme instances from defaultTheme with their paths
