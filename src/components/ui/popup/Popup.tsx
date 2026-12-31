@@ -136,23 +136,32 @@ function readOwnLimit(popup: HTMLElement, given: React.CSSProperties['maxHeight'
 /** Whether a box is where another one was, but for less than a pixel. */
 const isAt = (a: Box, b: Box) => (['top', 'right', 'bottom', 'left'] as const).every(side => Math.abs(a[side] - b[side]) < 1);
 
-/** Whether the app has a say in where its popup is drawn: by its position, a margin, an alignment, a transform or `zoom`. */
-function hasOwnPlace(popup: HTMLElement, placement: PopupPlacement, gap: number): boolean {
+/** Whether the app has a say in the place of its popup, or gives it a size the script would not. */
+function hasOwnPlace(popup: HTMLElement, placement: PopupPlacement, gap: number, full: boolean): boolean {
   const style = getComputedStyle(popup);
   const total = (prefix: string) => ['top', 'right', 'bottom', 'left']
     .reduce((sum, side) => sum + Math.abs(parseFloat(style.getPropertyValue(prefix + side)) || 0), 0);
-  const isSet = (value?: string) => !!value && !/^(auto|none)$/.test(value);
-  // an end alignment is the library's, and the browser may turn it around
-  const isAligned = isSet(style.justifySelf) || (isSet(style.alignSelf) && !(/^(left|right)-end$/.test(placement) && /start|end/.test(style.alignSelf)));
   // While it opens the library scales it: `matrix(0.95, 0, 0, 0.95, 0, 0)`.
-  const scale = parseFloat(style.transform.slice('matrix('.length)) || 1;
-  const isMoved = isSet(style.translate) || !!popup.style.transform || (isSet(style.transform) && !style.transform.endsWith(', 0, 0)'));
+  const [scale = 1, , , , x, y] = (style.transform.match(/-?[\d.]+/g) ?? []).map(Number);
+  const isMoved = style.position === 'absolute' || total('') > 0 || Math.abs(total('margin-') - Math.abs(gap)) > 0.5
+    || !!x || !!y || !!popup.style.transform || !/^(none)?$/.test(style.translate ?? '');
+  // The browser turns the values of the library round where it flips the popup, and Firefox adds `span-all`.
+  const turned = (values: (string | undefined)[]) => values.join().replace(/auto|span-all /g, '').replace(/left|right/g, 'x').replace(/top|bottom/g, 'y').replace(/(flex-)?(start|end)/g, 'edge');
+  const isAligned = turned([style.getPropertyValue('position-area'), style.alignSelf, style.justifySelf])
+    !== turned([popup.style.getPropertyValue('position-area'), getAnchorStyles(placement).alignSelf, '']);
+  const styles = popup.computedStyleMap?.();
+  const isPart = (size: 'width' | 'height') => `${styles?.get(size) ?? popup.style[size]}`.includes('%');
   // (without a layout, as in a test, it has no `offsetWidth`)
-  const { width, height } = popup.getBoundingClientRect();
-  const isResized = popup.offsetWidth > 0 && Math.max(Math.abs(width / scale - popup.offsetWidth), Math.abs(height / scale - popup.offsetHeight)) >= 1;
-  // a script would give it that part of the window, not of the room beside its anchor
-  const isPartOfRoom = popup.style.width.endsWith('%') || popup.style.height.endsWith('%');
-  return isPartOfRoom || style.position === 'absolute' || total('') > 0 || Math.abs(total('margin-') - gap) > 0.5 || isAligned || isMoved || isResized;
+  const isZoomed = popup.offsetWidth > 0 && Math.abs(popup.getBoundingClientRect().width / scale - popup.offsetWidth) >= 1;
+  return isMoved || isAligned || isPart('height') || (!full && isPart('width')) || isZoomed;
+}
+
+/** Has the browser look for the anchor of a popup again, which it does for one that had none in a layout. */
+function findAnchorAgain(popup: HTMLElement): void {
+  const name = popup.style.getPropertyValue('position-anchor');
+  popup.style.setProperty('position-anchor', 'none');
+  popup.getBoundingClientRect();
+  popup.style.setProperty('position-anchor', name);
 }
 
 /** The margins that cut the window down to `box`. */
@@ -312,8 +321,8 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const [placed, setPlaced] = useState(UNPLACED);
     // the inner scroll box (rendered below)
     const scrollRef = useRef<HTMLDivElement>(null);
-    // where the anchor was when the popup was last looked at, whether it had moved by then, and may be lost to the browser
-    const anchorSeenRef = useRef<{ box: Box | null; moved: boolean; drifts?: boolean }>({ box: null, moved: false });
+    // where the anchor was at the last look, whether it had moved by then, and whether the popup went with it
+    const anchorSeenRef = useRef<{ box: Box | null; moved: boolean; distance?: number[]; mayBeLost?: boolean; isLost?: boolean }>({ box: null, moved: false });
     // the max-height the popup has of its own, and what it may depend on
     const ownLimitRef = useRef({ key: '', value: 'none' });
 
@@ -475,7 +484,11 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       if (by === 'browser' && (height > place.room + 1 || (hidden > 1 && box.height < pxOf(ownLimit) - 1))) by = 'tie';
       // (not while the anchor moves: Chromium and Firefox have the popup in its new place a frame after a scroll)
       else if (by === 'browser' && !seen.moved && shiftedByPageScroll(anchorBox, box, placement, gap)) by = 'screen';
-      else if (by === 'browser' && !seen.moved && isMisplaced(anchorBox, box, placement, gap, !!seen.drifts) && !hasOwnPlace(popup, placement, gap)) by = 'tie';
+      else if (by === 'browser' && !seen.moved && isMisplaced(anchorBox, box, placement, gap) && !hasOwnPlace(popup, placement, gap, full)) by = 'tie';
+
+      const distance = [box.left - anchorBox.left, box.top - anchorBox.top];
+      seen.isLost = by === 'browser' && !!seen.mayBeLost && !seen.moved && !!seen.distance?.some((was, axis) => Math.abs(was - distance[axis]) > 0.5);
+      if (!seen.mayBeLost || !seen.distance) seen.distance = distance;
 
       const byScript = (tiedTo: string | null) => ({ ...placeByScript(tiedTo, anchorBox, place, given, ownLimit, matchWidth, full), reach });
       const next: Placed = by === 'browser'
@@ -505,7 +518,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       const seen = anchorSeenRef.current;
       // Chromium loses an anchor in a popup that still grows, and Firefox one in a popup that the page scrolls.
       const parent = resolveParentOverlay();
-      seen.drifts = !!parent && parent.dataset.state !== 'entered';
+      seen.mayBeLost = !!parent && parent.dataset.state !== 'entered';
       let scrolled = false;
       let watched = '';
       let unwatch = () => {};
@@ -513,7 +526,8 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         const box = anchor.getBoundingClientRect();
         seen.moved = !!seen.box && !isAt(seen.box, box);
         seen.box = box;
-        if (seen.moved || scrolled) follow();
+        const settled = !seen.moved && !scrolled && parent?.dataset.state !== 'entering';
+        if (!settled) follow();
         scrolled = false;
         const margins = marginsAround(box);
         if (!seen.moved && margins !== watched) {
@@ -522,7 +536,13 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
           watched = margins;
         }
         const next = measureRef.current();
-        return next && (() => setPlaced(next));
+        if (settled) seen.mayBeLost = false;
+        if (!seen.isLost) return next && (() => setPlaced(next));
+        return () => {
+          findAnchorAgain(popup);
+          const found = measureRef.current();
+          if (found) setPlaced(found);
+        };
       };
       const follow = () => lookInFrame(look);
       followRef.current = follow;
@@ -530,7 +550,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       const onScroll = ({ target }: Event) => {
         if (target instanceof Node && popup.contains(target)) return;
         scrolled = true;
-        seen.drifts = !!parent;
+        seen.mayBeLost = !!parent;
         follow();
       };
       window.addEventListener('scroll', onScroll, true);
