@@ -176,6 +176,18 @@ describe('maximum width', () => {
     });
   });
 
+  it('takes a class of the app from a themeOverride, also where the text or picture sets the width', () => {
+    const themeOverride: ProviderProps['themeOverride'] = theme => {
+      for (const node of [theme.text, theme.img]) node.themes.layout.maxW.maxWMd = 'app-narrow';
+      return theme;
+    };
+    for (const component of [<Text key="text" truncate maxWMd>Sign in</Text>, <Img key="img" src="/a.png" alt="" maxWMd />]) {
+      const outer = draw(component, { themeOverride });
+      expect(outer).toHaveClass('app-narrow');
+      expect(maxWidthsOf(outer)).toEqual([]);
+    }
+  });
+
   it('wins over the "no maximum" of wScreen', () => {
     for (const component of [CAPPED['card.main'], CAPPED.section, CAPPED.input, CAPPED.select]) {
       const outer = draw(component({ wScreen: true, maxWMd: true }));
