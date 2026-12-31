@@ -12,7 +12,7 @@ paths:
 1. Component receives props (boolean flags + HTML attributes)
 2. `pickFirstTruthyKeyByCategory()` selects ONE value per category (first truthy wins, falls back to defaults)
 3. `getClasses()` walks the theme tree using extracted keys to build CSS class arrays
-4. `mergeClasses()` (`theme/common/mergeClasses.ts`) combines theme classes + `extraClasses` + user `className` (user wins on conflicts). A theme class it takes out stays as `vane-fallback:<class>`, which only `ui.css` reads, so a user class without a rule changes nothing
+4. `mergeClasses()` (`theme/common/mergeClasses.ts`) combines theme classes + `extraClasses` + user `className` (user wins on conflicts). A theme class it takes out stays as `vane-fallback:<class>`, which only `ui.css` paints, so a user class without a rule changes nothing
 5. `getComponentConfig()` strips boolean props, keeps only HTML-valid attributes for DOM
 6. Data attributes (`data-size`, `data-appearance`, `data-variant`) are emitted for CSS targeting
 

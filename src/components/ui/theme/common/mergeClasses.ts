@@ -1,7 +1,7 @@
 import { twMerge } from "tailwind-merge";
 import { dropOverriddenResponsiveClasses, variantEnd } from "./responsiveOverride";
 
-/** The second name of a lost theme class. Only the prebuilt stylesheet reads it (scripts/classFallbacks.ts). */
+/** The second name of a lost theme class. Only the prebuilt stylesheet paints it (scripts/classFallbacks.ts). */
 const FALLBACK = 'vane-fallback:';
 
 /* The screen widths a class can be for, in the order of the stylesheet, where a later one wins. */

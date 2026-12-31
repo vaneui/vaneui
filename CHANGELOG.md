@@ -14,6 +14,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 - `className` and `extraClasses`: with `@vaneui/ui/css`, a Tailwind class that the stylesheet does not hold
   leaves the component as it is, with its padding, size, colors and corners.
+- `Card` and the other surfaces: one with a background class of yours, inside a filled one, draws its
+  checkboxes, progress bars and focus rings in its own colors.
 - `MenuLabel`: its text starts at the same place as the text of the menu items below it, at every size.
 - `Modal`: one with a form opens with the focus in its first field, when that field is in view. `initialFocus`
   and `autoFocus` still win. A `modal` `Popup` does the same.

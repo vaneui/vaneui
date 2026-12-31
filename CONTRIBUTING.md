@@ -570,7 +570,7 @@ describe('MyComponent', () => {
 6. **Class Merging**: `mergeClasses` deduplicates conflicting classes with `twMerge`
    - User `className` takes precedence over theme classes
    - Later classes override earlier ones for same property
-   - A theme class that loses stays as `vane-fallback:<class>`. Only `ui.css` has a rule for it, of zero
+   - A theme class that loses stays as `vane-fallback:<class>`. Only `ui.css` has a rule that paints it, of zero
      specificity (`scripts/classFallbacks.ts`), so a user class without a rule changes nothing
 
 7. **Default Props**: Set via `themeDefaults` in ThemeProvider or component theme constructor

@@ -51,4 +51,5 @@ Consumer classes then use: `bg-(--bg-color)`, `text-(--text-color)`, `border-(--
 - Don't use Tailwind `gap-*`, `bg-*`, `tracking-*` classes — use VaneUI's prop/variable system
 - `data-vane-type` scoping in vars.css sets different default units for `"ui"` vs `"layout"` components
 - A theme class that a class of the app replaces stays as `vane-fallback:<class>`, for `ui.css` only (`scripts/classFallbacks.ts`). To tell a class an app may replace by a selector, write `[class*="border-b-"]`: it sees the fallback too, and the `vars.css` build makes it pass over fallbacks. `[class~="..."]` and `.class` see the plain class only
+- To tell a surface that paints, write `:is(.bg-\(--bg-color\), .vane-fallback\:bg-\(--bg-color\):not(:where(.bg-transparent)))` in place of `.bg-\(--bg-color\)`: a surface whose background the app replaced still paints one, and the weight is the same
 - Responsive typography uses breakpoint modifiers: `max-tablet:[--fs-unit:12] max-mobile:[--fs-unit:9]`

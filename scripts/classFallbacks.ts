@@ -58,7 +58,7 @@ export function addClassFallbacks(css: string): string {
 /** `[class*="border-b-"]`, quoted or as a minifier writes it. */
 const PART_OF_A_CLASS = /\[class\*=(?:"([^"]+)"|'([^']+)'|((?:\\.|[^\]\\])+))\]/g;
 
-/** For `vars.css`, where no rule reads a fallback: a selector on a part of a class name passes over their names. */
+/** For `vars.css`, where no rule paints a fallback: a selector on a part of a class name passes over their names. */
 export const ignoreClassFallbacks = (css: string): string =>
   css.replace(PART_OF_A_CLASS, (selector: string, double?: string, single?: string, bare?: string) => {
     const part = double ?? single ?? bare!.replace(/\\(.)/g, "$1");
