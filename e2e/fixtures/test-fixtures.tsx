@@ -96,7 +96,7 @@ import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './s
 import { CaptionSurfaceFixtures, FilledTableCaptionFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
 import { ListMarkerFixtures } from './list-marker-fixtures';
-import { VerticalDividerFixtures } from './vertical-divider-fixtures';
+import { StyledDividerFixtures, VerticalDividerFixtures } from './vertical-divider-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
 import { ControlPlacementFixtures } from './placement-fixtures';
 import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
@@ -4471,6 +4471,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <AlertMarkFixtures />
         <ListMarkerFixtures />
         <VerticalDividerFixtures />
+        <StyledDividerFixtures />
         <LinkedBoxRingFixtures />
         <DirectRingFixtures />
         <LinkRingFixtures />

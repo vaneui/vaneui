@@ -392,7 +392,7 @@ The `laptop*` props act below 1280px, the `desktop` breakpoint of Tailwind. Thei
 | `backdropBlur` | `backdrop-blur-(--overlay-blur)` |
 | `noBackdropBlur` | (removes blur) |
 | `horizontal` | `h-(--bw) w-full` |
-| `vertical` | `w-(--bw) h-full` (in a Row it stretches to the row's height) |
+| `vertical` | `w-(--bw) h-(--vane-divider-h)` (100%, or the height of the Row it is in) |
 | `transparent` | `bg-transparent` |
 
 ---

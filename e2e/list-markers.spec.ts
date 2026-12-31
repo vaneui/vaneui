@@ -63,7 +63,7 @@ test('a marker from a provider leaves the levels as they are', async ({ page }) 
   expect(await allNested(page, 'lm-provider', Object.keys(PROVIDER_MARKERS))).toEqual(PROVIDER_MARKERS);
 });
 
-// Apart from the others: the Lists are <ol> now and were <ul>, but an app that updates keeps what it saw.
+// Apart from the others: an app that updates sees a change here, 1.20.2 drew bullets below the first level.
 test('listDecimal from a provider numbers every level, as the prop does', async ({ page }) => {
   expect(await nestedMarkers(page, `lm-provider ${PROVIDER_NUMBERS}`)).toBe('decimal > lower-alpha > lower-roman');
 });

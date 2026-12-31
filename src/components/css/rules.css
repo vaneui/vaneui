@@ -484,6 +484,24 @@
     .vane-divider[data-size="lg"] { --py-unit: 5; }
     .vane-divider[data-size="xl"] { --py-unit: 6; }
 
+    /* VERTICAL DIVIDER IN A ROW: 100% of a row that is as tall as its items is no height, and stretch is. */
+    .vane-divider { --vane-divider-h: 100%; }
+    @supports (height: stretch) and (height: calc-size(auto, size)) {
+        :is(.flex-row, .flex-row-reverse):not(.items-baseline) > .vane-divider { --vane-divider-h: stretch; }
+        /* at its own baseline, its lower end, a line that tall would push the row apart */
+        .items-baseline:is(.flex-row, .flex-row-reverse) > [data-row-height].h-\(--vane-divider-h\) {
+            --vane-divider-h: stretch;
+            align-self: flex-start;
+        }
+    }
+    /* Firefox has no such keyword and Safari gives it no height there. */
+    @supports not ((height: stretch) and (height: calc-size(auto, size))) {
+        :is(.flex-row, .flex-row-reverse) > [data-row-height].h-\(--vane-divider-h\):not(.absolute, .fixed, .self-auto, .self-start, .self-end, .self-center, .self-baseline) {
+            --vane-divider-h: auto;
+            align-self: stretch;
+        }
+    }
+
     /* Cells take the units of the nearest part with a size. At sm: 36px rows, a 40px header, the lines of a Text. */
     :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="xs"] { --tbl-py-unit: 1.5; --tbl-fs-unit: var(--fs-unit-xs); --tbl-lh: calc(16 / 12); }
     :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-size="sm"] { --tbl-py-unit: 2;   --tbl-fs-unit: var(--fs-unit-sm); --tbl-lh: calc(20 / 14); }
@@ -2573,18 +2591,6 @@
     .vane-list:where(:not([class*=" [&_ul_ul]:list-none"], [class*=" [&_ul_ul]:list-d"], [class*=" [&_ul_ul]:list-["])) ul ul:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: square; }
     .vane-list:where(:not([class*=" [&_ol]:list-none"], [class*=" [&_ol]:list-d"], [class*=" [&_ol]:list-["])) ol:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: lower-alpha; }
     .vane-list:where(:not([class*=" [&_ol_ol]:list-none"], [class*=" [&_ol_ol]:list-d"], [class*=" [&_ol_ol]:list-["])) ol ol:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: lower-roman; }
-
-    /* VERTICAL DIVIDER IN A ROW: 100% of a row that is as tall as its items is no height, and stretch is. */
-    @supports (height: stretch) and (height: calc-size(auto, size)) {
-        :where(.flex-row, .flex-row-reverse) > .h-full:where(.vane-divider.w-\(--bw\):not([class*=":h-"])) { height: stretch; }
-        /* at its own baseline, its lower end, it would push the row apart */
-        :where(.items-baseline:is(.flex-row, .flex-row-reverse) > .vane-divider.w-\(--bw\).h-full:not([class*=":h-"], [style*="height"])) { align-self: flex-start; }
-    }
-    /* Firefox has no such keyword and Safari gives it no height there. A class with a height then ends up at the top. */
-    @supports not ((height: stretch) and (height: calc-size(auto, size))) {
-        :where(.flex-row, .flex-row-reverse) > .h-full:where(.vane-divider.w-\(--bw\):not(.self-auto, .self-start, .self-end, .self-center, .self-baseline, [class*=":h-"], [style*="height"])) { height: auto; }
-        :where(:is(.flex-row, .flex-row-reverse) > .vane-divider.w-\(--bw\).h-full:not([class*=":h-"], [style*="height"])) { align-self: stretch; }
-    }
 }
 
 /* ACCORDION FOCUS RING: inside the summary, since the Accordion clips its rows. Unlayered, to beat the utility. */

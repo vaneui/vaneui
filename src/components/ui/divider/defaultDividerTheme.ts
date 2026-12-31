@@ -23,7 +23,7 @@ export const defaultDividerTheme = new ComponentTheme<DividerProps, DividerTheme
     layout: {
       ...defaultLayoutClassMappers,
       orientation: new OrientationClassMapper(),
-      // after the orientation, whose w-full or h-full they override
+      // after the orientation, whose width and height they override
       width: new WidthClassMapper(),
       height: new HeightClassMapper(),
       flex: new FlexClassMapper(),

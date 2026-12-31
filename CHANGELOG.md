@@ -12,43 +12,36 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ### Changed
 
-- `Caption`: the caption of an outline or ghost `Table` is secondary text. `<Caption primary>` brings the
-  old color back.
-- `List`: a marker prop such as `listSquare` or `listLowerAlpha` on a nested List draws that marker.
-- `Title`, `SectionTitle`, `PageTitle` and `IconButton`: `textBalance` and `aspectSquare` are default
-  props, so a prop or a `ThemeProvider` can replace them.
+- `Caption`: on an outline or ghost `Table` it is secondary text. `<Caption primary>`, or the appearance
+  of its Table, brings the old color back.
+- `List`: a nested List draws its own marker, from a prop or a `ThemeProvider`. Under a provider's
+  `listDecimal`, `listDisc` keeps its bullets.
+- `IconButton` and the titles: a prop or a `ThemeProvider` can replace their default `aspectSquare` and
+  `textBalance`.
 
 ### Deprecated
 
-- Props that never did anything: `justifyBaseline`, `inheritBg`, `inheritBorder`, and some on `Field`, the
-  text fields and in the `overlayProps` of a `Modal`. You can delete them.
+- Props that do nothing: `justifyBaseline`, `inheritBg`, `inheritBorder`, and some on `Field`, the text
+  fields and a `Modal`'s `overlayProps`.
 
 ### Fixed
 
-- `Menu`: a click on an item that opens a submenu keeps the menu open, and picking an item in a form does
-  not submit it.
+- `Menu`: an item that opens a submenu keeps the menu open, and items in a form do not submit it.
 - `PopupTrigger`: with `triggerOnFocus` and `triggerOnClick`, the first click opens the popup, and Escape
   closes it for good.
 - `Tooltip`, `PopupTrigger` and `Menu`: the trigger keeps its own `aria-describedby` and `aria-controls`.
-- `Checkbox`, `Radio`, `Switch`, `Select` and an `Input` with a `prefix` or `suffix`: `hidden` and the
-  props that hide, place or widen a control act on the whole of it.
-- `Divider`: a `vertical` one in a `Row` is as tall as the row, and takes the `alignSelf` props.
-- `Row`, `Col`, `Stack`, `Text`, `Title`, `SectionTitle` and `PageTitle`: with `href`, they draw the
-  theme's focus ring.
-- `ThemeProvider`: `listDecimal`, `vertical`, `noFocusVisible` and two sides such as `borderT` and
-  `borderB` work as defaults.
-- `Modal`, `Popup` and `Overlay`: a new `transitionDuration` while closing no longer leaves them on the
-  page.
+- `Checkbox`, `Radio`, `Switch`, `Select`, and `Input` with a `prefix` or `suffix`: `hidden` and props that
+  hide, place or widen act on the whole control.
+- `Divider`: a `vertical` one is as tall as its `Row`, and takes the `alignSelf` props.
+- `Row`, `Col`, `Stack`, `Text` and the titles: with `href`, they draw the theme's focus ring.
+- `ThemeProvider`: `listDecimal`, `vertical`, `noFocusVisible` and two sides (`borderT` with `borderB`)
+  work as defaults.
+- `Modal`, `Popup` and `Overlay`: they close fully even if `transitionDuration` changes meanwhile.
 - On filled surfaces and in filled fields, a `ModalCloseButton`, icons, `Breadcrumb` separators, borders
   and the line of a `Blockquote` show.
 - `AccordionItem`: disabling an open one calls `onOpenChange(false)`.
 - With React 19, a ref callback can return a cleanup.
-- Small fixes to `Field`, `Checkbox`, `Popup`, `Modal`, `AvatarGroup`, ordered `List` and the titles.
-
-### Upgrading
-
-- A class that sets the height of a `vertical` `Divider` in a `Row`: add `alignSelfCenter`, or Firefox and
-  Safari draw the line at the top of the row.
+- Small fixes to `Field`, `Checkbox`, `Popup`, `Modal`, `AvatarGroup`, `List` and the titles.
 
 ## 1.20.2
 

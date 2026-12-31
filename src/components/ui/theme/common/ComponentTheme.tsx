@@ -424,6 +424,11 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
       || CanonicalKeys[category].some(key => readKey(now, key) !== readKey(own, key));
   }
 
+  /** Whether a provider's extra classes reach an element with these props. */
+  hasExtraClasses(props: P): boolean {
+    return this.extraClassList(this.resolveExtractedKeys(props)).length > 0;
+  }
+
   getTag(props: P): React.ElementType {
     if (this.tagFunction) {
       return this.tagFunction(props, this.defaults);
