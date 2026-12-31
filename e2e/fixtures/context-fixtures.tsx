@@ -612,6 +612,13 @@ export function PopupScrollFixtures() {
   const [added, setAdded] = useState(0);
   const [few, setFew] = useState(false);
   const [count, setCount] = useState<number>();
+  // how long each of them takes to open and to close, in ms
+  const [opening, setOpening] = useState<number>();
+  useEffect(() => {
+    const onOpening = (event: Event) => setOpening((event as CustomEvent<number>).detail);
+    window.addEventListener('fixture:opening', onOpening);
+    return () => window.removeEventListener('fixture:opening', onOpening);
+  }, []);
   useEffect(() => {
     const onRows = (event: Event) => {
       const { detail } = event as CustomEvent<'add' | 'few' | number>;
@@ -632,7 +639,7 @@ export function PopupScrollFixtures() {
               'Zoom to fit',
               ...Array.from({ length: added }, (_, i) => `Added filter ${i + 1}`),
             ].slice(0, few ? 3 : undefined);
-            const props = { ...popupProps, 'data-testid': `scroll-${id}-popup` };
+            const props = { ...popupProps, ...(opening ? { transitionDuration: opening } : undefined), 'data-testid': `scroll-${id}-popup` };
             const trigger = <Button data-testid={`scroll-${id}-trigger`}>Saved filters</Button>;
             return links ? (
               <PopupTrigger
@@ -657,6 +664,8 @@ export function PopupScrollFixtures() {
 /** Popups whose trigger sits in another fixed box. The `fixture:bar` event moves the bar and says what opens. */
 type Bar = {
   at: React.CSSProperties;
+  /** The button sits in the page, in a box that was never fixed: WebKit goes on placing a popup as in the fixed one. */
+  inPage?: boolean;
   kind?: 'popup' | 'menu' | 'tooltip';
   place?: string;
   offset?: number;
@@ -669,6 +678,12 @@ type Bar = {
   matchWidth?: boolean;
   arrow?: boolean;
   limit?: { by: 'clampHeight' | 'style' | 'class'; max: number };
+  /** Props of the popup beyond these: a style, a class, a prop of an app. */
+  props?: Record<string, unknown>;
+  /** What its button sits in, which opens from a button of its own. */
+  parent?: 'popup' | 'modal';
+  /** How long that parent, or the File menu, takes to open, in ms. */
+  opening?: number;
 };
 
 export function PopupBesideFixtures() {
@@ -678,6 +693,7 @@ export function PopupBesideFixtures() {
     window.addEventListener('fixture:bar', onBar);
     return () => window.removeEventListener('fixture:bar', onBar);
   }, []);
+  const [isModalOpen, setModalOpen] = useState(false);
   const { at, kind = 'popup', place, offset, rows = 3, first, text, width, maxWidth, full, matchWidth, arrow, limit } = bar;
   const barKey = JSON.stringify(bar);
   const trigger = <Button data-testid="beside-bar-trigger">Filters</Button>;
@@ -694,11 +710,37 @@ export function PopupBesideFixtures() {
     ...(limit?.by === 'style' ? { style: { maxHeight: limit.max } } : undefined),
     ...(limit?.by === 'class' ? { className: 'fixture-limit' } : undefined),
     noAnimation: true,
+    ...bar.props,
     'data-testid': 'beside-bar-popup',
   } as Record<string, unknown>;
+  const holder = (
+    <div key={bar.inPage ? 'page' : 'bar'} style={bar.parent ? { padding: 40 } : { position: 'fixed', ...at, zIndex: 1 }}>
+      {kind === 'menu' ? (
+        <Menu key={barKey} {...barProps} trigger={trigger}>
+          {labels.map(label => <MenuItem key={label}>{label}</MenuItem>)}
+        </Menu>
+      ) : kind === 'tooltip' ? (
+        <Tooltip key={barKey} content={text ?? 'Open invoices due this week'} popupProps={barProps}>{trigger}</Tooltip>
+      ) : (
+        <PopupTrigger
+          key={barKey}
+          popupProps={barProps}
+          content={text ? <Text>{text}</Text> : <Col noGap>{labels.map(label => <NavLink key={label}>{label}</NavLink>)}</Col>}
+        >
+          {trigger}
+        </PopupTrigger>
+      )}
+    </div>
+  );
+  const parentProps = { transitionDuration: bar.opening, 'data-testid': 'beside-parent' };
+  const opener = (
+    <Button data-testid="beside-parent-trigger" style={{ position: 'absolute', ...at }} onClick={bar.parent === 'modal' ? () => setModalOpen(true) : undefined}>
+      Settings
+    </Button>
+  );
   return (
     <section data-testid="popup-beside-section">
-      <Menu trigger={<Button data-testid="beside-menu-trigger">File</Button>}>
+      <Menu transitionDuration={bar.opening} trigger={<Button data-testid="beside-menu-trigger">File</Button>}>
         <MenuItem>Rename</MenuItem>
         <Menu data-testid="beside-short-submenu" trigger={<MenuItem data-testid="beside-short-trigger">Open recent</MenuItem>}>
           {['Budget', 'Roadmap', 'Zoning plan'].map(label => <MenuItem key={label}>{label}</MenuItem>)}
@@ -708,23 +750,14 @@ export function PopupBesideFixtures() {
         </Menu>
       </Menu>
       {limit?.by === 'class' && <style>{`.fixture-limit { max-height: ${limit.max}px; }`}</style>}
-      <div style={{ position: 'fixed', ...at, zIndex: 1 }}>
-        {kind === 'menu' ? (
-          <Menu key={barKey} {...barProps} trigger={trigger}>
-            {labels.map(label => <MenuItem key={label}>{label}</MenuItem>)}
-          </Menu>
-        ) : kind === 'tooltip' ? (
-          <Tooltip key={barKey} content={text ?? 'Open invoices due this week'} popupProps={barProps}>{trigger}</Tooltip>
-        ) : (
-          <PopupTrigger
-            key={barKey}
-            popupProps={barProps}
-            content={text ? <Text>{text}</Text> : <Col noGap>{labels.map(label => <NavLink key={label}>{label}</NavLink>)}</Col>}
-          >
-            {trigger}
-          </PopupTrigger>
-        )}
-      </div>
+      {!bar.parent ? holder : bar.parent === 'popup' ? (
+        <PopupTrigger content={holder} popupProps={{ ...parentProps, placeBottomStart: true }}>{opener}</PopupTrigger>
+      ) : (
+        <>
+          {opener}
+          <Modal open={isModalOpen} onClose={() => setModalOpen(false)} aria-label="Settings" {...parentProps}><ModalBody>{holder}</ModalBody></Modal>
+        </>
+      )}
     </section>
   );
 }

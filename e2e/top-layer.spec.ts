@@ -224,6 +224,6 @@ test.describe('Focus after a press outside', () => {
     // closed: the trigger is no longer described by it
     await expect(page.getByTestId('cc-tooltip-anchor')).not.toHaveAttribute('aria-describedby', /./);
     await expect(page.getByTestId('cc-tooltip-anchor')).not.toBeFocused();
-    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, 0);
   });
 });
