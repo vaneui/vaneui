@@ -15,6 +15,13 @@ paths:
 4. `twMerge()` combines theme classes + user `className` (user wins on conflicts)
 5. `getComponentConfig()` strips boolean props, keeps only HTML-valid attributes for DOM
 6. Data attributes (`data-size`, `data-appearance`, `data-variant`) are emitted for CSS targeting
+7. `themedElement()` (`src/components/themedComponent.tsx`) makes the element of it
+
+`getComponentConfig()` is the hottest code of the library, and there is one way through it: one loop splits the props and
+builds a signature of the theme's own, and steps 2 to 4 run only for a signature, extra classes or `className` not seen
+before. What they give is kept per theme instance in bounded caches (`utils/boundedCache.ts`), in a `WeakMap`, since a
+clone copies instance fields. What depends on more than the resolved keys (`as`, `disabled`, `readOnly`, `aria-*`, the
+conflict warnings) is worked out on every call. `defaults` is read once per object, `extraClasses` on every call.
 
 ## Category System
 Defined in `src/components/ui/props/keys.ts`:
@@ -39,6 +46,7 @@ Each component's theme is a `ComponentTheme<P, T>` with:
 - `themeOverride` — Programmatic theme modification function
 - `mergeStrategy` — `"merge"` (default, inherits parent) or `"replace"` (fresh from defaultTheme)
 - Supports nesting: child providers merge with parent settings
+- Keeps its theme while `themeDefaults` and `extraClasses` hold what they held when it was made (`utils/contentSnapshot.ts`: the order of the keys, `undefined` and the record of renamed keys count); `theme` and `themeOverride` count by identity
 
 ## Key Types Pattern
 

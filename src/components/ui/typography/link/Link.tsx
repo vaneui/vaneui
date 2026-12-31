@@ -1,7 +1,7 @@
 import { forwardRef, type ReactNode } from 'react';
 import type { LinkProps } from "./LinkProps";
 import { useTheme } from "../../../themeContext";
-import { ThemedComponent } from "../../../themedComponent";
+import { themedElement } from "../../../themedComponent";
 import { resolveDisabledControl } from "../../../utils/disabledLink";
 import { pickFirstTruthyKeyByCategory } from "../../../utils/componentUtils";
 import { defaultLinkTheme } from "./defaultLinkTheme";
@@ -32,11 +32,12 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
     const explicitSize = pickFirstTruthyKeyByCategory(rest as Record<string, unknown>, {}, 'size');
     const sizeInjection = explicitSize && !rest.inheritSize ? { noInheritSize: true as const } : undefined;
 
-    return (
-      <ThemedComponent ref={ref} theme={theme?.link ?? defaultLinkTheme} {...sizeInjection} {...linkProps}>
-        {children}
-        {opensNewWindow && <span className="sr-only"> (opens in new window)</span>}
-      </ThemedComponent>
+    return themedElement(
+      theme?.link ?? defaultLinkTheme,
+      { ...sizeInjection, ...linkProps },
+      ref,
+      children,
+      opensNewWindow && <span className="sr-only"> (opens in new window)</span>
     );
   }
 );

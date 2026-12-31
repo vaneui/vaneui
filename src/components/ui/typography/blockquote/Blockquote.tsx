@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import type { TypographyProps } from "../common";
 import type { BorderProps } from "../../props";
 import { useTheme } from "../../../themeContext";
-import { ThemedComponent } from "../../../themedComponent";
+import { ThemedComponent, themedElement } from "../../../themedComponent";
 import { warnSemanticTagOverride } from "../../../utils/warnSemanticTag";
 import { defaultBlockquoteTheme } from "./defaultBlockquoteTheme";
 import { defaultBlockquoteCiteTheme } from "./defaultBlockquoteCiteTheme";
@@ -19,11 +19,12 @@ export const Blockquote = forwardRef<HTMLQuoteElement, BlockquoteProps>(
     const { cite } = rest;
     // a <cite> with its own theme (defaultBlockquoteCiteTheme)
     const citeTheme = theme?.blockquoteCite ?? defaultBlockquoteCiteTheme;
-    return (
-      <ThemedComponent ref={ref} theme={theme?.blockquote ?? defaultBlockquoteTheme} {...rest}>
-        {children}
-        {cite && <ThemedComponent theme={citeTheme}>{cite}</ThemedComponent>}
-      </ThemedComponent>
+    return themedElement(
+      theme?.blockquote ?? defaultBlockquoteTheme,
+      rest,
+      ref,
+      children,
+      cite && <ThemedComponent theme={citeTheme}>{cite}</ThemedComponent>
     );
   }
 );

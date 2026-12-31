@@ -240,6 +240,7 @@ export function PopupTrigger({
     (children as React.ReactElement<{ id?: string }>).props?.id,
     `popup-trigger-anchor-${generatedId}`,
     !isTooltip && !popupHasOwnName,
+    (open && !disabled) || !!popupProps?.keepMounted,
   );
 
   // the app's own ref on the trigger is kept, which cloneElement would replace

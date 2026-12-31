@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import type { BadgeProps } from "./BadgeProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useDisabledControl } from "../../utils/disabledLink";
 import { wrapTextRuns } from "../../utils/textRuns";
@@ -17,11 +17,12 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     const dotOnly = props.dot && (props.children === undefined || props.children === null || props.children === false || props.children === '');
     const dotRole = dotOnly && !props.role && (props['aria-label'] || props['aria-labelledby'])
       ? { role: 'img' as const } : undefined;
-    return (
-      <ThemedComponent theme={theme?.badge ?? defaultBadgeTheme} ref={ref} {...focusInjection} {...dotRole} {...resolvedProps}>
-        {/* text gets a span of its own, so the stylesheet can center it by the capital height */}
-        {wrapTextRuns(resolvedProps.children)}
-      </ThemedComponent>
+    return themedElement(
+      theme?.badge ?? defaultBadgeTheme,
+      { ...focusInjection, ...dotRole, ...resolvedProps },
+      ref,
+      // text gets a span of its own, so the stylesheet can center it by the capital height
+      wrapTextRuns(resolvedProps.children)
     );
   }
 );

@@ -2,7 +2,7 @@ import { Children, forwardRef, isValidElement } from 'react';
 import type { CSSProperties } from 'react';
 import type { ListProps } from "./ListProps";
 import { useTheme } from "../../../themeContext";
-import { ThemedComponent } from "../../../themedComponent";
+import { themedElement } from "../../../themedComponent";
 import { pickFirstTruthyKeyByCategory } from "../../../utils/componentUtils";
 import { warnSemanticTagOverride } from "../../../utils/warnSemanticTag";
 import { defaultListTheme } from "./defaultListTheme";
@@ -57,7 +57,7 @@ export const List = forwardRef<HTMLUListElement, ListProps>(
     const markerStyle = marker === undefined
       ? {}
       : { style: { '--vane-list-marker': marker, ...props.style } as CSSProperties };
-    return <ThemedComponent ref={ref} theme={listTheme} {...props} {...markerStyle} />
+    return themedElement(listTheme, { ...props, ...markerStyle }, ref);
   }
 );
 

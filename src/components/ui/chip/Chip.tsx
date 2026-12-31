@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import type React from 'react';
 import type { ChipProps } from "./ChipProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { composeEventHandlers } from "../../utils/composeEventHandlers";
 import { useDisabledControl } from "../../utils/disabledLink";
@@ -40,11 +40,12 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
     // disabled: a link loses its href, any other tag its onClick; a <fieldset disabled> stops only a <button>'s onClick
     const resolvedProps = useDisabledControl({ ...props }, !!props.disabled);
 
-    return (
-      <ThemedComponent theme={theme?.chip ?? defaultChipTheme} ref={ref} {...focusInjection} {...resolvedProps} {...spanButtonProps}>
-        {/* text gets a span of its own, so the stylesheet can center it by the capital height */}
-        {wrapTextRuns(resolvedProps.children)}
-      </ThemedComponent>
+    return themedElement(
+      theme?.chip ?? defaultChipTheme,
+      { ...focusInjection, ...resolvedProps, ...spanButtonProps },
+      ref,
+      // text gets a span of its own, so the stylesheet can center it by the capital height
+      wrapTextRuns(resolvedProps.children)
     );
   }
 );

@@ -27,8 +27,8 @@ CI runs no tests on a draft and starts them when you mark it ready for review.
 
 ### Build Commands
 - `npm run build` - Full build process (includes TypeScript compilation, CSS generation, and cleanup)
-- `npm run build:css:ui` - Generate main UI CSS file using Tailwind CLI v4
-- `npm run build:css:vars` - Generate CSS variables file using Tailwind CLI v4
+- `npm run build:css:ui` - Generate main UI CSS file using Tailwind CLI v4, then write its selector lists out
+- `npm run build:css:vars` - Generate CSS variables file using Tailwind CLI v4, then write its selector lists out
 
 ### Development Commands
 - `npm run type-check` - Run TypeScript type checking without emitting files
@@ -40,6 +40,9 @@ CI runs no tests on a draft and starts them when you mark it ready for review.
 - All components use the `ComponentTheme` pattern for consistent theming
 - Components are exported from `src/index.ts` for public API
 - CSS is built using Tailwind CLI v4 and exported separately as `vars.css` and `ui.css`
+- After Tailwind, `scripts/indexSelectors.ts` rewrites both files so that the browser finds each rule by a class: a list at the
+  end of a selector, such as `:is(.vane-button, .vane-chip)`, becomes one selector per class. Write lists in `rules.css` as
+  usual, and see `.claude/rules/css-conventions.md` for the selectors the script cannot help
 
 ## Architecture
 
@@ -47,7 +50,8 @@ CI runs no tests on a draft and starts them when you mark it ready for review.
 The library uses a sophisticated theme system centered around `ComponentTheme<P, T>` class:
 - **ThemeProvider**: Context provider for global theme configuration (supports nesting, defaults, and extra classes)
 - **ComponentTheme**: Base class that handles prop-to-class mapping and component configuration
-- **ThemedComponent**: Generic component wrapper that applies themes
+- **themedElement**: Function that applies a theme to props and returns the element; every component returns it for its root
+- **ThemedComponent**: The same as a component, for a part drawn inside the element of another component
 - **BaseClassMapper**: Foundation for all theme implementations (each theme extends this)
 
 ### Component Structure
@@ -73,7 +77,7 @@ src/
 │   ├── utils/                   # Utility functions (componentUtils, deepMerge)
 │   ├── themeContext.tsx         # Theme context and useTheme
 │   ├── ThemeProvider.tsx        # Theme provider
-│   └── themedComponent.tsx      # Generic themed component wrapper
+│   └── themedComponent.tsx      # themedElement and ThemedComponent
 └── index.ts                     # Main export file
 ```
 
@@ -292,13 +296,20 @@ export class ComponentTheme<P extends ComponentProps, TTheme extends object> {
     // 4. Return array of all classes
   }
 
-  getComponentConfig(props: P): { className: string; tag: ElementType; attrs: Record<string, string> } {
-    // Returns final className, resolved tag, and data attributes
+  getComponentConfig(props: P): { Tag: ElementType; finalClasses: string; finalProps: Record<string, unknown> } {
+    // Returns the resolved tag, the merged class list, and the props and data attributes of the element
     // Tag is determined by: props.as (or its old name, props.tag) > tagFunction(props) > this.tag (default)
     // Attributes include: data-vane-type, data-size, data-appearance, data-variant
   }
 }
 ```
+
+**What is kept between calls**: `getComponentConfig` goes over the props once, and the theme's own props with their
+values make up a key. The resolved keys, their classes and attributes, and the merged class list are kept per theme
+instance under that key, so an element with props seen before runs no mapper and no class merge. Each cache is bounded
+(`utils/boundedCache.ts`), since an app can compute its class names. `defaults` is read once per object (replace the
+object instead of editing it), `extraClasses` on every call. The caches are in a `WeakMap`, not on the instance, because
+`deepClone` copies instance fields.
 
 **tagFunction Pattern**: Used to dynamically switch HTML tag based on props. For example, Card uses this to render as `<a>` when `href` is provided:
 
@@ -493,7 +504,7 @@ This pattern ensures:
    export const MyComponent = forwardRef<HTMLDivElement, MyComponentProps>(
      function MyComponent(props, ref) {
        const theme = useTheme();
-       return <ThemedComponent ref={ref} theme={theme?.myComponent ?? defaultMyComponentTheme} {...props} />
+       return themedElement(theme?.myComponent ?? defaultMyComponentTheme, props, ref);
      }
    );
    ```

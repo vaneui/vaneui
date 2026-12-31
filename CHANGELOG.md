@@ -10,6 +10,17 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+Pages draw and update faster, most of all long lists and tables.
+
+### Changed
+
+- Components draw and update faster, with the same markup and look as before.
+- The browser matches the styles about twice as fast. The stylesheet is about 4KB larger to download (gzip).
+- `Tooltip`, `Menu`, `PopupTrigger`, `Popup`, `Modal` and `Overlay`: a closed one costs the page less, so a
+  table with a menu and tooltips in every row shows sooner.
+- `ThemeProvider`: with `themeDefaults` or `extraClasses` written inline, a render of its parent no longer
+  draws everything under it again.
+
 ## 1.20.3
 
 `2026-12-31`

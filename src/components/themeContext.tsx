@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react';
 import type { ThemeProps } from './themeTypes';
 
-/** @internal For ThemeProvider only; an app uses `useTheme()`. */
+/** @internal For ThemeProvider, Tooltip and Menu, which give it a value; an app uses `useTheme()`. */
 export const ThemeContext = createContext<ThemeProps | null>(null);
 
 /** The active theme, or `null` without a `ThemeProvider`, where each component uses its own default theme. */

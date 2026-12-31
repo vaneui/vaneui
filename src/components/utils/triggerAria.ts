@@ -67,15 +67,19 @@ function guessTriggerKind(element: ReactElement): TriggerKind {
   return props.role === undefined ? 'button' : triggerKindOf('', props.role);
 }
 
-/** Read from the element after each commit, since a trigger may be a component; guessed from `element` before. */
+/** Guessed from `element`, and read from the page after each commit, since a trigger may be a component. */
 export function useTriggerKind(triggerRef: RefObject<HTMLElement | null>, element: ReactElement): TriggerKind {
   const [measured, setMeasured] = useState<TriggerKind | null>(null);
+  const guess = guessTriggerKind(element);
+  const shown = measured ?? guess;
+  // renders again only where the guess was wrong, so a closed popup costs its trigger one render
   useIsomorphicLayoutEffect(() => {
     const el = triggerRef.current;
-    const kind = el ? triggerKindOfElement(el) : null;
-    if (kind !== measured) setMeasured(kind);
+    if (!el) return;
+    const kind = triggerKindOfElement(el);
+    if (kind !== shown) setMeasured(kind === guess ? null : kind);
   });
-  return measured ?? guessTriggerKind(element);
+  return shown;
 }
 
 /** Whether the trigger takes `aria-expanded` and `aria-haspopup`. */

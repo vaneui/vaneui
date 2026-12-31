@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useMemo, type MouseEvent } from 'react';
 import type { ModalCloseButtonProps } from './ModalCloseButtonProps';
-import { ThemedComponent } from '../../themedComponent';
+import { themedElement } from '../../themedComponent';
 import { useTheme } from '../../themeContext';
 import { mergeDefaults } from '../../utils/deepMerge';
 import { useModalContext } from './ModalContext';
@@ -43,25 +43,24 @@ export const ModalCloseButton = forwardRef<HTMLButtonElement, ModalCloseButtonPr
       if (!event.defaultPrevented) modalCtx?.onClose?.();
     }, [onClick, modalCtx, disabled]);
 
-    return (
-      <ThemedComponent
-        theme={closeTheme}
-        tag="button"
+    return themedElement(
+      closeTheme,
+      {
+        tag: 'button',
         // a className prop would replace vane-modal-close
-        className={[hasChildren ? undefined : 'vane-modal-close', className].filter(Boolean).join(' ') || undefined}
-        type="button"
+        className: [hasChildren ? undefined : 'vane-modal-close', className].filter(Boolean).join(' ') || undefined,
+        type: 'button',
         // the × needs a name; a labelled button takes its name from its text
-        aria-label={hasChildren ? undefined : 'Close'}
-        ref={ref}
-        {...props}
-        {...{ onClick: handleClick }}
-      >
-        {hasChildren ? children : (
-          <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
-        )}
-      </ThemedComponent>
+        'aria-label': hasChildren ? undefined : 'Close',
+        ...props,
+        onClick: handleClick,
+      },
+      ref,
+      hasChildren ? children : (
+        <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M4 4l8 8M12 4l-8 8" />
+        </svg>
+      )
     );
   }
 );

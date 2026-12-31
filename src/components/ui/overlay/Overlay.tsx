@@ -2,7 +2,7 @@ import React, { forwardRef, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { OverlayProps } from "./OverlayProps";
 import { useTheme } from "../../themeContext";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { defaultOverlayTheme } from "./defaultOverlayTheme";
 import { useTransition } from '../../utils/transition';
 import { useStackingContext } from '../../utils/stackingContext';
@@ -38,7 +38,7 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
     const overlayRef = useRef<HTMLDivElement>(null);
     const mergedRef = useMergedRef(ref, overlayRef);
     // only the portal path lacks server markup, so only it waits for hydration
-    const hydrated = useHydrated();
+    const hydrated = useHydrated(portal && (open || keepMounted));
     // opens a render later: a marker left in place first tells the direction, language and data-theme there
     const asked = open && (!portal || hydrated);
     const { context: portalContext, marker: portalMarker, ready: portalReady } = usePortalContext(portal && asked);
@@ -76,6 +76,8 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
 
     // while it opens, only the marker its context is read from
     if (!mounted && !keepMounted) return portalMarker;
+    // nothing on the server and in the hydrating render: there is no portal target, and the markup would differ
+    if (portal && !hydrated) return null;
 
     const handleClick = (event: React.MouseEvent) => {
       // defaultPrevented lets a composed consumer onClick veto the close
@@ -86,39 +88,28 @@ export const Overlay = forwardRef<HTMLDivElement, OverlayProps>(
 
     const isHidden = !mounted && keepMounted;
 
-    const content = (
-      <ThemedComponent
-        ref={mergedRef}
-        theme={theme?.overlay ?? defaultOverlayTheme}
-        data-state={isHidden ? undefined : state}
-        aria-hidden={isHidden || undefined}
-        {...{
-          ...(portal ? portalContextAttributes(portalContext) : undefined),
-          ...props,
-          pointerEventsNone,
-          className: [isHidden ? 'hidden' : undefined, consumerClassName].filter(Boolean).join(' ') || undefined,
-          onClick: composeEventHandlers(consumerOnClick, handleClick),
-          style: {
-            '--z-index': zIndex,
-            ...(transitionDuration !== 200 ? { '--transition-duration': `${transitionDuration}ms` } : undefined),
-            ...(portal ? portalContext?.style : undefined),
-            ...consumerStyle,
-          } as React.CSSProperties,
-        }}
-      >
-        {children}
-      </ThemedComponent>
+    const content = themedElement(
+      theme?.overlay ?? defaultOverlayTheme,
+      {
+        'data-state': isHidden ? undefined : state,
+        'aria-hidden': isHidden || undefined,
+        ...(portal ? portalContextAttributes(portalContext) : undefined),
+        ...props,
+        pointerEventsNone,
+        className: [isHidden ? 'hidden' : undefined, consumerClassName].filter(Boolean).join(' ') || undefined,
+        onClick: composeEventHandlers(consumerOnClick, handleClick),
+        style: {
+          '--z-index': zIndex,
+          ...(transitionDuration !== 200 ? { '--transition-duration': `${transitionDuration}ms` } : undefined),
+          ...(portal ? portalContext?.style : undefined),
+          ...consumerStyle,
+        } as React.CSSProperties,
+      },
+      mergedRef,
+      children
     );
 
-    if (portal) {
-      // nothing on the server and in the hydrating render: there is no portal target, and the markup would differ
-      if (!hydrated) {
-        return null;
-      }
-      return <>{portalMarker}{createPortal(content, document.body)}</>;
-    }
-
-    return content;
+    return portal ? <>{portalMarker}{createPortal(content, document.body)}</> : content;
   }
 );
 

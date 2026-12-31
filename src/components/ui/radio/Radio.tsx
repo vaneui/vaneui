@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useMemo, useRef, type ChangeEvent, type MouseE
 import type { RadioProps } from './RadioProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { useMergedRef } from "../../utils/mergedRef";
 import { useDisabledInputClickGuard } from "../../utils/disabledLink";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
@@ -103,13 +103,14 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
     // srOnly hides the whole control (the wrapper); the input stays in the tab order
     const wrapperProps = { ...themeProps, srOnly };
 
-    return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps}>
-        <ThemedComponent theme={radioInputTheme} ref={mergedInputRef} {...inputProps} />
-        {/* decorative dot — the real state lives on the <input>; hide it from AT */}
-        <ThemedComponent theme={dotTheme} aria-hidden="true">
-          {dotTheme.themes.dotElement()}
-        </ThemedComponent>
+    return themedElement(
+      wrapperTheme,
+      { className, ...wrapperProps },
+      undefined,
+      <ThemedComponent theme={radioInputTheme} ref={mergedInputRef} {...inputProps} />,
+      // decorative dot — the real state lives on the <input>; hide it from AT
+      <ThemedComponent theme={dotTheme} aria-hidden="true">
+        {dotTheme.themes.dotElement()}
       </ThemedComponent>
     );
   }

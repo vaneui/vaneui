@@ -45,6 +45,20 @@ Colors are driven by data attributes, NOT hardcoded classes:
 
 Consumer classes then use: `bg-(--bg-color)`, `text-(--text-color)`, `border-(--border-color)`
 
+## Selectors the browser finds fast
+A browser looks a rule up by a class, id, attribute or type in the last compound of its selector, and tries a rule
+without one on every element of the page. `scripts/indexSelectors.ts` runs on the built stylesheets and helps where it can:
+- A list in the last compound is written out: `:is(.vane-button, .vane-chip)[data-loading]` becomes one selector per class,
+  each with the weight of the list. So write the list in the source; do not write it out by hand.
+- An ancestor inside a list of one moves to the front: `svg:is([data-skeleton] *)` becomes `[data-skeleton] svg`.
+  Not in `@scope` or in a nested rule, where the ancestor in front has to stand inside the scope or the parent.
+
+It cannot help a selector that names nothing at its end, so write that one well:
+- Name a class in the last compound when you can.
+- For everything inside something (`*`, `:not(...)`), name the ancestor outside any list, by a class or an attribute of its
+  own: `[data-skeleton], [data-skeleton] *`, not `:is([data-skeleton], [data-skeleton] *)`. A page without that ancestor then
+  skips the rule. `indexSelectors.css.test.ts` fails on an ancestor that only a list names.
+
 ## Rules
 - Never hardcode colors — use appearance props that map to CSS variables
 - Size props control gap/padding/font-size/border-radius via the unit variable system

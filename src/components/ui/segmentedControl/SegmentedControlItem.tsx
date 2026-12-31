@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useRef, type ChangeEvent, type MouseEvent } from 'react';
 import type { SegmentedControlItemProps } from "./SegmentedControlItemProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { ComponentKeys, type ComponentCategoryKey } from "../props/keys";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
@@ -72,27 +72,28 @@ export const SegmentedControlItem = forwardRef<HTMLInputElement, SegmentedContro
       ? undefined
       : defaultChecked ?? (group?.defaultValue !== undefined ? group.defaultValue === value : undefined);
 
-    return (
-      <ThemedComponent theme={itemTheme} as={as} tag={tag} className={className} {...themeProps}>
-        <input
-          ref={mergedInputRef}
-          type="radio"
-          className="vane-segmented-control-input"
-          name={name ?? group?.name}
-          value={value}
-          checked={resolvedChecked}
-          defaultChecked={resolvedDefaultChecked}
-          disabled={disabled}
-          // inert on a radio, but it tells React the controlled radio has no onChange on purpose
-          readOnly={readOnly || undefined}
-          required={required ?? group?.required}
-          // read-only reports no change: React builds onChange from the click before it is cancelled
-          onChange={!readOnly && (onChange || groupOnChange) ? handleChange : undefined}
-          onClick={readOnly || onClick ? handleClick : undefined}
-          {...inputProps}
-        />
-        {wrapTextRuns(children)}
-      </ThemedComponent>
+    return themedElement(
+      itemTheme,
+      { as, tag, className, ...themeProps },
+      undefined,
+      <input
+        ref={mergedInputRef}
+        type="radio"
+        className="vane-segmented-control-input"
+        name={name ?? group?.name}
+        value={value}
+        checked={resolvedChecked}
+        defaultChecked={resolvedDefaultChecked}
+        disabled={disabled}
+        // inert on a radio, but it tells React the controlled radio has no onChange on purpose
+        readOnly={readOnly || undefined}
+        required={required ?? group?.required}
+        // read-only reports no change: React builds onChange from the click before it is cancelled
+        onChange={!readOnly && (onChange || groupOnChange) ? handleChange : undefined}
+        onClick={readOnly || onClick ? handleClick : undefined}
+        {...inputProps}
+      />,
+      wrapTextRuns(children)
     );
   }
 );

@@ -1,7 +1,7 @@
 import { Children, forwardRef, isValidElement, useMemo } from 'react';
 import type React from 'react';
 import type { AvatarGroupProps } from "./AvatarGroupProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { resolvePassedSize } from "../label/LabelSizeContext";
 import { AvatarGroupContext } from "./AvatarGroupContext";
@@ -26,17 +26,14 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
 
     return (
       <AvatarGroupContext.Provider value={size}>
-        <ThemedComponent ref={ref} theme={groupTheme} role="group" {...props}>
-          {shown}
-          {rest > 0 ? (
-            <Avatar
-              name={`${rest} more`}
-              style={{ '--vane-avatar-chars': restLabel.length } as React.CSSProperties}
-            >
-              {restLabel}
-            </Avatar>
-          ) : null}
-        </ThemedComponent>
+        {themedElement(groupTheme, { role: 'group', ...props }, ref, shown, rest > 0 ? (
+          <Avatar
+            name={`${rest} more`}
+            style={{ '--vane-avatar-chars': restLabel.length } as React.CSSProperties}
+          >
+            {restLabel}
+          </Avatar>
+        ) : null)}
       </AvatarGroupContext.Provider>
     );
   }

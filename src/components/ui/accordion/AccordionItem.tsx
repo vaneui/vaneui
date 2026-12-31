@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type React from 'react';
 import type { AccordionItemProps } from "./AccordionItemProps";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useMergedRef } from "../../utils/mergedRef";
 import { resolveDisabledControl } from "../../utils/disabledLink";
@@ -80,40 +80,35 @@ export const AccordionItem = forwardRef<HTMLDetailsElement, AccordionItemProps>(
     // a <details> cannot be disabled natively, so a disabled item drops its onClick
     const itemProps = resolveDisabledControl({ ...props }, !!disabled);
 
-    // the props ThemedComponent's loose type does not know, passed as spreads like the other components
     const nativeProps = {
       name: group?.name,
       disabled,
       open: controlled || disabled ? openNow : initialOpen,
       onToggle: handleToggle,
     };
+    // the props ThemedComponent's loose type does not know, passed as spreads like the other components
     const summaryProps = {
       'aria-disabled': disabled || undefined,
       tabIndex: disabled ? -1 : undefined,
       onClick: handleSummaryClick,
     };
 
-    return (
+    return themedElement(
+      itemTheme,
+      { ...nativeProps, ...sizeProps, ...itemProps },
+      mergedRef,
       <ThemedComponent
-        ref={mergedRef}
-        theme={itemTheme}
-        {...nativeProps}
-        {...sizeProps}
-        {...itemProps}
+        theme={summaryTheme}
+        {...summaryProps}
+        {...partSize}
       >
-        <ThemedComponent
-          theme={summaryTheme}
-          {...summaryProps}
-          {...partSize}
-        >
-          <span className="vane-accordion-title">{title}</span>
-          <ThemedComponent theme={chevronTheme} aria-hidden="true">
-            {chevronTheme.themes.chevronElement()}
-          </ThemedComponent>
+        <span className="vane-accordion-title">{title}</span>
+        <ThemedComponent theme={chevronTheme} aria-hidden="true">
+          {chevronTheme.themes.chevronElement()}
         </ThemedComponent>
-        <ThemedComponent theme={contentTheme} {...partSize}>
-          {children}
-        </ThemedComponent>
+      </ThemedComponent>,
+      <ThemedComponent theme={contentTheme} {...partSize}>
+        {children}
       </ThemedComponent>
     );
   }

@@ -1,16 +1,14 @@
 import { forwardRef } from 'react';
 import type { ImgProps } from "./ImgProps";
 import { useTheme } from "../../themeContext";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { defaultImgTheme } from "./defaultImgTheme";
 
 export const Img = forwardRef<HTMLImageElement, ImgProps>(
   function Img(props, ref) {
     const theme = useTheme();
 
-    return (
-      <ThemedComponent theme={theme?.img ?? defaultImgTheme} ref={ref} {...props} />
-    );
+    return themedElement(theme?.img ?? defaultImgTheme, props, ref);
   }
 );
 

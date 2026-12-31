@@ -1,6 +1,6 @@
 import { forwardRef, isValidElement, useId, useMemo, Children } from 'react';
 import type { FieldProps } from "./FieldProps";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory, collectTruthyKeysByCategory, MULTI_VALUE_CATEGORIES, resetConflictKey } from "../../utils/componentUtils";
 import { CanonicalKeys, ComponentKeys, readKey } from "../props";
@@ -246,26 +246,27 @@ export const Field = forwardRef<FieldElement, FieldProps>(
       </LabelSizeContext.Provider>
     );
 
-    return (
-      <ThemedComponent ref={control ? undefined : ref} theme={fieldTheme} {...wrapperProps}>
-        {inline ? (
-          <ThemedComponent theme={controlRowTheme} {...{ [resolvedSize]: true }}>
-            {controlElement}
-            {labelElement}
-          </ThemedComponent>
-        ) : (
-          <>
-            {labelElement}
-            {controlElement}
-          </>
-        )}
-        {hasDescription && (
-          <ThemedComponent theme={descriptionTheme} {...{ [helpSize]: true, id: descriptionId }}>{description}</ThemedComponent>
-        )}
-        {hasErrorMessage && (
-          <ThemedComponent theme={errorTheme} {...{ [helpSize]: true, id: errorId }}>{error}</ThemedComponent>
-        )}
-      </ThemedComponent>
+    return themedElement(
+      fieldTheme,
+      wrapperProps,
+      control ? undefined : ref,
+      inline ? (
+        <ThemedComponent theme={controlRowTheme} {...{ [resolvedSize]: true }}>
+          {controlElement}
+          {labelElement}
+        </ThemedComponent>
+      ) : (
+        <>
+          {labelElement}
+          {controlElement}
+        </>
+      ),
+      hasDescription && (
+        <ThemedComponent theme={descriptionTheme} {...{ [helpSize]: true, id: descriptionId }}>{description}</ThemedComponent>
+      ),
+      hasErrorMessage && (
+        <ThemedComponent theme={errorTheme} {...{ [helpSize]: true, id: errorId }}>{error}</ThemedComponent>
+      )
     );
   }
 );

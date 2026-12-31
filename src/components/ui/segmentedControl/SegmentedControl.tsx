@@ -1,6 +1,6 @@
 import { forwardRef, useContext, useId, useMemo } from 'react';
 import type { SegmentedControlProps } from "./SegmentedControlProps";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
 import { FieldControlContext, useFieldGroupProps } from "../field/FieldContext";
@@ -63,17 +63,15 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
     return (
       <SegmentedControlContext.Provider value={group}>
         <FieldControlContext.Provider value={null}>
-          <ThemedComponent
-            ref={ref}
-            theme={mainTheme}
-            role="radiogroup"
-            aria-disabled={disabled || undefined}
+          {themedElement(mainTheme, {
+            role: 'radiogroup',
+            'aria-disabled': disabled || undefined,
             // a radiogroup may have these states in ARIA 1.2; how they look is in rules.css
-            aria-readonly={readOnly}
-            aria-required={required || undefined}
-            aria-invalid={invalid}
-            {...rest}
-          />
+            'aria-readonly': readOnly,
+            'aria-required': required || undefined,
+            'aria-invalid': invalid,
+            ...rest,
+          }, ref)}
         </FieldControlContext.Provider>
       </SegmentedControlContext.Provider>
     );

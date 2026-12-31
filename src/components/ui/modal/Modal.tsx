@@ -2,7 +2,7 @@ import React, { forwardRef, useRef, useEffect, useId, useState, useMemo, useCall
 import { createPortal } from 'react-dom';
 import type { ModalProps } from './ModalProps';
 import { useTheme } from '../../themeContext';
-import { ThemedComponent } from '../../themedComponent';
+import { ThemedComponent, themedElement } from '../../themedComponent';
 import { defaultModalContentTheme } from './defaultModalContentTheme';
 import { defaultModalOverlayTheme } from './defaultModalOverlayTheme';
 import { useScrollLock } from '../../utils/scrollLock';
@@ -106,7 +106,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     const [bodyMounted, setBodyMounted] = useState(false);
 
     // only the portal path lacks server markup, so only it waits for hydration
-    const hydrated = useHydrated();
+    const hydrated = useHydrated(portal && (open || keepMounted));
     // opens a render later: a marker left in place first tells the direction, language and data-theme there
     const asked = open && (!portal || hydrated);
     const { context: portalContext, marker: portalMarker, ready: portalReady } = usePortalContext(portal && asked);
@@ -223,6 +223,8 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     const shouldMount = overlayTransition.mounted || keepMounted;
     // while it opens, only the marker its context is read from
     if (!shouldMount) return portalMarker;
+    // nothing on the server and in the hydrating render: there is no portal target, and the markup would differ
+    if (portal && !hydrated) return null;
 
     const isHidden = !overlayTransition.mounted && keepMounted;
 
@@ -264,77 +266,70 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       />
     );
 
-    const content = (
+    const dialog = (
       <ThemedComponent
-        ref={overlayRef}
-        theme={theme?.modal.overlay ?? defaultModalOverlayTheme}
-        data-state={isHidden ? undefined : overlayTransition.state}
-        aria-hidden={isHidden || undefined}
+        ref={mergedRef}
+        theme={contentTheme}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleMounted ? titleId : undefined}
+        aria-describedby={bodyMounted ? bodyId : undefined}
+        // `skeleton` goes to the parts, not here: an inert dialog could be neither focused nor closed
+        aria-busy={skeleton || undefined}
+        data-state={isHidden ? undefined : contentTransition.state}
         {...{
-          ...(portal ? portalContextAttributes(portalContext) : undefined),
-          ...restOverlayProps,
-          className: [isHidden ? 'hidden' : undefined, overlayClassName].filter(Boolean).join(' ') || undefined,
-          onClick: composeEventHandlers(overlayOnClick, handleOverlayClick),
-          onMouseDownCapture: composeEventHandlers(overlayOnMouseDownCapture, handleOverlayMouseDownCapture),
-          onMouseUpCapture: composeEventHandlers(overlayOnMouseUpCapture, handleOverlayMouseUpCapture),
-          style: { ...cssVars, ...(portal ? portalContext?.style : undefined), ...overlayStyle },
+          ...restProps,
+          ...(fullScreen ? { sharp: true, wScreen: true, hScreen: true } : {}),
+          style: { ...contentDurationStyle, ...contentStyle },
         }}
       >
-        {focusGuards && focusGuard('last')}
-        <ThemedComponent
-          ref={mergedRef}
-          theme={contentTheme}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleMounted ? titleId : undefined}
-          aria-describedby={bodyMounted ? bodyId : undefined}
-          // `skeleton` goes to the parts, not here: an inert dialog could be neither focused nor closed
-          aria-busy={skeleton || undefined}
-          data-state={isHidden ? undefined : contentTransition.state}
-          {...{
-            ...restProps,
-            ...(fullScreen ? { sharp: true, wScreen: true, hScreen: true } : {}),
-            style: { ...contentDurationStyle, ...contentStyle },
-          }}
-        >
-          <ModalContext.Provider value={contextValue}>
-            {isCompoundMode ? (
-              children
-            ) : (
-              <>
-                {title !== undefined && (
-                  <ModalHeader>
-                    {/* plain text gets the heading's font, size and weight */}
-                    {typeof title === 'string' || typeof title === 'number' ? <Title>{title}</Title> : title}
-                    {showCloseButton && <ModalCloseButton />}
-                  </ModalHeader>
-                )}
-                {title === undefined && showCloseButton && (
-                  <Row justifyEnd>
-                    <ModalCloseButton />
-                  </Row>
-                )}
-                <ModalBody>{children}</ModalBody>
-                {footer !== undefined && (
-                  <ModalFooter>{footer}</ModalFooter>
-                )}
-              </>
-            )}
-          </ModalContext.Provider>
-        </ThemedComponent>
-        {focusGuards && focusGuard('first')}
+        <ModalContext.Provider value={contextValue}>
+          {isCompoundMode ? (
+            children
+          ) : (
+            <>
+              {title !== undefined && (
+                <ModalHeader>
+                  {/* plain text gets the heading's font, size and weight */}
+                  {typeof title === 'string' || typeof title === 'number' ? <Title>{title}</Title> : title}
+                  {showCloseButton && <ModalCloseButton />}
+                </ModalHeader>
+              )}
+              {title === undefined && showCloseButton && (
+                <Row justifyEnd>
+                  <ModalCloseButton />
+                </Row>
+              )}
+              <ModalBody>{children}</ModalBody>
+              {footer !== undefined && (
+                <ModalFooter>{footer}</ModalFooter>
+              )}
+            </>
+          )}
+        </ModalContext.Provider>
       </ThemedComponent>
     );
 
-    if (portal) {
-      // nothing on the server and in the hydrating render: there is no portal target, and the markup would differ
-      if (!hydrated) {
-        return null;
-      }
-      return <>{portalMarker}{createPortal(content, document.body)}</>;
-    }
+    const content = themedElement(
+      theme?.modal.overlay ?? defaultModalOverlayTheme,
+      {
+        'data-state': isHidden ? undefined : overlayTransition.state,
+        'aria-hidden': isHidden || undefined,
+        ...(portal ? portalContextAttributes(portalContext) : undefined),
+        ...restOverlayProps,
+        className: [isHidden ? 'hidden' : undefined, overlayClassName].filter(Boolean).join(' ') || undefined,
+        onClick: composeEventHandlers(overlayOnClick, handleOverlayClick),
+        onMouseDownCapture: composeEventHandlers(overlayOnMouseDownCapture, handleOverlayMouseDownCapture),
+        onMouseUpCapture: composeEventHandlers(overlayOnMouseUpCapture, handleOverlayMouseUpCapture),
+        style: { ...cssVars, ...(portal ? portalContext?.style : undefined), ...overlayStyle },
+      },
+      overlayRef,
+      focusGuards && focusGuard('last'),
+      dialog,
+      focusGuards && focusGuard('first')
+    );
 
-    return content;
+    return portal ? <>{portalMarker}{createPortal(content, document.body)}</> : content;
   }
 );
 

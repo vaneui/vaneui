@@ -2642,7 +2642,8 @@
     --vane-step-surface: inherit;
 }
 
-:is([data-skeleton], [data-skeleton] *) {
+[data-skeleton],
+[data-skeleton] * {
     --vane-skeleton-fill: color-mix(in oklab, var(--skeleton-color, var(--vane-skeleton-ink, var(--color-text-secondary))) 20%, var(--vane-skeleton-surface, var(--color-bg-primary)));
     color: transparent;
     text-decoration: line-through solid var(--vane-skeleton-fill) 0.7em;
@@ -2666,7 +2667,8 @@
 }
 
 /* What a box holds is hidden. An image is moved out of its own box. */
-:is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton, svg):is([data-skeleton], [data-skeleton] *) * {
+[data-skeleton] :is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton, svg) *,
+:is(.vane-button, .vane-icon-button, .vane-badge, .vane-chip, .vane-code, .vane-kbd, .vane-mark, .vane-icon, .vane-avatar, .vane-img, .vane-input, .vane-textarea, .vane-select, .vane-checkbox, .vane-radio, .vane-switch, .vane-segmented-control, .vane-progress, .vane-spinner, .vane-skeleton, svg)[data-skeleton] * {
     visibility: hidden;
 }
 
@@ -3221,7 +3223,13 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
         box-shadow: none;
         outline-color: CanvasText;
     }
-    :is(.vane-nav-link[data-active], :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]), :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"], .vane-menu-item[aria-checked="true"], :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"], .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)) * {
+    /* A mark written twice makes up for the weight of the heaviest one. */
+    .vane-nav-link[data-active][data-active] *,
+    :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]) *,
+    :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"][aria-selected="true"] *,
+    .vane-menu-item[aria-checked="true"][aria-checked="true"] *,
+    :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"][aria-pressed="true"] *,
+    .vane-segmented-control-item:has(> .vane-segmented-control-input:checked) * {
         color: inherit;
     }
     :is(.vane-nav-link[data-active], :is(.vane-nav-link, .vane-menu-item)[aria-current]:not([aria-current="false"]), :is(.vane-nav-link, .vane-menu-item)[aria-selected="true"], .vane-menu-item[aria-checked="true"], :is(.vane-button, .vane-icon-button, .vane-chip)[aria-pressed="true"], .vane-segmented-control-item:has(> .vane-segmented-control-input:checked)) :is(.vane-badge, .vane-chip, .vane-kbd, .vane-code, .vane-avatar, .vane-button, .vane-icon-button) {
@@ -3301,7 +3309,8 @@ fieldset:disabled .vane-field:has([role="radiogroup"], .vane-segmented-control) 
     }
 
     /* Shapes and bars in GrayText. The letters take Canvas, since forced colors paint them whatever their fill. */
-    :is([data-skeleton], [data-skeleton] *) {
+    [data-skeleton],
+    [data-skeleton] * {
         --vane-skeleton-fill: GrayText;
         -webkit-text-fill-color: Canvas;
         text-decoration-color: GrayText;

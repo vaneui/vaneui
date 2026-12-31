@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useMemo, useRef, type KeyboardEvent, type MouseEvent } from 'react';
 import type { SelectProps } from "./SelectProps";
 import type { SelectChevronProps } from "./SelectChevronProps";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
@@ -117,20 +117,21 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     };
 
     // the chevron always shows, so the field is always wrapped and the icon overlays its end edge
-    return (
-      <ThemedComponent ref={wrapperRef} theme={wrapperTheme} {...wrapperProps} data-start-section={hasStart ? '' : undefined}>
-        {hasStart ? (
-          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
-            {prefix}
-          </ThemedComponent>
-        ) : null}
-        <ThemedComponent ref={ref} theme={selectTheme} {...fieldProps} data-shape={fieldShape}>
-          {showPlaceholder && <option value="" disabled hidden>{placeholder}</option>}
-          {children}
+    return themedElement(
+      wrapperTheme,
+      { ...wrapperProps, 'data-start-section': hasStart ? '' : undefined },
+      wrapperRef,
+      hasStart ? (
+        <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
+          {prefix}
         </ThemedComponent>
-        <ThemedComponent theme={chevronTheme} aria-hidden="true" {...chevronSize}>
-          {chevronTheme.themes.chevronElement()}
-        </ThemedComponent>
+      ) : null,
+      <ThemedComponent ref={ref} theme={selectTheme} {...fieldProps} data-shape={fieldShape}>
+        {showPlaceholder && <option value="" disabled hidden>{placeholder}</option>}
+        {children}
+      </ThemedComponent>,
+      <ThemedComponent theme={chevronTheme} aria-hidden="true" {...chevronSize}>
+        {chevronTheme.themes.chevronElement()}
       </ThemedComponent>
     );
   }

@@ -13,7 +13,7 @@ Every component follows this exact pattern:
 ```tsx
 import React, { forwardRef } from 'react';
 import { useTheme } from "../../themeContext";
-import { ThemedComponent } from "../../themedComponent";
+import { themedElement } from "../../themedComponent";
 
 // AsProps is `as` (and its old name `tag`); CleanHTMLProps drops the old HTML attributes that do
 // nothing on a component (`color`, `content`, `prefix`) and the ones BaseProps declares
@@ -25,18 +25,23 @@ export type ComponentProps = BaseProps & AsProps & SizeProps & AppearanceProps &
 export const Component = forwardRef<HTMLElement, ComponentProps>(
   function Component(props, ref) {
     const theme = useTheme();
-    return <ThemedComponent ref={ref} theme={theme?.componentName ?? defaultComponentTheme} {...props} />
+    return themedElement(theme?.componentName ?? defaultComponentTheme, props, ref);
   }
 );
 
 Component.displayName = 'Component';
 ```
 
+`themedElement(theme, props, ref, ...children)` returns the root element itself, so a component is one React component
+(`one-component-per-element.test.tsx`). Without `children` arguments it takes `props.children`; children given side by
+side need no keys. Props of the component's own go before the app's: `{ role: 'group', ...props }`. A part drawn inside
+another element (a spinner, a chevron, the field of a wrapper) stays a `<ThemedComponent theme={partTheme}>`.
+
 ## Required Checklist
 
 ### Component Implementation
 - [ ] Use `forwardRef` with correct element type generic
-- [ ] Use `ThemedComponent` wrapper with theme from `useTheme()`
+- [ ] Return `themedElement(...)` for the root, with the theme from `useTheme()`; `ThemedComponent` only for parts inside it
 - [ ] Set `displayName`
 - [ ] Export both the component and its props type
 - [ ] Add to barrel export in `src/index.ts`
@@ -135,11 +140,16 @@ When a parent component renders a child VaneUI component (e.g., Menu renders Pop
 
 **Right:**
 ```tsx
-// Create a sub-theme with defaults (e.g., defaultMenuPopupTheme)
-// Inject via ThemeProvider wrapping the child component
-<ThemeProvider themeDefaults={{ popup: theme.menu.popup.defaults }}>
+// Create a sub-theme with defaults (e.g., defaultMenuPopupTheme) and hand them down in the theme
+const popupThemeOf = createPartThemes(); // once, outside the component
+
+const { defaults } = theme.menu.popup;
+<ThemeContext.Provider value={popupThemeOf(theme, [defaults], '', () => ({ popup: defaults }))}>
   <Popup {...popupProps}>
 ```
+
+`createPartThemes` (`utils/customizeTheme.ts`) makes the theme once per parent theme and shares it between all the Menus
+or Tooltips of a page. Give it defaults of the parent theme only, never an object of the app: it may edit that in place.
 
 This ensures users can customize all visual aspects via ThemeProvider. Only functional/ARIA props (open, onClose, role, id, anchorRef, etc.) should be set directly on the child element.
 

@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useMemo, useRef, type MouseEvent } from 'react
 import type { SwitchProps } from './SwitchProps';
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { useMergedRef } from "../../utils/mergedRef";
 import { useDisabledInputClickGuard } from "../../utils/disabledLink";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
@@ -88,12 +88,13 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     // srOnly hides the whole control (the wrapper); the input stays in the tab order
     const wrapperProps = { ...themeProps, srOnly };
 
-    return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps} {...wrapperSize}>
-        <ThemedComponent theme={switchInputTheme} ref={mergedInputRef} {...inputProps} />
-        {/* decorative knob — hidden from AT; shape only, since the rest has no category here and would hit the DOM */}
-        <ThemedComponent theme={thumbTheme} aria-hidden="true" {...{ pill, sharp, rounded, squircle }} />
-      </ThemedComponent>
+    return themedElement(
+      wrapperTheme,
+      { className, ...wrapperProps, ...wrapperSize },
+      undefined,
+      <ThemedComponent theme={switchInputTheme} ref={mergedInputRef} {...inputProps} />,
+      // decorative knob — hidden from AT; shape only, since the rest has no category here and would hit the DOM
+      <ThemedComponent theme={thumbTheme} aria-hidden="true" {...{ pill, sharp, rounded, squircle }} />
     );
   }
 );

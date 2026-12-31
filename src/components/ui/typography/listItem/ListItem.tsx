@@ -3,7 +3,7 @@ import type { ListItemProps } from './ListItemProps';
 import type { TruncateKey } from '../../props';
 import { ComponentKeys } from '../../props';
 import { useTheme } from "../../../themeContext";
-import { ThemedComponent } from "../../../themedComponent";
+import { themedElement } from "../../../themedComponent";
 import { pickFirstTruthyKeyByCategory } from "../../../utils/componentUtils";
 import { defaultListItemTheme } from "./defaultListItemTheme";
 
@@ -25,16 +25,17 @@ export const ListItem = forwardRef<HTMLLIElement, ListItemProps>(
       : clamp
         ? <span className="vane-list-item-text vane-list-item-clamp" style={{ WebkitLineClamp: clamp }}>{children}</span>
         : children;
-    return (
-      <ThemedComponent ref={ref} theme={itemTheme} {...rest} {...NO_TRUNCATION} {...dataAttr}>
-        {icon ? (
-          // me- (margin-inline-end) keeps the icon-to-text gap on the correct side under RTL.
-          <span aria-hidden="true" className="vane-list-item-icon me-(--gap) inline-flex items-center justify-center align-middle h-(--icon-size) min-w-(--icon-size)">
-            {icon}
-          </span>
-        ) : null}
-        {content}
-      </ThemedComponent>
+    return themedElement(
+      itemTheme,
+      { ...rest, ...NO_TRUNCATION, ...dataAttr },
+      ref,
+      icon ? (
+        // me- (margin-inline-end) keeps the icon-to-text gap on the correct side under RTL.
+        <span aria-hidden="true" className="vane-list-item-icon me-(--gap) inline-flex items-center justify-center align-middle h-(--icon-size) min-w-(--icon-size)">
+          {icon}
+        </span>
+      ) : null,
+      content
     );
   }
 );

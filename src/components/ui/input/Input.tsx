@@ -1,6 +1,6 @@
 import { forwardRef, useMemo, useRef, type CSSProperties } from 'react';
 import type { InputProps } from "./InputProps";
-import { ThemedComponent } from "../../themedComponent";
+import { ThemedComponent, themedElement } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
@@ -78,33 +78,32 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       ? withSectionEstimates((wrapperProps as { style?: CSSProperties }).style, prefix, suffix)
       : undefined;
 
-    return (
-      <ThemedComponent
-        ref={wrapperRef}
-        theme={wrapperTheme}
-        {...wrapperProps}
-        {...(sectioned ? { style: wrapperStyle } : {})}
-        {...(autosize ? { autosize: true } : {})}
-        data-start-section={hasStart ? '' : undefined}
-        data-end-section={hasEnd ? '' : undefined}
-      >
-        {hasStart ? (
-          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
-            {prefix}
-          </ThemedComponent>
-        ) : null}
-        <ThemedComponent ref={ref} theme={inputTheme} {...fieldProps} />
-        {invalid ? (
-          <ThemedComponent theme={errorIconTheme} aria-hidden="true" {...iconSize}>
-            {errorIconTheme.themes.errorIconElement()}
-          </ThemedComponent>
-        ) : null}
-        {hasEnd ? (
-          <ThemedComponent ref={endRef} theme={sectionTheme} data-side="end" {...sectionKeys}>
-            {suffix}
-          </ThemedComponent>
-        ) : null}
-      </ThemedComponent>
+    return themedElement(
+      wrapperTheme,
+      {
+        ...wrapperProps,
+        ...(sectioned ? { style: wrapperStyle } : {}),
+        ...(autosize ? { autosize: true } : {}),
+        'data-start-section': hasStart ? '' : undefined,
+        'data-end-section': hasEnd ? '' : undefined,
+      },
+      wrapperRef,
+      hasStart ? (
+        <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
+          {prefix}
+        </ThemedComponent>
+      ) : null,
+      <ThemedComponent ref={ref} theme={inputTheme} {...fieldProps} />,
+      invalid ? (
+        <ThemedComponent theme={errorIconTheme} aria-hidden="true" {...iconSize}>
+          {errorIconTheme.themes.errorIconElement()}
+        </ThemedComponent>
+      ) : null,
+      hasEnd ? (
+        <ThemedComponent ref={endRef} theme={sectionTheme} data-side="end" {...sectionKeys}>
+          {suffix}
+        </ThemedComponent>
+      ) : null
     );
   }
 );
