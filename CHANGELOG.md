@@ -12,6 +12,16 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ### Changed
 
+- `Title`, `SectionTitle`, `PageTitle` and `IconButton`: `textBalance` and `aspectSquare` are now
+  default props, so a prop or a `ThemeProvider` can replace them.
+- `List`: a marker prop on a nested List wins, for example `<List listSquare>`. Without one, a nested
+  List still changes its marker per level.
+- `Caption`: the caption of an outline or ghost `Table` is secondary text, and takes a color of its own
+  from a prop such as `danger`.
+- `Modal`: TypeScript rejects the props in `overlayProps` that had no effect, such as `portal`.
+- `Field`, `Input`, `Textarea`, `Select`: TypeScript rejects props that had no effect there, such as
+  `minW0` on a Field or `breakAll` on an Input.
+
 ### Deprecated
 
 - `justifyBaseline`, `inheritBg`, `noInheritBg`, `inheritBorder` and `noInheritBorder`: they never did
