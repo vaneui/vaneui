@@ -2,12 +2,11 @@ import type React from 'react';
 import type { CSSProperties } from 'react';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { pickFirstTruthyKeyByCategory } from '../../utils/componentUtils';
+import { readKey, type AppearanceProps, type ComponentCategoryKey, type VariantProps } from '../props';
 import type { InputSectionProps } from './InputSectionProps';
 
 // a prefix or a unit reads like the value next to it, not like the text around the field
 const SECTION_CATEGORIES = ['size', 'fontFamily', 'fontWeight'] as const;
-
-type FillKeys = { 'data-appearance'?: string; 'data-variant'?: string; style?: CSSProperties };
 
 /** The field's resolved size, font family and weight (own prop > Label size > theme default), as section props */
 export function sectionKeysOf(props: Record<string, unknown>, defaults: Record<string, unknown>): Partial<InputSectionProps> {
@@ -19,19 +18,30 @@ export function sectionKeysOf(props: Record<string, unknown>, defaults: Record<s
   return keys as Partial<InputSectionProps>;
 }
 
-/** What a filled field hands the parts that sit on its fill: its palette, with the seeds of its own style. */
-export function fillKeysOf(props: Record<string, unknown>, defaults: Record<string, unknown>): FillKeys {
-  const variant = pickFirstTruthyKeyByCategory(props, defaults, 'variant');
-  const appearance = pickFirstTruthyKeyByCategory(props, defaults, 'appearance');
-  const inherits = pickFirstTruthyKeyByCategory(props, defaults, 'inheritColor') === 'inheritColor';
-  // a read-only field paints a muted gray, where the parts keep their own color
-  if (variant !== 'filled' || !appearance || inherits || props.readOnly) return {};
-  const seeds = Object.entries(props.style ?? {}).filter(([name]) => name.startsWith('--seed-'));
-  return {
-    'data-appearance': appearance,
-    'data-variant': variant,
-    ...(seeds.length > 0 ? { style: Object.fromEntries(seeds) } : {}),
-  };
+type FieldTheme = { defaults: object; extraClasses: object };
+type FillKeys = Partial<AppearanceProps & VariantProps> & { 'data-ghost-field'?: ''; style?: CSSProperties };
+
+const COLOR_VARIABLES = /^--(seed-|color-|text-color$)/;
+const PAINTS_SURFACE = /^(background|--bg-color$)/;
+
+/** What a field hands the parts that sit on its fill, or on the fill under a ghost field, so that they read there. */
+export function fillKeysOf(props: Record<string, unknown>, theme: FieldTheme): FillKeys {
+  const keyOf = (category: ComponentCategoryKey) => pickFirstTruthyKeyByCategory(props, theme.defaults as Record<string, unknown>, category);
+  const variant = keyOf('variant');
+  const appearance = keyOf('appearance');
+  if (!variant || !appearance || keyOf('inheritColor') === 'inheritColor') return {};
+  // the classes an app gives that look may paint another surface, where the parts keep their own color
+  if ([variant, appearance].some(key => readKey(theme.extraClasses as Record<string, string | undefined>, key))) return {};
+
+  const { color, ...style } = (props.style ?? {}) as CSSProperties;
+  if (variant === 'ghost') {
+    return Object.keys(style).some(name => PAINTS_SURFACE.test(name)) ? {} : { ghost: true, 'data-ghost-field': '' };
+  }
+  // a read-only field paints a muted gray, where the parts keep their own color too
+  if (variant !== 'filled' || props.readOnly) return {};
+  const colors = Object.entries(style).filter(([name]) => COLOR_VARIABLES.test(name));
+  if (color) colors.push(['--text-color', color]);
+  return { [appearance]: true, filled: true, ...(colors.length > 0 ? { style: Object.fromEntries(colors) } : {}) };
 }
 
 /** A section slot is present when it holds something React renders */

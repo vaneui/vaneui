@@ -62,10 +62,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       props as unknown as Record<string, unknown>,
       inputTheme.defaults as unknown as Record<string, unknown>
     );
-    const fillKeys = fillKeysOf(
-      props as unknown as Record<string, unknown>,
-      inputTheme.defaults as unknown as Record<string, unknown>
-    );
+    const fillKeys = fillKeysOf(props as unknown as Record<string, unknown>, inputTheme);
 
     // an autosize field takes its wrapper with it, so that a wrapper that is a box fits the field
     const autosize = pickFirstTruthyKeyByCategory(

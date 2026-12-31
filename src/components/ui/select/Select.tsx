@@ -44,10 +44,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       props as unknown as Record<string, unknown>,
       selectTheme.defaults as unknown as Record<string, unknown>
     );
-    const fillKeys = fillKeysOf(
-      props as unknown as Record<string, unknown>,
-      selectTheme.defaults as unknown as Record<string, unknown>
-    );
+    const fillKeys = fillKeysOf(props as unknown as Record<string, unknown>, selectTheme);
 
     // an autosize field takes its wrapper with it, so the chevron stays at the end of the field
     const autosize = pickFirstTruthyKeyByCategory(

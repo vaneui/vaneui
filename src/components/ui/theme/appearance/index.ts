@@ -2,6 +2,7 @@ export { LinkVariantClassMapper } from './linkVariantClassMapper';
 export { ShadowAppearanceClassMapper } from './shadowAppearanceClassMapper';
 export { StrongBorderClassMapper } from './strongBorderClassMapper';
 export { SimpleConsumerClassMapper } from './simpleConsumerClassMapper';
+export { FieldPartColorClassMapper } from './fieldPartColorClassMapper';
 export { FilledSurfaceClassMapper } from './filledSurfaceClassMapper';
 export { StatusClassMapper } from './statusClassMapper';
 export { DisabledVisualClassMapper } from './disabledClassMapper';

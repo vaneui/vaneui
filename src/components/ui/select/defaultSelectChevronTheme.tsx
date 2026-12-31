@@ -1,6 +1,6 @@
 import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { SelectChevronProps } from "./SelectChevronProps";
-import { SimpleConsumerClassMapper } from "../theme/appearance";
+import { FieldPartColorClassMapper } from "../theme/appearance";
 import { FontSizeClassMapper } from "../theme/size";
 import { PointerEventsClassMapper } from "../theme/layout";
 import { SELECT_CHEVRON_CATEGORIES } from "./SelectChevronCategories";
@@ -20,7 +20,7 @@ export const defaultSelectChevronTheme = new ComponentTheme<SelectChevronProps, 
       text: new FontSizeClassMapper(),
     },
     appearance: {
-      color: new SimpleConsumerClassMapper({ base: "text-(--color-text-secondary)", alwaysOutput: true }, 'text'),
+      color: new FieldPartColorClassMapper(),
     },
     layout: {
       ...defaultLayoutClassMappers,

@@ -8,6 +8,27 @@
         outline-offset: 2px;
     }
 
+    /* THE DATE PICKER'S ICON: the browser draws it black or white, so on a fill it is drawn in the field's text color. */
+    .vane-input:is([type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"]) {
+        /* the first layer fills the box, so an icon an app sets as `background-image` takes its place at its size */
+        --vane-picker-icon: linear-gradient(transparent 13%, currentColor 0 34%, transparent 0 91%, currentColor 0) center / contain no-repeat content-box,
+            linear-gradient(90deg, currentColor 9%, transparent 0 91%, currentColor 0) bottom / 100% 87% no-repeat content-box,
+            linear-gradient(90deg, transparent 20%, currentColor 0 30%, transparent 0 70%, currentColor 0 80%, transparent 0) top / 100% 13% no-repeat content-box;
+    }
+    .vane-input[type="time"] {
+        --vane-picker-icon: radial-gradient(closest-side, transparent calc(100% - 2px), currentColor calc(100% - 1.5px) calc(100% - 0.5px), transparent) center / contain no-repeat content-box,
+            linear-gradient(currentColor, currentColor) 50% 30% / 9% 34% no-repeat content-box,
+            linear-gradient(currentColor, currentColor) 68% 56% / 28% 9% no-repeat content-box;
+    }
+    @media (forced-colors: none) {
+        :where(.vane-input:is([type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"])[data-variant="filled"]:not([data-readonly="true"]),
+        [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) .vane-input:is([type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"])[data-variant="ghost"]:not([data-readonly="true"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))))::-webkit-calendar-picker-indicator {
+            background: var(--vane-picker-icon);
+            outline-color: currentColor;
+            outline-offset: 2px;
+        }
+    }
+
     /* Undoes the browser's popover box (centred, bordered, scrolling) for whatever sits in the top layer. */
     :where([data-vane-top-layer])[popover] {
         inset: auto;
@@ -525,7 +546,7 @@
         --vane-caption-alert-step: var(--vane-alert-step);
     }
     /* the ring and the line a child of that element takes (FOCUS RING ON A FILL, LINES ON A FILL) */
-    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))):has(> .vane-table[data-variant="filled"]) { --vane-caption-ring-on-fill: var(--vane-fill-ink); --vane-caption-border-color: var(--vane-fill-divider, transparent); }
+    [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))):has(> .vane-table[data-variant="filled"]) { --vane-caption-ring-on-fill: var(--vane-fill-ink); --vane-caption-border-color: var(--vane-fill-line, transparent); }
     [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\):has(> .vane-table[data-variant="filled"]) { --vane-caption-ring-on-fill: initial; }
     .vane-table[data-variant="filled"] > .vane-table-caption {
         --text-color: var(--vane-caption-ink);
@@ -1889,6 +1910,17 @@
         /* the fill's own text color: no single link tint reads on both light and dark fills */
         --link-text: var(--app-text-filled);
     }
+    /* The light lines of the other fills do not show on amber or a light seed, so there they take the dark text's color. */
+    @supports (color: oklab(from light-dark(red, red) l a b)) {
+        :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="info"])[data-variant="filled"] { --vane-divider-ink: var(--vane-seed-on); }
+        [data-appearance="warning"][data-variant="filled"] { --vane-divider-ink: var(--app-text-filled); }
+        :is([data-appearance="accent"], [data-appearance="success"], [data-appearance="danger"], [data-appearance="warning"], [data-appearance="info"])[data-variant="filled"] {
+            --vane-dark-divider: oklab(from color-mix(in oklab, oklab(from var(--vane-divider-ink) l a b / clamp(0, (0.5 - l) * 1000, 1)) 90%, var(--color-divider-filled)) l a b / calc(alpha * (10 - 9.76 * clamp(0, (alpha - 0.5) * 1000, 1))));
+            --divider-color: var(--vane-dark-divider, var(--color-divider-filled));
+        }
+    }
+    /* A filled NavLink paints no fill at rest, so its rail is the line of the fill under it. */
+    .vane-nav-link[data-variant="filled"] { --divider-color: var(--vane-fill-divider, var(--color-divider-filled)); }
     [data-variant="ghost"] {
         --text-color: var(--app-text);
         --bg-color: transparent;
@@ -2013,7 +2045,7 @@
     [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) { --vane-fill-ink: var(--app-text-filled); --vane-fill-ring: var(--app-text-filled); }
     [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > * { --vane-ring-on-fill: var(--vane-fill-ring); }
     /* A section of a filled field sits on the field's fill, which is no surface of its own. */
-    .vane-input-section[data-variant="filled"] { --vane-fill-ink: var(--text-color); --vane-fill-divider: var(--divider-color); }
+    .vane-input-section[data-variant="filled"] { --vane-fill-ink: var(--text-color); --vane-fill-divider: var(--divider-color); --border-color: var(--divider-color); }
     .vane-input-section[data-variant="filled"] > * { --vane-ring-on-fill: var(--vane-fill-ink); }
     /* A fill straight in a fill hands its color on under a second name, so its own ring still reads the first. */
     [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) > [data-vane-type="layout"][data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) { --vane-fill-ring: inherit; --vane-fill-ring-nested: var(--app-text-filled); }
@@ -2147,8 +2179,23 @@
     [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)))) .vane-breadcrumb .vane-breadcrumb-item:not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *))) { --breadcrumb-strong-color: currentColor; }
 
     /* LINES ON A FILL. A fill's own border is transparent, so a line without an appearance in it is a Divider's. */
-    :where(:is([data-vane-type="layout"], .vane-list, .vane-list-item)[data-variant="filled"].bg-\(--bg-color\)) > * {
-        --border-color: var(--vane-fill-divider, transparent);
+    @supports (color: oklab(from light-dark(red, red) l a b)) {
+        :is([data-vane-type="layout"], .vane-list, .vane-list-item)[data-variant="filled"].bg-\(--bg-color\) {
+            /* The Divider's line while the border is transparent, else nothing, so a border color the app sets stays as it is. */
+            --vane-line-at-rest: oklab(from color-mix(in oklab, var(--border-color) 96%, var(--divider-color)) l a b / calc(25 * alpha * clamp(0, (0.0405 - alpha) * 10000, 1)));
+            --vane-fill-line: oklab(from color-mix(in oklab, var(--border-color), var(--vane-line-at-rest)) l a b / calc(alpha * 2));
+        }
+        :where(:is([data-vane-type="layout"], .vane-list, .vane-list-item)[data-variant="filled"].bg-\(--bg-color\)) > * {
+            --border-color: var(--vane-fill-line);
+        }
+        /* Their light grays do not show on a light fill under dark text either. Invalid off a fill: then the own line. */
+        :is(.vane-table, .vane-accordion, .vane-kbd, .vane-code):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"]):is([data-variant="outline"], [data-variant="ghost"]) {
+            --vane-line-on-fill: oklab(from color-mix(in oklab, oklab(from var(--vane-fill-ink) l a b / calc((100% - var(--vane-dark-mix)) * clamp(0, (0.5 - l) * 1000, 1))) 90%, var(--app-border)) l a b / calc(alpha * (10 - 9.35 * clamp(0, (alpha - 0.5) * 1000, 1))));
+            --divider-color: var(--vane-line-on-fill, var(--app-border));
+        }
+        :is(.vane-table, .vane-accordion, .vane-kbd, .vane-code):is([data-appearance="primary"], [data-appearance="secondary"], [data-appearance="tertiary"])[data-variant="outline"] {
+            --border-color: var(--vane-line-on-fill, var(--app-border));
+        }
     }
     /* Row rules on a fill. A fill has no border color, so its cells draw the divider's. The nearest variant decides. */
     :is(.vane-table, .vane-table-head, .vane-table-body, .vane-table-foot, .vane-table-row)[data-variant="filled"] > .vane-table-cell:not([data-appearance]),
@@ -2305,7 +2352,7 @@
     }
     /* A ghost field paints nothing, so on a fill its danger line and icons are mixed into the fill's text color. */
     :is(.vane-input, .vane-select, .vane-textarea)[data-variant="ghost"]:not([data-readonly="true"]):is([data-status="error"], :user-invalid),
-    :is(.vane-input-wrapper, .vane-select-wrapper):has(> [data-variant="ghost"]:not([data-readonly="true"])) > :is(.vane-input-error-icon, .vane-select-chevron) {
+    :is(.vane-input-error-icon, .vane-select-chevron)[data-ghost-field] {
         --vane-danger-on-fill: color-mix(in oklab, var(--vane-fill-ink) 80%, var(--vane-seed-danger-ink, var(--color-text-danger)));
         --vane-danger-ink: var(--vane-danger-on-fill, var(--vane-seed-danger-ink, var(--color-text-danger)));
     }
@@ -2317,18 +2364,6 @@
     /* In the dark scheme a danger field's valid line is the danger color, so its invalid line is a lighter red. */
     :is(.vane-input, .vane-select, .vane-textarea)[data-appearance="danger"]:is([data-variant="outline"], [data-readonly="true"]):is([data-status="error"], :user-invalid) {
         --vane-danger-ink: var(--vane-danger-on-fill, color-mix(in oklab, var(--vane-seed-danger-ink, var(--color-text-danger)), var(--color-text-primary) calc(var(--vane-dark-mix) * 0.4)));
-    }
-
-    /* THE DATE PICKER'S ICON: the browser draws it black or white, so on a fill it is drawn in the field's text color. */
-    @media (forced-colors: none) {
-        .vane-input:is([type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"])[data-variant="filled"]:not([data-readonly="true"])::-webkit-calendar-picker-indicator,
-        [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) .vane-input:is([type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"])[data-variant="ghost"]:not([data-readonly="true"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)))::-webkit-calendar-picker-indicator {
-            --vane-picker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7 1v2h10V1h2v2h1a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1V1zM4 8v13h16V8z'/%3E%3C/svg%3E");
-            background: currentColor;
-            mask: var(--vane-picker-icon) center / contain no-repeat content-box;
-        }
-        .vane-input[type="time"][data-variant="filled"]:not([data-readonly="true"])::-webkit-calendar-picker-indicator,
-        [data-variant="filled"]:not(:where(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\)), :is(.vane-nav-link:not([data-active]), .vane-menu-item:not([aria-expanded="true"])):not([aria-current]:not([aria-current="false"]), [aria-selected="true"]):is(:not(:hover, :active, .vane-glide > :focus-visible), [data-disabled="true"]))) .vane-input[type="time"][data-variant="ghost"]:not([data-readonly="true"]):not(:where([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) *, .vane-table[data-variant="filled"] > .vane-table-caption, :is(.vane-table[data-variant="filled"]:not([data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *), [data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) .vane-table[data-variant="filled"]:not([data-variant="filled"] [data-vane-type="layout"][data-variant="outline"].bg-\(--bg-color\) [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)) > .vane-table-caption *:not(.vane-table-caption [data-variant="filled"]:not(:is(.vane-label, .vane-list, .vane-list-item, .vane-menu-label, .vane-table-caption):not(.bg-\(--bg-color\))) *)))::-webkit-calendar-picker-indicator { --vane-picker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 3h2v4.6l3.5 2-1 1.7-4.5-2.6z'/%3E%3C/svg%3E"); }
     }
 
     /* PLACEHOLDERS: the field's text mixed toward the surface it shows, so always lighter than a value beside it. */
@@ -2533,10 +2568,6 @@
 
 /* Over the components' utility classes, and under the CSS of an app outside any layer or in a layer after this one. */
 @layer utilities {
-    /* FIELD PARTS ON A FILL: a chevron or section on a filled field reads like its text, on a ghost one like the fill's. */
-    :is(.vane-select-chevron, .vane-input-section)[data-variant="filled"].text-\(--color-text-secondary\) { color: var(--text-color); }
-    :is(.vane-input-wrapper, .vane-select-wrapper):has(> [data-variant="ghost"]:not([data-readonly="true"])) > :is(.vane-select-chevron, .vane-input-section).text-\(--color-text-secondary\) { color: var(--vane-fill-ink, var(--color-text-secondary)); }
-
     /* LIST MARKERS BY LEVEL: of a nested bullet, numbered or plain HTML list. `[&_ul]:list-none` on the outer List wins. */
     .vane-list:where(:not([class*=" [&_ul]:list-none"], [class*=" [&_ul]:list-d"], [class*=" [&_ul]:list-["])) ul:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: circle; }
     .vane-list:where(:not([class*=" [&_ul_ul]:list-none"], [class*=" [&_ul_ul]:list-d"], [class*=" [&_ul_ul]:list-["])) ul ul:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: square; }
