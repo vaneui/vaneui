@@ -129,7 +129,7 @@ If a Tailwind class has a prop equivalent, **use the prop**. Never put these cla
 | `maxWXl` | `max-w-xl` |
 | `maxWProse` | `max-w-prose` |
 
-With `truncate` or `autosize` the class is `max-w-[min(100%,...)]`, so the component stays inside its parent.
+With `truncate` or `autosize`, and on an `Img`, the class is `max-w-[min(100%,...)]`, so the component stays inside its parent.
 
 ## Min Height
 

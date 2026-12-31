@@ -1,6 +1,6 @@
 import { ComponentTheme, defaultSizedLayoutClassMappers, bgAppearance, borderAppearance, ringAppearance, focusVisibleBoxAppearance, shadowAppearance } from "../theme/common";
 import type { ImgProps } from "./ImgProps";
-import { BorderClassMapper, RingClassMapper, FocusVisibleClassMapper, RadiusClassMapper, ObjectFitClassMapper, ShrinkClassMapper, AspectClassMapper, MaxWClassMapper } from "../theme/layout";
+import { BorderClassMapper, RingClassMapper, FocusVisibleClassMapper, RadiusClassMapper, ObjectFitClassMapper, ShrinkClassMapper, AspectClassMapper, PictureMaxWClassMapper } from "../theme/layout";
 import type { ImgTheme } from "./ImgTheme";
 import { imgDefaults } from "./imgDefaults";
 import { IMG_CATEGORIES } from "./ImgCategories";
@@ -11,7 +11,7 @@ export const defaultImgTheme = new ComponentTheme<ImgProps, ImgTheme>(
   {
     layout: {
       ...defaultSizedLayoutClassMappers,
-      maxW: new MaxWClassMapper(),
+      maxW: new PictureMaxWClassMapper(),
       border: new BorderClassMapper(),
       ring: new RingClassMapper(),
       focusVisible: new FocusVisibleClassMapper(),

@@ -153,7 +153,7 @@ export function DataLayoutShowcase() {
       <Card>
         <Title>maxWMd and maxWProse</Title>
         <Text sm secondary maxWProse>
-          A sign-in card at most 28rem wide, which still fills a phone, and a note that ends its lines at 65 characters.
+          A sign-in card at most 28rem wide, which still fills a phone, and a note whose lines end at about 80 characters.
         </Text>
         <Card wFull maxWMd>
           <Title>Sign in</Title>

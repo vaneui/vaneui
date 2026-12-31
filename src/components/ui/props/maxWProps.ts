@@ -11,6 +11,6 @@ export interface MaxWProps {
   maxWLg?: boolean;
   /** At most 36rem (576px) wide */
   maxWXl?: boolean;
-  /** At most 65 characters of the component's own text wide: a line that reads well */
+  /** About 80 characters of the component's own text wide at most: a line that reads well */
   maxWProse?: boolean;
 }

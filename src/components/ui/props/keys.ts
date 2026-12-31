@@ -420,7 +420,7 @@ export const ComponentKeys = {
   width: ['wFull', 'wFit', 'wAuto', 'wScreen'] as const,
   /** Minimum width of a flex or grid item: minW0 lets it shrink below its content (min-w-0) */
   minW: ['minW0'] as const,
-  /** Maximum width by name, whatever the size: maxWXs (20rem) to maxWXl (36rem), or maxWProse (65 characters) */
+  /** Maximum width by name, whatever the size: maxWXs (20rem) to maxWXl (36rem), or maxWProse (about 80 characters) */
   maxW: ['maxWXs', 'maxWSm', 'maxWMd', 'maxWLg', 'maxWXl', 'maxWProse'] as const,
   /** Minimum height of a box: minHDvh makes it at least as tall as the visible viewport (min-h-dvh) */
   minH: ['minHDvh'] as const,

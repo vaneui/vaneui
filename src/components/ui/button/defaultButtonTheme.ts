@@ -1,7 +1,7 @@
 import { ComponentTheme, defaultTypographyClassMappers, interactiveClassMappers, bgActiveAppearance } from "../theme/common";
 import type { ButtonProps } from "./ButtonProps";
 import type { ButtonTheme } from "./ButtonTheme";
-import { BUTTON_CATEGORIES, MAX_W } from "../props/categoryBuilders";
+import { BUTTON_CATEGORIES } from "../props/categoryBuilders";
 import { buttonDefaults } from "./buttonDefaults";
 import { DisabledVisualClassMapper } from "../theme/appearance";
 import { MaxWClassMapper } from "../theme/layout";
@@ -21,7 +21,7 @@ export const defaultButtonTheme = new ComponentTheme<ButtonProps, ButtonTheme>(
     typography: defaultTypographyClassMappers,
   },
   buttonDefaults,
-  [...BUTTON_CATEGORIES, ...MAX_W],
+  BUTTON_CATEGORIES,
   (props: ButtonProps) => props.href ? "a" : "button",
   'ui'
 );

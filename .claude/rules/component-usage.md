@@ -1514,7 +1514,7 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 ## Maximum width
 
 `maxWXs`, `maxWSm`, `maxWMd`, `maxWLg` and `maxWXl` hold a component to 20, 24, 28, 32 or 36rem, and
-`maxWProse` to 65 characters of its own text, whatever its size prop. With `wFull` it still fills a
+`maxWProse` to about 80 characters of its own text, whatever its size prop. With `wFull` it still fills a
 narrower box, such as a phone's screen:
 
 ```tsx

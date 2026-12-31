@@ -111,9 +111,8 @@ export const CHIP_CATEGORIES = UI_ELEMENT_CATEGORIES;
 export const CODE_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...TRUNCATE, ...MIN_W] as const;
 export const KBD_CATEGORIES = UI_ELEMENT_CATEGORIES;
 export const MARK_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...SCROLL_HIGHLIGHT] as const;
-// What Button and IconButton share: Button's theme adds MAX_W, which a square button has no use for
-export const BUTTON_CATEGORIES = UI_ELEMENT_CATEGORIES;
-export const ICON_BUTTON_CATEGORIES = [...BUTTON_CATEGORIES, ...ASPECT] as const;
+export const BUTTON_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...MAX_W] as const;
+export const ICON_BUTTON_CATEGORIES = [...UI_ELEMENT_CATEGORIES, ...ASPECT] as const;
 
 export const ICON_CATEGORIES = [
   'size', 'appearance', 'variant', 'display', 'hide', 'show', 'skeleton', 'items', 'justify',
