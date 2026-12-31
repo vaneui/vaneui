@@ -1,7 +1,8 @@
 import postcss, { type Rule } from 'postcss';
 import { indexSelectors } from '../../../scripts/indexSelectorsTransform';
 import {
-  compare, couldBeFiledByClass, filedUnder, matches, parseList, reading, readWithout, treesFor, dice, selectorsIn, weightOf, type El,
+  compare, couldBeFiledByClass, filedUnder, matches, namesAnAncestor, parseList, reading, readWithout, treesFor, dice, selectorsIn, weightOf,
+  type El,
 } from './utils/selectorMeaning';
 
 /** The step that writes the alternatives of a selector out, so that the browser files each under its own class. */
@@ -213,6 +214,30 @@ describe('an ancestor inside :is() on the first compound moves in front of the e
     const [before, after] = [css, indexSelectors(css)].map(selectorsIn);
     expect(after).toHaveLength(before.length);
     before.forEach((selector, i) => expect(compare(parseList(selector), parseList(after[i])).difference).toBeUndefined());
+  });
+
+  // the reader does not see the scope, so e2e/index-selectors.spec.ts shows the elements this keeps
+  it.each(['@scope (.s) { RULE }', '@scope (.s) to (.t) { @media print { RULE } }'])('nor in %s, where it would sit inside the scope', place => {
+    const selector = ':is(.a, .b):is(.p *)';
+    const after = selectorsIn(indexSelectors(place.replace('RULE', selector + BODY))).flatMap(parseList);
+    expect(after.map(filedUnder)).toEqual(['class', 'class']);
+    expect(after.filter(namesAnAncestor).map(String)).toEqual([]);
+    expect(compare(parseList(selector), after).difference).toBeUndefined();
+  });
+});
+
+describe('a list stays whole when what it holds means or weighs something else outside it', () => {
+  it.each([
+    // the list matches a `.b` outside the parent, and one that is the scope root; a `.b` of its own matches neither
+    '.p { :is(&.a, .b) { color: red } }',
+    '.p { :is(.a:not(&), .b) { color: red } }',
+    '@scope (.s) { :is(:scope.a, .b) { color: red } }',
+    '@scope (.s) { :is(.a:not(:scope), .b) { color: red } }',
+    // what is in the parentheses adds to the weight that `.b` has to keep
+    ':is(:host(.a), .b) { color: red }',
+    ':is(.a:nth-child(2 of .c), .b) { color: red }',
+  ])('%s', css => {
+    expect(indexSelectors(css)).toBe(css);
   });
 });
 

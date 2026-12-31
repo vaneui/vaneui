@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser } from '@playwright/test';
+import { indexSelectors } from '../scripts/indexSelectorsTransform';
 import { dice, filedUnder, forPage, parseList, selectorsIn, treesFor, type OnPage, type Placed } from '../src/components/tests/utils/selectorMeaning';
 import { test, expect, type Page } from './base';
 
@@ -217,6 +218,26 @@ test.describe('each rule reaches the elements it reached before, with the same w
   test('hovered, focused, pressed, invalid and in every other state', async ({ page, harnessPage }) => {
     const pairs = writtenOut(await sheetsOf(page, harnessPage)).map(([before, served]) => pairOf(before, before, served));
     expect(await page.evaluate(compareMatches, pairs)).toEqual({ unread: [], differences: [] });
+  });
+
+  test('in a scope, also with an ancestor outside it', async ({ page }) => {
+    const inScope = (selector: string) => `@scope (.s) { ${selector} { order: 1 } }`;
+    const reachedBy = async (css: string) => {
+      await page.setContent(`<style>${css}</style>
+        <div class="p">
+          <i class="a" title="outside the scope"></i>
+          <div class="s"><i class="a" title="ancestor outside"></i><div class="p"><i class="b" title="ancestor inside"></i></div></div>
+        </div>
+        <div class="s p"><i class="b" title="ancestor is the root"></i></div>
+        <div class="s"><i class="a" title="no ancestor"></i></div>`);
+      return page.evaluate(() => [...document.querySelectorAll('i')].filter(el => getComputedStyle(el).order === '1').map(el => el.title));
+    };
+    const before = inScope(':is(.a, .b):is(.p *)');
+    const after = indexSelectors(before);
+    expect(after).not.toBe(before);
+    expect(await reachedBy(before)).toEqual(['ancestor outside', 'ancestor inside', 'ancestor is the root']);
+    expect(await reachedBy(after)).toEqual(await reachedBy(before));
+    expect(await reachedBy(inScope('.p .a, .p .b')), 'with the ancestor in front').toEqual(['ancestor inside']);
   });
 
   test('and the comparison sees a lost state, weight or alternative', async ({ page }) => {
