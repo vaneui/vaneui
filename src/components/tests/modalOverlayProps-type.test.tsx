@@ -3,35 +3,30 @@ import { render } from '@testing-library/react';
 
 import { Modal, ThemeProvider, defaultTheme } from '../../index';
 import type { ModalProps } from '../../index';
+import type { NO_EFFECT_ON_SCRIM } from './noEffectProps';
 
 type ScrimProps = NonNullable<ModalProps['overlayProps']>;
 
-// The Modal draws its scrim itself, so a prop that steers an Overlay does nothing there and ends up in the markup.
+// The Modal draws its scrim itself, so a prop that steers an Overlay does nothing there, but an app that has it compiles.
 describe('Modal overlayProps', () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it('does not take the props that only an Overlay of its own can use', () => {
-    const rejected: ScrimProps[] = [
-      // @ts-expect-error the Modal's own `open` decides
-      { open: false },
-      // @ts-expect-error the Modal's own `onClose` is called
-      { onClose: () => {} },
-      // @ts-expect-error the Modal's own `portal` decides
-      { portal: false },
-      // @ts-expect-error the Modal's own `keepMounted` decides
-      { keepMounted: true },
-      // @ts-expect-error the Modal's own `noAnimation` decides
-      { noAnimation: true },
-      // @ts-expect-error the Modal's own `transitionDuration` decides
-      { transitionDuration: 100 },
-      // @ts-expect-error the Modal's own `onEnterComplete` is called
-      { onEnterComplete: () => {} },
-      // @ts-expect-error the Modal's own `onExitComplete` is called
-      { onExitComplete: () => {} },
-    ];
-    expect(rejected).toHaveLength(8);
+  /** Each with the values an app can give it. The name is missing from the type while a line does not compile. */
+  const steering: { [Name in typeof NO_EFFECT_ON_SCRIM[number]]: ScrimProps[] } = {
+    open: [{ open: true }, { open: false }],
+    onClose: [{ onClose: jest.fn() }],
+    portal: [{ portal: true }, { portal: false }],
+    keepMounted: [{ keepMounted: true }, { keepMounted: false }],
+    noAnimation: [{ noAnimation: true }, { noAnimation: false }],
+    transitionDuration: [{ transitionDuration: 100 }, { transitionDuration: 0 }],
+    onEnterComplete: [{ onEnterComplete: jest.fn() }],
+    onExitComplete: [{ onExitComplete: jest.fn() }],
+  };
+
+  it('takes the props that only an Overlay of its own can use', () => {
+    expect(Object.values(steering).flat()).toHaveLength(13);
   });
 
   it('takes what styles, names and listens to the scrim', () => {

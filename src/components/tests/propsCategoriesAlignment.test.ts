@@ -52,6 +52,7 @@ import type { MenuItemProps, MenuLabelProps } from '../ui/menu';
 import type { NavLinkProps, NavLinkLabelProps } from '../ui/navLink';
 import type { TypographyProps, LinkProps, ListProps, ListItemProps } from '../ui/typography';
 import type { FieldProps } from '../ui/field';
+import type { NO_EFFECT_ON_FIELD, NO_EFFECT_ON_TEXT_CONTROL } from './noEffectProps';
 import type { ProgressProps, ProgressFillProps } from '../ui/progress';
 import { PROGRESS_CATEGORIES } from '../ui/progress/ProgressCategories';
 import { PROGRESS_FILL_CATEGORIES } from '../ui/progress/ProgressFillCategories';
@@ -188,18 +189,20 @@ type FieldTakes = [
   'cursor', 'whitespace', 'focusVisible', 'autosize', 'resize', 'validity', 'disabled', 'readOnly', 'multiple',
 ];
 
+type NoWordBreak = typeof NO_EFFECT_ON_TEXT_CONTROL[number];
+
 // a Props type must not offer a flag its categories leave out
 const reverseAssertions: true[] = [
   true as AssertNoExtraCategoryFlags<ListItemProps, typeof LIST_ITEM_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<TypographyProps, typeof TYPOGRAPHY_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AccordionProps, typeof ACCORDION_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AccordionItemProps, typeof ACCORDION_ITEM_CATEGORIES>,
-  // `label` is the text of a Field, not the role of a Text
-  true as AssertNoExtraCategoryFlags<Omit<FieldProps, 'label'>, FieldTakes>,
+  // `label` is the text of a Field, not the role of a Text; what does nothing there stays in the types, deprecated
+  true as AssertNoExtraCategoryFlags<Omit<FieldProps, 'label' | typeof NO_EFFECT_ON_FIELD[number]>, FieldTakes>,
   // `multiple` is the attribute of an <input type="email" | "file"> and of a <select>
-  true as AssertNoExtraCategoryFlags<Omit<InputProps, 'multiple'>, typeof INPUT_CATEGORIES>,
-  true as AssertNoExtraCategoryFlags<TextareaProps, typeof TEXTAREA_CATEGORIES>,
-  true as AssertNoExtraCategoryFlags<Omit<SelectProps, 'multiple'>, typeof INPUT_CATEGORIES>,
+  true as AssertNoExtraCategoryFlags<Omit<InputProps, 'multiple' | NoWordBreak>, typeof INPUT_CATEGORIES>,
+  true as AssertNoExtraCategoryFlags<Omit<TextareaProps, NoWordBreak>, typeof TEXTAREA_CATEGORIES>,
+  true as AssertNoExtraCategoryFlags<Omit<SelectProps, 'multiple' | NoWordBreak>, typeof INPUT_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AvatarProps, typeof AVATAR_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AvatarGroupProps, typeof AVATAR_GROUP_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<SkeletonProps, typeof SKELETON_CATEGORIES>,

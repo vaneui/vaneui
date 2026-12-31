@@ -21,11 +21,13 @@ import {
   Mark,
   MenuItem,
   NavLink,
+  PageTitle,
   Progress,
   Radio,
   RadioGroup,
   Row,
   Section,
+  SectionTitle,
   SegmentedControl,
   SegmentedControlItem,
   Select,
@@ -33,6 +35,7 @@ import {
   Switch,
   Text,
   Textarea,
+  Title,
 } from '../../src';
 import { namedInUrl } from './sections';
 
@@ -480,7 +483,7 @@ const LINKED_LOOKS: [string, object][] = [
   ...APPEARANCES.map((appearance): [string, object] => [`filled-${appearance}`, { filled: true, [appearance]: true }]),
 ];
 
-/** A linked Row, Col and Stack next to a linked Card of the same look, whose ring they draw too. */
+/** Linked boxes and texts next to a linked Card of the same look, whose ring they draw too. */
 function LinkedBoxes({ at }: { at: string }) {
   return (
     <>
@@ -492,6 +495,10 @@ function LinkedBoxes({ at }: { at: string }) {
             <Row {...box('row')}><Text>Plan</Text></Row>
             <Col {...box('col')}><Text>Plan</Text></Col>
             <Stack {...box('stack')}><Text>Plan</Text></Stack>
+            <Text {...box('text')}>Plan</Text>
+            <Title {...box('title')}>Plan</Title>
+            <SectionTitle {...box('section-title')}>Plan</SectionTitle>
+            <PageTitle {...box('page-title')}>Plan</PageTitle>
           </Col>
         );
       })}
@@ -499,7 +506,7 @@ function LinkedBoxes({ at }: { at: string }) {
   );
 }
 
-/** Linked boxes on the page, on a Card, on a fill and below a seed colour. Drawn only when `?sections=` names it. */
+/** They sit on the page, on a Card, on a fill and below a seed colour. Drawn only when `?sections=` names it. */
 export function LinkedBoxRingFixtures() {
   if (!namedInUrl('LinkedBoxRingFixtures')) return <section data-testid="linked-box-section" />;
   return (
@@ -537,6 +544,10 @@ function directRings(at: string) {
         <Row key={`row-${look}`} href="#direct" {...props} {...ring(`row-${look}`)}><Text>Plan</Text></Row>,
         <Col key={`col-${look}`} href="#direct" {...props} {...ring(`col-${look}`)}><Text>Plan</Text></Col>,
         <Stack key={`stack-${look}`} href="#direct" {...props} {...ring(`stack-${look}`)}><Text>Plan</Text></Stack>,
+        <Text key={`text-${look}`} href="#direct" {...props} {...ring(`text-${look}`)}>Plan</Text>,
+        <Title key={`title-${look}`} href="#direct" {...props} {...ring(`title-${look}`)}>Plan</Title>,
+        <SectionTitle key={`section-title-${look}`} href="#direct" {...props} {...ring(`section-title-${look}`)}>Plan</SectionTitle>,
+        <PageTitle key={`page-title-${look}`} href="#direct" {...props} {...ring(`page-title-${look}`)}>Plan</PageTitle>,
       ];
     }),
     <Button key="button" {...ring('button')}>Change</Button>,
@@ -573,6 +584,64 @@ export function DirectRingFixtures() {
               );
               return <React.Fragment key={id}>{scheme === 'raised' ? <Card>{surface}</Card> : surface}</React.Fragment>;
             })}
+          </Section>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** Stands in for a router's link, which `as` takes. */
+const AppLink = React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement>>(
+  function AppLink(props, ref) { return <a ref={ref} data-app-link="" {...props} />; },
+);
+
+/** Every component that renders a link from its `href`, marked `data-link-ring="<surface>/<component>"`. */
+function LinkRings({ at }: { at: string }) {
+  const link = (component: string) => ({ href: '#link-ring', 'data-link-ring': `${at}/${component}` });
+  return (
+    <Row flexWrap>
+      <Button {...link('Button')}>Save</Button>
+      <IconButton aria-label="Edit" {...link('IconButton')}>+</IconButton>
+      <NavLink wFit {...link('NavLink')}>Billing</NavLink>
+      <Col role="menu" aria-label="Actions" noGap style={{ width: 160 }}>
+        <MenuItem {...link('MenuItem')}>Rename</MenuItem>
+      </Col>
+      <Badge {...link('Badge')}>New</Badge>
+      <Chip {...link('Chip')}>Filter</Chip>
+      <Code {...link('Code')}>npm i</Code>
+      <Card sm {...link('Card')}><Text>Plan</Text></Card>
+      <Row {...link('Row')}><Text>Plan</Text></Row>
+      <Col {...link('Col')}><Text>Plan</Text></Col>
+      <Stack {...link('Stack')}><Text>Plan</Text></Stack>
+      <Text {...link('Text')}>Plan</Text>
+      <Title {...link('Title')}>Plan</Title>
+      <SectionTitle {...link('SectionTitle')}>Plan</SectionTitle>
+      <PageTitle {...link('PageTitle')}>Plan</PageTitle>
+      <Title as={AppLink} {...link('Title as a router link')}>Plan</Title>
+      <Text>Read the <Text {...link('Text in a Text')}>terms</Text> first.</Text>
+      <Breadcrumb>
+        <BreadcrumbItem {...link('BreadcrumbItem')}>Docs</BreadcrumbItem>
+        <BreadcrumbItem>Page</BreadcrumbItem>
+      </Breadcrumb>
+      <Link {...link('Link')}>Terms</Link>
+    </Row>
+  );
+}
+
+/** On the page, on a Card and on a filled Card of each appearance. Drawn only when `?sections=` names it. */
+export function LinkRingFixtures() {
+  if (!namedInUrl('LinkRingFixtures')) return <section data-testid="link-ring-section" />;
+  return (
+    <section data-testid="link-ring-section">
+      {(['light', 'dark'] as const).map((scheme) => (
+        <div key={scheme} data-testid={`link-ring-${scheme}`} {...(scheme === 'dark' ? { 'data-theme': 'dark' } : undefined)}>
+          <Section primary sm>
+            <LinkRings at="page" />
+            <Card><LinkRings at="card" /></Card>
+            {APPEARANCES.map((appearance) => (
+              <Card key={appearance} filled {...{ [appearance]: true }}><LinkRings at={`filled-${appearance}`} /></Card>
+            ))}
           </Section>
         </div>
       ))}

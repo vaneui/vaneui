@@ -1,10 +1,12 @@
 import '@testing-library/jest-dom';
-import { render } from '@testing-library/react';
-import { ComponentKeys, Field, Input, Select, Textarea, ThemeProvider } from '../../index';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { ComponentKeys, Field, Input, Modal, Select, Textarea, ThemeProvider } from '../../index';
+import { NO_EFFECT_ON_SCRIM } from './noEffectProps';
 
-// JavaScript, or a spread, can still hand these over: they style nothing there and must not become attributes.
+// An app can still write these (deprecated, or untyped for aspect*): they do nothing and must not become attributes.
 
 const NOT_ON_A_FIELD = [
+  ...ComponentKeys.aspect,
   ...ComponentKeys.minW, ...ComponentKeys.minH, ...ComponentKeys.divided, ...ComponentKeys.glide, ...ComponentKeys.strongBorder,
   ...ComponentKeys.scrollShadow, ...ComponentKeys.scrollFade, ...ComponentKeys.pointerEvents, ...ComponentKeys.fontVariantNumeric,
 ];
@@ -56,6 +58,54 @@ describe('a prop that does nothing on a form field does not reach the DOM', () =
     it.each(ComponentKeys.wordBreak)('%s', (key) => {
       expectNoTrace(ui, key);
     });
+  });
+});
+
+describe('a prop in the overlayProps of a Modal that only an Overlay of its own can use', () => {
+  const modal = (props: object) => (
+    <ThemeProvider><Modal open title="Terms" {...props}>You agree to pay.</Modal></ThemeProvider>
+  );
+  const scrimAttributes = (overlayProps?: object) => {
+    const { unmount } = render(modal({ overlayProps }));
+    const scrim = document.querySelector('.vane-overlay')!;
+    // the layer number goes up with every Modal opened here
+    const attributes = Object.fromEntries([...scrim.attributes].map(({ name, value }) => [name, value.replace(/--z-index: \d+/, '--z-index: n')]));
+    unmount();
+    return attributes;
+  };
+  const VALUES: Record<typeof NO_EFFECT_ON_SCRIM[number], unknown[]> = {
+    open: [true, false], onClose: [() => {}], portal: [true, false], keepMounted: [true, false], noAnimation: [true, false],
+    transitionDuration: [100, 0], onEnterComplete: [() => {}], onExitComplete: [() => {}],
+  };
+
+  it.each(NO_EFFECT_ON_SCRIM)('%s leaves no trace on the scrim', (name) => {
+    const plain = scrimAttributes();
+    errors.mockClear();
+    for (const value of VALUES[name]) expect(scrimAttributes({ [name]: value })).toEqual(plain);
+    expect(errors.mock.calls.map(([text, ...words]) => [String(text).split('\n')[0], ...words.slice(0, 2)])).toEqual([]);
+  });
+
+  it('all of them together leave the Modal open, in its portal and closed by its own onClose', () => {
+    jest.useFakeTimers();
+    try {
+      const onClose = jest.fn();
+      const ignored = { onClose: jest.fn(), onEnterComplete: jest.fn(), onExitComplete: jest.fn() };
+      const overlayProps = { open: false, portal: false, keepMounted: true, noAnimation: true, transitionDuration: 5000, ...ignored };
+      const { container, rerender } = render(modal({ onClose, overlayProps }));
+      act(() => { jest.advanceTimersByTime(300); });
+      expect(screen.getByRole('dialog', { name: 'Terms' })).toBeInTheDocument();
+      expect(container.querySelector('.vane-overlay')).toBeNull();
+
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+
+      rerender(modal({ open: false, onClose, overlayProps }));
+      act(() => { jest.advanceTimersByTime(300); });
+      expect(document.querySelector('.vane-overlay')).toBeNull();
+      expect(Object.values(ignored).map(handler => handler.mock.calls)).toEqual([[], [], []]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

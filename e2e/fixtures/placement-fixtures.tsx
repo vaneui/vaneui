@@ -17,10 +17,24 @@ const CONTROLS: Record<string, (props: Placing) => React.ReactElement> = {
 
 const AT = { top: 10, left: 20 };
 
+/** A size in `style`, by each of the names CSS has for it, and the width and height it gives what is drawn. */
+export const TOGGLE_SIZES: Record<string, { style: React.CSSProperties; width: number; height: number }> = {
+  px: { style: { width: 24, height: 24 }, width: 24, height: 24 },
+  large: { style: { width: 40, height: 40 }, width: 40, height: 40 },
+  rem: { style: { width: '2rem', height: '2rem' }, width: 32, height: 32 },
+  logical: { style: { inlineSize: 24, blockSize: 24 }, width: 24, height: 24 },
+  min: { style: { minWidth: 36, minHeight: 36 }, width: 36, height: 36 },
+  'min-logical': { style: { minInlineSize: 36, minBlockSize: 36 }, width: 36, height: 36 },
+  max: { style: { maxWidth: 10, maxHeight: 10 }, width: 10, height: 10 },
+  'max-logical': { style: { maxInlineSize: 10, maxBlockSize: 10 }, width: 10, height: 10 },
+};
+
 const IN_A_ROW: Record<string, Placing> = {
   center: { alignSelfCenter: true },
   end: { alignSelfEnd: true },
   'style-end': { style: { alignSelf: 'flex-end' } },
+  // the row does not place it: a Switch sits in the middle of a row by itself
+  'size-margin': { style: { width: 24, height: 24, marginTop: 10, marginLeft: 20, alignSelf: 'flex-start' } },
 };
 
 /** Each in a box 240px wide and 60px tall, which also holds what is fixed. */
@@ -34,7 +48,8 @@ const IN_A_BOX: Record<string, Placing> = {
   'style-static': { style: { position: 'static' } },
   full: { wFull: true },
   'phone-full': { mobileWFull: true },
-  'style-size': { style: { width: 40, height: 40 } },
+  ...Object.fromEntries(Object.entries(TOGGLE_SIZES).map(([size, { style }]) => [`size-${size}`, { style }])),
+  'size-placed': { style: { width: 24, height: 24, position: 'absolute', ...AT } },
   'style-width': { style: { width: 120 } },
   plain: {},
 };

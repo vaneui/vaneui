@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from './base';
+import { TOGGLE_SIZES } from './fixtures/placement-fixtures';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['ControlPlacementFixtures'] });
@@ -112,7 +113,7 @@ for (const name of CONTROLS) {
 }
 
 for (const name of TOGGLES) {
-  test(`${name}: a width widens the box around it, and what is drawn keeps its size`, async ({ page }) => {
+  test(`${name}: a width prop widens the box around it, and what is drawn keeps its size`, async ({ page }) => {
     const plain = await measure(page.getByTestId(`cp-plain-${name}`));
     const expectSameField = (placed: Placed) => {
       expectWhole(placed, plain);
@@ -123,16 +124,47 @@ for (const name of TOGGLES) {
     expectNear(full.outer.width, 240, 'the width of the box');
     expectSameField(full);
 
-    const sized = await measure(page.getByTestId(`cp-style-size-${name}`));
-    expectNear(sized.outer.width, 40, 'the width in style');
-    expectNear(sized.outer.height, 40, 'the height in style');
-    expectSameField(sized);
-
     expectNear((await measure(page.getByTestId(`cp-phone-full-${name}`))).outer.width, plain.outer.width, 'the width on a desktop');
     await page.setViewportSize({ width: 375, height: 800 });
     const phone = await measure(page.getByTestId(`cp-phone-full-${name}`));
     expectNear(phone.outer.width, 240, 'the width on a phone');
     expectSameField(phone);
+  });
+
+  test.describe(`${name}: a size in style`, () => {
+    /** The check mark and the dot fill the drawn box; a switch's thumb keeps its own size. */
+    const expectMarkOn = ({ field, parts }: Placed, what: string) => {
+      expect(parts, what).toHaveLength(1);
+      if (name === 'switch') return;
+      for (const side of ['left', 'top', 'right', 'bottom'] as const) expectNear(parts[0][side], field[side], `the ${side} of the mark with ${what}`);
+    };
+
+    test('is the size of what is drawn', async ({ page }) => {
+      const drawn: Record<string, { width: number; height: number }> = {};
+      for (const size of Object.keys(TOGGLE_SIZES)) {
+        const { field } = await measure(page.getByTestId(`cp-size-${size}-${name}`));
+        drawn[size] = { width: field.width, height: field.height };
+      }
+      expect(drawn).toEqual(Object.fromEntries(Object.entries(TOGGLE_SIZES).map(([size, { width, height }]) => [size, { width, height }])));
+    });
+
+    test('takes the mark along', async ({ page }) => {
+      for (const size of Object.keys(TOGGLE_SIZES)) {
+        expectMarkOn(await measure(page.getByTestId(`cp-size-${size}-${name}`)), size);
+      }
+    });
+
+    test('goes with a position or a margin, which move the whole control', async ({ page }) => {
+      for (const placing of ['placed', 'margin']) {
+        const control = await measure(page.getByTestId(`cp-size-${placing}-${name}`));
+        expect([control.field.width, control.field.height], placing).toEqual([24, 24]);
+        expectNear(control.outer.top, 10, `the top with ${placing}`);
+        expectNear(control.outer.left, 20, `the left with ${placing}`);
+        expectNear(control.field.top, 10, `the top of the field with ${placing}`);
+        expectNear(control.field.left, 20, `the left of the field with ${placing}`);
+        expectMarkOn(control, placing);
+      }
+    });
   });
 }
 

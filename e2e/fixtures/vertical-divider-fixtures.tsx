@@ -48,6 +48,18 @@ export function VerticalDividerFixtures() {
       <Row style={{ height: 80 }}>{sides('own-style', { style: { height: 16 } })}</Row>
       <Row style={{ height: 80 }}>{sides('own-class', { className: 'h-4' })}</Row>
 
+      {/* classes of the app, whose CSS the spec adds: `sep` has a height, `tint` has none */}
+      <Row style={{ height: 80 }}>{sides('app-class', { className: 'sep' })}</Row>
+      <Row><Button xl>Before</Button>{sides('app-class-auto', { className: 'sep' })}</Row>
+      <Row itemsEnd style={{ height: 80 }}>{sides('app-class-end', { className: 'sep' })}</Row>
+      <ThemeProvider extraClasses={{ divider: { vertical: 'sep' } }}>
+        <Row style={{ height: 80 }}>{sides('app-extra')}</Row>
+      </ThemeProvider>
+      <ThemeProvider themeDefaults={{ divider: { vertical: true } }} extraClasses={{ divider: { vertical: 'sep' } }}>
+        <Row style={{ height: 80 }}><Text>Before</Text><Divider data-testid="vd-app-provider" /><Text>After</Text></Row>
+      </ThemeProvider>
+      <Row><Button xl>Before</Button>{sides('app-tint', { className: 'tint' })}</Row>
+
       {/* the line of a timeline: in a column it takes the free height and stays under the mark */}
       <Row itemsStretch>
         <Col itemsCenter noGap data-testid="vd-column">

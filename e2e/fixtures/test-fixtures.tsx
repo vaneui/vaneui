@@ -86,7 +86,7 @@ import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
 import { PointerTriggerFixtures, TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
-import { FocusRingFixtures, LinkedBoxRingFixtures, DirectRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
+import { FocusRingFixtures, LinkedBoxRingFixtures, DirectRingFixtures, LinkRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
 import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures, NestedFilledPartFixtures, FilledPartLinkFixtures, BesideFillFixtures, FilledPartContentFixtures, FilledFieldMessageFixtures, FilledItemDotFixtures, FilledItemProgressFixtures } from './filled-typography-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, PopupScrollFixtures, PopupBesideFixtures, DisabledPointerFixtures } from './context-fixtures';
@@ -4466,6 +4466,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <VerticalDividerFixtures />
         <LinkedBoxRingFixtures />
         <DirectRingFixtures />
+        <LinkRingFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

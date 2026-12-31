@@ -184,6 +184,49 @@ test.describe('vertical Divider', () => {
     }
   });
 
+  test.describe('with a class of the app', () => {
+    const WITH_HEIGHT = ['app-class', 'app-class-auto', 'app-class-end', 'app-extra', 'app-provider'].map(id => `vd-${id}`);
+    const heights = async (page: Page) => Object.fromEntries(await Promise.all(WITH_HEIGHT.map(async id => [id, (await lineIn(page, id)).height])));
+    const allOf = (height: number) => Object.fromEntries(WITH_HEIGHT.map(id => [id, height]));
+
+    test('takes the height the class sets', async ({ page }) => {
+      await page.addStyleTag({ content: '.sep { height: 16px }' });
+      expect(await heights(page)).toEqual(allOf(16));
+    });
+
+    test('takes it from a layer of the app too', async ({ page }) => {
+      await page.addStyleTag({ content: '@layer app { .sep { height: 16px } }' });
+      expect(await heights(page)).toEqual(allOf(16));
+    });
+
+    test('takes a share of the row', async ({ page }) => {
+      await page.addStyleTag({ content: '.sep { height: 50% }' });
+      expect((await lineIn(page, 'vd-app-class')).height).toBe(40);
+      expect((await lineIn(page, 'vd-app-extra')).height).toBe(40);
+    });
+
+    // the row places it, as it does one with a height in its style
+    test('stays where the row puts it, in the middle or at the end', async ({ page }) => {
+      await page.addStyleTag({ content: '.sep { height: 16px }' });
+      for (const id of WITH_HEIGHT.filter(id => id !== 'vd-app-class-end')) {
+        const line = await lineIn(page, id);
+        expect(line.height, id).toBe(16);
+        expect(line.top, id).toBeCloseTo(line.bottom, 0);
+      }
+      const atEnd = await lineIn(page, 'vd-app-class-end');
+      expect(atEnd.height).toBe(16);
+      expect(atEnd.bottom).toBeCloseTo(0, 0);
+    });
+
+    test('is as tall as its row when the class sets no height', async ({ page }) => {
+      await page.addStyleTag({ content: '.tint { background-color: rgb(255, 0, 0) }' });
+      const line = await lineIn(page, 'vd-app-tint');
+      expect(line.painted).toBe('rgb(255, 0, 0)');
+      expect(line.room).toBeGreaterThanOrEqual(40);
+      expect(line.height).toBeCloseTo(line.room, 0);
+    });
+  });
+
   test('in a centered column it takes the free height and stays in the middle', async ({ page }) => {
     const { line, column } = await byId(page, 'vd-timeline').evaluate(el => ({
       line: el.getBoundingClientRect().toJSON() as DOMRect, column: el.parentElement!.getBoundingClientRect().toJSON() as DOMRect,
