@@ -52,7 +52,7 @@ import type { MenuItemProps, MenuLabelProps } from '../ui/menu';
 import type { NavLinkProps, NavLinkLabelProps } from '../ui/navLink';
 import type { TypographyProps, LinkProps, ListProps, ListItemProps } from '../ui/typography';
 import type { FieldProps } from '../ui/field';
-import type { NO_EFFECT_ON_FIELD, NO_EFFECT_ON_TEXT_CONTROL } from './noEffectProps';
+import type { NO_EFFECT_ON_FIELD, NO_EFFECT_ON_TEXT_CONTROL } from './utils/noEffectProps';
 import type { ProgressProps, ProgressFillProps } from '../ui/progress';
 import { PROGRESS_CATEGORIES } from '../ui/progress/ProgressCategories';
 import { PROGRESS_FILL_CATEGORIES } from '../ui/progress/ProgressFillCategories';

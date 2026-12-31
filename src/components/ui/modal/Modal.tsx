@@ -1,6 +1,6 @@
 import React, { forwardRef, useRef, useEffect, useId, useState, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import type { ModalProps } from './ModalProps';
+import type { DeprecatedModalOverlayProps, ModalProps } from './ModalProps';
 import { useTheme } from '../../themeContext';
 import { ThemedComponent } from '../../themedComponent';
 import { defaultModalContentTheme } from './defaultModalContentTheme';
@@ -29,7 +29,13 @@ import { Row } from '../row/Row';
 import { Title } from '../typography/title/Title';
 import { getModalPart } from './modalParts';
 import { pickFirstTruthyKeyByCategory } from '../../utils/componentUtils';
+import { withoutKeys } from '../../utils/withoutCategories';
 import type { SizeKey } from '../props';
+
+/** In `overlayProps` they do nothing, and the scrim would write them as attributes. */
+const SCRIM_NO_EFFECT_KEYS: ReadonlySet<string> = new Set([
+  'open', 'onClose', 'portal', 'keepMounted', 'noAnimation', 'transitionDuration', 'onEnterComplete', 'onExitComplete',
+] satisfies (keyof DeprecatedModalOverlayProps)[]);
 
 // Looks for parts through Fragments, by their marker. One that a component renders cannot be seen from here.
 const containsModalSection = (nodes: React.ReactNode): boolean =>
@@ -239,7 +245,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       className: overlayClassName,
       ...restOverlayProps
     } = {
-      ...overlayProps,
+      ...withoutKeys(overlayProps ?? {}, SCRIM_NO_EFFECT_KEYS),
       ...(fullScreen ? { transparent: true } : {}),
     };
 

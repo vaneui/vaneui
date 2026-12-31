@@ -2,6 +2,12 @@
     /* No specificity, so any html or body rule of the app wins. */
     :where(:root[data-theme="dark"], :root[data-theme="system"]) { background-color: var(--color-bg-primary); }
 
+    /* RING OF A LINKED TEXT: the one a linked Card draws, in place of the browser's. In this layer, so an app's own wins. */
+    :where(a[href]:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title)):focus-visible {
+        outline: 2px solid var(--focus-color, var(--color-focus-primary));
+        outline-offset: 2px;
+    }
+
     /* Undoes the browser's popover box (centred, bordered, scrolling) for whatever sits in the top layer. */
     :where([data-vane-top-layer])[popover] {
         inset: auto;
@@ -590,12 +596,6 @@
     .vane-list[data-size="xl"] { --fs-unit: var(--fs-unit-xl); --py-unit: 8; }
     /* A long number (998, xxxviii) widens the indent: --vane-list-marker is its width in ch, plus 1.5ch. */
     .vane-list[data-size] { --pl: max(calc(var(--py-unit) * var(--spacing)), calc((var(--vane-list-marker, -9) + 1.5) * 1ch)); }
-    /* Plain HTML lists in a List, as Markdown gives them, change their marker per level. */
-    :where(.vane-list ul:not(.vane-list)) { list-style-type: circle; }
-    :where(.vane-list ul ul:not(.vane-list)) { list-style-type: square; }
-    :where(.vane-list ol:not(.vane-list)) { list-style-type: lower-alpha; }
-    :where(.vane-list ol ol:not(.vane-list)) { list-style-type: lower-roman; }
-
     /* Text: line heights on a 4px grid, 12/16, 14/20, 16/24, 18/28 and 20/28. */
     .vane-text { --lh: 1.5; --ls: var(--ls-base); }
     .vane-text[data-size="xs"] { --fs-unit: var(--fs-unit-xs); --lh: calc(16 / 12); }
@@ -2033,8 +2033,9 @@
     .vane-accordion-summary {
         --focus-color: var(--vane-ring-on-fill, var(--app-focus, var(--color-focus-primary)));
     }
-    /* Without an appearance a linked Row, Col or Stack has no variant rule to give its ring a color. */
-    [data-vane-type].focus-visible\:outline-\(--focus-color\):not([data-variant], .vane-breadcrumb-item) {
+    /* Without an appearance a linked Row, Col, Stack or text has no variant rule to give its ring a color. */
+    [data-vane-type].focus-visible\:outline-\(--focus-color\):not([data-variant], .vane-breadcrumb-item),
+    a[href]:is(.vane-text, .vane-title, .vane-section-title, .vane-page-title):not([data-variant]) {
         --focus-color: var(--vane-ring-on-fill, var(--app-focus, var(--color-focus-primary)));
     }
 
@@ -2495,16 +2496,25 @@
     padding-inline-end: var(--vane-field-pad-end);
 }
 
-/* LIST MARKERS BY LEVEL: for a nested List nobody chose a marker for. Unlayered, to beat its default list-disc. */
-.vane-list ul[data-level-marker].list-disc { list-style-type: circle; }
-.vane-list ul ul[data-level-marker].list-disc { list-style-type: square; }
-.vane-list ol[data-level-marker].list-disc { list-style-type: lower-alpha; }
-.vane-list ol ol[data-level-marker].list-disc { list-style-type: lower-roman; }
+/* Over the components' utility classes, and under the CSS of an app outside any layer or in a layer after this one. */
+@layer utilities {
+    /* LIST MARKERS BY LEVEL: of a nested bullet, numbered or plain HTML list. `[&_ul]:list-none` on the outer List wins. */
+    .vane-list:where(:not([class*=" [&_ul]:list-none"], [class*=" [&_ul]:list-d"], [class*=" [&_ul]:list-["])) ul:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: circle; }
+    .vane-list:where(:not([class*=" [&_ul_ul]:list-none"], [class*=" [&_ul_ul]:list-d"], [class*=" [&_ul_ul]:list-["])) ul ul:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: square; }
+    .vane-list:where(:not([class*=" [&_ol]:list-none"], [class*=" [&_ol]:list-d"], [class*=" [&_ol]:list-["])) ol:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: lower-alpha; }
+    .vane-list:where(:not([class*=" [&_ol_ol]:list-none"], [class*=" [&_ol_ol]:list-d"], [class*=" [&_ol_ol]:list-["])) ol ol:where(.list-disc, .list-decimal, :not(.vane-list)) { list-style-type: lower-roman; }
 
-/* VERTICAL DIVIDER IN A ROW: 100% of a row that is as tall as its items is no height. Unlayered, to beat h-full. */
-:is(.flex-row, .flex-row-reverse) > .vane-divider.w-\(--bw\).h-full:not(.self-auto, .self-start, .self-end, .self-center, .self-baseline, [style*="height"]) {
-    align-self: stretch;
-    height: auto;
+    /* VERTICAL DIVIDER IN A ROW: 100% of a row that is as tall as its items is no height, and stretch is. */
+    @supports (height: stretch) and (height: calc-size(auto, size)) {
+        :where(.flex-row, .flex-row-reverse) > .h-full:where(.vane-divider.w-\(--bw\):not([class*=":h-"])) { height: stretch; }
+        /* at its own baseline, its lower end, it would push the row apart */
+        :where(.items-baseline:is(.flex-row, .flex-row-reverse) > .vane-divider.w-\(--bw\).h-full:not([class*=":h-"], [style*="height"])) { align-self: flex-start; }
+    }
+    /* Firefox has no such keyword and Safari gives it no height there. A class with a height then ends up at the top. */
+    @supports not ((height: stretch) and (height: calc-size(auto, size))) {
+        :where(.flex-row, .flex-row-reverse) > .h-full:where(.vane-divider.w-\(--bw\):not(.self-auto, .self-start, .self-end, .self-center, .self-baseline, [class*=":h-"], [style*="height"])) { height: auto; }
+        :where(:is(.flex-row, .flex-row-reverse) > .vane-divider.w-\(--bw\).h-full:not([class*=":h-"], [style*="height"])) { align-self: stretch; }
+    }
 }
 
 /* ACCORDION FOCUS RING: inside the summary, since the Accordion clips its rows. Unlayered, to beat the utility. */

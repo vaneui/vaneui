@@ -39,6 +39,7 @@ import type {
   StatusProps,
   TruncateProps,
   WhitespaceProps,
+  DeprecatedWordBreakProps,
   ResizeProps,
   AutosizeProps
 } from '../props';
@@ -82,6 +83,7 @@ export type TextareaProps = BaseProps &
   StatusProps &
   TruncateProps &
   WhitespaceProps &
+  DeprecatedWordBreakProps &
   ResizeProps &
   AutosizeProps &
   CleanHTMLProps<React.TextareaHTMLAttributes<HTMLTextAreaElement>>;

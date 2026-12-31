@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import ts from 'typescript';
-import { NO_EFFECT_ON_FIELD, NO_EFFECT_ON_SCRIM, NO_EFFECT_ON_TEXT_CONTROL } from './noEffectProps';
+import { NO_EFFECT_ON_FIELD, NO_EFFECT_ON_SCRIM, NO_EFFECT_ON_TEXT_CONTROL } from './utils/noEffectProps';
 
 // An editor reads the new name from the `@deprecated` tag, so this reads the types the way an editor does.
 

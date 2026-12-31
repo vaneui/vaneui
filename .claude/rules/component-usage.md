@@ -457,6 +457,9 @@ An empty string for `error` or `description` means no message, so `error={errors
 </Card>
 ```
 
+A `Text`, `Title`, `SectionTitle` or `PageTitle` with `href` renders an `<a>` too. With the keyboard it
+draws the same focus ring as a linked `Card`, unless your CSS sets an outline on focused links.
+
 ### Feature grid
 
 ```tsx
@@ -778,8 +781,9 @@ at its own width. A `Code` with `truncate minW0` ends a long key in an ellipsis:
 </Row>
 ```
 
-A `vertical` `Divider` in a `Row` is as tall as the row. A height in its `style` makes it shorter, and an
-`alignSelf*` prop places it (`alignSelfStart`):
+A `vertical` `Divider` in a `Row` is as tall as the row. A height in its `style` or in a class of yours
+makes it shorter, and the row places it, or its `alignSelf*` prop does. Firefox and Safari draw one that
+takes its height from your own CSS at the top of the row: give it `alignSelfCenter`.
 
 ```tsx
 <Row>
@@ -817,8 +821,9 @@ label that draws it (`<Col as="label" cursorPointer>`), and give the label an ou
 `alignSelfCenter` (and the other `alignSelf*` props) on an `Input`, `Select` or `Textarea` places
 the field in a `Row` that stretches its items; on an Input with a section and on a Select it goes
 to the wrapper around the field. On a `Checkbox`, `Radio` or `Switch` too, whatever places the
-control (`alignSelf*`, `*Hide`, `*Show`, `hidden`, the position, width and flex props and the same
-keys of `style`) goes to its outer box, and the drawn box keeps its size.
+control (`alignSelf*`, `*Hide`, `*Show`, `hidden`, the position, width and flex props, and a margin,
+position, inset, flex or `display: none` in `style`) goes to its outer box, and the drawn box keeps
+its size. A width or height in `style` sizes the drawn box: `<Checkbox style={{ width: 24, height: 24 }} />`.
 
 ### Scroll effects
 
@@ -867,9 +872,11 @@ edge of a `Card`; its border, shadow and focus outline stay.
 </List>
 ```
 
-A `List` nested in a `ListItem` changes its marker per level (a disc, a circle, then squares), and a
-marker prop on it wins (`listDisc`, `listSquare`, `listDecimal`). `listDecimal`, `listLowerAlpha` and
-`listLowerRoman` render an `<ol>`, also when they come from a `ThemeProvider`.
+A `List` nested in a `ListItem` changes its marker per level: a disc, a circle, then squares, and with
+`listDecimal` numbers, letters, then roman numerals. `listCircle`, `listSquare`, `listLowerAlpha` and
+`listLowerRoman` draw their marker on any level. `listDecimal`, `listLowerAlpha` and `listLowerRoman`
+render an `<ol>`, and a marker set in a `ThemeProvider` does the same as the prop. Your own CSS wins:
+`.toc, .toc ul { list-style: none }` takes the markers away.
 
 `truncate` or `lineClamp2` to `lineClamp5` on a `ListItem` cuts its text inside the item and keeps
 its marker or icon (the text sits in a `span.vane-list-item-text`).
