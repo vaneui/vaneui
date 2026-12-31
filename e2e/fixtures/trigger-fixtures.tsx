@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Avatar,
   Badge,
@@ -163,6 +163,45 @@ export function TriggerAriaFixtures() {
           <Input data-testid="ta-tooltip-input" aria-label="Find" />
         </Tooltip>
       </Case>
+    </Col>
+  );
+}
+
+/** Popups with two ways to open, and a hover card whose handlers the app added to. */
+export function PointerTriggerFixtures() {
+  const [log, setLog] = useState<string[]>([]);
+  const note = (event: string) => () => setLog(before => [...before, event]);
+  return (
+    <Col as="section" data-testid="pointer-trigger-section">
+      <Row>
+        <PopupTrigger triggerOnFocus triggerOnClick content={panel} popupProps={{ placeBottomStart: true, ...popupOf('focus-button') }}>
+          <Button data-testid="ta-focus-button">Share</Button>
+        </PopupTrigger>
+      </Row>
+      <Row style={{ marginTop: 120 }}>
+        <PopupTrigger triggerOnFocus triggerOnClick content={panel} popupProps={{ placeBottomStart: true, ...popupOf('focus-input') }}>
+          <Input data-testid="ta-focus-input" aria-label="Find a person" />
+        </PopupTrigger>
+      </Row>
+      <Row style={{ marginTop: 120 }}>
+        <PopupTrigger triggerOnHover triggerOnClick content={panel} popupProps={{ placeBottomStart: true, ...popupOf('hover-button') }}>
+          <Button data-testid="ta-hover-button">Preview</Button>
+        </PopupTrigger>
+      </Row>
+      <Row style={{ marginTop: 120 }}>
+        <PopupTrigger
+          triggerOnHover
+          content={<Button data-testid="ta-card-action">Follow</Button>}
+          popupProps={{
+            placeBottomStart: true, onMouseEnter: note('enter'), onMouseLeave: note('leave'), 'aria-label': 'Ada Lovelace',
+            ...popupOf('card'),
+          }}
+        >
+          <Link href="#ada" data-testid="ta-card">Ada Lovelace</Link>
+        </PopupTrigger>
+      </Row>
+      <Text data-testid="ta-card-log" style={{ marginTop: 120 }}>{log.join(' ')}</Text>
+      <Button data-testid="ta-elsewhere">Elsewhere</Button>
     </Col>
   );
 }

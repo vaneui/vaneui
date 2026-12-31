@@ -27,6 +27,11 @@ export function useTransition(
   const onExitCompleteRef = useRef(callbacks?.onExitComplete);
   onEnterCompleteRef.current = callbacks?.onEnterComplete;
   onExitCompleteRef.current = callbacks?.onExitComplete;
+  // refs, as a change of either in the middle of a transition would stop its timer and leave it unfinished
+  const durationRef = useRef(duration);
+  const disabledRef = useRef(disabled);
+  durationRef.current = duration;
+  disabledRef.current = disabled;
 
   const cleanup = useCallback(() => {
     if (timeoutRef.current) {
@@ -44,7 +49,7 @@ export function useTransition(
 
     cleanup();
 
-    if (disabled) {
+    if (disabledRef.current) {
       if (open) {
         setState('entered');
         onEnterCompleteRef.current?.();
@@ -60,17 +65,17 @@ export function useTransition(
       timeoutRef.current = setTimeout(() => {
         setState('entered');
         onEnterCompleteRef.current?.();
-      }, duration);
+      }, durationRef.current);
     } else {
       setState('exiting');
       timeoutRef.current = setTimeout(() => {
         setState('exited');
         onExitCompleteRef.current?.();
-      }, duration);
+      }, durationRef.current);
     }
 
     return cleanup;
-  }, [open, duration, disabled, cleanup]);
+  }, [open, cleanup]);
 
   // In the render that closes it `state` is still 'entered'; unmounting then would lose the content's state.
   const mounted = open || (!disabled && state !== 'exited');

@@ -37,6 +37,7 @@ import type {
   WidthProps,
   HeightProps,
   MinWProps,
+  MaxWProps,
   MinHProps,
   CursorProps,
   FontVariantNumericProps,
@@ -79,6 +80,7 @@ export type StackProps = BaseProps &
   TextAlignProps &
   WidthProps &
   MinWProps &
+  MaxWProps &
   MinHProps &
   CursorProps &
   FontVariantNumericProps &

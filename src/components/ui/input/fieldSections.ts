@@ -2,6 +2,7 @@ import type React from 'react';
 import type { CSSProperties } from 'react';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
 import { pickFirstTruthyKeyByCategory } from '../../utils/componentUtils';
+import { readKey, type AppearanceProps, type ComponentCategoryKey, type VariantProps } from '../props';
 import type { InputSectionProps } from './InputSectionProps';
 
 // a prefix or a unit reads like the value next to it, not like the text around the field
@@ -17,58 +18,30 @@ export function sectionKeysOf(props: Record<string, unknown>, defaults: Record<s
   return keys as Partial<InputSectionProps>;
 }
 
-// Inline style that sizes or places the control goes on the wrapper; the rest stays on the field.
-const WRAPPER_STYLE_KEYS = new Set<string>([
-  'width', 'minWidth', 'maxWidth', 'inlineSize', 'minInlineSize', 'maxInlineSize',
-  'flex', 'flexBasis', 'flexGrow', 'flexShrink', 'alignSelf', 'justifySelf', 'order',
-  'gridArea', 'gridColumn', 'gridColumnStart', 'gridColumnEnd', 'gridRow', 'gridRowStart', 'gridRowEnd',
-  'margin', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
-  'marginInline', 'marginInlineStart', 'marginInlineEnd', 'marginBlock', 'marginBlockStart', 'marginBlockEnd',
-]);
+type FieldTheme = { defaults: object; extraClasses: object };
+type FillKeys = Partial<AppearanceProps & VariantProps> & { 'data-ghost-field'?: ''; style?: CSSProperties };
 
-export function splitStyle(style: CSSProperties | undefined): { wrapperStyle?: CSSProperties; fieldStyle?: CSSProperties } {
-  if (!style) return {};
-  const wrapperStyle: Record<string, unknown> = {};
-  const fieldStyle: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(style)) {
-    (WRAPPER_STYLE_KEYS.has(key) ? wrapperStyle : fieldStyle)[key] = value;
+const COLOR_VARIABLES = /^--(seed-|color-|text-color$)/;
+const PAINTS_SURFACE = /^(background|--bg-color$)/;
+
+/** What a field hands the parts that sit on its fill, or on the fill under a ghost field, so that they read there. */
+export function fillKeysOf(props: Record<string, unknown>, theme: FieldTheme): FillKeys {
+  const keyOf = (category: ComponentCategoryKey) => pickFirstTruthyKeyByCategory(props, theme.defaults as Record<string, unknown>, category);
+  const variant = keyOf('variant');
+  const appearance = keyOf('appearance');
+  if (!variant || !appearance || keyOf('inheritColor') === 'inheritColor') return {};
+  // the classes an app gives that look may paint another surface, where the parts keep their own color
+  if ([variant, appearance].some(key => readKey(theme.extraClasses as Record<string, string | undefined>, key))) return {};
+
+  const { color, ...style } = (props.style ?? {}) as CSSProperties;
+  if (variant === 'ghost') {
+    return Object.keys(style).some(name => PAINTS_SURFACE.test(name)) ? {} : { ghost: true, 'data-ghost-field': '' };
   }
-  return {
-    wrapperStyle: Object.keys(wrapperStyle).length > 0 ? wrapperStyle : undefined,
-    fieldStyle: Object.keys(fieldStyle).length > 0 ? fieldStyle : undefined,
-  };
-}
-
-/** Props that size and place the whole control, so they go on the wrapper (not the field) */
-export const WRAPPER_PROP_KEYS = [
-  'className',
-  'wFull', 'wFit', 'wAuto', 'wScreen',
-  'mobileWFull', 'tabletWFull', 'laptopWFull', 'desktopWFull',
-  'mobileHide', 'tabletHide', 'laptopHide', 'desktopHide',
-  'mobileShow', 'tabletShow', 'laptopShow', 'desktopShow',
-  'flex1', 'flexAuto', 'flexNone',
-  'noShrink',
-  'alignSelfAuto', 'alignSelfStart', 'alignSelfEnd', 'alignSelfCenter', 'alignSelfStretch', 'alignSelfBaseline',
-] as const;
-
-/** Splits the props into the wrapper's and the field's. `disabled` goes to both: dimming and attribute. */
-export function splitWrapperProps<P extends Record<string, unknown>>(props: P): {
-  wrapperProps: Record<string, unknown>;
-  fieldProps: Record<string, unknown>;
-} {
-  const wrapperProps: Record<string, unknown> = {};
-  const fieldProps: Record<string, unknown> = { ...props };
-  for (const key of WRAPPER_PROP_KEYS) {
-    if (key in fieldProps) {
-      wrapperProps[key] = fieldProps[key];
-      delete fieldProps[key];
-    }
-  }
-  const { wrapperStyle, fieldStyle } = splitStyle(props.style as CSSProperties | undefined);
-  wrapperProps.style = wrapperStyle;
-  fieldProps.style = fieldStyle;
-  wrapperProps.disabled = props.disabled;
-  return { wrapperProps, fieldProps };
+  // a read-only field paints a muted gray, where the parts keep their own color too
+  if (variant !== 'filled' || props.readOnly) return {};
+  const colors = Object.entries(style).filter(([name]) => COLOR_VARIABLES.test(name));
+  if (color) colors.push(['--text-color', color]);
+  return { [appearance]: true, filled: true, ...(colors.length > 0 ? { style: Object.fromEntries(colors) } : {}) };
 }
 
 /** A section slot is present when it holds something React renders */

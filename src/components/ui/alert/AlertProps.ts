@@ -29,6 +29,7 @@ import type {
   TransparentProps,
   ResponsiveProps,
   WidthProps,
+  MaxWProps,
   HeightProps
 } from "../props";
 
@@ -61,6 +62,7 @@ export type AlertProps = BaseProps &
   TransparentProps &
   ResponsiveProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> & {
   /** Announce politely (role="status") instead of interrupting (role="alert") */

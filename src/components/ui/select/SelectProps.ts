@@ -35,11 +35,12 @@ import type {
   ResponsiveProps,
   TransitionProps,
   WidthProps,
+  MaxWProps,
   HeightProps,
   StatusProps,
   TruncateProps,
   WhitespaceProps,
-  WordBreakProps,
+  DeprecatedWordBreakProps,
   AutosizeProps
 } from '../props';
 
@@ -78,11 +79,12 @@ export type SelectProps = BaseProps &
   ResponsiveProps &
   TransitionProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   StatusProps &
   TruncateProps &
   WhitespaceProps &
-  WordBreakProps &
+  DeprecatedWordBreakProps &
   AutosizeProps &
   CleanHTMLProps<React.SelectHTMLAttributes<HTMLSelectElement>> & {
   /** Prompt shown until an option is picked. With `required` it fails validation; ignored with `multiple`. */

@@ -1,7 +1,7 @@
 import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, ShadowKey } from "../../props";
 
-// --shadow-base is set per data-vane-type + data-size in vars.css (UI compact, Layout deeper)
+// --shadow-base is set per data-vane-type + data-size in rules.css (UI compact, Layout deeper)
 export class ShadowAppearanceClassMapper extends BaseClassMapper implements Record<Exclude<ShadowKey, 'noShadow'>, string> {
   shadow: string = "shadow-(--shadow-base)";
   // a fixed size keeps the component's ramp (UI or Layout) but not its size

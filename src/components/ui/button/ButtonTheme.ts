@@ -1,3 +1,8 @@
-import type { InteractiveComponentTheme } from "../theme/common";
+import type { InteractiveComponentTheme, InteractiveLayoutClassMappers } from "../theme/common";
+import type { MaxWClassMapper } from "../theme/layout";
 
-export type ButtonTheme = InteractiveComponentTheme;
+export interface ButtonTheme extends InteractiveComponentTheme {
+  layout: InteractiveLayoutClassMappers & {
+    maxW: MaxWClassMapper;
+  };
+}

@@ -4,6 +4,7 @@ import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
 import { useMergedRef } from "../../utils/mergedRef";
+import { splitToggleBox } from "../../utils/placing";
 import { useDisabledInputClickGuard } from "../../utils/disabledLink";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { useRadioGroupContext } from "./RadioGroupContext";
@@ -51,6 +52,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       id, className, srOnly, tabIndex, 'aria-label': ariaLabel,
       ...remainingProps
     } = props;
+    const { boxProps, boxClasses, inputProps: ownInputProps } = splitToggleBox(remainingProps, radioInputTheme);
 
     const groupOnChange = group?.onChange;
     const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
@@ -94,17 +96,18 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       onChange: !resolvedReadOnly && (onChange || groupOnChange) ? handleChange : undefined,
       onClick: handleClick,
       id, tabIndex, 'aria-label': ariaLabel,
-      ...remainingProps,
+      ...ownInputProps,
       ...themeProps,
       // validity belongs on the input only, never duplicated onto the wrapper
       invalid: resolvedInvalid,
     };
 
     // srOnly hides the whole control (the wrapper); the input stays in the tab order
-    const wrapperProps = { ...themeProps, srOnly };
+    const wrapperProps = { ...themeProps, srOnly, ...boxProps };
+    const wrapperClass = [...boxClasses, className].filter(Boolean).join(' ') || undefined;
 
     return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps}>
+      <ThemedComponent theme={wrapperTheme} className={wrapperClass} {...wrapperProps}>
         <ThemedComponent theme={radioInputTheme} ref={mergedInputRef} {...inputProps} />
         {/* decorative dot — the real state lives on the <input>; hide it from AT */}
         <ThemedComponent theme={dotTheme} aria-hidden="true">

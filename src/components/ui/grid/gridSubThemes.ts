@@ -1,12 +1,12 @@
 import { defaultSizedLayoutClassMappers, layoutClassMappers, bgAppearance, textAppearance, borderAppearance } from "../theme/common";
 import type { GridTheme } from "./GridTheme";
-import { WrapClassMapper, DirectionClassMapper, RadiusClassMapper, BorderClassMapper, FlexClassMapper, ShrinkClassMapper, PointerEventsClassMapper, WhitespaceClassMapper, DividedClassMapper, MinWClassMapper, MinHClassMapper, GridColumnsClassMapper } from "../theme/layout";
+import { WrapClassMapper, DirectionClassMapper, RadiusClassMapper, BorderClassMapper, FlexClassMapper, ShrinkClassMapper, PointerEventsClassMapper, WhitespaceClassMapper, DividedClassMapper, MinWClassMapper, MaxWClassMapper, MinHClassMapper, GridColumnsClassMapper } from "../theme/layout";
 import { FontVariantNumericClassMapper } from "../theme/typography";
 import { StrongBorderClassMapper } from "../theme/appearance";
 import type { DeepPartial } from "../../utils/deepPartial";
 
-/** Shared sub-themes used by all Grid components (Grid2-Grid6) */
-export const gridSubThemes: DeepPartial<GridTheme> = {
+/** The sub-themes of Grid2-6, for a grid of `columns` whose base classes show `phoneColumns` on a phone. */
+export const gridSubThemes = (columns: number, phoneColumns: number): DeepPartial<GridTheme> => ({
   size: layoutClassMappers.size,
   appearance: {
     background: bgAppearance,
@@ -26,8 +26,9 @@ export const gridSubThemes: DeepPartial<GridTheme> = {
     whitespace: new WhitespaceClassMapper(),
     divided: new DividedClassMapper(),
     minW: new MinWClassMapper(),
+    maxW: new MaxWClassMapper(),
     minH: new MinHClassMapper(),
-    gridColumns: new GridColumnsClassMapper(),
+    gridColumns: new GridColumnsClassMapper(columns, phoneColumns),
     fontVariantNumeric: new FontVariantNumericClassMapper(),
   },
-};
+});

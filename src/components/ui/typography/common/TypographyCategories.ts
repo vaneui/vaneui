@@ -4,6 +4,7 @@ import {
   VISUAL_CORE,
   VARIANT,
   WIDTH,
+  MAX_W,
   HEIGHT,
   RESPONSIVE,
   COMMON_MODIFIERS,
@@ -30,7 +31,7 @@ const CURSOR = ['cursor'] as const;
 const LETTER_SPACING = ['letterSpacing'] as const;
 
 /** Without `transparent`: a `filled` Text or title gets its background from rules.css, not from a class. */
-export const TYPOGRAPHY_CATEGORIES = [
+export const INLINE_TYPOGRAPHY_CATEGORIES = [
   ...TYPOGRAPHY_FULL,
   ...TEXT_WRAP,
   ...FONT_VARIANT_NUMERIC,
@@ -51,6 +52,12 @@ export const TYPOGRAPHY_CATEGORIES = [
   ...INHERIT_SIZE,
   ...INHERIT_COLOR,
   ...SR_ONLY,
+] as const;
+
+/** The above plus a maximum width, which does nothing on an inline Link. */
+export const TYPOGRAPHY_CATEGORIES = [
+  ...INLINE_TYPOGRAPHY_CATEGORIES,
+  ...MAX_W,
 ] as const;
 
 /** Typography plus the text roles, which ComponentTheme turns into other props (TEXT_ROLES). */
@@ -79,6 +86,7 @@ export const LIST_CATEGORIES = [
   ...WHITESPACE,
   ...WORD_BREAK,
   ...WIDTH,
+  ...MAX_W,
   ...HEIGHT,
   ...COMMON_MODIFIERS,
   ...INHERIT_SIZE,

@@ -4,6 +4,7 @@ import { FontSizeClassMapper } from "../size/fontSizeClassMapper";
 import { LineHeightClassMapper } from "../size/lineHeightClassMapper";
 import { LetterSpacingClassMapper } from "../typography/letterSpacingClassMapper";
 import { MarginClassMapper } from "../size/marginClassMapper";
+import { MaxWClassMapper } from "../layout/maxWClassMapper";
 import { CursorClassMapper } from "../layout/cursorClassMapper";
 import { WhitespaceClassMapper } from "../layout/whitespaceClassMapper";
 import { WordBreakClassMapper } from "../layout/wordBreakClassMapper";
@@ -30,6 +31,7 @@ export const typographyClassMappers: TextTheme = {
   },
   layout: {
     ...defaultSizedLayoutClassMappers,
+    maxW: new MaxWClassMapper(),
     cursor: new CursorClassMapper(),
     whitespace: new WhitespaceClassMapper(),
     wordBreak: new WordBreakClassMapper(),

@@ -5,17 +5,17 @@ import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { composeEventHandlers } from "../../utils/composeEventHandlers";
 import { useDisabledControl } from "../../utils/disabledLink";
+import { focusRingProps } from "../../utils/focusRing";
 import { givenTag } from "../../utils/givenTag";
 import { wrapTextRuns } from "../../utils/textRuns";
 import { defaultChipTheme } from "./defaultChipTheme";
 
 export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
   function Chip(props, ref) {
-    const theme = useTheme();
+    const chipTheme = useTheme()?.chip ?? defaultChipTheme;
     const tag = givenTag(props);
     // A focus ring only on a link, a button or a clickable chip, and none with noFocusVisible.
-    const interactive = props.href || props.onClick || tag === 'button';
-    const focusInjection = interactive && !props.noFocusVisible ? { focusVisible: true as const } : undefined;
+    const focusInjection = focusRingProps(chipTheme, props, !!props.href || !!props.onClick || tag === 'button');
 
     // A clickable <span> gets a role, a tab stop and Enter / Space; a disabled one keeps its focus.
     const isSpanButton = !!props.onClick && !props.href && (tag === undefined || tag === 'span');
@@ -41,7 +41,7 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
     const resolvedProps = useDisabledControl({ ...props }, !!props.disabled);
 
     return (
-      <ThemedComponent theme={theme?.chip ?? defaultChipTheme} ref={ref} {...focusInjection} {...resolvedProps} {...spanButtonProps}>
+      <ThemedComponent theme={chipTheme} ref={ref} {...focusInjection} {...resolvedProps} {...spanButtonProps}>
         {/* text gets a span of its own, so the stylesheet can center it by the capital height */}
         {wrapTextRuns(resolvedProps.children)}
       </ThemedComponent>

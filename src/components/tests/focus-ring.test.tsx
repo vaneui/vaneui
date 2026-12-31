@@ -14,6 +14,7 @@ import {
   Stack,
   ThemeProvider,
   defaultTheme,
+  type ThemeProviderProps,
 } from '../../index';
 
 /** Always on for NavLink, MenuItem and Link; on the others only with `href`, since a span takes no focus. */
@@ -270,3 +271,45 @@ describe('Focus ring defaults — conditional on href (Badge, Card, Chip, Code, 
   });
 });
 
+describe('noFocusVisible as a provider default (Badge, Card, Chip, Code, Row, Col, Stack)', () => {
+  type Defaults = NonNullable<ThemeProviderProps['themeDefaults']>;
+  type Case = { ui: (own: { focusVisible?: true }) => React.ReactElement; off: Defaults };
+  const OFF = { noFocusVisible: true } as const;
+  const cases: Record<string, Case> = {
+    Badge: { ui: own => <Badge href="/x" {...own}>x</Badge>, off: { badge: OFF } },
+    Card: { ui: own => <Card href="/x" {...own}>x</Card>, off: { card: { main: OFF } } },
+    Chip: { ui: own => <Chip href="/x" {...own}>x</Chip>, off: { chip: OFF } },
+    'Chip with onClick': { ui: own => <Chip onClick={() => {}} {...own}>x</Chip>, off: { chip: OFF } },
+    Code: { ui: own => <Code href="/x" {...own}>x</Code>, off: { code: OFF } },
+    Row: { ui: own => <Row href="/x" {...own}>x</Row>, off: { row: OFF } },
+    Col: { ui: own => <Col href="/x" {...own}>x</Col>, off: { col: OFF } },
+    Stack: { ui: own => <Stack href="/x" {...own}>x</Stack>, off: { stack: OFF } },
+  };
+  const ringClasses = (el: React.ReactElement, provider: Omit<ThemeProviderProps, 'children'>) => {
+    const { container } = render(<ThemeProvider {...provider}>{el}</ThemeProvider>);
+    return [...container.firstElementChild!.classList].filter(c => c.startsWith('focus-visible:outline-') && FOCUS_RING_CLASSES.includes(c));
+  };
+
+  it.each(Object.entries(cases))('%s has a ring by default and none under that provider', (_, { ui, off }) => {
+    expect(ringClasses(ui({}), {})).toEqual(FOCUS_RING_CLASSES);
+    expect(ringClasses(ui({}), { themeDefaults: off })).toEqual([]);
+  });
+
+  it.each(Object.entries(cases))('%s with a focusVisible of its own has the ring back', (_, { ui, off }) => {
+    expect(ringClasses(ui({ focusVisible: true }), { themeDefaults: off })).toEqual(FOCUS_RING_CLASSES);
+  });
+
+  it('an override of the defaults turns it off as well', () => {
+    const themeOverride: ThemeProviderProps['themeOverride'] = (t) => { t.row.defaults = { ...t.row.defaults, noFocusVisible: true }; return t; };
+    expect(ringClasses(<Row href="/x">x</Row>, { themeOverride })).toEqual([]);
+  });
+
+  it('a nested provider that turns it on again gives the ring back', () => {
+    const { container } = render(
+      <ThemeProvider themeDefaults={{ row: OFF }}>
+        <ThemeProvider themeDefaults={{ row: { focusVisible: true } }}><Row href="/x">x</Row></ThemeProvider>
+      </ThemeProvider>
+    );
+    expect(container.firstElementChild).toHaveClass(...FOCUS_RING_CLASSES);
+  });
+});

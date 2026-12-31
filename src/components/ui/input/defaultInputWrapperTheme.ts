@@ -1,6 +1,6 @@
 import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { InputWrapperProps } from "./InputWrapperProps";
-import { AutosizeWidthClassMapper, AutosizeClassMapper, FlexClassMapper, ShrinkClassMapper, AlignSelfClassMapper } from "../theme/layout";
+import { AutosizeWidthClassMapper, AutosizeClassMapper, FlexClassMapper, ShrinkClassMapper, AlignSelfClassMapper, MaxWClassMapper } from "../theme/layout";
 import { DisabledOpacityClassMapper } from "../theme/appearance";
 import { INPUT_WRAPPER_CATEGORIES } from "./InputWrapperCategories";
 import type { InputWrapperTheme } from "./InputWrapperTheme";
@@ -15,6 +15,7 @@ export const defaultInputWrapperTheme = new ComponentTheme<InputWrapperProps, In
       ...defaultLayoutClassMappers,
       // with an autosize Input the wrapper fits the field instead of filling the line
       width: new AutosizeWidthClassMapper(),
+      maxW: new MaxWClassMapper(),
       autosize: new AutosizeClassMapper(),
       flex: new FlexClassMapper(),
       shrink: new ShrinkClassMapper(),

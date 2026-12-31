@@ -3,8 +3,11 @@ import { render } from '@testing-library/react';
 
 import {
   Divider,
+  Row,
   ThemeProvider,
-  defaultTheme
+  defaultTheme,
+  type DividerProps,
+  type ThemeProviderProps
 } from '../../index';
 
 describe('Divider Component Tests', () => {
@@ -129,7 +132,7 @@ describe('Divider Component Tests', () => {
         expect(divider.className).not.toContain('max-h-[');
       }
       for (const divider of [vertical, verticalY]) {
-        expect(divider).toHaveClass('h-full', 'max-h-[calc(100%-2*var(--py))]');
+        expect(divider).toHaveClass('w-(--bw)', 'max-h-[calc(100%-2*var(--py))]');
         expect(divider.className).not.toContain('max-w-[');
       }
     });
@@ -248,7 +251,7 @@ describe('Divider Component Tests', () => {
       const divider = container.querySelector('div');
       expect(divider).toBeInTheDocument();
       expect(divider).toHaveClass('h-(--bw)', 'w-full'); // horizontal classes
-      expect(divider).not.toHaveClass('w-(--bw)', 'h-full'); // not vertical
+      expect(divider).not.toHaveClass('w-(--bw)'); // not vertical
     });
 
     it('should apply horizontal classes when horizontal prop is set', () => {
@@ -271,8 +274,9 @@ describe('Divider Component Tests', () => {
 
       const divider = container.querySelector('div');
       expect(divider).toBeInTheDocument();
-      expect(divider).toHaveClass('w-(--bw)', 'h-full'); // vertical classes
-      expect(divider).not.toHaveClass('h-(--bw)', 'w-full'); // not horizontal
+      expect(divider).toHaveClass('w-(--bw)'); // the browser tests check its height
+      expect(divider).not.toHaveClass('h-(--bw)');
+      expect(divider).not.toHaveClass('w-full');
     });
 
     it('should work with vertical and other props', () => {
@@ -283,7 +287,7 @@ describe('Divider Component Tests', () => {
       );
 
       const divider = container.querySelector('div');
-      expect(divider).toHaveClass('w-(--bw)', 'h-full'); // vertical
+      expect(divider).toHaveClass('w-(--bw)'); // vertical
       expect(divider).toHaveClass('py-(--py)'); // padding (both axes)
       expect(divider).toHaveClass('px-(--px)');
       expect(divider).toHaveAttribute('data-appearance', 'primary');
@@ -301,9 +305,59 @@ describe('Divider Component Tests', () => {
       const divider = container.querySelector('div');
       // Only one orientation should be active - check that we don't have conflicting classes
       const hasHorizontalHeight = divider?.classList.contains('h-(--bw)');
-      const hasVerticalHeight = divider?.classList.contains('h-full');
-      // Should not have both height classes
-      expect(hasHorizontalHeight && hasVerticalHeight).toBe(false);
+      const hasVerticalWidth = divider?.classList.contains('w-(--bw)');
+      expect(hasHorizontalHeight && hasVerticalWidth).toBe(false);
+    });
+  });
+
+  describe('what a screen reader hears follows the line that is drawn', () => {
+    const read = (provider: Omit<ThemeProviderProps, 'children'>, props: DividerProps = {}) => {
+      const { container } = render(<ThemeProvider {...provider}><Divider {...props} /></ThemeProvider>);
+      const divider = container.querySelector('.vane-divider')!;
+      return { says: divider.getAttribute('aria-orientation'), draws: divider.classList.contains('w-(--bw)') ? 'vertical' : 'horizontal' };
+    };
+    const both = (orientation: string) => ({ says: orientation, draws: orientation });
+    const vertical: Omit<ThemeProviderProps, 'children'> = { themeDefaults: { divider: { vertical: true } } };
+
+    it('a provider default of vertical', () => {
+      expect(read(vertical)).toEqual(both('vertical'));
+    });
+
+    it('a themeOverride of the defaults', () => {
+      expect(read({ themeOverride: (t) => { t.divider.defaults = { ...t.divider.defaults, vertical: true }; return t; } })).toEqual(both('vertical'));
+    });
+
+    it.each<[string, DividerProps]>([
+      ['horizontal', { horizontal: true }],
+      ['vertical={false}', { vertical: false }],
+    ])('%s takes a vertical provider default back', (_, props) => {
+      expect(read(vertical, props)).toEqual(both('horizontal'));
+    });
+
+    it('an aria-orientation of the caller wins', () => {
+      expect(read({}, { 'aria-orientation': 'vertical' }).says).toBe('vertical');
+    });
+
+    it('both props at once say the one that is drawn', () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      expect(read({}, { horizontal: true, vertical: true })).toEqual(both('horizontal'));
+      warn.mockRestore();
+    });
+  });
+
+  // a vertical line is as tall as its Row (e2e/numbers-dividers.spec.ts), unless one of these places it
+  describe('alignSelf props', () => {
+    it.each([
+      ['alignSelfStart', 'self-start'],
+      ['alignSelfCenter', 'self-center'],
+      ['alignSelfEnd', 'self-end'],
+      ['alignSelfStretch', 'self-stretch'],
+    ])('%s places the line and does not reach the DOM', (prop, expected) => {
+      const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const { container } = render(<ThemeProvider><Row><Divider vertical {...{ [prop]: true }} /></Row></ThemeProvider>);
+      expect(container.querySelector('.vane-divider')).toHaveClass(expected);
+      expect(error).not.toHaveBeenCalled();
+      error.mockRestore();
     });
   });
 

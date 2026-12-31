@@ -1202,6 +1202,83 @@ describe('Menu Component Tests', () => {
       expect(byText('Open Recent')).toHaveAttribute('aria-expanded', 'true');
     });
 
+    const openMenus = () => document.body.querySelectorAll('[role="menu"]').length;
+    const settle = () => act(() => { jest.advanceTimersByTime(500); });
+
+    // a mouse, and a tap, send mouseenter before the click: the item under the pointer has its submenu open by then
+    it('leaves a submenu the pointer opened open when its item is clicked', () => {
+      renderWithSubmenu();
+      const trigger = byText('Open Recent')!;
+      fireEvent.mouseEnter(trigger);
+      settle();
+      expect(openMenus()).toBe(2);
+
+      fireEvent.click(trigger);
+      settle();
+      expect(openMenus()).toBe(2);
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.click(trigger);
+      settle();
+      expect(openMenus()).toBe(2);
+      expect(byText('doc1')).toBeDefined();
+      expect(byText('New')).toBeDefined();
+    });
+
+    it('leaves every level open when the item of a submenu in a submenu is hovered and clicked', () => {
+      const changes: string[] = [];
+      renderMenu(
+        <Menu defaultOpen onOpenChange={open => changes.push(`root ${open}`)} trigger={<Button>File</Button>}>
+          <Menu onOpenChange={open => changes.push(`first ${open}`)} trigger={<MenuItem>Share</MenuItem>}>
+            <Menu onOpenChange={open => changes.push(`second ${open}`)} trigger={<MenuItem>Export</MenuItem>}>
+              <MenuItem>PDF</MenuItem>
+            </Menu>
+          </Menu>
+        </Menu>,
+      );
+      fireEvent.mouseEnter(byText('Share')!);
+      settle();
+      fireEvent.click(byText('Share')!);
+      settle();
+      expect(openMenus()).toBe(2);
+      fireEvent.mouseEnter(byText('Export')!);
+      settle();
+      fireEvent.click(byText('Export')!);
+      settle();
+      expect(byText('PDF')).toBeDefined();
+      expect(openMenus()).toBe(3);
+      expect(changes).toEqual(['first true', 'second true']);
+    });
+
+    it('keeps the click that opens and closes the root menu', () => {
+      renderMenu(<Menu trigger={<Button>File</Button>}><MenuItem>New</MenuItem></Menu>);
+      const trigger = document.body.querySelector('button')!;
+      fireEvent.click(trigger);
+      expect(openMenus()).toBe(1);
+      fireEvent.click(trigger);
+      settle();
+      expect(openMenus()).toBe(0);
+    });
+
+    it('calls the handlers the app put on the item that opens a submenu', () => {
+      const calls: string[] = [];
+      const note = (event: React.SyntheticEvent) => { calls.push(event.type); };
+      renderMenu(
+        <Menu defaultOpen trigger={<Button>File</Button>}>
+          <Menu trigger={<MenuItem onMouseEnter={note} onClick={note} onKeyDown={note}>Open Recent</MenuItem>}>
+            <MenuItem>doc1</MenuItem>
+          </Menu>
+        </Menu>,
+      );
+      const trigger = byText('Open Recent')!;
+      fireEvent.mouseEnter(trigger);
+      expect(calls).toEqual(['mouseenter']);
+      expect(byText('doc1')).toBeDefined();
+      fireEvent.click(trigger);
+      fireEvent.keyDown(trigger, { key: 'a' });
+      expect(calls).toEqual(['mouseenter', 'click', 'keydown']);
+    });
+
     it('selecting a submenu leaf item closes the WHOLE tree', () => {
       const leafClick = jest.fn();
       renderWithSubmenu(leafClick);
@@ -1374,5 +1451,54 @@ describe('Tooltip as the Menu trigger', () => {
     act(() => { fireEvent.keyDown(menu, { key: 'Escape' }); });
     act(() => { jest.runAllTimers(); });
     expect(document.activeElement).toBe(button);
+  });
+});
+
+describe('MenuItem in a form', () => {
+  const inForm = (onSubmit: () => void, items: React.ReactNode) => renderMenu(
+    <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+      <Menu defaultOpen portal={false} noAnimation trigger={<Button type="button">Actions</Button>}>{items}</Menu>
+    </form>,
+  );
+  const itemOf = (text: string) => Array.from(document.body.querySelectorAll<HTMLElement>('[role^="menuitem"]'))
+    .find(el => el.textContent === text)!;
+
+  it('does not submit the form around a menu rendered in place', () => {
+    const onSubmit = jest.fn();
+    const onClick = jest.fn();
+    inForm(onSubmit, <MenuItem onClick={onClick}>Duplicate</MenuItem>);
+    fireEvent.click(itemOf('Duplicate'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it.each(['Enter', ' '])('does not submit the form when the key %p picks the item', (key) => {
+    const onSubmit = jest.fn();
+    inForm(onSubmit, <MenuItem>Duplicate</MenuItem>);
+    fireEvent.keyDown(itemOf('Duplicate'), { key });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('does not submit the form when the item opens a submenu', () => {
+    const onSubmit = jest.fn();
+    inForm(onSubmit, <Menu portal={false} trigger={<MenuItem>Share</MenuItem>}><MenuItem>Copy link</MenuItem></Menu>);
+    fireEvent.click(itemOf('Share'));
+    expect(itemOf('Copy link')).toBeInTheDocument();
+    fireEvent.click(itemOf('Copy link'));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('submits it when the item asks for that with its own type', () => {
+    const onSubmit = jest.fn();
+    inForm(onSubmit, <MenuItem type="submit">Save</MenuItem>);
+    fireEvent.click(itemOf('Save'));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives no type to an item that is a link, whose type names a media type', () => {
+    inForm(() => {}, <><MenuItem href="/settings">Settings</MenuItem><MenuItem href="/off" disabled>Off</MenuItem></>);
+    expect(itemOf('Settings').tagName).toBe('A');
+    expect(itemOf('Settings')).not.toHaveAttribute('type');
+    expect(itemOf('Off')).not.toHaveAttribute('type');
   });
 });

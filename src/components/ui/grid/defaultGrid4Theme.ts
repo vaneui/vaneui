@@ -8,7 +8,7 @@ import { gridSubThemes } from "./gridSubThemes";
 export const defaultGrid4Theme = new ComponentTheme<GridProps, GridTheme>(
   "div",
   "vane-grid vane-grid-4 grid-cols-4 max-tablet:grid-cols-2",
-  gridSubThemes,
+  gridSubThemes(4, 2),
   gridDefaults,
   GRID_CATEGORIES,
   undefined,

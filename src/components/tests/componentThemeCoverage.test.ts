@@ -755,7 +755,7 @@ describe("Component theme coverage tests", () => {
       themes: [
         { name: "defaultListTheme", theme: defaultListTheme }
       ],
-      // inheritColor and inheritBg are handled by ComponentTheme.tsx (gates data-appearance emission), not by class mappers
+      // inheritColor is handled by ComponentTheme.tsx (gates data-appearance emission); inheritBg is deprecated and does nothing
       componentExtractedCategories: ['inheritColor', 'inheritBg'],
     };
     createThemeTests(listConfig);
@@ -1196,6 +1196,25 @@ describe("Component theme coverage tests", () => {
 
     it("should ensure defaultBlockquoteCiteTheme has handlers for all its default props", () => {
       tester.testThemeDefaults("defaultBlockquoteCiteTheme", defaultBlockquoteCiteTheme);
+    });
+  });
+
+  describe("Width and column props reach a mapper of each theme that takes them", () => {
+    const themes = {
+      defaultCardTheme, defaultRowTheme, defaultColTheme, defaultStackTheme, defaultSectionTheme, defaultGrid2Theme,
+      defaultGrid3Theme, defaultGrid4Theme, defaultGrid5Theme, defaultGrid6Theme, defaultTextTheme, defaultTitleTheme,
+      defaultSectionTitleTheme, defaultPageTitleTheme, defaultBlockquoteTheme, defaultListTheme, defaultInputTheme,
+      defaultInputWrapperTheme, defaultTextareaTheme, defaultSelectWrapperTheme, defaultFieldTheme, defaultAlertTheme,
+      defaultAccordionTheme, defaultImgTheme, defaultSkeletonTheme, defaultProgressTheme, defaultButtonTheme,
+    };
+    const reads = (theme: { themes?: unknown }) => [...collectReadCategories(tester.collectBaseClassMappers(theme.themes))];
+
+    it.each(Object.entries(themes))("maxW in %s", (_name, theme) => {
+      expect(reads(theme)).toContain('maxW');
+    });
+
+    it.each(Object.entries(themes).filter(([name]) => name.startsWith('defaultGrid')))("mobileCols and tabletCols in %s", (_name, theme) => {
+      expect(reads(theme)).toEqual(expect.arrayContaining(['mobileCols', 'tabletCols']));
     });
   });
 

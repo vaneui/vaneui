@@ -2,7 +2,10 @@ import React, { useRef, useCallback, useEffect, useId, cloneElement } from 'reac
 import type { PopupTriggerProps } from './PopupTriggerProps';
 import { Popup } from './Popup';
 import { useControllableState } from '../../utils/controllableState';
-import { composeRefs, getElementRef } from '../../utils/composeRefs';
+import { getElementRef } from '../../utils/composeRefs';
+import { useMergedRef } from '../../utils/mergedRef';
+import { composeEventHandlers } from '../../utils/composeEventHandlers';
+import { joinIds } from '../../utils/joinIds';
 import { useTriggerLabelId } from '../../utils/triggerLabel';
 import { hasPopupValue, useTriggerKind, useWarnNonButtonTrigger } from '../../utils/triggerAria';
 import { isInOverlayFamily } from '../../utils/overlayStack';
@@ -107,13 +110,14 @@ export function PopupTrigger({
       const popup = popupRef.current;
       const focusLost = (!active || active === document.body) && focusInPopupRef.current;
       if (anchorRef.current && (focusLost || (!!popup && !!active && isInOverlayFamily(active, popup)))) {
-        if (!useClick) suppressOpenRef.current = true;
+        suppressOpenRef.current = true;
         anchorRef.current.focus(focusLost ? { preventScroll: true } : undefined);
+        suppressOpenRef.current = false;
       }
       focusInPopupRef.current = false;
     }
     prevOpenRef.current = open;
-  }, [open, useClick]);
+  }, [open]);
 
   // Leaving for nothing (a press on the page) keeps it set, as that focus goes back to the trigger.
   const notePopupFocus = useCallback(() => { focusInPopupRef.current = true; }, []);
@@ -123,7 +127,13 @@ export function PopupTrigger({
     if (next && !(popup && isInOverlayFamily(next, popup))) focusInPopupRef.current = false;
   }, []);
 
-  const handleToggle = useCallback(() => {
+  // Set by an opening that the press itself caused (its focus, or the hover a tap emulates).
+  const openedByPressRef = useRef(false);
+  const handleToggle = useCallback((e: React.MouseEvent) => {
+    const openedByPress = openedByPressRef.current;
+    openedByPressRef.current = false;
+    // the click of that press leaves it open; one without a pointer (detail 0) always toggles
+    if (openedByPress && e.detail !== 0) return;
     if (open) handleClose();
     else handleOpen();
   }, [open, handleOpen, handleClose]);
@@ -151,8 +161,9 @@ export function PopupTrigger({
   const ignoresTouch = isTooltip;
 
   const handleTriggerFocus = useCallback((e: React.FocusEvent) => {
-    if (suppressOpenRef.current) { suppressOpenRef.current = false; return; }
+    if (suppressOpenRef.current) return;
     if (ignoresTouch && touchRef.current) return;
+    if (!open) openedByPressRef.current = true;
     // Keyboard focus shows it at once: a screen reader reads the description as the focus lands.
     let keyboardFocus = false;
     try {
@@ -166,7 +177,7 @@ export function PopupTrigger({
     } else {
       handleOpen();
     }
-  }, [handleOpen, clearTimers, setOpen, ignoresTouch]);
+  }, [open, handleOpen, clearTimers, setOpen, ignoresTouch]);
 
   const triggerHandlers: Record<string, React.EventHandler<React.SyntheticEvent>> = {};
 
@@ -181,7 +192,7 @@ export function PopupTrigger({
       };
 
     if (useClick) {
-      triggerHandlers.onClick = compose('onClick', () => handleToggle());
+      triggerHandlers.onClick = compose('onClick', (e) => handleToggle(e as React.MouseEvent));
     }
     if (isHover) {
       // By pointer events, which a disabled button gets too: React drops its mouse events. A tap uses mouse events.
@@ -194,7 +205,9 @@ export function PopupTrigger({
         if ((e as React.PointerEvent).pointerType !== 'touch') handlePointerLeave();
       });
       triggerHandlers.onMouseEnter = compose('onMouseEnter', () => {
-        if (!(ignoresTouch && touchRef.current)) handleOpen();
+        if (ignoresTouch && touchRef.current) return;
+        if (!open) openedByPressRef.current = true;
+        handleOpen();
       });
       triggerHandlers.onMouseLeave = compose('onMouseLeave', () => handlePointerLeave());
     }
@@ -205,9 +218,14 @@ export function PopupTrigger({
         touchRef.current = false;
         handleFocusOut(e as React.FocusEvent);
       });
-      if (ignoresTouch) {
-        if (!isHover) triggerHandlers.onPointerEnter = compose('onPointerEnter', (e) => notePointerType(e as React.PointerEvent));
-        triggerHandlers.onPointerDown = compose('onPointerDown', (e) => notePointerType(e as React.PointerEvent));
+      if (ignoresTouch && !isHover) {
+        triggerHandlers.onPointerEnter = compose('onPointerEnter', (e) => notePointerType(e as React.PointerEvent));
+      }
+      if (ignoresTouch || useClick) {
+        triggerHandlers.onPointerDown = compose('onPointerDown', (e) => {
+          openedByPressRef.current = false;
+          notePointerType(e as React.PointerEvent);
+        });
       }
     }
   }
@@ -216,11 +234,12 @@ export function PopupTrigger({
   // The ARIA depends on the element (see useTriggerKind). aria-controls only while open, or it names nothing.
   const triggerKind = useTriggerKind(anchorRef, children);
   useWarnNonButtonTrigger('PopupTrigger', anchorRef, isTooltip ? 'button' : triggerKind);
-  const controls = !disabled && open ? popupId : undefined;
+  const ownAria = (children as React.ReactElement<React.AriaAttributes>).props ?? {};
+  const controls = joinIds(ownAria['aria-controls'], !disabled && open ? popupId : undefined);
 
   let triggerAria: Record<string, unknown>;
   if (isTooltip) {
-    triggerAria = { 'aria-describedby': !disabled && open ? popupId : undefined };
+    triggerAria = { 'aria-describedby': joinIds(ownAria['aria-describedby'], !disabled && open ? popupId : undefined) };
   } else if (triggerKind === 'combobox') {
     triggerAria = { 'aria-expanded': !disabled && open, 'aria-haspopup': hasPopupValue(popupRole), 'aria-controls': controls };
   } else if (triggerKind === 'button') {
@@ -243,8 +262,9 @@ export function PopupTrigger({
   );
 
   // the app's own ref on the trigger is kept, which cloneElement would replace
+  const triggerRef = useMergedRef(getElementRef<HTMLElement>(children), anchorRef);
   const triggerElement = cloneElement(children, {
-    ref: composeRefs(getElementRef(children), anchorRef),
+    ref: triggerRef,
     ...triggerAria,
     ...triggerHandlers,
   } as Record<string, unknown>);
@@ -252,10 +272,13 @@ export function PopupTrigger({
   // open while the focus or the pointer is in the popup, closed when it leaves both popup and trigger
   const popupGroupHandlers = (isHover || isFocus)
     ? {
-        onFocus: () => { clearTimers(); },
-        onBlur: (e: React.FocusEvent) => handleFocusOut(e),
+        onFocus: composeEventHandlers(popupProps?.onFocus, clearTimers),
+        onBlur: composeEventHandlers(popupProps?.onBlur, handleFocusOut),
         ...(isHover
-          ? { onMouseEnter: () => { clearTimers(); }, onMouseLeave: () => handlePointerLeave() }
+          ? {
+              onMouseEnter: composeEventHandlers(popupProps?.onMouseEnter, clearTimers),
+              onMouseLeave: composeEventHandlers(popupProps?.onMouseLeave, handlePointerLeave),
+            }
           : {}),
       }
     : {};
@@ -273,8 +296,8 @@ export function PopupTrigger({
         disabled={disabled}
         // only on a click: hover, focus and tooltip modes must never take the focus
         autoFocus={useClick && !isTooltip}
-        {...popupGroupHandlers}
         {...popupProps}
+        {...popupGroupHandlers}
         onFocusCapture={(e: React.FocusEvent<HTMLDivElement>) => {
           notePopupFocus();
           popupProps?.onFocusCapture?.(e);

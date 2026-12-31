@@ -37,7 +37,7 @@ export type OverlayProps = BaseProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>> & {
     /** Whether overlay is visible (default: true) */
     open?: boolean;
-    /** Called when overlay background is clicked */
+    /** Called on a click on the scrim and on Escape */
     onClose?: () => void;
     /** Render at the end of <body> (default: true). With false and `absolute` it covers its positioned ancestor. */
     portal?: boolean;

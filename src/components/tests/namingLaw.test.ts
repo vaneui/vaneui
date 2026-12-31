@@ -16,7 +16,7 @@ const PREFIXED_CATEGORIES: Record<string, string> = {
   pointerEvents: 'pointerEvents', wrap: 'flex', flex: 'flex', placement: 'place',
   resize: 'resize', aspect: 'aspect', srOnly: 'srOnly',
   // align-top/-middle/-bottom/-baseline (vertical-align), min-w-0, min-h-dvh, text-balance / text-pretty
-  verticalAlign: 'align', minW: 'minW', minH: 'minH', textWrap: 'text',
+  verticalAlign: 'align', minW: 'minW', maxW: 'maxW', minH: 'minH', textWrap: 'text',
 };
 
 // Semantic (abstracted above Tailwind): allow-listed, not prefix-checked.
@@ -41,6 +41,8 @@ const SEMANTIC_CATEGORIES = new Set<string>([
   'multiple',
   // Grid2-6: column count behaviour across widths (noCollapse, autoFit), no single utility
   'gridColumns',
+  // the columns of a Grid2-6 on the screen each name reaches, like mobileStack
+  'mobileCols', 'tabletCols',
   // Loading placeholder state: a set of rules in the stylesheet, not one utility
   'skeleton',
   // Scroll-driven effects: an animation on a scroll timeline, not one utility each

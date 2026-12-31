@@ -3,6 +3,7 @@ import type { FieldProps } from "./FieldProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
 import { pickFirstTruthyKeyByCategory, collectTruthyKeysByCategory, MULTI_VALUE_CATEGORIES, resetConflictKey } from "../../utils/componentUtils";
+import { keysOfCategories, withoutKeys, withoutWordBreak } from "../../utils/withoutCategories";
 import { CanonicalKeys, ComponentKeys, readKey } from "../props";
 import { LabelSizeChosenContext, LabelSizeContext } from "../label/LabelSizeContext";
 import { SegmentedControl } from "../segmentedControl/SegmentedControl";
@@ -35,6 +36,13 @@ const HELP_SIZE: Record<string, string> = { xs: 'xs', sm: 'sm', md: 'sm', lg: 's
 
 // In children mode these reach the child control through context; they mean nothing on the wrapper div.
 const CONTROL_STATE_KEYS = new Set(['disabled', 'required', 'readOnly', 'invalid']);
+// Styles of the control, which the Field hands to the one it renders.
+const CONTROL_STYLE_KEYS = keysOfCategories('cursor', 'whitespace', 'focusVisible');
+// Props of a Col that do nothing on a Field or its control, except a RadioGroup, which is a Col.
+const NO_EFFECT_KEYS = keysOfCategories(
+  'aspect', 'divided', 'strongBorder', 'scrollShadow', 'scrollFade', 'glide', 'pointerEvents', 'minW', 'minH',
+  'fontVariantNumeric'
+);
 // Control-only attributes that would be invalid on the wrapper div; in children mode they belong on the child.
 const CONTROL_ONLY_KEYS = new Set([
   'placeholder', 'name', 'value', 'defaultValue', 'checked', 'defaultChecked', 'autoComplete',
@@ -70,7 +78,7 @@ function splitChildrenModeProps(rest: Record<string, unknown>): {
   const dropped: string[] = [];
   for (const [key, value] of Object.entries(rest)) {
     if (CONTROL_STATE_KEYS.has(key)) controlState[key] = value;
-    else if (CONTROL_ONLY_KEYS.has(key)) dropped.push(key);
+    else if (CONTROL_ONLY_KEYS.has(key) || CONTROL_STYLE_KEYS.has(key)) dropped.push(key);
     else wrapperProps[key] = value;
   }
   return { wrapperProps, controlState, dropped };
@@ -113,7 +121,7 @@ function splitFieldProps(
 }
 
 export const Field = forwardRef<FieldElement, FieldProps>(
-  function Field({ label, description, error, children, type, ...rest }, ref) {
+  function Field({ label, description, error, children, type, ...given }, ref) {
     const theme = useTheme();
     const fieldTheme = theme?.field.main ?? defaultFieldTheme;
     const labelTheme = theme?.field.label ?? defaultFieldLabelTheme;
@@ -122,9 +130,10 @@ export const Field = forwardRef<FieldElement, FieldProps>(
     const errorTheme = theme?.field.error ?? defaultFieldErrorTheme;
 
     const control = resolveControl(
-      { ...rest, type } as Record<string, unknown>,
+      { ...given, type } as Record<string, unknown>,
       fieldTheme.defaults as Record<string, unknown>
     );
+    const rest = withoutWordBreak(control?.key === 'radioGroup' ? given : withoutKeys(given, NO_EFFECT_KEYS));
 
     if (process.env.NODE_ENV !== 'production' && control) {
       const booleanKey = pickFirstTruthyKeyByCategory(rest as Record<string, unknown>, {}, 'control');

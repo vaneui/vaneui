@@ -29,6 +29,7 @@ export { FlexClassMapper } from './flexClassMapper';
 export { ShrinkClassMapper } from './shrinkClassMapper';
 export { DividedClassMapper, FlexDividedClassMapper } from './dividedClassMapper';
 export { MinWClassMapper } from './minWClassMapper';
+export { MaxWClassMapper, PictureMaxWClassMapper } from './maxWClassMapper';
 export { MinHClassMapper } from './minHClassMapper';
 export { VerticalAlignClassMapper } from './verticalAlignClassMapper';
 export { IndicatorClassMapper } from './indicatorClassMapper';

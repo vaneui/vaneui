@@ -17,6 +17,7 @@ import {
   SCROLL_SHADOW,
   SCROLL_FADE,
   MIN_W,
+  MAX_W,
   MIN_H,
   FONT_VARIANT_NUMERIC,
 } from "../props/categoryBuilders";
@@ -41,6 +42,7 @@ export const CARD_CATEGORIES = [
   ...SCROLL_SHADOW,
   ...SCROLL_FADE,
   ...MIN_W,
+  ...MAX_W,
   ...MIN_H,
   ...FONT_VARIANT_NUMERIC,
   'focusVisible',

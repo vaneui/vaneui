@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import ts from 'typescript';
+import { NO_EFFECT_ON_FIELD, NO_EFFECT_ON_SCRIM, NO_EFFECT_ON_TEXT_CONTROL } from './utils/noEffectProps';
 
 // An editor reads the new name from the `@deprecated` tag, so this reads the types the way an editor does.
 
@@ -21,8 +22,8 @@ const root = path.resolve(__dirname, '../../..');
 
 type Documented = { component: string; prop: string; text: string; deprecated: string | undefined };
 
-/** The props with these names, or every prop the library declares itself (and React does not). */
-function documentedProps(names?: readonly string[]): Documented[] {
+/** The props with these names, or every prop the library declares itself (and React does not). `within` looks in a prop. */
+function documentedProps(names?: readonly string[], within?: string): Documented[] {
   const config = ts.getParsedCommandLineOfConfigFile(path.join(root, 'tsconfig.json'), { noEmit: true }, {
     ...ts.sys, onUnRecoverableConfigFileDiagnostic: (d) => { throw new Error(String(d.messageText)); },
   })!;
@@ -36,7 +37,10 @@ function documentedProps(names?: readonly string[]): Documented[] {
     if (!(value.flags & ts.SymbolFlags.Value) || !value.valueDeclaration) return [];
     const props = checker.getTypeOfSymbolAtLocation(value, value.valueDeclaration).getCallSignatures()[0]?.parameters[0];
     if (!props) return [];
-    const type = checker.getTypeOfSymbolAtLocation(props, value.valueDeclaration);
+    const given = checker.getTypeOfSymbolAtLocation(props, value.valueDeclaration);
+    const inner = within ? given.getProperty(within) : undefined;
+    if (within && !inner) return [];
+    const type = inner ? checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(inner, value.valueDeclaration)) : given;
     const own = (prop: ts.Symbol) => prop.declarations?.some(d => !d.getSourceFile().fileName.includes('/node_modules/')) ?? false;
     const all = names ? names.flatMap(name => type.getProperty(name) ?? []) : type.getProperties().filter(own);
     return all.map((found) => {
@@ -84,6 +88,44 @@ describe('what an editor says about a renamed prop', () => {
     expect(href.text).toMatch(/anchor|link|<a>/);
     expect(href.text).not.toMatch(/\b(as|tag)="?a\b|\bwhen used with\b/);
   }, 60_000);
+});
+
+describe('what an editor says about a prop that does nothing where it is', () => {
+  const DOES_NOTHING = /\b(does|do|has|have|changes?)\b[^.]*\b(nothing|no effect)\b/i;
+  const read = (found: Documented | undefined) => {
+    if (!found) return 'not in the type';
+    if (found.deprecated === undefined) return 'not deprecated';
+    if (found.deprecated.trim().includes('\n')) return `more than one line: ${found.deprecated}`;
+    return DOES_NOTHING.test(found.deprecated) ? 'deprecated, does nothing' : `does not say so: "${found.deprecated}"`;
+  };
+  const reports = (component: string, names: readonly string[], within?: string) => {
+    const all = documentedProps(names, within).filter(d => d.component === component);
+    return Object.fromEntries(names.map(name => [name, read(all.find(d => d.prop === name))]));
+  };
+  const wanted = (names: readonly string[]) => Object.fromEntries(names.map(name => [name, 'deprecated, does nothing']));
+
+  it.each([
+    ['Field', NO_EFFECT_ON_FIELD],
+    ['Input', NO_EFFECT_ON_TEXT_CONTROL],
+    ['Textarea', NO_EFFECT_ON_TEXT_CONTROL],
+    ['Select', NO_EFFECT_ON_TEXT_CONTROL],
+  ])('%s says it on each', (component, names) => {
+    expect(reports(component, names)).toEqual(wanted(names));
+  }, 60_000);
+
+  it('the overlayProps of a Modal say it on each', () => {
+    expect(reports('Modal', NO_EFFECT_ON_SCRIM, 'overlayProps')).toEqual(wanted(NO_EFFECT_ON_SCRIM));
+  }, 60_000);
+
+  it('a component where the prop works does not', () => {
+    const works = [
+      ...documentedProps(NO_EFFECT_ON_FIELD).filter(d => ['Row', 'Col', 'Card', 'Stack'].includes(d.component)),
+      ...documentedProps(NO_EFFECT_ON_TEXT_CONTROL).filter(d => ['Text', 'Code', 'Button'].includes(d.component)),
+      ...documentedProps(NO_EFFECT_ON_SCRIM).filter(d => d.component === 'Overlay' || d.component === 'Modal'),
+    ];
+    expect(works.length).toBeGreaterThan(40);
+    expect(works.filter(d => d.deprecated !== undefined).map(d => `${d.component} ${d.prop}`)).toEqual([]);
+  }, 120_000);
 });
 
 describe('what the changelog says to an app whose types no longer compile', () => {

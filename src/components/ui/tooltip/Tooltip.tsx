@@ -4,7 +4,9 @@ import type { TooltipProps } from "./TooltipProps";
 import { PopupTrigger } from "../popup/PopupTrigger";
 import { useTheme } from "../../themeContext";
 import { ThemeProvider } from "../../ThemeProvider";
-import { composeRefs, getElementRef } from "../../utils/composeRefs";
+import { getElementRef } from "../../utils/composeRefs";
+import { useMergedRef } from "../../utils/mergedRef";
+import { joinIds } from "../../utils/joinIds";
 import { triggerSlotOf } from "../../utils/triggerSlot";
 import { wrapTextRuns } from "../../utils/textRuns";
 import { defaultTooltipTheme } from "./defaultTooltipTheme";
@@ -40,6 +42,7 @@ export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
     const tooltipTheme = theme?.tooltip ?? defaultTooltipTheme;
     // pushed as defaults rather than props so every visual aspect stays themeable
     const childThemeDefaults = useMemo(() => ({ popup: tooltipTheme.defaults }), [tooltipTheme]);
+    const triggerRef = useMergedRef(getElementRef<HTMLElement>(children), ref);
 
     // Around a Menu or PopupTrigger it moves onto their button, or it would describe the popup.
     const slot = triggerSlotOf(children);
@@ -60,15 +63,17 @@ export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
     // role=tooltip makes the popup describe its trigger; data-tooltip gives it the label size in rules.css
     const tooltipPopupProps = { role: 'tooltip' as const, 'data-tooltip': '', ...directPopupProps, ...popupProps };
 
-    // compose forwarded handlers with the child's own, so neither replaces the other
+    // forwarded handlers and id lists are added to the child's own, so neither replaces the other
     const childProps = children.props as Record<string, unknown>;
-    for (const [key, handler] of Object.entries(triggerProps)) {
+    for (const [key, value] of Object.entries(triggerProps)) {
       const own = childProps[key];
-      if (isHandler(key) && typeof handler === 'function' && typeof own === 'function') {
+      if (isHandler(key) && typeof value === 'function' && typeof own === 'function') {
         triggerProps[key] = (...args: unknown[]) => {
           (own as (...a: unknown[]) => void)(...args);
-          (handler as (...a: unknown[]) => void)(...args);
+          (value as (...a: unknown[]) => void)(...args);
         };
+      } else if (key === 'aria-controls' || key === 'aria-describedby') {
+        triggerProps[key] = joinIds(own as string | undefined, value as string | undefined);
       }
     }
     // text gets a span of its own, so the stylesheet can center it by the capital height
@@ -77,7 +82,7 @@ export const Tooltip = forwardRef<HTMLElement, TooltipProps>(
     const trigger = ref || Object.keys(triggerProps).length > 0
       ? cloneElement(children, {
           ...triggerProps,
-          ...(ref ? { ref: composeRefs(getElementRef(children), ref) } : {}),
+          ...(ref ? { ref: triggerRef } : {}),
         } as Record<string, unknown>)
       : children;
 

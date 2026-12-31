@@ -9,6 +9,7 @@ import type {
   TransitionProps,
   OverflowProps,
   WidthProps,
+  MaxWProps,
   FlexProps,
   HideProps,
   MarginProps
@@ -50,6 +51,7 @@ export type ProgressProps = Omit<BaseProps, 'children'> &
   TransitionProps &
   OverflowProps &
   WidthProps &
+  MaxWProps &
   FlexProps &
   HideProps &
   MarginProps &

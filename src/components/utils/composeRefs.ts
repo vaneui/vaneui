@@ -1,13 +1,17 @@
 import type React from 'react';
 
-type AnyRef<T> = React.Ref<T> | undefined | null;
+export type AnyRef<T> = React.Ref<T> | undefined | null;
 
-const assignRef = <T,>(ref: AnyRef<T>, node: T | null): void => {
+/** Hands the node to a ref, and returns the cleanup a ref callback may give back (React 19). */
+const assignRef = <T,>(ref: AnyRef<T>, node: T | null): (() => void) | undefined => {
   if (typeof ref === 'function') {
-    ref(node);
-  } else if (ref) {
+    const cleanup = ref(node);
+    return typeof cleanup === 'function' ? cleanup : undefined;
+  }
+  if (ref) {
     (ref as React.MutableRefObject<T | null>).current = node;
   }
+  return undefined;
 };
 
 /** An element's ref. React 19 keeps it in props and React 18 on the element, and each warns on the other. */
@@ -36,8 +40,15 @@ export function getElementRef<T>(element: React.ReactElement): AnyRef<T> {
 /** Several refs as one, so that cloneElement does not drop the ref the app set. */
 export function composeRefs<T>(...refs: AnyRef<T>[]): React.RefCallback<T> {
   return (node: T | null) => {
-    for (const ref of refs) {
-      assignRef(ref, node);
-    }
+    const cleanups = refs.map(ref => assignRef(ref, node));
+    // React 18 warns about any function a ref returns, so there is one only when an app's ref returned one
+    if (!cleanups.some(Boolean)) return;
+    return () => {
+      refs.forEach((ref, index) => {
+        const cleanup = cleanups[index];
+        if (cleanup) cleanup();
+        else assignRef(ref, null);
+      });
+    };
   };
 }

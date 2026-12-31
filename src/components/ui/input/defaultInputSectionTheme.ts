@@ -1,6 +1,6 @@
 import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { InputSectionProps } from "./InputSectionProps";
-import { SimpleConsumerClassMapper } from "../theme/appearance";
+import { FieldPartColorClassMapper } from "../theme/appearance";
 import { FontSizeClassMapper, GapClassMapper } from "../theme/size";
 import { PointerEventsClassMapper, WhitespaceClassMapper } from "../theme/layout";
 import { FontFamilyClassMapper, FontWeightClassMapper } from "../theme/typography";
@@ -18,7 +18,7 @@ export const defaultInputSectionTheme = new ComponentTheme<InputSectionProps, In
       gap: new GapClassMapper(),
     },
     appearance: {
-      color: new SimpleConsumerClassMapper({ base: "text-(--color-text-secondary)", alwaysOutput: true }, 'text'),
+      color: new FieldPartColorClassMapper(),
     },
     layout: {
       ...defaultLayoutClassMappers,

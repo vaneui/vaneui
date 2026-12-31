@@ -213,6 +213,114 @@ describe('Accordion', () => {
       expect(onOpenChange).not.toHaveBeenCalled();
     });
 
+    describe('an item that is disabled while it is open', () => {
+      /** The browser fires `toggle` after React changes `open`; jsdom does not. */
+      const settle = (seen: { open: boolean }) => {
+        const element = details('one');
+        for (let i = 0; i < 4 && element.open !== seen.open; i += 1) {
+          seen.open = element.open;
+          fireEvent(element, new Event('toggle'));
+        }
+      };
+      const item = (disabled: boolean, onOpenChange: (open: boolean) => void, props: Record<string, unknown> = {}) => (
+        <Accordion>
+          <AccordionItem title="One" data-testid="one" disabled={disabled} onOpenChange={onOpenChange} {...props}>
+            First
+          </AccordionItem>
+        </Accordion>
+      );
+
+      it('should say once that it closed, and report the next opening', () => {
+        const onOpenChange = jest.fn();
+        const seen = { open: false };
+        const { rerender } = renderUi(item(false, onOpenChange));
+        const update = (disabled: boolean) => {
+          rerender(<ThemeProvider theme={defaultTheme}>{item(disabled, onOpenChange)}</ThemeProvider>);
+          settle(seen);
+        };
+        details('one').open = true;
+        settle(seen);
+        expect(onOpenChange.mock.calls).toEqual([[true]]);
+
+        update(true);
+        expect(details('one').open).toBe(false);
+        expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+        // rendering again while it is disabled is no news
+        update(true);
+        expect(onOpenChange).toHaveBeenCalledTimes(2);
+
+        update(false);
+        expect(details('one').open).toBe(false);
+        expect(onOpenChange).toHaveBeenCalledTimes(2);
+        details('one').open = true;
+        settle(seen);
+        expect(onOpenChange.mock.calls).toEqual([[true], [false], [true]]);
+      });
+
+      it('should say so for an item that started open', () => {
+        const onOpenChange = jest.fn();
+        const seen = { open: true };
+        const { rerender } = renderUi(item(false, onOpenChange, { defaultOpen: true }));
+        expect(details('one').open).toBe(true);
+        rerender(<ThemeProvider theme={defaultTheme}>{item(true, onOpenChange, { defaultOpen: true })}</ThemeProvider>);
+        settle(seen);
+        expect(details('one').open).toBe(false);
+        expect(onOpenChange.mock.calls).toEqual([[false]]);
+      });
+
+      it('should keep the state an app holds from onOpenChange in step with the item', () => {
+        const log: boolean[] = [];
+        const seen = { open: false };
+        const Controlled = () => {
+          const [open, setOpen] = useState(false);
+          const [disabled, setDisabled] = useState(false);
+          return (
+            <>
+              <button onClick={() => setOpen(true)}>open it</button>
+              <button onClick={() => setDisabled(value => !value)}>switch it</button>
+              <output>{open ? 'open' : 'closed'}</output>
+              {item(disabled, next => { log.push(next); setOpen(next); }, { open })}
+            </>
+          );
+        };
+        const press = (name: string) => {
+          fireEvent.click(screen.getByText(name));
+          settle(seen);
+        };
+        renderUi(<Controlled />);
+        press('open it');
+        expect(details('one').open).toBe(true);
+        expect(log).toEqual([]);
+
+        press('switch it');
+        expect(details('one').open).toBe(false);
+        expect(log).toEqual([false]);
+        expect(screen.getByRole('status')).toHaveTextContent('closed');
+
+        press('switch it');
+        expect(details('one').open).toBe(false);
+        details('one').open = true;
+        settle(seen);
+        expect(log).toEqual([false, true]);
+        expect(details('one').open).toBe(true);
+      });
+
+      it('should report nothing for an item that was closed', () => {
+        const onOpenChange = jest.fn();
+        const seen = { open: false };
+        const { rerender } = renderUi(item(false, onOpenChange));
+        rerender(<ThemeProvider theme={defaultTheme}>{item(true, onOpenChange)}</ThemeProvider>);
+        settle(seen);
+        // find in page opens it, and it closes again
+        details('one').open = true;
+        settle(seen);
+        expect(details('one').open).toBe(false);
+        rerender(<ThemeProvider theme={defaultTheme}>{item(false, onOpenChange)}</ThemeProvider>);
+        settle(seen);
+        expect(onOpenChange).not.toHaveBeenCalled();
+      });
+    });
+
     it('should leave an enabled summary focusable and unmarked', () => {
       renderUi(group());
       const summary = details('one').querySelector('summary') as HTMLElement;

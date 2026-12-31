@@ -34,6 +34,7 @@ import type {
   HeightProps,
   TextAlignProps,
   MinWProps,
+  MaxWProps,
   MinHProps,
   FontVariantNumericProps
 } from "../props";
@@ -70,6 +71,7 @@ export type SectionProps = BaseProps &
   ResponsiveProps &
   WidthProps &
   MinWProps &
+  MaxWProps &
   MinHProps &
   FontVariantNumericProps &
   HeightProps &

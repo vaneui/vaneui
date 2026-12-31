@@ -21,8 +21,8 @@ const INSET = {
 export class OrientationClassMapper extends BaseClassMapper implements Record<OrientationKey, string> {
   /** Horizontal orientation (default) */
   horizontal: string = "h-(--bw) w-full";
-  /** Vertical orientation */
-  vertical: string = "w-(--bw) h-full";
+  /** Vertical orientation: 100% tall, or what rules.css sets for a Row */
+  vertical: string = "w-(--bw) h-(--vane-divider-h)";
 
   responsiveClasses(): readonly string[] {
     return [INSET.horizontal.tablet, INSET.horizontal.mobile, INSET.vertical.tablet, INSET.vertical.mobile];

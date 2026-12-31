@@ -1,6 +1,6 @@
 import React, { forwardRef, useRef, useEffect, useId, useState, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import type { ModalProps } from './ModalProps';
+import type { DeprecatedModalOverlayProps, ModalProps } from './ModalProps';
 import { useTheme } from '../../themeContext';
 import { ThemedComponent } from '../../themedComponent';
 import { defaultModalContentTheme } from './defaultModalContentTheme';
@@ -14,6 +14,7 @@ import { useControllableState } from '../../utils/controllableState';
 import { useTransition } from '../../utils/transition';
 import { useStackingContext } from '../../utils/stackingContext';
 import { useMergedRef } from '../../utils/mergedRef';
+import { joinIds } from '../../utils/joinIds';
 import { useHydrated } from '../../utils/useHydrated';
 import { usePortalContext, portalContextAttributes } from '../../utils/portalContext';
 import { useIsomorphicLayoutEffect } from '../../utils/isomorphicLayoutEffect';
@@ -28,7 +29,13 @@ import { Row } from '../row/Row';
 import { Title } from '../typography/title/Title';
 import { getModalPart } from './modalParts';
 import { pickFirstTruthyKeyByCategory } from '../../utils/componentUtils';
+import { withoutKeys } from '../../utils/withoutCategories';
 import type { SizeKey } from '../props';
+
+/** In `overlayProps` they do nothing, and the scrim would write them as attributes. */
+const SCRIM_NO_EFFECT_KEYS: ReadonlySet<string> = new Set([
+  'open', 'onClose', 'portal', 'keepMounted', 'noAnimation', 'transitionDuration', 'onEnterComplete', 'onExitComplete',
+] satisfies (keyof DeprecatedModalOverlayProps)[]);
 
 // Looks for parts through Fragments, by their marker. One that a component renders cannot be seen from here.
 const containsModalSection = (nodes: React.ReactNode): boolean =>
@@ -101,9 +108,12 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
     const uniqueId = useId();
     const titleId = `modal-title-${uniqueId.replace(/:/g, '-')}`;
-    const bodyId = `modal-body-${uniqueId.replace(/:/g, '-')}`;
     const [titleMounted, setTitleMounted] = useState(false);
-    const [bodyMounted, setBodyMounted] = useState(false);
+    const [bodyIds, setBodyIds] = useState<string[]>([]);
+    const registerBody = useCallback((id: string) => {
+      setBodyIds(ids => [...ids, id]);
+      return () => setBodyIds(ids => ids.filter(other => other !== id));
+    }, []);
 
     // only the portal path lacks server markup, so only it waits for hydration
     const hydrated = useHydrated();
@@ -198,8 +208,8 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
     // must run unconditionally before early return
     const contextValue = useMemo(
-      () => ({ onClose, titleId, bodyId, setTitleMounted, setBodyMounted, skeleton, closeButtonSize }),
-      [onClose, titleId, bodyId, skeleton, closeButtonSize]
+      () => ({ onClose, titleId, setTitleMounted, registerBody, skeleton, closeButtonSize }),
+      [onClose, titleId, registerBody, skeleton, closeButtonSize]
     );
 
     const isCompoundMode = containsModalSection(children);
@@ -235,7 +245,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       className: overlayClassName,
       ...restOverlayProps
     } = {
-      ...overlayProps,
+      ...withoutKeys(overlayProps ?? {}, SCRIM_NO_EFFECT_KEYS),
       ...(fullScreen ? { transparent: true } : {}),
     };
 
@@ -273,11 +283,12 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
         {...{
           ...(portal ? portalContextAttributes(portalContext) : undefined),
           ...restOverlayProps,
-          className: [isHidden ? 'hidden' : undefined, overlayClassName].filter(Boolean).join(' ') || undefined,
+          // last, so that an app class for the display does not show a closed one
+          className: [overlayClassName, isHidden ? 'hidden' : undefined].filter(Boolean).join(' ') || undefined,
           onClick: composeEventHandlers(overlayOnClick, handleOverlayClick),
           onMouseDownCapture: composeEventHandlers(overlayOnMouseDownCapture, handleOverlayMouseDownCapture),
           onMouseUpCapture: composeEventHandlers(overlayOnMouseUpCapture, handleOverlayMouseUpCapture),
-          style: { ...cssVars, ...(portal ? portalContext?.style : undefined), ...overlayStyle },
+          style: { ...cssVars, ...(portal ? portalContext?.style : undefined), ...overlayStyle, ...(isHidden ? { display: 'none' } : undefined) },
         }}
       >
         {focusGuards && focusGuard('last')}
@@ -287,7 +298,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleMounted ? titleId : undefined}
-          aria-describedby={bodyMounted ? bodyId : undefined}
+          aria-describedby={joinIds(...bodyIds)}
           // `skeleton` goes to the parts, not here: an inert dialog could be neither focused nor closed
           aria-busy={skeleton || undefined}
           data-state={isHidden ? undefined : contentTransition.state}

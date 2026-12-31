@@ -23,6 +23,7 @@ export {
   borderAppearance,
   ringAppearance,
   focusVisibleAppearance,
+  focusVisibleBoxAppearance,
   accentAppearance,
   checkedBgAppearance,
   checkedOnlyBgAppearance,

@@ -36,6 +36,26 @@ import type {
 } from "../props";
 import type { OverlayProps } from "../overlay";
 
+/** Props of an Overlay that the Modal decides for its scrim. */
+export interface DeprecatedModalOverlayProps {
+  /** @deprecated Does nothing in `overlayProps`: the Modal opens and closes its scrim. */
+  open?: boolean;
+  /** @deprecated Does nothing in `overlayProps`: pass `onClose` to the Modal. */
+  onClose?: () => void;
+  /** @deprecated Does nothing in `overlayProps`: pass `portal` to the Modal. */
+  portal?: boolean;
+  /** @deprecated Does nothing in `overlayProps`: pass `keepMounted` to the Modal. */
+  keepMounted?: boolean;
+  /** @deprecated Does nothing in `overlayProps`: pass `noAnimation` to the Modal. */
+  noAnimation?: boolean;
+  /** @deprecated Does nothing in `overlayProps`: pass `transitionDuration` to the Modal. */
+  transitionDuration?: number;
+  /** @deprecated Does nothing in `overlayProps`: pass `onEnterComplete` to the Modal. */
+  onEnterComplete?: () => void;
+  /** @deprecated Does nothing in `overlayProps`: pass `onExitComplete` to the Modal. */
+  onExitComplete?: () => void;
+}
+
 export type ModalProps = BaseProps &
   AsProps &
   SizeProps &
@@ -92,8 +112,8 @@ export type ModalProps = BaseProps &
     returnFocus?: boolean;
     /** Ref to element that should receive focus when modal opens */
     initialFocus?: React.RefObject<HTMLElement | null>;
-    /** Props passed to the internal Overlay component */
-    overlayProps?: Partial<OverlayProps>;
+    /** Props for the scrim behind the dialog. When it opens and closes, and where it renders, is up to the Modal. */
+    overlayProps?: Omit<Partial<OverlayProps>, keyof DeprecatedModalOverlayProps> & DeprecatedModalOverlayProps;
     /** Keep DOM mounted when closed (default: false) */
     keepMounted?: boolean;
     /** Disable enter/exit animations (default: false) */

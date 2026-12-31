@@ -1,22 +1,24 @@
-import { forwardRef, useCallback, useMemo, useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { forwardRef, useCallback, useMemo, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import type { SelectProps } from "./SelectProps";
 import type { SelectChevronProps } from "./SelectChevronProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
-import { useThemedFieldControlProps } from "../field/FieldContext";
+import { FieldControlContext, useThemedFieldControlProps } from "../field/FieldContext";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
+import { splitFieldBox } from "../../utils/placing";
 import { defaultSelectTheme } from "./defaultSelectTheme";
 import { defaultSelectChevronTheme } from "./defaultSelectChevronTheme";
 import { defaultSelectWrapperTheme } from "./defaultSelectWrapperTheme";
 import { defaultInputSectionTheme } from "../input/defaultInputSectionTheme";
-import { hasSection, sectionKeysOf, splitStyle, useSectionWidths, withSectionEstimates } from "../input/fieldSections";
+import { fillKeysOf, hasSection, sectionKeysOf, useSectionWidths, withSectionEstimates } from "../input/fieldSections";
 import { useDisabledControl } from "../../utils/disabledLink";
 import { registerTriggerTag } from '../../utils/triggerAria';
+import { withoutWordBreak } from '../../utils/withoutCategories';
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select(rawProps, ref) {
-    const controlProps = useThemedFieldControlProps(rawProps);
+    const controlProps = useThemedFieldControlProps(withoutWordBreak(rawProps));
     // an onClick, also one from a Menu or PopupTrigger, runs only while the field is on, a fieldset included
     const props = useDisabledControl({ ...controlProps }, !!controlProps.disabled);
     const theme = useTheme();
@@ -42,6 +44,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       props as unknown as Record<string, unknown>,
       selectTheme.defaults as unknown as Record<string, unknown>
     );
+    const fillKeys = fillKeysOf(props as unknown as Record<string, unknown>, selectTheme);
 
     // an autosize field takes its wrapper with it, so the chevron stays at the end of the field
     const autosize = pickFirstTruthyKeyByCategory(
@@ -57,22 +60,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     );
 
     // What sizes and places the control goes on the wrapper, or the chevron would part from the field.
+    const { wrapperProps, fieldProps: ownFieldProps } = splitFieldBox(props, selectTheme);
     const {
-      className, style,
-      wFull, wFit, wAuto, wScreen,
-      mobileWFull, tabletWFull, laptopWFull, desktopWFull,
-      mobileHide, tabletHide, laptopHide, desktopHide,
-      mobileShow, tabletShow, laptopShow, desktopShow,
-      flex1, flexAuto, flexNone,
-      noShrink,
-      alignSelfAuto, alignSelfStart, alignSelfEnd, alignSelfCenter, alignSelfStretch, alignSelfBaseline,
-      disabled,
       onMouseDown, onKeyDown,
       placeholder, children,
       startSection, // the old name of prefix
       prefix = startSection,
       ...rest
-    } = props;
+    } = ownFieldProps;
 
     // the end edge belongs to the chevron, so a Select takes a prefix only
     const hasStart = hasSection(prefix);
@@ -98,37 +93,29 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       onKeyDown?.(event);
     }, [readOnly, onKeyDown]);
 
-    const { wrapperStyle, fieldStyle } = splitStyle(style);
-
-    // disabled stays on the field too, so the native attribute is still emitted
-    const fieldProps = { ...placeholderDefault, ...rest, style: fieldStyle, disabled, onMouseDown: handleMouseDown, onKeyDown: handleKeyDown };
-
-    const wrapperProps = {
-      className, style: hasStart ? withSectionEstimates(wrapperStyle, prefix, undefined) : wrapperStyle,
-      wFull, wFit, wAuto, wScreen,
-      mobileWFull, tabletWFull, laptopWFull, desktopWFull,
-      mobileHide, tabletHide, laptopHide, desktopHide,
-      mobileShow, tabletShow, laptopShow, desktopShow,
-      flex1, flexAuto, flexNone, // the wrapper is the flex item, so grow and shrink belong on it
-      noShrink,
-      alignSelfAuto, alignSelfStart, alignSelfEnd, alignSelfCenter, alignSelfStretch, alignSelfBaseline, // the wrapper is the item its parent aligns
-      disabled, // dims the chevron with the field; the field also keeps the native attribute
-      ...(autosize ? { autosize: true } : {}),
-    };
+    const fieldProps = { ...placeholderDefault, ...rest, onMouseDown: handleMouseDown, onKeyDown: handleKeyDown };
 
     // the chevron always shows, so the field is always wrapped and the icon overlays its end edge
     return (
-      <ThemedComponent ref={wrapperRef} theme={wrapperTheme} {...wrapperProps} data-start-section={hasStart ? '' : undefined}>
+      <ThemedComponent
+        ref={wrapperRef}
+        theme={wrapperTheme}
+        {...wrapperProps}
+        {...(hasStart ? { style: withSectionEstimates(wrapperProps.style as CSSProperties | undefined, prefix, undefined) } : {})}
+        {...(autosize ? { autosize: true } : {})}
+        data-start-section={hasStart ? '' : undefined}
+      >
         {hasStart ? (
-          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys}>
-            {prefix}
+          <ThemedComponent ref={startRef} theme={sectionTheme} data-side="start" {...sectionKeys} {...fillKeys}>
+            {/* a control in it is not the Field's: it takes neither its id nor its error */}
+            <FieldControlContext.Provider value={null}>{prefix}</FieldControlContext.Provider>
           </ThemedComponent>
         ) : null}
         <ThemedComponent ref={ref} theme={selectTheme} {...fieldProps} data-shape={fieldShape}>
           {showPlaceholder && <option value="" disabled hidden>{placeholder}</option>}
           {children}
         </ThemedComponent>
-        <ThemedComponent theme={chevronTheme} aria-hidden="true" {...chevronSize}>
+        <ThemedComponent theme={chevronTheme} aria-hidden="true" {...chevronSize} {...fillKeys}>
           {chevronTheme.themes.chevronElement()}
         </ThemedComponent>
       </ThemedComponent>

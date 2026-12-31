@@ -28,6 +28,7 @@ import type { PointerEventsClassMapper } from "../layout/pointerEventsClassMappe
 import type { TextAlignClassMapper } from "../typography/textAlignClassMapper";
 import type { FontVariantNumericClassMapper } from "../typography/fontVariantNumericClassMapper";
 import type { MinWClassMapper } from "../layout/minWClassMapper";
+import type { MaxWClassMapper } from "../layout/maxWClassMapper";
 import type { MinHClassMapper } from "../layout/minHClassMapper";
 import type { FlexDividedClassMapper } from "../layout/dividedClassMapper";
 
@@ -103,6 +104,7 @@ export interface LayoutLayoutClassMappers extends DefaultSizedLayoutClassMappers
   scrollShadow: ScrollShadowClassMapper;
   scrollFade: ScrollFadeClassMapper;
   minW: MinWClassMapper;
+  maxW: MaxWClassMapper;
   minH: MinHClassMapper;
   cursor: CursorClassMapper;
   fontVariantNumeric: FontVariantNumericClassMapper;
@@ -118,7 +120,7 @@ export interface BasicFlexLayoutComponentTheme extends BaseComponentTheme {
 // Stack, Row and Col can change direction below a breakpoint and, with an href, show a focus ring.
 export interface FlexLayoutComponentTheme extends BaseComponentTheme {
   size: LayoutSizeClassMapper & { breakpoint: BreakpointClassMapper };
-  appearance: LayoutAppearanceClassMappers;
+  appearance: LayoutAppearanceClassMappers & { focusVisible: SimpleConsumerClassMapper };
   layout: LayoutLayoutClassMappers & { focusVisible: FocusVisibleClassMapper; divided: FlexDividedClassMapper };
   typography: { textAlign: TextAlignClassMapper };
 }

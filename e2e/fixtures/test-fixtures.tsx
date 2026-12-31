@@ -83,18 +83,23 @@ import { useLabelSizeContext, withLabelSizeDefault } from '../../src/components/
 import { PhoneFixtures, ContentStressFixtures, TruncatedMarksFixtures, TruncatedEndsFixtures } from './phone-fixtures';
 import { ContrastFixtures } from './contrast-fixtures';
 import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
-import { TriggerAriaFixtures } from './trigger-fixtures';
+import { PointerTriggerFixtures, TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
-import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
+import { FocusRingFixtures, LinkedBoxRingFixtures, DirectRingFixtures, LinkRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
 import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures, NestedFilledPartFixtures, FilledPartLinkFixtures, BesideFillFixtures, FilledPartContentFixtures, FilledFieldMessageFixtures, FilledItemDotFixtures, FilledItemProgressFixtures } from './filled-typography-fixtures';
+import { AppFieldFixtures, AppLineFixtures, FillPartFixtures, FillFieldFixtures, FillFieldOnFillFixtures, FillOverlayFixtures } from './fill-part-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, PopupScrollFixtures, PopupBesideFixtures, DisabledPointerFixtures } from './context-fixtures';
 import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtures';
 import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './system-fixtures';
 import { CaptionSurfaceFixtures, FilledTableCaptionFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
+import { ListMarkerFixtures } from './list-marker-fixtures';
+import { StyledDividerFixtures, VerticalDividerFixtures } from './vertical-divider-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
+import { ControlPlacementFixtures } from './placement-fixtures';
+import { GridColsFixtures, MaxWidthFixtures } from './width-columns-fixtures';
 import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
 import { SeedStepFixtures, ModalCloseFixtures, SelectOptionStepFixtures, PlaceholderFillFixtures, PlaceholderStateFixtures, SkeletonPlaceholderFixtures } from './step-fixtures';
 import { SkeletonPulseFixtures } from './skeleton-pulse-fixtures';
@@ -3270,6 +3275,7 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
 
         {/* ── Trigger ARIA: what Menu, PopupTrigger and Tooltip add to each kind of trigger ── */}
         <TriggerAriaFixtures />
+        <PointerTriggerFixtures />
 
         {/* ── Popup positioning + Modal behavior regressions (2026-08-10 fixes) ── */}
         <PopupPositioningFixtures />
@@ -3873,6 +3879,22 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </SectionTitle>
         </section>
 
+        <section data-testid="inherit-size-titles">
+          {(['page', 'card', 'card-col'] as const).map(place => {
+            const titles = (
+              <Col noGap style={{ fontSize: 33, lineHeight: '41px' }}>
+                <Text inheritSize data-testid={`ist-${place}-text`}>Text</Text>
+                <Title inheritSize data-testid={`ist-${place}-title`}>Title</Title>
+                <SectionTitle inheritSize data-testid={`ist-${place}-section-title`}>Section</SectionTitle>
+                <PageTitle inheritSize data-testid={`ist-${place}-page-title`}>Page</PageTitle>
+                <Title lg inheritSize data-testid={`ist-${place}-sized-title`}>Large</Title>
+              </Col>
+            );
+            if (place === 'page') return <React.Fragment key={place}>{titles}</React.Fragment>;
+            return <Card key={place}>{place === 'card' ? titles : <Col>{titles}</Col>}</Card>;
+          })}
+        </section>
+
         {/* ── Icon container mode ── */}
 
         <section data-testid="icon-container-section">
@@ -4405,8 +4427,17 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <FilledFieldMessageFixtures />
         <FilledItemDotFixtures />
         <FilledItemProgressFixtures />
+        <FillPartFixtures />
+        <FillFieldFixtures />
+        <FillFieldOnFillFixtures />
+        <FillOverlayFixtures />
+        <AppFieldFixtures />
+        <AppLineFixtures />
         <SurfaceBorderFixtures />
         <BlockLayoutPropsFixtures />
+        <ControlPlacementFixtures />
+        <MaxWidthFixtures />
+        <GridColsFixtures />
         <AccordionFixtures />
         <TopLayerFixtures />
         <PopupKeyboardFixtures />
@@ -4441,6 +4472,12 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <AlertTintFixtures />
         <AlertPartFixtures />
         <AlertMarkFixtures />
+        <ListMarkerFixtures />
+        <VerticalDividerFixtures />
+        <StyledDividerFixtures />
+        <LinkedBoxRingFixtures />
+        <DirectRingFixtures />
+        <LinkRingFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

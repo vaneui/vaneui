@@ -19,7 +19,8 @@ import type {
   TransparentProps,
   ResponsiveProps,
   FlexProps,
-  ShrinkProps
+  ShrinkProps,
+  AlignSelfProps
 } from "../props";
 
 /** Divider component props */
@@ -42,4 +43,5 @@ export type DividerProps = BaseProps &
   ResponsiveProps &
   FlexProps &
   ShrinkProps &
+  AlignSelfProps &
   CleanHTMLProps<React.HTMLAttributes<HTMLDivElement>>;

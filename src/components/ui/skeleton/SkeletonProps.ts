@@ -12,6 +12,7 @@ import type {
   ShrinkProps,
   ShapeProps,
   WidthProps,
+  MaxWProps,
   HeightProps,
   AspectProps,
   MarginProps,
@@ -31,6 +32,7 @@ export type SkeletonProps = BaseProps &
   ShrinkProps &
   ShapeProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   AspectProps &
   MarginProps &

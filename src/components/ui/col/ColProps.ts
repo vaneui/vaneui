@@ -38,6 +38,7 @@ import type {
   WidthProps,
   HeightProps,
   MinWProps,
+  MaxWProps,
   MinHProps,
   CursorProps,
   FontVariantNumericProps,
@@ -81,6 +82,7 @@ export type ColProps = BaseProps &
   MarginProps &
   WidthProps &
   MinWProps &
+  MaxWProps &
   MinHProps &
   CursorProps &
   FontVariantNumericProps &

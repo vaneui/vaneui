@@ -63,7 +63,7 @@ If a Tailwind class has a prop equivalent, **use the prop**. Never put these cla
 | `justifyAround` | `justify-around` |
 | `justifyEvenly` | `justify-evenly` |
 | `justifyStretch` | `justify-stretch` |
-| `justifyBaseline` | `justify-baseline` |
+| `justifyBaseline` | `justify-baseline` (deprecated: does nothing in a row or a column) |
 
 ## Align Self (Per-Item Cross-Axis)
 
@@ -118,11 +118,31 @@ If a Tailwind class has a prop equivalent, **use the prop**. Never put these cla
 |------|---------------|
 | `minW0` | `min-w-0` |
 
+## Max Width
+
+| Prop | Tailwind Class |
+|------|---------------|
+| `maxWXs` | `max-w-xs` |
+| `maxWSm` | `max-w-sm` |
+| `maxWMd` | `max-w-md` |
+| `maxWLg` | `max-w-lg` |
+| `maxWXl` | `max-w-xl` |
+| `maxWProse` | `max-w-prose` |
+
+With `truncate` or `autosize`, and on an `Img`, the class is `max-w-[min(100%,...)]`, so the component stays inside its parent.
+
 ## Min Height
 
 | Prop | Tailwind Class |
 |------|---------------|
 | `minHDvh` | `min-h-dvh` |
+
+## Grid Columns
+
+| Prop | Tailwind Class |
+|------|---------------|
+| `tabletCols1` to `tabletCols4` | `max-tablet:grid-cols-1` to `max-tablet:grid-cols-4` (a phone shows no more) |
+| `mobileCols1` to `mobileCols3` | `max-mobile:grid-cols-1` to `max-mobile:grid-cols-3` |
 
 ## Table Cell Alignment
 
@@ -392,7 +412,7 @@ The `laptop*` props act below 1280px, the `desktop` breakpoint of Tailwind. Thei
 | `backdropBlur` | `backdrop-blur-(--overlay-blur)` |
 | `noBackdropBlur` | (removes blur) |
 | `horizontal` | `h-(--bw) w-full` |
-| `vertical` | `w-(--bw) h-full` |
+| `vertical` | `w-(--bw) h-(--vane-divider-h)` (100%, or the height of the Row it is in) |
 | `transparent` | `bg-transparent` |
 
 ---

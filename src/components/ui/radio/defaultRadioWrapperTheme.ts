@@ -1,7 +1,7 @@
 import { ComponentTheme, defaultLayoutClassMappers } from "../theme/common";
 import type { RadioProps } from "./RadioProps";
 import { SimpleConsumerClassMapper, DisabledOpacityClassMapper, ReadOnlyClassMapper } from "../theme/appearance";
-import { FocusVisibleClassMapper, AlignSelfClassMapper, SrOnlyClassMapper } from "../theme/layout";
+import { FocusVisibleClassMapper, AlignSelfClassMapper, SrOnlyClassMapper, WidthClassMapper } from "../theme/layout";
 import { SizeClassMapper } from "../theme/size";
 import { focusVisibleConsumerClass } from "../classes/appearanceClasses";
 import { RADIO_CATEGORIES } from "./RadioCategories";
@@ -25,6 +25,7 @@ export const defaultRadioWrapperTheme = new ComponentTheme<RadioProps, RadioWrap
       ...defaultLayoutClassMappers,
       focusVisible: new FocusVisibleClassMapper(),
       alignSelf: new AlignSelfClassMapper(),
+      width: new WidthClassMapper(),
       srOnly: new SrOnlyClassMapper(),
     },
     appearance: {

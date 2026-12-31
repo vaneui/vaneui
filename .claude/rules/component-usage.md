@@ -15,7 +15,7 @@ import '@vaneui/ui/css';   // self-contained: tokens + rules + utilities
 import { ThemeProvider, Button, Card, Row, Stack, Text, Title } from '@vaneui/ui';
 ```
 
-The prebuilt stylesheet holds the utilities VaneUI's own components use and no others; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless a component uses the same class, and most (`max-w-md`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. A bare `transition` class in it runs on the components' `--transition-duration` and `--transition-timing`. For arbitrary utilities, use Option B or the `style` prop.
+The prebuilt stylesheet holds the utilities VaneUI's own components use and no others; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless a component uses the same class, and most (`w-80`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. A bare `transition` class in it runs on the components' `--transition-duration` and `--transition-timing`. For arbitrary utilities, use Option B or the `style` prop.
 
 **Option B — your own Tailwind v4 build.** Add all four lines to your main CSS file:
 
@@ -225,7 +225,7 @@ Write the new name. The old one still works, on the component and in a `ThemePro
 | Vertical layout (no padding) | `Col` | Flexbox column, no padding |
 | Page-width wrapper | `Container` | Centered, max-width, no padding |
 | Semantic page section | `Section` | Flex column with padding, responsive |
-| Equal-column grid | `Grid2`-`Grid6` | CSS Grid with N columns, fewer below 1024px and 768px. `noCollapse` keeps N at every width, `autoFit` fits the columns to the grid's own width (at least `--grid-min`, 12rem, at most N). `divided` draws 1px lines between cells instead of the gap |
+| Equal-column grid | `Grid2`-`Grid6` | CSS Grid with N columns, fewer below 1024px and 768px. `noCollapse` keeps N at every width, `autoFit` fits the columns to the grid's own width (at least `--grid-min`, 12rem, at most N). `tabletCols1` to `tabletCols4` and `mobileCols1` to `mobileCols3` set the count below 1024px and 768px. `divided` draws 1px lines between cells instead of the gap |
 | Page heading | `PageTitle` | Renders `<h1>`, responsive |
 | Section heading | `SectionTitle` | Renders `<h2>`, responsive |
 | Subsection heading | `Title` | Renders `<h3>`, responsive |
@@ -348,7 +348,8 @@ In a `Row` of Fields where only some have help or error text, use `<Row itemsSta
 
 `prefix` and `suffix` put content inside an `Input`: an icon, some text, a unit or a
 button. The field reserves the section's measured width, and the section follows the field's
-size and font. `Select` takes `prefix` only (its end holds the chevron), and `Field` passes both to
+size, font and, when it is `filled`, text color (with classes of yours on that look, in `extraClasses`, it keeps
+the gray of an outline field's section). `Select` takes `prefix` only (its end holds the chevron), and `Field` passes both to
 the control it renders. A section ignores the pointer, so a click on an icon focuses the field;
 a button or link in a section stays clickable.
 
@@ -359,9 +360,13 @@ a button or link in a section stays clickable.
 <Field type="url" label="Homepage" prefix="https://" />
 ```
 
-With a section, or while `invalid` (the error icon sits in the same wrapper), `className`, the width props, the flex props (`flex1`, `flexAuto`, `flexNone`,
-`noShrink`) and the sizing part of `style` (width, margin, flex) apply to the wrapper around the
-field, as on `Select`, so `<Input flex1 prefix={...}>` in a `Row` grows like a plain field.
+With a section, or while `invalid` (the error icon sits in the same wrapper), `className` and what
+places the field apply to the wrapper around it, as on `Select`: the width and flex props (`flex1`,
+`flexAuto`, `flexNone`, `noShrink`), `alignSelf*`, `*Hide`, `*Show`, `hidden`, the position props and
+the same keys of `style` (width, margin, flex, position). So `<Input flex1 prefix={...}>` in a `Row`
+grows like a plain field, and `<Select mobileHide>` hides its chevron too. A control of its own in a
+section (a `Select` for the currency) is no part of the `Field` around the Input: give it an
+`aria-label`, and its own `disabled` or `readOnly`.
 
 `<Textarea autosize>` grows with its text and has no resize handle; `rows` sets the height it
 starts from. `resizeNone`, `resizeX` and `resize` change the handle; the default is `resizeY`.
@@ -384,7 +389,7 @@ Mark a field's validation state with the `invalid` validity prop — it layers a
 
 Without the prop, a field the user has left invalid takes the same danger border and ring through `:user-invalid` (Input, Textarea, Select, Checkbox, Radio, Switch): a `required` field emptied, a value of the wrong `type`, or any invalid field after a submit attempt. A read-only `Select` that is `required` and empty takes it too after a submit attempt (a read-only Input or Textarea is left out of validation and never does). An untouched field keeps its look. The stylesheet adds no `aria-invalid` and no error icon, so assistive technology hears nothing: pass `invalid`, or an `error` to `Field`, to announce the error.
 
-An outline field's line reaches 3:1 against the page, a Card and the field's own background: the neutral appearances draw it in `--color-border-form`, the status ones (`accent`, `success`, `danger`, `warning`, `info`) in their focus color. A read-only field paints a muted gray and draws that line whatever its variant; on a fill (a filled `Field`, Card, Section or Alert) it draws it in the fill's text color. A filled field draws a line as well where its fill alone does not stand out: on a fill, in the fill's text color; in the dark scheme off a fill, in a tone of its own text color (on the light page its background is the edge, but a light filled field with dark text, such as `warning`, draws its text color). In the dark scheme an outline field on a fill draws its line in the fill's text color too, and so does one on a light fill under dark text in the light scheme (a filled `warning` Card, a light seed). An invalid field shows it by its danger line on every surface, at 3:1 on its own background and apart from the line it draws when valid: on a filled field it is its own text color with a fifth of the danger color in it in the light scheme, and a pink (on a field with light text) or dark red (on the light primary field) tone in the dark scheme; on an outline field on a dark fill a light danger tone, and on an outline or read-only `danger` field in the dark scheme a lighter red than its valid line. A field that is read-only and invalid at once (a form shown read-only with the errors of its last submit), outline or filled, draws the line of an invalid outline field, so on a dark fill it takes that light danger tone too. A `ghost` field paints no surface and no line, so nothing marks it as a field on its own: use it for inline editing, where the context shows the field (a cell, a title to rename), and outline or filled fields in forms. A focused field draws a line along its edge and a 3px halo around it, both at full strength and there at once: no transition fades them in. An outline field draws both in its appearance's focus color, so its halo shows on the page and on a Card, while on a fill of a near color (an accent field on `<Card accent filled>`) only its line shows the focus; a ghost field in the color of a ring around a control (the fill's text color on a filled surface); a filled field its line in its own text color and its halo in that ring color. A focused invalid field keeps its danger line and shows the focus by its halo, drawn at full strength in the ring color. `--focus-color` set on the field itself sets the color of its line and halo (of the halo alone on an invalid field), and on a `SegmentedControlItem` the color of its focus ring:
+An outline field's line reaches 3:1 against the page, a Card and the field's own background: the neutral appearances draw it in `--color-border-form`, the status ones (`accent`, `success`, `danger`, `warning`, `info`) in their focus color. A read-only field paints a muted gray and draws that line whatever its variant; on a fill (a filled `Field`, Card, Section or Alert) it draws it in the fill's text color. A filled field draws a line as well where its fill alone does not stand out: on a fill, in the fill's text color; in the dark scheme off a fill, in a tone of its own text color (on the light page its background is the edge, but a light filled field with dark text, such as `warning`, draws its text color). In the dark scheme an outline field on a fill draws its line in the fill's text color too, and so does one on a light fill under dark text in the light scheme (a filled `warning` Card, a light seed). An invalid field shows it by its danger line on every surface, at 3:1 on its own background and apart from the line it draws when valid: on a filled field it is its own text color with a fifth of the danger color in it in the light scheme, and a pink (on a field with light text) or dark red (on the light primary field) tone in the dark scheme; on an outline field on a dark fill a light danger tone, on an outline or read-only `danger` field in the dark scheme a lighter red than its valid line, and on a `ghost` field on a fill the fill's text color with a fifth of the danger color in it. A field that is read-only and invalid at once (a form shown read-only with the errors of its last submit), outline or filled, draws the line of an invalid outline field, so on a dark fill it takes that light danger tone too. A `ghost` field paints no surface and no line, so nothing marks it as a field on its own: use it for inline editing, where the context shows the field (a cell, a title to rename), and outline or filled fields in forms. A focused field draws a line along its edge and a 3px halo around it, both at full strength and there at once: no transition fades them in. An outline field draws both in its appearance's focus color, so its halo shows on the page and on a Card, while on a fill of a near color (an accent field on `<Card accent filled>`) only its line shows the focus; a ghost field in the color of a ring around a control (the fill's text color on a filled surface); a filled field its line in its own text color and its halo in that ring color. A focused invalid field keeps its danger line and shows the focus by its halo, drawn at full strength in the ring color. `--focus-color` set on the field itself sets the color of its line and halo (of the halo alone on an invalid field), and on a `SegmentedControlItem` the color of its focus ring:
 
 ```tsx
 <Input aria-label="Name" style={{ '--focus-color': '#7c3aed' } as React.CSSProperties} />
@@ -452,6 +457,9 @@ An empty string for `error` or `description` means no message, so `error={errors
   <Text>Renders as an anchor tag.</Text>
 </Card>
 ```
+
+A `Text`, `Title`, `SectionTitle` or `PageTitle` with `href` renders an `<a>` too. With the keyboard it
+draws the same focus ring as a linked `Card`, unless your CSS sets an outline on focused links.
 
 ### Feature grid
 
@@ -774,6 +782,19 @@ at its own width. A `Code` with `truncate minW0` ends a long key in an ellipsis:
 </Row>
 ```
 
+A `vertical` `Divider` in a `Row` is as tall as the row. A height of yours (in its `style`, in a class or in
+a provider's `extraClasses`) makes it shorter, and the row places it, or its `alignSelf*` prop does. In
+Firefox and Safari, and in every browser in a `Row itemsBaseline`, one with a class that sets no height
+(`mx-2`, a color) shows only in a row with a height of its own: use `style` in place of the class there.
+
+```tsx
+<Row>
+  <Text>Draft</Text>
+  <Divider vertical />
+  <Text secondary>Edited yesterday</Text>
+</Row>
+```
+
 ### Full-height pages and balanced headings
 
 `minHDvh` makes a `Section`, `Container`, `Row`, `Col`, `Stack`, `Card` or Grid at least as tall
@@ -801,7 +822,10 @@ label that draws it (`<Col as="label" cursorPointer>`), and give the label an ou
 
 `alignSelfCenter` (and the other `alignSelf*` props) on an `Input`, `Select` or `Textarea` places
 the field in a `Row` that stretches its items; on an Input with a section and on a Select it goes
-to the wrapper around the field.
+to the wrapper around the field. On a `Checkbox`, `Radio` or `Switch` too, whatever places the
+control (`alignSelf*`, `*Hide`, `*Show`, `hidden`, the position, width and flex props, and a margin,
+position, inset, flex or `display: none` in `style`) goes to its outer box, and the drawn box keeps
+its size. A width or height in `style` sizes the drawn box: `<Checkbox style={{ width: 24, height: 24 }} />`.
 
 ### Scroll effects
 
@@ -849,6 +873,12 @@ edge of a `Card`; its border, shadow and focus outline stay.
   <ListItem>Step two</ListItem>
 </List>
 ```
+
+A `List` nested in a `ListItem` changes its marker per level: a disc, a circle, then squares, and with
+`listDecimal` numbers, letters, then roman numerals. `listCircle`, `listSquare`, `listLowerAlpha` and
+`listLowerRoman` draw their marker on any level. `listDecimal`, `listLowerAlpha` and `listLowerRoman`
+render an `<ol>`, and a marker set in a `ThemeProvider` does the same as the prop. Your own CSS wins:
+`.toc, .toc ul { list-style: none }` takes the markers away.
 
 `truncate` or `lineClamp2` to `lineClamp5` on a `ListItem` cuts its text inside the item and keeps
 its marker or icon (the text sits in a `span.vane-list-item-text`).
@@ -1010,6 +1040,10 @@ Shift+Enter in a new window.
 </PopupTrigger>
 ```
 
+A handler in `popupProps` (`onMouseEnter`, `onFocus`) runs next to the ones that keep a hover card
+open. With `triggerOnFocus` and `triggerOnClick` together, the first click opens the popup and the
+next one closes it.
+
 A `Popup` used on its own needs the anchor's ref (`anchorRef` is required):
 
 ```tsx
@@ -1045,7 +1079,8 @@ reach it: put it inside an `IconButton` or `Button` instead.
 ```
 
 A `Tooltip` around a `Menu` or a `PopupTrigger` goes onto the button that opens it, so the button
-is described by the tooltip and the menu or popup opens as before.
+is described by the tooltip and the menu or popup opens as before. The trigger keeps an
+`aria-describedby` or `aria-controls` of its own next to the popup's.
 
 An open popup's content comes right after its trigger in the Tab order, though it is rendered at the
 end of `<body>`: Tab from the trigger goes into a hover card, a focus popup or a Tooltip with a link,
@@ -1146,9 +1181,16 @@ Stacking a `Row` keeps its default `itemsCenter`, so the stacked children shrink
 ### Grid columns
 
 `Grid2` to `Grid6` show fewer columns on smaller screens: below 1024px Grid3 shows 2, Grid4 2,
-Grid5 3 and Grid6 4; below 768px Grid2 and Grid3 show 1, the others 2. Two props change that:
+Grid5 3 and Grid6 4; below 768px Grid2 and Grid3 show 1, the others 2. These props change that:
 
 ```tsx
+{/* stat cards: four across, two on a tablet, one on a phone */}
+<Grid4 mobileCols1>
+  {stats.map(stat => (
+    <Card key={stat.label}><Text label>{stat.label}</Text><Text metric>{stat.value}</Text></Card>
+  ))}
+</Grid4>
+
 {/* three short figures stay three across on a phone */}
 <Grid3 noCollapse divided>
   <Col itemsCenter paddingY><Title>18</Title><Text sm secondary>Reports</Text></Col>
@@ -1161,6 +1203,10 @@ Grid5 3 and Grid6 4; below 768px Grid2 and Grid3 show 1, the others 2. Two props
   {plans.map(plan => <Card key={plan.id}>{plan.name}</Card>)}
 </Grid4>
 ```
+
+`mobileCols1` to `mobileCols3` set the columns below 768px, `tabletCols1` to `tabletCols4` those below
+1024px. A phone shows no more columns than the tablet count, unless a `mobileCols*` prop sets its own.
+Next to `noCollapse` or `autoFit` the set count wins on its screens.
 
 `noCollapse` keeps the grid's column count at every width. `autoFit` lays the columns out by the
 grid's own width instead of the screen's, so a grid in a sidebar or a narrow card fits it too:
@@ -1201,9 +1247,9 @@ A filled `warning` is a light amber under dark text, which shows little against 
 On a filled surface (a filled `Card`, `Section`, `Alert`) the fill decides the colors of whatever paints no surface of its own, so that they read on it. A component's appearance shows where the component paints a surface of its own:
 
 - **Keeps its colors:** an outline or filled `Button`, `IconButton`, `Badge` (and its dot), `Chip`, `Code`, `Kbd`, `Mark`, `Avatar`, `SegmentedControl`, `Accordion` or field; a filled `NavLink` or `MenuItem` while it is current, selected or open; a filled `Text`, `Title`, `SectionTitle`, `PageTitle`, `Blockquote` or `ListItem`, which paints its fill (a filled `ListItem`'s marker, drawn outside the fill, takes the color an outline item's marker has there); an outline or filled `List` with `transparent={false}`, which paints its tint or fill; the box or track of a checked `Checkbox`, `Radio` or `Switch`; the open list of a `Select`.
-- **Takes the fill's text color:** what paints no surface of its own, whatever its appearance: the typography, `Link`, `Label`, a `Field`'s messages, `Breadcrumb`, `MenuLabel`, a `Table` that is not filled and its `Caption`, a `Spinner`. A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill, on a fill and on the page, so it keeps its colors; a `filled` `Label`, `List`, `MenuLabel`, `Caption` or `Spinner` paints none, so it takes the text color an outline one has: its appearance's text color off a fill, the fill's text color on one (a `List` with `transparent={false}` paints its fill and keeps its own colors). What sits in it, or in a filled `NavLink` or `MenuItem` at rest, looks as it does in an outline one.
-- **Takes the fill's text, hover and pressed colors:** any `ghost` component but a `Checkbox`, `Radio` or `Switch` (`Button`, `IconButton`, `Badge`, `Chip`, `Card`, `Mark`, a field, `Accordion`, `SegmentedControl`), and an outline `NavLink` or `MenuItem` (a filled one too while it is not current, selected or open). Under the pointer, pressed, selected or current it paints the fill's own steps, the colors a filled `Button` of the fill's appearance paints, so its text stays readable and its appearance does not show: `<Button ghost danger>Delete</Button>` and `<Button ghost>Cancel</Button>` look the same there, at rest, hovered, pressed and focused. A ghost `Accordion` keeps its dividers in its appearance's border color. For a destructive or colored action on a fill, use a component with a surface of its own: an outline or filled `Button` keeps its colors.
-- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder`, the edges of a `Checkbox`, `Radio` or `Switch`, the line of a read-only or filled field (and of an outline field in the dark scheme) are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. In a filled `NavLink` or `MenuItem` while it paints its fill (current, selected, open, hovered, pressed or under a `glide` pill) a `Progress` takes the item's text color the same way; on the tint of an outline or ghost one it keeps its colors. A focus line or ring drawn on the control takes the color that reads on what it is drawn on: an outline field's line (on the field) and a segment's ring (on the track of an outline or filled `SegmentedControl`) keep the appearance's focus color; a filled field's line is its own text color, on its own fill; a ghost field's line and the ring of a ghost `SegmentedControl` sit on the fill and take the fill's text color, as does the halo around a ghost, filled or invalid field (a focused invalid field keeps its danger line, and its halo is at full strength). A `--focus-color` set on a field or segment itself still wins. An outline or ghost `NavLink`'s indicator follows the fill too: its mark is the fill's text color, and the rail of a `sharp` `indicatorStart` item the line a `Divider` draws on that fill; off a fill the mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance. On a `filled` NavLink, which paints a fill of its own under the mark, the mark is the item's own text color, on the page and on a fill. A `Badge` with a dot and no text draws a 1px edge around the dot in the fill's text color (in a `NavLink` or `MenuItem` that paints its fill or tint, the item's text color), and so does a filled `warning` component that shows a state by its fill alone (above).
+- **Takes the fill's text color:** what paints no surface of its own, whatever its appearance: the typography, `Link`, `Label`, a `Field`'s messages, `Breadcrumb` and its separators, `MenuLabel`, a `Table` that is not filled and its `Caption`, a `Spinner`, the chevron and sections of a `ghost` field. A `filled` `Text`, `Title`, `SectionTitle`, `PageTitle` or `Blockquote` paints its fill, on a fill and on the page, so it keeps its colors; a `filled` `Label`, `List`, `MenuLabel`, `Caption`, `Spinner` or `ModalCloseButton` paints none, so it takes the text color an outline one has: its appearance's text color off a fill, the fill's text color on one (a `List` with `transparent={false}` paints its fill and keeps its own colors). What sits in it, or in a filled `NavLink` or `MenuItem` at rest, looks as it does in an outline one.
+- **Takes the fill's text, hover and pressed colors:** any `ghost` component but a `Checkbox`, `Radio` or `Switch` (`Button`, `IconButton`, `Badge`, `Chip`, `Card`, `Mark`, a field, `Accordion`, `SegmentedControl`), a `ModalCloseButton`, and an outline `NavLink` or `MenuItem` (a filled one too while it is not current, selected or open). Under the pointer, pressed, selected or current it paints the fill's own steps, the colors a filled `Button` of the fill's appearance paints, so its text stays readable and its appearance does not show: `<Button ghost danger>Delete</Button>` and `<Button ghost>Cancel</Button>` look the same there, at rest, hovered, pressed and focused. A ghost `Accordion` keeps its dividers in its appearance's border color. For a destructive or colored action on a fill, use a component with a surface of its own: an outline or filled `Button` keeps its colors.
+- **Rings, edges and marks:** the focus ring drawn around a control, `strongBorder`, the edges of a `Checkbox`, `Radio` or `Switch`, the line of a read-only or filled field (and of an outline field in the dark scheme) are the fill's text color in every appearance, and a `Progress` value is the fill's text color on a tint of it. A border (`borderB` on a `Row`, the line of a `Blockquote`) without an appearance is the line a `Divider` draws there, except in a `ghost` `Card`, where it is transparent; `strongBorder` or a `--border-color` of your own on the filled surface colors it instead. On a fill with dark text (a filled `warning`, a light seed) a `Divider` draws its line in that text's color, and in the light scheme so do the neutral lines of a `Table` that is not filled, of a `ghost` `Accordion`, and of a `Kbd` or `Code` with a `border`. In a filled `NavLink` or `MenuItem` while it paints its fill (current, selected, open, hovered, pressed or under a `glide` pill) a `Progress` takes the item's text color the same way; on the tint of an outline or ghost one it keeps its colors. A focus line or ring drawn on the control takes the color that reads on what it is drawn on: an outline field's line (on the field) and a segment's ring (on the track of an outline or filled `SegmentedControl`) keep the appearance's focus color; a filled field's line is its own text color, on its own fill; a ghost field's line and the ring of a ghost `SegmentedControl` sit on the fill and take the fill's text color, as does the halo around a ghost, filled or invalid field (a focused invalid field keeps its danger line, and its halo is at full strength). A `--focus-color` set on a field or segment itself still wins. An outline or ghost `NavLink`'s indicator follows the fill too: its mark is the fill's text color, and the rail of a `sharp` `indicatorStart` item the line a `Divider` draws on that fill; off a fill the mark is the accent mark color (derived from `--seed-accent` when one is set) whatever the NavLink's appearance. On a `filled` NavLink, which paints a fill of its own under the mark, the mark is the item's own text color, on the page and on a fill. A `Badge` with a dot and no text draws a 1px edge around the dot in the fill's text color (in a `NavLink` or `MenuItem` that paints its fill or tint, the item's text color), and so does a filled `warning` component that shows a state by its fill alone (above).
 
 A surface that paints its own background inside the fill (an outline `Card` or `Alert`, a `Popup` rendered in place) starts over: what sits in it keeps its own colors, as in a `Card` on the page, and a fill inside it hands its text color on again. That holds two levels deep (a fill, an outline `Card`, a fill, an outline `Card`). A third fill inside those does not hand its text color on: the text and the ghost components in it keep their own appearance's colors, which can fall under 4.5:1 (an accent `Text` on the danger fill is 1.43:1), while focus rings, toggle edges and `Progress` still follow it. Do not nest fills more than two deep inside outline surfaces, or set the appearance of what sits in the innermost fill yourself, to one that reads on it.
 
@@ -1223,7 +1269,7 @@ Controls whether colors are applied as background fill or as border/text only.
 
 `outline` is the default for most components. Exceptions: `Checkbox`, `Radio`, `Switch` and `Tooltip` default to `filled`, and `Link` has no variant default (it renders as a link).
 
-An appearance or variant on `Table` reaches its rows and cells, so set it once on the table: `<Table success>` colors the row rules and the header text, `<Table filled>` fills the table, its text follows the fill and its row rules take the divider color of a fill. A cell with its own appearance (`<Td danger>`) keeps it. A `Caption` renders outside the table's box, on what the table sits on, so the caption of a filled Table, in any variant, takes the text color of that surface (the page, a Card, a fill around the table), as a `Text` there would, and what sits in it (a `Link`, a `Text`, a ghost `Button`) takes the colors, hover and pressed steps and focus ring it would have beside the table; the caption of an outline or ghost Table takes the Table's text color.
+An appearance or variant on `Table` reaches its rows and cells, so set it once on the table: `<Table success>` colors the row rules and the header text, `<Table filled>` fills the table, its text follows the fill and its row rules take the divider color of a fill. A cell with its own appearance (`<Td danger>`) keeps it. A `Caption` renders outside the table's box, on what the table sits on, so the caption of a filled Table, in any variant, takes the text color of that surface (the page, a Card, a fill around the table), as a `Text` there would, and what sits in it (a `Link`, a `Text`, a ghost `Button`) takes the colors, hover and pressed steps and focus ring it would have beside the table; the caption of an outline or ghost Table is secondary text whatever the Table's appearance, and takes an appearance of its own (`<Caption danger>`).
 
 ## Shape Props
 
@@ -1464,6 +1510,29 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
   <Card>Fills the container width</Card>
 </Container>
 ```
+
+## Maximum width
+
+`maxWXs`, `maxWSm`, `maxWMd`, `maxWLg` and `maxWXl` hold a component to 20, 24, 28, 32 or 36rem, and
+`maxWProse` to about 80 characters of its own text, whatever its size prop. With `wFull` it still fills a
+narrower box, such as a phone's screen:
+
+```tsx
+<Section minHDvh itemsCenter justifyCenter>
+  <Card wFull maxWMd>
+    <Title>Sign in</Title>
+    <Field type="email" label="Email" />
+    <Button filled>Continue</Button>
+  </Card>
+</Section>
+
+<Text maxWProse>{article.intro}</Text>
+```
+
+They are on `Card`, `Row`, `Col`, `Stack`, `Section`, the Grids, `Text`, the titles, `Blockquote`,
+`List`, `Input`, `Textarea`, `Select`, `Field`, `Alert`, `Accordion`, `Img`, `Skeleton`, `Progress` and
+`Button`. A `Container` and a `Modal` take their maximum from their size prop. An `autosize` field
+grows with its text up to the maximum.
 
 ## className Usage
 

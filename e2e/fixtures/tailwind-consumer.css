@@ -2,3 +2,11 @@
 @import "../../dist/tokens.css";
 @import "../../dist/vars.css";
 @source "../../src";
+
+/* What an app adds to its own build: heights for a Divider, as a utility and as a key of the theme. */
+@utility sep-line {
+  height: 16px;
+}
+@theme {
+  --spacing-sep: 16px;
+}

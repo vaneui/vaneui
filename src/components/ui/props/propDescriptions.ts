@@ -325,10 +325,10 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Focus visible props for controlling focus-visible outlines",
     "props": {
       "focusVisible": {
-        "description": "Enable focus-visible outline"
+        "description": "The focus ring of the appearance, drawn on keyboard focus"
       },
       "noFocusVisible": {
-        "description": "Disable focus-visible outline"
+        "description": "No ring of the library: the browser draws its own on keyboard focus"
       }
     }
   },
@@ -337,7 +337,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Font family props for controlling text font",
     "props": {
       "fontSans": {
-        "description": "Sans-serif font family, the default (emits font-sans)"
+        "description": "Sans-serif font family, the default of most components (emits font-sans)"
       },
       "fontSerif": {
         "description": "Serif font family (emits font-serif)"
@@ -517,25 +517,25 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
   },
   "inheritBg": {
     "name": "Inherit Bg",
-    "description": "Take the background color from the typography around it.",
+    "description": "Deprecated: these props do nothing. A component without a surface shows what is behind it.",
     "props": {
       "inheritBg": {
-        "description": "Inherit background color from parent via CSS variable cascade"
+        "description": "Deprecated. Does nothing: a component without a surface shows what is behind it."
       },
       "noInheritBg": {
-        "description": "Keep own background; do not inherit from parent"
+        "description": "Deprecated. Does nothing, as inheritBg does."
       }
     }
   },
   "inheritBorder": {
     "name": "Inherit Border",
-    "description": "Take the border color from the typography around it.",
+    "description": "Deprecated: these props do nothing. A border has the color of its appearance.",
     "props": {
       "inheritBorder": {
-        "description": "Inherit border color from parent via CSS variable cascade"
+        "description": "Deprecated. Does nothing: a border has the color of its appearance."
       },
       "noInheritBorder": {
-        "description": "Keep own border color; do not inherit from parent"
+        "description": "Deprecated. Does nothing, as inheritBorder does."
       }
     }
   },
@@ -607,10 +607,10 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
         "description": "Distribute items with equal space around them"
       },
       "justifyStretch": {
-        "description": "Stretch items to fill the main axis"
+        "description": "Lay items out from the start, as justifyStart does; in a grid it stretches the auto-sized columns"
       },
       "justifyBaseline": {
-        "description": "Align items along their baseline on main axis"
+        "description": "Deprecated. It does nothing: the items stay at the start. To line up their text use `itemsBaseline`."
       }
     }
   },
@@ -728,6 +728,30 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
       }
     }
   },
+  "maxW": {
+    "name": "Max W",
+    "description": "Maximum width by name, whatever the component's size. Next to `wFull` it fills a narrower parent.",
+    "props": {
+      "maxWXs": {
+        "description": "At most 20rem (320px) wide"
+      },
+      "maxWSm": {
+        "description": "At most 24rem (384px) wide"
+      },
+      "maxWMd": {
+        "description": "At most 28rem (448px) wide: a sign-in card, a short form"
+      },
+      "maxWLg": {
+        "description": "At most 32rem (512px) wide"
+      },
+      "maxWXl": {
+        "description": "At most 36rem (576px) wide"
+      },
+      "maxWProse": {
+        "description": "About 80 characters of the component's own text wide at most: a line that reads well"
+      }
+    }
+  },
   "minH": {
     "name": "Min H",
     "description": "Minimum height of a box.",
@@ -752,6 +776,21 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "props": {
       "constrainWidth": {
         "description": "Constrain to a size-dependent minimum width (uses --popup-min-w CSS variable)"
+      }
+    }
+  },
+  "mobileCols": {
+    "name": "Mobile Cols",
+    "description": "Columns of a Grid2-6 below 768px, in place of its own.",
+    "props": {
+      "mobileCols1": {
+        "description": "One column below 768px"
+      },
+      "mobileCols2": {
+        "description": "Two columns below 768px"
+      },
+      "mobileCols3": {
+        "description": "Three columns below 768px"
       }
     }
   },
@@ -871,7 +910,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Placement props for positioning floating elements relative to their anchor",
     "props": {
       "placeTop": {
-        "description": "Position above anchor, centered horizontally (default)"
+        "description": "Position above anchor, centered horizontally"
       },
       "placeTopStart": {
         "description": "Position above anchor, aligned to start (left)"
@@ -1066,7 +1105,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "description": "Shape props for controlling component border radius",
     "props": {
       "rounded": {
-        "description": "Medium rounded corners (default)"
+        "description": "Round corners at the plain radius of the size"
       },
       "pill": {
         "description": "Fully rounded corners (circular)"
@@ -1075,7 +1114,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
         "description": "No rounded corners (square)"
       },
       "squircle": {
-        "description": "Smooth corners (`corner-shape: squircle`) with a larger radius; exactly `rounded` where not supported"
+        "description": "Smooth corners (`corner-shape: squircle`), most components' default; exactly `rounded` where not supported"
       }
     }
   },
@@ -1117,7 +1156,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
         "description": "Small size"
       },
       "md": {
-        "description": "Medium size (default)"
+        "description": "Medium size"
       },
       "lg": {
         "description": "Large size"
@@ -1169,6 +1208,24 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
     "props": {
       "strongBorder": {
         "description": "Paint the border in the appearance's strong color instead of its soft one"
+      }
+    }
+  },
+  "tabletCols": {
+    "name": "Tablet Cols",
+    "description": "Columns of a Grid2-6 below 1024px, in place of its own. A phone shows no more than these.",
+    "props": {
+      "tabletCols1": {
+        "description": "One column below 1024px"
+      },
+      "tabletCols2": {
+        "description": "Two columns below 1024px. A phone keeps the grid's own count when that is lower."
+      },
+      "tabletCols3": {
+        "description": "Three columns below 1024px. A phone keeps the grid's own count when that is lower."
+      },
+      "tabletCols4": {
+        "description": "Four columns below 1024px. A phone keeps the grid's own count when that is lower."
       }
     }
   },
@@ -1315,7 +1372,7 @@ export const PropDescriptions: Record<string, CategoryDescription> = {
         "description": "Solid background with contrasting text. A Label, List, MenuLabel, Caption or Spinner paints none."
       },
       "outline": {
-        "description": "Outline variant - transparent background with border and colored text (default)"
+        "description": "A light surface with a line around it and text in the appearance color"
       },
       "ghost": {
         "description": "Ghost variant - transparent background, no border, appearance-colored text, tinted hover background"

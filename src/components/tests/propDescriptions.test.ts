@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ComponentKeys, PropDescriptions, getPropDescription, getCategoryDescription, getCategoryName } from '../ui/props';
+import { ComponentKeys, DeprecatedKeys, PropDescriptions, getPropDescription, getCategoryDescription, getCategoryName } from '../ui/props';
+import { ComponentTheme } from '../ui/theme/common/ComponentTheme';
+import { defaultTheme } from '../defaultTheme';
 
 describe('PropDescriptions', () => {
 
@@ -77,7 +79,7 @@ describe('PropDescriptions', () => {
     describe('getPropDescription', () => {
       it('should return description for valid category and prop', () => {
         expect(getPropDescription('size', 'xs')).toBe('Extra small size');
-        expect(getPropDescription('size', 'md')).toBe('Medium size (default)');
+        expect(getPropDescription('size', 'md')).toBe('Medium size');
         expect(getPropDescription('shape', 'pill')).toBe('Fully rounded corners (circular)');
       });
 
@@ -316,5 +318,108 @@ describe('Prop descriptions: what they say is true', () => {
     expect(description).not.toMatch(/data-appearance|data-variant|data-\w+/i);
     expect(description).not.toMatch(/CSS variable|custom propert/i);
     expect(description).toMatch(/\b(parent|around|surrounding|container)\b/i);
+  });
+
+  it('a prop called the default is the default of every component that takes it', () => {
+    const problems: string[] = [];
+    for (const [category, { props }] of Object.entries(PropDescriptions)) {
+      for (const [prop, { description }] of Object.entries(props)) {
+        // "(default)", "(the default)", ", the default (emits ...)"; not "the default for ordered lists"
+        if (!/\((the )?default\)|\bthe default(?= \(|$)/i.test(description)) continue;
+        const others = defaultsOf(category).filter(({ key }) => key !== prop).map(({ at, key }) => `${at} ${key}`);
+        if (others.length) problems.push(`${category}.${prop}: "${description}", but ${others.slice(0, 4).join(', ')}${others.length > 4 ? ` and ${others.length - 4} more` : ''}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('outline is a surface with a line around it: it is not see-through, and on a Button the line is no border', () => {
+    const { description } = PropDescriptions.variant.props.outline;
+    expect(description).not.toMatch(/transparent|see-through|no background/i);
+    expect(description).not.toMatch(/\bborder(ed)?\b/i);
+    expect(description).toMatch(/\b(line|edge|ring)\b/i);
+    expect(description).toMatch(/\b(background|surface|tint)\b/i);
+  });
+
+  it('noFocusVisible says that the browser draws its own ring instead', () => {
+    const { description } = PropDescriptions.focusVisible.props.noFocusVisible;
+    expect(description).toMatch(/\bbrowser\b/i);
+    expect(description).toMatch(/\b(ring|outline)\b/i);
+  });
+
+  it('justifyStretch says that it lays items out from the start, not that it stretches them', () => {
+    const { description } = PropDescriptions.justify.props.justifyStretch;
+    expect(description).toMatch(/justifyStart|\bstart\b/);
+    expect(description).not.toMatch(/\bfills?\b|^stretch(es)? (the )?items\b/i);
+  });
+
+  describe('a prop that does nothing is deprecated and says so', () => {
+    it.each([
+      ['justify', 'justifyBaseline'],
+      ['inheritBg', 'inheritBg'],
+      ['inheritBg', 'noInheritBg'],
+      ['inheritBorder', 'inheritBorder'],
+      ['inheritBorder', 'noInheritBorder'],
+    ])('%s.%s', (category, prop) => {
+      const { description } = PropDescriptions[category].props[prop];
+      expect(description).toMatch(/^Deprecated\./);
+      expect(description).toMatch(DOES_NOTHING);
+    });
+
+    it.each(['inheritBg', 'inheritBorder'])('the category %s does not promise a color', (category) => {
+      expect(PropDescriptions[category].description).toMatch(DOES_NOTHING);
+      expect(PropDescriptions[category].description).not.toMatch(/^Take\b/);
+    });
+  });
+});
+
+const DOES_NOTHING = /\b(does|do|has|have|changes?)\b[^.]*\b(nothing|no effect)\b/i;
+
+/** The key each theme node turns on in a category, where its defaults name one. */
+function defaultsOf(category: string): Array<{ at: string; key: string }> {
+  const keys = ComponentKeys[category as keyof typeof ComponentKeys] as readonly string[];
+  const found: Array<{ at: string; key: string }> = [];
+  const seen = new Set<unknown>();
+  const walk = (node: unknown, at: string[]) => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return;
+    seen.add(node);
+    if (!(node instanceof ComponentTheme)) return Object.entries(node).forEach(([name, child]) => walk(child, [...at, name]));
+    const defaults = node.defaults as Record<string, unknown>;
+    const key = keys.find(k => defaults[k] === true);
+    if (key && (node as unknown as { categories: readonly string[] }).categories.includes(category)) found.push({ at: at.join('.'), key });
+  };
+  walk(defaultTheme, []);
+  return found;
+}
+
+// An editor shows these comments on the exported types and on ComponentKeys.
+describe('the comments of keys.ts are true', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../ui/props/keys.ts'), 'utf8');
+  const commentOf = (category: string) => source.match(new RegExp(`/\\*\\* ([^\\n]*) \\*/\\n\\s+${category}: `))?.[1] ?? '';
+
+  it('a type that lists the keys of its category lists every one', () => {
+    const problems: string[] = [];
+    let lists = 0;
+    for (const [, comment, category] of source.matchAll(/\/\*\* ([^\n]*) \*\/\nexport type \w+Key = typeof ComponentKeys\.(\w+)\[number\]/g)) {
+      const words = (comment.split(':')[1] ?? '').toLowerCase().match(/\w+/g) ?? [];
+      const keys = (ComponentKeys[category as keyof typeof ComponentKeys] as readonly string[]).filter(key => !(key in DeprecatedKeys));
+      // `sans` names fontSans; a `no*` key is only named in full
+      const named = (key: string) => words.some(word => word === key.toLowerCase() || (!key.startsWith('no') && new RegExp(`[a-z]${word[0].toUpperCase()}${word.slice(1)}$`).test(key)));
+      if (!keys.some(named)) continue;
+      lists++;
+      const missing = keys.filter(key => !named(key));
+      if (missing.length) problems.push(`${category}: "${comment}" leaves out ${missing.join(', ')}`);
+    }
+    expect(lists).toBeGreaterThan(15);
+    expect(problems).toEqual([]);
+  });
+
+  it('divided names the boxes that take it next to the Grids', () => {
+    expect(commentOf('divided')).toMatch(/\bRow\b/);
+    expect(commentOf('divided')).toMatch(/\bStack\b/);
+  });
+
+  it.each(['inheritBg', 'inheritBorder'])('%s is said to do nothing', (category) => {
+    expect(commentOf(category)).toMatch(DOES_NOTHING);
   });
 });

@@ -1,3 +1,8 @@
-import type { InteractiveComponentTheme } from "../theme/common";
+import type { InteractiveComponentTheme, InteractiveLayoutClassMappers } from "../theme/common";
+import type { AspectClassMapper } from "../theme/layout";
 
-export type IconButtonTheme = InteractiveComponentTheme;
+export interface IconButtonTheme extends InteractiveComponentTheme {
+  layout: InteractiveLayoutClassMappers & {
+    aspect: AspectClassMapper;
+  };
+}

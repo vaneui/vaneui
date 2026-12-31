@@ -4,6 +4,7 @@ import type { ButtonTheme } from "./ButtonTheme";
 import { BUTTON_CATEGORIES } from "../props/categoryBuilders";
 import { buttonDefaults } from "./buttonDefaults";
 import { DisabledVisualClassMapper } from "../theme/appearance";
+import { MaxWClassMapper } from "../theme/layout";
 
 // A disabled one keeps the pointer for its cursor: a native <button> takes no click, and a link has no href.
 export const defaultButtonTheme = new ComponentTheme<ButtonProps, ButtonTheme>(
@@ -16,6 +17,7 @@ export const defaultButtonTheme = new ComponentTheme<ButtonProps, ButtonTheme>(
       background: bgActiveAppearance,
       disabled: new DisabledVisualClassMapper(),
     },
+    layout: { ...interactiveClassMappers.layout, maxW: new MaxWClassMapper() },
     typography: defaultTypographyClassMappers,
   },
   buttonDefaults,

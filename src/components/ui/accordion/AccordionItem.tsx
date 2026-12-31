@@ -50,6 +50,11 @@ export const AccordionItem = forwardRef<HTMLDetailsElement, AccordionItemProps>(
       if (!element) return;
       if (disabled) {
         if (element.open) element.open = false;
+        // no toggle event tells it: the one of this close finds the item disabled
+        if (reported.current) {
+          reported.current = false;
+          onOpenChange?.(false);
+        }
       } else if (controlled && element.open !== open) {
         element.open = open;
       }

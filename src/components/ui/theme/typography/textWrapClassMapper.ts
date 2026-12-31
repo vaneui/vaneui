@@ -9,6 +9,8 @@ export class TextWrapClassMapper extends BaseClassMapper implements Record<TextW
   textPretty: string = "text-pretty";
 
   getClasses(extractedKeys: CategoryProps): string[] {
-    return extractedKeys?.textWrap ? [this[extractedKeys.textWrap]] : [];
+    // either class would turn wrapping on again in a text cut to one line
+    if (!extractedKeys?.textWrap || extractedKeys.truncate === 'truncate') return [];
+    return [this[extractedKeys.textWrap]];
   }
 }

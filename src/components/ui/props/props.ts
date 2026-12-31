@@ -67,6 +67,7 @@ export * from './listPositionProps';
 // Width
 export * from './widthProps';
 export * from './minWProps';
+export * from './maxWProps';
 export * from './minHProps';
 export * from './textWrapProps';
 export * from './textRoleProps';
@@ -135,6 +136,8 @@ export * from './glideProps';
 // Accordion: several items open at once
 export * from './multipleProps';
 export * from './gridColumnsProps';
+export * from './tabletColsProps';
+export * from './mobileColsProps';
 
 export * from './skeletonProps';
 

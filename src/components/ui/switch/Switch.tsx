@@ -4,6 +4,7 @@ import { useTheme } from "../../themeContext";
 import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
 import { useMergedRef } from "../../utils/mergedRef";
+import { splitToggleBox } from "../../utils/placing";
 import { useDisabledInputClickGuard } from "../../utils/disabledLink";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { pickFirstTruthyKeyByCategory } from "../../utils/componentUtils";
@@ -53,6 +54,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       id, className, srOnly, tabIndex, 'aria-label': ariaLabel,
       ...remainingProps
     } = props;
+    const { boxProps, boxClasses, inputProps: ownInputProps } = splitToggleBox(remainingProps, switchInputTheme);
 
     // native readOnly is inert on checkbox inputs — cancel activation so aria-readonly stays truthful
     const handleClick = useCallback((event: MouseEvent<HTMLInputElement>) => {
@@ -79,17 +81,18 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       onChange: readOnly ? undefined : onChange,
       onClick: handleClick,
       id, tabIndex, 'aria-label': ariaLabel,
-      ...remainingProps,
+      ...ownInputProps,
       ...themeProps,
       // validity belongs on the input only, never duplicated onto the wrapper
       invalid,
     };
 
     // srOnly hides the whole control (the wrapper); the input stays in the tab order
-    const wrapperProps = { ...themeProps, srOnly };
+    const wrapperProps = { ...themeProps, srOnly, ...boxProps };
+    const wrapperClass = [...boxClasses, className].filter(Boolean).join(' ') || undefined;
 
     return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps} {...wrapperSize}>
+      <ThemedComponent theme={wrapperTheme} className={wrapperClass} {...wrapperProps} {...wrapperSize}>
         <ThemedComponent theme={switchInputTheme} ref={mergedInputRef} {...inputProps} />
         {/* decorative knob — hidden from AT; shape only, since the rest has no category here and would hit the DOM */}
         <ThemedComponent theme={thumbTheme} aria-hidden="true" {...{ pill, sharp, rounded, squircle }} />

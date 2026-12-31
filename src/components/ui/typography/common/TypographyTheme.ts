@@ -7,6 +7,7 @@ import type { FontSizeClassMapper } from "../../theme/size/fontSizeClassMapper";
 import type { LineHeightClassMapper } from "../../theme/size/lineHeightClassMapper";
 import type { LetterSpacingClassMapper } from "../../theme/typography/letterSpacingClassMapper";
 import type { MarginClassMapper } from "../../theme/size/marginClassMapper";
+import type { MaxWClassMapper } from "../../theme/layout/maxWClassMapper";
 import type { CursorClassMapper } from "../../theme/layout/cursorClassMapper";
 import type { WhitespaceClassMapper } from "../../theme/layout/whitespaceClassMapper";
 import type { WordBreakClassMapper } from "../../theme/layout/wordBreakClassMapper";
@@ -30,6 +31,7 @@ export interface TextTheme extends BaseTypographyComponentTheme {
     textWrap: TextWrapClassMapper;
   };
   layout: DefaultSizedLayoutClassMappers & {
+    maxW: MaxWClassMapper;
     cursor: CursorClassMapper;
     whitespace: WhitespaceClassMapper;
     wordBreak: WordBreakClassMapper;

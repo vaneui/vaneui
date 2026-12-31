@@ -590,3 +590,117 @@ test.describe('a --focus-color set on a control', () => {
     });
   }
 });
+
+type Outline = { style: string; width: string; offset: string; color: string };
+
+// A linked Row, Col, Stack, Text or title is a link like a linked Card, so its ring is the same one.
+test.describe('a linked box or text', () => {
+  test.use({ sections: ['LinkedBoxRingFixtures'] });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`draws the ring a linked Card of its appearance draws, on every surface (${scheme})`, async ({ page, testPage }) => {
+      await page.goto(testPage);
+      await page.waitForSelector(`[data-testid="linked-box-${scheme}"]`);
+      await page.addStyleTag({ content: NO_TRANSITIONS });
+      await page.evaluate(installRingKit);
+      await page.keyboard.press('Shift');
+
+      const rings: Record<string, Outline> = await page.evaluate((root) => {
+        const kit = (window as unknown as { ringKit: Kit }).ringKit;
+        const boxes = Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="linked-box-${root}"] [data-linked]`));
+        return Object.fromEntries(boxes.map((box) => {
+          box.focus();
+          const style = getComputedStyle(box);
+          const focused = document.activeElement === box && box.matches(':focus-visible');
+          return [box.dataset.linked!, {
+            style: focused ? style.outlineStyle : 'no keyboard focus', width: style.outlineWidth, offset: style.outlineOffset, color: kit.css(kit.toRgba(style.outlineColor)),
+          }];
+        }));
+      }, scheme);
+
+      const ids = Object.keys(rings);
+      // four surfaces, 17 looks, four boxes and four texts; then the three tab stops
+      expect(ids.length).toBe(4 * 17 * (4 + 4) + 3);
+      const cardOf = (id: string) => rings[id.replace(/[^/]+$/, 'card')];
+      const say = (ring: Outline) => `${ring.width} ${ring.style} ${ring.color} at ${ring.offset}`;
+      expect(ids.filter((id) => id.endsWith('/card') && rings[id].style !== 'solid')).toEqual([]);
+      const off = ids.filter((id) => say(rings[id]) !== say(cardOf(id))).map((id) => `${id}: ${say(rings[id])}, the Card ${say(cardOf(id))}`);
+      expect(off).toEqual([]);
+    });
+  }
+});
+
+// The browser's own ring (`auto`) is thin and in a color of its own, which a surface may hide.
+test.describe('every component with an href', () => {
+  test.use({ sections: ['LinkRingFixtures'] });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`draws the theme's focus ring, on the page and on a filled Card (${scheme})`, async ({ page, testPage }) => {
+      await page.goto(testPage);
+      await page.waitForSelector(`[data-testid="link-ring-${scheme}"]`);
+      await page.addStyleTag({ content: NO_TRANSITIONS });
+      await page.evaluate(installRingKit);
+      await page.keyboard.press('Shift');
+
+      const links = await page.evaluate((root) => {
+        const kit = (window as unknown as { ringKit: Kit }).ringKit;
+        const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="link-ring-${root}"] [data-link-ring]`));
+        return els.map((el) => {
+          el.focus();
+          const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(el);
+          const inside = parseFloat(outlineOffset) + parseFloat(outlineWidth) <= 0;
+          const surface = kit.surfaceOf(inside ? el : el.parentElement);
+          const shown = kit.over(kit.toRgba(outlineColor), surface);
+          return {
+            id: el.dataset.linkRing!, link: el.matches('a[href]'), focused: document.activeElement === el && el.matches(':focus-visible'),
+            ring: `${outlineWidth} ${outlineStyle}`, ratio: Math.round(kit.contrast(shown, surface) * 100) / 100, colors: `${kit.css(shown)} on ${kit.css(surface)}`,
+          };
+        });
+      }, scheme);
+
+      // the page, a Card and eight filled Cards; 17 components, a title with a router's link, a Text in a Text
+      expect(links.length).toBe(10 * (17 + 2));
+      expect(links.filter((link) => !link.link || !link.focused).map((link) => link.id)).toEqual([]);
+      const off = links.filter((link) => link.ring !== '2px solid' || link.ratio < MIN_RING_CONTRAST - 0.005)
+        .map((link) => `${link.id}: ${link.ring}, ${link.ratio}:1, ${link.colors}`);
+      expect(off, `${off.length} of ${links.length} links`).toEqual([]);
+    });
+  }
+});
+
+// The surface around a box may paint the color of the box's own ring, also with no wrapper between the two.
+test.describe('a control placed directly on a surface, with no wrapper between them', () => {
+  test.use({ sections: ['DirectRingFixtures'] });
+
+  for (const scheme of SCHEMES) {
+    test(`draws its ring at ${MIN_RING_CONTRAST}:1 on that surface (${scheme})`, async ({ page, testPage }) => {
+      test.setTimeout(120_000);
+      await page.goto(testPage);
+      await page.waitForSelector(`[data-testid="direct-ring-${scheme}"]`);
+      await page.addStyleTag({ content: NO_TRANSITIONS });
+      await page.evaluate(installRingKit);
+      await page.keyboard.press('Shift');
+
+      const rings: Ring[] = await page.evaluate((root) => {
+        const kit = (window as unknown as { ringKit: Kit }).ringKit;
+        const boxes = Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="direct-ring-${root}"] [data-direct-ring]`));
+        return boxes.map((box) => {
+          const id = box.dataset.directRing!;
+          const surface = kit.surfaceOf(box.parentElement);
+          box.focus();
+          const outline = kit.lookOf(box).outline;
+          if (document.activeElement !== box || !box.matches(':focus-visible') || !outline || outline.offset < 0) {
+            return { id, ratio: 0, ring: '', surface: kit.css(surface), note: outline ? 'no keyboard focus' : 'no ring drawn' };
+          }
+          const shown = kit.over(outline.color, surface);
+          return { id, ratio: Math.round(kit.contrast(shown, surface) * 100) / 100, ring: kit.css(shown), surface: kit.css(surface) };
+        });
+      }, scheme);
+
+      // 12 surfaces, each alone, with an outline and with a filled Card; 27 Cards, 15 boxes, 20 texts, a Button, a Link
+      expect(rings.length).toBe(12 * 3 * (27 + 15 + 20 + 2));
+      const faint = rings.filter((r) => r.ratio < MIN_RING_CONTRAST - 0.005).map((r) => `${r.id}: ${r.note ?? `${r.ratio}:1 ${r.ring} on ${r.surface}`}`);
+      expect(faint, `${faint.length} of ${rings.length} rings`).toEqual([]);
+    });
+  }
+});

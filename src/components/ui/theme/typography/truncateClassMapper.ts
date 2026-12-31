@@ -2,9 +2,9 @@ import { BaseClassMapper } from "../common/BaseClassMapper";
 import type { CategoryProps, TruncateKey } from "../../props";
 
 export class TruncateClassMapper extends BaseClassMapper implements Record<TruncateKey, string> {
-  /** `text-nowrap` takes out the titles' `text-balance`, which would turn wrapping on again. */
+  /** With `text-nowrap`, since a `text-balance` from elsewhere would turn wrapping on again. */
   truncate: string = "truncate text-nowrap";
-  /** Keeps a fit-width component inside its parent, so that its text can truncate. Not next to `wScreen`. */
+  /** Keeps a fit-width component inside its parent, so that its text can truncate. A `maxW` does that itself. */
   fitParent: string = "max-w-full";
   /** Truncate at 2 lines */
   lineClamp2: string = "line-clamp-2";
@@ -24,7 +24,7 @@ export class TruncateClassMapper extends BaseClassMapper implements Record<Trunc
 
     if (truncateValue && truncateValue in this) {
       classes.push(this[truncateValue as TruncateKey]);
-      if (truncateValue === 'truncate' && extractedKeys?.width !== 'wScreen') {
+      if (truncateValue === 'truncate' && extractedKeys?.width !== 'wScreen' && !extractedKeys?.maxW) {
         classes.push(this.fitParent);
       }
     }

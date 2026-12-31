@@ -5,6 +5,7 @@ import { useThemedFieldControlProps } from "../field/FieldContext";
 import { ThemedComponent } from "../../themedComponent";
 import { usePassedLabelSize, withLabelSizeDefault } from "../label/LabelSizeContext";
 import { useMergedRef } from "../../utils/mergedRef";
+import { splitToggleBox } from "../../utils/placing";
 import { useDisabledInputClickGuard } from "../../utils/disabledLink";
 import { defaultCheckboxTheme } from "./defaultCheckboxTheme";
 import { defaultCheckboxCheckTheme } from "./defaultCheckboxCheckTheme";
@@ -47,6 +48,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       id, className, srOnly, tabIndex, 'aria-label': ariaLabel,
       ...remainingProps
     } = props;
+    const { boxProps, boxClasses, inputProps: ownInputProps } = splitToggleBox(remainingProps, checkboxInputTheme);
 
     // A click clears `indeterminate` in the browser, so a controlled checkbox puts back what its props say.
     const controlled = checked !== undefined;
@@ -70,7 +72,6 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       // every variant must reach the wrapper too: the check mark reads --text-color from it
       filled, outline, ghost,
       pill, sharp, rounded, squircle,
-      invalid,
       disabled,
       // read-only gives the wrapper the default cursor (ReadOnlyClassMapper)
       readOnly,
@@ -83,15 +84,18 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       onChange: readOnly ? undefined : onChange,
       onClick: handleClick,
       id, tabIndex, 'aria-label': ariaLabel,
-      ...remainingProps,
-      ...themeProps
+      ...ownInputProps,
+      ...themeProps,
+      // validity belongs on the input only, never duplicated onto the wrapper
+      invalid,
     };
 
     // srOnly hides the whole control (the wrapper); the input stays in the tab order
-    const wrapperProps = { ...themeProps, srOnly };
+    const wrapperProps = { ...themeProps, srOnly, ...boxProps };
+    const wrapperClass = [...boxClasses, className].filter(Boolean).join(' ') || undefined;
 
     return (
-      <ThemedComponent theme={wrapperTheme} className={className} {...wrapperProps}>
+      <ThemedComponent theme={wrapperTheme} className={wrapperClass} {...wrapperProps}>
         <ThemedComponent theme={checkboxInputTheme} ref={mergedInputRef} {...inputProps} />
         {/* decorative overlays — the real state lives on the <input>; hide them from AT */}
         <ThemedComponent theme={checkTheme} aria-hidden="true">

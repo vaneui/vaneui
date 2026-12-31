@@ -201,6 +201,73 @@ describe('Overlay lifecycle: content stays mounted through the exit transition',
       expect(document.body.querySelector(selector)).toBe(node);
       expect(log).toEqual(['mount']);
     });
+
+    it('should call nothing once the app takes it out while it closes', () => {
+      const onExitComplete = jest.fn();
+      const log: string[] = [];
+      const { rerender } = renderOpen(ui, log, { onExitComplete });
+      rerender(wrap(ui(false, log, { onExitComplete })));
+      rerender(wrap(<p>Gone</p>));
+      act(() => {
+        jest.advanceTimersByTime(DURATION * 5);
+      });
+      expect(document.body.querySelector(selector)).not.toBeInTheDocument();
+      expect(onExitComplete).not.toHaveBeenCalled();
+    });
+
+    describe.each([
+      ['a shorter transitionDuration', { transitionDuration: DURATION / 2 }],
+      ['a longer transitionDuration', { transitionDuration: DURATION * 2 }],
+      ['noAnimation', { noAnimation: true }],
+    ])('given %s in the middle of a transition', (_change, changed) => {
+      const callbacks = () => ({ onEnterComplete: jest.fn(), onExitComplete: jest.fn() });
+      const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
+
+      it('should still go away when it was closing, and say so once', () => {
+        const log: string[] = [];
+        const calls = callbacks();
+        const { rerender } = renderOpen(ui, log, calls);
+        rerender(wrap(ui(false, log, calls)));
+        wait(50);
+        rerender(wrap(ui(false, log, { ...calls, ...changed })));
+        wait(DURATION * 5);
+
+        expect(document.body.querySelector(selector)).not.toBeInTheDocument();
+        expect(log).toEqual(['mount', 'unmount']);
+        expect(calls.onExitComplete).toHaveBeenCalledTimes(1);
+      });
+
+      it('should still finish when it was opening, and say so once', () => {
+        const log: string[] = [];
+        const calls = callbacks();
+        const { rerender } = render(wrap(ui(false, log, calls)));
+        rerender(wrap(ui(true, log, calls)));
+        wait(50);
+        rerender(wrap(ui(true, log, { ...calls, ...changed })));
+        wait(DURATION * 5);
+
+        expect(document.body.querySelector(selector)).toHaveAttribute('data-state', 'entered');
+        expect(calls.onEnterComplete).toHaveBeenCalledTimes(1);
+        expect(calls.onExitComplete).not.toHaveBeenCalled();
+      });
+
+      it('should open and close as usual afterwards', () => {
+        const log: string[] = [];
+        const calls = callbacks();
+        const { rerender } = renderOpen(ui, log, calls);
+        rerender(wrap(ui(false, log, calls)));
+        wait(50);
+        const extra = { ...calls, ...changed };
+        rerender(wrap(ui(false, log, extra)));
+        wait(50);
+        rerender(wrap(ui(true, log, extra)));
+        wait(DURATION * 5);
+        expect(document.body.querySelector(selector)).toHaveAttribute('data-state', 'entered');
+        rerender(wrap(ui(false, log, extra)));
+        wait(DURATION * 5);
+        expect(document.body.querySelector(selector)).not.toBeInTheDocument();
+      });
+    });
   });
 
   it('should keep a Modal mounted through a reopen that interrupts the exit', () => {

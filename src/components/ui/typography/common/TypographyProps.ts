@@ -23,6 +23,7 @@ import type {
   TruncateProps,
   LetterSpacingProps,
   WidthProps,
+  MaxWProps,
   HeightProps,
   CursorProps,
   MarginProps,
@@ -63,6 +64,7 @@ export type TypographyProps = BaseProps &
   VariantProps &
   ResponsiveProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   CursorProps &
   MarginProps &

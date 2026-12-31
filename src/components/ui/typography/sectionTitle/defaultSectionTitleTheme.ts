@@ -7,7 +7,7 @@ import { sectionTitleDefaults } from "./sectionTitleDefaults";
 /** Section title specific theme - uses responsive font size */
 export const defaultSectionTitleTheme = new ComponentTheme<TypographyProps, TextTheme>(
   "h2",
-  "vane-section-title text-balance",
+  "vane-section-title",
   typographyClassMappers,
   sectionTitleDefaults,
   TYPOGRAPHY_CATEGORIES,

@@ -103,7 +103,7 @@ This ensures:
 
 4. **Add to `interfaceToCategoryMap`** in `scripts/generatePropDescriptions.ts`
 
-5. **Add category to component category arrays** (e.g., `INTERACTIVE_CATEGORIES`)
+5. **Add category to component category arrays** (e.g., `UI_ELEMENT_CATEGORIES`)
 
 6. **Create theme class** in `src/components/ui/theme/` — import Key type from props:
    ```typescript

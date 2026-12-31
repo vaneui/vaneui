@@ -1,4 +1,4 @@
-import { ComponentTheme, layoutClassMappers } from "../theme/common";
+import { ComponentTheme, layoutClassMappers, focusVisibleBoxAppearance } from "../theme/common";
 import type { StackProps } from "./StackProps";
 import type { StackTheme } from "./StackTheme";
 import { STACK_CATEGORIES } from "../props/categoryBuilders";
@@ -15,6 +15,10 @@ export const defaultStackTheme = new ComponentTheme<StackProps, StackTheme>(
     size: {
       ...layoutClassMappers.size,
       breakpoint: new BreakpointClassMapper(),
+    },
+    appearance: {
+      ...layoutClassMappers.appearance,
+      focusVisible: focusVisibleBoxAppearance,
     },
     layout: {
       ...layoutClassMappers.layout,

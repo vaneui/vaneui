@@ -57,6 +57,7 @@ import {
   VERTICAL_ALIGN,
   FONT_VARIANT_NUMERIC,
   MIN_W,
+  MAX_W,
   MIN_H,
   TEXT_WRAP,
   TEXT_ROLE,
@@ -119,6 +120,7 @@ export {
   VERTICAL_ALIGN,
   FONT_VARIANT_NUMERIC,
   MIN_W,
+  MAX_W,
   MIN_H,
   TEXT_WRAP,
   TEXT_ROLE,
@@ -128,6 +130,7 @@ export {
 import {
   BADGE_CATEGORIES,
   BUTTON_CATEGORIES,
+  ICON_BUTTON_CATEGORIES,
   CHIP_CATEGORIES,
   CODE_CATEGORIES,
   KBD_CATEGORIES,
@@ -176,7 +179,7 @@ import { ACCORDION_CATEGORIES } from '../accordion/AccordionCategories';
 
 // Re-export for backward compatibility
 export { BADGE_CATEGORIES };
-export { BUTTON_CATEGORIES };
+export { BUTTON_CATEGORIES, ICON_BUTTON_CATEGORIES };
 export { CARD_CATEGORIES };
 export { CHIP_CATEGORIES };
 export { CODE_CATEGORIES, KBD_CATEGORIES };
@@ -299,6 +302,7 @@ export const COMPONENT_PROPS_CATEGORY = [
   ...VERTICAL_ALIGN,
   ...FONT_VARIANT_NUMERIC,
   ...MIN_W,
+  ...MAX_W,
   ...MIN_H,
   ...TEXT_WRAP,
   ...TEXT_ROLE,
@@ -386,7 +390,7 @@ export const ComponentKeys = {
   textDecoration: ['underline', 'lineThrough', 'noUnderline', 'overline'] as const,
   /** Text case transformation: UPPERCASE, lowercase, Capitalize, normalCase */
   textTransform: ['uppercase', 'lowercase', 'capitalize', 'normalCase'] as const,
-  /** Style variant: filled (solid background), outline (border only), or ghost (minimal chrome) */
+  /** Style variant: filled (solid background), outline (a light surface with a line), or ghost (no surface or line) */
   variant: ['filled', 'outline', 'ghost'] as const,
   /** Flex item wrapping behavior: wrap, no-wrap, or wrap-reverse */
   wrap: ['flexWrap', 'flexNowrap', 'flexNoWrap', 'flexWrapReverse'] as const,
@@ -416,6 +420,8 @@ export const ComponentKeys = {
   width: ['wFull', 'wFit', 'wAuto', 'wScreen'] as const,
   /** Minimum width of a flex or grid item: minW0 lets it shrink below its content (min-w-0) */
   minW: ['minW0'] as const,
+  /** Maximum width by name, whatever the size: maxWXs (20rem) to maxWXl (36rem), or maxWProse (about 80 characters) */
+  maxW: ['maxWXs', 'maxWSm', 'maxWMd', 'maxWLg', 'maxWXl', 'maxWProse'] as const,
   /** Minimum height of a box: minHDvh makes it at least as tall as the visible viewport (min-h-dvh) */
   minH: ['minHDvh'] as const,
   /** Full width below a breakpoint, on top of the base width. Widest-first, like hide. */
@@ -448,11 +454,11 @@ export const ComponentKeys = {
   inheritSize: ['inheritSize', 'noInheritSize'] as const,
   /** Inherit text color from parent via CSS variable cascade (suppresses data-appearance) */
   inheritColor: ['inheritColor', 'noInheritColor'] as const,
-  /** Inherit background color from parent via CSS variable cascade */
+  /** Deprecated: they do nothing, since no component takes its background from around it */
   inheritBg: ['inheritBg', 'noInheritBg'] as const,
-  /** Inherit border color from parent via CSS variable cascade */
+  /** Deprecated: they do nothing, since no component takes its border color from around it */
   inheritBorder: ['inheritBorder', 'noInheritBorder'] as const,
-  /** Grid cells split by 1px lines in the divider color */
+  /** 1px lines in the divider color in place of the gap: around the cells of a Grid, between those of a Row, Col or Stack */
   divided: ['divided'] as const,
   /** Border in the appearance's strong color (its focus color) instead of its border tint */
   strongBorder: ['strongBorder'] as const,
@@ -478,6 +484,10 @@ export const ComponentKeys = {
   multiple: ['multiple'] as const,
   /** Grid2-6: `noCollapse` keeps the column count at every width; `autoFit` fits columns of at least --grid-min. */
   gridColumns: ['noCollapse', 'autoFit'] as const,
+  /** Grid2-6: the columns below 1024px. A phone shows no more, unless mobileCols says so. */
+  tabletCols: ['tabletCols1', 'tabletCols2', 'tabletCols3', 'tabletCols4'] as const,
+  /** Grid2-6: the columns below 768px */
+  mobileCols: ['mobileCols1', 'mobileCols2', 'mobileCols3'] as const,
   /** Loading placeholder: the size and shape stay, the content is hidden, and every component inside follows. */
   skeleton: ['skeleton'] as const,
   /** Mark highlight sweeps in from the inline start as the mark scrolls into view */
@@ -498,13 +508,13 @@ export type BorderKey = typeof BORDER_KEYS[number];
 
 /** Size scale keys: xs, sm, md, lg, xl */
 export type SizeKey = typeof ComponentKeys.size[number];
-/** Style variant keys: filled or outline */
+/** Style variant keys: filled, outline, ghost */
 export type VariantKey = typeof ComponentKeys.variant[number];
 /** List style keys for bullet points and numbering */
 export type ListStyleKey = typeof ComponentKeys.listStyle[number];
 /** List position keys: inside (inline with text) or outside (hanging, traditional) */
 export type ListPositionKey = typeof ComponentKeys.listPosition[number];
-/** Font family keys: sans, serif, mono */
+/** Font family keys: sans, serif, mono, heading */
 export type FontFamilyKey = typeof ComponentKeys.fontFamily[number];
 /** Font weight keys from thin to black */
 export type FontWeightKey = typeof ComponentKeys.fontWeight[number];
@@ -546,7 +556,7 @@ export type ShrinkKey = typeof ComponentKeys.shrink[number];
 export type DisplayKey = typeof ComponentKeys.display[number];
 /** CSS overflow property keys for content clipping behavior */
 export type OverflowKey = typeof ComponentKeys.overflow[number];
-/** Backdrop blur keys: blur or noBlur */
+/** Backdrop blur keys: backdropBlur, noBackdropBlur */
 export type BlurKey = typeof ComponentKeys.blur[number];
 /** Pointer events keys: pointerEventsNone or pointerEventsAuto */
 export type PointerEventsKey = typeof ComponentKeys.pointerEvents[number];
@@ -619,6 +629,8 @@ export type VerticalAlignKey = typeof ComponentKeys.verticalAlign[number];
 export type FontVariantNumericKey = typeof ComponentKeys.fontVariantNumeric[number];
 /** Minimum width keys: minW0 */
 export type MinWKey = typeof ComponentKeys.minW[number];
+/** Maximum width keys: maxWXs, maxWSm, maxWMd, maxWLg, maxWXl, maxWProse */
+export type MaxWKey = typeof ComponentKeys.maxW[number];
 /** Minimum height keys: minHDvh */
 export type MinHKey = typeof ComponentKeys.minH[number];
 /** Text wrap keys: textBalance, textPretty */
@@ -631,6 +643,10 @@ export type GlideKey = typeof ComponentKeys.glide[number];
 export type MultipleKey = typeof ComponentKeys.multiple[number];
 /** Grid columns keys: noCollapse, autoFit */
 export type GridColumnsKey = typeof ComponentKeys.gridColumns[number];
+/** Grid columns below 1024px: tabletCols1, tabletCols2, tabletCols3, tabletCols4 */
+export type TabletColsKey = typeof ComponentKeys.tabletCols[number];
+/** Grid columns below 768px: mobileCols1, mobileCols2, mobileCols3 */
+export type MobileColsKey = typeof ComponentKeys.mobileCols[number];
 /** Loading placeholder key */
 export type SkeletonKey = typeof ComponentKeys.skeleton[number];
 /** Mark scroll highlight key */
@@ -646,7 +662,7 @@ export type GapKey = typeof ComponentKeys.gap[number];
 /** Drop shadow keys */
 export type ShadowKey = typeof ComponentKeys.shadow[number];
 
-/** Shape keys for border radius: pill, sharp, rounded */
+/** Shape keys for border radius: pill, rounded, sharp, squircle */
 export type ShapeKey = typeof ComponentKeys.shape[number];
 
 // Styling states: for themes, not props an app writes.
@@ -685,9 +701,6 @@ export type PlClassKey = 'pl';
 /** Line height theme class key */
 export type LineHeightClassKey = 'lineHeight';
 
-/** Categories for interactive components like buttons, badges, chips */
-export const INTERACTIVE_CATEGORIES = [...LAYOUT_FULL, ...VISUAL_FULL, ...TYPOGRAPHY_STYLE, ...PADDING, ...VARIANT, ...CURSOR, ...TRANSITION, ...WHITESPACE, ...WIDTH, ...HEIGHT, ...COMMON_MODIFIERS, ...DISABLED] as const;
-
 /** Typography component categories are now imported from their component folder */
 
 /** Form component categories are now imported from their component folders */
@@ -711,7 +724,7 @@ export type ComponentKey = typeof COMPONENT[number];
 export const ComponentCategories: Record<ComponentKey, readonly string[]> = {
   badge: BADGE_CATEGORIES,
   button: BUTTON_CATEGORIES,
-  iconButton: BUTTON_CATEGORIES,
+  iconButton: ICON_BUTTON_CATEGORIES,
   card: CARD_CATEGORIES,
   checkbox: CHECKBOX_CATEGORIES,
   chip: CHIP_CATEGORIES,

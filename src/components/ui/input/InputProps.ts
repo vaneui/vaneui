@@ -35,11 +35,12 @@ import type {
   ResponsiveProps,
   TransitionProps,
   WidthProps,
+  MaxWProps,
   HeightProps,
   StatusProps,
   TruncateProps,
   WhitespaceProps,
-  WordBreakProps,
+  DeprecatedWordBreakProps,
   AutosizeProps
 } from '../props';
 
@@ -78,11 +79,12 @@ export type InputProps = BaseProps &
   ResponsiveProps &
   TransitionProps &
   WidthProps &
+  MaxWProps &
   HeightProps &
   StatusProps &
   TruncateProps &
   WhitespaceProps &
-  WordBreakProps &
+  DeprecatedWordBreakProps &
   AutosizeProps &
   CleanHTMLProps<React.InputHTMLAttributes<HTMLInputElement>> & {
   /** Content at the start, inside the field: an icon, a text such as "https://" or a small button. */
