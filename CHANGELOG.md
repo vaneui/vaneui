@@ -12,9 +12,10 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ### Changed
 
-- `Title`, `SectionTitle`, `PageTitle` and `IconButton`: `textBalance` and `aspectSquare` are now
-  default props, so a prop or a `ThemeProvider` can replace them.
-- `Modal`: TypeScript rejects the props in `overlayProps` that had no effect, such as `portal`.
+### Deprecated
+
+- `justifyBaseline`, `inheritBg`, `noInheritBg`, `inheritBorder` and `noInheritBorder`: they never did
+  anything, so you can delete them.
 
 ### Fixed
 
@@ -39,6 +40,15 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 - `AvatarGroup` and ordered `List`: children in a fragment are counted.
 - `Checkbox`: with `invalid`, only the input has `aria-invalid`.
 - With React 19, a ref callback can return a cleanup on every component.
+- `Divider`: a `vertical` one in a `Row` is as tall as the row, and takes the `alignSelf` props.
+- `Row`, `Col`, `Stack`: with `href`, their focus ring has the theme's color. A linked `Card` straight in
+  a filled one shows its ring too.
+- `Title`, `SectionTitle`, `PageTitle`: `inheritSize` works.
+- `ThemeProvider`: two sides set as defaults, such as `borderT` and `borderB`, both show, and
+  `extraClasses` for each of them apply.
+- `ThemeProvider`: `listDecimal`, `vertical` and `noFocusVisible` as defaults do the same as the props,
+  also for screen readers.
+- Editor hints for the size, shape, variant, placement and focus props describe what they do.
 
 ### Upgrading
 

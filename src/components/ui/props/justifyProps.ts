@@ -13,8 +13,8 @@ export interface JustifyProps {
   justifyAround?: boolean;
   /** Distribute items with equal space around them */
   justifyEvenly?: boolean;
-  /** Stretch items to fill the main axis */
+  /** Lay items out from the start, as justifyStart does; in a grid it stretches the auto-sized columns */
   justifyStretch?: boolean;
-  /** Align items along their baseline on main axis */
+  /** @deprecated It does nothing: the items stay at the start. To line up their text use `itemsBaseline`. */
   justifyBaseline?: boolean;
 }

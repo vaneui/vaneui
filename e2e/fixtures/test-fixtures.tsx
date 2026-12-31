@@ -86,7 +86,7 @@ import { CatalogueFixtures } from './catalogue/CatalogueFixtures';
 import { PointerTriggerFixtures, TriggerAriaFixtures } from './trigger-fixtures';
 import { FillToggleFixtures, ForcedColorFixtures, PrintFixtures, ProgressContrastFixtures, SurfaceBorderFixtures } from './preference-fixtures';
 import { FocusRingClipFixtures, PopupKeyboardFixtures } from './keyboard-fixtures';
-import { FocusRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
+import { FocusRingFixtures, LinkedBoxRingFixtures, DirectRingFixtures, InvalidFieldFocusFixtures, CustomFocusColorFixtures, ValidFieldFocusFixtures, FocusTransitionFixtures } from './focus-ring-fixtures';
 import { FilledTypographyFixtures, FilledPartFixtures, FilledListFixtures, NestedFilledPartFixtures, FilledPartLinkFixtures, BesideFillFixtures, FilledPartContentFixtures, FilledFieldMessageFixtures, FilledItemDotFixtures, FilledItemProgressFixtures } from './filled-typography-fixtures';
 import { RtlSweepFixtures, PortalContextFixtures } from './rtl-fixtures';
 import { NativeStateFixtures, InvalidWidthFixtures, PanelWrapperFixtures, PageFontFixtures, SchemeFixtures, PopupEdgeFixtures, PopupScrollFixtures, PopupBesideFixtures, DisabledPointerFixtures } from './context-fixtures';
@@ -94,6 +94,8 @@ import { DesignTokenFixtures, SystemSchemeFixtures } from './design-token-fixtur
 import { ElevationFixtures, SystemColorFixtures, TokenExportFixtures } from './system-fixtures';
 import { CaptionSurfaceFixtures, FilledTableCaptionFixtures, StatusMarkFixtures, WarningSegmentFixtures } from './mark-fixtures';
 import { TextRoleFixtures } from './text-role-fixtures';
+import { ListMarkerFixtures } from './list-marker-fixtures';
+import { VerticalDividerFixtures } from './vertical-divider-fixtures';
 import { PropNameFixtures } from './prop-name-fixtures';
 import { ControlPlacementFixtures } from './placement-fixtures';
 import { AlertMarkFixtures, AlertPartFixtures, AlertTintFixtures } from './alert-fixtures';
@@ -3875,6 +3877,22 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
           </SectionTitle>
         </section>
 
+        <section data-testid="inherit-size-titles">
+          {(['page', 'card', 'card-col'] as const).map(place => {
+            const titles = (
+              <Col noGap style={{ fontSize: 33, lineHeight: '41px' }}>
+                <Text inheritSize data-testid={`ist-${place}-text`}>Text</Text>
+                <Title inheritSize data-testid={`ist-${place}-title`}>Title</Title>
+                <SectionTitle inheritSize data-testid={`ist-${place}-section-title`}>Section</SectionTitle>
+                <PageTitle inheritSize data-testid={`ist-${place}-page-title`}>Page</PageTitle>
+                <Title lg inheritSize data-testid={`ist-${place}-sized-title`}>Large</Title>
+              </Col>
+            );
+            if (place === 'page') return <React.Fragment key={place}>{titles}</React.Fragment>;
+            return <Card key={place}>{place === 'card' ? titles : <Col>{titles}</Col>}</Card>;
+          })}
+        </section>
+
         {/* ── Icon container mode ── */}
 
         <section data-testid="icon-container-section">
@@ -4444,6 +4462,10 @@ export function TestHarness({ only }: { only?: ReadonlySet<string> }) {
         <AlertTintFixtures />
         <AlertPartFixtures />
         <AlertMarkFixtures />
+        <ListMarkerFixtures />
+        <VerticalDividerFixtures />
+        <LinkedBoxRingFixtures />
+        <DirectRingFixtures />
 
         {/* ── Tooltip label scale + screen edges (mounted last: opens on demand) ── */}
 

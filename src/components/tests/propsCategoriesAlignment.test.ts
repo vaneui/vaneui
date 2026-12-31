@@ -15,6 +15,7 @@ import type { MarkProps } from '../ui/mark';
 import type { IconProps } from '../ui/icon';
 import type { InputProps, InputSectionProps } from '../ui/input';
 import type { TextareaProps } from '../ui/textarea';
+import type { SelectProps } from '../ui/select';
 import type { AvatarProps, AvatarGroupProps } from '../ui/avatar';
 import type { BreadcrumbProps, BreadcrumbItemProps, BreadcrumbListProps, BreadcrumbSeparatorProps } from '../ui/breadcrumb';
 import type { DeprecatedBreadcrumbVariantProps } from '../ui/breadcrumb/BreadcrumbProps';
@@ -181,12 +182,24 @@ const assertions: true[] = [
   true as AssertCategoriesCovered<CaptionProps, typeof CAPTION_CATEGORIES>,
 ];
 
+// a Field hands these to the control it renders (`type`), so its own categories do not list them
+type FieldTakes = [
+  ...typeof FIELD_CATEGORIES,
+  'cursor', 'whitespace', 'focusVisible', 'autosize', 'resize', 'validity', 'disabled', 'readOnly', 'multiple',
+];
+
 // a Props type must not offer a flag its categories leave out
 const reverseAssertions: true[] = [
   true as AssertNoExtraCategoryFlags<ListItemProps, typeof LIST_ITEM_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<TypographyProps, typeof TYPOGRAPHY_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AccordionProps, typeof ACCORDION_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AccordionItemProps, typeof ACCORDION_ITEM_CATEGORIES>,
+  // `label` is the text of a Field, not the role of a Text
+  true as AssertNoExtraCategoryFlags<Omit<FieldProps, 'label'>, FieldTakes>,
+  // `multiple` is the attribute of an <input type="email" | "file"> and of a <select>
+  true as AssertNoExtraCategoryFlags<Omit<InputProps, 'multiple'>, typeof INPUT_CATEGORIES>,
+  true as AssertNoExtraCategoryFlags<TextareaProps, typeof TEXTAREA_CATEGORIES>,
+  true as AssertNoExtraCategoryFlags<Omit<SelectProps, 'multiple'>, typeof INPUT_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AvatarProps, typeof AVATAR_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<AvatarGroupProps, typeof AVATAR_GROUP_CATEGORIES>,
   true as AssertNoExtraCategoryFlags<SkeletonProps, typeof SKELETON_CATEGORIES>,

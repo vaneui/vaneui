@@ -53,7 +53,7 @@ describe('getClasses / getComponentConfig agreement', () => {
     expectAgreement(defaultTheme.section, {});
   });
 
-  it('public getClasses applies extraClasses keyed on expanded inherit flags', () => {
+  it('public getClasses applies the extraClasses of inheritColor, which inheritAppearance turns on', () => {
     let captured: ThemeProps | null | undefined;
 
     function Capture() {
@@ -68,11 +68,18 @@ describe('getClasses / getComponentConfig agreement', () => {
     );
 
     const textTheme = captured!.text;
-    // inheritAppearance expands to inheritColor, inheritBg and inheritBorder, whose extra classes count
     expect(textTheme.getComponentConfig({}).finalClasses).toContain('inherit-color-probe');
-    // getClasses expands it too
     expect(textTheme.getClasses({})).toContain('inherit-color-probe');
     expectAgreement(textTheme, {});
+  });
+
+  it('inheritAppearance turns on inheritColor alone: no class or rule reads inheritBg and inheritBorder', () => {
+    const themes = { text: defaultTheme.text, title: defaultTheme.title, list: defaultTheme.list, label: defaultTheme.label, divider: defaultTheme.divider };
+    const resolved = Object.fromEntries(Object.entries(themes).map(([name, theme]) => {
+      const keys = (theme as unknown as { resolveExtractedKeys(props: object): Record<string, string> }).resolveExtractedKeys({});
+      return [name, Object.keys(keys).filter(key => key.startsWith('inherit')).sort()];
+    }));
+    expect(resolved).toEqual(Object.fromEntries(Object.keys(themes).map(name => [name, ['inheritColor']])));
   });
 
   it('explicit noInheritColor blocks the expansion on both entry points', () => {

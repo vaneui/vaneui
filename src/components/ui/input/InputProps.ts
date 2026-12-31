@@ -39,7 +39,6 @@ import type {
   StatusProps,
   TruncateProps,
   WhitespaceProps,
-  WordBreakProps,
   AutosizeProps
 } from '../props';
 
@@ -82,7 +81,6 @@ export type InputProps = BaseProps &
   StatusProps &
   TruncateProps &
   WhitespaceProps &
-  WordBreakProps &
   AutosizeProps &
   CleanHTMLProps<React.InputHTMLAttributes<HTMLInputElement>> & {
   /** Content at the start, inside the field: an icon, a text such as "https://" or a small button. */

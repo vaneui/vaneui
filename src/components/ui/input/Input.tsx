@@ -14,6 +14,7 @@ import { splitFieldBox } from "../../utils/placing";
 import { useDisabledControl } from "../../utils/disabledLink";
 import type { InputWrapperProps } from "./InputWrapperProps";
 import { registerTriggerTag } from '../../utils/triggerAria';
+import { withoutWordBreak } from '../../utils/withoutCategories';
 
 // While valid and without a section the wrapper is no box, as it has nothing to place.
 const BOXLESS_WRAPPER: Partial<InputWrapperProps> = { contents: true };
@@ -25,7 +26,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       prefix = startSection,
       suffix = endSection,
       ...controlProps
-    } = useThemedFieldControlProps(rawProps);
+    } = useThemedFieldControlProps(withoutWordBreak(rawProps));
     // an onClick, also one from a Menu or PopupTrigger, runs only while the field is on, a fieldset included
     const props = useDisabledControl(controlProps, !!controlProps.disabled);
     const theme = useTheme();

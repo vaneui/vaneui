@@ -1,6 +1,6 @@
 /** Placement props for positioning floating elements relative to their anchor */
 export interface PlacementProps {
-  /** Position above anchor, centered horizontally (default) */
+  /** Position above anchor, centered horizontally */
   placeTop?: boolean;
   /** Position above anchor, aligned to start (left) */
   placeTopStart?: boolean;

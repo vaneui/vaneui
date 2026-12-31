@@ -1,4 +1,4 @@
-import { ComponentTheme, layoutClassMappers } from "../theme/common";
+import { ComponentTheme, layoutClassMappers, focusVisibleBoxAppearance } from "../theme/common";
 import type { ColProps } from "./ColProps";
 import type { ColTheme } from "./ColTheme";
 import { COL_CATEGORIES } from "./ColCategories";
@@ -15,6 +15,10 @@ export const defaultColTheme = new ComponentTheme<ColProps, ColTheme>(
     size: {
       ...layoutClassMappers.size,
       breakpoint: new BreakpointClassMapper(),
+    },
+    appearance: {
+      ...layoutClassMappers.appearance,
+      focusVisible: focusVisibleBoxAppearance,
     },
     layout: {
       ...layoutClassMappers.layout,

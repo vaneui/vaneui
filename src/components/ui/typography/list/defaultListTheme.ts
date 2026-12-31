@@ -1,4 +1,5 @@
 import { ComponentTheme } from "../../theme/common/ComponentTheme";
+import type { ListStyleKey } from "../../props";
 import type { ListProps } from "./ListProps";
 import type { ListTheme } from "./ListTheme";
 import { typographyClassMappers } from "../../theme/common/typographyClassMappers";
@@ -7,13 +8,16 @@ import { ListStyleClassMapper } from "../../theme/list/listStyleClassMapper";
 import { ListPositionClassMapper } from "../../theme/list/listPositionClassMapper";
 import { ListGapClassMapper } from "../../theme/list/listGapClassMapper";
 import { bgAppearance } from "../../theme/common/appearanceClassMappers";
+import { pickFirstTruthyKeyByCategory } from "../../../utils/componentUtils";
 import { LIST_CATEGORIES } from "../common";
 import { listDefaults } from "./listDefaults";
+
+const ORDERED_MARKERS = new Set<ListStyleKey>(['listDecimal', 'listLowerAlpha', 'listLowerRoman']);
 
 /** The shared typography mappers. It has a background, which the `transparent` default turns off. */
 export const defaultListTheme: ComponentTheme<ListProps, ListTheme> = new ComponentTheme<ListProps, ListTheme>(
   "ul",
-  "vane-list [&_ul]:list-[circle] [&_ul_ul]:list-[square] [&_ol]:list-[lower-alpha] [&_ol_ol]:list-[lower-roman]",
+  "vane-list",
   {
     size: {
       text: typographyClassMappers.size.text,
@@ -36,10 +40,10 @@ export const defaultListTheme: ComponentTheme<ListProps, ListTheme> = new Compon
   },
   listDefaults,
   LIST_CATEGORIES,
-  (props: ListProps) => {
-    const componentProps = props as unknown as Record<string, boolean>;
-    const isOrdered = componentProps?.listDecimal || componentProps?.listLowerAlpha || componentProps?.listLowerRoman;
-    return isOrdered ? "ol" : "ul";
+  (props: ListProps, defaults: Partial<ListProps>) => {
+    const marker = pickFirstTruthyKeyByCategory(
+      props as Record<string, unknown>, defaults as Record<string, unknown>, 'listStyle');
+    return marker !== undefined && ORDERED_MARKERS.has(marker) ? "ol" : "ul";
   },
   'ui'
 );

@@ -1,7 +1,7 @@
-/** Take the background color from the typography around it. */
+/** Deprecated: these props do nothing. A component without a surface shows what is behind it. */
 export interface InheritBgProps {
-  /** Inherit background color from parent via CSS variable cascade */
+  /** @deprecated Does nothing: a component without a surface shows what is behind it. */
   inheritBg?: boolean;
-  /** Keep own background; do not inherit from parent */
+  /** @deprecated Does nothing, as inheritBg does. */
   noInheritBg?: boolean;
 }

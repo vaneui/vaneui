@@ -54,11 +54,14 @@ export const List = forwardRef<HTMLUListElement, ListProps>(
     const { start, reversed } = props as { start?: unknown; reversed?: unknown };
     const style = pickFirstTruthyKeyByCategory(
       props as Record<string, unknown>, listTheme.defaults as Record<string, unknown>, 'listStyle');
+    // Without a marker prop or a provider default for one, rules.css gives a nested List the marker of its level.
+    const chosen = pickFirstTruthyKeyByCategory(props as Record<string, unknown>, {}, 'listStyle') !== undefined
+      || (style !== undefined && listTheme.setsDefault('listStyle'));
     const marker = widestMarker(style, start, reversed, props.children);
     const markerStyle = marker === undefined
       ? {}
       : { style: { '--vane-list-marker': marker, ...props.style } as CSSProperties };
-    return <ThemedComponent ref={ref} theme={listTheme} {...props} {...markerStyle} />
+    return <ThemedComponent ref={ref} theme={listTheme} {...(chosen ? {} : { 'data-level-marker': '' })} {...props} {...markerStyle} />
   }
 );
 

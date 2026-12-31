@@ -1,6 +1,6 @@
 import { test, expect } from './base';
 import {
-  CAPTION_OWN_APPEARANCES, CAPTION_SURFACES, CAPTION_TABLE_APPEARANCES, CAPTION_VARIANTS,
+  CAPTION_OWN_APPEARANCES, CAPTION_OWN_TABLES, CAPTION_SURFACES, CAPTION_TABLE_APPEARANCES, CAPTION_VARIANTS,
   MARK_APPEARANCES, MARK_FILLS, MARK_SCHEMES, MARK_VARIANTS,
 } from './fixtures/mark-fixtures';
 
@@ -81,17 +81,36 @@ test('a filled Table\'s caption takes the text color of the surface it sits on, 
   expect(problems).toEqual([]);
 });
 
-test('an outline or ghost Table keeps its caption: the color of a Text of its appearance on the same surface', async ({ page }) => {
+test('the caption of an outline or ghost Table is secondary text, whatever the appearance of the Table', async ({ page }) => {
   const read = await readCaptions(page);
   const problems: string[] = [];
   for (const surface of SURFACES) {
-    for (const variant of MARK_VARIANTS.filter(v => v !== 'filled')) {
+    const text = read[`caption-${surface}-text-secondary`];
+    expect(text, `the secondary Text on ${surface}`).toBeDefined();
+    for (const variant of CAPTION_OWN_TABLES) {
       for (const appearance of MARK_APPEARANCES) {
         const id = `caption-${surface}-${variant}-${appearance}`;
         const caption = read[id];
-        const text = read[`caption-${surface}-text-${appearance}`];
+        if (!caption) { problems.push(`${id}: not drawn`); continue; }
+        if (caption.color !== text.color) problems.push(`${id}: ${caption.color}, a secondary Text there is ${text.color}`);
+        if (toAlpha(caption.background) !== 0) problems.push(`${id}: paints ${caption.background}`);
+      }
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+test('a caption with an appearance of its own has the color of a Text of that appearance on the same surface', async ({ page }) => {
+  const read = await readCaptions(page);
+  const problems: string[] = [];
+  for (const surface of SURFACES) {
+    for (const variant of CAPTION_OWN_TABLES) {
+      for (const own of MARK_FILLS) {
+        const id = `caption-${surface}-own-${variant}-${own}`;
+        const caption = read[id];
+        const text = read[`caption-${surface}-text-${own}`];
         if (!caption || !text) { problems.push(`${id}: not drawn`); continue; }
-        if (caption.color !== text.color) problems.push(`${id}: ${caption.color}, a ${appearance} Text there is ${text.color}`);
+        if (caption.color !== text.color) problems.push(`${id}: ${caption.color}, a ${own} Text there is ${text.color}`);
       }
     }
   }
@@ -100,7 +119,10 @@ test('an outline or ghost Table keeps its caption: the color of a Text of its ap
 
 test('every caption reads 4.5:1 on the surface it sits on', async ({ page }) => {
   const read = await readCaptions(page);
-  const low = SURFACES.flatMap(surface => MARK_VARIANTS.flatMap(variant => MARK_APPEARANCES.map(a => `caption-${surface}-${variant}-${a}`)))
+  const low = SURFACES.flatMap(surface => [
+    ...MARK_VARIANTS.flatMap(variant => MARK_APPEARANCES.map(a => `caption-${surface}-${variant}-${a}`)),
+    ...CAPTION_OWN_TABLES.flatMap(variant => MARK_FILLS.map(own => `caption-${surface}-own-${variant}-${own}`)),
+  ])
     .filter(id => !read[id] || read[id].ratio < MIN)
     .map(id => `${id}: ${read[id]?.ratio ?? 'not drawn'}`);
   expect(low).toEqual([]);

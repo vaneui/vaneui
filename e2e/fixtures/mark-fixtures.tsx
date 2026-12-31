@@ -173,6 +173,9 @@ export function WarningSegmentFixtures() {
   );
 }
 
+/** The variants of a Table whose caption keeps its own appearance. */
+export const CAPTION_OWN_TABLES = ['outline', 'ghost'] as const;
+
 /** One Table with a caption, and next to it the Text a caption on the same surface reads like. */
 function CaptionSet({ id }: { id: string }) {
   return (
@@ -188,6 +191,17 @@ function CaptionSet({ id }: { id: string }) {
           {MARK_APPEARANCES.map(appearance => (
             <Table key={appearance} {...lookOf(appearance, variant)} wFit data-testid={`caption-${id}-table-${variant}-${appearance}`}>
               <Caption data-testid={`caption-${id}-${variant}-${appearance}`}>Q3 revenue</Caption>
+              <Tbody><Tr><Td>Halcyon</Td><Td>$120</Td></Tr></Tbody>
+            </Table>
+          ))}
+        </Row>
+      ))}
+      {/* captions with an appearance of their own, in a Table of another one */}
+      {CAPTION_OWN_TABLES.map(variant => (
+        <Row key={variant} flexWrap itemsStart>
+          {MARK_FILLS.map(own => (
+            <Table key={own} {...lookOf('accent', variant)} wFit>
+              <Caption {...{ [own]: true }} data-testid={`caption-${id}-own-${variant}-${own}`}>Q3 revenue</Caption>
               <Tbody><Tr><Td>Halcyon</Td><Td>$120</Td></Tr></Tbody>
             </Table>
           ))}

@@ -19,7 +19,7 @@ export const defaultListItemTheme: ComponentTheme<TypographyProps, ListItemTheme
     },
     appearance: {
       ...typographyClassMappers.appearance,
-      // delta: list items support `filled`/`transparent` backgrounds, unlike background-less typography
+      // delta: a `filled` list item paints its fill, unlike background-less typography
       background: bgAppearance,
       // `alwaysOutput`, since an item has no appearance of its own and takes the List's color
       text: new SimpleConsumerClassMapper({ base: textConsumerClass, alwaysOutput: true }, 'text'),

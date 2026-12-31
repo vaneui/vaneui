@@ -14,10 +14,11 @@ import { defaultInputSectionTheme } from "../input/defaultInputSectionTheme";
 import { hasSection, sectionKeysOf, useSectionWidths, withSectionEstimates } from "../input/fieldSections";
 import { useDisabledControl } from "../../utils/disabledLink";
 import { registerTriggerTag } from '../../utils/triggerAria';
+import { withoutWordBreak } from '../../utils/withoutCategories';
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select(rawProps, ref) {
-    const controlProps = useThemedFieldControlProps(rawProps);
+    const controlProps = useThemedFieldControlProps(withoutWordBreak(rawProps));
     // an onClick, also one from a Menu or PopupTrigger, runs only while the field is on, a fieldset included
     const props = useDisabledControl({ ...controlProps }, !!controlProps.disabled);
     const theme = useTheme();

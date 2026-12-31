@@ -1,9 +1,10 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
+import { TALL_DIVIDER_ROWS } from './fixtures/vertical-divider-fixtures';
 
 // The fixture sections this spec reads (see `sections` in ./base).
-test.use({ sections: ['NumbersAndDividersFixtures'] });
+test.use({ sections: ['NumbersAndDividersFixtures', 'VerticalDividerFixtures'] });
 
-// Table cell vertical alignment, tabular digits, minW0 and divided Row/Col/Stack.
+// Table cell vertical alignment, tabular digits, minW0, divided Row/Col/Stack and the vertical Divider.
 
 /** Resolve a CSS expression to a computed color inside `el`, so var() refs resolve in its scope */
 async function colorIn(el: Locator, css: string): Promise<string> {
@@ -136,5 +137,69 @@ test.describe('divided Row, Col and Stack', () => {
     const line = await getStyle(second, 'border-top-color');
     expect(line).toBe(await colorIn(col, 'var(--divider-color)'));
     expect(line).not.toBe('rgba(0, 0, 0, 0)');
+  });
+});
+
+test.describe('vertical Divider', () => {
+  /** The painted line and the content box of the parent around it. */
+  const lineIn = (page: Page, id: string) => byId(page, id).evaluate(el => {
+    const parent = el.parentElement!;
+    const outer = parent.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const px = (of: Element, name: string) => parseFloat(getComputedStyle(of).getPropertyValue(name));
+    return {
+      top: box.top - outer.top - px(parent, 'padding-top') - px(parent, 'border-top-width'),
+      bottom: outer.bottom - px(parent, 'padding-bottom') - px(parent, 'border-bottom-width') - box.bottom,
+      // the padding of a padded Divider is left out of the line
+      height: box.height - px(el, 'padding-top') - px(el, 'padding-bottom'), width: box.width - px(el, 'padding-left') - px(el, 'padding-right'), room: outer.height,
+      painted: getComputedStyle(el).backgroundColor,
+    };
+  });
+
+  for (const row of TALL_DIVIDER_ROWS) {
+    test(`is as tall as its row (${row})`, async ({ page }) => {
+      const line = await lineIn(page, `vd-${row}`);
+      expect(line.room).toBeGreaterThanOrEqual(20);
+      expect(line.height).toBeGreaterThanOrEqual(16);
+      expect(Math.abs(line.top)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(line.bottom)).toBeLessThanOrEqual(0.5);
+      expect(line.width).toBeCloseTo(1, 1);
+      expect(line.painted).not.toBe('rgba(0, 0, 0, 0)');
+    });
+  }
+
+  test('an alignSelf prop places it', async ({ page }) => {
+    const [start, center, end] = await Promise.all(['start', 'center', 'end'].map(side => lineIn(page, `vd-self-${side}`)));
+    expect([start, center, end].map(line => line.height)).toEqual([20, 20, 20]);
+    expect(start.top).toBeCloseTo(0, 0);
+    expect(center.top).toBeCloseTo(center.bottom, 0);
+    expect(end.bottom).toBeCloseTo(0, 0);
+  });
+
+  test('one with a height of its own stays in the middle of the row', async ({ page }) => {
+    for (const id of ['vd-own-style', 'vd-own-class']) {
+      const line = await lineIn(page, id);
+      expect(line.height, id).toBe(16);
+      expect(line.top, id).toBeCloseTo(line.bottom, 0);
+    }
+  });
+
+  test('in a centered column it takes the free height and stays in the middle', async ({ page }) => {
+    const { line, column } = await byId(page, 'vd-timeline').evaluate(el => ({
+      line: el.getBoundingClientRect().toJSON() as DOMRect, column: el.parentElement!.getBoundingClientRect().toJSON() as DOMRect,
+    }));
+    expect(line.height).toBeGreaterThan(20);
+    expect(line.left + line.width / 2).toBeCloseTo(column.left + column.width / 2, 0);
+  });
+
+  test('a horizontal Divider in a Row stays a line across, in the middle', async ({ page }) => {
+    const box = await byId(page, 'vd-horizontal').evaluate(el => {
+      const row = el.parentElement!.getBoundingClientRect();
+      const line = el.getBoundingClientRect();
+      return { width: line.width, height: line.height, above: line.top - row.top, below: row.bottom - line.bottom };
+    });
+    expect(box.width).toBeGreaterThan(100);
+    expect(box.height).toBeCloseTo(1, 1);
+    expect(Math.abs(box.above - box.below)).toBeLessThanOrEqual(1);
   });
 });

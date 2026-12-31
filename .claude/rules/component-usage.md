@@ -778,6 +778,17 @@ at its own width. A `Code` with `truncate minW0` ends a long key in an ellipsis:
 </Row>
 ```
 
+A `vertical` `Divider` in a `Row` is as tall as the row. A height in its `style` makes it shorter, and an
+`alignSelf*` prop places it (`alignSelfStart`):
+
+```tsx
+<Row>
+  <Text>Draft</Text>
+  <Divider vertical />
+  <Text secondary>Edited yesterday</Text>
+</Row>
+```
+
 ### Full-height pages and balanced headings
 
 `minHDvh` makes a `Section`, `Container`, `Row`, `Col`, `Stack`, `Card` or Grid at least as tall
@@ -855,6 +866,10 @@ edge of a `Card`; its border, shadow and focus outline stay.
   <ListItem>Step two</ListItem>
 </List>
 ```
+
+A `List` nested in a `ListItem` changes its marker per level (a disc, a circle, then squares), and a
+marker prop on it wins (`listDisc`, `listSquare`, `listDecimal`). `listDecimal`, `listLowerAlpha` and
+`listLowerRoman` render an `<ol>`, also when they come from a `ThemeProvider`.
 
 `truncate` or `lineClamp2` to `lineClamp5` on a `ListItem` cuts its text inside the item and keeps
 its marker or icon (the text sits in a `span.vane-list-item-text`).
@@ -1234,7 +1249,7 @@ Controls whether colors are applied as background fill or as border/text only.
 
 `outline` is the default for most components. Exceptions: `Checkbox`, `Radio`, `Switch` and `Tooltip` default to `filled`, and `Link` has no variant default (it renders as a link).
 
-An appearance or variant on `Table` reaches its rows and cells, so set it once on the table: `<Table success>` colors the row rules and the header text, `<Table filled>` fills the table, its text follows the fill and its row rules take the divider color of a fill. A cell with its own appearance (`<Td danger>`) keeps it. A `Caption` renders outside the table's box, on what the table sits on, so the caption of a filled Table, in any variant, takes the text color of that surface (the page, a Card, a fill around the table), as a `Text` there would, and what sits in it (a `Link`, a `Text`, a ghost `Button`) takes the colors, hover and pressed steps and focus ring it would have beside the table; the caption of an outline or ghost Table takes the Table's text color.
+An appearance or variant on `Table` reaches its rows and cells, so set it once on the table: `<Table success>` colors the row rules and the header text, `<Table filled>` fills the table, its text follows the fill and its row rules take the divider color of a fill. A cell with its own appearance (`<Td danger>`) keeps it. A `Caption` renders outside the table's box, on what the table sits on, so the caption of a filled Table, in any variant, takes the text color of that surface (the page, a Card, a fill around the table), as a `Text` there would, and what sits in it (a `Link`, a `Text`, a ghost `Button`) takes the colors, hover and pressed steps and focus ring it would have beside the table; the caption of an outline or ghost Table is secondary text whatever the Table's appearance, and takes an appearance of its own (`<Caption danger>`).
 
 ## Shape Props
 

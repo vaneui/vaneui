@@ -1,5 +1,6 @@
 import { DeepPartial } from "./deepPartial";
 import { ComponentKeys, canonicalKey, withBothNames } from "../ui/props";
+import { MULTI_VALUE_CATEGORIES } from "./componentUtils";
 
 const isObject = (item: unknown): item is Record<string, unknown> => {
   return item !== null && typeof item === 'object' && !Array.isArray(item);
@@ -75,11 +76,14 @@ export const deepClone = <T extends object>(source: T): T => {
   return output;
 }
 
-// reverse-lookup built once at module load (key → its exclusive group)
+// reverse-lookups built once at module load (key → its exclusive group, and the sides that add up)
 const keyToGroup = new Map<string, readonly string[]>();
-for (const group of Object.values(ComponentKeys)) {
-  for (const key of group as readonly string[]) {
-    keyToGroup.set(key, group as readonly string[]);
+const sideKeys = new Set<string>();
+for (const [category, group] of Object.entries<readonly string[]>(ComponentKeys)) {
+  for (const key of group) {
+    keyToGroup.set(key, group);
+    // `border` and `noBorder` stand for the whole box, so they replace the sides
+    if (MULTI_VALUE_CATEGORIES.has(category) && key !== category && !key.startsWith('no')) sideKeys.add(key);
   }
 }
 
@@ -91,21 +95,24 @@ export const mergeDefaults = (
 ): Record<string, boolean> => {
   const finalDefaults = {...baseDefaults};
   const overrideDefaults = withBothNames(overrides);
+  const sidesTurnedOn = new Set<string>();
 
   for (const key in overrideDefaults) {
     if (Object.prototype.hasOwnProperty.call(overrideDefaults, key)) {
       const overrideValue = overrideDefaults[key];
 
-      // setting one exclusive-group key to true resets the others to false
+      // setting one exclusive-group key to true resets the others to false, but the sides set with it
       if (overrideValue) {
+        const isSide = sideKeys.has(key);
         const group = findGroup(key);
         if (group) {
           group.forEach(groupKey => {
-            if (canonicalKey(groupKey) !== canonicalKey(key)) {
+            if (canonicalKey(groupKey) !== canonicalKey(key) && !(isSide && sidesTurnedOn.has(groupKey))) {
               finalDefaults[groupKey] = false;
             }
           });
         }
+        if (isSide) sidesTurnedOn.add(key);
       }
 
       finalDefaults[key] = overrideValue;

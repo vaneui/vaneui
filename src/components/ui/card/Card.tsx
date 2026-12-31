@@ -2,6 +2,7 @@ import React, { forwardRef, useEffect, useRef } from 'react';
 import type { CardProps } from "./CardProps";
 import { ThemedComponent } from "../../themedComponent";
 import { useTheme } from "../../themeContext";
+import { focusRingProps } from "../../utils/focusRing";
 import { useMergedRef } from "../../utils/mergedRef";
 import { isCardPart } from './cardParts';
 import { defaultCardTheme } from "./defaultCardTheme";
@@ -43,8 +44,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       ? { 'data-own-padding': '' }
       : undefined;
 
-    // A focus ring only with an href, which renders an <a>. noFocusVisible wins, so nothing is added then.
-    const focusInjection = props.href && !props.noFocusVisible ? { focusVisible: true as const } : undefined;
+    // A focus ring only with an href, which renders an <a>.
+    const focusInjection = focusRingProps(cardTheme, props, !!props.href);
 
     if (isCompoundMode) {
       return <ThemedComponent ref={mergedRef} theme={cardTheme} noPadding {...focusInjection} {...ownPadding} {...props}>{children}</ThemedComponent>;
