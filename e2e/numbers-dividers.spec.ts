@@ -1,5 +1,7 @@
 import { test, expect, getStyle, type Locator, type Page } from './base';
-import { TALL_DIVIDER_ROWS } from './fixtures/vertical-divider-fixtures';
+import {
+  APP_BUILD_HEIGHTS, APP_HEIGHTS, APP_LOOKS, APP_MAX_HEIGHTS, APP_MIN_HEIGHTS, BARE_DIVIDERS, DIVIDER_ROWS, PHONE_HEIGHT, TALL_DIVIDER_ROWS,
+} from './fixtures/vertical-divider-fixtures';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['NumbersAndDividersFixtures', 'VerticalDividerFixtures'] });
@@ -217,14 +219,6 @@ test.describe('vertical Divider', () => {
       expect(atEnd.height).toBe(16);
       expect(atEnd.bottom).toBeCloseTo(0, 0);
     });
-
-    test('is as tall as its row when the class sets no height', async ({ page }) => {
-      await page.addStyleTag({ content: '.tint { background-color: rgb(255, 0, 0) }' });
-      const line = await lineIn(page, 'vd-app-tint');
-      expect(line.painted).toBe('rgb(255, 0, 0)');
-      expect(line.room).toBeGreaterThanOrEqual(40);
-      expect(line.height).toBeCloseTo(line.room, 0);
-    });
   });
 
   test('in a centered column it takes the free height and stays in the middle', async ({ page }) => {
@@ -244,5 +238,122 @@ test.describe('vertical Divider', () => {
     expect(box.width).toBeGreaterThan(100);
     expect(box.height).toBeCloseTo(1, 1);
     expect(Math.abs(box.above - box.below)).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe('a vertical Divider that an app styles', () => {
+  test.use({ sections: ['NumbersAndDividersFixtures', 'StyledDividerFixtures'] });
+
+  const DESKTOP = 1280;
+  const PHONE = 375;
+  const ROWS = Object.keys(DIVIDER_ROWS);
+  const hasHeight = (row: string) => DIVIDER_ROWS[row].row?.style?.height !== undefined;
+  const ROWS_WITH_HEIGHT = ROWS.filter(hasHeight);
+
+  /** The lines of the styles, each in every row, measured across the row, or across the column of a row that stacks. */
+  const boxesOf = (page: Page, styles: string[], rows = ROWS) => page.evaluate(({ styles, rows }) => styles.flatMap(style => rows.map(row => {
+    const line = document.querySelector(`[data-testid="vd-${style} / ${row}"]`)!;
+    const parent = line.parentElement!;
+    const probe = document.createElement('span');
+    probe.style.cssText = 'display: inline-block; width: 0; height: 0';
+    line.previousElementSibling!.append(probe);
+    const baseline = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    const [box, outer] = [line.getBoundingClientRect(), parent.getBoundingClientRect()];
+    const stacked = getComputedStyle(parent).flexDirection.startsWith('column');
+    return {
+      style,
+      row,
+      height: box.height,
+      before: stacked ? box.left - outer.left : box.top - outer.top,
+      after: stacked ? outer.right - box.right : outer.bottom - box.bottom,
+      toBaseline: stacked ? Infinity : baseline - box.bottom,
+    };
+  })), { styles, rows });
+
+  type Box = Awaited<ReturnType<typeof boxesOf>>[number];
+
+  const inWords = ({ height, before, after, toBaseline }: Pick<Box, 'height' | 'before' | 'after' | 'toBaseline'>) => {
+    const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+    if (near(height, 0)) return 'not drawn';
+    if (near(before, 0) && near(after, 0)) return 'as tall as the row';
+    const place = near(before, after) ? 'middle' : near(before, 0) ? 'start' : near(after, 0) ? 'end' : near(toBaseline, 0) ? 'baseline' : undefined;
+    return `${Math.round(height)}px ${place ? `at the ${place}` : `with ${before.toFixed(1)}px before and ${after.toFixed(1)}px after it`}`;
+  };
+
+  /** `<style> / <row>` with what is drawn there. */
+  const linesOf = async (page: Page, styles: string[], { rows = ROWS, width = DESKTOP } = {}) => {
+    await page.setViewportSize({ width, height: 900 });
+    return Object.fromEntries((await boxesOf(page, styles, rows)).map(box => [`${box.style} / ${box.row}`, inWords(box)]));
+  };
+
+  const expected = (styles: string[], rows: string[], words: (row: string) => string) => (
+    Object.fromEntries(styles.flatMap(style => rows.map(row => [`${style} / ${row}`, words(row)])))
+  );
+  const asTallAsTheRow = (styles: string[], rows = ROWS) => expected(styles, rows, () => 'as tall as the row');
+  /** What 1.20.2 drew for a line of 16px, on a desktop and on a phone alike. */
+  const placed = (styles: string[], rows = ROWS) => expected(styles, rows, row => `16px at the ${DIVIDER_ROWS[row].place}`);
+
+  const expectPlaced = async (page: Page, styles: string[]) => {
+    expect.soft(await linesOf(page, styles), 'on a desktop').toEqual(placed(styles));
+    expect.soft(await linesOf(page, styles, { width: PHONE }), 'on a phone').toEqual(placed(styles));
+  };
+
+  test('keeps the height the app gives it, and its place in every Row', async ({ page }) => {
+    await page.addStyleTag({ content: '.sep { height: 16px }' });
+    await expectPlaced(page, Object.keys(APP_HEIGHTS));
+  });
+
+  test('keeps both when the class is in a layer of the app', async ({ page }) => {
+    await page.addStyleTag({ content: '@layer app { .sep { height: 16px } }' });
+    await expectPlaced(page, ['class', 'provider class', 'provider class for a default prop']);
+  });
+
+  test.describe('in the Tailwind build of the app', () => {
+    test.use({ harnessPage: '/test-tailwind.html' });
+    test.skip(() => test.info().project.name === 'prebuilt', 'the tailwind project opens the same page in Chromium');
+
+    test('keeps the height of an @utility or a theme key, and its place in every Row', async ({ page }) => {
+      await expectPlaced(page, Object.keys(APP_BUILD_HEIGHTS));
+    });
+
+    test('takes a height on phones alone', async ({ page }) => {
+      const at = (width: number) => linesOf(page, [PHONE_HEIGHT], { rows: ROWS_WITH_HEIGHT, width });
+      expect(await at(DESKTOP)).toEqual(asTallAsTheRow([PHONE_HEIGHT], ROWS_WITH_HEIGHT));
+      expect(await at(PHONE)).toEqual(placed([PHONE_HEIGHT], ROWS_WITH_HEIGHT));
+    });
+  });
+
+  test('stops at the most the app gives it, in the same place', async ({ page }) => {
+    const styles = Object.keys(APP_MAX_HEIGHTS);
+    expect(await linesOf(page, styles, { rows: ROWS_WITH_HEIGHT })).toEqual(placed(styles, ROWS_WITH_HEIGHT));
+  });
+
+  test('takes at least what the app gives it, and stays inside the Row', async ({ page }) => {
+    for (const { style, row, height, before, after } of await boxesOf(page, Object.keys(APP_MIN_HEIGHTS))) {
+      expect.soft(height, `${style} / ${row}`).toBeGreaterThanOrEqual(24);
+      expect.soft(Math.min(before, after), `room around ${style} / ${row}`).toBeGreaterThanOrEqual(-0.5);
+    }
+  });
+
+  test('is as tall as the Row when nothing gives it a height', async ({ page }) => {
+    await page.addStyleTag({ content: '.sep { height: 16px }' });
+    const styles = Object.keys(BARE_DIVIDERS);
+    expect(await linesOf(page, styles)).toEqual(asTallAsTheRow(styles));
+  });
+
+  // CSS cannot tell such a class from one with a height, and only Chromium has a keyword that is right for both.
+  test('is as tall as the Row under a class without a height, in Firefox and Safari where the Row has one', async ({ page, browserName }) => {
+    await page.addStyleTag({ content: '.tint { background-color: rgb(255, 0, 0) }' });
+    expect(await getStyle(byId(page, 'vd-color class / with a height'), 'background-color')).toBe('rgb(255, 0, 0)');
+    const styles = Object.keys(APP_LOOKS);
+    const lines = await linesOf(page, styles);
+    const always = ROWS.filter(row => hasHeight(row) || (browserName === 'chromium' && row !== 'itemsBaseline'));
+    const others = ROWS.filter(row => !always.includes(row));
+    expect(lines).toMatchObject(asTallAsTheRow(styles, always));
+    // the others may be left undrawn, as in 1.20.2, never a line that sticks out of its Row
+    for (const name of Object.keys(asTallAsTheRow(styles, others))) {
+      expect.soft(['not drawn', 'as tall as the row'], name).toContain(lines[name]);
+    }
   });
 });

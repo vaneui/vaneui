@@ -132,7 +132,7 @@ describe('Divider Component Tests', () => {
         expect(divider.className).not.toContain('max-h-[');
       }
       for (const divider of [vertical, verticalY]) {
-        expect(divider).toHaveClass('h-full', 'max-h-[calc(100%-2*var(--py))]');
+        expect(divider).toHaveClass('w-(--bw)', 'max-h-[calc(100%-2*var(--py))]');
         expect(divider.className).not.toContain('max-w-[');
       }
     });
@@ -251,7 +251,7 @@ describe('Divider Component Tests', () => {
       const divider = container.querySelector('div');
       expect(divider).toBeInTheDocument();
       expect(divider).toHaveClass('h-(--bw)', 'w-full'); // horizontal classes
-      expect(divider).not.toHaveClass('w-(--bw)', 'h-full'); // not vertical
+      expect(divider).not.toHaveClass('w-(--bw)'); // not vertical
     });
 
     it('should apply horizontal classes when horizontal prop is set', () => {
@@ -274,8 +274,9 @@ describe('Divider Component Tests', () => {
 
       const divider = container.querySelector('div');
       expect(divider).toBeInTheDocument();
-      expect(divider).toHaveClass('w-(--bw)', 'h-full'); // vertical classes
-      expect(divider).not.toHaveClass('h-(--bw)', 'w-full'); // not horizontal
+      expect(divider).toHaveClass('w-(--bw)'); // the browser tests check its height
+      expect(divider).not.toHaveClass('h-(--bw)');
+      expect(divider).not.toHaveClass('w-full');
     });
 
     it('should work with vertical and other props', () => {
@@ -286,7 +287,7 @@ describe('Divider Component Tests', () => {
       );
 
       const divider = container.querySelector('div');
-      expect(divider).toHaveClass('w-(--bw)', 'h-full'); // vertical
+      expect(divider).toHaveClass('w-(--bw)'); // vertical
       expect(divider).toHaveClass('py-(--py)'); // padding (both axes)
       expect(divider).toHaveClass('px-(--px)');
       expect(divider).toHaveAttribute('data-appearance', 'primary');
@@ -304,9 +305,8 @@ describe('Divider Component Tests', () => {
       const divider = container.querySelector('div');
       // Only one orientation should be active - check that we don't have conflicting classes
       const hasHorizontalHeight = divider?.classList.contains('h-(--bw)');
-      const hasVerticalHeight = divider?.classList.contains('h-full');
-      // Should not have both height classes
-      expect(hasHorizontalHeight && hasVerticalHeight).toBe(false);
+      const hasVerticalWidth = divider?.classList.contains('w-(--bw)');
+      expect(hasHorizontalHeight && hasVerticalWidth).toBe(false);
     });
   });
 

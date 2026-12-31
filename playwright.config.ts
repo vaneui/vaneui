@@ -11,8 +11,8 @@ const DUAL_PIPELINE_SPECS = /(css-noise-audit|computed-styles|filled-contrast|ch
 // Specs whose rules a Next.js build rewrites: :dir() and light-dark() are lowered for older browsers.
 const NEXT_PIPELINE_SPECS = /[\\/](rtl|system-scheme|alert-tint)\.spec\.ts$/;
 
-// Specs of what engines do differently: placing popups, focus order, wrapping, pointer events on disabled controls.
-const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover|warning-segments|focus-ring-clip|skeleton|popup-pointer|submenu)\.spec\.ts$/;
+// Specs of what engines do differently: placing popups, focus order, wrapping, heights in a row, disabled controls.
+const CROSS_ENGINE_SPECS = /[\\/](menu|overlay|z-index-stacking|top-layer|phone-widths|popup-keyboard|popup-edges|disabled-tooltip|relative-color-supports|b-hover|warning-segments|focus-ring-clip|skeleton|popup-pointer|submenu|numbers-dividers|list-markers)\.spec\.ts$/;
 
 export default defineConfig<TestOptions>({
   testDir: './e2e',
