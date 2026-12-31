@@ -169,6 +169,13 @@ function isInPlace(anchor: Axes<Span>, popup: Axes<Span>, rooms: Axes<Span[]>, p
   });
 }
 
+// With room on neither side it is pushed over its anchor. Above or below it always has room.
+function pushesOf(anchor: Axes<Span>, popup: Axes<Span>, placement: PopupPlacement, gap: number) {
+  const depth = popup.x[1] - popup.x[0] + gap;
+  const mayBePushed = axisOf(placement) === 'x' && depth > anchor.x[0] && depth > windowSize().width - anchor.x[1];
+  return (edge?: Edge) => mayBePushed && (!edge || placement.endsWith(edge));
+}
+
 // WebKit is off by the page scroll when the anchor is in a fixed box; such a popup is placed by script.
 export function shiftedByPageScroll(anchorBox: Box, popupBox: Box, placement: PopupPlacement, gap: number): boolean {
   const { scrollX, scrollY } = window;
@@ -176,10 +183,7 @@ export function shiftedByPageScroll(anchorBox: Box, popupBox: Box, placement: Po
   const anchor = spansOf(anchorBox);
   const popup = spansOf(popupBox);
   const { width, height } = windowSize();
-  // With room on neither side it is pushed over its anchor. Above or below it always has room.
-  const depth = popup.x[1] - popup.x[0] + gap;
-  const mayBePushed = axisOf(placement) === 'x' && depth > anchor.x[0] && depth > width - anchor.x[1];
-  if (isInPlace(anchor, popup, { x: [[0, width]], y: [[0, height]] }, placement, [gap], edge => mayBePushed && (!edge || placement.endsWith(edge)))) return false;
+  if (isInPlace(anchor, popup, { x: [[0, width]], y: [[0, height]] }, placement, [gap], pushesOf(anchor, popup, placement, gap))) return false;
   const movedBack: Axes<Span> = {
     x: [popup.x[0] + scrollX, popup.x[1] + scrollX],
     y: [popup.y[0] + scrollY, popup.y[1] + scrollY],
@@ -190,4 +194,32 @@ export function shiftedByPageScroll(anchorBox: Box, popupBox: Box, placement: Po
     y: [[0, height], [scrollY, scrollY + height], [0, scrollHeight]],
   };
   return isInPlace(anchor, movedBack, rooms, placement, [gap, 0], () => true);
+}
+
+/** Whether the browser left a popup beside its anchor where the window cuts it off, or off by the page scroll. */
+export function isMisplaced(anchorBox: Box, popupBox: Box, placement: PopupPlacement, gap: number): boolean {
+  const { scrollX, scrollY } = window;
+  const { width, height } = windowSize();
+  // (a phone that hides its address bar has room for it under `height`)
+  const lowest = Math.max(height, window.innerHeight);
+  const [anchor, popup] = [spansOf(anchorBox), spansOf(popupBox)];
+  const isInView = anchor.x[1] > 0 && anchor.x[0] < width && anchor.y[1] > 0 && anchor.y[0] < lowest;
+  const fits = popupBox.width <= width && popupBox.height <= lowest;
+  const mayBePushed = pushesOf(anchor, popup, placement, gap);
+  if (!isInView || !fits || isInPlace(anchor, popup, { x: [[0, width]], y: [[0, height], [0, lowest]] }, placement, [gap], mayBePushed)) return false;
+
+  // The browser flips one that is level with its anchor, but pushes one centred on the left or right over it.
+  const isCentred = placement === 'left' || placement === 'right';
+  const isAsPlaced = (at: Axes<Span>, rooms: Axes<Span[]>) => isInPlace(anchor, at, rooms, placement, [gap], edge => edge ? placement.endsWith(edge) : isCentred || mayBePushed());
+  const isCut = popup.x[0] < -1 || popup.x[1] > width + 1 || popup.y[0] < -1 || popup.y[1] > lowest + 1;
+  // Chromium and WebKit push one that has no room beside its anchor into the page, not into the window.
+  const page: Span[] = [[0, width], [-scrollX, width - scrollX]];
+  if (isCut && isAsPlaced(popup, { x: axisOf(placement) === 'x' ? page : [popup.x], y: [popup.y] })) return true;
+  // WebKit takes an anchor in a box that was fixed for one that is further on by the page scroll.
+  const movedBack: Axes<Span> = {
+    x: [popup.x[0] - scrollX, popup.x[1] - scrollX],
+    y: [popup.y[0] - scrollY, popup.y[1] - scrollY],
+  };
+  const anywhere: Span = [-Infinity, Infinity];
+  return (scrollX !== 0 || scrollY !== 0) && isAsPlaced(movedBack, { x: [anywhere, [-scrollX, width - scrollX]], y: [anywhere, [-scrollY, height - scrollY]] });
 }

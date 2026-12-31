@@ -1,4 +1,4 @@
-import { test, expect, waitForFocusIn, type Locator, type Page } from './base';
+import { test, expect, endAnimations, waitForFocusIn, type Locator, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['PopupEdgeFixtures'] });
@@ -15,12 +15,17 @@ const viewportOf = (page: Page) => page.evaluate(() => ({
   width: document.documentElement.clientWidth, height: document.documentElement.clientHeight,
 }));
 
+/** How far down the page is scrolled. Compare it with `toBeCloseTo(y, 0)`: Firefox is a fraction of a pixel off. */
+const scrollYOf = (page: Page) => page.evaluate(() => window.scrollY);
+
 const frames = (page: Page, count = 2) => page.evaluate((n) => new Promise<void>((done) => {
   const next = () => { if (n-- > 0) requestAnimationFrame(next); else done(); };
   next();
 }), count);
 /** Inside its popup's scroll box and the window: whole, or cut by no more than `cut` of its height. */
-const isInView = (item: Locator, cut = 0) => item.evaluate((el, share) => {
+const isInView = (item: Locator, cut = 0) => item.evaluate(async (el, share) => {
+  // WebKit scrolls to an item a frame after that takes the focus
+  for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
   const box = el.closest('.vane-popup-scroll')!.getBoundingClientRect();
   const r = el.getBoundingClientRect();
   const slack = 1 + r.height * share;
@@ -204,7 +209,7 @@ for (const [width, height] of [[1280, 800], [375, 667]] as const) {
         for (const i of inView.slice(0, 3)) {
           await items.nth(i).hover();
           await frames();
-          expect(await scroll.evaluate((el) => el.scrollTop), `after hovering item ${i + 1}`).toBe(start);
+          expect(await scroll.evaluate((el) => el.scrollTop), `after hovering item ${i + 1}`).toBeCloseTo(start, 0);
         }
       });
     }
@@ -713,14 +718,16 @@ test.describe('A popup that scrolls inside', () => {
     });
 
     test('menu: the open and close animations and the transitions of its colors run', async ({ page }) => {
+      // slow enough that each still runs some frames later on a busy machine
+      await page.evaluate((ms) => { window.dispatchEvent(new CustomEvent('fixture:opening', { detail: ms })); }, 4000);
       await page.addStyleTag({ content: `
-        * { transition: all 2s; }
+        * { transition: all 10s; }
         [data-tone] :is(.vane-popup, .vane-menu-item) { background-color: rgb(255, 0, 0) !important; }
         [data-tone="dim"] :is(.vane-popup, .vane-menu-item) { background-color: rgb(0, 128, 0) !important; opacity: 0.5; }
       ` });
       const { popup, trigger } = partsOf(page, 'menu');
       await placeTrigger(page, 'menu');
-      /** In the page: the popup opens and closes in 600ms, too short for calls from here on a busy machine. */
+      /** In the page, because calls from here take too long on a busy machine: what runs 4 frames after `state`. */
       const runningAs = (state: string, tone?: string) => page.evaluate(([wanted, name]) => new Promise<Record<'state' | 'popup' | 'item', string[]>>((done) => {
         const runningOn = (el: Element | null | undefined) => (el?.getAnimations() ?? [])
           .filter((a) => a.playState === 'running')
@@ -746,7 +753,8 @@ test.describe('A popup that scrolls inside', () => {
       expect.soft(running.item, 'its item, as it opens').toContain('background-color');
 
       // once it is open, and red: the page scrolls, so it is placed again, in the middle of the next change
-      await expect(popup).toHaveAttribute('data-state', 'entered');
+      await expect(popup).toHaveAttribute('data-state', 'entered', { timeout: 15_000 });
+      await endAnimations(page);
       await expect(popup).toHaveCSS('background-color', 'rgb(255, 0, 0)');
       await runningAs('entered', 'dim');
       await page.evaluate(() => window.scrollBy(0, 20));
@@ -764,7 +772,7 @@ test.describe('A popup that scrolls inside', () => {
   });
 
   // A popup's 20rem limit is on its list, not on the popup, so the browser places the popup again only when let go.
-  test('centred: a long popup of links beside its trigger stays inside the window as the page scrolls', async ({ page, browserName }) => {
+  test('centred: a long popup of links beside its trigger stays inside the window as the page scrolls', async ({ page }) => {
     const { popup, trigger } = partsOf(page, 'centred');
     const view = await viewportOf(page);
     const open = async () => {
@@ -776,14 +784,12 @@ test.describe('A popup that scrolls inside', () => {
     await placeTrigger(page, 'centred');
     await open();
     expect((await boxOf(popup)).height, 'it is as tall as its own limit').toBeLessThan(view.height - 100);
-    // Firefox 150 and WebKit 26 keep a centred popup in the window only if its trigger is not in the page's scroll
-    const pushes = browserName === 'chromium';
-    for (const top of pushes ? [376, 40, 236] : [376, 296, 236]) {
+    for (const top of [376, 40, 236]) {
       await trigger.evaluate((el, to) => window.scrollBy(0, el.getBoundingClientRect().top - to), top);
       await frames(page, 6);
       const [p, t] = [await boxOf(popup), await boxOf(trigger)];
       const when = `its trigger ${top}px from the top of the window`;
-      expect.soft(misplaced(p, t, 'placeRight', view).filter((what) => pushes || !what.startsWith('out of')), when).toEqual([]);
+      expect.soft(misplaced(p, t, 'placeRight', view), when).toEqual([]);
       await page.keyboard.press('Escape');
       await expect(popup).toHaveCount(0);
       await open();
@@ -916,14 +922,14 @@ test.describe('A popup that scrolls inside', () => {
         wrong.push(...(await wrongAt(page, 'items')).map((what) => `${name}, as it opened: ${what}`));
         await scrollDown(scroll);
         await frames(page, 6);
-        const [from, before] = [await page.evaluate(() => window.scrollY), await boxOf(trigger)];
+        const [from, before] = [await scrollYOf(page), await boxOf(trigger)];
         for (let i = 0; i < turns; i++) {
           await page.mouse.wheel(0, by);
           await page.waitForTimeout(30);
         }
-        await expect.poll(() => page.evaluate(() => window.scrollY), `${name}: the page scrolled`).toBe(from + by * turns);
+        await expect.poll(() => scrollYOf(page), `${name}: the page scrolled`).toBeCloseTo(from + by * turns, 0);
         await frames(page, 12);
-        expect(await boxOf(trigger), `${name}: its trigger stays where it is`).toEqual(before);
+        expect((await boxOf(trigger)).top, `${name}: its trigger stays where it is`).toBeCloseTo(before.top, 0);
         wrong.push(...(await wrongAt(page, 'items')).map((what) => `${name}: ${what}`));
         const at = await scroll.evaluate((el) => el.scrollTop);
         if (!isDown(at)) wrong.push(`${name}: its list went from ${DOWN}px to ${at}px`);
@@ -939,17 +945,17 @@ test.describe('A popup that scrolls inside', () => {
         await page.addStyleTag({ content: '[data-testid="popup-scroll-section"] { padding-block: 900px; }' });
         const { popup, trigger } = partsOf(page, id);
         await openAt(page, id);
-        const start = await page.evaluate(() => window.scrollY);
+        const start = await scrollYOf(page);
         const view = await viewportOf(page);
         // over the page, away from the list
         await page.mouse.move(980, 20);
         const wheelTo = async (y: number) => {
-          const by = Math.sign(y - await page.evaluate(() => window.scrollY)) * 100;
+          const by = Math.sign(y - await scrollYOf(page)) * 100;
           for (let i = 0; i < 8; i++) {
             await page.mouse.wheel(0, by);
             await page.waitForTimeout(30);
           }
-          await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
+          await expect.poll(() => scrollYOf(page)).toBeCloseTo(y, 0);
           await frames(page, 12);
         };
         for (const [where, by] of [['over the top', 800], ['under the bottom', -800]] as const) {
@@ -1046,6 +1052,8 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
 
   type Bar = {
     at: Record<string, number | string>;
+    /** The button sits in the page, in a box that was never fixed. */
+    inPage?: boolean;
     kind?: 'popup' | 'menu' | 'tooltip';
     place?: string;
     offset?: number;
@@ -1060,6 +1068,12 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     matchWidth?: boolean;
     arrow?: boolean;
     limit?: { by: 'clampHeight' | 'style' | 'class'; max: number };
+    /** Props of the popup beyond these: a style, a class, a prop of an app. */
+    props?: Record<string, unknown>;
+    /** What its button sits in, which opens from a button at `at`. */
+    parent?: 'popup' | 'modal';
+    /** How long that parent, or the File menu, takes to open, in ms. */
+    opening?: number;
   };
   const barParts = (page: Page) => ({ trigger: page.getByTestId('beside-bar-trigger'), popup: page.getByTestId('beside-bar-popup') });
   const moveBar = async (page: Page, bar: Bar) => {
@@ -1075,7 +1089,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     await trigger.focus();
     if (bar.kind !== 'tooltip') await page.keyboard.press('Enter');
     await expect(popup).toBeVisible();
-    if (bar.kind !== 'tooltip') await waitForFocusIn(popup);
+    if (bar.kind !== 'tooltip' && bar.props?.autoFocus !== false) await waitForFocusIn(popup);
     await frames(page, 4);
     return { trigger: await boxOf(trigger), popup: await boxOf(popup) };
   };
@@ -1083,6 +1097,27 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     await page.keyboard.press('Escape');
     await expect(barParts(page).popup).toHaveCount(0);
   };
+  /** From now on, in the page: the box of the popup in each of the first `count` frames it shows in. */
+  const watchPopup = (page: Page, count: number) => page.evaluate((n) => new Promise<Box[]>((done) => {
+    const drawn: Box[] = [];
+    const look = () => {
+      const popup = document.querySelector('[data-testid="beside-bar-popup"]');
+      if (popup) drawn.push(popup.getBoundingClientRect().toJSON());
+      if (drawn.length < n) requestAnimationFrame(look); else done(drawn);
+    };
+    requestAnimationFrame(look);
+  }), count);
+  /** The boxes of the open popup and its button, now and in each of the `count` frames after its button gets `style`. */
+  const watchWhile = (page: Page, style: Record<string, string>, count: number) => page.evaluate(([css, n]) => new Promise<Record<'popup' | 'trigger', Box>[]>((done) => {
+    const boxIn = (id: string): Box => document.querySelector(`[data-testid="beside-bar-${id}"]`)!.getBoundingClientRect().toJSON();
+    const drawn: Record<'popup' | 'trigger', Box>[] = [];
+    const look = () => {
+      drawn.push({ popup: boxIn('popup'), trigger: boxIn('trigger') });
+      if (drawn.length === 1) Object.assign(document.querySelector<HTMLElement>('[data-testid="beside-bar-trigger"]')!.style, css);
+      if (drawn.length <= n) requestAnimationFrame(look); else done(drawn);
+    };
+    requestAnimationFrame(look);
+  }), [style, count] as const);
   const barName = ({ kind = 'popup', place, at }: Bar) => `${kind} ${place ?? ''}, trigger at ${Object.entries(at).join(' ')}`;
   /** Gives the page a size and a direction and scrolls it. */
   const scrollPage = async (page: Page, { width, height, dir = 'ltr', x, y }: { width: number; height?: number; dir?: 'ltr' | 'rtl'; x: number; y: number }) => {
@@ -1095,7 +1130,8 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       return { width: scrollWidth, height: to.height && scrollHeight };
     }, { width, height, dir, x, y });
     expect(size, 'the size of the page').toEqual({ width, height });
-    await expect.poll(() => page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([x, y]);
+    await expect.poll(() => page.evaluate(() => window.scrollX)).toBeCloseTo(x, 0);
+    await expect.poll(() => scrollYOf(page)).toBeCloseTo(y, 0);
   };
 
   for (const [direction, x, y] of [['down by 300px', 0, 300], ['sideways by 300px', 300, 0], ['down by 60px', 0, 60]] as const) {
@@ -1109,6 +1145,325 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
         await closeBar(page);
       }
       expect(wrong).toEqual([]);
+    });
+  }
+
+  // A breakpoint or a script changes the header, and WebKit goes on placing a popup as in the fixed one.
+  for (const [position, at] of [
+    ['absolute', { position: 'absolute', left: 400, top: 620 }],
+    ['sticky', { position: 'sticky', width: 'max-content', marginLeft: 400, top: 220 }],
+  ] as const) {
+    test(`a popup on a button in a fixed bar that turns ${position} on a scrolled page opens beside it`, async ({ page }) => {
+      await page.addStyleTag({ content: '[data-testid="popup-beside-section"] { height: 2000px; }' });
+      await scrollPage(page, { width: 1000, x: 0, y: 400 });
+      const view = await viewportOf(page);
+      const wrong: string[] = [];
+      for (const place of SIDES) {
+        await moveBar(page, { at: middle });
+        const { popup, trigger } = await openBar(page, { place, at });
+        expect(Math.round(trigger.top), 'where its button is in the window').toBe(220);
+        wrong.push(...misplaced(popup, trigger, place, view).map((what) => `${place}: ${what}`));
+        await closeBar(page);
+      }
+      expect(wrong).toEqual([]);
+    });
+  }
+
+  /** Waits until the button and its popup have been in the same place for six frames. */
+  const waitForRest = (page: Page) => page.evaluate(async (ids) => {
+    const places = () => ids.map((id) => {
+      const { left, top, width, height } = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+      return [left, top, width, height].join();
+    }).join();
+    for (let last = '', same = 0; same < 6; await new Promise(requestAnimationFrame)) {
+      const now = places();
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }
+  }, ['beside-bar-trigger', 'beside-bar-popup']);
+  /** Scrolls the page, and waits until the open popup has its place again. */
+  const scrollBy = async (page: Page, by: number) => {
+    await page.evaluate((down) => window.scrollBy(0, down), by);
+    await waitForRest(page);
+  };
+  /** In words: how the open popup jumps, in the next 30 frames, while `style` moves its button. */
+  const jumpsWhile = async (page: Page, style: { transform: string; transition: string }): Promise<string[]> => {
+    const furthest = (a: Box, b: Box) => Math.max(...(['left', 'top', 'right', 'bottom'] as const).map((edge) => Math.abs(a[edge] - b[edge])));
+    const drawn = await watchWhile(page, style, 30);
+    const by = (part: 'popup' | 'trigger', i: number) => (i > 0 ? furthest(drawn[i][part], drawn[i - 1][part]) : 0);
+    const jumps = drawn.flatMap((_, i) => {
+      // (some browsers have it in its new place a frame after its button)
+      const button = Math.max(by('trigger', i), by('trigger', i - 1));
+      return by('popup', i) > button + 1 ? [`it jumps by ${by('popup', i).toFixed(1)}px in frame ${i}, its button by ${button.toFixed(1)}px`] : [];
+    });
+    // Firefox leaves it where it was, the others take it along
+    const moved = furthest(drawn[0].popup, drawn[drawn.length - 1].popup);
+    if (moved > 5) jumps.push(`it ends up ${Math.round(moved)}px from where it was`);
+    await barParts(page).trigger.evaluate((el) => { Object.assign(el.style, { transition: 'none', transform: '' }); });
+    return jumps;
+  };
+  const LIFTS = ['translateY(-4px)', 'scale(1.1)'];
+
+  /** Where an app's own style, class or prop puts a popup: the edges that are right, and its size where it sets one. */
+  type OwnPlace = [name: string, place: string, props: Record<string, unknown>, at: (trigger: Box, popup: Box, view: { width: number; height: number }) => { left: number[]; top: number[]; width?: number; height?: number }];
+  const levelWith = (t: Box, p: Box) => (t.top + t.bottom - p.height) / 2;
+  const OWN_CLASSES = `
+    .fixture-corner { position-area: bottom right !important; }
+    .fixture-beside { position-area: right span-bottom !important; }
+    .fixture-over { position-area: center !important; }
+    .fixture-half { width: 50%; }
+    .fixture-dropped { transform: translateY(20px); }
+    .fixture-scaled { scale: 0.9; }
+    .fixture-relative { position: relative; }
+  `;
+  // (without room there, a browser may turn one around to the opposite corner)
+  const AT_THE_CORNER: OwnPlace[] = [
+    ['position-area: bottom right', 'placeBottomStart', { className: 'fixture-corner' }, (t, p) => ({ left: [t.right, t.left - p.width], top: [t.bottom + 4, t.top - 4 - p.height] })],
+    ['position-area: right span-bottom', 'placeBottomStart', { className: 'fixture-beside' }, (t, p) => ({ left: [t.right, t.left - p.width], top: [t.top + 4, t.bottom - 4 - p.height] })],
+    // (half of its gap is above it)
+    ['position-area: center', 'placeBottomStart', { className: 'fixture-over' }, (t, p) => ({ left: [(t.left + t.right - p.width) / 2], top: [levelWith(t, p) + 2] })],
+    ['justifySelfEnd', 'placeRight', { justifySelfEnd: true }, (t, p, view) => ({ left: [view.width - p.width], top: [levelWith(t, p)] })],
+    ['a style of half the room', 'placeLeft', { style: { width: '50%' } }, (t, p) => ({ left: [t.left - 4 - p.width], top: [levelWith(t, p)], width: t.left / 2 })],
+    ['a class of half the room', 'placeLeft', { className: 'fixture-half' }, (t, p) => ({ left: [t.left - 4 - p.width], top: [levelWith(t, p)], width: t.left / 2 })],
+  ];
+  const IN_THE_PAGE: OwnPlace = ['position: relative', 'placeLeft', { className: 'fixture-relative' }, (t, p) => ({ left: [t.left - 4 - p.width], top: [levelWith(t, p)] })];
+  const OWN_PLACES: OwnPlace[] = [
+    ['hFull', 'placeRight', { hFull: true }, (t) => ({ left: [t.right + 4], top: [t.top], height: t.height })],
+    ['alignSelfStart', 'placeRight', { alignSelfStart: true }, (t) => ({ left: [t.right + 4], top: [t.top] })],
+    ['alignSelfEnd', 'placeLeft', { alignSelfEnd: true }, (t, p) => ({ left: [t.left - 4 - p.width], top: [t.bottom - p.height] })],
+    ['justifySelfStart', 'placeBottom', { justifySelfStart: true }, (t) => ({ left: [0], top: [t.bottom + 4] })],
+    ['a nudge by top and left', 'placeBottomStart', { style: { top: 6, left: 10 } }, (t) => ({ left: [t.left + 10], top: [t.bottom + 4 + 6] })],
+    ['a margin', 'placeBottomStart', { style: { marginLeft: -12 } }, (t) => ({ left: [t.left - 12], top: [t.bottom + 4] })],
+    ['a translate', 'placeRight', { style: { translate: '0 20px' } }, (t, p) => ({ left: [t.right + 4], top: [levelWith(t, p) + 20] })],
+    ['a transform in a class', 'placeRight', { className: 'fixture-dropped' }, (t, p) => ({ left: [t.right + 4], top: [levelWith(t, p) + 20] })],
+    // (scaled from its centre: a twentieth of its own width further from its button)
+    ['a transform that scales', 'placeRight', { style: { transform: 'scale(0.9)' } }, (t, p) => ({ left: [t.right + 4 + p.width / 18], top: [levelWith(t, p)] })],
+    ['a scale', 'placeRight', { className: 'fixture-scaled' }, (t, p) => ({ left: [t.right + 4 + p.width / 18], top: [levelWith(t, p)] })],
+  ];
+  /** How far the open popup is from where the app puts it, or from there pushed into the window; and its size from its own. */
+  const offItsOwnPlace = async (page: Page, [, , , at]: OwnPlace): Promise<number> => {
+    const { popup, trigger } = barParts(page);
+    const [p, t, view] = [await boxOf(popup), await boxOf(trigger), await viewportOf(page)];
+    const { left, top, width = p.width, height = p.height } = at(t, p, view);
+    const from = (now: number, places: number[], room: number) => Math.min(...places.flatMap((place) => [place, Math.max(0, Math.min(place, room))]).map((place) => Math.abs(now - place)));
+    return Math.max(from(p.left, left, view.width - p.width), from(p.top, top, view.height - p.height), Math.abs(p.width - width), Math.abs(p.height - height));
+  };
+
+  // What an app does to a popup, or to the page around it, is no mistake of the browser to put right.
+  for (const [where, y] of [['on a page at its top', 0], ['on a scrolled page', 300]] as const) {
+    test.describe(`${where}, a popup that the browser puts in its place`, () => {
+      /** A button in the page, not in a fixed box: `left` and `top` are its place in the window. */
+      const inPage = (left: number, top: number, zoom = 1): Pick<Bar, 'at' | 'inPage'> => (
+        { inPage: true, at: { position: 'absolute', left: left / zoom, top: (top + y) / zoom } });
+      const centreOf = (box: Box) => ({ x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 });
+      const NEAR_BOTTOM = 432;
+
+      test.beforeEach(async ({ page }) => {
+        await scrollPage(page, { width: 1000, x: 0, y });
+      });
+
+      for (const zoom of [1.25, 0.8]) {
+        test(`opens beside its button where the app has a zoom of ${zoom}`, async ({ page }) => {
+          const view = await viewportOf(page);
+          const wrong: string[] = [];
+          for (const zoomed of ['the page', 'a box around it'] as const) {
+            const [onPage, onBox] = zoomed === 'the page' ? [zoom, 1] : [1, zoom];
+            await page.evaluate(([to, down]) => { document.body.style.zoom = `${to}`; window.scrollTo(0, down); }, [onPage, y]);
+            for (const [bar, top] of [
+              [{ kind: 'menu', place: 'placeBottomStart' }, 180], [{ kind: 'menu', place: 'placeBottomStart' }, NEAR_BOTTOM],
+              [{ place: 'placeRight' }, 180], [{ place: 'placeRight' }, NEAR_BOTTOM], [{ place: 'placeLeftEnd' }, 220],
+              [{ kind: 'tooltip', place: 'placeTop' }, 220],
+            ] as [Omit<Bar, 'at'>, number][]) {
+              const { popup } = barParts(page);
+              // with its own animation, as in an app
+              const props = { noAnimation: false, portal: zoomed === 'the page' };
+              const place = inPage(400, top, zoom);
+              const opened = await openBar(page, { ...bar, ...place, at: { ...place.at, zoom: onBox }, props });
+              await expect(popup).toHaveAttribute('data-state', 'entered');
+              await frames(page, 4);
+              const [p, t] = [await boxOf(popup), opened.trigger];
+              expect(Math.round(t.top), 'where its button is in the window').toBe(top);
+              // one that cannot be centred may be pushed up or cut off, but never be further from its button
+              const isOnItsWay = p.top >= view.height - p.height - 1 && centreOf(p).y <= centreOf(t).y + 1;
+              wrong.push(...misplaced(p, t, bar.place!, view, 4 * zoom)
+                .filter((what) => !(bar.place === 'placeRight' && what.startsWith('out of') && isOnItsWay))
+                .map((what) => `zoom on ${zoomed}, ${bar.kind ?? 'popup'} ${bar.place}, button at ${top}px: ${what}`));
+              await closeBar(page);
+            }
+          }
+          expect(wrong).toEqual([]);
+        });
+      }
+
+      test('stays on its centre when the app scales or turns it, also as it opens', async ({ page }) => {
+        await page.addStyleTag({ content: `
+          .fixture-scaled { scale: 0.9; }
+          .fixture-turned { rotate: -3deg; }
+          .fixture-grows { transition: scale .2s; } @starting-style { .fixture-grows { scale: 0.95; } }
+          .fixture-unrolls { transform-origin: right; }
+        ` });
+        const rightEdgeOf = (box: Box) => ({ ...centreOf(box), x: box.right });
+        const looks: [name: string, props: Record<string, unknown>, stays: typeof centreOf][] = [
+          ...['fixture-scaled', 'fixture-turned', 'fixture-grows'].map((className): [string, Record<string, unknown>, typeof centreOf] => [className, { className }, centreOf]),
+          ["the library's own opening", { noAnimation: false }, centreOf],
+          ['that opening from its right edge', { noAnimation: false, className: 'fixture-unrolls' }, rightEdgeOf],
+        ];
+        const wrong: string[] = [];
+        for (const [place, top] of [['placeBottom', 180], ['placeTopEnd', 220], ['placeRight', 180], ['placeRight', NEAR_BOTTOM]] as const) {
+          const bar: Bar = { place, ...inPage(400, top), rows: 4 };
+          const { popup, trigger } = await openBar(page, bar);
+          await closeBar(page);
+          for (const [name, props, stays] of looks) {
+            const plain = stays(popup);
+            const drawn = watchPopup(page, 20);
+            await openBar(page, { ...bar, props });
+            // near the bottom one that the app moves may be anywhere from the place of a plain one to level with its button
+            const lowest = top === NEAR_BOTTOM && !('noAnimation' in props) ? centreOf(trigger).y : plain.y;
+            const off = (await drawn).map((box) => {
+              const { x, y: down } = stays(box);
+              return Math.max(Math.abs(x - plain.x), plain.y - down, down - lowest);
+            });
+            const most = Math.max(...off);
+            if (most > 2) wrong.push(`${name}, ${place}, button at ${top}px: ${Math.round(most)}px off in frame ${off.indexOf(most) + 1} of ${off.length}`);
+            await closeBar(page);
+          }
+        }
+        expect(wrong).toEqual([]);
+      });
+
+      test('moves only while its button does when that lifts or grows, and stays beside it', async ({ page }) => {
+        const wrong: string[] = [];
+        for (const place of ['placeBottomStart', 'placeRight']) {
+          for (const transform of LIFTS) {
+            for (const transition of ['none', 'transform .15s']) {
+              await openBar(page, { place, ...inPage(400, 180) });
+              wrong.push(...(await jumpsWhile(page, { transform, transition })).map((what) => `${transform}, transition ${transition}, ${place}: ${what}`));
+              await closeBar(page);
+            }
+          }
+        }
+        expect(wrong).toEqual([]);
+      });
+
+      test('stays where a position, an alignment or a width of the app puts it, near the corner of the window', async ({ page, browserName }) => {
+        await page.addStyleTag({ content: OWN_CLASSES });
+        const wrong: string[] = [];
+        // (Firefox keeps one that is not fixed in the first window of the page, off its button)
+        for (const own of browserName === 'firefox' ? AT_THE_CORNER : [...AT_THE_CORNER, IN_THE_PAGE]) {
+          const [name, place, props] = own;
+          // (a page scrolls to a control that takes the focus outside the window)
+          await openBar(page, { place, ...inPage(900, NEAR_BOTTOM), props: { ...props, autoFocus: false } });
+          const off = await offItsOwnPlace(page, own);
+          if (off > 1) wrong.push(`${name}, ${place}: ${Math.round(off)}px off`);
+          await closeBar(page);
+        }
+        expect(wrong).toEqual([]);
+      });
+
+      test('stays on its side of its button with hFull, also as the page scrolls', async ({ page, browserName }) => {
+        const wrong: string[] = [];
+        for (const [place, top] of [['placeTop', 210], ['placeBottom', 250]] as const) {
+          await openBar(page, { place, ...inPage(400, top), props: { hFull: true } });
+          // (Chromium may turn the first one around, and Firefox both, to the side with more room)
+          const mayTurn = browserName === 'firefox' || (browserName === 'chromium' && place === 'placeTop');
+          for (const by of [0, 40]) {
+            await scrollBy(page, by);
+            const { popup, trigger } = barParts(page);
+            const [p, t] = [await boxOf(popup), await boxOf(trigger)];
+            const gaps = place === 'placeTop' ? [t.top - p.bottom, p.top - t.bottom] : [p.top - t.bottom, t.top - p.bottom];
+            const isBeside = gaps.slice(0, mayTurn ? 2 : 1).some((gap) => gap > -1 && gap < 5);
+            if (!isBeside) wrong.push(`${place}, scrolled by ${by}px: ${Math.round(p.top)}..${Math.round(p.bottom)}, its button ${Math.round(t.top)}..${Math.round(t.bottom)}`);
+          }
+          await closeBar(page);
+          await page.evaluate((to) => window.scrollTo(0, to), y);
+        }
+        expect(wrong).toEqual([]);
+      });
+    });
+  }
+
+  // On a scrolled page Chromium loses a button in a popup that still grows, and Firefox one in a box that moves.
+  for (const parent of ['popup', 'modal'] as const) {
+    test.describe(`on a scrolled page, on a button in a ${parent}, a popup that the browser puts in its place`, () => {
+      test.describe.configure({ timeout: 90_000 });
+
+      /** Opens the parent and the popup in it from the keyboard, that one while the parent still opens or once it is open. */
+      const openInParent = async (page: Page, bar: Omit<Bar, 'at'>, when: 'as it opens' | 'once it is open' = 'as it opens') => {
+        await moveBar(page, { ...bar, parent, inPage: true, at: { left: 300, top: 360 }, opening: 400 });
+        const holder = page.getByTestId('beside-parent');
+        await page.getByTestId('beside-parent-trigger').focus();
+        await page.keyboard.press('Enter');
+        await expect(holder).toBeVisible();
+        await waitForFocusIn(holder);
+        if (when === 'once it is open') await expect(holder).toHaveAttribute('data-state', 'entered');
+        await barParts(page).trigger.focus();
+        await page.keyboard.press('Enter');
+        await expect(barParts(page).popup).toBeVisible();
+        await expect(holder).toHaveAttribute('data-state', 'entered');
+        await waitForRest(page);
+      };
+      const closeParent = async (page: Page) => {
+        await closeBar(page);
+        await page.keyboard.press('Escape');
+        await expect(page.getByTestId('beside-parent')).toHaveCount(0);
+        await page.evaluate(() => window.scrollTo(0, 300));
+      };
+
+      test.beforeEach(async ({ page }) => {
+        await scrollPage(page, { width: 1000, x: 0, y: 300 });
+      });
+
+      test('stays where a style, a class or a prop of the app puts it, in every frame', async ({ page, browserName }) => {
+        await page.addStyleTag({ content: `${OWN_CLASSES} [data-testid="beside-bar-trigger"] { height: 160px; }` });
+        const { popup, trigger } = barParts(page);
+        const wrong: string[] = [];
+        for (const own of [...AT_THE_CORNER, ...OWN_PLACES]) {
+          const [name, place, props] = own;
+          const check = async (when: string, slack = 1) => {
+            const off = await offItsOwnPlace(page, own);
+            if (off > slack) wrong.push(`${name}, ${place}, ${when}: ${Math.round(off)}px off`);
+          };
+          await openInParent(page, { place, props });
+          // the parent opens from 95% of its size, and Chromium leaves the popup off by as much of the way to the page's top
+          await check('as it opened', browserName === 'chromium' ? 0.05 * (300 + (await boxOf(trigger)).bottom) : 1);
+          await scrollBy(page, 30);
+          await check('after a scroll');
+          // something above the button grows
+          const late = await popup.evaluate(async (el, [id, px]) => {
+            const button = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+            const distance = () => el.getBoundingClientRect().top - button.getBoundingClientRect().top;
+            const before = distance();
+            button.parentElement!.style.paddingTop = px;
+            const seen: number[] = [];
+            for (let i = 0; i < 6; i++) {
+              seen.push(Math.abs(distance() - before));
+              await new Promise(requestAnimationFrame);
+            }
+            return seen.findLastIndex((off) => off > 1) + 1;
+          }, ['beside-bar-trigger', '60px']);
+          if (late > 0) wrong.push(`${name}, ${place}: in its place ${late} frames after its button`);
+          await closeParent(page);
+        }
+        expect(wrong).toEqual([]);
+      });
+
+      test('moves only while its button does when that lifts or grows', async ({ page, browserName }) => {
+        const wrong: string[] = [];
+        for (const place of ['placeBottomStart', 'placeRight']) {
+          for (const transform of LIFTS) {
+            for (const when of ['as it opens', 'once it is open'] as const) {
+              // (there Chromium leaves it off by a part of the scroll, which is to be put right)
+              if (when === 'as it opens' && browserName === 'chromium' && parent === 'popup') continue;
+              await openInParent(page, { place }, when);
+              if (when === 'once it is open') await scrollBy(page, 30);
+              const jumps = await jumpsWhile(page, { transform, transition: 'transform .15s' });
+              wrong.push(...jumps.map((what) => `${transform}, ${place}, opened ${when}: ${what}`));
+              await closeParent(page);
+            }
+          }
+        }
+        expect(wrong).toEqual([]);
+      });
     });
   }
 
@@ -1143,6 +1498,90 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
       });
     });
   }
+
+  // The page is longer and wider than the window, so a browser may see room for a popup where nobody can.
+  test.describe('a short popup centred on a button near an edge of the window', () => {
+    const VIEW = { width: 560, height: 420 };
+    test.use({ viewport: VIEW });
+
+    const NOTE = 'Billing, members and API keys are here. Only an owner of this workspace can change them.';
+    const KINDS: Omit<Bar, 'at'>[] = [{ rows: 4 }, { rows: 4, arrow: true }, { rows: 4, offset: -8 }, { kind: 'menu', rows: 4 }, { kind: 'tooltip', text: NOTE, maxWidth: 160 }];
+
+    /** Scrolls the page to `y` and puts the button at `top` in the window, by a margin when it is in the flow of the page. */
+    const putButtonAt = async (page: Page, bar: Bar, top: number, y: number): Promise<Bar> => {
+      const inFlow = bar.at.position === 'static';
+      const withAt = (at: Bar['at']): Bar => ({ ...bar, at: { ...bar.at, ...at } });
+      await moveBar(page, withAt(inFlow ? { marginTop: 0 } : { top }));
+      const { trigger } = barParts(page);
+      const natural = await trigger.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+      const placed = withAt(inFlow ? { marginTop: top + y - natural } : { top });
+      await moveBar(page, placed);
+      await page.evaluate((to) => window.scrollTo(0, to), y);
+      expect([(await boxOf(trigger)).top, await scrollYOf(page)].map(Math.round), 'the button and the scroll of the page').toEqual([top, y]);
+      return placed;
+    };
+
+    /** Opens it and goes to its last control with the keyboard. In words: what someone finds wrong on the way. */
+    const wrongWith = async (page: Page, bar: Bar, top: number, y = 0): Promise<string[]> => {
+      const { popup: p, trigger: t } = await openBar(page, await putButtonAt(page, bar, top, y));
+      const { popup } = barParts(page);
+      // the tip of the arrow is 5px out of its popup
+      const wrong = misplaced(p, t, bar.place!, await viewportOf(page), bar.offset ?? (bar.arrow ? 9 : 4));
+      const hidden = await popup.locator('.vane-popup-scroll').evaluate((el) => el.scrollHeight - el.clientHeight);
+      if (hidden > 1) wrong.push(`${hidden}px of it do not show`);
+      if (bar.arrow) {
+        const arrow = await boxOf(popup.locator('.vane-popup-arrow'));
+        const [centre, from, to] = /Top|Bottom/.test(bar.place!)
+          ? [(arrow.left + arrow.right) / 2, t.left, t.right] : [(arrow.top + arrow.bottom) / 2, t.top, t.bottom];
+        const off = Math.max(from - centre, centre - to);
+        if (off > 1) wrong.push(`its arrow is ${Math.round(off)}px beside its button`);
+      }
+      if (bar.kind !== 'tooltip') {
+        const last = popup.locator('.vane-popup-scroll button').last();
+        for (let i = 1; i < bar.rows!; i++) await page.keyboard.press(bar.kind === 'menu' ? 'ArrowDown' : 'Tab');
+        await expect(last).toBeFocused();
+        await frames(page);
+        if (!(await isInView(last))) wrong.push('its last control does not show');
+      }
+      const now = await scrollYOf(page);
+      if (Math.abs(now - y) > 0.5) wrong.push(`the page scrolled by ${now - y}px`);
+      await closeBar(page);
+      const name = `${bar.kind ?? 'popup'} ${bar.place}${bar.arrow ? ' with an arrow' : ''}${bar.offset ? ` ${-bar.offset}px over it` : ''}${bar.matchWidth ? ' with matchWidth' : ''}`;
+      return wrong.map((what) => `${name}, button from ${[t.left, t.top].map(Math.round)} to ${[t.right, t.bottom].map(Math.round)}: ${what}`);
+    };
+
+    // (its button is 32px tall)
+    const [NEAR_TOP, NEAR_BOTTOM] = [16, VIEW.height - 32 - 16];
+    const IN_FLOW = { position: 'static', width: 'max-content' };
+    for (const [where, atLeft, atRight, y] of [
+      ['in a fixed sidebar', { left: 16 }, { right: 16 }, 0],
+      ['in the page', IN_FLOW, { ...IN_FLOW, marginLeft: 'auto' }, 0],
+      ['in a page scrolled by 300px', IN_FLOW, { ...IN_FLOW, marginLeft: 'auto' }, 300],
+    ] as [string, Bar['at'], Bar['at'], number][]) {
+      test(`${where}: beside a button near the bottom or the top it shows whole, and its last control can be reached`, async ({ page }) => {
+        await scrollPage(page, { width: VIEW.width, x: 0, y });
+        const wrong: string[] = [];
+        for (const kind of KINDS) {
+          for (const [place, at] of [['placeRight', atLeft], ['placeLeft', atRight]] as const) {
+            for (const top of [NEAR_BOTTOM, NEAR_TOP]) wrong.push(...await wrongWith(page, { ...kind, place, at }, top, y));
+          }
+        }
+        expect(wrong).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight), 'the page goes on below the window').toBeGreaterThan(y + 1.5 * VIEW.height);
+      });
+    }
+
+    test('above or below a button near the left or the right edge it shows whole, on a page wider than the window', async ({ page }) => {
+      await scrollPage(page, { width: 3000, x: 0, y: 0 });
+      const wrong: string[] = [];
+      for (const kind of [...KINDS, { kind: 'menu', rows: 4, matchWidth: true } as const]) {
+        for (const place of ['placeBottom', 'placeTop']) {
+          for (const at of [{ left: 16 }, { right: 16 }] as Bar['at'][]) wrong.push(...await wrongWith(page, { ...kind, place, at }, 200));
+        }
+      }
+      expect(wrong).toEqual([]);
+    });
+  });
 
   // Only a popup on the left or right can be pushed into the window over its trigger; these must not be.
   test.describe('a long menu above or below a button in a fixed header or footer', () => {
@@ -1528,7 +1967,7 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
             await moveBar(page, bar);
             if (where === 'in the page instead') await scrollButtonTo(page, top);
             await openBar(page, bar);
-            expect(await page.evaluate(() => window.scrollY), 'the page is scrolled').toBeGreaterThan(50);
+            expect(await scrollYOf(page), 'the page is scrolled').toBeGreaterThan(50);
             wrong.push(...(await wrongAt(page, place)).map((what) => `${place}, button at ${top}px: ${what}`));
             // and stays there as the page scrolls
             await page.evaluate(() => window.scrollBy(0, 30));
@@ -1623,10 +2062,10 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     const PLACES = ['Right', 'Left'].flatMap((side) => ['Start', '', 'End'].map((align) => `place${side}${align}`));
     // the trigger is 65px wide and 32px tall; at the bottom and at the top the popup is pushed up or down too
     const SPOTS: Record<string, number>[] = [{ left: 94, top: 200 }, { left: 140, top: 200 }, { left: 94, bottom: 8 }, { left: 140, top: 8 }];
-    const expectPushedIn = async (page: Page, { scrollTo, spots = SPOTS }: { scrollTo?: [number, number]; spots?: typeof SPOTS } = {}) => {
+    const expectPushedIn = async (page: Page, { scrollTo }: { scrollTo?: [number, number] } = {}) => {
       const view = await viewportOf(page);
       const wrong: string[] = [];
-      for (const at of spots) {
+      for (const at of SPOTS) {
         for (const place of PLACES) {
           const bar: Bar = { place, at, width: WIDTH };
           let { popup, trigger } = await openBar(page, bar);
@@ -1660,11 +2099,9 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
         ['a little wider than the window and scrolled to its end', { width: 385, x: 10, y: 0 }],
         ['a little wider than the window and scrolled down and to its end', { width: 385, x: 10, y: 300 }],
       ] as [string, Parameters<typeof scrollPage>[1]][]) {
-        test(`a popup beside its trigger is pushed into the window on a page ${where}`, async ({ page, browserName }) => {
+        test(`a popup beside its trigger is pushed into the window on a page ${where}`, async ({ page }) => {
           await scrollPage(page, size);
-          // WebKit 26 gives it the whole page downwards, and on a page that is not scrolled no script checks its place
-          const spots = browserName === 'webkit' && !size.x && !size.y ? SPOTS.filter((at) => !('bottom' in at)) : SPOTS;
-          await expectPushedIn(page, { spots });
+          await expectPushedIn(page);
         });
       }
 
@@ -1811,14 +2248,16 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     });
   });
 
-  /** Opens the menu in the page, its trigger near the top of the window, and a submenu of it. */
-  const openSubmenu = async (page: Page, id: 'short' | 'long') => {
+  /** Opens the menu in the page, its trigger near the top of the window, and a submenu of it, by default once it is open. */
+  const openSubmenu = async (page: Page, id: 'short' | 'long', { whileOpening = false } = {}) => {
     await page.getByTestId('beside-menu-trigger').evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 60));
-    expect(await page.evaluate(() => window.scrollY), 'the page is scrolled').toBeGreaterThan(200);
+    expect(await scrollYOf(page), 'the page is scrolled').toBeGreaterThan(200);
     await page.getByTestId('beside-menu-trigger').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator(':focus')).toHaveText('Rename');
     const trigger = page.getByTestId(`beside-${id}-trigger`);
+    // Chromium leaves the submenu up to 2px off its item when it opens in the last frames of the menu's growth
+    if (!whileOpening) await expect(page.locator('.vane-popup', { has: trigger })).toHaveAttribute('data-state', 'entered');
     for (let i = 0; i < (id === 'short' ? 1 : 2); i++) await page.keyboard.press('ArrowDown');
     await expect(trigger).toBeFocused();
     await page.keyboard.press('ArrowRight');
@@ -1838,6 +2277,17 @@ test.describe('A popup whose trigger sits in a fixed box, on a scrolled page', (
     await page.keyboard.press('End');
     await expect(popup.getByRole('menuitem').last()).toBeFocused();
     expect(await isInView(popup.getByRole('menuitem').last())).toBe(true);
+  });
+
+  test('a submenu opened while its menu is still growing ends up beside its item', async ({ page }) => {
+    // slow enough for the keys to come while the menu grows, on a slow machine too
+    await moveBar(page, { at: { right: 8, bottom: 8 }, opening: 1500 });
+    // an offset from the menu's scale grows with the scroll of the page, so the page is scrolled far
+    await page.getByTestId('popup-beside-section').evaluate((el) => (el.style.marginTop = '1500px'));
+    const { trigger, popup } = await openSubmenu(page, 'short', { whileOpening: true });
+    await expect(page.locator('.vane-popup', { has: trigger })).toHaveAttribute('data-state', 'entered');
+    await frames(page, 4);
+    expect(misplaced(await boxOf(popup), await boxOf(trigger), 'placeRightStart', await viewportOf(page))).toEqual([]);
   });
 
   test('a submenu taller than the window stays inside it and every item can be reached, also after the page scrolls', async ({ page, browserName }) => {

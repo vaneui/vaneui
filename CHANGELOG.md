@@ -10,6 +10,15 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ## Unreleased
 
+### Fixed
+
+- `Popup`, `Menu` and `Tooltip`: opened on the left or right of a button near the bottom of the window,
+  they show whole in current versions of Chrome and Safari.
+- `Menu`: on a scrolled page a submenu stays beside its item when it opens while its menu is still opening
+  (Chrome), and as the page scrolls (Firefox).
+- `Popup`, `Menu` and `Tooltip`: on a scrolled page they open beside a trigger in a header that turns from
+  fixed to absolute or sticky (Safari).
+
 ## 1.20.2
 
 `2026-12-30`
