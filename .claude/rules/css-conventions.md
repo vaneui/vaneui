@@ -50,4 +50,6 @@ Consumer classes then use: `bg-(--bg-color)`, `text-(--text-color)`, `border-(--
 - Size props control gap/padding/font-size/border-radius via the unit variable system
 - Don't use Tailwind `gap-*`, `bg-*`, `tracking-*` classes — use VaneUI's prop/variable system
 - `data-vane-type` scoping in vars.css sets different default units for `"ui"` vs `"layout"` components
+- A theme class that a class of the app replaces stays as `vane-fallback:<class>`, for `ui.css` only (`scripts/classFallbacks.ts`). In `rules.css` ask for a utility class by its plain name (`.truncate`, `.rounded-\(--br\)`) or a part of it (`[class*="border-b-"]`), and never write a fallback name: the build makes both match the fallback in `ui.css` and the plain class only in `vars.css`. `[class~="..."]` sees the plain class only in both
+- To tell a surface that paints, write `.bg-\(--bg-color\)`: in `vars.css` the build adds `.vane-own-background`, which the merge writes where a background of the app that is not see-through took its place
 - Responsive typography uses breakpoint modifiers: `max-tablet:[--fs-unit:12] max-mobile:[--fs-unit:9]`

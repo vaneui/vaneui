@@ -27,8 +27,8 @@ CI runs no tests on a draft and starts them when you mark it ready for review.
 
 ### Build Commands
 - `npm run build` - Full build process (includes TypeScript compilation, CSS generation, and cleanup)
-- `npm run build:css:ui` - Generate main UI CSS file using Tailwind CLI v4
-- `npm run build:css:vars` - Generate CSS variables file using Tailwind CLI v4
+- `npm run build:css:ui` - Generate main UI CSS file using Tailwind CLI v4, then add the class fallbacks
+- `npm run build:css:vars` - Generate CSS variables file using Tailwind CLI v4, then make its selectors pass over them
 
 ### Development Commands
 - `npm run type-check` - Run TypeScript type checking without emitting files
@@ -567,9 +567,12 @@ describe('MyComponent', () => {
    - `<Button primary md filled>` instead of `<Button appearance="primary" size="md" variant="filled">`
    - Provides better DX and cleaner JSX
 
-6. **Class Merging**: `twMerge` deduplicates conflicting classes
+6. **Class Merging**: `mergeClasses` deduplicates conflicting classes with `twMerge`
    - User `className` takes precedence over theme classes
    - Later classes override earlier ones for same property
+   - A theme class that loses stays as `vane-fallback:<class>`. Only `ui.css` has a rule that paints it, of zero
+     specificity (`scripts/classFallbacks.ts`), so a user class without a rule changes nothing
+   - A rule in `rules.css` asks for the plain class (`.truncate`); the build lets it see the fallback in `ui.css`
 
 7. **Default Props**: Set via `themeDefaults` in ThemeProvider or component theme constructor
    - Defaults are applied before prop extraction

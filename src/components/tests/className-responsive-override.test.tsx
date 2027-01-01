@@ -36,6 +36,9 @@ function classesOf(ui: React.ReactElement): string[] {
   return Array.from((container.firstElementChild as HTMLElement).classList);
 }
 
+/** Without the theme classes kept under a second name, `vane-fallback:py-(--py-desktop)`. */
+const withoutFallbacks = (classes: string[]) => classes.filter(cls => !cls.startsWith('vane-fallback:'));
+
 const expectAll = (classes: string[], expected: string[]) => {
   for (const cls of expected) expect(classes).toContain(cls);
 };
@@ -119,7 +122,7 @@ describe('className against the theme\'s responsive classes', () => {
   describe('line height', () => {
     it('leading-loose replaces the single line-height class and keeps the font-size triple', () => {
       const classes = classesOf(<PageTitle className="leading-loose">Title</PageTitle>);
-      expect(classes.filter(cls => cls.includes('leading-'))).toEqual(['leading-loose']);
+      expect(withoutFallbacks(classes).filter(cls => cls.includes('leading-'))).toEqual(['leading-loose']);
       expectAll(classes, FS);
     });
   });
@@ -222,7 +225,7 @@ describe('className against the theme\'s responsive classes', () => {
     });
   });
 
-  describe('without a conflicting className the class string is what it was', () => {
+  describe('the classes that count are the plain merge of theme and className', () => {
     const cases: Array<[string, React.ReactElement]> = [
       ['Section', <Section>content</Section>],
       ['Card', <Card>content</Card>],
@@ -241,7 +244,8 @@ describe('className against the theme\'s responsive classes', () => {
       // the plain merge the engine did before: theme classes, then className
       const expected = twMerge(...theme.getClasses(props), props.className);
       const { container } = render(<ThemeProvider theme={defaultTheme}>{element}</ThemeProvider>);
-      expect((container.firstElementChild as HTMLElement).className).toBe(expected);
+      const { className } = container.firstElementChild as HTMLElement;
+      expect(withoutFallbacks(className.split(' ')).join(' ')).toBe(expected);
     });
   });
 

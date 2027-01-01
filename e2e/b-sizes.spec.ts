@@ -1,4 +1,4 @@
-import { test, expect, getStyle, type Locator, type Page } from './base';
+import { test, expect, getStyle, popupsSettled, type Locator, type Page } from './base';
 
 // The fixture sections this spec reads (see `sections` in ./base).
 test.use({ sections: ['BSizeFixtures', 'BSurfaceFixtures'] });
@@ -197,7 +197,35 @@ test.describe('MenuLabel', () => {
       const [label, menuItem] = [await height(byId(page, `b-menulabel-${size}`)), await height(byId(page, `b-menuitem-${size}`))];
       expect([size, label <= menuItem]).toEqual([size, true]);
     }
+    expect(await bySize(s => height(byId(page, `b-menulabel-${s}`)))).toEqual([22, 27, 28, 30, 36]);
   });
+});
+
+test.describe('MenuLabel, on a page without the open modals', () => {
+  test.use({ sections: ['BSizeFixtures'] });
+
+  for (const dir of ['ltr', 'rtl']) {
+    test(`its text starts where the text of an item of its size starts (${dir})`, async ({ page }) => {
+      await page.evaluate((dir) => { document.documentElement.dir = dir; }, dir);
+      /** How far the text starts from the start edge of the menu around it. */
+      const textStart = (id: string) => byId(page, id).evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const [text, menu] = [range.getBoundingClientRect(), el.parentElement!.getBoundingClientRect()];
+        return Math.round((document.dir === 'rtl' ? menu.right - text.right : text.left - menu.left) * 100) / 100;
+      });
+      expect(await bySize(s => textStart(`b-menulabel-${s}`))).toEqual(await bySize(s => textStart(`b-menuitem-current-${s}`)));
+
+      const open = [];
+      for (const size of SIZES) {
+        await byId(page, `b-dropdown-trigger-${size}`).click();
+        await popupsSettled(page);
+        open.push({ size, label: await textStart(`b-dropdown-label-${size}`), item: await textStart(`b-dropdown-item-${size}`) });
+        await page.keyboard.press('Escape');
+      }
+      expect(open.map(({ size, label }) => ({ size, label }))).toEqual(open.map(({ size, item }) => ({ size, label: item })));
+    });
+  }
 });
 
 // ── 12. Label and Field ─────────────────────────────────────────────────────────────────────────

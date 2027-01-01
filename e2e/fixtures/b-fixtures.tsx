@@ -290,6 +290,10 @@ export function BSizeFixtures() {
               <MenuItem {...sized(size)} data-testid={`b-menuitem-${size}`}><Star /> Rename</MenuItem>
               <MenuItem {...sized(size)} href={`#b-mi-${size}`} aria-current="page" data-testid={`b-menuitem-current-${size}`}>Current</MenuItem>
             </Col>
+            <Menu {...sized(size)} trigger={<Button data-testid={`b-dropdown-trigger-${size}`}>Open</Button>} noAnimation>
+              <MenuLabel data-testid={`b-dropdown-label-${size}`}>Workspace</MenuLabel>
+              <MenuItem data-testid={`b-dropdown-item-${size}`}>Current</MenuItem>
+            </Menu>
             <Badge {...sized(size)} data-testid={`b-badge-${size}`}><Star /> Badge</Badge>
             <Badge {...sized(size)} dot data-testid={`b-badgedot-${size}`}>Online</Badge>
             <Badge {...sized(size)} success dot data-testid={`b-badgedot-success-${size}`}>Online</Badge>

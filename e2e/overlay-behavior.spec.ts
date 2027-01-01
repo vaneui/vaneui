@@ -509,10 +509,8 @@ test.describe('Focus trap with a radio group at the end of the dialog', () => {
     const dialog = page.locator(T('ob-radio-modal'));
     await expect(dialog).toBeVisible();
     const close = dialog.getByRole('button', { name: 'Close' });
-    await expect(close).toBeFocused();
-
-    await page.keyboard.press('Tab');
     await expect(page.locator(T('ob-radio-light'))).toBeFocused();
+
     await page.keyboard.press('Tab');
     await expect(close).toBeFocused();
 

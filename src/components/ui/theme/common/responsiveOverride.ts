@@ -1,7 +1,7 @@
 import { twMerge } from "tailwind-merge";
 
 /** The colon after a class's variants, or -1. One inside `[...]` or `(...)` belongs to the value. */
-function variantEnd(cls: string): number {
+export function variantEnd(cls: string): number {
   let depth = 0;
   let end = -1;
   for (let i = 0; i < cls.length; i++) {
