@@ -3,6 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import { ThemeProvider } from '../../index';
 import { themeNode } from '../../../e2e/fixtures/catalogue/model';
 import { FLOATING } from '../../../e2e/fixtures/catalogue/drawComponent';
+import { mergeClasses } from '../ui/theme/common/mergeClasses';
 import { COMPONENTS, drawComponent, themeNodeOf } from './utils/everyComponent';
 
 // the Node build of the server renderer: the browser build that jsdom resolves needs MessageChannel
@@ -107,5 +108,25 @@ describe('theme classes that the classes of the app take out', () => {
       expect({ name, classes: classLists(server) }).toEqual({ name, classes: classLists(container) });
       cleanup();
     }
+  });
+});
+
+describe('a background class of the app on a component that paints its own', () => {
+  const background = (...values: string[]) => values.map(value => utility('bg', value));
+  const isMarked = (cls: string) => mergeClasses(['bg-(--bg-color)'], [], cls, new Set()).split(' ').includes('vane-own-background');
+
+  it.each(background(
+    'white/10', '[#fff8]', '[#ffffff80]', '[color:#fff8]', '[color:#ffffff80]',
+    '[rgb(0,0,0,0.2)]', '[rgb(0_0_0/0.2)]', '[rgba(0,0,0,0.2)]', '[color:rgb(0,0,0,0.2)]', '[color:rgba(0,0,0,0.2)]', '[hsl(0,0%,0%,0.2)]',
+    '[color-mix(in_oklab,white,#0000)]', '[color:color-mix(in_oklab,white,#0000)]', '[color:transparent]',
+  ))('%s lets what is under it show', (cls) => {
+    expect(isMarked(cls)).toBe(false);
+  });
+
+  it.each(background(
+    'white', 'glass', '(--glass)', '(color:--glass)', '[var(--glass)]', '[color:var(--glass)]',
+    '[#fff]', '[#ffffff]', '[color:#fff]', '[color:#ffffff]', '[rgb(12,13,14)]', '[rgb(12_13_14)]', '[color:rgb(12,13,14)]', '[hsl(0,0%,10%)]', '[oklch(50%_0.1_200)]',
+  ))('%s covers it', (cls) => {
+    expect(isMarked(cls)).toBe(true);
   });
 });

@@ -44,6 +44,9 @@ const SIX_LINES = { cls: utility('line', 'clamp', '6'), declarations: 'overflow:
 const ELLIPSIS = { cls: utility('text', 'ellipsis'), declarations: 'text-overflow: ellipsis' };
 const TRANSPARENT = { cls: utility('bg', 'transparent'), declarations: 'background-color: transparent' };
 const SEE_THROUGH = { cls: utility('bg', 'white/10'), declarations: 'background-color: rgb(255 255 255 / 0.1)' };
+const WRITTEN_OUT = { cls: utility('bg', '[rgb(0,0,0,0.2)]'), declarations: 'background-color: rgb(0, 0, 0, 0.2)' };
+const HALF_WIDTH = { cls: utility('w', '1/2'), declarations: 'width: 50%' };
+const ICON_SIZE = { cls: utility('size', '5'), declarations: 'width: 20px; height: 20px' };
 const FOCUS_COLOR = { cls: at('focus-visible', utility('outline', 'lime', '700')), declarations: `outline-color: ${LIME}`, state: ':focus-visible' };
 
 const list = (...classes: AppClass[]) => classes.map(c => c.cls).join(' ');
@@ -54,7 +57,7 @@ const ONE_WIDTH = [TABLET_PADDING, TABLET_SIDES, TABLET_GAP, TABLET_FONT_SIZE];
 const STATES = [HOVER_BACKGROUND, HOVER_COLOR, PRESSED_BACKGROUND, FOCUS_COLOR];
 const COLORS = [BACKGROUND, COLOR];
 const OF_A_PART = [CURSOR, SIX_LINES, ELLIPSIS];
-const ALL = [...EVERY_VALUE, ...ONE_PART, ...ONE_WIDTH, ...STATES, ...COLORS, ...OF_A_PART, SEE_THROUGH, CORNERS];
+const ALL = [...EVERY_VALUE, ...ONE_PART, ...ONE_WIDTH, ...STATES, ...COLORS, ...OF_A_PART, SEE_THROUGH, WRITTEN_OUT, HALF_WIDTH, ICON_SIZE, CORNERS];
 
 const DISABLED = ['Button', 'IconButton', 'NavLink', 'MenuItem', 'Chip', 'Badge', 'Code', 'Kbd', 'Mark'].map(name => [name, { disabled: true }] as const);
 const CUT = [
@@ -82,7 +85,8 @@ const CORNER_LOOK = ['border-top-left-radius', 'border-top-right-radius', 'borde
 
 async function open(page: Page, testPage: string, look: Look) {
   await page.goto(`${testPage}&look=${encodeURIComponent(JSON.stringify(look))}`);
-  await page.waitForSelector('[data-cf]');
+  // the cell of a popup without a trigger is empty
+  await page.waitForSelector('[data-cf]', { state: 'attached' });
   await page.evaluate(() => {
     for (const animation of document.getAnimations().filter(a => a.timeline === document.timeline)) {
       animation.pause();
@@ -230,8 +234,14 @@ function firstOf(found: readonly string[]): readonly string[] {
   return [...byComponent].flatMap(([component, all]) => (all.length > 4 ? [...all.slice(0, 4), `${component}: and ${all.length - 4} more`] : all));
 }
 
+type Place = 'before' | 'after';
+/** Where a rule of the app wins with either stylesheet: outside any layer, or in the utilities layer after it. */
+const OWN_RULES: readonly (readonly [name: string, place: Place, layer: 'utilities' | null])[] = [
+  ['outside any layer, before the stylesheet', 'before', null], ['outside any layer, after it', 'after', null], ['in the utilities layer, after it', 'after', 'utilities'],
+];
+
 /** The app's own rules, as its Tailwind build writes them, before or after the stylesheets of the page. */
-async function addRules(page: Page, classes: readonly AppClass[], place: 'before' | 'after') {
+async function addRules(page: Page, classes: readonly AppClass[], place: Place, layer: 'utilities' | null = 'utilities') {
   const rules = classes.map(({ cls, declarations, media, state = '' }) => {
     const rule = `.${cls.replace(/[^\w-]/g, c => `\\${c}`)}${state} { ${declarations} }`;
     return media ? `@media ${media} { ${rule} }` : rule;
@@ -240,7 +250,7 @@ async function addRules(page: Page, classes: readonly AppClass[], place: 'before
     const style = document.createElement('style');
     style.textContent = css;
     if (place === 'before') document.head.prepend(style); else document.head.append(style);
-  }, { css: `@layer theme, base, components, utilities; @layer utilities { ${rules.join('\n')} }`, place });
+  }, { css: layer ? `@layer theme, base, components, utilities; @layer ${layer} { ${rules.join('\n')} }` : rules.join('\n'), place });
   await endAnimations(page);
 }
 
@@ -276,9 +286,9 @@ for (const scheme of SCHEMES) {
   });
 }
 
-for (const [look, seeThrough] of [['transparent', TRANSPARENT], ['see-through', SEE_THROUGH]] as const) {
+for (const [look, seeThrough] of [['transparent', TRANSPARENT], ['see-through', SEE_THROUGH], ['written-out see-through', WRITTEN_OUT]] as const) {
   test(`a ${look} class on a surface on a fill is the \`transparent\` prop: what sits in it is still on the fill`, async ({ page, testPage, harnessPage }) => {
-    test.skip(look === 'see-through' && harnessPage === '/test.html', 'it has no rule there, so the surface paints its own background');
+    test.skip(look !== 'transparent' && harnessPage === '/test.html', 'it has no rule there, so the surface paints its own background');
     await openSurfaces(page, testPage, 'light', seeThrough.cls);
     await addRules(page, [seeThrough], 'after');
     // the filled ones have no twin with the prop
@@ -307,6 +317,47 @@ test('a cursor of the app wins on a disabled control', async ({ page, testPage }
   }));
   expect(cursors).toEqual(DISABLED.map(([name]) => [`${name} disabled`, 'grab']));
 });
+
+// wider than half the screen on one line
+const SENTENCE = 'Harbour at noon, with the last ferry to the island leaving at seven in the evening and the first one back at six in the morning';
+
+for (const [name, place, layer] of OWN_RULES) {
+  test(`a popup with a width class of the app keeps its text inside (${name})`, async ({ page, testPage }) => {
+    for (const width of [WIDTH, HALF_WIDTH]) {
+      const style = Object.fromEntries([width.declarations.split(': ')]);
+      const parts = ['Popup', 'Menu'].flatMap(part => [[part, {}], [part, { style }]] as const);
+      await open(page, testPage, { classes: [width.cls], parts, text: SENTENCE });
+      await addRules(page, [width], place, layer);
+      const drawn = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-cf]')].map(({ dataset }) => {
+        const popup = document.querySelector(`.${dataset.cfId}`)!;
+        const { paddingRight, borderRightWidth } = getComputedStyle(popup);
+        const box = popup.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(popup.querySelector('.vane-popup-scroll')!);
+        const textEnd = Math.max(...[...text.getClientRects()].map(rect => rect.right));
+        const room = box.right - parseFloat(paddingRight) - parseFloat(borderRightWidth);
+        return { name: dataset.cf!, at: dataset.cfAt!, width: box.width, past: Math.max(0, Math.round(textEnd - room)) };
+      }));
+      const given = (look: string, at: string) => drawn.filter(cell => cell.name.endsWith(` ${look}`) && cell.at === at);
+      // the same width in `style`, without the class
+      const wanted = given('style', '0').map(cell => ({ width: cell.width, past: 0 }));
+      expect.soft(given('', '1').map(cell => ({ width: cell.width, past: cell.past })), `${width.cls} on a Popup and a Menu`).toEqual(wanted);
+      if (width === WIDTH) expect(wanted.map(cell => cell.width)).toEqual([288, 288]);
+    }
+  });
+
+  test(`an icon takes the size class of the app (${name})`, async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [ICON_SIZE.cls], icons: true });
+    await addRules(page, [ICON_SIZE], place, layer);
+    const sizes = await page.locator('[data-cf-at="1"]').evaluateAll(cells => cells.map((cell) => {
+      const { cf, cfId } = (cell as HTMLElement).dataset;
+      const { width, height } = cell.querySelector(`.${cfId}`)!.getBoundingClientRect();
+      return `${cf} ${width} x ${height}`;
+    }));
+    expect(sizes.length).toBeGreaterThan(10);
+    expect(sizes.filter(size => !size.endsWith(' 20 x 20'))).toEqual([]);
+  });
+}
 
 test.describe('with the prebuilt stylesheet', () => {
   test.skip(({ harnessPage }) => harnessPage !== '/test.html', 'an app\'s Tailwind build has a rule for the classes it finds');
@@ -340,6 +391,11 @@ test.describe('with the prebuilt stylesheet', () => {
   test('a class without a rule changes nothing on a disabled control or a cut text', async ({ page, testPage }) => {
     await open(page, testPage, { classes: [list(...OF_A_PART)], parts: [...DISABLED, ...CUT] });
     expect(firstOf(await differences(page, [...LOOK, ...CUTTING]))).toEqual([]);
+  });
+
+  test('a size class without a rule changes nothing on an icon', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [ICON_SIZE.cls], icons: true });
+    expect(firstOf(await differences(page))).toEqual([]);
   });
 
   test('a class without a rule changes nothing on an open dialog or popup', async ({ page, testPage }) => {
@@ -416,6 +472,12 @@ test.describe('with the prebuilt stylesheet', () => {
       const found = (await withoutFallbacks(page)).filter(difference => !followsTheTheme(difference));
       expect({ width, found: firstOf(found) }).toEqual({ width, found: [] });
     }
+
+    await open(page, testPage, { classes: [list(...EVERY_VALUE, ...COLORS), list(...ONE_WIDTH, ...STATES)], floating: true });
+    await addRules(page, ALL, 'after');
+    // a Menu's items follow the theme's corners and padding, and the scroll box keeps its 4px of room for a focus ring
+    const ofTheScrollBox = /^vane-popup: (border-[a-z-]+-radius|padding-[a-z]+|width|height) /;
+    expect(firstOf((await withoutFallbacks(page)).filter(difference => !ofTheScrollBox.test(difference)))).toEqual([]);
   });
 });
 

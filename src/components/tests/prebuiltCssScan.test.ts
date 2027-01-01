@@ -179,8 +179,9 @@ function wrongRules(compounds: readonly Compound[], isWrong: (parts: Compound['p
 
 describe('a rule for a component that asks for a utility class', () => {
   /** Held in class-fallback.spec.ts instead. */
-  const LEFT_OUT: Record<string, string> = {
-    'cursor-pointer': 'the app\'s own cursor wins on a disabled control, so the selector of its rule cannot match the fallback',
+  const LEFT_OUT: Record<string, { rules: RegExp; reason: string }> = {
+    'cursor-pointer': { rules: /./, reason: 'the app\'s own cursor wins on a disabled control, so the selector of its rule cannot match the fallback' },
+    'w-fit': { rules: /"data-own-width"/, reason: 'a width class of the app is a width of the popup\'s own, which its content wraps to' },
   };
 
   it('is there to be read', () => {
@@ -189,7 +190,7 @@ describe('a rule for a component that asks for a utility class', () => {
   });
 
   it('matches in the prebuilt sheet when a class without a rule took it out', () => {
-    expect(wrongRules(compoundsOf(shipped.ui), (parts, cls) => !(cls in LEFT_OUT)
+    expect(wrongRules(compoundsOf(shipped.ui), (parts, cls, { key }) => !LEFT_OUT[cls]?.rules.test(key)
       && matches(parts, withClasses(withoutARule(cls), FALLBACK + cls)) !== matches(parts, withClasses(cls)))).toEqual({});
   });
 

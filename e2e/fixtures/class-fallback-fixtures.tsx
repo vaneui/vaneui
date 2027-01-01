@@ -1,8 +1,9 @@
 import React from 'react';
 import {
-  Accordion, AccordionItem, Alert, Badge, Breadcrumb, BreadcrumbItem, Button, Caption, Card, CardBody, Checkbox, Code, Col,
-  Divider, Field, Grid2, IconButton, Img, Input, Label, Link, List, ListItem, NavLink, Popup, Progress, Radio, Row, Section,
-  SegmentedControl, SegmentedControlItem, Select, Skeleton, Spinner, Switch, Table, Tbody, Td, Text, ThemeProvider, Tr,
+  Accordion, AccordionItem, Alert, Avatar, Badge, Breadcrumb, BreadcrumbItem, Button, Caption, Card, CardBody, Checkbox, Chip,
+  Code, Col, Divider, Field, Grid2, Icon, IconButton, Img, Input, Label, Link, List, ListItem, MenuItem, MenuLabel, NavLink, Popup,
+  Progress, Radio, Row, Section, SegmentedControl, SegmentedControlItem, Select, Skeleton, Spinner, Switch, Table, Tbody, Td, Text,
+  ThemeProvider, Tr,
 } from '../../src';
 import { COMPONENTS, FLOATING, drawComponent, themeNodeOf, type UntypedProps } from './catalogue/drawComponent';
 import { axesOf, themeNode } from './catalogue/model';
@@ -20,6 +21,10 @@ export type Look = {
   surfaces?: boolean;
   /** these components with these props instead of every component in every variant */
   parts?: readonly (readonly [name: string, props: UntypedProps])[];
+  /** a sentence in the Popup or Menu of `parts`, whose recipes hold one word */
+  text?: string;
+  /** the classes on an icon of a library in everything of WITH_ICON */
+  icons?: boolean;
 };
 
 // PopupTrigger renders its child alone and takes no className
@@ -36,13 +41,14 @@ function extraClassesFor(name: string, classes: string): Record<string, unknown>
   return path.split('.').reduceRight<Record<string, unknown>>((inner, part) => ({ [part]: inner }), { [key]: classes });
 }
 
-type CellProps = { name: string; variant: string; given?: UntypedProps; classes: string; via?: Look['via']; at: number };
+type CellProps = { name: string; variant: string; given?: UntypedProps; text?: string; classes: string; via?: Look['via']; at: number };
 
-function Cell({ name, variant, given, classes, via, at }: CellProps) {
+function Cell({ name, variant, given, text, classes, via, at }: CellProps) {
   const id = `cf-${name.replace(/ /g, '-')}-${variant}-${at}`;
   const byProvider = via === 'extraClasses' && classes !== '';
   const look = given ?? (variant === 'default' ? {} : { [variant]: true });
-  const props = { ...look, className: byProvider ? id : `${id} ${classes}` };
+  const children = text && { children: name === 'Menu' ? <MenuItem>{text}</MenuItem> : <Text>{text}</Text> };
+  const props = { ...look, ...children, className: byProvider ? id : `${id} ${classes}` };
   const image = <Img src={PIXEL} alt="" style={{ height: 60 }} />;
   const drawn = name === MEDIA_CARD
     ? <Card {...props}>{image}<CardBody><Text>Harbour at noon</Text></CardBody>{image}</Card>
@@ -52,6 +58,41 @@ function Cell({ name, variant, given, classes, via, at }: CellProps) {
       {byProvider ? <ThemeProvider extraClasses={extraClassesFor(name, classes)}>{drawn}</ThemeProvider> : drawn}
     </div>
   );
+}
+
+/** What gives the icon in it a size. */
+const WITH_ICON: Record<string, (icon: React.ReactElement) => React.ReactElement> = {
+  Button: icon => <Button>{icon}Save</Button>,
+  IconButton: icon => <IconButton aria-label="Save">{icon}</IconButton>,
+  Icon: icon => <Icon>{icon}</Icon>,
+  Badge: icon => <Badge>{icon}New</Badge>,
+  Chip: icon => <Chip>{icon}New</Chip>,
+  Input: icon => <Input aria-label="Name" prefix={icon} />,
+  Link: icon => <Text>See the <Link href="#">{icon}harbour</Link></Text>,
+  ListItem: icon => <List><ListItem icon={icon}>Harbour</ListItem></List>,
+  Alert: icon => <Alert>{icon}<Text>Harbour at noon</Text></Alert>,
+  MenuItem: icon => <MenuItem>{icon}Save</MenuItem>,
+  MenuLabel: icon => <MenuLabel>{icon}File</MenuLabel>,
+  NavLink: icon => <NavLink href="#">{icon}Harbour</NavLink>,
+  Avatar: icon => <Avatar name="Harbour">{icon}</Avatar>,
+  Breadcrumb: icon => <Breadcrumb separator={icon}><BreadcrumbItem href="#">Home</BreadcrumbItem><BreadcrumbItem>Harbour</BreadcrumbItem></Breadcrumb>,
+  SegmentedControl: icon => (
+    <SegmentedControl aria-label="Time" defaultValue="noon"><SegmentedControlItem value="noon">{icon}Noon</SegmentedControlItem></SegmentedControl>
+  ),
+  Accordion: icon => (
+    <ThemeProvider themeOverride={(theme) => { theme.accordion.chevron.themes.chevronElement = () => icon; return theme; }}>
+      <Accordion><AccordionItem title="Harbour"><Text>Noon</Text></AccordionItem></Accordion>
+    </ThemeProvider>
+  ),
+};
+
+function IconCells({ classes }: { classes: readonly string[] }) {
+  return Object.entries(WITH_ICON).flatMap(([name, draw]) => ['', ...classes].map((list, at) => {
+    const id = `cf-icon-${name}-${at}`;
+    // an icon library writes its own size as attributes
+    const icon = <svg className={`${id} ${list}`} width={24} height={24} viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" stroke="currentColor" /></svg>;
+    return <div key={id} data-cf={name} data-cf-id={id} data-cf-at={at} style={{ width: 460 }}>{draw(icon)}</div>;
+  }));
 }
 
 const nowhere: React.RefObject<HTMLElement | null> = { current: null };
@@ -163,15 +204,16 @@ function SurfaceCells({ classes }: { classes: readonly string[] }) {
 export function ClassFallbackFixtures() {
   const param = new URLSearchParams(window.location.search).get('look');
   if (!namedInUrl('ClassFallbackFixtures') || !param) return <section data-testid="class-fallback-section" />;
-  const { classes, via, onFill, floating = false, surfaces = false, parts } = JSON.parse(param) as Look;
+  const { classes, via, onFill, floating = false, surfaces = false, parts, text, icons = false } = JSON.parse(param) as Look;
   if (surfaces) {
     return <section data-testid="class-fallback-section"><Card danger filled><SurfaceCells classes={classes} /></Card></section>;
   }
+  if (icons) return <section data-testid="class-fallback-section"><IconCells classes={classes} /></section>;
   if (parts) {
     return (
       <section data-testid="class-fallback-section">
         {parts.flatMap(([name, props]) => ['', ...classes].map((list, at) =>
-          <Cell key={`${name}-${Object.keys(props)}-${at}`} name={name} variant={Object.keys(props).join('-')} given={props} classes={list} at={at} />))}
+          <Cell key={`${name}-${Object.keys(props)}-${at}`} name={name} variant={Object.keys(props).join('-')} given={props} text={text} classes={list} at={at} />))}
       </section>
     );
   }
