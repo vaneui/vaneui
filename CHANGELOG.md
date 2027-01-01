@@ -22,8 +22,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 ### Upgrading
 
-- With `@vaneui/ui/css`, a rule of your own for a class wins outside any cascade layer or in
-  `@layer utilities`. One in an earlier layer, such as `@layer components`, loses to the component.
+- With `@vaneui/ui/css`, a rule of your own for a class wins outside any cascade layer, or in
+  `@layer utilities` after the VaneUI stylesheet. One in an earlier layer, such as `@layer components`, loses.
 
 ## 1.20.3
 

@@ -207,9 +207,9 @@
     .vane-icon[data-variant="outline"] { --bg-color: transparent; }
 
     /* Icon sizing for Button, IconButton, and Icon — uses --icon-size CSS variable */
-    .vane-button :where(svg:not([class*='size-'])),
-    .vane-icon-button :where(svg:not([class*='size-'])),
-    .vane-icon :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
+    .vane-button :where(svg),
+    .vane-icon-button :where(svg),
+    .vane-icon :where(svg) { width: var(--icon-size); height: var(--icon-size); }
 
     /* Inline-annotation family (Badge/Chip/Code/Kbd/Mark): one step below body text, none under 11px. */
     .vane-badge { --lh: calc(20 / 14); --py-unit: 0.5; --aspect-ratio: 5; --br-unit: 0.25; }
@@ -233,8 +233,8 @@
     .vane-chip[data-size="xl"] { --fs-unit: 9;   --lh: calc(24 / 18); --py-unit: 1;    --aspect-ratio: 3.5; }
 
     /* Icon sizing for Badge and Chip */
-    .vane-badge :where(svg:not([class*='size-'])),
-    .vane-chip :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
+    .vane-badge :where(svg),
+    .vane-chip :where(svg) { width: var(--icon-size); height: var(--icon-size); }
     /* A remove button inside a Chip adds no vertical padding, so the chip keeps its own height. */
     .vane-chip > .vane-icon-button[data-size] { --py-unit: 0; }
 
@@ -299,7 +299,7 @@
     :is(.vane-input, .vane-input-section, .vane-select, .vane-select-chevron, .vane-input-error-icon)[data-size="xl"] { --icon-size: calc(var(--spacing) * 5); }
 
     /* Clicks go through a section to the field, but a button or link in it takes its own. */
-    .vane-input-section :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); flex-shrink: 0; }
+    .vane-input-section :where(svg) { width: var(--icon-size); height: var(--icon-size); flex-shrink: 0; }
     .vane-input-section :is(button, a, input, select, textarea, [tabindex]) { pointer-events: auto; }
 
     /* Textarea: the Input's ramp, with no room for an icon: centred in a tall box it looks misplaced. */
@@ -614,7 +614,7 @@
     .vane-link[data-size="md"] { --fs-unit: var(--fs-unit-md); }
     .vane-link[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
     .vane-link[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
-    .vane-link :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
+    .vane-link :where(svg) { width: var(--icon-size); height: var(--icon-size); }
     /* 1px, below the descenders and at 45% until hover, so a link reads as part of the text. */
     .vane-link {
         text-underline-offset: 0.2em;
@@ -628,7 +628,7 @@
 
     /* ListItem */
     .vane-list-item { --lh: 1.5; }
-    .vane-list-item :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
+    .vane-list-item :where(svg) { width: var(--icon-size); height: var(--icon-size); }
     /* The icon sits in the marker gutter, so icon items and plain items share one text column. */
     .vane-list-item-icon { margin-inline-start: calc(-1 * (var(--icon-size) + var(--gap))); }
     /* The item's text is cut in this span, so the <li> keeps its marker, level with the first line. */
@@ -696,10 +696,9 @@
     .vane-alert[data-size="md"] { --fs-unit: 7; --alert-lh: calc(20 / 14); --br-unit: 2;    --gap-unit: 2;   --py-unit: 4; --py-unit-desktop: 4; --py-unit-tablet: 3;   --py-unit-mobile: 2.5; }
     .vane-alert[data-size="lg"] { --fs-unit: 8; --alert-lh: 1.5;           --br-unit: 2.5;  --gap-unit: 3;   --py-unit: 5; --py-unit-desktop: 5; --py-unit-tablet: 4;   --py-unit-mobile: 3; }
     .vane-alert[data-size="xl"] { --fs-unit: 9; --alert-lh: calc(28 / 18); --br-unit: 3;    --gap-unit: 4;   --py-unit: 6; --py-unit-desktop: 6; --py-unit-tablet: 5;   --py-unit-mobile: 4; }
-    /* A leading icon spans one line, so it centres on the first. One with its own size-* class keeps it. */
+    /* A leading icon spans one line, so it centres on the first. */
     .vane-alert { line-height: var(--alert-lh); font-size: var(--fs); }
-    .vane-alert > svg { height: 1lh; flex-shrink: 0; }
-    .vane-alert > svg:where(:not([class*='size-'])) { width: var(--icon-size); }
+    .vane-alert > svg { width: var(--icon-size); height: 1lh; flex-shrink: 0; }
     /* The message block takes the free width, so trailing actions sit at the end edge. */
     .vane-alert > :is(.vane-text, .vane-col, .vane-stack, .vane-row) { flex: 1 1 0%; min-width: 0; }
     /* A Text of the message follows the Alert's size, on lines of the 4px grid and never under 11px. */
@@ -928,9 +927,9 @@
     :is(.vane-menu-item, .vane-nav-link, .vane-menu-label)[data-size="md"],
     :is(.vane-menu-item, .vane-nav-link, .vane-menu-label)[data-size="lg"] { --icon-size: calc(var(--spacing) * 4); }
     :is(.vane-menu-item, .vane-nav-link, .vane-menu-label)[data-size="xl"] { --icon-size: calc(var(--spacing) * 5); }
-    .vane-menu-item :where(svg:not([class*='size-'])),
-    .vane-nav-link :where(svg:not([class*='size-'])),
-    .vane-menu-label :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
+    .vane-menu-item :where(svg),
+    .vane-nav-link :where(svg),
+    .vane-menu-label :where(svg) { width: var(--icon-size); height: var(--icon-size); }
 
     /* An icon between two pieces of text stays on their line; the preflight makes it a block. */
     .vane-nav-link-label > :where(svg, img) { display: inline-block; }
@@ -966,10 +965,10 @@
     .vane-popup[data-menu-dropdown] > .vane-popup-scroll { max-height: none; overflow-y: auto; box-sizing: border-box; padding: 4px; margin: -4px; scroll-padding-block: 4px; }
     /* A fit-width popup keeps its content's width, up to half the screen, so the browser tries the other edge first. */
     @supports (anchor-name: --a) {
-        .vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: min(var(--popup-min-w), 50vw - 1rem); }
+        .vane-popup[class~="w-fit"]:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: min(var(--popup-min-w), 50vw - 1rem); }
     }
     @supports (anchor-name: --a) and (min-width: calc-size(max-content, size)) {
-        .vane-popup.w-fit:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }
+        .vane-popup[class~="w-fit"]:not([data-tooltip]):not([data-own-width]) > .vane-popup-scroll { min-width: calc-size(max-content, min(size, 50vw - 1rem)); }
     }
 
     /* Menu dropdown: tighter than generic Popup; floor lifted to 4px so no size renders below the minimum. */
@@ -1250,7 +1249,7 @@
     .vane-avatar[data-size="lg"] { --size-unit: 10; --vane-avatar-initials: calc(var(--fs-base) * 8); }
     .vane-avatar[data-size="xl"] { --size-unit: 12; --vane-avatar-initials: calc(var(--fs-base) * 9); }
     .vane-avatar-image { width: 100%; height: 100%; object-fit: cover; }
-    .vane-avatar :where(svg:not([class*='size-'])) { width: 60%; height: 60%; }
+    .vane-avatar :where(svg) { width: 60%; height: 60%; }
 
     /* AvatarGroup: ringed in the color of the surface behind the group, so it is resolved on the group. */
     .vane-avatar-group { --avatar-ring-color: var(--bg-color); }
@@ -1276,7 +1275,7 @@
     .vane-breadcrumb[data-size="md"] { --fs-unit: var(--fs-unit-md); }
     .vane-breadcrumb[data-size="lg"] { --fs-unit: var(--fs-unit-lg); }
     .vane-breadcrumb[data-size="xl"] { --fs-unit: var(--fs-unit-xl); }
-    .vane-breadcrumb-separator :where(svg:not([class*='size-'])) { width: 1em; height: 1em; }
+    .vane-breadcrumb-separator :where(svg) { width: 1em; height: 1em; }
     /* One line tall at the item's top, so it stays centred on the first line of an item that wraps. */
     .vane-breadcrumb-separator { block-size: 1lh; }
     /* the default chevron points to the next item: to the left in right-to-left text */
@@ -1321,7 +1320,7 @@
     .vane-accordion-summary[data-size="md"] { --vane-chevron-size: calc(var(--spacing) * 5); }
     .vane-accordion-summary[data-size="lg"] { --vane-chevron-size: calc(var(--spacing) * 5.5); }
     .vane-accordion-summary[data-size="xl"] { --vane-chevron-size: calc(var(--spacing) * 6); }
-    .vane-accordion-chevron :where(svg:not([class*='size-'])) { width: var(--vane-chevron-size, 1.25em); height: var(--vane-chevron-size, 1.25em); }
+    .vane-accordion-chevron :where(svg) { width: var(--vane-chevron-size, 1.25em); height: var(--vane-chevron-size, 1.25em); }
     .vane-accordion-chevron { transition: transform var(--transition-duration, 200ms) var(--transition-timing, ease); }
     .vane-accordion-item[open] > .vane-accordion-summary > .vane-accordion-chevron { transform: rotate(180deg); }
     /* A line between neighbouring items, in the Accordion's divider color. */
@@ -1372,7 +1371,7 @@
     .vane-segmented-control-item[data-size="md"] { --fs-unit: 7; --py-unit: 1.25; --px: calc(var(--spacing) * 3); }
     .vane-segmented-control-item[data-size="lg"] { --fs-unit: 7; --py-unit: 1.5;  --px: calc(var(--spacing) * 3.5); }
     .vane-segmented-control-item[data-size="xl"] { --fs-unit: 8; --lh: 1.5; --py-unit: 2; --px: calc(var(--spacing) * 4); }
-    .vane-segmented-control-item :where(svg:not([class*='size-'])) { width: var(--icon-size); height: var(--icon-size); }
+    .vane-segmented-control-item :where(svg) { width: var(--icon-size); height: var(--icon-size); }
     /* It never runs past its container: the segments shrink, and a label without room ends in an ellipsis. */
     .vane-segmented-control { max-inline-size: 100%; }
     .vane-segmented-control-item { min-inline-size: 0; }

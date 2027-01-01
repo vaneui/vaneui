@@ -8,8 +8,12 @@ const FALLBACK = 'vane-fallback:';
 const SURFACE = 'bg-(--bg-color)';
 /** Stands for it under a background of the app that covers it, for the stylesheet of an app's own Tailwind build. */
 const OWN_BACKGROUND = 'vane-own-background';
-/** An opacity under 100, a color with an alpha, or no color of its own. */
-const SEE_THROUGH = /\/(?!(?:100|\[100%\]|\[1\])$)[^/]*$|^bg-\[(?:#(?:.{4}|.{8})\]$|\w+a\()|inherit|transparent/;
+/** An opacity under 100, after a color or in one. */
+const OPACITY = /\/(?!(?:100|\[100%\]|\[1\])$)[^/]*$/;
+/** An alpha as the fourth part of a hex color, or of one with commas. */
+const ALPHA = /#(?:.{4}|.{8})\]$|(?:rgb|hsl)a?\((?:[^,]+,){3}/;
+/** A mix may have an alpha, the others are no color of their own. */
+const MAY_SHOW = /color-mix|inherit|transparent/;
 
 /* The screen widths a class can be for, in the order of the stylesheet, where a later one wins. */
 const WIDTHS = ['', 'max-desktop', 'max-tablet', 'max-mobile', 'mobile', 'tablet', 'desktop'];
@@ -34,7 +38,7 @@ function satUnder(kept: string, lost: string): boolean {
 /** Whether a background of the app took the place of the surface and hides what is under it. */
 function coversSurface(left: ReadonlySet<string>, lost: readonly string[]): boolean {
   const background = lost.includes(SURFACE) && [...left].find(cls => twMerge(`${SURFACE} ${cls}`) === cls);
-  return background ? !SEE_THROUGH.test(background) : false;
+  return background ? ![OPACITY, ALPHA, MAY_SHOW].some(pattern => pattern.test(background)) : false;
 }
 
 function merge(theme: readonly string[], extra: readonly string[], className: string, responsive: ReadonlySet<string>): string {
