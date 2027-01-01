@@ -24,6 +24,8 @@ These are short notes. The longer technical notes for 1.16.0 and earlier are in
 
 - With `@vaneui/ui/css`, a rule of your own for a class wins outside any cascade layer, or in
   `@layer utilities` after the VaneUI stylesheet. One in an earlier layer, such as `@layer components`, loses.
+- In your own Tailwind build, an icon with a size class for one state or width only (`hover:size-6`) takes
+  the component's icon size otherwise. Add a plain `size-*` class to keep your own.
 
 ## 1.20.3
 

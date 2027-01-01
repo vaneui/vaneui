@@ -15,7 +15,7 @@ import '@vaneui/ui/css';   // self-contained: tokens + rules + utilities
 import { ThemeProvider, Button, Card, Row, Stack, Text, Title } from '@vaneui/ui';
 ```
 
-The prebuilt stylesheet holds the utilities VaneUI's own components use and no others; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless a component uses the same class, and most (`max-w-md`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. Such a class changes nothing: `<Card className="p-6">` keeps the padding of a Card (three exceptions are under [className usage](#classname-usage)). A class you have a rule for wins over the component's when the rule is outside any cascade layer, loaded before or after this stylesheet. A rule in `@layer utilities` wins when it comes after this stylesheet, and one in an earlier layer, such as `@layer components`, loses. A bare `transition` class in it runs on the components' `--transition-duration` and `--transition-timing`. For arbitrary utilities, use Option B or the `style` prop.
+The prebuilt stylesheet holds the utilities VaneUI's own components use and no others; it does not contain Tailwind's full utility set. A Tailwind class passed through `className` or `extraClasses` has no effect unless a component uses the same class, and most (`max-w-md`, `p-6`, `size-8`, `ms-auto`, `z-40`) are not. Such a class changes nothing: `<Card className="p-6">` keeps the padding of a Card (the few exceptions are under [className usage](#classname-usage)). A class you have a rule for wins over the component's when the rule is outside any cascade layer, loaded before or after this stylesheet. A rule in `@layer utilities` wins when it comes after this stylesheet, and one in an earlier layer, such as `@layer components`, loses. A bare `transition` class in it runs on the components' `--transition-duration` and `--transition-timing`. For arbitrary utilities, use Option B or the `style` prop.
 
 **Option B — your own Tailwind v4 build.** Add all four lines to your main CSS file:
 
@@ -1479,7 +1479,7 @@ Layout components (`Card`, `Row`, `Col`, `Stack`, `Section`, `Container`, `Grid*
 
 `className` and `style` are for things VaneUI props don't cover (width, height, custom positioning, etc.). With the prebuilt `@vaneui/ui/css` a class works only when a VaneUI component uses it too, or when a stylesheet of yours has a rule for it. Any other class changes nothing, and the component keeps its own padding, size, colors and corners. So give other values in `style`, or use your own Tailwind build (Option B).
 
-Three kinds of class count by their name, also without a rule. A width or max-width class on a `Popup` or `Menu` counts as its own width. `border-t-*`, `border-b-*` and `border-y-*` on the header, body or footer of a `Card` or `Modal` count as a line, so the part keeps its padding there. `bottom-*` on a `sticky` box turns off its `top: 0`.
+A few classes count by their name, also without a rule. A width or max-width class on a `Popup` or `Menu` counts as its own width. `border-t-*`, `border-b-*` and `border-y-*` on the header, body or footer of a `Card` or `Modal` count as a line, so the part keeps its padding there. `bottom-*` on a `sticky` box turns off its `top: 0`. `border-t-*` and `border-y-*` on a `Table` or `Th` move its text by half a pixel, and `[&_svg]:shrink` lets an icon in a `Button`, `Chip` or menu item shrink.
 
 ```tsx
 <Card className="w-full">Full-width card</Card>

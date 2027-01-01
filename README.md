@@ -130,7 +130,7 @@ Every component can be customized at three levels.
 <Button className="hover:opacity-80">Custom hover</Button>
 ```
 
-A class like this one, in `className` or in `extraClasses` below, needs the Tailwind option above: the prebuilt stylesheet holds only the classes VaneUI's own components use, and with it any other class changes nothing.
+A class like this one, in `className` or in `extraClasses` below, needs the Tailwind option above: the prebuilt stylesheet holds only the classes VaneUI's own components use, and with it nearly every other class changes nothing.
 
 **ThemeProvider** sets app-wide defaults, adds extra classes, or overrides the theme in code:
 
