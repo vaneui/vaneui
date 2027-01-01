@@ -18,12 +18,14 @@ export type Look = {
   floating?: boolean;
   /** the surfaces of SURFACES on a fill, around the components that take their colors from what they sit on */
   surfaces?: boolean;
+  /** these components with these props instead of every component in every variant */
+  parts?: readonly (readonly [name: string, props: UntypedProps])[];
 };
 
 // PopupTrigger renders its child alone and takes no className
 const DRAWN = COMPONENTS.filter(name => name !== 'PopupTrigger');
 
-/** A Card whose edge an image touches: the image takes the Card's corners there. */
+/** A Card whose edges images touch: an image takes the Card's corners there. */
 const MEDIA_CARD = 'Card with an image';
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
 
@@ -34,12 +36,16 @@ function extraClassesFor(name: string, classes: string): Record<string, unknown>
   return path.split('.').reduceRight<Record<string, unknown>>((inner, part) => ({ [part]: inner }), { [key]: classes });
 }
 
-function Cell({ name, variant, classes, via, at }: { name: string; variant: string; classes: string; via?: Look['via']; at: number }) {
+type CellProps = { name: string; variant: string; given?: UntypedProps; classes: string; via?: Look['via']; at: number };
+
+function Cell({ name, variant, given, classes, via, at }: CellProps) {
   const id = `cf-${name.replace(/ /g, '-')}-${variant}-${at}`;
   const byProvider = via === 'extraClasses' && classes !== '';
-  const props = { ...(variant === 'default' ? undefined : { [variant]: true }), className: byProvider ? id : `${id} ${classes}` };
+  const look = given ?? (variant === 'default' ? {} : { [variant]: true });
+  const props = { ...look, className: byProvider ? id : `${id} ${classes}` };
+  const image = <Img src={PIXEL} alt="" style={{ height: 60 }} />;
   const drawn = name === MEDIA_CARD
-    ? <Card {...props}><Img src={PIXEL} alt="" style={{ height: 60 }} /><CardBody><Text>Harbour at noon</Text></CardBody></Card>
+    ? <Card {...props}>{image}<CardBody><Text>Harbour at noon</Text></CardBody>{image}</Card>
     : drawComponent(name, props, id);
   return (
     <div data-cf={`${name} ${variant}`} data-cf-id={id} data-cf-at={at} style={{ width: 460, overflow: 'clip', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
@@ -157,9 +163,17 @@ function SurfaceCells({ classes }: { classes: readonly string[] }) {
 export function ClassFallbackFixtures() {
   const param = new URLSearchParams(window.location.search).get('look');
   if (!namedInUrl('ClassFallbackFixtures') || !param) return <section data-testid="class-fallback-section" />;
-  const { classes, via, onFill, floating = false, surfaces = false } = JSON.parse(param) as Look;
+  const { classes, via, onFill, floating = false, surfaces = false, parts } = JSON.parse(param) as Look;
   if (surfaces) {
     return <section data-testid="class-fallback-section"><Card danger filled><SurfaceCells classes={classes} /></Card></section>;
+  }
+  if (parts) {
+    return (
+      <section data-testid="class-fallback-section">
+        {parts.flatMap(([name, props]) => ['', ...classes].map((list, at) =>
+          <Cell key={`${name}-${Object.keys(props)}-${at}`} name={name} variant={Object.keys(props).join('-')} given={props} classes={list} at={at} />))}
+      </section>
+    );
   }
   const drawn = floating ? DRAWN.filter(name => name in FLOATING) : [...DRAWN.filter(name => !(name in FLOATING)), MEDIA_CARD];
   const variantsOf = (name: string) => (floating || name === MEDIA_CARD ? [] : axesOf(themeNodeOf(name)).variants);

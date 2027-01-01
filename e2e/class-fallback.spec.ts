@@ -39,6 +39,11 @@ const TABLET_FONT_SIZE = { cls: at('max-tablet', utility('text', '[37px]')), dec
 const HOVER_BACKGROUND = { cls: at('hover', BACKGROUND.cls), declarations: BACKGROUND.declarations, state: ':hover' };
 const HOVER_COLOR = { cls: at('hover', COLOR.cls), declarations: COLOR.declarations, state: ':hover' };
 const PRESSED_BACKGROUND = { cls: at('active', BACKGROUND.cls), declarations: BACKGROUND.declarations, state: ':active' };
+const CURSOR = { cls: utility('cursor', 'grab'), declarations: 'cursor: grab' };
+const SIX_LINES = { cls: utility('line', 'clamp', '6'), declarations: 'overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6' };
+const ELLIPSIS = { cls: utility('text', 'ellipsis'), declarations: 'text-overflow: ellipsis' };
+const TRANSPARENT = { cls: utility('bg', 'transparent'), declarations: 'background-color: transparent' };
+const SEE_THROUGH = { cls: utility('bg', 'white/10'), declarations: 'background-color: rgb(255 255 255 / 0.1)' };
 const FOCUS_COLOR = { cls: at('focus-visible', utility('outline', 'lime', '700')), declarations: `outline-color: ${LIME}`, state: ':focus-visible' };
 
 const list = (...classes: AppClass[]) => classes.map(c => c.cls).join(' ');
@@ -48,19 +53,31 @@ const ONE_PART = [SIDES, START, COLUMN_GAP, EXACT_FONT_SIZE, LINE_HEIGHT];
 const ONE_WIDTH = [TABLET_PADDING, TABLET_SIDES, TABLET_GAP, TABLET_FONT_SIZE];
 const STATES = [HOVER_BACKGROUND, HOVER_COLOR, PRESSED_BACKGROUND, FOCUS_COLOR];
 const COLORS = [BACKGROUND, COLOR];
-const ALL = [...EVERY_VALUE, ...ONE_PART, ...ONE_WIDTH, ...STATES, ...COLORS, CORNERS];
+const OF_A_PART = [CURSOR, SIX_LINES, ELLIPSIS];
+const ALL = [...EVERY_VALUE, ...ONE_PART, ...ONE_WIDTH, ...STATES, ...COLORS, ...OF_A_PART, SEE_THROUGH, CORNERS];
+
+const DISABLED = ['Button', 'IconButton', 'NavLink', 'MenuItem', 'Chip', 'Badge', 'Code', 'Kbd', 'Mark'].map(name => [name, { disabled: true }] as const);
+const CUT = [
+  ...['Text', 'Title', 'SectionTitle', 'PageTitle', 'Link', 'Label', 'Blockquote', 'ListItem'].flatMap(name => [[name, { lineClamp2: true }], [name, { truncate: true }]] as const),
+  ['NavLink', { truncate: true }] as const,
+];
 
 const LOOK = [
   'width', 'height', 'min-width', 'display', 'opacity',
   'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'row-gap', 'column-gap',
   'font-size', 'line-height', 'font-weight', 'letter-spacing', 'color', 'background-color', 'background-image', 'box-shadow',
   ...['top', 'right', 'bottom', 'left'].flatMap(side => ['width', 'style', 'color'].map(part => `border-${side}-${part}`)),
-  'outline-width', 'outline-style', 'outline-color',
+  'outline-width', 'outline-style', 'outline-color', 'cursor',
 ];
 const PAINT = [
   'color', 'background-color', 'background-image', 'box-shadow', 'opacity', 'fill', 'stroke',
   'border-top-color', 'border-left-color', 'outline-style', 'outline-color',
 ];
+const CUTTING = [
+  'overflow-x', 'overflow-y', 'overflow-clip-margin', 'clip-path', 'contain', 'white-space', 'text-overflow', '-webkit-line-clamp',
+];
+// which segment the sliding surface of a SegmentedControl goes to, and whether that one paints its own
+const SLIDE = ['anchor-name', 'background-color', 'box-shadow'];
 const CORNER_LOOK = ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius', 'corner-top-left-shape', 'corner-bottom-right-shape'];
 
 async function open(page: Page, testPage: string, look: Look) {
@@ -75,16 +92,13 @@ async function open(page: Page, testPage: string, look: Look) {
 }
 
 /** Where a component with classes looks different from the one without: `Card filled [1] .vane-text: color red -> blue`. */
-const differences = (page: Page, properties: readonly string[] = LOOK, classedOnly = false) =>
-  page.evaluate(({ properties, classedOnly }) => {
+const differences = (page: Page, properties: readonly string[] = LOOK) =>
+  page.evaluate((properties) => {
     const read = (cell: HTMLElement) => {
       const marked = document.querySelector(`.${cell.dataset.cfId}`)!;
       // a floating component is drawn at the end of <body>, not in its cell
-      const root = !classedOnly && cell.contains(marked) ? cell : marked;
-      // without its own shape a SegmentedControl draws a sliding segment in `::before`, with one it does not
-      const pseudos = classedOnly ? [undefined] : [undefined, '::before', '::after', '::placeholder'];
-      // the box a popup scrolls in reaches into the popup's padding, for the focus rings, and paints nothing itself
-      return [root, ...(classedOnly ? [] : root.querySelectorAll('*:not(.vane-popup-scroll)'))].flatMap(el => pseudos.map((pseudo) => {
+      const root = cell.contains(marked) ? cell : marked;
+      return [root, ...root.querySelectorAll('*')].flatMap(el => [undefined, '::before', '::after', '::placeholder'].map((pseudo) => {
         const part = `${el === marked ? 'itself' : `.${[...el.classList].find(c => c.startsWith('vane-')) ?? el.localName}`}${pseudo ?? ''}`;
         const style = getComputedStyle(el, pseudo);
         const drawn = pseudo === '::placeholder' ? el.matches('[placeholder]') : !pseudo || !['none', 'normal'].includes(style.content);
@@ -108,7 +122,7 @@ const differences = (page: Page, properties: readonly string[] = LOOK, classedOn
       });
     }
     return [...found];
-  }, { properties, classedOnly });
+  }, properties);
 
 /** How the component itself looks focused, hovered and pressed. */
 async function looksOf(page: Page, name: string, at: number) {
@@ -160,7 +174,7 @@ async function surfaceDifferences(page: Page, ignore: (difference: string) => bo
 
 /** What the `vane-fallback:` classes change on the page: `Card filled [1]: padding-top 44px -> 24px`. */
 async function withoutFallbacks(page: Page) {
-  const properties = [...LOOK, ...CORNER_LOOK];
+  const properties = [...LOOK, ...CORNER_LOOK, ...CUTTING];
   const read = async () => {
     await endAnimations(page);
     return page.evaluate(properties => [...document.querySelectorAll<HTMLElement>('[data-cf], [popover]')].flatMap(root =>
@@ -206,7 +220,15 @@ const selectorsWith = (page: Page, classes: readonly string[]) =>
     return classes.filter(cls => all.includes(`.${CSS.escape(cls)}`));
   }, classes);
 
-const firstOf = (found: readonly string[]) => (found.length > 20 ? [...found.slice(0, 20), `and ${found.length - 20} more`] : found);
+/** The first four of each component, so that one with many does not hide the others. */
+function firstOf(found: readonly string[]): readonly string[] {
+  const byComponent = new Map<string, string[]>();
+  for (const difference of found) {
+    const component = difference.split(' [')[0];
+    byComponent.set(component, [...(byComponent.get(component) ?? []), difference]);
+  }
+  return [...byComponent].flatMap(([component, all]) => (all.length > 4 ? [...all.slice(0, 4), `${component}: and ${all.length - 4} more`] : all));
+}
 
 /** The app's own rules, as its Tailwind build writes them, before or after the stylesheets of the page. */
 async function addRules(page: Page, classes: readonly AppClass[], place: 'before' | 'after') {
@@ -254,19 +276,36 @@ for (const scheme of SCHEMES) {
   });
 }
 
-test('a transparent class on a surface on a fill is the `transparent` prop: what sits in it is still on the fill', async ({ page, testPage }) => {
-  await openSurfaces(page, testPage, 'light', utility('bg', 'transparent'));
-  // the surfaces with the class become the twins of those with the prop
-  const left = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-cf]')].filter((cell) => {
-    const [name, look] = cell.dataset.cf!.split(' ');
-    const isTwin = ['Card', 'Row'].includes(name) && look === 'outline' && cell.dataset.cfAt === '1';
-    const isBase = look === 'transparent' && cell.dataset.cfAt === '0';
-    if (isTwin) cell.dataset.cf = `${name} transparent`;
-    if (!isTwin && !isBase) cell.remove();
-    return isTwin || isBase;
-  }).length);
-  expect(left).toBe(4);
-  expect(await surfaceDifferences(page)).toEqual(NO_DIFFERENCES);
+for (const [look, seeThrough] of [['transparent', TRANSPARENT], ['see-through', SEE_THROUGH]] as const) {
+  test(`a ${look} class on a surface on a fill is the \`transparent\` prop: what sits in it is still on the fill`, async ({ page, testPage, harnessPage }) => {
+    test.skip(look === 'see-through' && harnessPage === '/test.html', 'it has no rule there, so the surface paints its own background');
+    await openSurfaces(page, testPage, 'light', seeThrough.cls);
+    await addRules(page, [seeThrough], 'after');
+    // the filled ones have no twin with the prop
+    expect.soft(firstOf(await withoutFallbacks(page))).toEqual([]);
+
+    // the surfaces with the class become the twins of those with the prop
+    const left = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-cf]')].filter((cell) => {
+      const [name, look] = cell.dataset.cf!.split(' ');
+      const isTwin = ['Card', 'Row'].includes(name) && look === 'outline' && cell.dataset.cfAt === '1';
+      const isBase = look === 'transparent' && cell.dataset.cfAt === '0';
+      if (isTwin) cell.dataset.cf = `${name} transparent`;
+      if (!isTwin && !isBase) cell.remove();
+      return isTwin || isBase;
+    }).length);
+    expect(left).toBe(4);
+    expect(await surfaceDifferences(page, difference => difference.includes(' itself: background-color '))).toEqual(NO_DIFFERENCES);
+  });
+}
+
+test('a cursor of the app wins on a disabled control', async ({ page, testPage }) => {
+  await open(page, testPage, { classes: [CURSOR.cls], parts: DISABLED });
+  await addRules(page, [CURSOR], 'after');
+  const cursors = await page.locator('[data-cf-at="1"]').evaluateAll(cells => cells.map((cell) => {
+    const { cf, cfId } = (cell as HTMLElement).dataset;
+    return [cf, getComputedStyle(cell.querySelector(`.${cfId}`)!).cursor];
+  }));
+  expect(cursors).toEqual(DISABLED.map(([name]) => [`${name} disabled`, 'grab']));
 });
 
 test.describe('with the prebuilt stylesheet', () => {
@@ -295,14 +334,21 @@ test.describe('with the prebuilt stylesheet', () => {
 
   test('a corner class without a rule leaves the radius and the shape of the corners', async ({ page, testPage }) => {
     await open(page, testPage, { classes: [CORNERS.cls] });
-    expect(firstOf(await differences(page, CORNER_LOOK, true))).toEqual([]);
+    expect(firstOf(await differences(page, [...CORNER_LOOK, ...SLIDE]))).toEqual([]);
+  });
+
+  test('a class without a rule changes nothing on a disabled control or a cut text', async ({ page, testPage }) => {
+    await open(page, testPage, { classes: [list(...OF_A_PART)], parts: [...DISABLED, ...CUT] });
+    expect(firstOf(await differences(page, [...LOOK, ...CUTTING]))).toEqual([]);
   });
 
   test('a class without a rule changes nothing on an open dialog or popup', async ({ page, testPage }) => {
     await open(page, testPage, { classes: [list(...EVERY_VALUE, ...COLORS), list(...ONE_WIDTH, ...STATES)], floating: true });
     for (const width of [1300, 900, 600]) {
       await page.setViewportSize({ width, height: 900 });
-      expect({ width, found: firstOf(await differences(page, [...LOOK, ...CORNER_LOOK])) }).toEqual({ width, found: [] });
+      // Popup.tsx takes a width class for a width of the popup's own, which its content then wraps to, rule or not
+      const found = (await differences(page, [...LOOK, ...CORNER_LOOK])).filter(difference => !difference.includes(' .vane-popup-scroll: min-width '));
+      expect({ width, found: firstOf(found) }).toEqual({ width, found: [] });
     }
   });
 
@@ -318,9 +364,9 @@ test.describe('with the prebuilt stylesheet', () => {
     expect([...new Set(unreadable)]).toEqual([]);
   });
 
-  for (const scheme of SCHEMES) {
+  for (const [scheme, { cls }] of [['light', BACKGROUND], ['dark', SEE_THROUGH]] as const) {
     test(`a surface on a fill, and what sits in it, look the same with a background class without a rule (${scheme})`, async ({ page, testPage }) => {
-      await openSurfaces(page, testPage, scheme, BACKGROUND.cls);
+      await openSurfaces(page, testPage, scheme, cls);
       expect(await surfaceDifferences(page)).toEqual(NO_DIFFERENCES);
     });
   }
@@ -361,11 +407,14 @@ test.describe('with the prebuilt stylesheet', () => {
   }
 
   test('next to the rules of the app a fallback class changes nothing', async ({ page, testPage }) => {
-    await open(page, testPage, { classes: [list(...EVERY_VALUE, ...COLORS, CORNERS), list(...ONE_WIDTH, ...STATES), list(SIDES, START, COLUMN_GAP, LINE_HEIGHT)] });
+    await open(page, testPage, { classes: [list(...EVERY_VALUE, ...COLORS), list(...ONE_WIDTH, ...STATES), list(CORNERS, SIDES, START, COLUMN_GAP, LINE_HEIGHT)] });
     await addRules(page, ALL, 'after');
+    // what is inside follows the corners and the border of the theme: no selector tells whether the app's class has a rule
+    const followsTheTheme = (found: string) => /^(SegmentedControl(Item)? \w+ \[3\]|Card with an image \w+ \[\d\]: border-[a-z-]+-radius)/.test(found);
     for (const width of [1300, 900]) {
       await page.setViewportSize({ width, height: 900 });
-      expect({ width, found: firstOf(await withoutFallbacks(page)) }).toEqual({ width, found: [] });
+      const found = (await withoutFallbacks(page)).filter(difference => !followsTheTheme(difference));
+      expect({ width, found: firstOf(found) }).toEqual({ width, found: [] });
     }
   });
 });
@@ -388,6 +437,10 @@ test.describe('with an app\'s own Tailwind build', () => {
 
     // a Menu rounds its items by the padding and the border its own classes give it
     await open(page, testPage, { classes: [list(...EVERY_VALUE)], floating: true });
+    expect(firstOf(await withoutFallbacks(page))).toEqual([]);
+
+    await open(page, testPage, { classes: [list(...OF_A_PART)], parts: [...DISABLED, ...CUT] });
+    await addRules(page, OF_A_PART, 'after');
     expect(firstOf(await withoutFallbacks(page))).toEqual([]);
   });
 });

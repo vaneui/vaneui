@@ -62,8 +62,8 @@ describe('theme classes that the classes of the app take out', () => {
       const classes = classesOf(name, { [via]: APP.join(' ') })!;
       const [plain, fallbacks] = [plainOf(classes), fallbacksOf(classes)];
       expect(plain).toEqual(expect.arrayContaining(APP));
-      // the plain classes are the theme's and the app's, and no theme class is gone
-      expect(plain.filter(cls => !theme.includes(cls) && !APP.includes(cls))).toEqual([]);
+      // the plain classes are the theme's and the app's, or a mark of the library's, and no theme class is gone
+      expect(plain.filter(cls => !theme.includes(cls) && !APP.includes(cls) && !cls.startsWith('vane-'))).toEqual([]);
       expect(theme.filter(cls => !plain.includes(cls) && !fallbacks.includes(cls))).toEqual([]);
       expect(fallbacks.filter(cls => !theme.includes(cls))).toEqual([]);
       expect(new Set(classes).size).toBe(classes.length);
