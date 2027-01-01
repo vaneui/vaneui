@@ -4,6 +4,13 @@ import { dropOverriddenResponsiveClasses, variantEnd } from "./responsiveOverrid
 /** The second name of a lost theme class. Only the prebuilt stylesheet paints it (scripts/classFallbacks.ts). */
 const FALLBACK = 'vane-fallback:';
 
+/** The class of a component that paints its background. */
+const SURFACE = 'bg-(--bg-color)';
+/** Stands for it under a background of the app that covers it, for the stylesheet of an app's own Tailwind build. */
+const OWN_BACKGROUND = 'vane-own-background';
+/** An opacity under 100, a color with an alpha, or no color of its own. */
+const SEE_THROUGH = /\/(?!(?:100|\[100%\]|\[1\])$)[^/]*$|^bg-\[(?:#(?:.{4}|.{8})\]$|\w+a\()|inherit|transparent/;
+
 /* The screen widths a class can be for, in the order of the stylesheet, where a later one wins. */
 const WIDTHS = ['', 'max-desktop', 'max-tablet', 'max-mobile', 'mobile', 'tablet', 'desktop'];
 
@@ -15,13 +22,19 @@ function parse(cls: string): { width: number; bare: string } {
   return { width: WIDTHS.indexOf(cls.slice(0, Math.max(end, 0))), bare: cls.slice(end + 1) };
 }
 
-/** Whether `lost` used to win over `kept` where both apply: `ps-4` over `p-2`, `max-tablet:py-2` over `py-4`. */
+/** Whether `lost` won over `kept` where both apply, as `max-tablet:py-(--py-tablet)` does over `py-(--py-desktop)`. */
 function satUnder(kept: string, lost: string): boolean {
   const [under, over] = [parse(kept), parse(lost)];
   return under.width !== -1 && under.width <= over.width
     // twMerge lets a font size take out a line height, since Tailwind's sizes set one; the theme's do not
     && !over.bare.startsWith('leading-')
     && twMerge(`${over.bare} ${under.bare}`) === under.bare;
+}
+
+/** Whether a background of the app took the place of the surface and hides what is under it. */
+function coversSurface(left: ReadonlySet<string>, lost: readonly string[]): boolean {
+  const background = lost.includes(SURFACE) && [...left].find(cls => twMerge(`${SURFACE} ${cls}`) === cls);
+  return background ? !SEE_THROUGH.test(background) : false;
 }
 
 function merge(theme: readonly string[], extra: readonly string[], className: string, responsive: ReadonlySet<string>): string {
@@ -38,7 +51,8 @@ function merge(theme: readonly string[], extra: readonly string[], className: st
   const written = new Set(words(own));
   const fallbacks = themeClasses.filter(cls =>
     !left.has(cls) || (!written.has(cls) && lost.some(over => satUnder(cls, over))));
-  return `${merged} ${fallbacks.map(cls => FALLBACK + cls).join(' ')}`;
+  const marks = coversSurface(left, lost) ? [OWN_BACKGROUND] : [];
+  return [merged, ...marks, ...fallbacks.map(cls => FALLBACK + cls)].join(' ');
 }
 
 /* Per theme, by everything that goes in. Capped, so that new class names cannot fill it. */

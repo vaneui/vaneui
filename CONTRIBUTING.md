@@ -572,6 +572,7 @@ describe('MyComponent', () => {
    - Later classes override earlier ones for same property
    - A theme class that loses stays as `vane-fallback:<class>`. Only `ui.css` has a rule that paints it, of zero
      specificity (`scripts/classFallbacks.ts`), so a user class without a rule changes nothing
+   - A rule in `rules.css` asks for the plain class (`.truncate`); the build lets it see the fallback in `ui.css`
 
 7. **Default Props**: Set via `themeDefaults` in ThemeProvider or component theme constructor
    - Defaults are applied before prop extraction
